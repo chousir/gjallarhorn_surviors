@@ -17,7 +17,7 @@
 | 2026-11-11 | WP0.1 版控與專案骨架 | git、`project.godot`、目錄骨架、6 個 autoload 空殼、最小主場景；headless 匯入與啟動皆無錯誤 |
 | 2026-11-11 | WP0.2 測試與檢查工具 | GUT 9.7.1、gdtoolkit 4.5.0、`core/formulas.gd` 雛形（冷卻倍率）與 4 個測試、`tools/run_tests.ps1`、`tools/check.ps1`；`check.ps1` 全綠，故意寫壞測試時回傳 1 |
 | 2026-11-11 | WP0.3 截圖與情境機制 | `AutoTest` autoload、情境基底 `AutoTestScenario`、`tools/run_scenario.ps1`、情境 `smoke` 與 `selfcheck`、9 個單元測試；執行期間的引擎錯誤／警告一律判失敗；`smoke` 截圖已檢視（1920×1080，標題與中文副標正確）；log 顯示使用 RTX 4060（discrete） |
-| 2026-11-12 | WP0.4 MCP、Skill 與權限 | 專案 Skill `run-game`、`add-skill`、`phase-handoff`（Claude Code 已辨識）；`CLAUDE.md` 常用指令改為實測版本；Blender 背景模式 `--python <檔案> -- <參數>` 實測可用；godot-mcp、blender-mcp 依使用者決定暫不啟用；`.claude/settings.json` 允許清單由使用者手動放入（見未決事項）；`check.ps1` 全綠（13 測試）、`smoke` 截圖已檢視 |
+| 2026-11-12 | WP0.4 MCP、Skill 與權限 | 專案 Skill `run-game`、`add-skill`、`phase-handoff`（Claude Code 已辨識）；`CLAUDE.md` 常用指令改為實測版本；Blender 背景模式 `--python <檔案> -- <參數>` 實測可用；godot-mcp、blender-mcp 依使用者決定暫不啟用；`.claude/settings.json` 允許清單由使用者手動放入（Claude 不能自改權限）；`check.ps1` 全綠（13 測試）、`smoke` 截圖已檢視 |
 
 ## 目前的檔案配置
 
@@ -39,7 +39,7 @@
 - `tools/run_scenario.ps1`：執行情境並彙整結果；輸出在 `.artifacts/<名稱>/`（截圖、`result.json`、`run.log`）。
 
 - `.claude/skills/`：專案 Skill（`run-game`、`add-skill`、`phase-handoff`）。
-- `.claude/settings.json`：常用指令允許清單（PowerShell 與 Bash 兩種規則：三個 `tools/*.ps1`、Godot headless 與 `--path .`、Blender `--background`、gdformat／gdlint、唯讀 git）。
+- `.claude/settings.json`：常用指令允許清單（PowerShell 與 Bash 兩種規則：三個 `tools/*.ps1`、Godot headless 與 `--path .`、Blender `--background`、gdformat／gdlint、唯讀 git；`git branch` 只允許無參數、`-a`、`--show-current`）。要修改時請使用者自己改。
 
 ## 已實測的指令
 
@@ -81,7 +81,7 @@
   - blender-mcp：Blender 端已裝官方 Blender Lab「MCP」擴充 v1.0.3（`%APPDATA%\Blender Foundation\Blender\5.2\extensions\user_default\mcp`，localhost:9876 的 TCP 伺服器；背景模式需 `--command blender_mcp` 且要 `--online-mode`）。但 Claude Code 端的客戶端沒有安裝，Claude Desktop 也沒有 Blender 連接器。官方說明頁 blender.org/lab/mcp-server 拒絕自動讀取（403），無法確認官方客戶端的安裝方式。社群版 `uvx blender-mcp`（ahujasid）是另一個專案，協定不一定相容，沒有採用。
   - godot-mcp：本機（使用者目錄、D:\、npm 全域、uv tool）都沒找到，也沒有註冊。
   - 影響：無。Godot 透過 `tools/*.ps1`、Blender 透過 `--background --python` 操作。若日後要啟用，請使用者提供官方說明或安裝位置。
-- **`.claude/settings.json` 待使用者放入**：草稿在 `C:\Users\steven\AppData\Local\Temp\claude\8dc03fab530ac98c\3b748983-393e-46b5-a369-15b0c8d05b0e\scratchpad\settings.json`（暫存目錄，可能被清掉；清掉時依上一行的清單重寫草稿）；使用者複製後由 Claude 驗證內容並補一個 commit。若下次開工時這個檔案還不存在，請提醒使用者。
+- 允許清單要重新啟動 Claude Code 才確定生效；若跑 `.\tools\run_tests.ps1` 仍跳出權限確認，請使用者重新啟動。
 
 ## 已知問題
 

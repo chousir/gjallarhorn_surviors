@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(.\\tools\\run_tests.ps1 *)",
+      "PowerShell(.\\tools\\check.ps1 *)",
+      "PowerShell(.\\tools\\run_scenario.ps1 *)",
+      "PowerShell(D:\\godot\\Godot_v4.7.2-stable_win64_console.exe --headless *)",
+      "PowerShell(D:\\godot\\Godot_v4.7.2-stable_win64_console.exe --path . *)",
+      "PowerShell(D:\\blender\\blender.exe --background *)",
+      "PowerShell(gdformat *)",
+      "PowerShell(gdlint *)",
+      "PowerShell(git status *)",
+      "PowerShell(git log *)",
+      "PowerShell(git diff *)",
+      "PowerShell(git show *)",
+      "PowerShell(git branch)",
+      "PowerShell(git branch -a)",
+      "PowerShell(git branch --show-current)",
+      "PowerShell(git ls-files *)",
+      "Bash(git status *)",
+      "Bash(git log *)",
+      "Bash(git diff *)",
+      "Bash(git show *)",
+      "Bash(git branch)",
+      "Bash(git branch -a)",
+      "Bash(git branch --show-current)",
+      "Bash(git ls-files *)",
+      "Bash(gdformat *)",
+      "Bash(gdlint *)"
+    ]
+  }
+}
