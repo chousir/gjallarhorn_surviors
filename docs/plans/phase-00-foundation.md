@@ -56,8 +56,8 @@
 
 - [ ] `git log` 有至少 4 個 commit，對應 4 個工作包
 - [ ] `tools/check.ps1` 全綠
-- [ ] `tools/run_scenario.ps1 smoke` 產生截圖且 Claude 已檢視
-- [ ] 遊戲使用獨立顯卡（log 可證）
+- [x] `tools/run_scenario.ps1 smoke` 產生截圖且 Claude 已檢視
+- [x] 遊戲使用獨立顯卡（log 可證）
 - [ ] `_reference/` 不出現在 Godot 檔案系統面板
 - [ ] `CLAUDE.md` 的指令全部實測過
 - [ ] MCP 狀態（可用或不可用及原因）記錄於 STATUS

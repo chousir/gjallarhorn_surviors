@@ -164,6 +164,12 @@ user://save/
 
 - **單元測試**：`tools/run_tests.ps1` 以 headless 執行 GUT。
 - **情境截圖**：遊戲以 `--autotest=<情境名>` 啟動時，`AutoTest` 執行 `autotest/<情境名>.gd`，依腳本操作輸入、等待、在指定時間點把畫面存成 `.artifacts/<情境名>/<步驟>.png`，結束後以離開碼回報成功與否。截圖需要實際視窗，不能用 headless。
+  - 啟動：`tools/run_scenario.ps1 <情境名> [--key=value …]`，等同 `godot --path . -- --autotest=<情境名> …`。情境參數一律放在 `--` 之後，由 `OS.get_cmdline_user_args()` 讀取，不與引擎參數混用。
+  - 情境腳本繼承 `AutoTestScenario`（`autotest/_scenario.gd`）並實作 `run()`；API 有 `wait_frames`／`wait_seconds`、`press_action`／`release_action`／`tap_action`、`move_mouse`／`click`、`screenshot`、`check`／`check_equal`／`fail`、`get_arg`。`run()` 回傳即結束。座標一律用畫布座標。
+  - 輸出：`.artifacts/<情境名>/` 下的截圖、`result.json`（通過與否、失敗訊息、截圖清單、顯示卡、畫面尺寸）、`run.log`。每次執行前清空。
+  - 離開碼：0 = 通過；1 = 斷言失敗、逾時（預設 120 秒，`--autotest-timeout=<秒>` 可調）或輸出含 ERROR／WARNING；2 = 環境問題。
+  - **截圖固定為基準解析度**：autotest 模式下視窗改為無邊框並縮到螢幕放得下的最大等比例尺寸，畫面改用 `viewport` 縮放模式（aspect `keep`）以 1920×1080 算繪後再縮放顯示。因此本機 1600×900 的螢幕也能得到 1920×1080 的截圖，3D 的算繪負載也等同 1920×1080。正常遊玩仍是第 1 節的 `canvas_items`／`expand`。
+  - `autotest/selfcheck.gd` 是這套機制的自我檢查（含 `--mode=fail`、`--mode=hang`）；改動 `AutoTest` 或 `AutoTestScenario` 後要重跑。
 - **bot 模擬**：`--autotest=bot_run` 加上職業、分支、地圖、滑桿、種子等參數，以加速時間跑完整一局，輸出 JSON 統計（存活時間、等級曲線、各技能傷害、掉落）。
 - **效能測試**：`--autotest=stress_600` 生成指定數量的怪與投射物，記錄平均與最低 FPS。
 
