@@ -1,0 +1,11 @@
+# Godot 的文字檔一律用 LF，避免 Windows 換行造成無意義的差異
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.jpg binary
+*.png binary
+*.glb binary
+*.ogg binary
+*.wav binary
+*.ttf binary
+*.otf binary

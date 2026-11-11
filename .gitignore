@@ -1,0 +1,21 @@
+# Godot 產生的快取與匯入結果
+.godot/
+*.translation
+
+# 截圖、報告等驗證輸出
+.artifacts/
+*.tmp
+
+# 參考資料：唯讀、含 211MB 影片，不進版控（見 CLAUDE.md 原創性界線）
+_reference/
+
+# 匯出產物
+build/
+export/
+*.exe
+*.pck
+*.zip
+
+# 個人化設定
+.claude/settings.local.json
+.vscode/

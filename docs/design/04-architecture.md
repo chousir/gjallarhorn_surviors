@@ -1,0 +1,193 @@
+# 04 技術架構
+
+## 1. 技術選型
+
+| 項目 | 選擇 |
+| --- | --- |
+| 引擎 | Godot 4.7.2 stable（`D:\godot\Godot_v4.7.2-stable_win64_console.exe`） |
+| 語言 | GDScript，全面靜態型別 |
+| 渲染 | Forward+（需要多個即時動態光源） |
+| 基準解析度 | 1920×1080，stretch mode `canvas_items`，aspect `expand` |
+| 目標平台 | Windows 桌面，單機 |
+| 測試 | GUT |
+| 資料格式 | JSON（`data/`），存檔亦為 JSON |
+
+Godot 4.7 的 API 細節一律以官方文件為準，不憑記憶；遇到不確定的類別或方法先查文件再寫。
+
+## 2. 目錄結構
+
+```
+project.godot
+CLAUDE.md
+autoload/        6 個全域單例的腳本（見第 4 節）
+core/            純邏輯，不依賴場景樹：公式、Stat、亂數、抽卡、掉落、存檔資料模型
+game/            一局遠征的執行期：RunState、導演、怪物、技能、投射物、掉落物、鏡頭
+meta/            局外：主城、NPC、背包、精煉、天賦、成就、寵物
+ui/              所有介面場景與主題
+data/            JSON 資料表
+assets/          模型、貼圖、音效、字型、圖示（含 LICENSES.csv）
+tests/           GUT 測試（unit/ 與 integration/）
+autotest/        腳本化情境（截圖、壓力測試、bot）
+tools/           PowerShell 與 Blender Python 腳本
+docs/            規劃書與設計文件
+_reference/      參考資料（含 .gdignore，Godot 不匯入）
+.artifacts/      截圖與報告輸出（不進版控，含 .gdignore）
+```
+
+## 3. 核心原則
+
+1. **邏輯與呈現分離**：戰鬥發生在 XZ 平面，邏輯全部用 `Vector2` 運算；3D 節點只讀取邏輯狀態來顯示。換美術不改邏輯。
+2. **資料驅動**：任何數值、清單、機率都在 `data/*.json`。程式裡不得出現平衡數字。
+3. **公式集中**：所有公式是 `core/formulas.gd` 的純函式，逐一對應 `03-formulas.md` 的章節並有測試。
+4. **可重現**：機率判定都走 `core/rng.gd`，可指定種子。
+5. **可觀測**：每筆傷害都帶來源技能 ID，供 DPS 面板與 tooltip 使用。
+
+## 4. Autoload（全域單例）
+
+| 名稱 | 職責 |
+| --- | --- |
+| `GameData` | 啟動時載入並驗證 `data/*.json`，提供依 ID 查詢 |
+| `SaveManager` | 讀寫帳號與角色存檔、遷移、備份 |
+| `EventBus` | 跨系統訊號（擊殺、升級、拾取、成就進度） |
+| `Session` | 目前登入的角色、目前場景流程（標題 → 主城 → 遠征 → 結算） |
+| `AudioManager` | 音效池與音樂 |
+| `AutoTest` | 解析 `--autotest=` 參數並執行情境 |
+
+一局遠征的狀態 `RunState` 不是 autoload，而是遠征場景的子節點，場景結束即釋放，確保局內資料自然重置（S1.1-02）。
+
+## 5. 怪群架構
+
+目標：同時 600 隻怪 + 200 個投射物維持 60 FPS。
+
+- **EnemyManager**：一般怪以「結構陣列」儲存（位置、速度、HP、類型、狀態旗標各一個 Packed 陣列），不為每隻怪建立節點。
+- **空間雜湊格**：固定格寬，每幀重建；用於怪物互相推擠、技能命中查詢、接觸傷害。
+- **尋路**：以玩家所在格為起點的流場（Dijkstra 距離圖），每秒更新數次；怪物沿流場方向前進，因此室內地圖的牆壁與戶外的樹石都能繞行。飛行怪直接朝玩家前進。
+- **渲染**：每種怪一個 `MultiMeshInstance3D`，動畫用頂點動畫貼圖在 shader 內播放，每個實例以 custom data 傳入動畫時間與受擊閃白。灰盒階段用膠囊體走同一條路徑。
+- **菁英、頭目、災主**：數量少，使用完整節點與骨架動畫，行為由各自的腳本狀態機控制，但同樣註冊到空間雜湊格供技能查詢。
+- **ProjectileManager、PickupManager、DamageNumberManager**：同樣以陣列 + 物件池實作。
+
+效能退路：若剖析顯示 GDScript 迴圈超出預算，只把該迴圈以 C# 或 GDExtension 改寫，介面不變。
+
+## 6. Stat 系統
+
+```
+StatBlock
+  ├─ get(stat_id) -> float           依修正值計算最終值
+  ├─ add_modifier(Modifier)
+  └─ remove_by_source(source_id)
+
+Modifier { stat_id, kind: FLAT | ADD_PCT | MULT, value, source_id, source_kind }
+source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM | GOD | BUFF | PET
+```
+
+最終值 = `(Σ FLAT) × (1 + Σ ADD_PCT) × Π MULT`。因為每個修正值都帶來源，tooltip 能列出「強化」「天賦」各貢獻多少（SV-05）。
+
+## 7. 技能框架
+
+- `data/skills/*.json` 定義：ID、職業、標籤、基礎倍率、基礎冷卻、基礎詠唱、射程、數量、可用詞條、是否基礎技能、對應神祇。
+- `game/skills/skill_instance.gd`：本局持有的技能實例，保存等級、已取得詞條、冷卻計時、累計傷害。
+- `game/skills/behaviors/`：每個標籤一個行為基底（單體、多目標、投射物、範圍、控制、區域、環繞、增益），個別技能繼承並覆寫。
+- 施放流程：冷卻完成 → 索敵（菁英／頭目／災主優先）→ 有詠唱則鎖定目標並顯示預警 → 發動 → 判定二重詠唱 → 進入冷卻。
+- 神祇以「技能修飾器」實作：掛到技能實例上，覆寫特定掛點（發動前、命中時、擊殺時）。
+
+## 8. 抽卡系統
+
+`core/draft/` 負責升級與寶箱的三選一：
+
+1. 依目前狀態建立候選池（可學的新技能、已有技能的可用詞條、道具清單並套用職業過濾與上限）。
+2. 移除被放逐的項目；被專注的項目權重 ×3。
+3. 以發現率決定每張卡的品質。
+4. 抽出 3 張不重複的卡。
+5. 處理重抽全部、重抽單張。
+
+此模組為純邏輯，以固定種子做大量抽樣測試，驗證上限與過濾規則（S1.5-05～07、S1.6-06）。
+
+## 9. 資料表一覽
+
+| 檔案 | 內容 |
+| --- | --- |
+| `data/balance.json` | 全域平衡參數（所有【提案】數值） |
+| `data/classes.json` | 職業基礎值、可用武器、基礎技能 |
+| `data/skills/*.json` | 技能定義 |
+| `data/affixes.json` | 技能強化詞條與各品質數值 |
+| `data/run_items.json` | 靈藥、祝福、料理 |
+| `data/gods.json` | 神祇與精煉成長 |
+| `data/monsters.json` | 怪物數值與行為參數 |
+| `data/maps/*.json` | 地圖波次表、頭目時間、掉落階級、解鎖條件 |
+| `data/equipment_bases.json` | 裝備基底 |
+| `data/equipment_affixes.json` | 裝備詞綴池 |
+| `data/cards.json` | 魔物卡片 |
+| `data/talents/*.json` | 天賦樹 |
+| `data/achievements.json` | 成就 |
+| `data/pets.json` | 寵物、配件、進化 |
+| `data/strings/zh_TW.csv` | 顯示文字 |
+
+每份資料在 `tests/unit/test_data_schema.gd` 驗證必要欄位、ID 唯一、交叉引用存在。
+
+範例（技能）：
+
+```json
+{
+  "id": "sw_bash",
+  "class": "swordsman",
+  "tags": ["single"],
+  "scaling": "atk",
+  "base_multiplier": 2.2,
+  "base_cooldown": 3.0,
+  "base_cast": 0.0,
+  "range": 3.0,
+  "is_basic_skill": true,
+  "affix_pool": ["damage", "cooldown", "count", "range"],
+  "god": "god_tyr"
+}
+```
+
+## 10. 存檔
+
+```
+user://save/
+  account.json        共用進度
+  account.json.bak
+  characters/<uuid>.json
+  characters/<uuid>.json.bak
+```
+
+- 每個檔案含 `version` 欄位；讀取時依序套用遷移函式。
+- 寫入流程：寫到 `.tmp` → 驗證可解析 → 舊檔改名 `.bak` → `.tmp` 改名為正式檔。
+- 讀取失敗時自動嘗試 `.bak`，並提示玩家。
+- 存檔時機：結算完成、主城內任何永久變更（裝備、精煉、天賦、買賣、寵物）之後。
+
+`account.json`：碎銀、盟約印記、傳頌點數、特權等級、裝備倉庫、卡片、寵物、成就進度、已通關地圖、設定。
+`characters/<uuid>.json`：名稱、職業、性別、外觀、Base／Job 等級與經驗、素質、天賦、已穿戴裝備的實例 ID。
+
+## 11. 自動化驗證機制
+
+- **單元測試**：`tools/run_tests.ps1` 以 headless 執行 GUT。
+- **情境截圖**：遊戲以 `--autotest=<情境名>` 啟動時，`AutoTest` 執行 `autotest/<情境名>.gd`，依腳本操作輸入、等待、在指定時間點把畫面存成 `.artifacts/<情境名>/<步驟>.png`，結束後以離開碼回報成功與否。截圖需要實際視窗，不能用 headless。
+- **bot 模擬**：`--autotest=bot_run` 加上職業、分支、地圖、滑桿、種子等參數，以加速時間跑完整一局，輸出 JSON 統計（存活時間、等級曲線、各技能傷害、掉落）。
+- **效能測試**：`--autotest=stress_600` 生成指定數量的怪與投射物，記錄平均與最低 FPS。
+
+## 12. 輸入對應
+
+| 動作 | 按鍵 | 輸入動作 ID（`project.godot`） |
+| --- | --- | --- |
+| 移動 | WASD、方向鍵、滑鼠左鍵點地 | `move_left`／`move_right`／`move_up`／`move_down`、`move_click` |
+| 選卡 | 1／2／3（含數字鍵盤）、滑鼠 | `pick_card_1`～`pick_card_3` |
+| 傷害統計 | K | `toggle_damage_stats` |
+| 暫停／關閉視窗 | Esc | `pause` |
+| NPC 互動 | Space | `interact` |
+| 角色面板（主城） | C | `open_character_panel` |
+| 切換角色（主城） | X | `switch_character` |
+
+按鍵一律以實體鍵位（`physical_keycode`）登記，不受鍵盤配置影響。
+
+Godot 4.7.2 實測：鍵盤事件的 `device` 預設為 16、滑鼠為 32，內建的 `ui_*` 動作也是這組值；事件的 `device` 設成 -1 或 0 會**對不上**動作。程式產生模擬輸入時保留 `InputEventKey.new()`／`InputEventMouseButton.new()` 的預設值，不要改 `device`。
+
+## 13. 效能預算（每幀 16.6 ms）
+
+| 項目 | 預算 |
+| --- | --- |
+| 怪物邏輯（600 隻） | 4 ms |
+| 投射物與技能 | 2 ms |
+| 其他邏輯與 UI | 2 ms |
+| 渲染 | 8 ms |

@@ -1,0 +1,105 @@
+# Echo of Gjallarhorn: The Last Alliance
+
+單機自用的倖存者類（Survivors-like）遊戲，含完整局外養成。全 3D 奇幻寫實、北歐神話原創世界觀。Godot 4.7.2 + GDScript。
+
+與使用者一律以**繁體中文**溝通；文件與註解用繁體中文，程式識別字與檔名用英文。
+
+## 每次對話的開工流程
+
+1. 讀 `docs/STATUS.md`，確認目前階段、工作包、下一步、未決事項。
+2. 讀當前階段的規劃書 `docs/plans/phase-NN-*.md`，以及它「前置條件」列出的設計文件章節。
+3. **只做當前這一個工作包**，不順手做下一個。
+4. 依 `docs/design/06-acceptance.md` 第 1 節的完成定義驗證。
+5. 更新追溯表（`06-acceptance.md` 第 5 節）與 `docs/STATUS.md`，commit。
+6. 向使用者回報結果，並**提醒使用者輸入 `/clear`** 再繼續下一個工作包。
+
+使用者說「繼續」時，就是從第 1 步開始。
+
+## 文件地圖
+
+| 檔案 | 用途 |
+| --- | --- |
+| `docs/STATUS.md` | 唯一的交接檔 |
+| `docs/plans/00-master-plan.md` | 總規劃、階段總覽、已定案決策 |
+| `docs/plans/phase-00` … `phase-09` | 各階段的工作包與驗收清單 |
+| `docs/design/01-spec.md` | 規格書（唯一規格依據，含規格 ID） |
+| `docs/design/02-naming.md` | 命名對照表與禁用名稱 |
+| `docs/design/03-formulas.md` | 公式、數值、測試向量 |
+| `docs/design/04-architecture.md` | 技術架構、資料 schema、存檔 |
+| `docs/design/05-art-direction.md` | 美術方向與資產管線 |
+| `docs/design/06-acceptance.md` | 完成定義、交付標準、規格追溯表 |
+| `docs/backlog-v1.1.md` | 延後項目；新想法一律記在這裡 |
+| `docs/reports/` | 各階段的效能、平衡、檢查報告 |
+
+## 原創性界線（不可違反）
+
+- 本作參考同類型遊戲的玩法架構，但是原創作品。
+- **不得使用** Ragnarok Online／RO Survivors 的專有名稱、角色、怪物、地圖、圖像、音樂、UI 外觀。禁用名稱清單在 `docs/design/02-naming.md`。
+- `_reference/` 是唯讀參考資料：只用來理解玩法與版面結構，內容不得複製進遊戲、不得被 Godot 匯入、不得被打包。
+- 外部資產只用 CC0 或明確允許修改與再散布的授權，逐筆登記在 `assets/LICENSES.csv`。
+- AI 生成影像的提示詞不得指名任何現有遊戲、作品或畫家。
+
+## 本機環境（已實測）
+
+| 工具 | 位置 |
+| --- | --- |
+| Godot 4.7.2 stable | `D:\godot\Godot_v4.7.2-stable_win64_console.exe`（`D:\godot\godot.cmd` 為其包裝） |
+| Blender 5.2.2 LTS | `D:\blender\blender.exe` |
+| Python 3.12、pip、uv／uvx | 已在 PATH |
+| Node、.NET、ffmpeg、git | 已在 PATH |
+
+硬體：RTX 4060 Laptop、Ryzen 5 7535HS、31GB RAM。作業系統 Windows 11，主要 shell 為 PowerShell。
+
+## 常用指令
+
+> 下列腳本在階段 0 建立。建立並實測後，把這一行提示刪掉並補上實際用法。
+
+```powershell
+# 匯入檢查（無錯誤才算過）
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
+
+# 單元與整合測試
+.\tools\run_tests.ps1
+
+# 匯入檢查 + lint + 測試
+.\tools\check.ps1
+
+# 執行情境並輸出截圖到 .artifacts/<名稱>/
+.\tools\run_scenario.ps1 <名稱>
+
+# Blender 背景批次
+D:\blender\blender.exe --background --python tools\blender\<腳本>.py -- <參數>
+```
+
+## 架構規則
+
+- **邏輯與呈現分離**：戰鬥邏輯在 XZ 平面以 `Vector2` 運算；`core/` 不依賴場景樹，可 headless 測試。
+- **資料驅動**：所有數值、清單、機率放在 `data/*.json`。程式裡不得寫死平衡數字。
+- **公式集中**：公式都是 `core/formulas.gd` 的純函式，逐一對應 `03-formulas.md` 並有測試。
+- **怪群不用節點**：一般怪、投射物、掉落物、傷害數字都由管理器以陣列與物件池處理，MultiMesh 渲染。
+- **可重現**：機率判定都走 `core/rng.gd`，測試使用固定種子。
+- **顯示文字走翻譯表**：`data/strings/zh_TW.csv`；程式只用 ID。
+- **存檔格式靠遷移演進**：有版本欄位，不可直接改既有欄位的意義。
+
+## 程式慣例
+
+- GDScript 全面靜態型別（變數、參數、回傳值）。
+- 檔名與節點名 `snake_case`，類別 `PascalCase`，常數 `UPPER_SNAKE_CASE`。
+- 資料 ID 依 `02-naming.md` 的英文 ID，前綴表示類別（`sw_`、`mg_`、`mob_`、`mini_`、`boss_`、`god_`、`pet_`、`npc_`、`map_`）。
+- 新增主動技能照 `.claude/skills/add-skill` 的檢查表。
+- Godot 4.7 的 API 不確定時先查官方文件，不憑記憶。
+
+## 驗證規則
+
+- 沒跑過測試、沒看過截圖，就不能說完成。
+- 截圖要實際用 Read 打開看，並在回報中說明看到了什麼。
+- 沒做的驗證要明寫「未驗證」。
+- 聲音品質與手感 Claude 無法判斷，列入該階段的使用者試玩清單。
+- 每個階段結束都重跑 `stress_600`，效能不得退步。
+
+## 範圍控制
+
+- v1.0 的範圍以 `01-spec.md` 為準；標 `[v1.1]` 的不做。
+- 規劃書以外的新想法（不論誰提的）先寫進 `docs/backlog-v1.1.md`，不直接實作，除非使用者明確要求納入當前階段。
+- 標【提案】的數值與設計需要使用者審稿；尚未審的項目列在 STATUS 的「待使用者審稿」。
+- 需要下載大型檔案或安裝新軟體前，先告知使用者用途與大小。
