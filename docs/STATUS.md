@@ -15,7 +15,7 @@
 | 2026-11-11 | 階段 P：規劃書組與 `CLAUDE.md` | 只有文件，尚無程式碼、git、Godot 專案 |
 | 2026-11-11 | WP0.1 版控與專案骨架 | git、`project.godot`、目錄骨架、6 個 autoload 空殼、最小主場景；headless 匯入與啟動皆無錯誤 |
 | 2026-11-11 | WP0.2 測試與檢查工具 | GUT 9.7.1、gdtoolkit 4.5.0、`core/formulas.gd` 雛形（冷卻倍率）與 4 個測試、`tools/run_tests.ps1`、`tools/check.ps1`；`check.ps1` 全綠，故意寫壞測試時回傳 1 |
-| 2026-11-11 | WP0.3 截圖與情境機制 | `AutoTest` autoload、情境基底 `AutoTestScenario`、`tools/run_scenario.ps1`、情境 `smoke` 與 `selfcheck`、9 個單元測試；`smoke` 截圖已檢視（1920×1080，標題與中文副標正確）；log 顯示使用 RTX 4060（discrete） |
+| 2026-11-11 | WP0.3 截圖與情境機制 | `AutoTest` autoload、情境基底 `AutoTestScenario`、`tools/run_scenario.ps1`、情境 `smoke` 與 `selfcheck`、9 個單元測試；執行期間的引擎錯誤／警告一律判失敗；`smoke` 截圖已檢視（1920×1080，標題與中文副標正確）；log 顯示使用 RTX 4060（discrete） |
 
 ## 目前的檔案配置
 
@@ -61,7 +61,7 @@ gdformat <檔案或目錄>                   # 自動排版（check.ps1 只檢�
 - **判定乾淨啟動**：輸出中只要有 `ERROR:`、`WARNING:`、`SCRIPT ERROR:` 開頭的行就判失敗（樣式在 `tools/_godot.ps1`）；`check.ps1` 的匯入與啟動兩步、`run_scenario.ps1` 都套用。
 - **螢幕與截圖尺寸**：本機螢幕是 1600×900，放不下 1920×1080 的視窗（會被系統縮成 1604×881）。autotest 模式改用無邊框視窗 + `viewport` 縮放模式，截圖固定 1920×1080（做法見 `04-architecture.md` 第 11 節）。正常遊玩不受影響。
 - **寫情境**：繼承 `AutoTestScenario`、實作 `run()`，會等待的方法都要 `await`。座標用畫布座標（1920×1080），`click` 會自動換算成視窗座標。輸入事件下一幀才生效，API 已內含等待。`wait_seconds` 算的是遊戲時間，不要拿實際時鐘比對。
-- **情境中途發生腳本錯誤**：`run()` 會停在出錯處不再繼續，要等逾時（預設 120 秒）才結束，並因輸出含 `SCRIPT ERROR` 判為失敗。除錯時可加 `--autotest-timeout=10` 縮短等待。
+- **情境中途發生腳本錯誤**（實測）：`run()` 會在出錯處直接結束，不會等到逾時。`AutoTest` 以 `Logger` 攔截執行期間的所有引擎錯誤與警告並記為失敗（離開碼 1、寫進 `result.json` 的 `failures`），所以不會被當成通過。
 - **情境參數**：一律放在 `--` 之後（`run_scenario.ps1` 會處理）；以 `--script` 執行的腳本不會載入主場景，但 autoload 與翻譯都正常。
 - **新增全域類別（`class_name`）後**：要先跑一次匯入（`check.ps1` 會做）才會進類別快取，否則其他腳本找不到該類別。
 - **gdlint 的 `max-returns`**：單一函式最多 6 個 `return`，連續的前置檢查要拆成小函式。

@@ -13,7 +13,7 @@
 
     離開碼：
       0 = 通過
-      1 = 情境失敗（斷言失敗、逾時、輸出含 ERROR／WARNING、沒有產生 result.json）
+      1 = 情境失敗（斷言失敗、逾時、引擎回報錯誤或警告、沒有產生 result.json）
       2 = 環境問題（找不到 Godot、名稱不合法、找不到情境腳本、無法開視窗）
 
 .PARAMETER Name

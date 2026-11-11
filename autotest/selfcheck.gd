@@ -5,10 +5,12 @@ extends AutoTestScenario
 ##   pass（預設）  全部檢查都應通過，離開碼 0。
 ##   fail          故意讓一個斷言失敗，離開碼應為 1。
 ##   hang          故意不結束，搭配 --autotest-timeout=<秒> 驗證逾時，離開碼應為 1。
+##   error         故意讓引擎回報一筆錯誤（沒有任何斷言失敗），離開碼應為 1。
 
 const MODE_PASS: String = "pass"
 const MODE_FAIL: String = "fail"
 const MODE_HANG: String = "hang"
+const MODE_ERROR: String = "error"
 const ACTION_KEY: StringName = &"interact"
 const ACTION_MOUSE: StringName = &"move_click"
 const SETTING_BASE_WIDTH: String = "display/window/size/viewport_width"
@@ -37,6 +39,8 @@ func run() -> void:
 			check(false, "這是 --mode=fail 故意造成的失敗")
 		MODE_HANG:
 			await wait_seconds(HANG_SECONDS)
+		MODE_ERROR:
+			push_error("這是 --mode=error 故意回報的錯誤")
 		_:
 			fail("未知的 --mode：%s" % mode)
 

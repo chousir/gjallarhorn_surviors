@@ -7,7 +7,8 @@ extends Node
 ## 沒有 --autotest 參數時這個節點什麼都不做。
 ##
 ## 輸出：.artifacts/<名稱>/ 下的截圖與 result.json。
-## 離開碼：0 = 通過；1 = 有斷言失敗或逾時；2 = 環境問題（找不到情境、headless、畫面尺寸不對）。
+## 離開碼：0 = 通過；1 = 有斷言失敗、逾時，或執行期間引擎回報錯誤／警告（含腳本錯誤）；
+## 2 = 環境問題（找不到情境、headless、畫面尺寸不對）。
 ##
 ## 情境 API 見 autotest/_scenario.gd；機制說明見 docs/design/04-architecture.md 第 11 節。
 
@@ -30,6 +31,8 @@ const SETTING_BASE_WIDTH: String = "display/window/size/viewport_width"
 const SETTING_BASE_HEIGHT: String = "display/window/size/viewport_height"
 ## 調整視窗後等待幾幀再開始情境，讓視窗尺寸與主場景就緒。
 const SETTLE_FRAMES: int = 5
+## 寫進結果的引擎錯誤／警告筆數上限（超過的只計數）。
+const MAX_REPORTED_PROBLEMS: int = 20
 
 const VIDEO_ADAPTER_TYPE_NAMES: Dictionary[int, String] = {
 	RenderingDevice.DEVICE_TYPE_OTHER: "other",
@@ -40,6 +43,7 @@ const VIDEO_ADAPTER_TYPE_NAMES: Dictionary[int, String] = {
 }
 
 var _scenario: AutoTestScenario = null
+var _problem_logger: ProblemLogger = null
 var _finished: bool = false
 var _started_msec: int = 0
 
@@ -88,6 +92,10 @@ func _start(args: Dictionary[String, String]) -> void:
 	if not problem.is_empty():
 		_abort(problem)
 		return
+
+	# 從這裡開始，引擎回報的錯誤與警告都算進情境結果。
+	_problem_logger = ProblemLogger.new()
+	OS.add_logger(_problem_logger)
 
 	var base_size: Vector2i = _get_base_size()
 	_prepare_window(base_size)
@@ -190,7 +198,7 @@ func _get_video_adapter_type_name() -> String:
 func _on_timeout(timeout_sec: float) -> void:
 	if _finished:
 		return
-	_scenario.fail("情境逾時（%.1f 秒）；可能是 run() 卡住或中途發生腳本錯誤" % timeout_sec)
+	_scenario.fail("情境逾時：run() 沒有在 %.1f 秒內結束" % timeout_sec)
 	_finish()
 
 
@@ -207,6 +215,7 @@ func _finish() -> void:
 	if _finished:
 		return
 	_finished = true
+	_collect_engine_problems()
 	var failures: PackedStringArray = _scenario.get_failures()
 	var passed: bool = failures.is_empty()
 	_write_result(passed)
@@ -216,6 +225,19 @@ func _finish() -> void:
 	)
 	print("[AutoTest] 結果：%s（%s）" % ["通過" if passed else "失敗", counts])
 	get_tree().quit(EXIT_PASSED if passed else EXIT_FAILED)
+
+
+## 把執行期間引擎回報的錯誤與警告記成失敗。
+## 腳本錯誤會讓 run() 在出錯處直接結束，不這樣檢查的話會被當成正常跑完。
+func _collect_engine_problems() -> void:
+	if _problem_logger == null:
+		return
+	OS.remove_logger(_problem_logger)
+	var problems: PackedStringArray = _problem_logger.get_problems()
+	for i: int in mini(problems.size(), MAX_REPORTED_PROBLEMS):
+		_scenario.fail("引擎回報 %s" % problems[i])
+	if problems.size() > MAX_REPORTED_PROBLEMS:
+		_scenario.fail("引擎回報的錯誤與警告共 %d 筆，其餘省略（見 run.log）" % problems.size())
 
 
 func _write_result(passed: bool) -> void:
@@ -245,3 +267,41 @@ func _write_result(passed: bool) -> void:
 		return
 	file.store_string(JSON.stringify(result, "\t"))
 	file.close()
+
+
+## 攔截引擎的錯誤與警告（push_error、push_warning、腳本錯誤、引擎內部錯誤）。
+## _log_error 可能從任何執行緒呼叫，所以用 Mutex 保護；裡面不可再印訊息或回報錯誤。
+class ProblemLogger:
+	extends Logger
+
+	const TYPE_NAMES: Dictionary[int, String] = {
+		ERROR_TYPE_ERROR: "ERROR",
+		ERROR_TYPE_WARNING: "WARNING",
+		ERROR_TYPE_SCRIPT: "SCRIPT ERROR",
+		ERROR_TYPE_SHADER: "SHADER ERROR",
+	}
+
+	var _mutex: Mutex = Mutex.new()
+	var _problems: PackedStringArray = []
+
+	func _log_error(
+		_function: String,
+		file: String,
+		line: int,
+		code: String,
+		rationale: String,
+		_editor_notify: bool,
+		error_type: int,
+		_script_backtraces: Array[ScriptBacktrace]
+	) -> void:
+		var type_name: String = TYPE_NAMES.get(error_type, "ERROR")
+		var text: String = code if rationale.is_empty() else rationale
+		_mutex.lock()
+		_problems.append("%s：%s（%s:%d）" % [type_name, text, file, line])
+		_mutex.unlock()
+
+	func get_problems() -> PackedStringArray:
+		_mutex.lock()
+		var copy: PackedStringArray = _problems.duplicate()
+		_mutex.unlock()
+		return copy
