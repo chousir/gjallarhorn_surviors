@@ -1,0 +1,2 @@
+asset_path,source_name,source_url,author,license,date_downloaded,modifications
+addons/gut,GUT (Godot Unit Test) 9.7.1,https://github.com/bitwes/Gut/releases/tag/v9.7.1,"Tom ""Butch"" Wesley",MIT,2026-11-11,無（只取用壓縮檔內的 addons/gut 目錄）

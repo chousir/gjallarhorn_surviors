@@ -1,0 +1,8 @@
+# gdformat 設定（gdtoolkit 4.5.0）。行寬與 gdlint 的 max-line-length 一致。
+excluded_directories: !!set
+  .git: null
+  .godot: null
+  .artifacts: null
+  _reference: null
+  addons: null
+line_length: 100

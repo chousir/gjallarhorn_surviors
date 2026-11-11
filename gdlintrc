@@ -1,0 +1,9 @@
+# gdlint 設定（gdtoolkit 4.5.0）。沒列出的規則沿用預設值。
+# 第三方外掛與非遊戲內容不檢查。
+excluded_directories: !!set
+  .git: null
+  .godot: null
+  .artifacts: null
+  _reference: null
+  addons: null
+max-line-length: 100
