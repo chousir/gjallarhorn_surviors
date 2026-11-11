@@ -4,9 +4,10 @@
 
 ## 目前位置
 
-- **階段**：0 專案奠基（進行中，3／4）
-- **下一個工作包**：WP0.4 MCP、Skill 與權限
-- **規劃書**：`docs/plans/phase-00-foundation.md`
+- **階段**：0 專案奠基（已完成，4／4）→ 下一步進入階段 1 戰鬥原型
+- **下一個工作包**：WP1.1 地圖、玩家、鏡頭
+- **規劃書**：`docs/plans/phase-01-combat-prototype.md`
+- 使用者要求：**WP1.2 EnemyManager 開工前提醒使用者用 `/model` 換成 Fable 5.2**；遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。
 
 ## 已完成
 
@@ -16,6 +17,7 @@
 | 2026-11-11 | WP0.1 版控與專案骨架 | git、`project.godot`、目錄骨架、6 個 autoload 空殼、最小主場景；headless 匯入與啟動皆無錯誤 |
 | 2026-11-11 | WP0.2 測試與檢查工具 | GUT 9.7.1、gdtoolkit 4.5.0、`core/formulas.gd` 雛形（冷卻倍率）與 4 個測試、`tools/run_tests.ps1`、`tools/check.ps1`；`check.ps1` 全綠，故意寫壞測試時回傳 1 |
 | 2026-11-11 | WP0.3 截圖與情境機制 | `AutoTest` autoload、情境基底 `AutoTestScenario`、`tools/run_scenario.ps1`、情境 `smoke` 與 `selfcheck`、9 個單元測試；執行期間的引擎錯誤／警告一律判失敗；`smoke` 截圖已檢視（1920×1080，標題與中文副標正確）；log 顯示使用 RTX 4060（discrete） |
+| 2026-11-12 | WP0.4 MCP、Skill 與權限 | 專案 Skill `run-game`、`add-skill`、`phase-handoff`（Claude Code 已辨識）；`CLAUDE.md` 常用指令改為實測版本；Blender 背景模式 `--python <檔案> -- <參數>` 實測可用；godot-mcp、blender-mcp 依使用者決定暫不啟用；`.claude/settings.json` 允許清單由使用者手動放入（見未決事項）；`check.ps1` 全綠（13 測試）、`smoke` 截圖已檢視 |
 
 ## 目前的檔案配置
 
@@ -36,21 +38,12 @@
 - `autotest/smoke.gd`：開主場景、截一張圖。`autotest/selfcheck.gd`：情境機制的自我檢查。
 - `tools/run_scenario.ps1`：執行情境並彙整結果；輸出在 `.artifacts/<名稱>/`（截圖、`result.json`、`run.log`）。
 
+- `.claude/skills/`：專案 Skill（`run-game`、`add-skill`、`phase-handoff`）。
+- `.claude/settings.json`：常用指令允許清單（PowerShell 與 Bash 兩種規則：三個 `tools/*.ps1`、Godot headless 與 `--path .`、Blender `--background`、gdformat／gdlint、唯讀 git）。
+
 ## 已實測的指令
 
-（WP0.4 會把這一節寫回 `CLAUDE.md` 的「常用指令」。）
-
-```powershell
-.\tools\run_tests.ps1                 # 全部測試；0 = 全過，1 = 失敗，2 = 找不到 Godot
-.\tools\run_tests.ps1 -Select formulas # 只跑檔名含 formulas 的測試檔
-.\tools\check.ps1                     # 匯入 → 啟動 → gdformat --check → gdlint → 測試；0 = 全綠
-gdformat <檔案或目錄>                   # 自動排版（check.ps1 只檢查不改檔）
-.\tools\run_scenario.ps1 smoke        # 跑情境（會跳出視窗）；0 = 通過，1 = 失敗，2 = 環境問題
-.\tools\run_scenario.ps1 selfcheck    # 情境機制自我檢查；改 AutoTest／AutoTestScenario 後要跑
-.\tools\run_scenario.ps1 selfcheck --mode=hang --autotest-timeout=3   # 額外參數直接接在後面
-```
-
-環境變數 `GODOT_BIN` 可覆寫 Godot 執行檔位置。gdtoolkit 以 `pip install gdtoolkit==4.5.0` 裝在全域 Python。
+已寫回 `CLAUDE.md` 的「常用指令」，以那裡為準。
 
 ## 給後續工作包的實測筆記
 
@@ -67,6 +60,9 @@ gdformat <檔案或目錄>                   # 自動排版（check.ps1 只檢�
 - **gdlint 的 `max-returns`**：單一函式最多 6 個 `return`，連續的前置檢查要拆成小函式。
 - **顯示卡**：視窗模式啟動時 Godot 會印 `Using Device #0: … NVIDIA GeForce RTX 4060 Laptop GPU`；`AutoTest` 另外印出類型並寫進 `result.json`（目前為 `discrete`）。目前不需要切換顯卡，所以沒有查切換做法；若日後 `run_scenario.ps1` 提示「不是獨立顯卡」再處理。
 - **模擬輸入**的 `device` 規則見 `04-architecture.md` 第 12 節；`AutoTestScenario` 是複製輸入對應表中登記的事件，已符合。
+- **Blender 背景批次**（實測 5.2.2）：`D:\blender\blender.exe --background --factory-startup --python <檔案> -- <參數>`，腳本以 `sys.argv[sys.argv.index('--')+1:]` 取參數，離開碼 0。`--factory-startup` 可避免使用者偏好與外掛影響批次結果。
+- **Claude 不能改自己的權限設定**：auto mode 會擋下寫入 `.claude/settings.json`（Self-Modification）。要改允許清單時，把內容寫到 scratchpad，請使用者自己複製。
+- **Godot 不匯入點開頭的目錄**：`.godot/` 的檔案快取中沒有 `.claude/` 與 `_reference/` 的項目（已搜尋確認）。
 
 ## 待使用者審稿
 
@@ -81,7 +77,11 @@ gdformat <檔案或目錄>                   # 自動排版（check.ps1 只檢�
 ## 未決事項
 
 - `_reference/` 目前**不納入** git（依規劃書預設，已寫入 `.gitignore`）。使用者若要納入，刪掉 `.gitignore` 的那一行即可；注意其中有 211MB 的影片。
-- godot-mcp 與 blender-mcp 目前未在 Claude Code 註冊；使用者提到本機已有，WP0.4 時請使用者指出安裝位置或同意重新安裝。
+- **MCP 狀態（WP0.4，使用者決定暫不啟用）**：
+  - blender-mcp：Blender 端已裝官方 Blender Lab「MCP」擴充 v1.0.3（`%APPDATA%\Blender Foundation\Blender\5.2\extensions\user_default\mcp`，localhost:9876 的 TCP 伺服器；背景模式需 `--command blender_mcp` 且要 `--online-mode`）。但 Claude Code 端的客戶端沒有安裝，Claude Desktop 也沒有 Blender 連接器。官方說明頁 blender.org/lab/mcp-server 拒絕自動讀取（403），無法確認官方客戶端的安裝方式。社群版 `uvx blender-mcp`（ahujasid）是另一個專案，協定不一定相容，沒有採用。
+  - godot-mcp：本機（使用者目錄、D:\、npm 全域、uv tool）都沒找到，也沒有註冊。
+  - 影響：無。Godot 透過 `tools/*.ps1`、Blender 透過 `--background --python` 操作。若日後要啟用，請使用者提供官方說明或安裝位置。
+- **`.claude/settings.json` 待使用者放入**：草稿在 `C:\Users\steven\AppData\Local\Temp\claude\8dc03fab530ac98c\3b748983-393e-46b5-a369-15b0c8d05b0e\scratchpad\settings.json`（暫存目錄，可能被清掉；清掉時依上一行的清單重寫草稿）；使用者複製後由 Claude 驗證內容並補一個 commit。若下次開工時這個檔案還不存在，請提醒使用者。
 
 ## 已知問題
 

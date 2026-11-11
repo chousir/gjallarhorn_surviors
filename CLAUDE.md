@@ -52,24 +52,38 @@
 
 ## 常用指令
 
-> 下列腳本在階段 0 建立。建立並實測後，把這一行提示刪掉並補上實際用法。
+以下全部在專案根目錄以 PowerShell 實測過（2026-11-12）。詳細用法與情境寫法見 `.claude/skills/run-game`。
 
 ```powershell
-# 匯入檢查（無錯誤才算過）
+# 測試（headless）：0 = 全過，1 = 失敗，2 = 找不到 Godot
+.\tools\run_tests.ps1
+.\tools\run_tests.ps1 -Select formulas    # 只跑檔名含 formulas 的測試檔
+
+# 匯入 → 啟動 → gdformat --check → gdlint → 測試：0 = 全綠
+.\tools\check.ps1
+gdformat <檔案或目錄>                        # 自動排版（check.ps1 只檢查不改檔）
+
+# 情境（會跳出視窗）：輸出截圖、result.json、run.log 到 .artifacts/<名稱>/
+# 0 = 通過，1 = 失敗（含執行期間任何引擎錯誤／警告），2 = 環境問題
+.\tools\run_scenario.ps1 smoke
+.\tools\run_scenario.ps1 selfcheck --mode=hang --autotest-timeout=3   # 情境參數直接接在後面
+
+# 只做匯入檢查
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
 
-# 單元與整合測試
-.\tools\run_tests.ps1
-
-# 匯入檢查 + lint + 測試
-.\tools\check.ps1
-
-# 執行情境並輸出截圖到 .artifacts/<名稱>/
-.\tools\run_scenario.ps1 <名稱>
-
-# Blender 背景批次
-D:\blender\blender.exe --background --python tools\blender\<腳本>.py -- <參數>
+# Blender 背景批次（-- 之後的參數由腳本以 sys.argv 讀取）
+D:\blender\blender.exe --background --factory-startup --python tools\blender\<腳本>.py -- <參數>
 ```
+
+- 環境變數 `GODOT_BIN` 可覆寫 Godot 執行檔位置；gdtoolkit 4.5.0 裝在全域 Python。
+- `tools/*.ps1` 必須是 UTF-8 含 BOM（Windows PowerShell 5.1）。
+- MCP：godot-mcp 與 blender-mcp 目前**未啟用**（原因見 `docs/STATUS.md`）；Godot 與 Blender 一律透過上列指令操作。
+
+## 專案 Skill
+
+- `run-game`：啟動遊戲、跑情境、取回截圖與 log。
+- `add-skill`：新增主動技能的檢查表。
+- `phase-handoff`：工作包收尾流程。
 
 ## 架構規則
 
