@@ -222,8 +222,13 @@ func test_double_cast_fires_twice() -> void:
 # ---- 八種行為基底 ----
 
 
+## 多目標行為的範例（英靈彈在 WP2.5 改成追蹤投射物，這裡改用測試自訂的資料）。
 func test_multi_target_hits_count_targets() -> void:
-	_learn("mg_einherjar_bolts")
+	var data: Dictionary = GameData.get_skill("mg_einherjar_bolts").duplicate(true)
+	data["id"] = "test_multi"
+	data["behavior"] = "multi"
+	data["params"] = {"count": 4}
+	assert_not_null(_battle.learn_skill(data), "學會測試用的多目標技能")
 	for k: int in 6:
 		_spawn(_brute, Vector2(3.0 + k, 2.0))
 	_run(DELTA * 3.0)
@@ -232,7 +237,7 @@ func test_multi_target_hits_count_targets() -> void:
 		if _battle.enemies.hp[index] < _battle.enemies.type_max_hp[_brute]:
 			struck += 1
 	assert_eq(struck, 4, "打中 4 個目標")
-	assert_almost_eq(_damage_of("mg_einherjar_bolts"), 4.0 * 40.0 * 1.1, EPSILON, "4 × MATK × 1.1")
+	assert_almost_eq(_damage_of("test_multi"), 4.0 * 40.0 * 1.1, EPSILON, "4 × MATK × 1.1")
 
 
 func test_projectile_fires_spread() -> void:

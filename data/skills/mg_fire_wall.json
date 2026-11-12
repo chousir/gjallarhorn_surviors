@@ -1,0 +1,40 @@
+{
+	"id": "mg_fire_wall",
+	"class": "mage",
+	"tags": [
+		"zone"
+	],
+	"behavior": "fire_wall",
+	"scaling": "matk",
+	"base_multiplier": 0.5,
+	"base_cooldown": 10.0,
+	"base_cast": 0.8,
+	"cast_threshold": "area",
+	"range": 10.0,
+	"is_basic_skill": false,
+	"affix_pool": [
+		"damage",
+		"cooldown",
+		"count",
+		"area",
+		"duration"
+	],
+	"god": "god_muspel",
+	"icon": "res://assets/icons/skill_placeholder.png",
+	"greybox_color": "ff5a10",
+	"params": {
+		"length": 6.0,
+		"thickness": 0.9,
+		"distance": 4.0,
+		"duration": 6.0,
+		"tick_interval": 0.5,
+		"push_distance": 1.2
+	},
+	"on_hit": [
+		{
+			"status": "burn",
+			"multiplier": 0.3,
+			"duration": 3.0
+		}
+	]
+}

@@ -7,9 +7,13 @@ extends RefCounted
 const KIND_NONE: int = 0
 const KIND_LINE: int = 1
 const KIND_RING: int = 2
+## 施法光源（S1.2-06）：不畫網格，由 SkillView 的動態光源池顯示。
+const KIND_LIGHT: int = 3
 ## 同時最多幾個特效、每個顯示多久（純顯示用，不是平衡數值）。
 const CAPACITY: int = 48
 const LIFETIME: float = 0.25
+## 施法光源亮多久（比一般特效長一點，看得出照亮周圍）。
+const LIGHT_LIFETIME: float = 0.4
 
 var kinds: PackedByteArray = []
 var starts: PackedVector2Array = []
@@ -28,7 +32,7 @@ func _init() -> void:
 	ends.resize(CAPACITY)
 	colors.resize(CAPACITY)
 	ages.resize(CAPACITY)
-	ages.fill(LIFETIME)
+	ages.fill(LIGHT_LIFETIME)
 	serials.resize(CAPACITY)
 
 
@@ -40,17 +44,25 @@ func add_ring(center: Vector2, radius: float, color: Color) -> void:
 	_add(KIND_RING, center, Vector2(radius, 0.0), color)
 
 
+func add_light(at: Vector2, color: Color) -> void:
+	_add(KIND_LIGHT, at, Vector2.ZERO, color)
+
+
 func is_active(slot: int) -> bool:
-	return ages[slot] < LIFETIME and kinds[slot] != KIND_NONE
+	return ages[slot] < _lifetime_of(slot) and kinds[slot] != KIND_NONE
+
+
+func _lifetime_of(slot: int) -> float:
+	return LIGHT_LIFETIME if kinds[slot] == KIND_LIGHT else LIFETIME
 
 
 func clear() -> void:
-	ages.fill(LIFETIME)
+	ages.fill(LIGHT_LIFETIME)
 
 
 func step(delta: float) -> void:
 	for slot: int in CAPACITY:
-		if ages[slot] < LIFETIME:
+		if ages[slot] < LIGHT_LIFETIME:
 			ages[slot] += delta
 
 

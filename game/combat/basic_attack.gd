@@ -31,6 +31,9 @@ var reach: float = 0.0
 var half_arc: float = 0.0
 var projectile_speed: float = 0.0
 var projectile_radius: float = 0.0
+## 投射物普攻一次發射幾顆、散開的角度（魔力彈）。
+var projectile_count: int = 1
+var spread: float = 0.0
 ## 距離下一次能出手的時間（秒）；0 = 就緒。
 var cooldown: float = 0.0
 ## 最近一次出手的方向（單位向量）。
@@ -66,6 +69,8 @@ func _init(config: Dictionary) -> void:
 	half_arc = deg_to_rad(float(config.get("arc_deg", 0.0))) * 0.5
 	projectile_speed = float(config.get("projectile_speed", 0.0))
 	projectile_radius = float(config.get("projectile_radius", 0.0))
+	projectile_count = maxi(1, int(config.get("projectile_count", 1)))
+	spread = deg_to_rad(float(config.get("spread_deg", 0.0)))
 
 
 ## 前進一步；冷卻完成且射程內有敵人就出手。回傳這一步是否出手。
@@ -100,18 +105,29 @@ func step(
 			var hit: float = calculator.roll(scaling, multiplier)
 			hit_log.strike(enemies, index, hit, id, calculator.last_crit, calculator.last_type)
 	elif kind == KIND_PROJECTILE:
-		var amount: float = calculator.roll(scaling, multiplier)
-		projectiles.fire(
-			player_position + aim * player_radius,
-			aim,
-			projectile_speed,
-			projectile_radius,
-			amount,
-			reach,
-			id,
-			calculator.last_crit,
-			calculator.last_type
+		# 多發時每一發瞄準依優先順序的不同目標（目標不夠時輪流），避免全部打在同一隻造成浪費；
+		# 同一個目標的多發在 spread 內散開。
+		var targets: PackedInt32Array = Targeting.best_targets(
+			enemies, player_position, reach, projectile_count
 		)
+		for k: int in projectile_count:
+			var turn: float = 0.0
+			if projectile_count > targets.size() and projectile_count > 1:
+				turn = lerpf(-spread * 0.5, spread * 0.5, float(k) / float(projectile_count - 1))
+			var toward: Vector2 = enemies.positions[targets[k % targets.size()]] - player_position
+			var direction: Vector2 = toward.normalized() if toward.length_squared() > 0.0 else aim
+			var amount: float = calculator.roll(scaling, multiplier)
+			projectiles.fire(
+				player_position + direction * player_radius,
+				direction.rotated(turn),
+				projectile_speed,
+				projectile_radius,
+				amount,
+				reach,
+				id,
+				calculator.last_crit,
+				calculator.last_type
+			)
 	return true
 
 

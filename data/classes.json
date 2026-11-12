@@ -26,7 +26,8 @@
 				1.1
 			],
 			"basic_attack": "sw_basic",
-			"default_shield": true
+			"default_shield": true,
+			"cast_light": false
 		},
 		{
 			"id": "mage",
@@ -54,7 +55,9 @@
 				0.1
 			],
 			"basic_attack": "mg_basic",
-			"default_shield": false
+			"default_shield": false,
+			"cast_light": true,
+			"cast_light_color": "ffcf7a"
 		}
 	]
 }

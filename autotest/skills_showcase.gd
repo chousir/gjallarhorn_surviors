@@ -118,6 +118,10 @@ func _mage() -> void:
 		check(panel.learn(skill_id), "學會 %s" % skill_id)
 	panel.set_invincible(true)
 	panel.spawn("mob_test_brute", RING_COUNT)
+	# 再放幾隻在身邊，冰霜新星（效果範圍 4）才一定有目標：外圈的怪可能在走近之前就被英靈彈等打死。
+	var brute: int = battle.enemies.type_index_of("mob_test_brute")
+	for k: int in 4:
+		battle.enemies.spawn(brute, battle.motor.position + Vector2.from_angle(TAU * k / 4.0) * 3.0)
 	await _capture_warning("04_mg_warning")
 	var frozen: bool = false
 	var waited: float = 0.0

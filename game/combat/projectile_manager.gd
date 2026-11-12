@@ -24,6 +24,10 @@ var sources: PackedStringArray = []
 var crits: PackedByteArray = []
 ## 傷害類型（HitLog.TYPE_*）。
 var damage_types: PackedByteArray = []
+## 追蹤：目標怪物的唯一識別碼（0 = 不追蹤）、上次找到牠的索引（快取）、每秒最多轉多少弧度。
+var homing_uids: PackedInt32Array = []
+var homing_indices: PackedInt32Array = []
+var turn_rates: PackedFloat32Array = []
 ## 累計發射數、命中數、因容量不足而放棄的發射數。
 var total_fired: int = 0
 var total_hits: int = 0
@@ -47,6 +51,9 @@ func _init(map: ArenaMap, config: Dictionary) -> void:
 	sources.resize(capacity)
 	crits.resize(capacity)
 	damage_types.resize(capacity)
+	homing_uids.resize(capacity)
+	homing_indices.resize(capacity)
+	turn_rates.resize(capacity)
 
 
 ## 從 origin 往 direction（單位向量）發射；飛行距離約為 range（乘上 lifetime_slack）。
@@ -73,9 +80,20 @@ func fire(
 	sources[count] = source_id
 	crits[count] = 1 if is_crit else 0
 	damage_types[count] = damage_type
+	homing_uids[count] = 0
+	homing_indices[count] = EnemyManager.NONE
+	turn_rates[count] = 0.0
 	count += 1
 	total_fired += 1
 	return true
+
+
+## 讓最後發射的那一顆變成追蹤彈：追蹤唯一識別碼 uid 的怪，每秒最多轉 turn_rate 弧度。
+func set_last_homing(uid: int, turn_rate: float) -> void:
+	if count == 0 or uid <= 0:
+		return
+	homing_uids[count - 1] = uid
+	turn_rates[count - 1] = turn_rate
 
 
 func clear() -> void:
@@ -90,6 +108,8 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 	var size: Vector2i = _map.grid_size()
 	var i: int = 0
 	while i < count:
+		if homing_uids[i] > 0:
+			_steer(i, delta, enemies)
 		var from: Vector2 = positions[i]
 		var to: Vector2 = from + velocities[i] * delta
 		var radius: float = radii[i]
@@ -109,6 +129,22 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 			continue
 		positions[i] = to
 		i += 1
+
+
+## 追蹤彈：朝目標轉向（每秒最多 turn_rate 弧度）。目標死亡後就直線飛（不換目標）。
+## 目標的索引先用快取，對不上識別碼時才重新搜尋（只在有怪被移除之後發生）。
+func _steer(i: int, delta: float, enemies: EnemyManager) -> void:
+	var index: int = homing_indices[i]
+	if index < 0 or index >= enemies.count or enemies.uids[index] != homing_uids[i]:
+		index = enemies.index_of_uid(homing_uids[i])
+		homing_indices[i] = index
+		if index == EnemyManager.NONE:
+			homing_uids[i] = 0
+			return
+	var velocity: Vector2 = velocities[i]
+	var wanted: float = velocity.angle_to(enemies.positions[index] - positions[i])
+	var limit: float = turn_rates[i] * delta
+	velocities[i] = velocity.rotated(clampf(wanted, -limit, limit))
 
 
 ## 終點所在的格附近有沒有障礙物或地圖邊界（沒有建立障礙物索引時一律當作有）。
@@ -132,4 +168,7 @@ func _remove(index: int) -> void:
 		sources[index] = sources[last]
 		crits[index] = crits[last]
 		damage_types[index] = damage_types[last]
+		homing_uids[index] = homing_uids[last]
+		homing_indices[index] = homing_indices[last]
+		turn_rates[index] = turn_rates[last]
 	count = last

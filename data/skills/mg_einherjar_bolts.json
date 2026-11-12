@@ -4,7 +4,7 @@
 	"tags": [
 		"multi"
 	],
-	"behavior": "multi",
+	"behavior": "projectile",
 	"scaling": "matk",
 	"base_multiplier": 1.1,
 	"base_cooldown": 2.8,
@@ -21,7 +21,12 @@
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "b8d8ff",
 	"params": {
-		"count": 4
+		"count": 4,
+		"speed": 12.0,
+		"radius": 0.3,
+		"spread_deg": 70.0,
+		"homing": 1,
+		"turn_rate": 6.0
 	},
 	"on_hit": []
 }

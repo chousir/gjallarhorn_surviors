@@ -1,0 +1,44 @@
+{
+	"id": "mg_fire_ball",
+	"class": "mage",
+	"tags": [
+		"projectile"
+	],
+	"behavior": "projectile",
+	"scaling": "matk",
+	"base_multiplier": 1.6,
+	"base_cooldown": 3.5,
+	"base_cast": 0.5,
+	"cast_threshold": "single",
+	"range": 12.0,
+	"is_basic_skill": false,
+	"affix_pool": [
+		"damage",
+		"cooldown",
+		"count",
+		"targets",
+		"speed",
+		"area"
+	],
+	"god": "god_baldr",
+	"icon": "res://assets/icons/skill_placeholder.png",
+	"greybox_color": "ff8c2a",
+	"params": {
+		"count": 1,
+		"speed": 14.0,
+		"radius": 0.4,
+		"spread_deg": 0.0
+	},
+	"on_hit": [
+		{
+			"status": "explode",
+			"radius": 2.5,
+			"multiplier": 0.6
+		},
+		{
+			"status": "burn",
+			"multiplier": 0.2,
+			"duration": 3.0
+		}
+	]
+}

@@ -56,6 +56,7 @@ var skills: SkillCaster = SkillCaster.new()
 var zones: ZoneManager = ZoneManager.new()
 var orbits: OrbitManager = OrbitManager.new()
 var effects: SkillEffects = SkillEffects.new()
+var walls: WallManager = WallManager.new()
 ## 這一步玩家造成的每一下傷害。
 var hits: HitLog = HitLog.new()
 ## 玩家是否會自動攻擊（情境不需要戰鬥時關掉）。
@@ -72,6 +73,10 @@ var timings: PackedInt32Array = []
 ## 種類索引 → 掉落的經驗值。
 var _type_xp: PackedFloat32Array = []
 var _weapon_intervals: Dictionary[String, float] = {}
+## 施法時是否產生動態光源（classes.json 的 cast_light，魔法師，S1.2-06）。
+var _cast_light: bool = false
+var _cast_light_color: Color = Color.WHITE
+var _seen_attacks: int = 0
 var _attack_haste_per_dex: float = 0.0
 var _attack_interval_min: float = 0.0
 
@@ -106,6 +111,8 @@ func _init(
 		attack = BasicAttack.from_skill(skill_table.get(attack_config, {}))
 	else:
 		attack = BasicAttack.new(attack_config if attack_config is Dictionary else {})
+	_cast_light = bool(class_data.get("cast_light", false))
+	_cast_light_color = Color(str(class_data.get("cast_light_color", "ffffff")))
 	var weapons: Dictionary = _section(balance, "weapon_classes")
 	var combat: Dictionary = _section(balance, "combat_stats")
 	_attack_haste_per_dex = float(combat.get("attack_haste_per_dex", 0.0))
@@ -155,6 +162,10 @@ func step(delta: float, view: Rect2) -> void:
 		if attack.use_weapon_interval:
 			attack.interval = basic_attack_interval()
 		attack.step(delta, motor.position, motor.radius, calculator, enemies, projectiles, hits)
+		if attack.attack_count != _seen_attacks:
+			_seen_attacks = attack.attack_count
+			if _cast_light:
+				effects.add_light(motor.position, _cast_light_color)
 	clock = _lap(TIMING_ATTACK, clock)
 	if combat_enabled:
 		skills.step(self, delta)
@@ -236,6 +247,12 @@ func basic_attack_interval() -> float:
 		Formulas.attack_haste(stats.haste(), stats.attribute(StatIds.DEX), _attack_haste_per_dex),
 		_attack_interval_min
 	)
+
+
+## 技能發動時（SkillCaster 呼叫）：魔法師產生施法光源。
+func on_cast(skill: SkillInstance) -> void:
+	if _cast_light:
+		effects.add_light(motor.position, SkillBehavior.effect_color(skill))
 
 
 ## 學會一個技能（資料來自 GameData.skills）；回傳技能實例，已滿或已有時回傳 null。

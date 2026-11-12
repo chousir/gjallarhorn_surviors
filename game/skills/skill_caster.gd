@@ -51,6 +51,7 @@ func remove_skill(battle: Battle, skill_id: String) -> void:
 	battle.stats.block.remove_by_source(BuffBehavior.SOURCE_PREFIX + skill_id)
 	battle.refresh_stats()
 	battle.zones.remove_skill(skill_id)
+	battle.walls.remove_skill(skill_id)
 	battle.orbits.remove_skill(skill_id)
 	skills.erase(skill)
 	_by_id.erase(skill_id)
@@ -83,6 +84,10 @@ static func create_behavior(behavior_id: String) -> SkillBehavior:
 			return OrbitBehavior.new()
 		"line":
 			return LineBehavior.new()
+		"chain":
+			return ChainBehavior.new()
+		"fire_wall":
+			return FireWallBehavior.new()
 		"buff":
 			return BuffBehavior.new()
 	return null
@@ -118,6 +123,7 @@ func step(battle: Battle, delta: float) -> void:
 			_release(battle, skill)
 	battle.zones.step(battle, delta)
 	battle.orbits.step(battle, delta)
+	battle.walls.step(battle, delta)
 
 
 func _continue_cast(battle: Battle, skill: SkillInstance, delta: float) -> void:
@@ -135,6 +141,7 @@ func _release(battle: Battle, skill: SkillInstance) -> void:
 	var target: int = battle.enemies.index_of_uid(skill.locked_uid)
 	skill.behavior.fire(battle, skill, target, skill.locked_position)
 	skill.cast_count += 1
+	battle.on_cast(skill)
 	if (
 		skill.behavior.allows_double_cast()
 		and battle.combat_rng.chance(battle.stats.double_cast_rate())
@@ -164,15 +171,21 @@ func warnings(battle: Battle) -> Array[Array]:
 
 
 ## 對這一步所有屬於技能的直接命中套用 on_hit（持續傷害本身不再觸發）。
+## 只處理呼叫當下已有的命中：爆炸等 on_hit 造成的新命中不會再觸發 on_hit（不會連鎖爆炸）。
+## 這一下打死目標時，只處理 explode（火球打死目標照樣爆炸），其他狀態沒有意義。
 func apply_on_hit(battle: Battle) -> void:
 	var hits: HitLog = battle.hits
-	for k: int in hits.size():
-		if hits.damage_types[k] == HitLog.TYPE_DOT or hits.killed[k] != 0:
+	var total: int = hits.size()
+	for k: int in total:
+		if hits.damage_types[k] == HitLog.TYPE_DOT:
 			continue
 		var skill: SkillInstance = _by_id.get(hits.sources[k])
 		if skill == null or skill.on_hit().is_empty():
 			continue
-		apply_statuses(battle, skill, hits.indices[k], hits.amounts[k])
+		if hits.killed[k] != 0:
+			_explode(battle, skill, hits.positions[k], hits.indices[k], hits.amounts[k])
+		else:
+			apply_statuses(battle, skill, hits.indices[k], hits.amounts[k])
 
 
 ## 依技能資料的 on_hit 對怪物 index 套用異常狀態。hit_amount：這一下的傷害（持續傷害的每跳依此計算）。
@@ -208,6 +221,8 @@ func apply_statuses(battle: Battle, skill: SkillInstance, index: int, hit_amount
 			"knockback":
 				var away: Vector2 = enemies.positions[index] - battle.motor.position
 				statuses.apply_knockback(index, type_index, away, float(spec.get("distance", 0.0)))
+			"explode":
+				_explode(battle, skill, enemies.positions[index], index, hit_amount)
 			"pull":
 				# 拉向玩家，最多拉到貼著玩家為止（挑釁的「吸引怪群」）。
 				var toward: Vector2 = battle.motor.position - enemies.positions[index]
@@ -216,6 +231,30 @@ func apply_statuses(battle: Battle, skill: SkillInstance, index: int, hit_amount
 				)
 				statuses.apply_knockback(
 					index, type_index, toward, minf(float(spec.get("distance", 0.0)), room)
+				)
+
+
+## 爆炸（火球術）：以命中點為圓心、半徑 radius，對其他的怪各造成「命中傷害 × multiplier」。
+func _explode(
+	battle: Battle, skill: SkillInstance, center: Vector2, struck: int, hit_amount: float
+) -> void:
+	for entry: Variant in skill.on_hit():
+		if not entry is Dictionary or str((entry as Dictionary).get("status", "")) != "explode":
+			continue
+		var spec: Dictionary = entry
+		var radius: float = (
+			float(spec.get("radius", 0.0)) * (1.0 + skill.affix(SkillInstance.AFFIX_AREA))
+		)
+		battle.effects.add_ring(center, radius, SkillBehavior.effect_color(skill))
+		for index: int in battle.enemies.query_circle(center, radius):
+			if index != struck:
+				battle.hits.strike(
+					battle.enemies,
+					index,
+					hit_amount * float(spec.get("multiplier", 0.0)),
+					skill.id,
+					false,
+					HitLog.TYPE_MAGIC
 				)
 
 

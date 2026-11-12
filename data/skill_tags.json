@@ -59,6 +59,8 @@
 		"zone",
 		"orbit",
 		"buff",
-		"line"
+		"line",
+		"chain",
+		"fire_wall"
 	]
 }

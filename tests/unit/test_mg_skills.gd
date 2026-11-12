@@ -1,0 +1,248 @@
+extends GutTest
+## 魔法師技能（WP2.5）：每個技能至少一個測試，傷害落在公式預期值（MATK × 倍率），特殊規則各一個測試
+## （火球爆炸、火牆阻擋、連鎖跳數與遞減、追蹤、施法光源）。冰霜新星、暴風雪、環繞火焰的基本行為在
+## test_skill_framework。職業數值自訂（MATK 40、素質全 0），怪物用 data/monsters.json。
+
+const EPSILON: float = 0.001
+const DELTA: float = 1.0 / 60.0
+const MATK: float = 40.0
+const CLASS_DATA: Dictionary = {
+	"id": "mage",
+	"attack_type": "ranged",
+	"default_weapon": "staff",
+	"default_shield": false,
+	"cast_light": true,
+	"cast_light_color": "ffcf7a",
+	"base_hp": 60.0,
+	"hp_per_base_level": 0.0,
+	"base_armor": 0.0,
+	"default_attributes": {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0},
+	"starter_weapon": {"equipment_matk": 40.0},
+	"basic_attack": "mg_basic",
+}
+const OPEN_MAP: Dictionary = {
+	"bounds": {"min": [-40.0, -40.0], "max": [40.0, 40.0]},
+	"cell_size": 1.0,
+	"spawn": [0.0, 0.0],
+	"obstacles": [],
+}
+
+var _battle: Battle
+var _brute: int = 0
+var _grunt: int = 0
+
+
+func before_each() -> void:
+	_battle = Battle.new(
+		ArenaMap.from_layout(OPEN_MAP),
+		CLASS_DATA,
+		GameData.monsters,
+		GameData.balance,
+		Rng.new(6),
+		GameData.skills
+	)
+	_battle.spawner.enabled = false
+	_battle.player_damage_enabled = false
+	_brute = _battle.enemies.type_index_of("mob_test_brute")
+	_grunt = _battle.enemies.type_index_of("mob_test_grunt")
+
+
+func _silence_basic() -> void:
+	_battle.attack.multiplier = 0.0
+	_battle.attack.cooldown = 999.0
+
+
+func _learn(skill_id: String) -> SkillInstance:
+	_silence_basic()
+	return _battle.learn_skill(GameData.get_skill(skill_id))
+
+
+func _dummy(at: Vector2, type_index: int = -1) -> int:
+	var kind: int = _brute if type_index < 0 else type_index
+	var index: int = _battle.enemies.spawn(kind, at)
+	_battle.enemies.statuses.apply_stun(index, kind, 999.0)
+	return index
+
+
+func _run(seconds: float) -> void:
+	for k: int in roundi(seconds / DELTA):
+		_battle.step(DELTA, Rect2(-24.0, -14.0, 48.0, 28.0))
+
+
+func _damage_of(skill_id: String) -> float:
+	return float(_battle.run.damage_by_source.get(skill_id, 0.0))
+
+
+func test_magic_bolt_fires_two_with_staff_interval() -> void:
+	assert_eq(_battle.attack.id, "mg_basic", "魔力彈來自 data/skills/mg_basic.json")
+	assert_almost_eq(_battle.basic_attack_interval(), 1.2, EPSILON, "法杖 1.2 秒（急速 0）")
+	_dummy(Vector2(6.0, 0.0))
+	_run(DELTA * 2.0)
+	assert_eq(_battle.projectiles.count, 2, "一次發射兩發")
+	assert_eq(_battle.projectiles.damage_types[0], HitLog.TYPE_MAGIC, "魔法傷害")
+	_battle.stats.weapon_class = "rune_book"
+	assert_almost_eq(_battle.basic_attack_interval(), 1.0, EPSILON, "符文書 1.0 秒")
+
+
+func test_fire_bolt_three_hits_and_burn() -> void:
+	var bolt: SkillInstance = _learn("mg_fire_bolt")
+	var index: int = _dummy(Vector2(6.0, 0.0))
+	_run(0.7)
+	assert_eq(bolt.cast_count, 1, "詠唱 0.6 秒後發動")
+	assert_almost_eq(_damage_of("mg_fire_bolt"), 3.0 * MATK * 0.75, EPSILON, "三發 MATK × 0.75")
+	assert_ne(_battle.enemies.statuses.flags[index] & EnemyStatuses.FLAG_BURN, 0, "燃燒")
+
+
+func test_fire_ball_explodes_on_others() -> void:
+	_learn("mg_fire_ball")
+	var target: int = _dummy(Vector2(6.0, 0.0))
+	var near: int = _dummy(Vector2(7.5, 1.0))
+	var far: int = _dummy(Vector2(6.0, 6.0))
+	_run(1.3)
+	var max_hp: float = _battle.enemies.type_max_hp[_brute]
+	var hit: float = MATK * 1.6
+	assert_almost_eq(_battle.enemies.hp[target], max_hp - hit, EPSILON, "命中目標：MATK × 1.6（爆炸不重複打它）")
+	assert_almost_eq(_battle.enemies.hp[near], max_hp - hit * 0.6, EPSILON, "爆炸範圍內：命中傷害 × 0.6")
+	assert_almost_eq(_battle.enemies.hp[far], max_hp, EPSILON, "範圍外沒事")
+
+
+func test_fire_ball_explodes_even_when_target_dies() -> void:
+	_learn("mg_fire_ball")
+	_dummy(Vector2(6.0, 0.0), _grunt)
+	_battle.enemies.hp[0] = 1.0
+	var near: int = _dummy(Vector2(7.5, 1.0))
+	_run(1.3)
+	assert_lt(_battle.enemies.hp[near], _battle.enemies.type_max_hp[_brute], "目標被打死也照樣爆炸")
+
+
+func test_fire_wall_blocks_non_boss() -> void:
+	_learn("mg_fire_wall")
+	# 一隻怪從 x = 12 朝玩家（原點）走來；火牆立在 x = 4 附近。
+	var walker: int = _battle.enemies.spawn(_grunt, Vector2(12.0, 0.0))
+	# 走進射程約 0.6 秒，再詠唱 0.8 秒。
+	_run(2.0)
+	assert_eq(_battle.walls.count(), 1, "立起火牆")
+	var crossed: bool = false
+	for k: int in roundi(4.0 / DELTA):
+		_battle.step(DELTA, Rect2(-24.0, -14.0, 48.0, 28.0))
+		if _battle.enemies.is_alive(walker) and _battle.enemies.positions[walker].x < 3.0:
+			crossed = true
+	assert_false(crossed, "火牆持續期間一般怪過不去")
+	assert_gt(_battle.walls.total_pushes, 0, "有推回")
+	assert_gt(_damage_of("mg_fire_wall"), 0.0, "碰到火牆受到傷害")
+
+
+func test_fire_wall_lets_knockback_immune_pass() -> void:
+	var monsters: Array[Dictionary] = GameData.monsters.duplicate(true)
+	var boss: Dictionary = monsters[_grunt].duplicate(true)
+	boss["id"] = "mob_test_boss"
+	boss["knockback_immune"] = true
+	boss["max_hp"] = 100000.0
+	monsters.append(boss)
+	_battle = Battle.new(
+		ArenaMap.from_layout(OPEN_MAP),
+		CLASS_DATA,
+		monsters,
+		GameData.balance,
+		Rng.new(6),
+		GameData.skills
+	)
+	_battle.spawner.enabled = false
+	_battle.player_damage_enabled = false
+	_learn("mg_fire_wall")
+	var walker: int = _battle.enemies.spawn(monsters.size() - 1, Vector2(12.0, 0.0))
+	_run(5.0)
+	assert_lt(_battle.enemies.positions[walker].x, 3.0, "免疫擊退的怪（災主）穿過火牆")
+
+
+func test_frost_bolt_slows() -> void:
+	_learn("mg_frost_bolt")
+	var index: int = _dummy(Vector2(6.0, 0.0))
+	_run(0.7)
+	assert_almost_eq(_damage_of("mg_frost_bolt"), 3.0 * MATK * 0.7, EPSILON, "三發 MATK × 0.7")
+	assert_ne(_battle.enemies.statuses.flags[index] & EnemyStatuses.FLAG_SLOW, 0, "緩速")
+
+
+func test_thunderstorm_ticks() -> void:
+	_learn("mg_thunderstorm")
+	_dummy(Vector2(6.0, 0.0))
+	_run(1.3)
+	assert_eq(_battle.zones.count(), 1, "詠唱 1.2 秒後落雷")
+	_run(2.6)
+	# 2.4 秒內每 0.4 秒一跳：0、0.4 … 2.0，共 6 跳。
+	assert_almost_eq(
+		_damage_of("mg_thunderstorm"), 6.0 * MATK * 0.55, MATK * 0.55 + EPSILON, "約 6 跳"
+	)
+
+
+func test_chain_lightning_jumps_with_falloff() -> void:
+	_learn("mg_chain_lightning")
+	for k: int in 7:
+		_dummy(Vector2(4.0 + k * 3.0, 0.0))
+	_run(0.5)
+	var max_hp: float = _battle.enemies.type_max_hp[_brute]
+	var expected: float = MATK * 1.3
+	for k: int in 5:
+		assert_almost_eq(
+			_battle.enemies.hp[k],
+			max_hp - expected,
+			0.01,
+			"第 %d 跳：MATK × 1.3 × 0.85^%d" % [k + 1, k]
+		)
+		expected *= 0.85
+	assert_almost_eq(_battle.enemies.hp[5], max_hp, EPSILON, "只跳 5 下")
+
+
+func test_einherjar_bolts_home_in() -> void:
+	_learn("mg_einherjar_bolts")
+	var index: int = _dummy(Vector2(2.0, 8.0))
+	_run(DELTA * 2.0)
+	assert_eq(_battle.projectiles.count, 4, "四發英靈彈")
+	assert_eq(_battle.projectiles.homing_uids[0], _battle.enemies.uids[index], "鎖定目標")
+	_run(1.5)
+	assert_almost_eq(_damage_of("mg_einherjar_bolts"), 4.0 * MATK * 1.1, EPSILON, "散開發射後全部追上目標")
+
+
+func test_casting_creates_light() -> void:
+	_learn("mg_frost_bolt")
+	_dummy(Vector2(6.0, 0.0))
+	_run(0.7)
+	var lights: int = 0
+	for slot: int in SkillEffects.CAPACITY:
+		if (
+			_battle.effects.is_active(slot)
+			and _battle.effects.kinds[slot] == SkillEffects.KIND_LIGHT
+		):
+			lights += 1
+	assert_gt(lights, 0, "魔法師施法時產生光源（S1.2-06）")
+
+
+func test_all_mage_skills_have_data() -> void:
+	var expected: PackedStringArray = [
+		"mg_basic",
+		"mg_fire_bolt",
+		"mg_fire_ball",
+		"mg_fire_wall",
+		"mg_fire_orbit",
+		"mg_frost_bolt",
+		"mg_frost_nova",
+		"mg_blizzard",
+		"mg_einherjar_bolts",
+		"mg_thunderstorm",
+		"mg_chain_lightning",
+	]
+	for skill_id: String in expected:
+		assert_true(GameData.skills.has(skill_id), "02-naming.md 的魔法師技能 %s 有資料" % skill_id)
+	var basics: PackedStringArray = []
+	for skill_id: String in expected:
+		if (
+			bool(GameData.get_skill(skill_id).get("is_basic_skill", false))
+			and skill_id != "mg_basic"
+		):
+			basics.append(skill_id)
+	basics.sort()
+	assert_eq(
+		basics,
+		PackedStringArray(["mg_einherjar_bolts", "mg_fire_bolt", "mg_frost_bolt"]),
+		"SX-03 的三個基礎技能"
+	)

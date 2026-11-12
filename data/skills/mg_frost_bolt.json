@@ -1,0 +1,40 @@
+{
+	"id": "mg_frost_bolt",
+	"class": "mage",
+	"tags": [
+		"single"
+	],
+	"behavior": "single",
+	"scaling": "matk",
+	"base_multiplier": 0.7,
+	"base_cooldown": 3.0,
+	"base_cast": 0.6,
+	"cast_threshold": "single",
+	"range": 11.0,
+	"is_basic_skill": true,
+	"affix_pool": [
+		"damage",
+		"cooldown",
+		"count",
+		"range"
+	],
+	"god": "",
+	"icon": "res://assets/icons/skill_placeholder.png",
+	"greybox_color": "9fe0ff",
+	"params": {
+		"count": 1,
+		"hits": 3
+	},
+	"on_hit": [
+		{
+			"status": "slow",
+			"factor": 0.6,
+			"duration": 2.0
+		},
+		{
+			"status": "freeze",
+			"duration": 1.2,
+			"chance": 0.15
+		}
+	]
+}

@@ -13,6 +13,8 @@ extends AutoTestScenario
 ## - 「最低 FPS」= 1 ÷ 量測區間內最慢的一幀；另外報告 1% low（最慢 1% 幀的平均）。
 ## - --statuses=on：每幀另外對 STATUS_PER_FRAME 隻隨機的怪施加燃燒與緩速（偶爾凍結、易傷），
 ##   量測異常狀態的成本。預設關閉，讓預設負載與 docs/reports/phase-01-perf.md 可比。
+## - --skills=on：魔法師另外裝上 4 個常施放的技能（火矢、冰霜新星、連鎖閃電、英靈彈），量測技能與
+##   施法光源（S1.2-06 的動態點光源）的成本。預設關閉。
 ## 結果寫進 <輸出目錄>/perf.json，供 docs/reports/phase-01-perf.md 引用。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -33,6 +35,9 @@ const ROUTE: Array[StringName] = [&"move_right", &"move_down", &"move_left", &"m
 const LOW_PERCENT: float = 0.01
 const STATUS_PER_FRAME: int = 15
 const STATUS_DURATION: float = 3.0
+const STRESS_SKILLS: PackedStringArray = [
+	"mg_fire_bolt", "mg_frost_nova", "mg_chain_lightning", "mg_einherjar_bolts"
+]
 
 var _arena: Arena
 var _battle: Battle
@@ -56,6 +61,8 @@ var _max_numbers: int = 0
 var _statuses_on: bool = false
 var _status_rng: Rng = Rng.new(SEED)
 var _max_statused: int = 0
+var _skills_on: bool = false
+var _max_lights: int = 0
 
 
 func run() -> void:
@@ -65,6 +72,7 @@ func run() -> void:
 	var warmup: float = get_arg("warmup", "3").to_float()
 	var vsync: bool = get_arg("vsync", "off") == "on"
 	_statuses_on = get_arg("statuses", "off") == "on"
+	_skills_on = get_arg("skills", "off") == "on"
 	DisplayServer.window_set_vsync_mode(
 		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
 	)
@@ -79,6 +87,9 @@ func run() -> void:
 	_arena.battle.reseed_combat()
 	_battle.spawner.enabled = false
 	_battle.player_damage_enabled = false
+	if _skills_on:
+		for skill_id: String in STRESS_SKILLS:
+			_battle.learn_skill(GameData.get_skill(skill_id))
 	var viewport_rid: RID = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(viewport_rid, true)
 	_reset_stats()
@@ -192,6 +203,8 @@ func _sample(frame: float, viewport_rid: RID) -> void:
 	_min_enemies = mini(_min_enemies, _battle.enemies.count)
 	_min_projectiles = mini(_min_projectiles, _battle.projectiles.count)
 	_max_numbers = maxi(_max_numbers, _battle.damage_numbers.active_count())
+	var view: SkillView = _arena.get_node("%SkillView") as SkillView
+	_max_lights = maxi(_max_lights, view.visible_counts()["lights"])
 	if _statuses_on:
 		var statused: int = 0
 		for index: int in _battle.enemies.count:
@@ -225,6 +238,8 @@ func _report(duration: float, vsync: bool) -> void:
 		"seconds": duration,
 		"vsync": vsync,
 		"statuses": _statuses_on,
+		"skills": _skills_on,
+		"max_cast_lights": _max_lights,
 		"max_enemies_with_status": _max_statused,
 		"dot_ticks": _battle.enemies.statuses.total_dot_ticks,
 		"frames": frames,

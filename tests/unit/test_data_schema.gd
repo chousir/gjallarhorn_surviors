@@ -352,10 +352,9 @@ func test_skills() -> void:
 			assert_true(weapons.has(str(weapon)), "%s 限定的武器類別存在：%s" % [skill_id, weapon])
 		if skill.has("requires_shield"):
 			assert_true(skill["requires_shield"] is bool, "%s 的 requires_shield 是布林值" % skill_id)
-		if skill_id.begins_with("sw_"):
-			for pattern: String in ["SKILL_%s_NAME", "SKILL_%s_DESC"]:
-				var key: String = pattern % skill_id.to_upper()
-				assert_ne(tr(key), key, "%s 有翻譯：%s" % [skill_id, key])
+		for pattern: String in ["SKILL_%s_NAME", "SKILL_%s_DESC"]:
+			var key: String = pattern % skill_id.to_upper()
+			assert_ne(tr(key), key, "%s 有翻譯：%s" % [skill_id, key])
 
 
 func _check_affix_pool(skill_id: String, skill: Dictionary, tag_table: Dictionary) -> void:

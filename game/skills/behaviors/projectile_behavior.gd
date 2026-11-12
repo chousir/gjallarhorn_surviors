@@ -2,6 +2,8 @@ class_name ProjectileBehavior
 extends SkillBehavior
 ## 投射物：朝目標（或鎖定的位置）發射 count 顆，在 spread_deg 的扇形內平均散開；每顆在發射時各自判定爆擊。
 ## 命中與障礙物交給 ProjectileManager（命中即消失；貫穿在階段 3）。飛行距離 = 射程。
+## params.homing > 0：追蹤彈（英靈彈），每顆依優先順序分到一個目標（目標比彈數少時輪流），
+## 每秒最多轉 params.turn_rate 弧度。
 
 
 func fire(battle: Battle, skill: SkillInstance, target: int, at: Vector2) -> void:
@@ -13,12 +15,15 @@ func fire(battle: Battle, skill: SkillInstance, target: int, at: Vector2) -> voi
 	forward = forward.normalized()
 	var amount: int = skill.count()
 	var spread: float = deg_to_rad(skill.param("spread_deg"))
+	var homing_targets: PackedInt32Array = []
+	if skill.param("homing") > 0.0:
+		homing_targets = Targeting.best_targets(battle.enemies, origin, skill.reach(), amount)
 	for k: int in amount:
 		var offset: float = 0.0
 		if amount > 1:
 			offset = lerpf(-spread * 0.5, spread * 0.5, float(k) / float(amount - 1))
 		var damage: float = battle.calculator.roll(skill.scaling(), skill.multiplier())
-		battle.projectiles.fire(
+		var fired: bool = battle.projectiles.fire(
 			origin + forward * battle.motor.radius,
 			forward.rotated(offset),
 			skill.speed(),
@@ -29,3 +34,13 @@ func fire(battle: Battle, skill: SkillInstance, target: int, at: Vector2) -> voi
 			battle.calculator.last_crit,
 			battle.calculator.last_type
 		)
+		if fired and not homing_targets.is_empty():
+			battle.projectiles.set_last_homing(
+				_homing_uid(battle, homing_targets, k), skill.param("turn_rate")
+			)
+
+
+static func _homing_uid(battle: Battle, targets: PackedInt32Array, k: int) -> int:
+	if targets.is_empty():
+		return 0
+	return battle.enemies.uids[targets[k % targets.size()]]
