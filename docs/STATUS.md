@@ -4,10 +4,10 @@
 
 ## 目前位置
 
-- **階段**：1 戰鬥原型與效能驗證（1／4）
-- **下一個工作包**：WP1.2 EnemyManager
+- **階段**：1 戰鬥原型與效能驗證（2／4）
+- **下一個工作包**：WP1.3 普攻、傷害、掉落、升級
 - **規劃書**：`docs/plans/phase-01-combat-prototype.md`
-- 使用者要求：**WP1.2 EnemyManager 開工前提醒使用者用 `/model` 換成 Fable 5.2**；遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。
+- 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。（WP1.2 開工前換模型的提醒已完成，WP1.2 以 Fable 5.2 製作。）
 
 ## 已完成
 
@@ -19,6 +19,7 @@
 | 2026-11-11 | WP0.3 截圖與情境機制 | `AutoTest` autoload、情境基底 `AutoTestScenario`、`tools/run_scenario.ps1`、情境 `smoke` 與 `selfcheck`、9 個單元測試；執行期間的引擎錯誤／警告一律判失敗；`smoke` 截圖已檢視（1920×1080，標題與中文副標正確）；log 顯示使用 RTX 4060（discrete） |
 | 2026-11-12 | WP0.4 MCP、Skill 與權限 | 專案 Skill `run-game`、`add-skill`、`phase-handoff`（Claude Code 已辨識）；`CLAUDE.md` 常用指令改為實測版本；Blender 背景模式 `--python <檔案> -- <參數>` 實測可用；godot-mcp、blender-mcp 依使用者決定暫不啟用；`.claude/settings.json` 允許清單由使用者手動放入（Claude 不能自改權限）；`check.ps1` 全綠（13 測試）、`smoke` 截圖已檢視 |
 | 2026-11-12 | WP1.1 地圖、玩家、鏡頭 | 灰盒測試地圖 `map_test_arena`（200×200、60 個方塊／圓柱）；`ArenaMap`（碰撞、沿牆滑動、線段檢查、可行走格）、`GridPathFinder`（AStarGrid2D + 拉直）、`PlayerMotor`（鍵盤八方向正規化、點地繞障、鍵盤取消點地、卡住放棄）、`FollowCamera`（55° 俯角、30° 視角、平滑跟隨、邊界夾限）；`GameData` 開始載入 `balance.json` 與 `data/maps/`；新增 6 個測試檔，共 52 測試全過、`check.ps1` 全綠；情境 `move_basic` 47 項檢查通過，8 張截圖已檢視（四段都看得到足跡繞過牆或圓柱、角落截圖中玩家完整在畫面內且看得到橘色邊界線） |
+| 2026-11-12 | WP1.2 EnemyManager | `Rng`、`SpatialHash`、`FlowField`（分幀 Dijkstra + 直視判定）、`ArenaMap` 障礙物索引、`EnemyManager`（結構陣列、讓路 + 推擠、接觸傷害、延後移除）、`EnemySpawner`（畫面外環帶、生成率隨時間上升）、`EnemyView`（每種怪一個 MultiMesh、custom data 閃白）、3 種測試怪；新增 5 個測試檔，共 109 測試全過、`check.ps1` 全綠；情境 `horde_200` 32 項檢查通過，8 張截圖已檢視（生成時畫面上沒有怪；怪群分兩路繞過長牆，足跡顯示從牆右側繞過下端；圍住玩家且不疊在一起；受擊的怪變全白；內圈打死後空出一圈；追逐時繞過圓柱；自動生成的怪從畫面外走進來）；`move_basic`（已停用生成，截圖無怪）與 `smoke` 重跑通過。早期效能訊號（不是關卡）：200 隻邏輯平均 0.65 ms；`--count=600` 平均 1.9 ms、最大 4.3 ms、平均 105 FPS、最慢一幀 15.5 ms |
 
 ## 目前的檔案配置
 
@@ -48,6 +49,10 @@
 - `autotest/move_basic.gd`：WP1.1 的情境；會在場景裡加定點標記與足跡，只存在於情境中。
 - `.claude/skills/`：專案 Skill（`run-game`、`add-skill`、`phase-handoff`）。
 - `.claude/settings.json`：常用指令允許清單（PowerShell 與 Bash 兩種規則：三個 `tools/*.ps1`、Godot headless 與 `--path .`、Blender `--background`、gdformat／gdlint、唯讀 git；`git branch` 只允許無參數、`-a`、`--show-current`）。要修改時請使用者自己改。
+- `data/monsters.json`：3 種測試怪 `mob_test_brute`／`mob_test_grunt`／`mob_test_runner`（暫用 ID，階段 3 換成 `02-naming.md` 的正式怪物）。`balance.json` 新增 `enemies`、`spawner` 區段。
+- `core/rng.gd`、`core/spatial_hash.gd`、`core/flow_field.gd`；`game/enemies/`（`enemy_manager.gd`、`enemy_spawner.gd`、`enemy_view.gd`、`enemy_greybox.gdshader`）。做法與實測數據見 `04-architecture.md` 第 5.1 節。
+- `Arena` 多了 `rng`、`enemies`、`spawner`；直接開啟 arena 場景會自動生怪。情境不要怪時：`_arena.spawner.enabled = false` 再 `_arena.enemies.clear()`。
+- `autotest/horde_200.gd`：WP1.2 的情境，`--count=<數量>` 可改數量（超過 250 時略過兩項與數量有關的檢查）。
 
 ## 已實測的指令
 
@@ -77,6 +82,11 @@
 - **測試中預期的 `push_error`**：用 GUT 的 `assert_push_error("關鍵字")` 承接，否則 GUT 會把它算成意外錯誤。輸出中仍會印出 `ERROR:` 與 `[ExpectedError]`，`run_tests.ps1` 不受影響。
 - **可行走格與尋路器的建置成本**：200×200 格、60 個障礙物約 26～36 ms（`move_basic` 的 log），只在進場時做一次。WP1.2 的流場是另一份資料，不要重用這個 AStarGrid2D。
 - **Godot 不匯入點開頭的目錄**：`.godot/` 的檔案快取中沒有 `.claude/` 與 `_reference/` 的項目（已搜尋確認）。
+- **WP1.3 接怪群**：`enemies.query_circle(圓心, 半徑)` 取得身體碰到圓的活怪索引；`enemies.damage(索引, 傷害)` 回傳是否打死；死掉的怪下一次 `step` 才移除，**移除後索引會變**，不要跨幀保存索引。`enemies.step_hits` 是這一步怪物對玩家的每一下原始傷害。新生成的怪第二次 `step` 才開始移動。
+- **截圖存檔會造成一幀約 100 ms 的長幀**：情境中與時間有關的效果（例如 0.15 秒的閃白）要在截圖後先等幾幀再觸發，耗時統計也要略過那幾幀（`horde_200` 的 `SETTLE_FRAMES`）。
+- **情境的模擬不是逐幀可重現的**：實際視窗下每幀時間不同，同種子每次跑的數字會略有出入（生成位置相同）。需要完全可重現的驗證放在 headless 測試（固定 delta）。
+- **`tools/*.ps1` 的輸出走 Write-Host**：要過濾時用 `*>&1 | Select-String …`。從 Bash 以 `powershell -File` 執行會被執行原則擋下，要用 PowerShell 工具。
+- **MultiMesh 的 `buffer` 在 headless 下讀回來是空的**；格式要在視窗模式下驗證。
 
 ## 待使用者審稿
 
@@ -88,6 +98,11 @@
    - 補充的 6 個劍士技能與 3 個魔法師技能（階段 2 前）
 3. `docs/design/03-formulas.md` 中標【提案】的數值（階段 2 前看第 1～10 節；其餘在各自階段前）。
 4. `data/balance.json` 的移動與鏡頭數值（WP1.1 提出，規格書沒有指定；建議在階段 1 試玩時一起調）：玩家移速 5.0 單位／秒、碰撞半徑 0.45、轉身速率 14／秒；鏡頭俯角 55°（美術方向文件）、垂直視角 30°、距離 40、跟隨速率 8／秒、邊界餘裕 3。以 1 單位 ≈ 1 公尺計，1920×1080 畫面（依 `move_basic` 截圖的 5 單位格線目測）近處約寬 32、遠處約寬 47、縱深約 27 單位。玩家膠囊的粗細會跟著碰撞半徑。
+5. WP1.2 提出的數值與做法（建議階段 1 試玩時一起看）：
+   - 測試怪數值（`data/monsters.json`）：慢而硬 HP 60／移速 1.8／半徑 0.75／接觸傷害 12；標準 20／2.6／0.5／6；快而脆 8／3.8／0.35／3；生成權重 1：4：2。
+   - 接觸傷害的節奏：每隻怪各自每 1 秒打一下，玩家沒有受擊無敵時間（規劃書寫「對玩家有冷卻間隔」，這是 Claude 的解讀；寫在 `03-formulas.md` 第 9 節）。
+   - 生成器：起始 2 隻／秒、每分鐘 +3、同時上限 200。
+   - 試玩時請留意：(1) 快怪被慢怪擋在後面時不會穿過去，只會從側邊滑或排隊；(2) 被牆擋住的怪沿流場走，容易排成一兩列；(3) 怪很多時後到的怪會排在隊尾，不一定繞到玩家另一側。這些是否自然請回報。
 
 ## 未決事項
 

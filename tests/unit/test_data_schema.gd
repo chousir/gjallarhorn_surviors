@@ -3,6 +3,10 @@ extends GutTest
 ## 每新增一種資料檔，就在這裡補上它的驗證。
 
 const MAP_ID_PREFIX: String = "map_"
+const MONSTER_ID_PREFIX: String = "mob_"
+## 空間雜湊格的格寬要比「兩隻最大的怪剛好相碰」的距離再多這麼多，
+## 推擠才能只看相鄰的格子（含讓路的判定距離與一幀內的移動量）。
+const HASH_CELL_SLACK: float = 0.1
 const SHAPES: Array[String] = ["box", "cylinder"]
 
 
@@ -42,6 +46,78 @@ func test_balance_navigation() -> void:
 	for key: String in ["grid_margin", "stuck_time", "stuck_progress_ratio"]:
 		_assert_positive(navigation, key, "balance.navigation")
 	assert_lt(float(navigation.get("stuck_progress_ratio", 1.0)), 1.0, "卡住判定比例小於 1")
+
+
+func test_balance_enemies() -> void:
+	var enemies: Dictionary = GameData.get_balance_section("enemies")
+	var positive: Array[String] = [
+		"capacity",
+		"hash_cell_size",
+		"separation_stiffness",
+		"contact_range",
+		"contact_interval",
+		"hit_flash_time",
+		"flow_radius",
+		"flow_interval",
+		"flow_cells_per_frame",
+		"flow_margin",
+	]
+	for key: String in positive:
+		_assert_positive(enemies, key, "balance.enemies")
+	assert_true(enemies.has("yield_margin"), "balance.enemies 有欄位 yield_margin")
+	assert_gte(float(enemies.get("yield_margin", -1.0)), 0.0, "yield_margin 不為負")
+	assert_lte(float(enemies.get("separation_stiffness", 2.0)), 1.0, "推擠比例不超過 1")
+	var max_radius: float = 0.0
+	for monster: Dictionary in GameData.monsters:
+		max_radius = maxf(max_radius, float(monster.get("radius", 0.0)))
+	assert_gte(
+		float(enemies.get("hash_cell_size", 0.0)),
+		max_radius * 2.0 + float(enemies.get("yield_margin", 0.0)) + HASH_CELL_SLACK,
+		"空間雜湊格的格寬放得下兩隻最大的怪加上讓路距離"
+	)
+
+
+func test_balance_spawner() -> void:
+	var spawner: Dictionary = GameData.get_balance_section("spawner")
+	for key: String in [
+		"max_alive", "base_rate", "view_margin", "band_width", "placement_attempts"
+	]:
+		_assert_positive(spawner, key, "balance.spawner")
+	assert_true(spawner.has("rate_growth_per_minute"), "balance.spawner 有欄位 rate_growth_per_minute")
+	assert_gte(float(spawner.get("rate_growth_per_minute", -1.0)), 0.0, "生成率成長不為負")
+	var capacity: int = int(GameData.get_balance_section("enemies").get("capacity", 0))
+	assert_lte(int(spawner.get("max_alive", 0)), capacity, "同時上限不超過怪物容量")
+	# 生成點要在畫面外：邊距至少蓋得住最高的怪從畫面下緣露出的頭（高度 ÷ tan(俯角)）加上半徑。
+	var pitch: float = deg_to_rad(
+		float(GameData.get_balance_section("camera").get("pitch_deg", 0.0))
+	)
+	for monster: Dictionary in GameData.monsters:
+		var needed: float = (
+			float(monster.get("height", 0.0)) / tan(pitch) + float(monster.get("radius", 0.0))
+		)
+		assert_gte(
+			float(spawner.get("view_margin", 0.0)), needed, "%s 生成時整隻在畫面外" % monster.get("id")
+		)
+
+
+func test_monsters() -> void:
+	assert_gt(GameData.monsters.size(), 0, "至少有一種怪")
+	var seen: Dictionary[String, bool] = {}
+	var total_weight: float = 0.0
+	for monster: Dictionary in GameData.monsters:
+		var monster_id: String = str(monster.get("id", ""))
+		assert_true(monster_id.begins_with(MONSTER_ID_PREFIX), "怪物 ID 以 mob_ 開頭：%s" % monster_id)
+		assert_false(seen.has(monster_id), "怪物 ID 不重複：%s" % monster_id)
+		seen[monster_id] = true
+		for key: String in ["max_hp", "move_speed", "radius", "height", "contact_damage"]:
+			_assert_positive(monster, key, monster_id)
+		assert_true(monster.has("spawn_weight"), "%s 有欄位 spawn_weight" % monster_id)
+		assert_gte(float(monster.get("spawn_weight", -1.0)), 0.0, "%s 的生成權重不為負" % monster_id)
+		total_weight += float(monster.get("spawn_weight", 0.0))
+		var color: String = str(monster.get("greybox_color", ""))
+		assert_true(color.is_valid_html_color(), "%s 的灰盒顏色是合法色碼：%s" % [monster_id, color])
+		assert_eq(GameData.get_monster(monster_id), monster, "可依 ID 查到 %s" % monster_id)
+	assert_gt(total_weight, 0.0, "至少有一種怪會被生成")
 
 
 func test_maps_have_ids_matching_file_names() -> void:

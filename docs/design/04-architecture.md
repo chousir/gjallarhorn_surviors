@@ -68,6 +68,29 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 
 效能退路：若剖析顯示 GDScript 迴圈超出預算，只把該迴圈以 C# 或 GDExtension 改寫，介面不變。
 
+### 5.1 實作現況（WP1.2）
+
+檔案：`core/spatial_hash.gd`、`core/flow_field.gd`、`core/rng.gd`、`game/enemies/enemy_manager.gd`、`enemy_spawner.gd`、`enemy_view.gd`、`enemy_greybox.gdshader`。前四個與 `EnemyManager`、`EnemySpawner` 都是 `RefCounted`，不依賴場景樹；`Arena._process` 依序呼叫 `spawner.step` → `enemies.step` → `enemy_view.sync`。
+
+- **結構陣列**：`positions`、`velocities`、`hp`、`types`、`radii`、`flash_timers`、`attack_timers`，長度固定為 `enemies.capacity`，前 `count` 個有效。狀態旗標陣列等階段 2 有狀態（暈眩、緩速等）時再加。死掉的怪在下一次 `step` 才移除（把最後一隻搬到空位），所以**兩次 `step` 之間索引穩定**，移除之後索引會變；需要跨幀記住某隻怪時（階段 2 的詠唱鎖定）要另外加識別碼。
+- **`EnemyManager.step` 的順序**：推進流場 → 處理互相靠近的每一對怪（讓路、推擠）→ 逐隻移動、推出玩家與障礙物、接觸傷害、決定下一步的方向 → 移除死亡的怪 → 重建空間雜湊格。空間雜湊格在 `step` 結束時與位置一致，供下一幀的推擠與外部查詢（`query_circle`）使用。
+- **空間雜湊格（`SpatialHash`）**：地圖有邊界，所以是涵蓋整張地圖的密集格陣列，每格一條鏈結串列（`cell_head`／`next_item`）；重建只走一遍所有項目，不配置記憶體。格陣列外圍多一圈空格，取鄰格不必檢查邊界。格寬 `enemies.hash_cell_size` 必須大於「兩隻最大的怪的半徑和 + 讓路距離」（`test_data_schema` 會檢查），成對處理才能只看相鄰格。
+- **流場（`FlowField`）**：
+  - 格子沿用地圖的可行走格，以「最大的怪物半徑 + `flow_margin`」外擴，所有體型共用一份。
+  - 八方向整數 Dijkstra（直走 10、斜走 14、不切角），依成本分桶，不用堆積；只算到離玩家 `flow_radius` 的路徑距離，範圍外的怪直接朝玩家走。
+  - **直視判定**：每格另外標記能否直線看到玩家所在格。看得到的怪直接朝玩家走，只有被擋住的才沿流場的八個方向走——否則空地上的怪會排成八方向的星芒狀。判定偏保守，並以 `ArenaMap.segment_clear` 為基準測試。
+  - 障礙物外擴範圍內的格子不展開，但會指向相鄰的可行走格，讓貼著牆的小型怪走得出來。
+  - **分幀**：每幀展開 `flow_cells_per_frame` 格，算完才與使用中的結果交換；兩次計算開始之間至少隔 `flow_interval` 秒；玩家沒有換格就不重算（站著不動時成本為零）。實測每展開一格約 2 µs。
+- **讓路與推擠**（怪群不疊成一團的關鍵）：
+  - 讓路：前面那隻怪上一步的速度比自己慢時，去掉自己朝它前進的速度分量，只留側向的，所以後排會沿著前排滑到空位。同時被兩隻擋住、往哪邊滑都會撞上另一隻時就停下。貼到玩家的怪速度為零，於是一圈一圈往外停下來。
+  - 推擠：已經重疊的兩隻沿連線各推開重疊量的 `separation_stiffness`，依重量（半徑平方）分攤。
+  - 只靠推擠而沒有讓路時，200 隻怪會被後排擠壓到重疊 90% 以上（實測）；加上讓路後最深約 5%。
+- **障礙物碰撞**：`ArenaMap.build_obstacle_index` 記下每格附近有哪些障礙物，`resolve_circle_indexed` 只檢查那幾個；空曠處的怪完全不必呼叫。
+- **接觸傷害**：怪貼到玩家（距離 ≤ 兩者半徑和 + `contact_range`）就停下，並且每隻怪各自每 `contact_interval` 秒打一下。`EnemyManager.step_hits` 是這一步每一下的原始傷害清單，由玩家端（WP1.3 起）套用承傷公式。
+- **顯示（`EnemyView`）**：每種怪一個 `MultiMeshInstance3D`，實例數固定為容量、以 `visible_instance_count` 控制畫出幾個。每幀把位置與閃白寫進各種類的 `PackedFloat32Array` 再整塊指定給 `MultiMesh.buffer`。Godot 4.7.2 實測的格式：每個實例 16 個 float，前 12 個是 3×4 變換矩陣（逐列排列，位移在第 3、7、11 個），後 4 個是 custom data；`custom.x` = 閃白程度。`custom_aabb` 設為整張地圖，引擎不必每幀重算包圍盒。headless 下 `buffer` 讀回來是空的，但設定不會出錯。
+- **生成器（`EnemySpawner`，階段 1 用）**：在「畫面照到的地面範圍（`FollowCamera.view_bounds`）往外 `view_margin`」之後、寬 `band_width` 的矩形環帶上生成；生成率 = `base_rate + rate_growth_per_minute × 分鐘`，場上達 `max_alive` 就停。`spawn_batch` 不看生成率與上限，供情境直接指定數量。階段 3 由生成導演與波次表取代。
+- **實測耗時**（`horde_200`，本機，站著不動為主）：200 隻平均 0.65 ms；600 隻平均 1.9 ms、最大 4.3 ms（成對處理約佔三分之二）。正式的效能關卡在 WP1.4。
+
 ## 6. Stat 系統
 
 ```
@@ -112,7 +135,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 | `data/affixes.json` | 技能強化詞條與各品質數值 |
 | `data/run_items.json` | 靈藥、祝福、料理 |
 | `data/gods.json` | 神祇與精煉成長 |
-| `data/monsters.json` | 怪物數值與行為參數 |
+| `data/monsters.json` | 怪物數值與行為參數（WP1.2 起：`id`、`max_hp`、`move_speed`、`radius`、`height`、`contact_damage`、`spawn_weight`、`greybox_color`） |
 | `data/maps/*.json` | 地圖版面（`layout`）、波次表、頭目時間、掉落階級、解鎖條件 |
 | `data/equipment_bases.json` | 裝備基底 |
 | `data/equipment_affixes.json` | 裝備詞綴池 |

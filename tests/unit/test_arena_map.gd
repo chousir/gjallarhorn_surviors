@@ -135,3 +135,50 @@ func test_unknown_shape_reports_error() -> void:
 	)
 	assert_push_error("不認得的障礙物形狀")
 	assert_eq(map.boxes.size() + map.circle_centers.size(), 0, "不認得的形狀不加入")
+
+
+# ---- 障礙物索引 ----
+
+
+func test_indexed_resolve_matches_full_resolve() -> void:
+	var map: ArenaMap = _make_map()
+	map.build_obstacle_index(1.0)
+	var rng: Rng = Rng.new(7)
+	var pushed: int = 0
+	for index: int in 3000:
+		var point: Vector2 = Vector2(rng.randf_range(-12.0, 12.0), rng.randf_range(-12.0, 12.0))
+		var radius: float = rng.randf_range(0.2, 1.0)
+		var expected: Vector2 = map.resolve_circle(point, radius)
+		var actual: Vector2 = map.resolve_circle_indexed(point, radius)
+		if expected != point:
+			pushed += 1
+		if not actual.is_equal_approx(expected):
+			fail_test("點 %s 半徑 %.2f：索引版 %s，完整版 %s" % [point, radius, actual, expected])
+			return
+	assert_gt(pushed, 500, "有足夠多的點需要被推開（%d）" % pushed)
+
+
+func test_near_cells_cover_every_cell_that_can_touch_an_obstacle() -> void:
+	var map: ArenaMap = _make_map()
+	var reach: float = 0.8
+	map.build_obstacle_index(reach)
+	var near: PackedByteArray = map.obstacle_near_cells()
+	var size: Vector2i = map.grid_size()
+	assert_eq(near.size(), size.x * size.y, "每格一個旗標")
+	var rng: Rng = Rng.new(8)
+	var skipped: int = 0
+	for index: int in 3000:
+		var point: Vector2 = Vector2(rng.randf_range(-9.9, 9.9), rng.randf_range(-9.9, 9.9))
+		var cell: Vector2i = map.cell_of(point)
+		if near[cell.y * size.x + cell.x] != 0:
+			continue
+		skipped += 1
+		# 標成「不必檢查」的格子裡，任何位置放半徑 reach 的圓都不會碰到障礙物或邊界。
+		if map.resolve_circle(point, reach) != point:
+			fail_test("格 %s 標成不必檢查，但 %s 會碰到障礙物" % [cell, point])
+			return
+	assert_gt(skipped, 500, "空曠處的格子不必檢查（%d）" % skipped)
+	var beside_box: Vector2i = map.cell_of(Vector2(2.5, 0.5))
+	var at_edge: Vector2i = map.cell_of(Vector2(9.5, 3.5))
+	assert_eq(near[beside_box.y * size.x + beside_box.x], 1, "方塊旁邊要檢查")
+	assert_eq(near[at_edge.y * size.x + at_edge.x], 1, "地圖邊緣要檢查")

@@ -1,0 +1,379 @@
+class_name EnemyManager
+extends RefCounted
+## 一般怪的管理器（04-architecture.md 第 5 節）：所有一般怪都存在這裡的幾個 Packed 陣列裡
+## （結構陣列），沒有任何節點。座標是 XZ 平面的 Vector2(x, z)。
+##
+## 每一步（step）依序：
+## 1. 推進流場（FlowField，分幀重算）。
+## 2. 處理互相靠近的每一對怪物（用上一步結束時建好的空間雜湊格找出來）：
+##    - 讓路：前面那隻走得比自己慢（或已經停下）時，去掉自己朝它前進的速度分量，只留側向的，
+##      於是後排的怪會沿著前排滑到空位，一圈一圈圍住玩家，而不是全部往中心擠成一團。
+##      同時被兩隻擋住、往哪邊滑都會撞上另一隻時就停下來（卡進兩隻之間的凹處）。
+##    - 推擠：已經重疊的兩隻沿連線方向各推開一部分，重的推得少。
+## 3. 逐隻移動（用第 2 步修正過的速度）、推出玩家身體與障礙物、貼到玩家時造成接觸傷害
+##    （每隻怪各自有攻擊間隔），再決定下一步想走的方向：看得到玩家就直線前進，否則沿流場。
+## 4. 移除死掉的怪（把最後一隻搬到空位上），重建空間雜湊格。
+## 因此在兩次 step 之間，索引是穩定的，空間雜湊格也與位置一致，可供技能查詢。
+## 新生成的怪在第一次 step 決定方向、進入空間雜湊格，第二次 step 才開始移動。
+## 顯示由 EnemyView 讀取本物件；本物件不依賴場景樹，可在 headless 測試中直接使用。
+
+## timings 的索引：上一次 step 各段的耗時（微秒）。
+const TIMING_FLOW: int = 0
+const TIMING_PAIRS: int = 1
+const TIMING_ADVANCE: int = 2
+const TIMING_REBUILD: int = 3
+const TIMING_COUNT: int = 4
+## 處理成對怪物時，每一格要看的鄰格數（右、左下、下、右下）。
+const FORWARD_CELLS: int = 4
+## 沒有這種怪／生成失敗。
+const NONE: int = -1
+## 兩隻怪幾乎疊在同一點時，距離小於這個值就改用固定的方向推開。
+const MIN_SEPARATION_DISTANCE: float = 0.0001
+## 讓路時判定「仍然朝第一個擋路者前進」的速度門檻（單位／秒）。
+const YIELD_EPSILON: float = 0.0001
+
+## 目前的怪物數；下列各陣列只有前 count 個有效。
+var count: int = 0
+## 最多同時存在幾隻（陣列長度）。
+var capacity: int = 0
+var positions: PackedVector2Array = []
+## 上一步實際用來移動的速度（單位／秒；停下來時為零）。
+var velocities: PackedVector2Array = []
+var hp: PackedFloat32Array = []
+## 怪物種類的索引（對應 type_* 陣列）。
+var types: PackedInt32Array = []
+var radii: PackedFloat32Array = []
+## 受擊閃白的剩餘時間（秒）。
+var flash_timers: PackedFloat32Array = []
+## 距離下一次能造成接觸傷害的時間（秒）。
+var attack_timers: PackedFloat32Array = []
+
+## 各種怪的資料（索引 = 種類索引，順序同建構時傳入的清單）。
+var type_ids: PackedStringArray = []
+var type_speed: PackedFloat32Array = []
+var type_radius: PackedFloat32Array = []
+var type_max_hp: PackedFloat32Array = []
+var type_damage: PackedFloat32Array = []
+## 推擠時的重量（半徑平方）：大隻的比較推不動。
+var type_mass: PackedFloat32Array = []
+## 最大的怪物半徑。
+var max_radius: float = 0.0
+## 受擊閃白的總時間（秒）。
+var hit_flash_time: float = 0.0
+
+## 這一步對玩家造成的每一次接觸傷害（未經護甲與減傷的原始值）；每次 step 開頭清空。
+var step_hits: PackedFloat32Array = []
+## 累計的接觸次數、接觸傷害、擊殺數。
+var total_hits: int = 0
+var total_contact_damage: float = 0.0
+var total_kills: int = 0
+## 上一次 step 各段的耗時（微秒），索引見 TIMING_*。
+var timings: PackedInt32Array = []
+
+var map: ArenaMap
+var grid: SpatialHash
+var flow: FlowField
+
+## 下一步想用的速度（朝玩家或沿流場；會在處理成對怪物時被「讓路」修正）。
+var _desired: PackedVector2Array = []
+## 這一步第一個擋住自己的怪的方向（單位向量；零向量 = 還沒被擋）。
+var _blockers: PackedVector2Array = []
+var _stiffness: float = 0.0
+var _yield_margin: float = 0.0
+var _contact_range: float = 0.0
+var _contact_interval: float = 0.0
+## 每格是否可能碰到障礙物或地圖邊界；格陣列與 FlowField 相同（外圍多一圈，一律為 1）。
+var _near_obstacle: PackedByteArray = []
+var _dead: PackedInt32Array = []
+
+
+## monsters：data/monsters.json 的怪物清單；config：balance.json 的 "enemies" 區段。
+func _init(arena_map: ArenaMap, monsters: Array[Dictionary], config: Dictionary) -> void:
+	map = arena_map
+	for monster: Dictionary in monsters:
+		var radius: float = float(monster.get("radius", 0.0))
+		type_ids.append(str(monster.get("id", "")))
+		type_speed.append(float(monster.get("move_speed", 0.0)))
+		type_radius.append(radius)
+		type_max_hp.append(float(monster.get("max_hp", 0.0)))
+		type_damage.append(float(monster.get("contact_damage", 0.0)))
+		type_mass.append(radius * radius)
+		max_radius = maxf(max_radius, radius)
+	capacity = int(config.get("capacity", 0))
+	_stiffness = float(config.get("separation_stiffness", 0.0))
+	_yield_margin = float(config.get("yield_margin", 0.0))
+	_contact_range = float(config.get("contact_range", 0.0))
+	_contact_interval = float(config.get("contact_interval", 0.0))
+	hit_flash_time = float(config.get("hit_flash_time", 0.0))
+	positions.resize(capacity)
+	velocities.resize(capacity)
+	_desired.resize(capacity)
+	_blockers.resize(capacity)
+	hp.resize(capacity)
+	types.resize(capacity)
+	radii.resize(capacity)
+	flash_timers.resize(capacity)
+	attack_timers.resize(capacity)
+	timings.resize(TIMING_COUNT)
+	# 障礙物索引多留一格的餘裕：移動前所在的格子若不必檢查，移動後也一定碰不到障礙物。
+	map.build_obstacle_index(max_radius + map.cell_size)
+	grid = SpatialHash.new(map.bounds, float(config.get("hash_cell_size", 1.0)))
+	flow = FlowField.new(map, max_radius + float(config.get("flow_margin", 0.0)), config)
+	_build_near_obstacle(map.obstacle_near_cells())
+
+
+# ---- 生成、傷害、查詢 ----
+
+
+## 怪物 ID → 種類索引；沒有時回傳 NONE。
+func type_index_of(monster_id: String) -> int:
+	return type_ids.find(monster_id)
+
+
+## 在 position 生成一隻怪，回傳它的索引；已達上限或種類不存在時回傳 NONE。
+## 位置會被夾進地圖內。
+func spawn(type_index: int, position: Vector2) -> int:
+	if count >= capacity or type_index < 0 or type_index >= type_ids.size():
+		return NONE
+	var index: int = count
+	var radius: float = type_radius[type_index]
+	positions[index] = map.clamp_to_bounds(position, radius)
+	velocities[index] = Vector2.ZERO
+	_desired[index] = Vector2.ZERO
+	hp[index] = type_max_hp[type_index]
+	types[index] = type_index
+	radii[index] = radius
+	flash_timers[index] = 0.0
+	attack_timers[index] = 0.0
+	count += 1
+	return index
+
+
+## 移除所有怪物。
+func clear() -> void:
+	count = 0
+	_dead.clear()
+	grid.rebuild(positions, 0)
+
+
+func is_alive(index: int) -> bool:
+	return index >= 0 and index < count and hp[index] > 0.0
+
+
+## 對一隻怪造成傷害並觸發受擊閃白；回傳這一下是否把它打死。
+## 死掉的怪在下一次 step 才真正移除，在那之前索引不變。
+func damage(index: int, amount: float) -> bool:
+	if not is_alive(index):
+		return false
+	hp[index] -= amount
+	flash_timers[index] = hit_flash_time
+	if hp[index] > 0.0:
+		return false
+	_dead.append(index)
+	total_kills += 1
+	return true
+
+
+## 身體與「center 為圓心、radius 為半徑的圓」重疊的所有活著的怪物索引。
+func query_circle(center: Vector2, radius: float) -> PackedInt32Array:
+	var result: PackedInt32Array = []
+	for index: int in grid.query_circle(center, radius + max_radius):
+		if index >= count or hp[index] <= 0.0:
+			continue
+		var reach: float = radius + radii[index]
+		if positions[index].distance_squared_to(center) <= reach * reach:
+			result.append(index)
+	return result
+
+
+# ---- 每一步 ----
+
+
+## 前進一步。player_position／player_radius：玩家的位置與碰撞半徑。
+func step(delta: float, player_position: Vector2, player_radius: float) -> void:
+	step_hits.clear()
+	if delta <= 0.0:
+		return
+	var started: int = Time.get_ticks_usec()
+	flow.advance(player_position, delta)
+	var after_flow: int = Time.get_ticks_usec()
+	_resolve_pairs()
+	var after_pairs: int = Time.get_ticks_usec()
+	_advance_all(delta, player_position, player_radius)
+	var after_advance: int = Time.get_ticks_usec()
+	_flush_removals()
+	grid.rebuild(positions, count)
+	var finished: int = Time.get_ticks_usec()
+	timings[TIMING_FLOW] = after_flow - started
+	timings[TIMING_PAIRS] = after_pairs - after_flow
+	timings[TIMING_ADVANCE] = after_advance - after_pairs
+	timings[TIMING_REBUILD] = finished - after_advance
+
+
+## 處理互相靠近的每一對怪物：讓路（修正 _desired）與推擠（修正 positions）。
+## 每一對只處理一次：同一格裡只看串列中排在後面的，鄰格只看「右、左下、下、右下」四格。
+## 讓路比較的是對方「上一步實際的速度」，所以效果一幀傳一排：最內圈先停，下一幀輪到第二圈。
+func _resolve_pairs() -> void:
+	var head: PackedInt32Array = grid.cell_head
+	var next: PackedInt32Array = grid.next_item
+	var cells: PackedInt32Array = grid.item_cells
+	var width: int = grid.width
+	var forward: PackedInt32Array = [1, width - 1, width, width + 1]
+	# 上一次重建之後才生成的怪還不在格子裡，下一步才參與。
+	var total: int = mini(count, grid.item_count)
+	_blockers.fill(Vector2.ZERO)
+	for i: int in total:
+		var position: Vector2 = positions[i]
+		var desired: Vector2 = _desired[i]
+		var blocker: Vector2 = _blockers[i]
+		var velocity: Vector2 = velocities[i]
+		var radius: float = radii[i]
+		# 先用「對方是最大隻」的距離粗篩，大部分的候選在這裡就排除，不必再讀對方的半徑。
+		var widest: float = radius + max_radius + _yield_margin
+		var widest_sq: float = widest * widest
+		var cell: int = cells[i]
+		var other: int = next[i]
+		var lane: int = 0
+		while true:
+			while other >= 0:
+				var offset: Vector2 = positions[other] - position
+				var distance_sq: float = offset.length_squared()
+				if distance_sq >= widest_sq:
+					other = next[other]
+					continue
+				var reach: float = radius + radii[other]
+				var near: float = reach + _yield_margin
+				if distance_sq < near * near:
+					var distance: float = sqrt(distance_sq)
+					var normal: Vector2 = (
+						offset / distance
+						if distance > MIN_SEPARATION_DISTANCE
+						else Vector2.RIGHT.rotated(float(i * 7 + other * 13))
+					)
+					# 讓路：我朝對方靠近的速度（相對於對方上一步的速度）歸零；對方對我也一樣。
+					var closing: float = (desired - velocities[other]).dot(normal)
+					if closing > 0.0:
+						desired -= normal * closing
+						if blocker == Vector2.ZERO:
+							blocker = normal
+						elif desired.dot(blocker) > YIELD_EPSILON:
+							desired = Vector2.ZERO
+					closing = (velocity - _desired[other]).dot(normal)
+					if closing > 0.0:
+						var other_desired: Vector2 = _desired[other] + normal * closing
+						var other_blocker: Vector2 = _blockers[other]
+						if other_blocker == Vector2.ZERO:
+							_blockers[other] = -normal
+						elif other_desired.dot(other_blocker) > YIELD_EPSILON:
+							other_desired = Vector2.ZERO
+						_desired[other] = other_desired
+					# 推擠：已經重疊就各推開一部分。
+					if distance < reach:
+						var push: float = (reach - distance) * _stiffness
+						var other_mass: float = type_mass[types[other]]
+						var share: float = other_mass / (type_mass[types[i]] + other_mass)
+						position -= normal * (push * share)
+						positions[other] += normal * (push * (1.0 - share))
+				other = next[other]
+			if lane == FORWARD_CELLS:
+				break
+			other = head[cell + forward[lane]]
+			lane += 1
+		positions[i] = position
+		_desired[i] = desired
+		_blockers[i] = blocker
+
+
+## 逐隻移動、推出玩家與障礙物、接觸傷害、計時器，並決定下一步想走的方向。
+func _advance_all(delta: float, player_position: Vector2, player_radius: float) -> void:
+	var codes: PackedByteArray = flow.codes
+	var flow_width: int = flow.width
+	var directions: PackedVector2Array = FlowField.DIRECTIONS
+	var first_direction: int = FlowField.CODE_FIRST_DIRECTION
+	var origin: Vector2 = flow.origin
+	var inv_cell: float = flow.inv_cell_size
+	for i: int in count:
+		var velocity: Vector2 = _desired[i]
+		var position: Vector2 = positions[i] + velocity * delta
+		velocities[i] = velocity
+		var radius: float = radii[i]
+		var to_player: Vector2 = player_position - position
+		var distance_sq: float = to_player.length_squared()
+		var touch: float = radius + player_radius
+		var stop: float = touch + _contact_range
+		# 怪物都在地圖內（生成與碰撞會夾住；推擠最多推出去不到一格，落在外圈），格座標不必再夾。
+		var cell: int = (
+			int((position.y - origin.y) * inv_cell) * flow_width
+			+ int((position.x - origin.x) * inv_cell)
+		)
+		if distance_sq > stop * stop:
+			var code: int = codes[cell]
+			var direction: Vector2 = (
+				directions[code - first_direction]
+				if code >= first_direction
+				else to_player / sqrt(distance_sq)
+			)
+			_desired[i] = direction * type_speed[types[i]]
+		else:
+			# 貼到玩家：停下來，攻擊間隔到了就打一下。
+			_desired[i] = Vector2.ZERO
+			if attack_timers[i] <= 0.0 and hp[i] > 0.0:
+				attack_timers[i] = _contact_interval
+				var hit: float = type_damage[types[i]]
+				step_hits.append(hit)
+				total_hits += 1
+				total_contact_damage += hit
+			if distance_sq < touch * touch:
+				position = _push_out_of_player(position, player_position, touch)
+		if _near_obstacle[cell] != 0:
+			position = map.resolve_circle_indexed(position, radius)
+		positions[i] = position
+		var attack_timer: float = attack_timers[i]
+		if attack_timer > 0.0:
+			attack_timers[i] = attack_timer - delta
+		var flash_timer: float = flash_timers[i]
+		if flash_timer > 0.0:
+			flash_timers[i] = flash_timer - delta
+
+
+## 把地圖的「需要檢查障礙物」格（無外圈）複製成與流場相同的格陣列，外圈一律要檢查。
+func _build_near_obstacle(source: PackedByteArray) -> void:
+	var size: Vector2i = map.grid_size()
+	_near_obstacle.resize(flow.width * flow.height)
+	_near_obstacle.fill(1)
+	for y: int in size.y:
+		var from: int = y * size.x
+		var to: int = (y + 1) * flow.width + 1
+		for x: int in size.x:
+			_near_obstacle[to + x] = source[from + x]
+
+
+static func _push_out_of_player(
+	position: Vector2, player_position: Vector2, touch: float
+) -> Vector2:
+	var offset: Vector2 = position - player_position
+	var distance: float = offset.length()
+	if distance < MIN_SEPARATION_DISTANCE:
+		return player_position + Vector2.RIGHT * touch
+	return player_position + offset / distance * touch
+
+
+## 移除死掉的怪：由後往前，把最後一隻搬到空位上。
+func _flush_removals() -> void:
+	if _dead.is_empty():
+		return
+	_dead.sort()
+	for k: int in range(_dead.size() - 1, -1, -1):
+		var index: int = _dead[k]
+		var last: int = count - 1
+		if index != last:
+			positions[index] = positions[last]
+			velocities[index] = velocities[last]
+			_desired[index] = _desired[last]
+			hp[index] = hp[last]
+			types[index] = types[last]
+			radii[index] = radii[last]
+			flash_timers[index] = flash_timers[last]
+			attack_timers[index] = attack_timers[last]
+		count = last
+	_dead.clear()

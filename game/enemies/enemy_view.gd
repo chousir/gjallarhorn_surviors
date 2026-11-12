@@ -1,0 +1,100 @@
+class_name EnemyView
+extends Node3D
+## 把 EnemyManager 的怪物畫出來（04-architecture.md 第 5 節）：每種怪一個 MultiMeshInstance3D，
+## 不為每隻怪建立節點。灰盒階段是依種類上色的膠囊，體型取自 monsters.json 的 radius／height。
+##
+## 每幀把所有怪依種類填進各自的實例緩衝區（Godot 4.7.2 實測的格式：每個實例 16 個 float，
+## 前 12 個是 3×4 的變換矩陣，逐列排列，所以位移在第 3、7、11 個；後 4 個是 custom data），
+## 再整塊交給 MultiMesh。旋轉與縮放固定不變，所以每隻怪每幀只需要改寫位置與閃白三個數字。
+
+const SHADER: Shader = preload("res://game/enemies/enemy_greybox.gdshader")
+## 每個實例在緩衝區佔幾個 float，以及其中各欄位的位置。
+const STRIDE: int = 16
+const OFFSET_X: int = 3
+const OFFSET_Y: int = 7
+const OFFSET_Z: int = 11
+const OFFSET_FLASH: int = 12
+## 變換矩陣對角線（縮放為 1）的位置。
+const DIAGONAL_OFFSETS: PackedInt32Array = [0, 5, 10]
+
+var _manager: EnemyManager
+var _multimeshes: Array[MultiMesh] = []
+var _buffers: Array[PackedFloat32Array] = []
+var _cursors: PackedInt32Array = []
+var _inv_flash_time: float = 0.0
+
+
+## monsters：data/monsters.json 的怪物清單（順序須與 EnemyManager 相同）；bounds：地圖範圍。
+func setup(manager: EnemyManager, monsters: Array[Dictionary], bounds: Rect2) -> void:
+	_manager = manager
+	_inv_flash_time = 1.0 / manager.hit_flash_time if manager.hit_flash_time > 0.0 else 0.0
+	_cursors.resize(monsters.size())
+	var max_height: float = 0.0
+	for monster: Dictionary in monsters:
+		max_height = maxf(max_height, float(monster.get("height", 0.0)))
+	# 實例會散佈在整張地圖上；直接給定範圍，引擎就不必每幀重算包圍盒。
+	var aabb: AABB = AABB(
+		Vector3(bounds.position.x, 0.0, bounds.position.y),
+		Vector3(bounds.size.x, max_height, bounds.size.y)
+	)
+	for monster: Dictionary in monsters:
+		_add_type(monster, aabb)
+
+
+## 每幀在 EnemyManager.step 之後呼叫：把怪物的位置與閃白寫進各種類的實例緩衝區。
+func sync() -> void:
+	_cursors.fill(0)
+	var positions: PackedVector2Array = _manager.positions
+	var types: PackedInt32Array = _manager.types
+	var flash_timers: PackedFloat32Array = _manager.flash_timers
+	for index: int in _manager.count:
+		var type_index: int = types[index]
+		var buffer: PackedFloat32Array = _buffers[type_index]
+		var base: int = _cursors[type_index] * STRIDE
+		_cursors[type_index] += 1
+		var position: Vector2 = positions[index]
+		buffer[base + OFFSET_X] = position.x
+		buffer[base + OFFSET_Z] = position.y
+		buffer[base + OFFSET_FLASH] = flash_timers[index] * _inv_flash_time
+	for type_index: int in _multimeshes.size():
+		var multimesh: MultiMesh = _multimeshes[type_index]
+		if _cursors[type_index] > 0:
+			multimesh.buffer = _buffers[type_index]
+		multimesh.visible_instance_count = _cursors[type_index]
+
+
+## 某一種怪目前畫出幾個實例（測試與情境用）。
+func visible_count(type_index: int) -> int:
+	return _multimeshes[type_index].visible_instance_count
+
+
+func _add_type(monster: Dictionary, aabb: AABB) -> void:
+	var height: float = float(monster.get("height", 0.0))
+	var mesh: CapsuleMesh = CapsuleMesh.new()
+	mesh.radius = float(monster.get("radius", 0.0))
+	mesh.height = height
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = SHADER
+	material.set_shader_parameter(&"base_color", Color(str(monster.get("greybox_color", ""))))
+	mesh.material = material
+	var multimesh: MultiMesh = MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_custom_data = true
+	multimesh.mesh = mesh
+	multimesh.instance_count = _manager.capacity
+	multimesh.visible_instance_count = 0
+	multimesh.custom_aabb = aabb
+	# 緩衝區先填好不會變的部分：縮放為 1、膠囊中心在半高處。
+	var buffer: PackedFloat32Array = []
+	buffer.resize(_manager.capacity * STRIDE)
+	for slot: int in _manager.capacity:
+		var base: int = slot * STRIDE
+		for offset: int in DIAGONAL_OFFSETS:
+			buffer[base + offset] = 1.0
+		buffer[base + OFFSET_Y] = height * 0.5
+	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	instance.name = str(monster.get("id", "enemy"))
+	instance.multimesh = multimesh
+	add_child(instance)
+	_multimeshes.append(multimesh)
+	_buffers.append(buffer)

@@ -51,19 +51,24 @@ func follow(target: Vector2, delta: float) -> void:
 ## 畫面一定照得到的地面矩形（梯形的內接矩形），以相對焦點的位移表示。
 ## x 取左右兩側較窄的一邊（畫面下緣），z 取上緣到下緣。鏡頭照不到地面時回傳空矩形。
 func view_extents() -> Rect2:
-	var size: Vector2 = get_viewport().get_visible_rect().size
-	var hits: Array[Vector2] = []
-	for corner: Vector2 in [Vector2.ZERO, Vector2(size.x, 0.0), Vector2(0.0, size.y), size]:
-		var origin: Vector3 = project_ray_origin(corner)
-		var direction: Vector3 = project_ray_normal(corner)
-		if direction.y >= 0.0:
-			return Rect2()
-		var hit: Vector3 = origin + direction * ((GROUND_HEIGHT - origin.y) / direction.y)
-		hits.append(Vector2(hit.x, hit.z) - focus)
-	# hits：左上、右上、左下、右下。
+	var hits: Array[Vector2] = _ground_corners()
+	if hits.is_empty():
+		return Rect2()
 	var low: Vector2 = Vector2(maxf(hits[0].x, hits[2].x), maxf(hits[0].y, hits[1].y))
 	var high: Vector2 = Vector2(minf(hits[1].x, hits[3].x), minf(hits[2].y, hits[3].y))
 	return Rect2(low, high - low)
+
+
+## 涵蓋畫面照到的所有地面的矩形（梯形的外接矩形），世界座標。
+## 在這個矩形外的地面一定不在畫面上（生成怪物用）。鏡頭照不到地面時回傳空矩形。
+func view_bounds() -> Rect2:
+	var hits: Array[Vector2] = _ground_corners()
+	if hits.is_empty():
+		return Rect2()
+	var result: Rect2 = Rect2(hits[0] + focus, Vector2.ZERO)
+	for index: int in range(1, hits.size()):
+		result = result.expand(hits[index] + focus)
+	return result
 
 
 ## 把焦點夾在「extents 矩形不超出地圖」的範圍內。地圖比畫面還窄的軸改為置中。
@@ -75,6 +80,21 @@ static func clamp_focus(point: Vector2, extents: Rect2, map_bounds: Rect2) -> Ve
 	result.x = (low.x + high.x) * 0.5 if low.x > high.x else clampf(point.x, low.x, high.x)
 	result.y = (low.y + high.y) * 0.5 if low.y > high.y else clampf(point.y, low.y, high.y)
 	return result
+
+
+## 畫面四個角照到的地面點（相對焦點的位移），順序：左上、右上、左下、右下。
+## 任何一角照不到地面時回傳空陣列。
+func _ground_corners() -> Array[Vector2]:
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	var hits: Array[Vector2] = []
+	for corner: Vector2 in [Vector2.ZERO, Vector2(size.x, 0.0), Vector2(0.0, size.y), size]:
+		var origin: Vector3 = project_ray_origin(corner)
+		var direction: Vector3 = project_ray_normal(corner)
+		if direction.y >= 0.0:
+			return []
+		var hit: Vector3 = origin + direction * ((GROUND_HEIGHT - origin.y) / direction.y)
+		hits.append(Vector2(hit.x, hit.z) - focus)
+	return hits
 
 
 func _apply_focus() -> void:

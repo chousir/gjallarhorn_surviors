@@ -1,8 +1,10 @@
 class_name Arena
 extends Node3D
-## 灰盒戰鬥場景（WP1.1）：依地圖資料建出地面與障礙物，處理玩家移動輸入，讓鏡頭跟隨。
+## 灰盒戰鬥場景：依地圖資料建出地面與障礙物，處理玩家移動輸入，讓鏡頭跟隨，
+## 並每幀推進怪物生成器與怪群（WP1.2）。
 ##
-## 邏輯都在 ArenaMap／PlayerMotor（XZ 平面的 Vector2），本腳本只負責輸入與把邏輯狀態畫出來。
+## 邏輯都在 ArenaMap／PlayerMotor／EnemyManager／EnemySpawner（XZ 平面的 Vector2），
+## 本腳本只負責輸入、每幀的呼叫順序，以及把邏輯狀態畫出來。
 ## 直接啟動：Godot --path . res://game/arena/arena.tscn
 
 const ACTION_LEFT: StringName = &"move_left"
@@ -23,6 +25,12 @@ const GROUND_PADDING: float = 30.0
 var map: ArenaMap
 ## 玩家移動邏輯。
 var motor: PlayerMotor
+## 本場戰鬥的亂數來源（生成器等共用）。情境可以改 rng.seed 以固定結果。
+var rng: Rng = Rng.new()
+## 怪群邏輯。
+var enemies: EnemyManager
+## 怪物生成器。把 spawner.enabled 設為 false 可停止自動生成。
+var spawner: EnemySpawner
 
 var _turn_rate: float = 0.0
 
@@ -32,6 +40,7 @@ var _turn_rate: float = 0.0
 @onready var _ground: MeshInstance3D = %Ground
 @onready var _obstacles: Node3D = %Obstacles
 @onready var _destination_marker: Node3D = %DestinationMarker
+@onready var _enemy_view: EnemyView = %Enemies
 
 
 func _ready() -> void:
@@ -46,6 +55,11 @@ func _ready() -> void:
 	(_player_body.mesh as CapsuleMesh).radius = motor.radius
 	camera.configure(GameData.get_balance_section("camera"), map.bounds)
 	camera.snap_to(motor.position)
+	enemies = EnemyManager.new(map, GameData.monsters, GameData.get_balance_section("enemies"))
+	spawner = EnemySpawner.new(
+		enemies, map, rng, GameData.monsters, GameData.get_balance_section("spawner")
+	)
+	_enemy_view.setup(enemies, GameData.monsters, map.bounds)
 	_player_view.rotation.y = facing_to_yaw(motor.facing)
 	_update_views(0.0)
 
@@ -69,6 +83,9 @@ func _process(delta: float) -> void:
 	motor.step(input_direction, delta)
 	_update_views(delta)
 	camera.follow(motor.position, delta)
+	spawner.step(delta, camera.view_bounds())
+	enemies.step(delta, motor.position, motor.radius)
+	_enemy_view.sync()
 
 
 ## 畫面座標（視埠座標）→ 地面上的 XZ 位置；照不到地面時回傳 null。

@@ -67,6 +67,7 @@ gdformat <檔案或目錄>                        # 自動排版（check.ps1 只
 # 0 = 通過，1 = 失敗（含執行期間任何引擎錯誤／警告），2 = 環境問題
 .\tools\run_scenario.ps1 smoke
 .\tools\run_scenario.ps1 selfcheck --mode=hang --autotest-timeout=3   # 情境參數直接接在後面
+.\tools\run_scenario.ps1 horde_200 --count=600                        # 怪群情境；log 會印出怪物邏輯各段耗時
 
 # 只做匯入檢查
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import

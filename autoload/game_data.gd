@@ -3,11 +3,14 @@ extends Node
 ## 欄位驗證放在 tests/unit/test_data_schema.gd；這裡只負責讀檔與查詢，讀不到時以 push_error 回報。
 
 const BALANCE_PATH: String = "res://data/balance.json"
+const MONSTERS_PATH: String = "res://data/monsters.json"
 const MAPS_DIR: String = "res://data/maps/"
 const JSON_EXTENSION: String = "json"
 
 ## data/balance.json 的內容（各區段見該檔）。
 var balance: Dictionary = {}
+## data/monsters.json 的怪物清單（依檔案中的順序）。
+var monsters: Array[Dictionary] = []
 ## 地圖 ID → data/maps/<ID>.json 的內容。
 var maps: Dictionary[String, Dictionary] = {}
 
@@ -19,6 +22,14 @@ func _ready() -> void:
 ## 重新讀取所有資料檔。
 func reload() -> void:
 	balance = load_json_dictionary(BALANCE_PATH)
+	monsters.clear()
+	var monster_list: Variant = load_json_dictionary(MONSTERS_PATH).get("monsters", [])
+	if monster_list is Array:
+		for entry: Variant in monster_list as Array:
+			if entry is Dictionary:
+				monsters.append(entry)
+	else:
+		push_error("[GameData] monsters.json 的 monsters 必須是陣列")
 	maps.clear()
 	for path: String in list_json_files(MAPS_DIR):
 		var data: Dictionary = load_json_dictionary(path)
@@ -35,6 +46,15 @@ func get_balance_section(section: String) -> Dictionary:
 		push_error("[GameData] balance.json 缺少區段：%s" % section)
 		return {}
 	return balance[section]
+
+
+## 取得怪物資料；沒有時回報錯誤並回傳空字典。
+func get_monster(monster_id: String) -> Dictionary:
+	for monster: Dictionary in monsters:
+		if str(monster.get("id", "")) == monster_id:
+			return monster
+	push_error("[GameData] 找不到怪物：%s" % monster_id)
+	return {}
 
 
 ## 取得地圖資料；沒有時回報錯誤並回傳空字典。

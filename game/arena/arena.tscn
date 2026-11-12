@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://game/arena/arena.gd" id="1_arena"]
 [ext_resource type="Script" path="res://game/camera/follow_camera.gd" id="2_camera"]
 [ext_resource type="Shader" path="res://game/arena/ground_grid.gdshader" id="3_ground"]
+[ext_resource type="Script" path="res://game/enemies/enemy_view.gd" id="4_enemy_view"]
 
 [sub_resource type="Environment" id="Environment_arena"]
 background_mode = 1
@@ -65,6 +66,10 @@ material_override = SubResource("ShaderMaterial_ground")
 
 [node name="Obstacles" type="Node3D" parent="."]
 unique_name_in_owner = true
+
+[node name="Enemies" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_enemy_view")
 
 [node name="Player" type="Node3D" parent="."]
 unique_name_in_owner = true

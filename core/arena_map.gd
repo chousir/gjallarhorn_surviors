@@ -27,6 +27,14 @@ var circle_centers: PackedVector2Array = []
 var circle_radii: PackedFloat32Array = []
 var circle_heights: PackedFloat32Array = []
 
+# 障礙物索引（見 build_obstacle_index）：每格附近的障礙物清單，以「起點陣列 + 項目陣列」儲存。
+# 第 c 格的清單是 _index_items[_index_start[c] ..< _index_start[c + 1]]；
+# 項目是障礙物編號，方塊在前（0 ..< boxes.size()），之後是圓柱。
+var _index_start: PackedInt32Array = []
+var _index_items: PackedInt32Array = []
+var _index_near: PackedByteArray = []
+var _index_size: Vector2i = Vector2i.ZERO
+
 
 ## 由地圖檔的 layout 物件建立。欄位不齊時回報錯誤並盡量沿用預設值。
 static func from_layout(layout: Dictionary) -> ArenaMap:
@@ -167,6 +175,99 @@ func segment_clear(a: Vector2, b: Vector2, radius: float) -> bool:
 		if closest.distance_to(circle_centers[i]) < circle_radii[i] + limit:
 			return false
 	return true
+
+
+# ---- 障礙物索引（大量單位用） ----
+
+
+## 建立障礙物索引：記下每一格附近有哪些障礙物，之後 resolve_circle_indexed 只檢查那幾個，
+## 不必每次掃過全部障礙物（怪群每幀要查數百次）。
+## reach：之後會查詢的最大圓半徑，加上單位在兩次查詢之間可能移動的距離。
+## 新增或移動障礙物後要重建。
+func build_obstacle_index(reach: float) -> void:
+	var size: Vector2i = grid_size()
+	_index_size = size
+	var cell_count: int = size.x * size.y
+	var areas: Array[Rect2] = []
+	for rect: Rect2 in boxes:
+		areas.append(rect.grow(reach))
+	for i: int in circle_centers.size():
+		var extent: float = circle_radii[i] + reach
+		areas.append(
+			Rect2(circle_centers[i] - Vector2(extent, extent), Vector2(extent, extent) * 2.0)
+		)
+	# 第一遍數每格有幾個，第二遍填入。
+	var counts: PackedInt32Array = []
+	counts.resize(cell_count)
+	for area: Rect2 in areas:
+		var first: Vector2i = cell_of(area.position)
+		var last: Vector2i = cell_of(area.end)
+		for y: int in range(first.y, last.y + 1):
+			for x: int in range(first.x, last.x + 1):
+				counts[y * size.x + x] += 1
+	_index_start.resize(cell_count + 1)
+	var total: int = 0
+	for cell: int in cell_count:
+		_index_start[cell] = total
+		total += counts[cell]
+	_index_start[cell_count] = total
+	_index_items.resize(total)
+	counts.fill(0)
+	for obstacle: int in areas.size():
+		var first: Vector2i = cell_of(areas[obstacle].position)
+		var last: Vector2i = cell_of(areas[obstacle].end)
+		for y: int in range(first.y, last.y + 1):
+			for x: int in range(first.x, last.x + 1):
+				var cell: int = y * size.x + x
+				_index_items[_index_start[cell] + counts[cell]] = obstacle
+				counts[cell] += 1
+	# 需要檢查的格子：附近有障礙物，或離地圖邊界不到 reach。
+	_index_near.resize(cell_count)
+	var inner_first: Vector2i = cell_of(bounds.position + Vector2(reach, reach))
+	var inner_last: Vector2i = cell_of(bounds.end - Vector2(reach, reach))
+	for y: int in size.y:
+		var edge_row: bool = y <= inner_first.y or y >= inner_last.y
+		for x: int in size.x:
+			var cell: int = y * size.x + x
+			var near_edge: bool = edge_row or x <= inner_first.x or x >= inner_last.x
+			_index_near[cell] = 1 if near_edge or counts[cell] > 0 else 0
+
+
+## 每一格是否需要呼叫 resolve_circle_indexed（1 = 附近有障礙物或地圖邊界，0 = 不可能碰到）。
+## 索引 = y × 格寬 + x。要先呼叫 build_obstacle_index。
+func obstacle_near_cells() -> PackedByteArray:
+	return _index_near
+
+
+## 與 resolve_circle 相同，但只檢查 point 所在格附近的障礙物。要先呼叫 build_obstacle_index，
+## 且 radius 不得超過建立索引時的 reach。
+func resolve_circle_indexed(point: Vector2, radius: float) -> Vector2:
+	var result: Vector2 = clamp_to_bounds(point, radius)
+	var local: Vector2 = (result - bounds.position) / cell_size
+	var index: int = (
+		clampi(int(local.y), 0, _index_size.y - 1) * _index_size.x
+		+ clampi(int(local.x), 0, _index_size.x - 1)
+	)
+	var from: int = _index_start[index]
+	var to: int = _index_start[index + 1]
+	if from == to:
+		return result
+	var box_count: int = boxes.size()
+	for iteration: int in RESOLVE_ITERATIONS:
+		var before: Vector2 = result
+		for k: int in range(from, to):
+			var obstacle: int = _index_items[k]
+			if obstacle < box_count:
+				result = _push_out_of_rect(result, boxes[obstacle], radius)
+			else:
+				var circle: int = obstacle - box_count
+				result = _push_out_of_circle(
+					result, circle_centers[circle], circle_radii[circle] + radius
+				)
+		result = clamp_to_bounds(result, radius)
+		if result == before:
+			break
+	return result
 
 
 # ---- 內部 ----
