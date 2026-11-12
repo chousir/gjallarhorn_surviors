@@ -14,6 +14,19 @@ extends RefCounted
 ## 攻擊與投射物都在怪物移動之後，所以用的是這一步剛重建好的空間雜湊格，索引在這一步內穩定。
 ## 死亡後 step 不再推進任何東西（畫面停在死亡的那一刻），由 Arena 顯示結算。
 
+## timings 的索引：上一次 step 各段的耗時（微秒）。
+const TIMING_SPAWN: int = 0
+const TIMING_ENEMIES: int = 1
+const TIMING_ATTACK: int = 2
+const TIMING_PROJECTILES: int = 3
+const TIMING_HITS: int = 4
+const TIMING_PICKUPS: int = 5
+const TIMING_COUNT: int = 6
+## 各段的名稱（報告用，順序同 TIMING_*）。
+const TIMING_LABELS: PackedStringArray = [
+	"生成", "怪物（EnemyManager）", "普攻", "投射物", "傷害結算與傷害數字", "魂晶與經驗"
+]
+
 ## 職業 ID（swordsman、mage）。
 var class_id: String = ""
 var map: ArenaMap
@@ -35,6 +48,8 @@ var player_damage_enabled: bool = true
 ## 這一步玩家被打了幾下、升了幾級（顯示端用）。
 var step_hits_taken: int = 0
 var step_levels_gained: int = 0
+## 上一次 step 各段的耗時（微秒），索引見 TIMING_*。
+var timings: PackedInt32Array = []
 
 ## 種類索引 → 掉落的經驗值。
 var _type_xp: PackedFloat32Array = []
@@ -63,6 +78,7 @@ func _init(
 	attack = BasicAttack.new(attack_config if attack_config is Dictionary else {})
 	for monster: Dictionary in monsters:
 		_type_xp.append(float(monster.get("xp", 0.0)))
+	timings.resize(TIMING_COUNT)
 
 
 func is_over() -> bool:
@@ -81,9 +97,12 @@ func step(delta: float, view: Rect2) -> void:
 	step_hits_taken = 0
 	step_levels_gained = 0
 	hits.clear()
+	timings.fill(0)
 	if is_over() or delta <= 0.0:
 		return
+	var clock: int = Time.get_ticks_usec()
 	spawner.step(delta, view)
+	clock = _lap(TIMING_SPAWN, clock)
 	enemies.step(delta, motor.position, motor.radius)
 	if player_damage_enabled:
 		for raw: float in enemies.step_hits:
@@ -91,16 +110,28 @@ func step(delta: float, view: Rect2) -> void:
 			step_hits_taken += 1
 		if is_over():
 			return
+	clock = _lap(TIMING_ENEMIES, clock)
 	if combat_enabled:
 		attack.step(
 			delta, motor.position, motor.radius, run.damage_multiplier(), enemies, projectiles, hits
 		)
+	clock = _lap(TIMING_ATTACK, clock)
 	projectiles.step(delta, enemies, hits)
+	clock = _lap(TIMING_PROJECTILES, clock)
 	damage_numbers.step(delta)
 	_resolve_hits()
+	clock = _lap(TIMING_HITS, clock)
 	pickups.step(delta, motor.position)
 	step_levels_gained = run.add_xp(pickups.collected_xp)
+	_lap(TIMING_PICKUPS, clock)
 	run.advance(delta)
+
+
+## 記下從 since 到現在的耗時，回傳現在的時間。
+func _lap(stage: int, since: int) -> int:
+	var now: int = Time.get_ticks_usec()
+	timings[stage] = now - since
+	return now
 
 
 ## 結算這一步的每一下傷害：傷害數字、累計傷害、擊殺數、在死亡位置掉魂晶。

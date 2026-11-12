@@ -1,0 +1,261 @@
+extends AutoTestScenario
+## stress_600（WP1.4 效能關卡，06-acceptance.md 第 3 節）：600 隻怪 + 200 個投射物 + 傷害數字，
+## 持續 60 秒，輸出平均 FPS、最低 FPS（最慢的一幀）、1% low，以及各管理器與顯示同步的耗時。
+##
+## 負載如何維持：
+## - 怪物：每幀用 spawn_batch 補到 --enemies 隻（預設 600）。生成在畫面外的環帶，再湧向玩家。
+## - 投射物：魔法師自己的普攻之外，情境每幀從玩家身上朝四周補發到 --projectiles 顆（預設 200）；
+##   投射物打中就消失，所以會不斷產生命中、傷害數字、擊殺與魂晶。
+## - 玩家沿著邊長約 20 單位的正方形來回走（不受傷），流場持續重算，不是站著不動的最佳情況。
+## 量測：
+## - 先熱身 --warmup 秒（預設 3）再開始計時；截圖都在量測區間之外，不污染數據。
+## - 垂直同步預設關閉（--vsync=on 可開），量的是實際的每幀成本而不是螢幕更新率。
+## - 「最低 FPS」= 1 ÷ 量測區間內最慢的一幀；另外報告 1% low（最慢 1% 幀的平均）。
+## 結果寫進 <輸出目錄>/perf.json，供 docs/reports/phase-01-perf.md 引用。
+
+const ARENA_SCENE: String = "res://game/arena/arena.tscn"
+const SEED: int = 20261113
+const GATE_MIN_FPS: float = 45.0
+const GATE_AVG_FPS: float = 60.0
+const PROJECTILE_SPEED: float = 16.0
+const PROJECTILE_RADIUS: float = 0.25
+const PROJECTILE_DAMAGE: float = 4.0
+const PROJECTILE_RANGE: float = 18.0
+const PROJECTILE_SOURCE: String = "stress"
+## 補發投射物時，相鄰兩顆的角度差（黃金角，方向分布均勻）。
+const GOLDEN_ANGLE: float = 2.39996323
+## 正方形路線：每一邊走幾秒、依序按哪個方向鍵。
+const SIDE_SECONDS: float = 4.0
+const ROUTE: Array[StringName] = [&"move_right", &"move_down", &"move_left", &"move_up"]
+const LOW_PERCENT: float = 0.01
+
+var _arena: Arena
+var _battle: Battle
+var _enemy_target: int = 0
+var _projectile_target: int = 0
+var _shot_index: int = 0
+var _frame_times: PackedFloat64Array = []
+var _battle_sums: PackedFloat64Array = []
+var _battle_max: PackedInt32Array = []
+var _enemy_sums: PackedFloat64Array = []
+var _enemy_max: PackedInt32Array = []
+var _view_sums: PackedFloat64Array = []
+var _view_max: PackedInt32Array = []
+var _logic_max: int = 0
+var _render_cpu_sum: float = 0.0
+var _render_gpu_sum: float = 0.0
+var _render_gpu_max: float = 0.0
+var _min_enemies: int = 1 << 30
+var _min_projectiles: int = 1 << 30
+var _max_numbers: int = 0
+
+
+func run() -> void:
+	_enemy_target = get_arg("enemies", "600").to_int()
+	_projectile_target = get_arg("projectiles", "200").to_int()
+	var duration: float = get_arg("seconds", "60").to_float()
+	var warmup: float = get_arg("warmup", "3").to_float()
+	var vsync: bool = get_arg("vsync", "off") == "on"
+	DisplayServer.window_set_vsync_mode(
+		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
+	)
+	Arena.requested_class_id = "mage"
+	get_tree().change_scene_to_file(ARENA_SCENE)
+	await wait_frames(3)
+	_arena = get_tree().current_scene as Arena
+	if not check(_arena != null, "已載入灰盒地圖"):
+		return
+	_battle = _arena.battle
+	_arena.rng.seed = SEED
+	_battle.spawner.enabled = false
+	_battle.player_damage_enabled = false
+	var viewport_rid: RID = get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(viewport_rid, true)
+	_reset_stats()
+	# 熱身：先把怪補滿、讓怪群湧進畫面。
+	var route_step: int = 0
+	var side_elapsed: float = 0.0
+	Input.action_press(ROUTE[0])
+	var elapsed: float = 0.0
+	while elapsed < warmup:
+		await wait_frames(1)
+		elapsed += get_process_delta_time()
+		_top_up()
+	await screenshot("01_load_start")
+	await wait_frames(3)
+	# 量測區間。
+	elapsed = 0.0
+	var last: int = Time.get_ticks_usec()
+	while elapsed < duration:
+		await wait_frames(1)
+		var now: int = Time.get_ticks_usec()
+		var frame: float = (now - last) / 1000000.0
+		last = now
+		elapsed += frame
+		side_elapsed += frame
+		if side_elapsed >= SIDE_SECONDS:
+			# 直接改輸入狀態，不等幀，每一幀的量測都是單獨的一幀。
+			side_elapsed = 0.0
+			Input.action_release(ROUTE[route_step])
+			route_step = (route_step + 1) % ROUTE.size()
+			Input.action_press(ROUTE[route_step])
+		# 先補滿再取樣：取樣到的數量就是下一步開始時的負載。
+		_top_up()
+		_sample(frame, viewport_rid)
+	Input.action_release(ROUTE[route_step])
+	await screenshot("02_load_end")
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	_report(duration, vsync)
+
+
+## 把怪物與投射物補到目標數量。
+func _top_up() -> void:
+	var missing: int = _enemy_target - _battle.enemies.count
+	if missing > 0:
+		_battle.spawner.spawn_batch(missing, _arena.camera.view_bounds())
+	var origin: Vector2 = _battle.motor.position
+	while _battle.projectiles.count < _projectile_target:
+		_shot_index += 1
+		var direction: Vector2 = Vector2.from_angle(_shot_index * GOLDEN_ANGLE)
+		if not _battle.projectiles.fire(
+			origin,
+			direction,
+			PROJECTILE_SPEED,
+			PROJECTILE_RADIUS,
+			PROJECTILE_DAMAGE,
+			PROJECTILE_RANGE,
+			PROJECTILE_SOURCE
+		):
+			break
+
+
+func _reset_stats() -> void:
+	_battle_sums.resize(Battle.TIMING_COUNT)
+	_battle_max.resize(Battle.TIMING_COUNT)
+	_enemy_sums.resize(EnemyManager.TIMING_COUNT)
+	_enemy_max.resize(EnemyManager.TIMING_COUNT)
+	_view_sums.resize(Arena.VIEW_TIMING_COUNT)
+	_view_max.resize(Arena.VIEW_TIMING_COUNT)
+
+
+func _sample(frame: float, viewport_rid: RID) -> void:
+	_frame_times.append(frame)
+	var logic: int = 0
+	for stage: int in Battle.TIMING_COUNT:
+		var cost: int = _battle.timings[stage]
+		_battle_sums[stage] += cost
+		_battle_max[stage] = maxi(_battle_max[stage], cost)
+		logic += cost
+	for stage: int in EnemyManager.TIMING_COUNT:
+		var cost: int = _battle.enemies.timings[stage]
+		_enemy_sums[stage] += cost
+		_enemy_max[stage] = maxi(_enemy_max[stage], cost)
+	for stage: int in Arena.VIEW_TIMING_COUNT:
+		var cost: int = _arena.view_timings[stage]
+		_view_sums[stage] += cost
+		_view_max[stage] = maxi(_view_max[stage], cost)
+		logic += cost
+	_logic_max = maxi(_logic_max, logic)
+	_render_cpu_sum += RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid)
+	var gpu: float = RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid)
+	_render_gpu_sum += gpu
+	_render_gpu_max = maxf(_render_gpu_max, gpu)
+	_min_enemies = mini(_min_enemies, _battle.enemies.count)
+	_min_projectiles = mini(_min_projectiles, _battle.projectiles.count)
+	_max_numbers = maxi(_max_numbers, _battle.damage_numbers.active_count())
+
+
+func _report(duration: float, vsync: bool) -> void:
+	var frames: int = _frame_times.size()
+	if not check(frames > 0, "有量測到幀"):
+		return
+	var total: float = 0.0
+	var worst: float = 0.0
+	for frame: float in _frame_times:
+		total += frame
+		worst = maxf(worst, frame)
+	var sorted: PackedFloat64Array = _frame_times.duplicate()
+	sorted.sort()
+	var low_count: int = maxi(1, int(frames * LOW_PERCENT))
+	var low_sum: float = 0.0
+	for k: int in low_count:
+		low_sum += sorted[frames - 1 - k]
+	var avg_fps: float = frames / total
+	var min_fps: float = 1.0 / worst
+	var low_fps: float = low_count / low_sum
+	var p99_ms: float = sorted[mini(frames - 1, int(frames * 0.99))] * 1000.0
+	var result: Dictionary = {
+		"enemies_target": _enemy_target,
+		"projectiles_target": _projectile_target,
+		"seconds": duration,
+		"vsync": vsync,
+		"frames": frames,
+		"avg_fps": avg_fps,
+		"min_fps": min_fps,
+		"worst_frame_ms": worst * 1000.0,
+		"one_percent_low_fps": low_fps,
+		"p99_frame_ms": p99_ms,
+		"min_enemies": _min_enemies,
+		"min_projectiles": _min_projectiles,
+		"max_damage_numbers": _max_numbers,
+		"kills": _battle.run.kills,
+		"projectile_hits": _battle.projectiles.total_hits,
+		"pickups_alive": _battle.pickups.count,
+		"pickups_merged": _battle.pickups.total_merged,
+		"flow_builds": _battle.enemies.flow.build_count,
+		"logic_max_ms": _logic_max / 1000.0,
+		"render_cpu_avg_ms": _render_cpu_sum / frames,
+		"render_gpu_avg_ms": _render_gpu_sum / frames,
+		"render_gpu_max_ms": _render_gpu_max,
+		"battle_avg_ms": _averages(_battle_sums, frames, Battle.TIMING_LABELS),
+		"battle_max_ms": _maxima(_battle_max, Battle.TIMING_LABELS),
+		"enemy_avg_ms": _averages(_enemy_sums, frames, ["流場", "成對處理", "逐隻移動", "重建雜湊格"]),
+		"enemy_max_ms": _maxima(_enemy_max, ["流場", "成對處理", "逐隻移動", "重建雜湊格"]),
+		"view_avg_ms": _averages(_view_sums, frames, Arena.VIEW_TIMING_LABELS),
+		"view_max_ms": _maxima(_view_max, Arena.VIEW_TIMING_LABELS),
+	}
+	var file: FileAccess = FileAccess.open(output_dir.path_join("perf.json"), FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(result, "\t"))
+		file.close()
+	print("[stress_600] %s" % JSON.stringify(result, "  "))
+	print(
+		(
+			"[stress_600] %d 隻怪 + %d 個投射物、%.0f 秒、%d 幀：平均 %.1f FPS、最低 %.1f FPS（最慢 %.1f ms）、1%% low %.1f FPS"
+			% [
+				_enemy_target,
+				_projectile_target,
+				duration,
+				frames,
+				avg_fps,
+				min_fps,
+				worst * 1000.0,
+				low_fps
+			]
+		)
+	)
+	check(not _battle.is_over(), "量測期間玩家沒有死亡（戰鬥一直在推進）")
+	check(_min_enemies >= _enemy_target - 10, "怪物數一直維持在目標附近（最少 %d 隻）" % _min_enemies)
+	check(_min_projectiles >= _projectile_target - 10, "投射物數一直維持在目標附近（最少 %d 顆）" % _min_projectiles)
+	check(_max_numbers > 0, "有傷害數字（同時最多 %d 個）" % _max_numbers)
+	check(avg_fps >= GATE_AVG_FPS, "關卡：平均 FPS ≥ %.0f（%.1f）" % [GATE_AVG_FPS, avg_fps])
+	check(
+		min_fps >= GATE_MIN_FPS,
+		"關卡：最低 FPS ≥ %.0f（%.1f，最慢的一幀 %.1f ms）" % [GATE_MIN_FPS, min_fps, worst * 1000.0]
+	)
+
+
+static func _averages(
+	sums: PackedFloat64Array, frames: int, labels: PackedStringArray
+) -> Dictionary:
+	var result: Dictionary = {}
+	for stage: int in sums.size():
+		result[labels[stage]] = snappedf(sums[stage] / frames / 1000.0, 0.001)
+	return result
+
+
+static func _maxima(values: PackedInt32Array, labels: PackedStringArray) -> Dictionary:
+	var result: Dictionary = {}
+	for stage: int in values.size():
+		result[labels[stage]] = snappedf(values[stage] / 1000.0, 0.001)
+	return result

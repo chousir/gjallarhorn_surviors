@@ -28,6 +28,14 @@ const SWING_HEIGHT: float = 0.06
 ## 玩家受擊時身體閃紅。
 const HURT_COLOR: Color = Color(1.0, 0.15, 0.1)
 const HURT_FLASH_TIME: float = 0.15
+## view_timings 的索引：上一幀各顯示同步的耗時（微秒）。
+const VIEW_TIMING_ENEMIES: int = 0
+const VIEW_TIMING_PROJECTILES: int = 1
+const VIEW_TIMING_PICKUPS: int = 2
+const VIEW_TIMING_DAMAGE_NUMBERS: int = 3
+const VIEW_TIMING_HUD: int = 4
+const VIEW_TIMING_COUNT: int = 5
+const VIEW_TIMING_LABELS: PackedStringArray = ["怪物顯示", "投射物顯示", "魂晶顯示", "傷害數字顯示", "HUD 與玩家"]
 
 ## 下一次載入場景時要用的職業（重新開始、情境指定）；用過即清空。
 static var requested_class_id: String = ""
@@ -51,6 +59,8 @@ var enemies: EnemyManager
 var spawner: EnemySpawner
 ## 設定後由它決定移動方向，取代鍵盤輸入（情境與 bot 用）。
 var autopilot: KiteBot = null
+## 上一幀各顯示同步的耗時（微秒），索引見 VIEW_TIMING_*。
+var view_timings: PackedInt32Array = []
 
 var _turn_rate: float = 0.0
 var _swing_show_time: float = 0.0
@@ -76,6 +86,7 @@ var _result_shown: bool = false
 
 
 func _ready() -> void:
+	view_timings.resize(VIEW_TIMING_COUNT)
 	class_id = resolve_class_id(class_id)
 	print("[Arena] 職業：%s" % class_id)
 	var class_data: Dictionary = GameData.get_class_data(class_id)
@@ -148,16 +159,28 @@ func _process(delta: float) -> void:
 	battle.move_player(input_direction, delta)
 	camera.follow(motor.position, delta)
 	battle.step(delta, camera.view_bounds())
-	_update_views(delta)
+	var clock: int = Time.get_ticks_usec()
 	_enemy_view.sync()
+	clock = _view_lap(VIEW_TIMING_ENEMIES, clock)
 	_projectile_view.sync()
+	clock = _view_lap(VIEW_TIMING_PROJECTILES, clock)
 	_pickup_view.sync()
+	clock = _view_lap(VIEW_TIMING_PICKUPS, clock)
 	_damage_number_view.sync()
+	clock = _view_lap(VIEW_TIMING_DAMAGE_NUMBERS, clock)
+	_update_views(delta)
 	hud.update_from(battle.run)
+	_view_lap(VIEW_TIMING_HUD, clock)
 	if battle.is_over() and not _result_shown:
 		_result_shown = true
 		motor.clear_destination()
 		hud.show_result(battle.run, class_id)
+
+
+func _view_lap(stage: int, since: int) -> int:
+	var now: int = Time.get_ticks_usec()
+	view_timings[stage] = now - since
+	return now
 
 
 ## 畫面座標（視埠座標）→ 地面上的 XZ 位置；照不到地面時回傳 null。
