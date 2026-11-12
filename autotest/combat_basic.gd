@@ -243,6 +243,7 @@ func _load_arena(expected_class: String) -> bool:
 		return false
 	check_equal(_arena.class_id, expected_class, "職業")
 	_arena.rng.seed = SEED
+	_arena.battle.reseed_combat()
 	return true
 
 

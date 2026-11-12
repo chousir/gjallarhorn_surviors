@@ -1,7 +1,8 @@
 class_name BasicAttack
 extends RefCounted
-## 普攻（S1.4-06：冷卻完成且射程內有敵人時自動施放）。階段 1 的簡化版：固定傷害 × 本局等級倍率，
-## 間隔固定；階段 2 換成正式的傷害公式與普攻間隔（03-formulas.md 第 3、5 節）。
+## 普攻（S1.4-06：冷卻完成且射程內有敵人時自動施放）。傷害走正式公式（03-formulas.md 第 3 節，
+## 由 DamageCalculator 計算，每個目標各自判定爆擊）；間隔暫時是 classes.json 的固定值，
+## 第 5 節的普攻間隔公式在 WP2.3／2.4 接上。
 ##
 ## 兩種：
 ## - melee_arc（劍士）：朝最近的敵人揮一刀，打中前方扇形範圍內的所有怪物。
@@ -20,8 +21,9 @@ var id: String = ""
 var kind: String = ""
 ## 兩次出手的間隔（秒）。
 var interval: float = 0.0
-## 基礎傷害（未乘本局等級倍率）。
-var damage: float = 0.0
+## 攻擊力來源（atk、matk、hybrid）與技能倍率。
+var scaling: String = ""
+var multiplier: float = 0.0
 ## 射程：怪物身體離玩家中心多近才會出手（近戰同時是揮砍的半徑）。
 var reach: float = 0.0
 ## 近戰扇形的半角（弧度）。
@@ -41,7 +43,8 @@ func _init(config: Dictionary) -> void:
 	id = str(config.get("id", ""))
 	kind = str(config.get("kind", ""))
 	interval = float(config.get("interval", 0.0))
-	damage = float(config.get("damage", 0.0))
+	scaling = str(config.get("scaling", ""))
+	multiplier = float(config.get("multiplier", 0.0))
 	reach = float(config.get("range", 0.0))
 	half_arc = deg_to_rad(float(config.get("arc_deg", 0.0))) * 0.5
 	projectile_speed = float(config.get("projectile_speed", 0.0))
@@ -49,12 +52,12 @@ func _init(config: Dictionary) -> void:
 
 
 ## 前進一步；冷卻完成且射程內有敵人就出手。回傳這一步是否出手。
-## damage_multiplier：本局等級等加成的總倍率。
+## calculator：計算每一下傷害（含本局等級、爆擊）。
 func step(
 	delta: float,
 	player_position: Vector2,
 	player_radius: float,
-	damage_multiplier: float,
+	calculator: DamageCalculator,
 	enemies: EnemyManager,
 	projectiles: ProjectileManager,
 	hit_log: HitLog
@@ -75,11 +78,12 @@ func step(
 		aim = offset.normalized()
 	cooldown += interval
 	attack_count += 1
-	var amount: float = damage * damage_multiplier
 	if kind == KIND_MELEE_ARC:
 		for index: int in targets_in_arc(player_position, player_radius, enemies):
-			hit_log.strike(enemies, index, amount, id)
+			var hit: float = calculator.roll(scaling, multiplier)
+			hit_log.strike(enemies, index, hit, id, calculator.last_crit)
 	elif kind == KIND_PROJECTILE:
+		var amount: float = calculator.roll(scaling, multiplier)
 		projectiles.fire(
 			player_position + aim * player_radius,
 			aim,
@@ -87,7 +91,8 @@ func step(
 			projectile_radius,
 			amount,
 			reach,
-			id
+			id,
+			calculator.last_crit
 		)
 	return true
 

@@ -27,10 +27,21 @@ const TIMING_LABELS: PackedStringArray = [
 	"生成", "怪物（EnemyManager）", "普攻", "投射物", "傷害結算與傷害數字", "魂晶與經驗"
 ]
 
+## 戰鬥亂數的種子 = 世界亂數的種子 + 這個值。
+const COMBAT_SEED_OFFSET: int = 7919
+
 ## 職業 ID（swordsman、mage）。
 var class_id: String = ""
 var map: ArenaMap
+## 生成器等「世界」用的亂數。
 var rng: Rng
+## 戰鬥判定（爆擊、迴避、狀態機率）用的亂數，與 rng 分開：判定次數改變時不會打亂生成的序列。
+## 由 rng 的種子衍生；情境改了 rng.seed 之後要呼叫 reseed_combat()。
+var combat_rng: Rng
+## 角色數值（素質、裝備、衍生數值）。
+var stats: CharacterStats
+## 玩家對怪物的傷害計算。
+var calculator: DamageCalculator
 var motor: PlayerMotor
 var run: RunState
 var enemies: EnemyManager
@@ -45,8 +56,9 @@ var hits: HitLog = HitLog.new()
 var combat_enabled: bool = true
 ## 怪物的接觸傷害是否會扣玩家的 HP（情境不需要死亡時關掉）。
 var player_damage_enabled: bool = true
-## 這一步玩家被打了幾下、升了幾級（顯示端用）。
+## 這一步玩家被打了幾下（不含迴避）、迴避了幾下、升了幾級（顯示端用）。
 var step_hits_taken: int = 0
+var step_misses: int = 0
 var step_levels_gained: int = 0
 ## 上一次 step 各段的耗時（微秒），索引見 TIMING_*。
 var timings: PackedInt32Array = []
@@ -68,8 +80,13 @@ func _init(
 	rng = battle_rng
 	class_id = str(class_data.get("id", ""))
 	motor = PlayerMotor.new(map, _section(balance, "player"), _section(balance, "navigation"))
-	run = RunState.new(starting_max_hp(class_data, balance), _section(balance, "run_level"))
-	enemies = EnemyManager.new(map, monsters, _section(balance, "enemies"))
+	stats = CharacterStats.new(class_data, CharacterStats.default_attributes(class_data), balance)
+	run = RunState.new(stats.max_hp(1, 1), _section(balance, "run_level"))
+	combat_rng = Rng.new(rng.seed + COMBAT_SEED_OFFSET)
+	calculator = DamageCalculator.new(stats, run, combat_rng)
+	enemies = EnemyManager.new(
+		map, monsters, _section(balance, "enemies"), _section(balance, "statuses")
+	)
 	spawner = EnemySpawner.new(enemies, map, rng, monsters, _section(balance, "spawner"))
 	projectiles = ProjectileManager.new(map, _section(balance, "projectiles"))
 	pickups = PickupManager.new(_section(balance, "pickups"))
@@ -95,6 +112,7 @@ func move_player(input_direction: Vector2, delta: float) -> void:
 ## 推進戰鬥一步。view：畫面照到的地面範圍（生成器用來把怪生在畫面外）。
 func step(delta: float, view: Rect2) -> void:
 	step_hits_taken = 0
+	step_misses = 0
 	step_levels_gained = 0
 	hits.clear()
 	timings.fill(0)
@@ -105,16 +123,14 @@ func step(delta: float, view: Rect2) -> void:
 	clock = _lap(TIMING_SPAWN, clock)
 	enemies.step(delta, motor.position, motor.radius)
 	if player_damage_enabled:
-		for raw: float in enemies.step_hits:
-			run.take_hit(raw)
-			step_hits_taken += 1
+		_take_contact_hits()
 		if is_over():
 			return
+	# 異常狀態的倒數與持續傷害（經由 hits 結算，和普攻、投射物一樣會掉魂晶、記來源）。
+	enemies.statuses.tick(delta, enemies, hits)
 	clock = _lap(TIMING_ENEMIES, clock)
 	if combat_enabled:
-		attack.step(
-			delta, motor.position, motor.radius, run.damage_multiplier(), enemies, projectiles, hits
-		)
+		attack.step(delta, motor.position, motor.radius, calculator, enemies, projectiles, hits)
 	clock = _lap(TIMING_ATTACK, clock)
 	projectiles.step(delta, enemies, hits)
 	clock = _lap(TIMING_PROJECTILES, clock)
@@ -123,6 +139,8 @@ func step(delta: float, view: Rect2) -> void:
 	clock = _lap(TIMING_HITS, clock)
 	pickups.step(delta, motor.position)
 	step_levels_gained = run.add_xp(pickups.collected_xp)
+	# 自然回復（S1.7-11）。
+	run.heal(stats.regen() * delta)
 	_lap(TIMING_PICKUPS, clock)
 	run.advance(delta)
 
@@ -134,31 +152,54 @@ func _lap(stage: int, since: int) -> int:
 	return now
 
 
+## 玩家承受這一步的接觸傷害（03-formulas.md 第 9 節，S1.7-09～10）：每一下先擲迴避
+## （成功 = Miss，傷害 0，在玩家頭上顯示 Miss），否則扣固定護甲、乘百分比減傷與裝備 DEF%，最低 1。
+func _take_contact_hits() -> void:
+	if enemies.step_hits.is_empty():
+		return
+	var evasion: float = stats.evasion_rate()
+	var armor: float = stats.armor()
+	var reduction: float = stats.damage_reduction()
+	var def_pct: float = stats.def_percent()
+	for raw: float in enemies.step_hits:
+		if combat_rng.chance(evasion):
+			step_misses += 1
+			damage_numbers.spawn(motor.position, 0.0, DamageNumberManager.KIND_MISS)
+			continue
+		run.take_hit(Formulas.damage_taken(raw, armor, reduction, def_pct))
+		step_hits_taken += 1
+
+
 ## 結算這一步的每一下傷害：傷害數字、累計傷害、擊殺數、在死亡位置掉魂晶。
+## 吸血：這一步直接命中的總傷害 × 吸血比例【提案：持續傷害不吸血】。
 func _resolve_hits() -> void:
+	var direct_damage: float = 0.0
 	for k: int in hits.size():
 		var position: Vector2 = hits.positions[k]
 		var amount: float = hits.amounts[k]
-		damage_numbers.spawn(position, amount)
+		damage_numbers.spawn(position, amount, _number_kind(k))
 		run.record_damage(hits.sources[k], amount)
+		if hits.damage_types[k] != HitLog.TYPE_DOT:
+			direct_damage += amount
 		if hits.killed[k] != 0:
 			run.kills += 1
 			pickups.drop(position, _type_xp[hits.types[k]])
+	var lifesteal: float = stats.lifesteal()
+	if lifesteal > 0.0 and direct_damage > 0.0:
+		run.heal(direct_damage * lifesteal)
 
 
-## 本局開始時的最大 HP（本局 Lv.1）：03-formulas.md 第 8 節，Base 等級 1、各素質為初始值、沒有裝備。
-## 角色存檔（Base 等級、已分配素質、裝備）在階段 4、5 接上後改由角色資料計算。
-static func starting_max_hp(class_data: Dictionary, balance: Dictionary) -> float:
-	var initial: float = float(_section(balance, "attributes").get("initial_value", 0.0))
-	return Formulas.max_hp(
-		float(class_data.get("base_hp", 0.0)),
-		float(class_data.get("hp_per_base_level", 0.0)),
-		1,
-		0.0,
-		initial,
-		0.0,
-		1
-	)
+func _number_kind(hit: int) -> int:
+	if hits.crits[hit] != 0:
+		return DamageNumberManager.KIND_CRIT
+	if hits.damage_types[hit] == HitLog.TYPE_DOT:
+		return DamageNumberManager.KIND_DOT
+	return DamageNumberManager.KIND_NORMAL
+
+
+## 世界亂數的種子改變後，讓戰鬥亂數跟著重新衍生（情境固定種子時用）。
+func reseed_combat() -> void:
+	combat_rng.seed = rng.seed + COMBAT_SEED_OFFSET
 
 
 static func _section(balance: Dictionary, key: String) -> Dictionary:

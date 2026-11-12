@@ -28,7 +28,8 @@ const MELEE: Dictionary = {
 	"id": "sw_basic",
 	"kind": "melee_arc",
 	"interval": 1.0,
-	"damage": 10.0,
+	"scaling": "atk",
+	"multiplier": 1.0,
 	"range": 3.0,
 	"arc_deg": 90.0
 }
@@ -36,7 +37,8 @@ const RANGED: Dictionary = {
 	"id": "mg_basic",
 	"kind": "projectile",
 	"interval": 0.5,
-	"damage": 7.0,
+	"scaling": "matk",
+	"multiplier": 1.0,
 	"range": 10.0,
 	"projectile_speed": 20.0,
 	"projectile_radius": 0.25,
@@ -50,6 +52,8 @@ var _map: ArenaMap
 var _enemies: EnemyManager
 var _projectiles: ProjectileManager
 var _log: HitLog
+var _run: RunState
+var _calculator: DamageCalculator
 
 
 func before_each() -> void:
@@ -67,6 +71,14 @@ func before_each() -> void:
 	_enemies = EnemyManager.new(_map, MONSTERS, ENEMY_CONFIG)
 	_projectiles = ProjectileManager.new(_map, {"capacity": 10, "lifetime_slack": 1.0})
 	_log = HitLog.new()
+	# ATK 10、MATK 7、素質全 0（沒有爆擊）：每一下的傷害 = 10 或 7 × 本局等級倍率。
+	var stats: CharacterStats = CharacterStats.new(
+		{"attack_type": "melee", "starter_weapon": {"equipment_atk": 10.0, "equipment_matk": 7.0}},
+		{},
+		{"combat_stats": {"crit_damage_base": 1.5}}
+	)
+	_run = RunState.new(100.0, {"xp_base": 5.0, "xp_linear": 4.0, "xp_quadratic": 0.6})
+	_calculator = DamageCalculator.new(stats, _run, Rng.new(1))
 
 
 ## 生成幾隻怪並重建空間雜湊格（正式流程中由 EnemyManager.step 重建）。
@@ -76,8 +88,8 @@ func _spawn(points: Array[Vector2]) -> void:
 	_enemies.grid.rebuild(_enemies.positions, _enemies.count)
 
 
-func _step(attack: BasicAttack, delta: float, multiplier: float = 1.0) -> bool:
-	return attack.step(delta, PLAYER, PLAYER_RADIUS, multiplier, _enemies, _projectiles, _log)
+func _step(attack: BasicAttack, delta: float) -> bool:
+	return attack.step(delta, PLAYER, PLAYER_RADIUS, _calculator, _enemies, _projectiles, _log)
 
 
 func test_reads_config() -> void:
@@ -115,7 +127,8 @@ func test_attacks_immediately_when_target_enters_range_then_waits_interval() -> 
 func test_damage_uses_multiplier() -> void:
 	var attack: BasicAttack = BasicAttack.new(MELEE)
 	_spawn([Vector2(2.0, 0.0)])
-	_step(attack, 0.1, 1.27)
+	_run.level = 10
+	_step(attack, 0.1)
 	assert_almost_eq(_log.amounts[0], 12.7, EPSILON, "傷害乘上本局等級倍率")
 
 

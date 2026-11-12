@@ -75,6 +75,7 @@ func run() -> void:
 	_arena.battle.player_damage_enabled = false
 	_enemies.clear()
 	_arena.rng.seed = SEED
+	_arena.battle.reseed_combat()
 	var count: int = get_arg("count", DEFAULT_COUNT).to_int()
 	await _spawn_and_check_offscreen(count)
 	await _converge_and_surround(count)

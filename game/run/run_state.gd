@@ -72,6 +72,15 @@ func take_hit(raw_damage: float) -> float:
 	return dealt
 
 
+## 回復 HP（不超過最大 HP），回傳實際回復量。死亡後不再回復。
+func heal(amount: float) -> float:
+	if not is_alive() or amount <= 0.0:
+		return 0.0
+	var healed: float = minf(amount, max_hp - hp)
+	hp += healed
+	return healed
+
+
 ## 記錄一筆對怪物造成的傷害。
 func record_damage(source_id: String, amount: float) -> void:
 	damage_by_source[source_id] = damage_by_source.get(source_id, 0.0) + amount

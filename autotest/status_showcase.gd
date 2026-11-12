@@ -1,0 +1,185 @@
+extends AutoTestScenario
+## status_showcase（WP2.2）：異常狀態的灰盒標示與效果，以及爆擊與 Miss 的傷害數字。
+##
+## 1. 在玩家下方排一列怪，每兩隻一組，各組施加一種狀態（燃燒、流血、毒、緩速、凍結、暈眩、易傷、擊退、
+##    無），地上標狀態名稱。截圖看顏色；之後檢查效果：持續傷害扣血、凍結與暈眩不動、緩速走得比無狀態的慢、
+##    擊退被推開、易傷受到的傷害較高。
+## 2. 爆擊與 Miss：把爆擊率與迴避率拉到上限，讓怪圍住玩家，截圖看金色的爆擊數字與玩家頭上的 Miss。
+## 情境只用來看畫面與確認接線；每種狀態的規則在 tests/unit/test_enemy_statuses.gd。
+
+const ARENA_SCENE: String = "res://game/arena/arena.tscn"
+const SEED: int = 20261114
+const STATUSES: PackedStringArray = [
+	"burn", "bleed", "poison", "slow", "freeze", "stun", "vulnerable", "knockback", "none"
+]
+const ROW_LEFT: float = -13.6
+const ROW_SPACING: float = 3.4
+const ROW_Z: PackedFloat32Array = [5.0, 6.6]
+const LABEL_Z: float = 8.6
+const DURATION: float = 20.0
+const DOT_DAMAGE: float = 12.0
+const SLOW_FACTOR: float = 0.4
+const VULNERABLE_AMOUNT: float = 0.5
+const KNOCK_DISTANCE: float = 3.0
+const SHOT_AFTER: float = 0.6
+const CHECK_AFTER: float = 1.6
+const EPSILON: float = 0.01
+
+var _arena: Arena
+var _battle: Battle
+var _starts: PackedVector2Array = []
+
+
+func run() -> void:
+	Arena.requested_class_id = "swordsman"
+	get_tree().change_scene_to_file(ARENA_SCENE)
+	await wait_frames(3)
+	_arena = get_tree().current_scene as Arena
+	if not check(_arena != null, "已載入灰盒地圖"):
+		return
+	_battle = _arena.battle
+	_arena.rng.seed = SEED
+	_battle.reseed_combat()
+	_battle.spawner.enabled = false
+	_battle.combat_enabled = false
+	_battle.player_damage_enabled = false
+	_battle.enemies.clear()
+	await _status_row()
+	await _crit_and_miss()
+
+
+# ---- 1. 各種狀態 ----
+
+
+func _status_row() -> void:
+	var enemies: EnemyManager = _battle.enemies
+	var grunt: int = enemies.type_index_of("mob_test_grunt")
+	for group: int in STATUSES.size():
+		var x: float = ROW_LEFT + ROW_SPACING * group
+		for z: float in ROW_Z:
+			enemies.spawn(grunt, Vector2(x, z))
+		_add_label(tr("STATUS_%s" % STATUSES[group].to_upper()), Vector3(x, 0.05, LABEL_Z))
+	# 先走一步讓牠們進入空間雜湊格、決定方向，再施加狀態。
+	await wait_frames(2)
+	var statuses: EnemyStatuses = enemies.statuses
+	for index: int in enemies.count:
+		_starts.append(enemies.positions[index])
+		_apply(statuses, int(index / 2.0), index, grunt)
+	await wait_seconds(SHOT_AFTER)
+	# 擊退在 0.2 秒內完成，之後怪又會走回來，所以在這裡檢查。
+	var knock: int = STATUSES.find("knockback") * 2
+	var pushed: float = enemies.positions[knock].y - _starts[knock].y
+	check(pushed > KNOCK_DISTANCE * 0.5, "擊退：被往下推開（%.2f）" % pushed)
+	await screenshot("01_statuses")
+	await wait_frames(3)
+	await wait_seconds(CHECK_AFTER - SHOT_AFTER)
+	_check_effects(grunt)
+	await screenshot("02_status_effects")
+	await wait_frames(3)
+
+
+func _apply(statuses: EnemyStatuses, group: int, index: int, grunt: int) -> void:
+	match STATUSES[group]:
+		"burn":
+			statuses.apply_dot(index, EnemyStatuses.Dot.BURN, DOT_DAMAGE, DURATION, "showcase")
+		"bleed":
+			statuses.apply_dot(index, EnemyStatuses.Dot.BLEED, DOT_DAMAGE, DURATION, "showcase")
+		"poison":
+			statuses.apply_dot(index, EnemyStatuses.Dot.POISON, DOT_DAMAGE, DURATION, "showcase")
+		"slow":
+			statuses.apply_slow(index, grunt, SLOW_FACTOR, DURATION)
+		"freeze":
+			statuses.apply_freeze(index, grunt, DURATION)
+		"stun":
+			statuses.apply_stun(index, grunt, DURATION)
+		"vulnerable":
+			statuses.apply_vulnerable(index, VULNERABLE_AMOUNT, DURATION)
+		"knockback":
+			statuses.apply_knockback(index, grunt, Vector2(0.0, 1.0), KNOCK_DISTANCE)
+
+
+func _check_effects(grunt: int) -> void:
+	var enemies: EnemyManager = _battle.enemies
+	var max_hp: float = enemies.type_max_hp[grunt]
+	var moved: PackedFloat32Array = []
+	for index: int in enemies.count:
+		moved.append(enemies.positions[index].distance_to(_starts[index]))
+	for group: int in 3:
+		var index: int = group * 2
+		check(
+			enemies.hp[index] < max_hp,
+			"%s：持續傷害扣血（%.0f／%.0f）" % [STATUSES[group], enemies.hp[index], max_hp]
+		)
+	var none: int = STATUSES.find("none") * 2
+	var slow: int = STATUSES.find("slow") * 2
+	check(moved[none] > 1.0, "無狀態的怪有在走（%.2f）" % moved[none])
+	check(moved[slow] < moved[none] * 0.7, "緩速的走得比較慢（%.2f vs %.2f）" % [moved[slow], moved[none]])
+	for status: String in ["freeze", "stun"]:
+		var index: int = STATUSES.find(status) * 2
+		check(moved[index] < EPSILON, "%s：完全不動（%.3f）" % [status, moved[index]])
+	var vulnerable: int = STATUSES.find("vulnerable") * 2
+	var hits: HitLog = HitLog.new()
+	hits.strike(enemies, vulnerable, 10.0, "showcase")
+	check(
+		absf(hits.amounts[0] - 10.0 * (1.0 + VULNERABLE_AMOUNT)) < EPSILON,
+		"易傷：10 → %.1f" % hits.amounts[0]
+	)
+	var shader_flags: int = 0
+	for index: int in enemies.count:
+		shader_flags |= enemies.statuses.flags[index]
+	check((shader_flags & EnemyStatuses.FLAG_FREEZE) != 0, "凍結旗標仍在（顯示用）")
+	check(
+		_battle.damage_numbers.total_spawned > 0,
+		"持續傷害跳出數字（%d 個）" % _battle.damage_numbers.total_spawned
+	)
+
+
+# ---- 2. 爆擊與 Miss ----
+
+
+func _crit_and_miss() -> void:
+	_battle.enemies.clear()
+	var stats: CharacterStats = _battle.stats
+	stats.block.add_modifier(Modifier.flat(StatIds.CRIT_BONUS, 1.0, "showcase"))
+	stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, 1.0, "showcase"))
+	check(stats.crit_rate() >= 1.0, "爆擊率 100%")
+	check(absf(stats.evasion_rate() - 0.75) < EPSILON, "迴避率 75%（上限）")
+	_battle.combat_enabled = true
+	_battle.player_damage_enabled = true
+	var enemies: EnemyManager = _battle.enemies
+	var brute: int = enemies.type_index_of("mob_test_brute")
+	var center: Vector2 = _battle.motor.position
+	for k: int in 10:
+		enemies.spawn(brute, center + Vector2.from_angle(TAU * k / 10.0) * 3.0)
+	var waited: float = 0.0
+	var misses: int = 0
+	var crits: int = 0
+	while waited < 4.0 and (misses == 0 or crits == 0):
+		await wait_frames(1)
+		waited += get_process_delta_time()
+		misses += _battle.step_misses
+		for k: int in _battle.hits.size():
+			crits += _battle.hits.crits[k]
+	check(misses > 0, "有 Miss（%d 次）" % misses)
+	check(crits > 0, "有爆擊（%d 次）" % crits)
+	# 等下一次揮砍再截圖，畫面上才看得到金色的爆擊數字。
+	var attack: BasicAttack = _battle.attack
+	var swings: int = attack.attack_count
+	waited = 0.0
+	while attack.attack_count == swings and waited < 2.0:
+		await wait_frames(1)
+		waited += get_process_delta_time()
+	await wait_frames(2)
+	await screenshot("03_crit_and_miss")
+
+
+func _add_label(text: String, at: Vector3) -> void:
+	var label: Label3D = Label3D.new()
+	label.text = text
+	label.font_size = 64
+	label.outline_size = 12
+	label.pixel_size = 0.01
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.position = at
+	_arena.add_child(label)

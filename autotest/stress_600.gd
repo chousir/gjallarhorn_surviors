@@ -11,6 +11,8 @@ extends AutoTestScenario
 ## - 先熱身 --warmup 秒（預設 3）再開始計時；截圖都在量測區間之外，不污染數據。
 ## - 垂直同步預設關閉（--vsync=on 可開），量的是實際的每幀成本而不是螢幕更新率。
 ## - 「最低 FPS」= 1 ÷ 量測區間內最慢的一幀；另外報告 1% low（最慢 1% 幀的平均）。
+## - --statuses=on：每幀另外對 STATUS_PER_FRAME 隻隨機的怪施加燃燒與緩速（偶爾凍結、易傷），
+##   量測異常狀態的成本。預設關閉，讓預設負載與 docs/reports/phase-01-perf.md 可比。
 ## 結果寫進 <輸出目錄>/perf.json，供 docs/reports/phase-01-perf.md 引用。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -19,7 +21,8 @@ const GATE_MIN_FPS: float = 45.0
 const GATE_AVG_FPS: float = 60.0
 const PROJECTILE_SPEED: float = 16.0
 const PROJECTILE_RADIUS: float = 0.25
-const PROJECTILE_DAMAGE: float = 4.0
+## 傷害隨 WP2.2 的數值尺度（基礎攻擊 74、怪物 HP ×3.7）同比放大，負載與階段 1 的報告可比。
+const PROJECTILE_DAMAGE: float = 14.8
 const PROJECTILE_RANGE: float = 18.0
 const PROJECTILE_SOURCE: String = "stress"
 ## 補發投射物時，相鄰兩顆的角度差（黃金角，方向分布均勻）。
@@ -28,6 +31,8 @@ const GOLDEN_ANGLE: float = 2.39996323
 const SIDE_SECONDS: float = 4.0
 const ROUTE: Array[StringName] = [&"move_right", &"move_down", &"move_left", &"move_up"]
 const LOW_PERCENT: float = 0.01
+const STATUS_PER_FRAME: int = 15
+const STATUS_DURATION: float = 3.0
 
 var _arena: Arena
 var _battle: Battle
@@ -48,6 +53,9 @@ var _render_gpu_max: float = 0.0
 var _min_enemies: int = 1 << 30
 var _min_projectiles: int = 1 << 30
 var _max_numbers: int = 0
+var _statuses_on: bool = false
+var _status_rng: Rng = Rng.new(SEED)
+var _max_statused: int = 0
 
 
 func run() -> void:
@@ -56,6 +64,7 @@ func run() -> void:
 	var duration: float = get_arg("seconds", "60").to_float()
 	var warmup: float = get_arg("warmup", "3").to_float()
 	var vsync: bool = get_arg("vsync", "off") == "on"
+	_statuses_on = get_arg("statuses", "off") == "on"
 	DisplayServer.window_set_vsync_mode(
 		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
 	)
@@ -67,6 +76,7 @@ func run() -> void:
 		return
 	_battle = _arena.battle
 	_arena.rng.seed = SEED
+	_arena.battle.reseed_combat()
 	_battle.spawner.enabled = false
 	_battle.player_damage_enabled = false
 	var viewport_rid: RID = get_viewport().get_viewport_rid()
@@ -113,6 +123,8 @@ func _top_up() -> void:
 	var missing: int = _enemy_target - _battle.enemies.count
 	if missing > 0:
 		_battle.spawner.spawn_batch(missing, _arena.camera.view_bounds())
+	if _statuses_on:
+		_apply_statuses()
 	var origin: Vector2 = _battle.motor.position
 	while _battle.projectiles.count < _projectile_target:
 		_shot_index += 1
@@ -127,6 +139,23 @@ func _top_up() -> void:
 			PROJECTILE_SOURCE
 		):
 			break
+
+
+func _apply_statuses() -> void:
+	var enemies: EnemyManager = _battle.enemies
+	if enemies.count == 0:
+		return
+	var statuses: EnemyStatuses = enemies.statuses
+	for k: int in STATUS_PER_FRAME:
+		var index: int = _status_rng.randi_range(0, enemies.count - 1)
+		var type_index: int = enemies.types[index]
+		statuses.apply_dot(
+			index, EnemyStatuses.Dot.BURN, PROJECTILE_DAMAGE, STATUS_DURATION, PROJECTILE_SOURCE
+		)
+		statuses.apply_slow(index, type_index, 0.5, STATUS_DURATION)
+		if k % 5 == 0:
+			statuses.apply_freeze(index, type_index, 1.0)
+			statuses.apply_vulnerable(index, 0.2, STATUS_DURATION)
 
 
 func _reset_stats() -> void:
@@ -163,6 +192,12 @@ func _sample(frame: float, viewport_rid: RID) -> void:
 	_min_enemies = mini(_min_enemies, _battle.enemies.count)
 	_min_projectiles = mini(_min_projectiles, _battle.projectiles.count)
 	_max_numbers = maxi(_max_numbers, _battle.damage_numbers.active_count())
+	if _statuses_on:
+		var statused: int = 0
+		for index: int in _battle.enemies.count:
+			if _battle.enemies.statuses.flags[index] != 0:
+				statused += 1
+		_max_statused = maxi(_max_statused, statused)
 
 
 func _report(duration: float, vsync: bool) -> void:
@@ -189,6 +224,9 @@ func _report(duration: float, vsync: bool) -> void:
 		"projectiles_target": _projectile_target,
 		"seconds": duration,
 		"vsync": vsync,
+		"statuses": _statuses_on,
+		"max_enemies_with_status": _max_statused,
+		"dot_ticks": _battle.enemies.statuses.total_dot_ticks,
 		"frames": frames,
 		"avg_fps": avg_fps,
 		"min_fps": min_fps,

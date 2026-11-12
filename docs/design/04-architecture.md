@@ -104,6 +104,16 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 - **職業選擇**：`Arena.requested_class_id`（重新開始與情境用，用過即清空）→ 命令列 `-- --class=<ID>` → `Arena.class_id`（預設 `swordsman`）。重新開始 = 設定 `requested_class_id` 後 `reload_current_scene`。
 - **情境開關**：`battle.combat_enabled`（玩家是否攻擊）、`battle.player_damage_enabled`（玩家是否受傷）、`arena.autopilot`（設定 `KiteBot` 後取代鍵盤輸入）。
 
+### 5.3 實作現況（WP2.2：傷害管線與異常狀態）
+
+- **`CharacterStats`（`core/stats/character_stats.gd`）**：`StatBlock` + 依 `Formulas` 換算的衍生數值（ATK、MATK、基礎攻擊力、急速、爆擊、二重詠唱、迴避、最大 HP、護甲、減傷、DEF%、自然回復、吸血）。建立時放入素質（階段 4 之前用 `classes.json` 的 `default_attributes`）、職業基礎護甲、暫用武器（`starter_weapon`，來源 `starter_weapon`，階段 5 移除）。
+- **`DamageCalculator`**：玩家對怪物的單次傷害（第 3 節，含爆擊判定）；目標易傷在 `HitLog.strike` 乘上。
+- **兩個亂數來源**：`Battle.rng`（生成等世界事件）與 `Battle.combat_rng`（爆擊、迴避等判定，種子 = `rng.seed` + 7919）。分開的理由：判定次數改變時不會打亂生成序列。情境改了 `rng.seed` 後要呼叫 `battle.reseed_combat()`。
+- **DamageEvent**：規劃書寫的「`DamageEvent`（來源技能 ID、基礎值、是否爆擊、傷害類型、目標）」以 `HitLog` 的一列表示（`positions`、`amounts`、`sources`、`crits`、`damage_types`、`types`、`killed`），不為每一下配置物件。傷害類型：`TYPE_PHYSICAL`、`TYPE_MAGIC`、`TYPE_DOT`。
+- **玩家承傷**：`Battle._take_contact_hits`（迴避 → 護甲 → 減傷上限 60% → DEF%，最低 1）。自然回復每步 `run.heal(regen × delta)`；吸血在 `_resolve_hits` 以直接命中的總傷害計算。
+- **`EnemyStatuses`（`game/enemies/enemy_statuses.gd`）**：與 `EnemyManager` 同索引的結構陣列（持續傷害 3 種 × 剩餘時間／每跳傷害／下一跳／來源，緩速、凍結、暈眩、易傷、擊退，旗標）。`EnemyManager.spawn` 重設、`_flush_removals` 搬移；`_advance_all` 只在旗標不為 0 時讀速度倍率、能否行動、擊退位移。倒數與持續傷害由 `Battle` 在 `enemies.step` 之後呼叫 `statuses.tick(delta, enemies, hits)`，持續傷害的每一跳都經過 `HitLog.strike`，所以會觸發閃白、傷害數字、擊殺、掉魂晶，並記在施加它的技能底下。規則見 `03-formulas.md` 第 9.1 節。
+- **顯示**：`EnemyView` 把旗標寫進 custom data 的第二個分量，`enemy_greybox.gdshader` 依優先順序上色（凍結冰藍 > 暈眩黃（閃爍）> 燃燒橘 > 毒綠 > 流血暗紅 > 緩速淡藍 > 易傷紫）。傷害數字分四種：一般、爆擊（金色、放大 1.4 倍）、持續傷害（橘色、縮小）、Miss（淡藍文字，翻譯鍵 `UI_COMBAT_MISS`）。
+
 ## 6. Stat 系統
 
 ```

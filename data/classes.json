@@ -7,6 +7,17 @@
 			"base_hp": 100.0,
 			"hp_per_base_level": 5.0,
 			"base_armor": 2.0,
+			"default_attributes": {
+				"str": 13,
+				"agi": 4,
+				"vit": 7,
+				"int": 1,
+				"dex": 3,
+				"luk": 1
+			},
+			"starter_weapon": {
+				"equipment_atk": 35.0
+			},
 			"greybox_body_color": "336bd9",
 			"greybox_weapon_color": "999a9e",
 			"greybox_weapon_size": [
@@ -18,7 +29,8 @@
 				"id": "sw_basic",
 				"kind": "melee_arc",
 				"interval": 0.8,
-				"damage": 20.0,
+				"scaling": "atk",
+				"multiplier": 1.0,
 				"range": 2.8,
 				"arc_deg": 150.0
 			}
@@ -30,6 +42,17 @@
 			"base_hp": 60.0,
 			"hp_per_base_level": 3.0,
 			"base_armor": 0.0,
+			"default_attributes": {
+				"str": 1,
+				"agi": 4,
+				"vit": 3,
+				"int": 13,
+				"dex": 7,
+				"luk": 1
+			},
+			"starter_weapon": {
+				"equipment_matk": 35.0
+			},
 			"greybox_body_color": "8a4fc4",
 			"greybox_weapon_color": "7a5230",
 			"greybox_weapon_size": [
@@ -41,7 +64,8 @@
 				"id": "mg_basic",
 				"kind": "projectile",
 				"interval": 0.6,
-				"damage": 20.0,
+				"scaling": "matk",
+				"multiplier": 1.0,
 				"range": 14.0,
 				"projectile_speed": 18.0,
 				"projectile_radius": 0.25

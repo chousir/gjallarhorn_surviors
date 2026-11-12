@@ -4,6 +4,12 @@ extends RefCounted
 ## 每個格位記住世界位置（XZ）、數值與已顯示的時間；DamageNumberView 依格位一對一顯示。
 ## 不依賴場景樹。
 
+## 數字的種類：一般、爆擊（較大、較亮）、迴避（顯示 Miss）。
+const KIND_NORMAL: int = 0
+const KIND_CRIT: int = 1
+const KIND_MISS: int = 2
+const KIND_DOT: int = 3
+
 var capacity: int = 0
 ## 每個數字顯示多久（秒）。
 var lifetime: float = 0.0
@@ -12,6 +18,7 @@ var rise_speed: float = 0.0
 var start_height: float = 0.0
 var positions: PackedVector2Array = []
 var values: PackedFloat32Array = []
+var kinds: PackedByteArray = []
 ## 已顯示的時間（秒）；>= lifetime 表示這個格位閒置。
 var ages: PackedFloat32Array = []
 ## 每個格位被重新使用的次數，顯示端用來判斷要不要更新文字。
@@ -30,19 +37,21 @@ func _init(config: Dictionary) -> void:
 	start_height = float(config.get("start_height", 0.0))
 	positions.resize(capacity)
 	values.resize(capacity)
+	kinds.resize(capacity)
 	ages.resize(capacity)
 	ages.fill(lifetime)
 	serials.resize(capacity)
 
 
 ## 在 position 顯示 value。回傳使用的格位。
-func spawn(position: Vector2, value: float) -> int:
+func spawn(position: Vector2, value: float, kind: int = KIND_NORMAL) -> int:
 	if capacity <= 0:
 		return -1
 	var slot: int = _cursor
 	_cursor = (_cursor + 1) % capacity
 	positions[slot] = position
 	values[slot] = value
+	kinds[slot] = kind
 	ages[slot] = 0.0
 	serials[slot] += 1
 	total_spawned += 1

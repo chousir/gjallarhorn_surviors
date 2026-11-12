@@ -181,6 +181,21 @@ func test_balance_attributes_and_combat_stats() -> void:
 			_assert_positive(weapon, "attack_interval", "weapon_classes.%s" % weapon_id)
 
 
+func test_balance_statuses() -> void:
+	var statuses: Dictionary = GameData.get_balance_section("statuses")
+	for key: String in ["dot_tick_interval", "knockback_duration", "max_knock_step_ratio"]:
+		_assert_positive(statuses, key, "balance.statuses")
+	# 擊退每一步的位移加上最快的怪一幀（0.1 秒）走的距離，要小於一格（障礙物索引與流場的前提）。
+	var fastest: float = 0.0
+	for monster: Dictionary in GameData.monsters:
+		fastest = maxf(fastest, float(monster.get("move_speed", 0.0)))
+	assert_lt(
+		float(statuses.get("max_knock_step_ratio", 1.0)) + fastest * 0.1,
+		1.0,
+		"擊退每步上限 + 最快的怪一幀的移動 < 一格"
+	)
+
+
 func test_balance_chest_and_loot() -> void:
 	var chest: Dictionary = GameData.get_balance_section("chest_price")
 	for key: String in ["base", "linear", "quadratic"]:
@@ -214,11 +229,44 @@ func test_classes() -> void:
 		var size: Variant = entry.get("greybox_weapon_size")
 		assert_true(size is Array and (size as Array).size() == 3, "%s 的武器尺寸有三個值" % class_id)
 		assert_eq(GameData.get_class_data(class_id), entry, "可依 ID 查到 %s" % class_id)
+		_check_default_character(class_id, entry)
 		_check_basic_attack(class_id, entry.get("basic_attack", {}))
 	ids.sort()
 	var expected: Array[String] = CLASS_IDS.duplicate()
 	expected.sort()
 	assert_eq(ids, expected, "v1.0 的兩個職業都有資料")
+
+
+## 階段 4 之前的暫用角色必須是「剛創角的合法角色」：素質用 48 點按消耗公式買得起，
+## 暫用武器在 Tier 1 的 25～45 之內（03-formulas.md 第 1、16 節）。
+func _check_default_character(class_id: String, entry: Dictionary) -> void:
+	var attributes: Dictionary = CharacterStats.default_attributes(entry)
+	var config: Dictionary = GameData.get_balance_section("attributes")
+	var initial: int = int(config.get("initial_value", 1))
+	var spent: int = 0
+	for stat_id: StringName in StatIds.ATTRIBUTES:
+		var key: String = String(stat_id)
+		assert_true(attributes.has(key), "%s 的預設素質有 %s" % [class_id, key])
+		var value: int = int(attributes.get(key, 0))
+		assert_gte(value, initial, "%s.%s 不低於初始值" % [class_id, key])
+		spent += Formulas.attribute_cost_between(
+			initial,
+			value,
+			int(config.get("point_cost_base", 0)),
+			int(config.get("point_cost_step", 1))
+		)
+	assert_lte(
+		spent, Formulas.CREATION_ATTRIBUTE_POINTS, "%s 的預設素質用 48 點買得起（花 %d 點）" % [class_id, spent]
+	)
+	var weapon: Variant = entry.get("starter_weapon", {})
+	assert_true(
+		weapon is Dictionary and not (weapon as Dictionary).is_empty(), "%s 有暫用武器" % class_id
+	)
+	if weapon is Dictionary:
+		for key: String in weapon as Dictionary:
+			assert_has(["equipment_atk", "equipment_matk"], key, "%s 的暫用武器數值是攻擊力" % class_id)
+			var value: float = float((weapon as Dictionary)[key])
+			assert_between(value, 25.0, 45.0, "%s 的暫用武器在 Tier 1 的 25～45 之內" % class_id)
 
 
 func _check_basic_attack(class_id: String, attack: Dictionary) -> void:
@@ -228,8 +276,13 @@ func _check_basic_attack(class_id: String, attack: Dictionary) -> void:
 		attack_id.begins_with(CLASS_SKILL_PREFIX.get(class_id, "?")),
 		"%s 的 ID 前綴：%s" % [label, attack_id]
 	)
-	for key: String in ["interval", "damage", "range"]:
+	for key: String in ["interval", "multiplier", "range"]:
 		_assert_positive(attack, key, label)
+	assert_has(
+		[CharacterStats.SCALING_ATK, CharacterStats.SCALING_MATK, CharacterStats.SCALING_HYBRID],
+		str(attack.get("scaling", "")),
+		"%s 的攻擊力來源合法" % label
+	)
 	var kind: String = str(attack.get("kind", ""))
 	assert_has([BasicAttack.KIND_MELEE_ARC, BasicAttack.KIND_PROJECTILE], kind, "%s 的種類合法" % label)
 	if kind == BasicAttack.KIND_MELEE_ARC:
@@ -254,6 +307,12 @@ func test_monsters() -> void:
 		assert_true(monster.has("spawn_weight"), "%s 有欄位 spawn_weight" % monster_id)
 		assert_gte(float(monster.get("spawn_weight", -1.0)), 0.0, "%s 的生成權重不為負" % monster_id)
 		total_weight += float(monster.get("spawn_weight", 0.0))
+		assert_between(
+			float(monster.get("cc_resistance", -1.0)), 0.0, 1.0, "%s 的控制抗性在 0～1" % monster_id
+		)
+		assert_true(
+			monster.get("knockback_immune") is bool, "%s 的 knockback_immune 是布林值" % monster_id
+		)
 		var color: String = str(monster.get("greybox_color", ""))
 		assert_true(color.is_valid_html_color(), "%s 的灰盒顏色是合法色碼：%s" % [monster_id, color])
 		assert_eq(GameData.get_monster(monster_id), monster, "可依 ID 查到 %s" % monster_id)

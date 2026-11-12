@@ -7,6 +7,13 @@ const FONT_SIZE: int = 56
 const OUTLINE_SIZE: int = 14
 const PIXEL_SIZE: float = 0.01
 const COLOR: Color = Color(1.0, 0.95, 0.8)
+const CRIT_COLOR: Color = Color(1.0, 0.75, 0.2)
+const MISS_COLOR: Color = Color(0.75, 0.85, 1.0)
+const DOT_COLOR: Color = Color(1.0, 0.55, 0.35)
+const DOT_SCALE: float = 0.8
+const CRIT_SCALE: float = 1.4
+## 「Miss」的翻譯鍵。
+const MISS_TEXT_KEY: String = "UI_COMBAT_MISS"
 const OUTLINE_COLOR: Color = Color(0.1, 0.05, 0.0)
 ## 剩下這個比例的時間才開始淡出。
 const FADE_PORTION: float = 0.4
@@ -45,7 +52,7 @@ func sync() -> void:
 			continue
 		if _shown_serials[slot] != _manager.serials[slot]:
 			_shown_serials[slot] = _manager.serials[slot]
-			label.text = str(roundi(_manager.values[slot]))
+			_style(label, _manager.kinds[slot], _manager.values[slot])
 		var position: Vector2 = _manager.positions[slot]
 		label.position = Vector3(position.x, _manager.height_of(slot), position.y)
 		var remaining: float = lifetime - _manager.ages[slot]
@@ -62,3 +69,24 @@ func visible_count() -> int:
 		if label.visible:
 			shown += 1
 	return shown
+
+
+## 依數字種類設定文字、顏色與大小（只在格位被重新使用時呼叫）。
+func _style(label: Label3D, kind: int, value: float) -> void:
+	match kind:
+		DamageNumberManager.KIND_CRIT:
+			label.text = str(roundi(value))
+			label.modulate = CRIT_COLOR
+			label.scale = Vector3.ONE * CRIT_SCALE
+		DamageNumberManager.KIND_DOT:
+			label.text = str(roundi(value))
+			label.modulate = DOT_COLOR
+			label.scale = Vector3.ONE * DOT_SCALE
+		DamageNumberManager.KIND_MISS:
+			label.text = tr(MISS_TEXT_KEY)
+			label.modulate = MISS_COLOR
+			label.scale = Vector3.ONE
+		_:
+			label.text = str(roundi(value))
+			label.modulate = COLOR
+			label.scale = Vector3.ONE

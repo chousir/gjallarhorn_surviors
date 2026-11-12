@@ -1,0 +1,152 @@
+extends GutTest
+## 傷害管線（WP2.2）：玩家承傷（迴避 → 護甲 → 減傷 → DEF%）、爆擊、吸血（持續傷害不吸血）、自然回復、
+## 易傷、Miss 數字。用實際的 balance.json，但職業資料是這裡自訂的，數值可以精確計算。
+
+const EPSILON: float = 0.001
+const BASE_CLASS: Dictionary = {
+	"id": "swordsman",
+	"attack_type": "melee",
+	"base_hp": 100.0,
+	"hp_per_base_level": 0.0,
+	"base_armor": 5.0,
+	"default_attributes": {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0},
+	"starter_weapon": {"equipment_atk": 40.0},
+	"basic_attack":
+	{
+		"id": "sw_basic",
+		"kind": "melee_arc",
+		"interval": 1.0,
+		"scaling": "atk",
+		"multiplier": 1.0,
+		"range": 2.5,
+		"arc_deg": 90.0
+	},
+}
+
+
+func _make_battle(overrides: Dictionary = {}) -> Battle:
+	var class_data: Dictionary = BASE_CLASS.duplicate(true)
+	class_data.merge(overrides, true)
+	var map: ArenaMap = ArenaMap.from_layout(GameData.get_map("map_test_arena").get("layout", {}))
+	return Battle.new(map, class_data, GameData.monsters, GameData.balance, Rng.new(5))
+
+
+func _contact(battle: Battle, raws: Array[float]) -> void:
+	battle.enemies.step_hits = PackedFloat32Array(raws)
+	battle._take_contact_hits()
+
+
+func test_armor_reduction_and_def_apply_in_order() -> void:
+	var battle: Battle = _make_battle()
+	var stats: CharacterStats = battle.stats
+	# 迴避率壓到 0（加成 −1）；減傷 20%；DEF 100 → 50%。
+	stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -1.0, "test"))
+	stats.block.add_modifier(Modifier.flat(StatIds.DAMAGE_REDUCTION, 0.2, "test"))
+	stats.block.add_modifier(Modifier.flat(StatIds.DEF, 100.0, "test"))
+	var before: float = battle.run.hp
+	_contact(battle, [50.0, 3.0])
+	# (50 − 5) × 0.8 × 0.5 = 18；(3 − 5) → 最低 1。
+	assert_almost_eq(before - battle.run.hp, 19.0, EPSILON, "18 + 1")
+	assert_eq(battle.step_hits_taken, 2, "兩下都命中")
+	assert_eq(battle.step_misses, 0, "沒有迴避")
+
+
+func test_reduction_cap_sixty_percent() -> void:
+	var battle: Battle = _make_battle({"base_armor": 0.0})
+	battle.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -1.0, "test"))
+	battle.stats.block.add_modifier(Modifier.flat(StatIds.DAMAGE_REDUCTION, 0.9, "test"))
+	var before: float = battle.run.hp
+	_contact(battle, [50.0])
+	assert_almost_eq(before - battle.run.hp, 20.0, EPSILON, "減傷 90% 以 60% 計：50 × 0.4")
+
+
+func test_evasion_produces_miss_and_no_damage() -> void:
+	var battle: Battle = _make_battle()
+	battle.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, 1.0, "test"))
+	assert_almost_eq(battle.stats.evasion_rate(), 0.75, EPSILON, "迴避上限 75%")
+	var raws: Array[float] = []
+	for k: int in 400:
+		raws.append(10.0)
+	var before: float = battle.run.hp
+	battle.run.max_hp = 100000.0
+	battle.run.hp = 100000.0
+	before = battle.run.hp
+	_contact(battle, raws)
+	var misses: int = battle.step_misses
+	assert_eq(misses + battle.step_hits_taken, 400, "每一下不是 Miss 就是命中")
+	assert_between(misses, 270, 330, "約 75%% 迴避（%d／400）" % misses)
+	assert_almost_eq(
+		before - battle.run.hp, battle.step_hits_taken * 5.0, EPSILON, "Miss 不扣血；命中 10 − 5"
+	)
+	var miss_numbers: int = 0
+	for slot: int in battle.damage_numbers.capacity:
+		if (
+			battle.damage_numbers.is_active(slot)
+			and battle.damage_numbers.kinds[slot] == DamageNumberManager.KIND_MISS
+		):
+			miss_numbers += 1
+	assert_gt(miss_numbers, 0, "顯示 Miss")
+
+
+func test_crit_multiplies_damage() -> void:
+	var battle: Battle = _make_battle({"default_attributes": {"luk": 400}})
+	assert_almost_eq(battle.stats.crit_rate(), 1.0, EPSILON, "爆擊率上限 100%")
+	var amount: float = battle.calculator.roll("atk", 1.0)
+	assert_true(battle.calculator.last_crit, "爆擊")
+	assert_almost_eq(amount, 40.0 * 1.5, EPSILON, "ATK 40 × 爆擊 1.5")
+	var plain: Battle = _make_battle()
+	assert_almost_eq(plain.calculator.roll("atk", 1.0), 40.0, EPSILON, "LUK 0 不爆擊")
+	assert_false(plain.calculator.last_crit, "沒有爆擊")
+
+
+func test_lifesteal_counts_direct_hits_only() -> void:
+	var battle: Battle = _make_battle()
+	battle.stats.block.add_modifier(Modifier.flat(StatIds.LIFESTEAL, 0.5, "test"))
+	battle.run.hp = 50.0
+	var enemies: EnemyManager = battle.enemies
+	enemies.spawn(enemies.type_index_of("mob_test_brute"), Vector2(30.0, 30.0))
+	enemies.spawn(enemies.type_index_of("mob_test_brute"), Vector2(-30.0, 30.0))
+	battle.hits.clear()
+	battle.hits.strike(enemies, 0, 20.0, "sw_basic")
+	battle.hits.strike(enemies, 1, 30.0, "mg_fire", false, HitLog.TYPE_DOT)
+	battle._resolve_hits()
+	assert_almost_eq(battle.run.hp, 60.0, EPSILON, "直接命中 20 × 50% = 10；持續傷害不吸血")
+	assert_almost_eq(battle.run.damage_by_source["mg_fire"], 30.0, EPSILON, "持續傷害仍記在來源底下")
+
+
+func test_natural_regen() -> void:
+	var battle: Battle = _make_battle({"default_attributes": {"vit": 10}})
+	assert_almost_eq(battle.stats.regen(), 1.0, EPSILON, "VIT 10 每秒回 1")
+	battle.spawner.enabled = false
+	battle.run.hp = 50.0
+	for k: int in 120:
+		battle.step(1.0 / 60.0, Rect2(-24.0, -14.0, 48.0, 28.0))
+	assert_almost_eq(battle.run.hp, 52.0, 0.01, "2 秒回 2")
+
+
+func test_heal_never_exceeds_max() -> void:
+	var run: RunState = RunState.new(100.0, {"xp_base": 5.0, "xp_linear": 4.0, "xp_quadratic": 0.6})
+	run.hp = 95.0
+	assert_almost_eq(run.heal(20.0), 5.0, EPSILON, "只回到滿")
+	assert_eq(run.hp, 100.0, "滿血")
+	run.take_hit(1000.0)
+	assert_eq(run.heal(10.0), 0.0, "死亡後不回復")
+
+
+func test_stats_from_class_data() -> void:
+	var swordsman: Dictionary = GameData.get_class_data("swordsman")
+	var stats: CharacterStats = CharacterStats.new(
+		swordsman, CharacterStats.default_attributes(swordsman), GameData.balance
+	)
+	# 預設劍士：STR 13、暫用武器 35 → ATK 74；護甲 2。
+	assert_almost_eq(stats.atk(), 74.0, EPSILON, "近戰 ATK = 35 + 3 × 13")
+	assert_almost_eq(stats.armor(), 2.0, EPSILON, "職業基礎護甲")
+	var mage: Dictionary = GameData.get_class_data("mage")
+	var mage_stats: CharacterStats = CharacterStats.new(
+		mage, CharacterStats.default_attributes(mage), GameData.balance
+	)
+	assert_almost_eq(mage_stats.matk(), 74.0, EPSILON, "MATK = 35 + 3 × 13")
+	assert_almost_eq(mage_stats.armor(), 0.0, EPSILON, "魔法師護甲 0")
+	assert_almost_eq(
+		mage_stats.base_power("hybrid"), mage_stats.atk() + 74.0, EPSILON, "混合 = ATK + MATK"
+	)

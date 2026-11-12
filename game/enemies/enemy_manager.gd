@@ -71,6 +71,8 @@ var total_kills: int = 0
 var timings: PackedInt32Array = []
 
 var map: ArenaMap
+## 異常狀態（同索引、同容量）。
+var statuses: EnemyStatuses
 var grid: SpatialHash
 var flow: FlowField
 
@@ -87,8 +89,14 @@ var _near_obstacle: PackedByteArray = []
 var _dead: PackedInt32Array = []
 
 
-## monsters：data/monsters.json 的怪物清單；config：balance.json 的 "enemies" 區段。
-func _init(arena_map: ArenaMap, monsters: Array[Dictionary], config: Dictionary) -> void:
+## monsters：data/monsters.json 的怪物清單；config：balance.json 的 "enemies" 區段；
+## status_config：balance.json 的 "statuses" 區段（沒給時持續傷害與擊退不生效）。
+func _init(
+	arena_map: ArenaMap,
+	monsters: Array[Dictionary],
+	config: Dictionary,
+	status_config: Dictionary = {}
+) -> void:
 	map = arena_map
 	for monster: Dictionary in monsters:
 		var radius: float = float(monster.get("radius", 0.0))
@@ -115,6 +123,7 @@ func _init(arena_map: ArenaMap, monsters: Array[Dictionary], config: Dictionary)
 	flash_timers.resize(capacity)
 	attack_timers.resize(capacity)
 	timings.resize(TIMING_COUNT)
+	statuses = EnemyStatuses.new(capacity, monsters, status_config, map.cell_size)
 	# 障礙物索引多留一格的餘裕：移動前所在的格子若不必檢查，移動後也一定碰不到障礙物。
 	map.build_obstacle_index(max_radius + map.cell_size)
 	grid = SpatialHash.new(map.bounds, float(config.get("hash_cell_size", 1.0)))
@@ -145,6 +154,7 @@ func spawn(type_index: int, position: Vector2) -> int:
 	radii[index] = radius
 	flash_timers[index] = 0.0
 	attack_timers[index] = 0.0
+	statuses.reset(index)
 	count += 1
 	return index
 
@@ -314,9 +324,17 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 	var first_direction: int = FlowField.CODE_FIRST_DIRECTION
 	var origin: Vector2 = flow.origin
 	var inv_cell: float = flow.inv_cell_size
+	var status_flags: PackedInt32Array = statuses.flags
 	for i: int in count:
 		var velocity: Vector2 = _desired[i]
-		var position: Vector2 = positions[i] + velocity * delta
+		var knock: Vector2 = Vector2.ZERO
+		var can_act: bool = true
+		if status_flags[i] != 0:
+			# 凍結、暈眩：不動也不攻擊；緩速：速度打折；擊退：另外加上被推開的位移（每步不到一格）。
+			can_act = statuses.can_act(i)
+			velocity = velocity * statuses.speed_factor(i) if can_act else Vector2.ZERO
+			knock = statuses.consume_knock(i, delta)
+		var position: Vector2 = positions[i] + velocity * delta + knock
 		velocities[i] = velocity
 		var radius: float = radii[i]
 		var to_player: Vector2 = player_position - position
@@ -339,7 +357,7 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 		else:
 			# 貼到玩家：停下來，攻擊間隔到了就打一下。
 			_desired[i] = Vector2.ZERO
-			if attack_timers[i] <= 0.0 and hp[i] > 0.0:
+			if attack_timers[i] <= 0.0 and hp[i] > 0.0 and can_act:
 				attack_timers[i] = _contact_interval
 				var hit: float = type_damage[types[i]]
 				step_hits.append(hit)
@@ -397,5 +415,6 @@ func _flush_removals() -> void:
 			radii[index] = radii[last]
 			flash_timers[index] = flash_timers[last]
 			attack_timers[index] = attack_timers[last]
+			statuses.move(last, index)
 		count = last
 	_dead.clear()

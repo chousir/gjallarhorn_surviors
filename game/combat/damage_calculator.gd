@@ -1,0 +1,33 @@
+class_name DamageCalculator
+extends RefCounted
+## 玩家對怪物的單次傷害（03-formulas.md 第 3 節）：
+## 基礎攻擊力（ATK／MATK／兩者相加，依技能）× 技能倍率 × (1 + 傷害加成) × 本局等級倍率 × (爆擊時) 爆擊傷害倍率。
+## 目標的易傷在命中時由 HitLog.strike 依目標狀態另外乘上。
+## 爆擊用自己的亂數來源（Battle.combat_rng），不影響生成器的亂數序列。
+## 不依賴場景樹。
+
+var stats: CharacterStats
+var run: RunState
+var rng: Rng
+## 上一次 roll 是否爆擊。
+var last_crit: bool = false
+
+
+func _init(character: CharacterStats, run_state: RunState, combat_rng: Rng) -> void:
+	stats = character
+	run = run_state
+	rng = combat_rng
+
+
+## 算出一下傷害（含爆擊判定），是否爆擊記在 last_crit。
+func roll(scaling: String, multiplier: float) -> float:
+	last_crit = rng.chance(stats.crit_rate())
+	return Formulas.skill_damage(
+		stats.base_power(scaling),
+		multiplier,
+		stats.damage_bonus(),
+		run.level,
+		last_crit,
+		stats.crit_damage(),
+		0.0
+	)

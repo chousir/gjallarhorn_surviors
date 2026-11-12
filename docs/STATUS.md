@@ -4,8 +4,8 @@
 
 ## 目前位置
 
-- **階段**：2 數值核心與技能框架（1／6）。階段 1 已完成（效能關卡通過）。
-- **下一個工作包**：WP2.2 傷害管線與異常狀態
+- **階段**：2 數值核心與技能框架（2／6）。階段 1 已完成（效能關卡通過）。
+- **下一個工作包**：WP2.3 技能框架
 - **規劃書**：`docs/plans/phase-02-stats-and-skills.md`
 - **注意：階段 2 是在「待使用者審稿」第 1～3 項尚未審稿的情況下開工的**（2026-11-13 使用者睡前指示：自行持續執行、不必詢問、不必 /clear）。命名、補充技能、【提案】數值一律放在資料檔，使用者審稿後要改時只需改資料與文件。
 - 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。（WP1.2 開工前換模型的提醒已完成，WP1.2 以 Fable 5.2 製作。）
@@ -24,6 +24,7 @@
 | 2026-11-13 | WP1.3 普攻、傷害、掉落、升級 | `Battle`（一場戰鬥的全部邏輯，RefCounted）、`RunState`（本局等級／經驗／HP／擊殺／各技能累計傷害）、`BasicAttack`（劍士扇形揮砍 `sw_basic`、魔法師投射物 `mg_basic`，自動朝最近的敵人）、`HitLog`、`ProjectileManager`（線段判定、長幀不穿透）、`PickupManager`（魂晶磁吸、藍綠紅三階、滿了合併）、`DamageNumberManager`（物件池）與各自的 MultiMesh／Label3D 顯示、`BattleHud`（經驗條、等級、計時、擊殺、HP、結算面板 + 兩職業重新開始按鈕）、`KiteBot`；`data/classes.json`、`monsters.json` 加 `xp`、`balance.json` 加 5 個區段；`Formulas` 加本局等級倍率、HP 倍率、升級回復、經驗曲線。新增 7 個測試檔，共 155 測試全過、`check.ps1` 全綠；整合測試以固定種子跑完整迴圈，兩職業各兩個種子都打到 Lv.10（劍士 179／206 秒、魔法師 201／189 秒，都沒死）。情境 `combat_basic` 41 項檢查通過，9 張截圖已檢視（以下是 2 倍速、已 commit 版本的那一次：揮砍扇形朝上 + 四個傷害數字 20 + 四顆藍色魂晶、擊殺 4；藍綠紅三顆魂晶放在玩家左方；拾取後 Lv.3、HP 101／101；劍士混戰 Lv.6、0:44、擊殺 60、HP 82／103，扇形朝右；劍士 Lv.10、3:34、擊殺 226，傷害數字 25；結算面板「陣亡／存活時間 03:40／本局等級 Lv.10／擊殺數 226」與兩個按鈕，焦點在劍士；點「以魔法師重新開始」後 Lv.1、擊殺 0，紫色膠囊 + 棕色法杖，淡紫投射物剛飛出；魔法師混戰 Lv.5、0:43、HP 56／62；魔法師 Lv.10、3:22、擊殺 306，左方留著幾顆沒撿的魂晶。另外 4 倍速那次魔法師 bot 在 Lv.9 死亡，因此改為 2 倍速）。`smoke`、`move_basic`、`horde_200` 重跑通過（後兩者已關閉戰鬥）。`--class=mage` 實測生效 |
 | 2026-11-13 | WP1.4 效能關卡（階段 1 完成） | 情境 `stress_600`（600 隻怪 + 200 投射物 + 傷害數字，60 秒，玩家沿正方形移動、不受傷；每幀補滿數量，量測區間內每一步開始時都是 600／200）；`Battle.timings`、`Arena.view_timings` 分段計時。垂直同步關：平均 167.4、最低 76.9 FPS（最慢一幀 13.0 ms）、1% low 90.4；開：平均 136.3、最低 71.5 FPS。怪物邏輯平均 1.85 ms、投射物 0.90 ms、其他約 0.73 ms、算繪 GPU 2.1 ms，全部在預算內，**未做任何最佳化**。報告 `docs/reports/phase-01-perf.md`。兩張截圖已檢視（滿畫面的淡紫投射物、怪群、受擊閃白、成串的傷害數字 4、數百顆藍綠魂晶；HUD 正常）。`check.ps1` 全綠（155 測試）；`smoke`、`move_basic`、`horde_200`、`combat_basic` 重跑通過 |
 | 2026-11-13 | WP2.1 Stat 系統與公式 | `core/stats/`（`Modifier`、`StatBlock`、`StatIds`）；`Formulas` 擴充為 03-formulas.md 第 1～16 節的全部純函式（素質消耗與取得、ATK／MATK、技能傷害、實際冷卻、普攻間隔、詠唱、爆擊／二重詠唱／迴避、最大 HP、DEF%、承傷、自然回復、治療量、烤肉、貫穿、品質、寶箱價格、戰利品加成與掉落上限、裝備階級），【規格】寫成常數、【提案】係數從參數傳入；`balance.json` 新增 `attributes`、`combat_stats`、`weapon_classes`、`chest_price`、`loot`；`classes.json` 的 `max_hp` 改為 `base_hp`／`hp_per_base_level`／`base_armor`，並加 `attack_type`、`default_weapon`。03-formulas.md 的全部測試向量（第 1、3、4、6、9、14、15 節）都已寫成測試。新增 `test_formulas_stats`、`test_stat_block`，共 182 測試全過、`check.ps1` 全綠。本工作包沒有畫面變更，未跑情境；開局 HP 改由第 8 節公式計算（Base Lv.1、VIT 1），劍士 107、魔法師 64（原為 100／60），整合測試兩職業仍都打到 Lv.10 |
+| 2026-11-13 | WP2.2 傷害管線與異常狀態 | `CharacterStats`（素質 → ATK／MATK／爆擊／迴避／護甲／回復／吸血）、`DamageCalculator`（第 3 節，含爆擊）、獨立的戰鬥亂數 `combat_rng`；普攻改為「ATK 或 MATK × 倍率」（預設角色兩職業的單擊都是 74，測試怪 HP 同比 ×3.7，先驗證四條整合測試的時間與擊殺數完全不變，再逐一加上護甲、迴避、回復與吸血、爆擊）；玩家承傷（迴避 → 護甲 → 減傷 → DEF%、Miss 數字）；`EnemyStatuses`（燃燒、流血、毒、緩速、凍結、暈眩、擊退、易傷，控制抗性與擊退免疫；持續傷害經 `HitLog` 結算）；shader 依狀態上色；傷害數字分一般／爆擊／持續傷害／Miss。新增 `test_enemy_statuses`、`test_damage_pipeline`，共 202 測試全過、`check.ps1` 全綠。情境 `status_showcase` 16 項通過，3 張截圖已檢視（九組怪各自的顏色與地上的狀態名稱、持續傷害的橘色數字 12、擊退那組被推到列外；1.6 秒後燃燒橘、流血紅、毒綠、緩速淡藍、凍結冰藍、暈眩黃、易傷紫；金色放大的爆擊數字 114 與玩家頭上的 Miss）。`stress_600`：預設負載平均 170.4、最低 70.0 FPS（與階段 1 相同水準）；`--statuses=on`（最多 573 隻同時有狀態、6.7 萬次持續傷害）平均 151.2、最低 85.3 FPS，怪物邏輯 2.57 ms。`smoke`、`move_basic`、`combat_basic` 重跑通過；`horde_200` 第一次有一項失敗、重跑兩次通過（見「已知問題」） |
 
 ## 目前的檔案配置
 
@@ -61,6 +62,7 @@
 - `Arena` 現在由 `battle` 驅動；`arena.motor`／`enemies`／`spawner` 是 `battle` 底下的同一個物件。情境不要戰鬥時：`_arena.battle.combat_enabled = false`、`_arena.battle.player_damage_enabled = false`（`move_basic`、`horde_200` 已這樣做）。`_arena.autopilot = KiteBot.new()` 讓 bot 取代鍵盤。
 - `autotest/combat_basic.gd`：WP1.3 的情境，約 3.5 分鐘，要加 `--autotest-timeout=420`。
 - WP2.1：`core/stats/`（`modifier.gd`、`stat_block.gd`、`stat_ids.gd`）。`Formulas` 不讀檔：【提案】係數一律由呼叫端從 `GameData` 取出後當參數傳入（同 `run_level_xp_to_next` 的做法）。`Battle.starting_max_hp` 是目前唯一接上第 8 節的地方（Base 等級與素質在階段 4 接上角色存檔）。
+- WP2.2：`core/stats/character_stats.gd`、`game/combat/damage_calculator.gd`、`game/enemies/enemy_statuses.gd`、`autotest/status_showcase.gd`。做法見 `04-architecture.md` 第 5.3 節、規則見 `03-formulas.md` 第 9.1 節。`classes.json` 的普攻已沒有 `damage`，改為 `scaling` + `multiplier`；普攻的 `interval` 仍是固定值（第 5 節的普攻間隔公式留給 WP2.3／2.4 的施放流程）。
 - `autotest/stress_600.gd`：效能關卡情境（`--enemies`、`--projectiles`、`--seconds`、`--warmup`、`--vsync=on`），結果寫 `.artifacts/stress_600/perf.json`。每個階段結束重跑並與 `docs/reports/phase-01-perf.md` 比較。
 - `tests/integration/test_battle_level_up.gd`：第一個整合測試（約 60 秒，兩職業 × 兩種子打到 Lv.10，另測死亡後停止）。
 
@@ -101,6 +103,9 @@
 - **GUT 的 `assert_almost_eq` 比較 Vector2 時，容許誤差也要給 Vector2**。
 - **`--script` 執行的探針腳本**放在專案外時，編譯期找不到 autoload 名稱（`Identifier not found: GameData`）。要確認啟動參數之類的行為，改用直接開場景 + `--quit-after <幀數>` 看 log（`Arena` 會印 `[Arena] 職業：<ID>`）。
 - **情境裡加速時間（`Engine.time_scale`）**：倍率越高每幀的 delta 越大，bot 越容易判斷失誤（4 倍時魔法師 bot 會死，2 倍穩定）；截圖前要先恢復 1 倍（`combat_basic._shot`），否則截圖造成的長幀 × 倍率會讓怪一步走很遠。
+- **Packed 陣列傳進函式會被複製**（GDScript 的 Packed 型別是值語意）：在輔助函式裡改 `timers[index]` 不會改到成員陣列。要改就直接寫在迴圈裡，或讓函式回傳新值。
+- **GUT 斷言訊息用了 `%` 格式化時，文字裡的百分比要寫成 `%%`**（例如 `"約 75%% 迴避（%d）"`），否則格式化失敗、被 GUT 算成意外錯誤；沒有用 `%` 格式化的訊息則直接寫 `%`。
+- **改動戰鬥數值尺度時**，先讓「同一場戰鬥」在數值上完全不變（傷害與怪物 HP 同比例），確認整合測試的時間與擊殺數一模一樣，再一次加一種新行為（WP2.2 的做法）。
 - **bot 的表現對種子很敏感**：同一組參數，有的種子會死。`KiteBot` 的門檻是用 4 個種子掃描後選的（`test_battle_level_up` 跑兩個種子）；改動戰鬥數值後若整合測試翻盤，先掃描種子確認是數值問題還是 bot 的問題。
 - **容量**：投射物 256（滿了放棄新的發射）、魂晶 800（滿了合併）、傷害數字 96 個 `Label3D`（滿了覆蓋最舊的）。WP1.4 實測傷害數字只花 0.18 ms，不是熱點。
 - **效能量測**：垂直同步預設開啟，本機螢幕約 144 Hz，平均 FPS 會被卡在 140 左右；要看實際成本時關掉（`stress_600` 預設關）。編輯器的 Profiler 無法從命令列取得，改用程式內計時（`Time.get_ticks_usec`）與 `RenderingServer.viewport_get_measured_render_time_cpu/gpu`（要先 `viewport_set_measure_render_time(rid, true)`）。
@@ -131,6 +136,11 @@
    - 傷害數字：同時最多 96 個、顯示 0.6 秒、上升 1.6 單位／秒。揮砍扇形顯示 0.18 秒。
    - 升級速度：只有普攻時 bot 約 3～3.5 分鐘打到 Lv.10，遠慢於 `03-formulas.md` 第 11 節「1:10 達 Lv.10」的目標；這個目標要等有技能與選卡（階段 2、3）再校正，現在先不調經驗曲線。
 
+7. WP2.2 提出的數值與規則（建議階段 2 試玩時一起看）：
+   - 階段 4 之前的暫用角色（`classes.json`）：劍士 STR 13／AGI 4／VIT 7／INT 1／DEX 3／LUK 1，魔法師 STR 1／AGI 4／VIT 3／INT 13／DEX 7／LUK 1（都剛好 48 點）；暫用武器 ATK／MATK 35（Tier 1 的 25～45 之間）。兩職業普攻倍率 1.0，單擊 74。
+   - 測試怪 HP 同比放大 ×3.7：慢而硬 222、標準 74、快而脆 29.6（`monsters.json`；階段 3 換正式怪物）。
+   - 異常狀態的規則與 ID（`03-formulas.md` 第 9.1 節）：每 0.5 秒跳一次、重複施加取最強與最長、擊退 0.2 秒推完且每步最多半格、持續傷害不爆擊不吸血但吃易傷、控制抗性縮短時間。狀態的灰盒顏色見 `04-architecture.md` 第 5.3 節。
+
 ## 未決事項
 
 - `_reference/` 目前**不納入** git（依規劃書預設，已寫入 `.gitignore`）。使用者若要納入，刪掉 `.gitignore` 的那一行即可；注意其中有 211MB 的影片。
@@ -139,12 +149,13 @@
   - godot-mcp：本機（使用者目錄、D:\、npm 全域、uv tool）都沒找到，也沒有註冊。
   - 影響：無。Godot 透過 `tools/*.ps1`、Blender 透過 `--background --python` 操作。若日後要啟用，請使用者提供官方說明或安裝位置。
 - **正常遊玩模式的點地準確度未驗證**：情境在 `viewport` 縮放模式下驗證過「點擊位置 → 地面座標」的換算（誤差 < 0.1 單位）；正常遊玩是 `canvas_items` 縮放 + 1600×900 螢幕，理論上同一套換算，但沒有實測。鏡頭夾限也用同一套換算（`project_ray_*` + 可見範圍），同樣只在 `viewport` 模式驗證過。列入階段 1 試玩：(1) 點地面上的格線交點，看黃色目的地圈是否落在游標下；(2) 走進地圖四個角落，確認玩家仍完整在畫面內、看得到橘色邊界線。
+- **階段 1 試玩請用 commit `c561a90`**（`git checkout c561a90` 後照下一行開啟；試完 `git checkout main`）：之後的工作包會陸續改變普攻的傷害尺度與節奏，最新版不一定等於當初請你評估的手感。
 - **試玩方式（WP1.3 起）**：`D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn` 是劍士；最後加上 `-- --class=mage` 是魔法師。死亡後結算面板可選職業重新開始。
 - 允許清單要重新啟動 Claude Code 才確定生效；若跑 `.\tools\run_tests.ps1` 仍跳出權限確認，請使用者重新啟動。
 
 ## 已知問題
 
-無。
+- **`horde_200` 的「從長牆右側出發的怪至少三分之一已繞到牆的左側」偶爾失敗**：WP2.2 時第一次跑是 1／7（失敗），緊接著重跑兩次都是 5／7（通過）。WP2.2 沒有改到怪物在沒有狀態時的移動，判斷是視窗模式每幀時間不同造成的模擬差異（情境本來就不是逐幀可重現）。若再出現，考慮把這項改成較寬的門檻，或改用 headless 測試驗證繞牆。
 
 ## 使用者回饋紀錄
 

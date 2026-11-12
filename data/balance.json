@@ -106,5 +106,10 @@
 	"loot": {
 		"drop_cap_base": 4.0,
 		"drop_cap_per_bonus": 4.0
+	},
+	"statuses": {
+		"dot_tick_interval": 0.5,
+		"knockback_duration": 0.2,
+		"max_knock_step_ratio": 0.5
 	}
 }

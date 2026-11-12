@@ -2,36 +2,42 @@
 	"monsters": [
 		{
 			"id": "mob_test_brute",
-			"max_hp": 60.0,
+			"max_hp": 222.0,
 			"move_speed": 1.8,
 			"radius": 0.75,
 			"height": 2.2,
 			"contact_damage": 12.0,
 			"spawn_weight": 1.0,
 			"greybox_color": "a85a2a",
-			"xp": 5.0
+			"xp": 5.0,
+			"cc_resistance": 0.0,
+			"knockback_immune": false
 		},
 		{
 			"id": "mob_test_grunt",
-			"max_hp": 20.0,
+			"max_hp": 74.0,
 			"move_speed": 2.6,
 			"radius": 0.5,
 			"height": 1.6,
 			"contact_damage": 6.0,
 			"spawn_weight": 4.0,
 			"greybox_color": "cfc8b4",
-			"xp": 2.0
+			"xp": 2.0,
+			"cc_resistance": 0.0,
+			"knockback_immune": false
 		},
 		{
 			"id": "mob_test_runner",
-			"max_hp": 8.0,
+			"max_hp": 29.6,
 			"move_speed": 3.8,
 			"radius": 0.35,
 			"height": 1.1,
 			"contact_damage": 3.0,
 			"spawn_weight": 2.0,
 			"greybox_color": "3fa7a0",
-			"xp": 1.0
+			"xp": 1.0,
+			"cc_resistance": 0.0,
+			"knockback_immune": false
 		}
 	]
 }

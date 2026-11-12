@@ -14,6 +14,8 @@ const OFFSET_X: int = 3
 const OFFSET_Y: int = 7
 const OFFSET_Z: int = 11
 const OFFSET_FLASH: int = 12
+## custom.y：異常狀態旗標（EnemyStatuses.FLAG_* 的組合），shader 依旗標上色。
+const OFFSET_STATUS: int = 13
 ## 變換矩陣對角線（縮放為 1）的位置。
 const DIAGONAL_OFFSETS: PackedInt32Array = [0, 5, 10]
 
@@ -47,6 +49,7 @@ func sync() -> void:
 	var positions: PackedVector2Array = _manager.positions
 	var types: PackedInt32Array = _manager.types
 	var flash_timers: PackedFloat32Array = _manager.flash_timers
+	var status_flags: PackedInt32Array = _manager.statuses.flags
 	for index: int in _manager.count:
 		var type_index: int = types[index]
 		var buffer: PackedFloat32Array = _buffers[type_index]
@@ -56,6 +59,7 @@ func sync() -> void:
 		buffer[base + OFFSET_X] = position.x
 		buffer[base + OFFSET_Z] = position.y
 		buffer[base + OFFSET_FLASH] = flash_timers[index] * _inv_flash_time
+		buffer[base + OFFSET_STATUS] = float(status_flags[index])
 	for type_index: int in _multimeshes.size():
 		var multimesh: MultiMesh = _multimeshes[type_index]
 		if _cursors[type_index] > 0:
