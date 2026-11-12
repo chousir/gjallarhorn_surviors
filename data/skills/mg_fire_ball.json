@@ -16,9 +16,9 @@
 		"damage",
 		"cooldown",
 		"count",
-		"targets",
 		"speed",
-		"area"
+		"area",
+		"pierce"
 	],
 	"god": "god_baldr",
 	"icon": "res://assets/icons/skill_placeholder.png",

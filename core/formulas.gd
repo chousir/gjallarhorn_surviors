@@ -313,6 +313,23 @@ static func quality_value(minimum: float, maximum: float, quality_index: int) ->
 	return minimum + (maximum - minimum) * float(index) / float(QUALITY_MAX_INDEX)
 
 
+## 第 13 節【提案】：品質機率（權重，五種品質依序為普通、優良、稀有、史詩、傳說）。
+## 發現率每 10% 從「普通」移走 shift 個百分點，依 split（2：1.5：1：0.5）分給較高的四種品質；
+## 普通降到 0 之後，再高的發現率不再有效果。base、shift、split 在 balance.json 的 draft。
+static func quality_weights(
+	discovery: float, base: PackedFloat32Array, shift_per_10pct: float, split: PackedFloat32Array
+) -> PackedFloat32Array:
+	var weights: PackedFloat32Array = base.duplicate()
+	var moved: float = minf(maxf(0.0, discovery) * 10.0 * shift_per_10pct, weights[0])
+	weights[0] -= moved
+	var split_total: float = 0.0
+	for share: float in split:
+		split_total += share
+	for index: int in split.size():
+		weights[index + 1] += moved * split[index] / split_total
+	return weights
+
+
 # ==== 第 14 節：寶箱價格【提案】 ====
 
 

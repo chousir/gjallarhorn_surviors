@@ -15,7 +15,6 @@
 	"affix_pool": [
 		"damage",
 		"cooldown",
-		"count",
 		"area",
 		"duration"
 	],

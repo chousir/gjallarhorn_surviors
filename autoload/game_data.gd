@@ -8,6 +8,7 @@ const CLASSES_PATH: String = "res://data/classes.json"
 const MAPS_DIR: String = "res://data/maps/"
 const SKILLS_DIR: String = "res://data/skills/"
 const SKILL_TAGS_PATH: String = "res://data/skill_tags.json"
+const AFFIXES_PATH: String = "res://data/affixes.json"
 const JSON_EXTENSION: String = "json"
 
 ## data/balance.json 的內容（各區段見該檔）。
@@ -20,6 +21,8 @@ var classes: Array[Dictionary] = []
 var skills: Dictionary[String, Dictionary] = {}
 ## data/skill_tags.json：標籤 → 可抽的詞條（S1.5-04），以及行為基底清單。
 var skill_tags: Dictionary = {}
+## 詞條 ID → data/affixes.json 的設定（min、max、max_stacks）。
+var affixes: Dictionary = {}
 ## 地圖 ID → data/maps/<ID>.json 的內容。
 var maps: Dictionary[String, Dictionary] = {}
 
@@ -42,6 +45,9 @@ func reload() -> void:
 			continue
 		skills[skill_id] = skill
 	skill_tags = load_json_dictionary(SKILL_TAGS_PATH)
+	affixes.clear()
+	for entry: Dictionary in load_json_list(AFFIXES_PATH, "affixes"):
+		affixes[str(entry.get("id", ""))] = entry
 	maps.clear()
 	for path: String in list_json_files(MAPS_DIR):
 		var data: Dictionary = load_json_dictionary(path)

@@ -1,0 +1,145 @@
+class_name DraftPool
+extends RefCounted
+## 升級三選一（04-architecture.md 第 8 節、S1.5-03～07、SX-03、SX-06）。純邏輯，不依賴場景樹。
+##
+## 候選池：
+## - 新技能卡：本職業的技能中，「基礎技能（SX-03）或已解鎖」、還沒學會、目前武器能施放、沒被放逐；
+##   技能欄滿 4 格後不再出現（SX-06）。
+## - 強化卡：已學會的技能與普攻，各自資料 affix_pool 裡的每個詞條；達到張數上限的詞條不再出現
+##   （數量最多 +3，S1.5-05）；貫穿機率合計達 75% 後不再出現（S1.5-07）。
+##   魔法師普攻的 affix_pool 沒有數量，所以不會出現「+投射物數量」（S1.5-06）。
+## 權重【提案】：每個新技能 1；每個已有技能（含普攻）的強化卡合計 1，平均分給它可抽的詞條；
+## 專注的技能 ×3。
+## 抽三張【提案】：依權重不放回抽，同一個技能只出一張；不同技能不夠三個時，用同技能的其他詞條補，
+## 仍不夠就少於三張（0 張時 Battle 直接跳過這次升級）。
+## 強化卡的品質依第 13 節的機率（含發現率）判定，數值依品質線性取值。
+
+## 專注的權重倍率（S1.6-08【規格】：×3）。
+const FOCUS_MULTIPLIER: float = 3.0
+const AFFIX_COUNT: String = "count"
+const AFFIX_PIERCE: String = "pierce"
+
+
+## 建立候選池（每張卡已含權重，還沒有品質）。
+static func candidates(context: DraftContext) -> Array[DraftCard]:
+	var result: Array[DraftCard] = []
+	if context.slots_used < context.max_slots:
+		for skill: Dictionary in context.class_skills:
+			if _offers_new_skill(context, skill):
+				result.append(
+					DraftCard.new_skill(str(skill.get("id", "")), _weight(context, skill))
+				)
+	var upgradable: Array[Dictionary] = []
+	if not context.basic_skill.is_empty():
+		upgradable.append(context.basic_skill)
+	for skill: Dictionary in context.class_skills:
+		if context.owned.has(str(skill.get("id", ""))):
+			upgradable.append(skill)
+	for skill: Dictionary in upgradable:
+		var skill_id: String = str(skill.get("id", ""))
+		if context.banished.has(skill_id):
+			continue
+		var affixes: PackedStringArray = []
+		for affix: Variant in skill.get("affix_pool", []):
+			if _affix_available(context, skill_id, str(affix)):
+				affixes.append(str(affix))
+		for affix: String in affixes:
+			result.append(
+				DraftCard.affix(skill_id, affix, _weight(context, skill) / affixes.size())
+			)
+	return result
+
+
+## 抽 count 張（見檔頭的規則），強化卡附上品質與數值。
+static func draw(context: DraftContext, rng: Rng, count: int) -> Array[DraftCard]:
+	var pool: Array[DraftCard] = candidates(context)
+	var picked: Array[DraftCard] = []
+	var used_skills: PackedStringArray = []
+	# 第一輪：不同技能。
+	while picked.size() < count:
+		var allowed: Array[DraftCard] = []
+		for card: DraftCard in pool:
+			if not used_skills.has(card.skill_id):
+				allowed.append(card)
+		var card: DraftCard = _pick(allowed, rng)
+		if card == null:
+			break
+		picked.append(card)
+		used_skills.append(card.skill_id)
+		pool.erase(card)
+	# 第二輪：不夠三張時，用已出現技能的其他詞條補。
+	while picked.size() < count:
+		var card: DraftCard = _pick(pool, rng)
+		if card == null:
+			break
+		picked.append(card)
+		pool.erase(card)
+	for card: DraftCard in picked:
+		if card.kind == DraftCard.Kind.AFFIX:
+			card.quality = roll_quality(context, rng)
+			card.value = affix_value(context, card.affix_id, card.quality)
+	return picked
+
+
+## 依第 13 節的機率（含發現率）擲品質序號 0～4。
+static func roll_quality(context: DraftContext, rng: Rng) -> int:
+	var config: Dictionary = context.config
+	var weights: PackedFloat32Array = (
+		Formulas
+		. quality_weights(
+			context.discovery,
+			PackedFloat32Array(config.get("quality_base", [1.0])),
+			float(config.get("quality_shift_per_10pct", 0.0)),
+			PackedFloat32Array(config.get("quality_shift_split", [])),
+		)
+	)
+	return maxi(0, rng.pick_weighted(weights))
+
+
+## 詞條在某品質的數值（第 13 節：最小值 + (最大值 − 最小值) × 品質 ÷ 4）。
+static func affix_value(context: DraftContext, affix_id: String, quality: int) -> float:
+	var spec: Dictionary = context.affix_table.get(affix_id, {})
+	return Formulas.quality_value(float(spec.get("min", 0.0)), float(spec.get("max", 0.0)), quality)
+
+
+static func _offers_new_skill(context: DraftContext, skill: Dictionary) -> bool:
+	var skill_id: String = str(skill.get("id", ""))
+	if context.owned.has(skill_id) or context.banished.has(skill_id):
+		return false
+	if not bool(skill.get("is_basic_skill", false)) and not context.unlocked.has(skill_id):
+		return false
+	return _castable(context, skill)
+
+
+## 目前的武器能不能施放（不能施放的技能不出新技能卡，否則會佔一格卻永遠不發動）。
+static func _castable(context: DraftContext, skill: Dictionary) -> bool:
+	var weapons: Array = skill.get("requires_weapon", [])
+	if not weapons.is_empty() and not weapons.has(context.weapon_class):
+		return false
+	return not (bool(skill.get("requires_shield", false)) and not context.has_shield)
+
+
+static func _affix_available(context: DraftContext, skill_id: String, affix: String) -> bool:
+	if not context.affix_table.has(affix):
+		return false
+	var stacks: Dictionary = context.affix_stacks.get(skill_id, {})
+	var max_stacks: int = int((context.affix_table[affix] as Dictionary).get("max_stacks", 0))
+	if max_stacks > 0 and int(stacks.get(affix, 0)) >= max_stacks:
+		return false
+	if affix == AFFIX_PIERCE:
+		return float(context.pierce_totals.get(skill_id, 0.0)) < Formulas.PIERCE_CHANCE_CAP
+	return true
+
+
+static func _weight(context: DraftContext, skill: Dictionary) -> float:
+	return FOCUS_MULTIPLIER if context.focused.has(str(skill.get("id", ""))) else 1.0
+
+
+static func _pick(cards: Array[DraftCard], rng: Rng) -> DraftCard:
+	if cards.is_empty():
+		return null
+	var weights: PackedFloat32Array = []
+	for card: DraftCard in cards:
+		weights.append(card.weight)
+	var index: int = rng.pick_weighted(weights)
+	return cards[index] if index >= 0 else null

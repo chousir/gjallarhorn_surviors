@@ -1,0 +1,168 @@
+extends GutTest
+## 升級三選一（core/draft，S1.5-03～07、SX-03、SX-06、03-formulas.md 第 13 節）：品質機率、候選池的過濾、
+## 上限規則，以及固定種子抽樣一萬次確認所有規則都成立。用實際的技能與詞條資料。
+
+const SAMPLES: int = 10000
+const EPSILON: float = 0.001
+
+
+func _context(
+	class_id: String, owned: PackedStringArray, unlocked: PackedStringArray
+) -> DraftContext:
+	var context: DraftContext = DraftContext.new()
+	var class_data: Dictionary = GameData.get_class_data(class_id)
+	for skill_id: String in GameData.skills:
+		var skill: Dictionary = GameData.skills[skill_id]
+		if str(skill.get("class", "")) != class_id:
+			continue
+		if str(skill.get("behavior", "")) == "basic_attack":
+			context.basic_skill = skill
+		else:
+			context.class_skills.append(skill)
+	context.owned = owned
+	context.slots_used = owned.size()
+	context.unlocked = unlocked
+	context.weapon_class = str(class_data.get("default_weapon", ""))
+	context.has_shield = bool(class_data.get("default_shield", false))
+	context.affix_table = GameData.affixes
+	context.config = GameData.get_balance_section("draft")
+	return context
+
+
+func _ids(cards: Array[DraftCard], kind: DraftCard.Kind) -> PackedStringArray:
+	var ids: PackedStringArray = []
+	for card: DraftCard in cards:
+		if card.kind == kind:
+			ids.append(card.skill_id)
+	ids.sort()
+	return ids
+
+
+# ---- 品質 ----
+
+
+func test_quality_weights_shift_with_discovery() -> void:
+	var config: Dictionary = GameData.get_balance_section("draft")
+	var base: PackedFloat32Array = PackedFloat32Array(config.get("quality_base", []))
+	var shift: float = float(config.get("quality_shift_per_10pct", 0.0))
+	var split: PackedFloat32Array = PackedFloat32Array(config.get("quality_shift_split", []))
+	assert_eq(base, PackedFloat32Array([50.0, 28.0, 15.0, 6.0, 1.0]), "發現率 0：50／28／15／6／1")
+	var ten: PackedFloat32Array = Formulas.quality_weights(0.1, base, shift, split)
+	for index: int in 5:
+		assert_almost_eq(
+			ten[index], [45.0, 30.0, 16.5, 7.0, 1.5][index], EPSILON, "發現率 10%% 第 %d 種品質" % index
+		)
+	var full: PackedFloat32Array = Formulas.quality_weights(1.0, base, shift, split)
+	assert_almost_eq(full[0], 0.0, EPSILON, "發現率 100%：普通降到 0")
+	assert_eq(Formulas.quality_weights(2.0, base, shift, split), full, "再高的發現率不再有效果")
+
+
+# ---- 候選池 ----
+
+
+func test_new_skill_cards_follow_sx03_and_weapon() -> void:
+	var context: DraftContext = _context("swordsman", [], [])
+	var ids: PackedStringArray = _ids(DraftPool.candidates(context), DraftCard.Kind.NEW_SKILL)
+	assert_eq(
+		ids, PackedStringArray(["sw_bash", "sw_provoke", "sw_whirlwind"]), "沒有解鎖時只有三個基礎技能（SX-03）"
+	)
+	context.unlocked = ["sw_spear_thrust", "sw_shield_slam", "sw_endure"]
+	ids = _ids(DraftPool.candidates(context), DraftCard.Kind.NEW_SKILL)
+	assert_true(ids.has("sw_endure"), "解鎖的技能進卡池")
+	assert_true(ids.has("sw_shield_slam"), "持盾（預設單手劍 + 鳶盾）時有盾牌猛擊")
+	assert_false(ids.has("sw_spear_thrust"), "沒拿長矛不出長矛貫刺")
+	context.weapon_class = "spear"
+	context.has_shield = false
+	ids = _ids(DraftPool.candidates(context), DraftCard.Kind.NEW_SKILL)
+	assert_true(ids.has("sw_spear_thrust"), "拿長矛就出長矛貫刺")
+	assert_false(ids.has("sw_shield_slam"), "沒持盾就不出盾牌猛擊")
+
+
+func test_full_slots_offer_only_upgrades() -> void:
+	var context: DraftContext = _context(
+		"swordsman",
+		["sw_bash", "sw_whirlwind", "sw_provoke", "sw_endure"],
+		["sw_endure", "sw_sword_wave"]
+	)
+	var cards: Array[DraftCard] = DraftPool.candidates(context)
+	assert_eq(_ids(cards, DraftCard.Kind.NEW_SKILL).size(), 0, "4 格滿了只出強化卡（SX-06）")
+	assert_gt(cards.size(), 0, "仍有強化卡")
+
+
+func test_owned_skill_weights_sum_to_one() -> void:
+	var context: DraftContext = _context("mage", ["mg_fire_ball"], [])
+	var total: float = 0.0
+	for card: DraftCard in DraftPool.candidates(context):
+		if card.skill_id == "mg_fire_ball":
+			total += card.weight
+	assert_almost_eq(total, 1.0, EPSILON, "一個已有技能的強化卡權重合計 1")
+
+
+func test_caps_remove_count_and_pierce() -> void:
+	var context: DraftContext = _context("mage", ["mg_fire_ball"], [])
+	context.affix_stacks = {"mg_fire_ball": {"count": 3}}
+	context.pierce_totals = {"mg_fire_ball": 0.75}
+	for card: DraftCard in DraftPool.candidates(context):
+		assert_false(
+			card.skill_id == "mg_fire_ball" and card.affix_id in ["count", "pierce"],
+			"數量 +3、貫穿 75%% 之後不再出現：%s" % card.affix_id
+		)
+
+
+func test_fewer_than_three_and_zero() -> void:
+	var context: DraftContext = _context("swordsman", [], [])
+	context.class_skills = []
+	context.basic_skill = GameData.get_skill("sw_basic")
+	var cards: Array[DraftCard] = DraftPool.draw(context, Rng.new(1), 3)
+	assert_eq(cards.size(), 2, "只剩普攻的兩個詞條：兩張")
+	context.basic_skill = {}
+	assert_eq(DraftPool.draw(context, Rng.new(1), 3).size(), 0, "沒有候選時 0 張")
+
+
+# ---- 一萬次抽樣 ----
+
+
+func test_sampling_respects_all_rules() -> void:
+	var rng: Rng = Rng.new(20261119)
+	var quality_counts: PackedInt32Array = [0, 0, 0, 0, 0]
+	var affix_cards: int = 0
+	for sample: int in SAMPLES:
+		var mage: DraftContext = _context(
+			"mage", ["mg_fire_ball", "mg_frost_bolt"], ["mg_blizzard"]
+		)
+		mage.affix_stacks = {"mg_fire_ball": {"count": 3}}
+		var cards: Array[DraftCard] = DraftPool.draw(mage, rng, 3)
+		var skills: PackedStringArray = []
+		for card: DraftCard in cards:
+			if skills.has(card.skill_id):
+				fail_test("同一組出現重複的技能：%s" % card.skill_id)
+			skills.append(card.skill_id)
+			if card.kind == DraftCard.Kind.NEW_SKILL:
+				if not card.skill_id in ["mg_fire_bolt", "mg_einherjar_bolts", "mg_blizzard"]:
+					fail_test("新技能卡只能是基礎技能或已解鎖的：%s" % card.skill_id)
+			else:
+				affix_cards += 1
+				quality_counts[card.quality] += 1
+				if card.skill_id == "mg_basic" and card.affix_id == "count":
+					fail_test("魔法師普攻出現了投射物數量卡（S1.5-06）")
+				if card.skill_id == "mg_fire_ball" and card.affix_id == "count":
+					fail_test("火球術的數量已 +3 仍出現數量卡（S1.5-05）")
+		if cards.size() != 3:
+			fail_test("應該抽到三張，實際 %d 張" % cards.size())
+	# 品質分布接近 50／28／15／6／1（容許 1.5 個百分點）。
+	var expected: PackedFloat32Array = [0.50, 0.28, 0.15, 0.06, 0.01]
+	for quality: int in 5:
+		assert_almost_eq(
+			float(quality_counts[quality]) / affix_cards,
+			expected[quality],
+			0.015,
+			"品質 %d 的比例" % quality
+		)
+	var full: DraftContext = _context(
+		"swordsman", ["sw_bash", "sw_whirlwind", "sw_provoke", "sw_endure"], ["sw_endure"]
+	)
+	for sample: int in SAMPLES:
+		for card: DraftCard in DraftPool.draw(full, rng, 3):
+			if card.kind == DraftCard.Kind.NEW_SKILL:
+				fail_test("技能欄滿了仍出現新技能卡")
+	pass_test("一萬次抽樣完成")

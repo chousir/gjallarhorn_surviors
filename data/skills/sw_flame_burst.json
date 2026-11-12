@@ -15,8 +15,7 @@
 	"affix_pool": [
 		"damage",
 		"cooldown",
-		"area",
-		"count"
+		"area"
 	],
 	"god": "god_surtr",
 	"icon": "res://assets/icons/skill_placeholder.png",

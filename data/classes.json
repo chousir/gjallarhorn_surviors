@@ -18,6 +18,15 @@
 			"starter_weapon": {
 				"equipment_atk": 35.0
 			},
+			"pre_talent_unlocked_skills": [
+				"sw_flame_burst",
+				"sw_sword_wave",
+				"sw_spear_thrust",
+				"sw_berserk_roar",
+				"sw_blood_flurry",
+				"sw_endure",
+				"sw_shield_slam"
+			],
 			"greybox_body_color": "336bd9",
 			"greybox_weapon_color": "999a9e",
 			"greybox_weapon_size": [
@@ -47,6 +56,15 @@
 			"starter_weapon": {
 				"equipment_matk": 35.0
 			},
+			"pre_talent_unlocked_skills": [
+				"mg_fire_ball",
+				"mg_fire_wall",
+				"mg_fire_orbit",
+				"mg_frost_nova",
+				"mg_blizzard",
+				"mg_thunderstorm",
+				"mg_chain_lightning"
+			],
 			"greybox_body_color": "8a4fc4",
 			"greybox_weapon_color": "7a5230",
 			"greybox_weapon_size": [

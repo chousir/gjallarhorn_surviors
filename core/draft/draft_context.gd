@@ -1,0 +1,32 @@
+class_name DraftContext
+extends RefCounted
+## 建立升級卡池需要的狀態快照（由 Battle 建立；測試可以直接填）。不依賴場景樹。
+
+## 本職業所有主動技能的資料（不含普攻）。
+var class_skills: Array[Dictionary] = []
+## 普攻的技能資料（強化卡也會出現普攻）。
+var basic_skill: Dictionary = {}
+## 已經學會的技能 ID（不含普攻）。
+var owned: PackedStringArray = []
+## 技能 ID（含普攻）→ {詞條 ID: 已取得的張數}。
+var affix_stacks: Dictionary = {}
+## 技能 ID（含普攻）→ 目前的貫穿機率合計（第 12 節的上限 75% 用）。
+var pierce_totals: Dictionary = {}
+## 技能欄已用幾格、上限幾格（S1.5-03）。
+var slots_used: int = 0
+var max_slots: int = 4
+## 不需天賦就能進卡池的技能以外，已解鎖的技能 ID（SX-03：天賦的綠框；階段 5 之前由職業資料暫代）。
+var unlocked: PackedStringArray = []
+## 目前的武器類別與是否持盾（不能施放的技能不出新技能卡）。
+var weapon_class: String = ""
+var has_shield: bool = false
+## 放逐的技能 ID（不出新技能卡也不出強化卡，WP3.4）。
+var banished: PackedStringArray = []
+## 專注的技能 ID（權重 ×3，WP3.4）。
+var focused: PackedStringArray = []
+## 發現率（0.1 = 10%）。
+var discovery: float = 0.0
+## affixes.json：詞條 ID → {min, max, max_stacks}。
+var affix_table: Dictionary = {}
+## balance.json 的 draft 區段。
+var config: Dictionary = {}

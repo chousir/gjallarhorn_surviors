@@ -18,7 +18,6 @@
 	"affix_pool": [
 		"damage",
 		"cooldown",
-		"count",
 		"range"
 	],
 	"god": "",
