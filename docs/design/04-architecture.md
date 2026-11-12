@@ -91,6 +91,19 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 - **生成器（`EnemySpawner`，階段 1 用）**：在「畫面照到的地面範圍（`FollowCamera.view_bounds`）往外 `view_margin`」之後、寬 `band_width` 的矩形環帶上生成；生成率 = `base_rate + rate_growth_per_minute × 分鐘`，場上達 `max_alive` 就停。`spawn_batch` 不看生成率與上限，供情境直接指定數量。階段 3 由生成導演與波次表取代。
 - **實測耗時**（`horde_200`，本機，站著不動為主）：200 隻平均 0.65 ms；600 隻平均 1.9 ms、最大 4.3 ms（成對處理約佔三分之二）。正式的效能關卡在 WP1.4。
 
+### 5.2 實作現況（WP1.3）
+
+- **`Battle`（`game/arena/battle.gd`，RefCounted）**：一場戰鬥的全部邏輯，擁有 `motor`、`run`、`enemies`、`spawner`、`projectiles`、`pickups`、`damage_numbers`、`attack`、`hits`。`Arena._process` 依序呼叫 `battle.move_player` → 鏡頭跟隨 → `battle.step(delta, 畫面範圍)` → 各顯示的 `sync`。`step` 內的順序：生成 → 怪物移動與接觸傷害 → 玩家承受接觸傷害（死亡就停）→ 普攻 → 投射物 → 結算這一步的每一下傷害（傷害數字、累計傷害、擊殺、掉魂晶）→ 魂晶 → 經驗與升級 → 計時。死亡後 `step` 不再推進任何東西。因為不依賴場景樹，`tests/integration/test_battle_level_up.gd` 能以固定 delta 與種子跑完整的一局。
+- **`RunState`（`game/run/run_state.gd`）**：本局等級、經驗、HP、計時、擊殺、各技能 ID 的累計傷害。第 4 節原本寫「RunState 是遠征場景的子節點」；目前是 `Battle` 擁有的 RefCounted，場景重新載入時一起釋放，效果相同（局內資料自然重置）。階段 3 若需要節點再包一層。
+- **`HitLog`**：攻擊端以 `strike` 扣怪物 HP 並**在當下**記下位置與種類（怪物死後下一步就被移除、索引會變），`Battle` 統一結算。同一步內後面的攻擊看得到前面打死的怪已經死了。
+- **`BasicAttack`**：冷卻中才倒數；射程內沒有敵人時停在就緒，不累積出手次數。攻擊方向 `aim` 與移動朝向分開。近戰：怪物身體的一部分進入扇形（中心角度 ≤ 半角 + 身體張角）或貼在玩家身上就算命中。
+- **`ProjectileManager`**：以「這一步的起點到終點」的線段找沿途第一隻怪（`EnemyManager.query_segment`），長幀不會穿透；障礙物用 `ArenaMap.segment_clear`，只在終點格附近有障礙物或邊界時才呼叫（沿用 `EnemyManager` 建立的障礙物索引）。階段 1 命中即消失。容量滿了放棄新的發射。
+- **`PickupManager`**：進入磁吸半徑就一直飛向玩家並加速，這一步飛得到就直接拾取（不會飛過頭）。容量滿了把新經驗併入既有的魂晶（輪流），經驗不遺失。
+- **`DamageNumberManager` + `DamageNumberView`**：固定數量的格位輪流使用（滿了覆蓋最舊的），顯示端是同樣數量的 `Label3D`，格位被重新使用時才改文字。
+- **顯示**：`ProjectileView`（一個 MultiMesh）、`PickupView`（每個顏色階級一個 MultiMesh）、揮砍扇形（一個 `MeshInstance3D`）、`BattleHud`（程式建立的 CanvasLayer：經驗條、等級、計時、擊殺、HP、結算面板與兩個重新開始按鈕）。
+- **職業選擇**：`Arena.requested_class_id`（重新開始與情境用，用過即清空）→ 命令列 `-- --class=<ID>` → `Arena.class_id`（預設 `swordsman`）。重新開始 = 設定 `requested_class_id` 後 `reload_current_scene`。
+- **情境開關**：`battle.combat_enabled`（玩家是否攻擊）、`battle.player_damage_enabled`（玩家是否受傷）、`arena.autopilot`（設定 `KiteBot` 後取代鍵盤輸入）。
+
 ## 6. Stat 系統
 
 ```
@@ -130,12 +143,12 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 | 檔案 | 內容 |
 | --- | --- |
 | `data/balance.json` | 全域平衡參數（所有【提案】數值） |
-| `data/classes.json` | 職業基礎值、可用武器、基礎技能 |
+| `data/classes.json` | 職業基礎值、可用武器、基礎技能（WP1.3 起：`id`、`max_hp`、`greybox_body_color`、`greybox_weapon_color`、`greybox_weapon_size`、`basic_attack`：`id`、`kind`（`melee_arc`／`projectile`）、`interval`、`damage`、`range`、近戰 `arc_deg`、投射物 `projectile_speed`／`projectile_radius`） |
 | `data/skills/*.json` | 技能定義 |
 | `data/affixes.json` | 技能強化詞條與各品質數值 |
 | `data/run_items.json` | 靈藥、祝福、料理 |
 | `data/gods.json` | 神祇與精煉成長 |
-| `data/monsters.json` | 怪物數值與行為參數（WP1.2 起：`id`、`max_hp`、`move_speed`、`radius`、`height`、`contact_damage`、`spawn_weight`、`greybox_color`） |
+| `data/monsters.json` | 怪物數值與行為參數（WP1.2 起：`id`、`max_hp`、`move_speed`、`radius`、`height`、`contact_damage`、`spawn_weight`、`greybox_color`；WP1.3 加 `xp`） |
 | `data/maps/*.json` | 地圖版面（`layout`）、波次表、頭目時間、掉落階級、解鎖條件 |
 | `data/equipment_bases.json` | 裝備基底 |
 | `data/equipment_affixes.json` | 裝備詞綴池 |

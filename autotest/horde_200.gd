@@ -69,7 +69,10 @@ func run() -> void:
 	_timing_max.resize(EnemyManager.TIMING_COUNT)
 	_make_trail_resources()
 	# 固定種子、清掉進場後自動生成的怪，改由情境指定數量。
+	# 本情境只看怪群：玩家不攻擊、不受傷（被包圍 24 秒會死）。
 	_arena.spawner.enabled = false
+	_arena.battle.combat_enabled = false
+	_arena.battle.player_damage_enabled = false
 	_enemies.clear()
 	_arena.rng.seed = SEED
 	var count: int = get_arg("count", DEFAULT_COUNT).to_int()

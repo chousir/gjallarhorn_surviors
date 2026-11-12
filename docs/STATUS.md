@@ -4,8 +4,8 @@
 
 ## 目前位置
 
-- **階段**：1 戰鬥原型與效能驗證（2／4）
-- **下一個工作包**：WP1.3 普攻、傷害、掉落、升級
+- **階段**：1 戰鬥原型與效能驗證（3／4）
+- **下一個工作包**：WP1.4 效能關卡
 - **規劃書**：`docs/plans/phase-01-combat-prototype.md`
 - 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。（WP1.2 開工前換模型的提醒已完成，WP1.2 以 Fable 5.2 製作。）
 
@@ -20,6 +20,8 @@
 | 2026-11-12 | WP0.4 MCP、Skill 與權限 | 專案 Skill `run-game`、`add-skill`、`phase-handoff`（Claude Code 已辨識）；`CLAUDE.md` 常用指令改為實測版本；Blender 背景模式 `--python <檔案> -- <參數>` 實測可用；godot-mcp、blender-mcp 依使用者決定暫不啟用；`.claude/settings.json` 允許清單由使用者手動放入（Claude 不能自改權限）；`check.ps1` 全綠（13 測試）、`smoke` 截圖已檢視 |
 | 2026-11-12 | WP1.1 地圖、玩家、鏡頭 | 灰盒測試地圖 `map_test_arena`（200×200、60 個方塊／圓柱）；`ArenaMap`（碰撞、沿牆滑動、線段檢查、可行走格）、`GridPathFinder`（AStarGrid2D + 拉直）、`PlayerMotor`（鍵盤八方向正規化、點地繞障、鍵盤取消點地、卡住放棄）、`FollowCamera`（55° 俯角、30° 視角、平滑跟隨、邊界夾限）；`GameData` 開始載入 `balance.json` 與 `data/maps/`；新增 6 個測試檔，共 52 測試全過、`check.ps1` 全綠；情境 `move_basic` 47 項檢查通過，8 張截圖已檢視（四段都看得到足跡繞過牆或圓柱、角落截圖中玩家完整在畫面內且看得到橘色邊界線） |
 | 2026-11-12 | WP1.2 EnemyManager | `Rng`、`SpatialHash`、`FlowField`（分幀 Dijkstra + 直視判定）、`ArenaMap` 障礙物索引、`EnemyManager`（結構陣列、讓路 + 推擠、接觸傷害、延後移除）、`EnemySpawner`（畫面外環帶、生成率隨時間上升）、`EnemyView`（每種怪一個 MultiMesh、custom data 閃白）、3 種測試怪；新增 5 個測試檔，共 109 測試全過、`check.ps1` 全綠；情境 `horde_200` 32 項檢查通過，8 張截圖已檢視（生成時畫面上沒有怪；怪群分兩路繞過長牆，足跡顯示從牆右側繞過下端；圍住玩家且不疊在一起；受擊的怪變全白；內圈打死後空出一圈；追逐時繞過圓柱；自動生成的怪從畫面外走進來）；`move_basic`（已停用生成，截圖無怪）與 `smoke` 重跑通過。早期效能訊號（不是關卡）：200 隻邏輯平均 0.65 ms；`--count=600` 平均 1.9 ms、最大 4.3 ms、平均 105 FPS、最慢一幀 15.5 ms |
+
+| 2026-11-13 | WP1.3 普攻、傷害、掉落、升級 | `Battle`（一場戰鬥的全部邏輯，RefCounted）、`RunState`（本局等級／經驗／HP／擊殺／各技能累計傷害）、`BasicAttack`（劍士扇形揮砍 `sw_basic`、魔法師投射物 `mg_basic`，自動朝最近的敵人）、`HitLog`、`ProjectileManager`（線段判定、長幀不穿透）、`PickupManager`（魂晶磁吸、藍綠紅三階、滿了合併）、`DamageNumberManager`（物件池）與各自的 MultiMesh／Label3D 顯示、`BattleHud`（經驗條、等級、計時、擊殺、HP、結算面板 + 兩職業重新開始按鈕）、`KiteBot`；`data/classes.json`、`monsters.json` 加 `xp`、`balance.json` 加 5 個區段；`Formulas` 加本局等級倍率、HP 倍率、升級回復、經驗曲線。新增 7 個測試檔，共 155 測試全過、`check.ps1` 全綠；整合測試以固定種子跑完整迴圈，兩職業各兩個種子都打到 Lv.10（劍士 179／206 秒、魔法師 201／189 秒，都沒死）。情境 `combat_basic` 41 項檢查通過，9 張截圖已檢視（揮砍扇形 + 傷害數字 20 + 藍色魂晶；藍綠紅三顆魂晶；拾取後 Lv.3、HP 101/101；劍士混戰 Lv.5；劍士 Lv.10 傷害數字 25；結算面板「陣亡／存活時間 02:40／Lv.10／擊殺數 206」與兩個按鈕；點「以魔法師重新開始」後紫色膠囊 + 棕色法杖、淡紫投射物飛出；魔法師混戰；魔法師 Lv.10）。`smoke`、`move_basic`、`horde_200` 重跑通過（後兩者已關閉戰鬥）。`--class=mage` 實測生效 |
 
 ## 目前的檔案配置
 
@@ -53,6 +55,10 @@
 - `core/rng.gd`、`core/spatial_hash.gd`、`core/flow_field.gd`；`game/enemies/`（`enemy_manager.gd`、`enemy_spawner.gd`、`enemy_view.gd`、`enemy_greybox.gdshader`）。做法與實測數據見 `04-architecture.md` 第 5.1 節。
 - `Arena` 多了 `rng`、`enemies`、`spawner`；直接開啟 arena 場景會自動生怪。情境不要怪時：`_arena.spawner.enabled = false` 再 `_arena.enemies.clear()`。
 - `autotest/horde_200.gd`：WP1.2 的情境，`--count=<數量>` 可改數量（超過 250 時略過兩項與數量有關的檢查）。
+- WP1.3：`game/arena/battle.gd`、`game/run/run_state.gd`、`game/combat/`（`basic_attack`、`hit_log`、`projectile_manager`、`projectile_view`、`damage_number_manager`、`damage_number_view`）、`game/pickups/`（`pickup_manager`、`pickup_view`）、`game/bot/kite_bot.gd`、`ui/hud/battle_hud.gd`（介面在程式中建立，沒有 .tscn）。做法見 `04-architecture.md` 第 5.2 節。
+- `Arena` 現在由 `battle` 驅動；`arena.motor`／`enemies`／`spawner` 是 `battle` 底下的同一個物件。情境不要戰鬥時：`_arena.battle.combat_enabled = false`、`_arena.battle.player_damage_enabled = false`（`move_basic`、`horde_200` 已這樣做）。`_arena.autopilot = KiteBot.new()` 讓 bot 取代鍵盤。
+- `autotest/combat_basic.gd`：WP1.3 的情境，約 3.5 分鐘，要加 `--autotest-timeout=420`。
+- `tests/integration/test_battle_level_up.gd`：第一個整合測試（約 60 秒，兩職業 × 兩種子打到 Lv.10，另測死亡後停止）。
 
 ## 已實測的指令
 
@@ -87,6 +93,12 @@
 - **情境的模擬不是逐幀可重現的**：實際視窗下每幀時間不同，同種子每次跑的數字會略有出入（生成位置相同）。需要完全可重現的驗證放在 headless 測試（固定 delta）。
 - **`tools/*.ps1` 的輸出走 Write-Host**：要過濾時用 `*>&1 | Select-String …`。從 Bash 以 `powershell -File` 執行會被執行原則擋下，要用 PowerShell 工具。
 - **MultiMesh 的 `buffer` 在 headless 下讀回來是空的**；格式要在視窗模式下驗證。
+- **Bash 工具的 heredoc**：內容很長、含大量中文與引號時，Bash 偶爾回報 `unexpected EOF while looking for matching '`（指令根本沒執行）。新檔案一律用 Write 工具寫，不要用 heredoc。
+- **GUT 的 `assert_almost_eq` 比較 Vector2 時，容許誤差也要給 Vector2**。
+- **`--script` 執行的探針腳本**放在專案外時，編譯期找不到 autoload 名稱（`Identifier not found: GameData`）。要確認啟動參數之類的行為，改用直接開場景 + `--quit-after <幀數>` 看 log（`Arena` 會印 `[Arena] 職業：<ID>`）。
+- **情境裡加速時間（`Engine.time_scale`）**：倍率越高每幀的 delta 越大，bot 越容易判斷失誤（4 倍時魔法師 bot 會死，2 倍穩定）；截圖前要先恢復 1 倍（`combat_basic._shot`），否則截圖造成的長幀 × 倍率會讓怪一步走很遠。
+- **bot 的表現對種子很敏感**：同一組參數，有的種子會死。`KiteBot` 的門檻是用 4 個種子掃描後選的（`test_battle_level_up` 跑兩個種子）；改動戰鬥數值後若整合測試翻盤，先掃描種子確認是數值問題還是 bot 的問題。
+- **WP1.4 會用到的容量**：投射物 256（滿了放棄新的發射）、魂晶 800（滿了合併）、傷害數字 96 個 `Label3D`（滿了覆蓋最舊的）。`stress_600` 的 200 個投射物在容量內；傷害數字的 `Label3D` 是第一個要剖析的可疑熱點。
 
 ## 待使用者審稿
 
@@ -104,6 +116,14 @@
    - 生成器：起始 2 隻／秒、每分鐘 +3、同時上限 200。
    - 試玩時請留意：(1) 快怪被慢怪擋在後面時不會穿過去，只會從側邊滑或排隊；(2) 被牆擋住的怪沿流場走，容易排成一兩列；(3) 怪很多時後到的怪會排在隊尾，不一定繞到玩家另一側。這些是否自然請回報。
 
+6. WP1.3 提出的數值（建議階段 1 試玩時一起看）：
+   - 普攻（`data/classes.json`）：劍士 `sw_basic` 傷害 20、間隔 0.8 秒、射程 2.8、扇形 150°；魔法師 `mg_basic` 傷害 20、間隔 0.6 秒、射程 14、投射物速度 18、半徑 0.25。都是固定值 × 本局等級倍率，階段 2 換成正式公式（單手劍基礎間隔 1.0、法杖 1.2 秒）。
+   - 職業最大 HP：劍士 100、魔法師 60（`03-formulas.md` 第 8 節的職業基礎值；Base 等級成長與 VIT 在階段 2）。
+   - 怪物掉落經驗（`monsters.json` 的 `xp`）：慢而硬 5、標準 2、快而脆 1。魂晶顏色門檻：1 以上藍、4 以上綠、15 以上紅。
+   - 魂晶（`balance.json` 的 `pickups`）：磁吸半徑 4、拾取半徑 0.6、起始飛行速度 6、加速度 30。
+   - 傷害數字：同時最多 96 個、顯示 0.6 秒、上升 1.6 單位／秒。揮砍扇形顯示 0.18 秒。
+   - 升級速度：只有普攻時 bot 約 3～3.5 分鐘打到 Lv.10，遠慢於 `03-formulas.md` 第 11 節「1:10 達 Lv.10」的目標；這個目標要等有技能與選卡（階段 2、3）再校正，現在先不調經驗曲線。
+
 ## 未決事項
 
 - `_reference/` 目前**不納入** git（依規劃書預設，已寫入 `.gitignore`）。使用者若要納入，刪掉 `.gitignore` 的那一行即可；注意其中有 211MB 的影片。
@@ -112,6 +132,7 @@
   - godot-mcp：本機（使用者目錄、D:\、npm 全域、uv tool）都沒找到，也沒有註冊。
   - 影響：無。Godot 透過 `tools/*.ps1`、Blender 透過 `--background --python` 操作。若日後要啟用，請使用者提供官方說明或安裝位置。
 - **正常遊玩模式的點地準確度未驗證**：情境在 `viewport` 縮放模式下驗證過「點擊位置 → 地面座標」的換算（誤差 < 0.1 單位）；正常遊玩是 `canvas_items` 縮放 + 1600×900 螢幕，理論上同一套換算，但沒有實測。鏡頭夾限也用同一套換算（`project_ray_*` + 可見範圍），同樣只在 `viewport` 模式驗證過。列入階段 1 試玩：(1) 點地面上的格線交點，看黃色目的地圈是否落在游標下；(2) 走進地圖四個角落，確認玩家仍完整在畫面內、看得到橘色邊界線。
+- **試玩方式（WP1.3 起）**：`D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn` 是劍士；最後加上 `-- --class=mage` 是魔法師。死亡後結算面板可選職業重新開始。
 - 允許清單要重新啟動 Claude Code 才確定生效；若跑 `.\tools\run_tests.ps1` 仍跳出權限確認，請使用者重新啟動。
 
 ## 已知問題

@@ -4,6 +4,7 @@ extends Node
 
 const BALANCE_PATH: String = "res://data/balance.json"
 const MONSTERS_PATH: String = "res://data/monsters.json"
+const CLASSES_PATH: String = "res://data/classes.json"
 const MAPS_DIR: String = "res://data/maps/"
 const JSON_EXTENSION: String = "json"
 
@@ -11,6 +12,8 @@ const JSON_EXTENSION: String = "json"
 var balance: Dictionary = {}
 ## data/monsters.json 的怪物清單（依檔案中的順序）。
 var monsters: Array[Dictionary] = []
+## data/classes.json 的職業清單（依檔案中的順序）。
+var classes: Array[Dictionary] = []
 ## 地圖 ID → data/maps/<ID>.json 的內容。
 var maps: Dictionary[String, Dictionary] = {}
 
@@ -22,14 +25,8 @@ func _ready() -> void:
 ## 重新讀取所有資料檔。
 func reload() -> void:
 	balance = load_json_dictionary(BALANCE_PATH)
-	monsters.clear()
-	var monster_list: Variant = load_json_dictionary(MONSTERS_PATH).get("monsters", [])
-	if monster_list is Array:
-		for entry: Variant in monster_list as Array:
-			if entry is Dictionary:
-				monsters.append(entry)
-	else:
-		push_error("[GameData] monsters.json 的 monsters 必須是陣列")
+	monsters = load_json_list(MONSTERS_PATH, "monsters")
+	classes = load_json_list(CLASSES_PATH, "classes")
 	maps.clear()
 	for path: String in list_json_files(MAPS_DIR):
 		var data: Dictionary = load_json_dictionary(path)
@@ -54,6 +51,15 @@ func get_monster(monster_id: String) -> Dictionary:
 		if str(monster.get("id", "")) == monster_id:
 			return monster
 	push_error("[GameData] 找不到怪物：%s" % monster_id)
+	return {}
+
+
+## 取得職業資料；沒有時回報錯誤並回傳空字典。
+func get_class_data(class_id: String) -> Dictionary:
+	for entry: Dictionary in classes:
+		if str(entry.get("id", "")) == class_id:
+			return entry
+	push_error("[GameData] 找不到職業：%s" % class_id)
 	return {}
 
 
@@ -85,6 +91,19 @@ static func load_json_dictionary(path: String) -> Dictionary:
 		push_error("[GameData] 資料檔頂層必須是物件：%s" % path)
 		return {}
 	return json.data
+
+
+## 讀取 JSON 檔中頂層 key 底下的物件陣列；不是陣列時回報錯誤並回傳空陣列。
+static func load_json_list(path: String, key: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var list: Variant = load_json_dictionary(path).get(key, [])
+	if not list is Array:
+		push_error("[GameData] %s 的 %s 必須是陣列" % [path, key])
+		return result
+	for entry: Variant in list as Array:
+		if entry is Dictionary:
+			result.append(entry)
+	return result
 
 
 ## 列出目錄下所有 .json 檔（依檔名排序，回傳完整路徑）。

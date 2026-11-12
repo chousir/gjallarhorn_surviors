@@ -1,3 +1,13 @@
 keys,zh_TW
 UI_APP_TITLE,Echo of Gjallarhorn: The Last Alliance
 UI_APP_SUBTITLE,加拉爾號角的迴響：最後同盟
+CLASS_SWORDSMAN_NAME,劍士
+CLASS_MAGE_NAME,魔法師
+UI_HUD_LEVEL,Lv.%d
+UI_HUD_KILLS,擊殺 %d
+UI_HUD_HP,HP %d / %d
+UI_RESULT_TITLE,陣亡
+UI_RESULT_TIME,存活時間 %s
+UI_RESULT_LEVEL,本局等級 Lv.%d
+UI_RESULT_KILLS,擊殺數 %d
+UI_RESULT_RESTART_AS,以%s重新開始

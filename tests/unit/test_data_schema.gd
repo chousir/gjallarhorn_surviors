@@ -8,6 +8,9 @@ const MONSTER_ID_PREFIX: String = "mob_"
 ## 推擠才能只看相鄰的格子（含讓路的判定距離與一幀內的移動量）。
 const HASH_CELL_SLACK: float = 0.1
 const SHAPES: Array[String] = ["box", "cylinder"]
+const CLASS_IDS: Array[String] = ["swordsman", "mage"]
+## 普攻的技能 ID 前綴（02-naming.md）。
+const CLASS_SKILL_PREFIX: Dictionary[String, String] = {"swordsman": "sw_", "mage": "mg_"}
 
 
 func _assert_positive(section: Dictionary, key: String, label: String) -> void:
@@ -100,6 +103,94 @@ func test_balance_spawner() -> void:
 		)
 
 
+func test_balance_run_level() -> void:
+	var run_level: Dictionary = GameData.get_balance_section("run_level")
+	for key: String in ["xp_base", "xp_linear", "xp_quadratic"]:
+		assert_true(run_level.has(key), "balance.run_level 有欄位 %s" % key)
+		assert_gte(float(run_level.get(key, -1.0)), 0.0, "run_level.%s 不為負" % key)
+	assert_gt(
+		Formulas.run_level_xp_to_next(
+			1,
+			float(run_level.get("xp_base", 0.0)),
+			float(run_level.get("xp_linear", 0.0)),
+			float(run_level.get("xp_quadratic", 0.0))
+		),
+		0.0,
+		"升到 Lv.2 需要正數的經驗"
+	)
+
+
+func test_balance_combat_sections() -> void:
+	_assert_positive(GameData.get_balance_section("combat"), "swing_show_time", "balance.combat")
+	var projectiles: Dictionary = GameData.get_balance_section("projectiles")
+	for key: String in ["capacity", "lifetime_slack"]:
+		_assert_positive(projectiles, key, "balance.projectiles")
+	assert_gte(float(projectiles.get("lifetime_slack", 0.0)), 1.0, "投射物至少飛得到射程")
+	var numbers: Dictionary = GameData.get_balance_section("damage_numbers")
+	for key: String in ["capacity", "lifetime", "rise_speed", "start_height"]:
+		_assert_positive(numbers, key, "balance.damage_numbers")
+
+
+func test_balance_pickups() -> void:
+	var pickups: Dictionary = GameData.get_balance_section("pickups")
+	for key: String in [
+		"capacity", "magnet_radius", "collect_radius", "attract_speed", "attract_acceleration"
+	]:
+		_assert_positive(pickups, key, "balance.pickups")
+	assert_lt(
+		float(pickups.get("collect_radius", 0.0)),
+		float(pickups.get("magnet_radius", 0.0)),
+		"拾取半徑小於磁吸半徑"
+	)
+	var tiers: Variant = pickups.get("shard_tiers", [])
+	assert_true(tiers is Array and (tiers as Array).size() == 3, "魂晶有藍／綠／紅三階")
+	if tiers is Array:
+		var previous: float = 0.0
+		for value: Variant in tiers as Array:
+			assert_gt(float(value), previous, "各階門檻遞增")
+			previous = float(value)
+
+
+func test_classes() -> void:
+	var ids: Array[String] = []
+	for entry: Dictionary in GameData.classes:
+		var class_id: String = str(entry.get("id", ""))
+		assert_false(ids.has(class_id), "職業 ID 不重複：%s" % class_id)
+		ids.append(class_id)
+		_assert_positive(entry, "max_hp", class_id)
+		for key: String in ["greybox_body_color", "greybox_weapon_color"]:
+			assert_true(
+				str(entry.get(key, "")).is_valid_html_color(), "%s.%s 是合法色碼" % [class_id, key]
+			)
+		var size: Variant = entry.get("greybox_weapon_size")
+		assert_true(size is Array and (size as Array).size() == 3, "%s 的武器尺寸有三個值" % class_id)
+		assert_eq(GameData.get_class_data(class_id), entry, "可依 ID 查到 %s" % class_id)
+		_check_basic_attack(class_id, entry.get("basic_attack", {}))
+	ids.sort()
+	var expected: Array[String] = CLASS_IDS.duplicate()
+	expected.sort()
+	assert_eq(ids, expected, "v1.0 的兩個職業都有資料")
+
+
+func _check_basic_attack(class_id: String, attack: Dictionary) -> void:
+	var label: String = "%s.basic_attack" % class_id
+	var attack_id: String = str(attack.get("id", ""))
+	assert_true(
+		attack_id.begins_with(CLASS_SKILL_PREFIX.get(class_id, "?")),
+		"%s 的 ID 前綴：%s" % [label, attack_id]
+	)
+	for key: String in ["interval", "damage", "range"]:
+		_assert_positive(attack, key, label)
+	var kind: String = str(attack.get("kind", ""))
+	assert_has([BasicAttack.KIND_MELEE_ARC, BasicAttack.KIND_PROJECTILE], kind, "%s 的種類合法" % label)
+	if kind == BasicAttack.KIND_MELEE_ARC:
+		_assert_positive(attack, "arc_deg", label)
+		assert_lte(float(attack.get("arc_deg", 0.0)), 360.0, "%s 的張角不超過 360 度" % label)
+	elif kind == BasicAttack.KIND_PROJECTILE:
+		for key: String in ["projectile_speed", "projectile_radius"]:
+			_assert_positive(attack, key, label)
+
+
 func test_monsters() -> void:
 	assert_gt(GameData.monsters.size(), 0, "至少有一種怪")
 	var seen: Dictionary[String, bool] = {}
@@ -109,7 +200,7 @@ func test_monsters() -> void:
 		assert_true(monster_id.begins_with(MONSTER_ID_PREFIX), "怪物 ID 以 mob_ 開頭：%s" % monster_id)
 		assert_false(seen.has(monster_id), "怪物 ID 不重複：%s" % monster_id)
 		seen[monster_id] = true
-		for key: String in ["max_hp", "move_speed", "radius", "height", "contact_damage"]:
+		for key: String in ["max_hp", "move_speed", "radius", "height", "contact_damage", "xp"]:
 			_assert_positive(monster, key, monster_id)
 		assert_true(monster.has("spawn_weight"), "%s 有欄位 spawn_weight" % monster_id)
 		assert_gte(float(monster.get("spawn_weight", -1.0)), 0.0, "%s 的生成權重不為負" % monster_id)

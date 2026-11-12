@@ -40,8 +40,10 @@ func run() -> void:
 	_arena = get_tree().current_scene as Arena
 	if not check(_arena != null, "已載入灰盒地圖"):
 		return
-	# 本情境只看移動與鏡頭，不要怪物。
+	# 本情境只看移動與鏡頭，不要怪物，也不要戰鬥。
 	_arena.spawner.enabled = false
+	_arena.battle.combat_enabled = false
+	_arena.battle.player_damage_enabled = false
 	_arena.enemies.clear()
 	_report_path_finder_build_time()
 	_add_waypoint_markers()

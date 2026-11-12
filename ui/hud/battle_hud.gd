@@ -1,0 +1,164 @@
+class_name BattleHud
+extends CanvasLayer
+## 階段 1 的最小 HUD 與結算畫面（灰盒：預設主題 + 文字標籤，05-art-direction.md）。
+## - 上方：經驗條（滿版）、本局等級、計時、擊殺數。
+## - 下方：HP 條與數值。
+## - 死亡時：結算面板（存活時間、本局等級、擊殺數）與兩個「重新開始」按鈕（劍士／魔法師）。
+## 文字一律走翻譯表（data/strings/zh_TW.csv）。介面在程式中建立，階段 3 換成正式的 HUD 場景。
+
+## 按下重新開始；class_id 是要用的職業。
+signal restart_requested(class_id: String)
+
+const MARGIN: float = 24.0
+const XP_BAR_HEIGHT: float = 14.0
+const HP_BAR_SIZE: Vector2 = Vector2(480.0, 26.0)
+const FONT_SIZE: int = 28
+const RESULT_FONT_SIZE: int = 32
+const TITLE_FONT_SIZE: int = 56
+const XP_COLOR: Color = Color(0.35, 0.65, 1.0)
+const HP_COLOR: Color = Color(0.85, 0.2, 0.2)
+const BAR_BACKGROUND: Color = Color(0.08, 0.08, 0.1, 0.85)
+const SECONDS_PER_MINUTE: int = 60
+## 重新開始按鈕對應的職業（順序即按鈕順序）。
+const RESTART_CLASSES: Array[String] = ["swordsman", "mage"]
+
+var xp_bar: ProgressBar
+var hp_bar: ProgressBar
+var level_label: Label
+var time_label: Label
+var kills_label: Label
+var hp_label: Label
+var result_panel: PanelContainer
+var result_label: Label
+var restart_buttons: Array[Button] = []
+
+
+func _ready() -> void:
+	_build_top()
+	_build_bottom()
+	_build_result()
+
+
+## 每幀依局內狀態更新數值。
+func update_from(run: RunState) -> void:
+	xp_bar.max_value = run.xp_to_next
+	xp_bar.value = run.xp
+	level_label.text = tr("UI_HUD_LEVEL") % run.level
+	time_label.text = format_time(run.elapsed)
+	kills_label.text = tr("UI_HUD_KILLS") % run.kills
+	hp_bar.max_value = run.max_hp
+	hp_bar.value = run.hp
+	hp_label.text = tr("UI_HUD_HP") % [ceili(run.hp), ceili(run.max_hp)]
+
+
+## 顯示結算面板，並讓第一個重新開始按鈕取得焦點（Enter／Space 即可重新開始）。
+func show_result(run: RunState, class_id: String) -> void:
+	var lines: PackedStringArray = [
+		tr("UI_RESULT_TIME") % format_time(run.elapsed),
+		tr("UI_RESULT_LEVEL") % run.level,
+		tr("UI_RESULT_KILLS") % run.kills,
+	]
+	result_label.text = "\n".join(lines)
+	result_panel.visible = true
+	var focus: int = maxi(0, RESTART_CLASSES.find(class_id))
+	restart_buttons[focus].grab_focus()
+
+
+## 秒數 → 「分:秒」（兩位數）。
+static func format_time(seconds: float) -> String:
+	var total: int = floori(seconds)
+	return "%02d:%02d" % [floori(total / float(SECONDS_PER_MINUTE)), total % SECONDS_PER_MINUTE]
+
+
+func _build_top() -> void:
+	xp_bar = _make_bar(XP_COLOR)
+	xp_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	xp_bar.offset_bottom = XP_BAR_HEIGHT
+	add_child(xp_bar)
+	level_label = _make_label(FONT_SIZE)
+	level_label.position = Vector2(MARGIN, XP_BAR_HEIGHT + 6.0)
+	add_child(level_label)
+	time_label = _make_label(FONT_SIZE)
+	time_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	time_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	time_label.offset_top = XP_BAR_HEIGHT + 6.0
+	add_child(time_label)
+	kills_label = _make_label(FONT_SIZE)
+	kills_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	kills_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	kills_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	kills_label.offset_top = XP_BAR_HEIGHT + 6.0
+	kills_label.offset_right = -MARGIN
+	add_child(kills_label)
+
+
+func _build_bottom() -> void:
+	hp_bar = _make_bar(HP_COLOR)
+	hp_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	hp_bar.offset_left = -HP_BAR_SIZE.x * 0.5
+	hp_bar.offset_right = HP_BAR_SIZE.x * 0.5
+	hp_bar.offset_top = -MARGIN - HP_BAR_SIZE.y
+	hp_bar.offset_bottom = -MARGIN
+	add_child(hp_bar)
+	hp_label = _make_label(FONT_SIZE)
+	hp_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hp_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hp_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hp_label.offset_bottom = -MARGIN - HP_BAR_SIZE.y - 4.0
+	add_child(hp_label)
+
+
+func _build_result() -> void:
+	result_panel = PanelContainer.new()
+	result_panel.set_anchors_preset(Control.PRESET_CENTER)
+	result_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	result_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	result_panel.visible = false
+	add_child(result_panel)
+	var margin: MarginContainer = MarginContainer.new()
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, int(MARGIN * 2.0))
+	result_panel.add_child(margin)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", int(MARGIN))
+	margin.add_child(column)
+	var title: Label = _make_label(TITLE_FONT_SIZE)
+	title.text = tr("UI_RESULT_TITLE")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+	result_label = _make_label(RESULT_FONT_SIZE)
+	result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(result_label)
+	var buttons: HBoxContainer = HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", int(MARGIN))
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(buttons)
+	for class_id: String in RESTART_CLASSES:
+		var button: Button = Button.new()
+		button.text = tr("UI_RESULT_RESTART_AS") % tr("CLASS_%s_NAME" % class_id.to_upper())
+		button.add_theme_font_size_override("font_size", RESULT_FONT_SIZE)
+		button.pressed.connect(restart_requested.emit.bind(class_id))
+		buttons.add_child(button)
+		restart_buttons.append(button)
+
+
+func _make_bar(fill_color: Color) -> ProgressBar:
+	var bar: ProgressBar = ProgressBar.new()
+	bar.show_percentage = false
+	var fill: StyleBoxFlat = StyleBoxFlat.new()
+	fill.bg_color = fill_color
+	var background: StyleBoxFlat = StyleBoxFlat.new()
+	background.bg_color = BAR_BACKGROUND
+	bar.add_theme_stylebox_override("fill", fill)
+	bar.add_theme_stylebox_override("background", background)
+	return bar
+
+
+func _make_label(font_size: int) -> Label:
+	var label: Label = Label.new()
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 6)
+	return label

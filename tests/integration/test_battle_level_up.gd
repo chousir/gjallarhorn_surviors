@@ -1,0 +1,118 @@
+extends GutTest
+## 整合測試：用實際的資料（data/*.json）在 headless 下以固定 delta 與種子跑完整的戰鬥迴圈
+## （生成 → 怪物移動 → 普攻／投射物 → 擊殺 → 魂晶 → 拾取 → 升級），由 KiteBot 操作。
+## 驗證 WP1.3 的完成條件「兩個職業都能從 Lv.1 打到 Lv.10」，並檢查升級加成確實生效。
+## 每個職業跑兩個種子：bot 的走位對怪群的細節很敏感，只靠一個種子容易因為無關的調整而翻盤。
+## 這裡驗證的是「打得到」，不是升級速度；速度目標（03-formulas.md 第 11 節）由階段 3 的 bot 模擬校正。
+
+const SEEDS: Array[int] = [20261112, 1]
+const DELTA: float = 1.0 / 60.0
+## 模擬時間上限（秒）。
+const TIME_LIMIT: float = 300.0
+const TARGET_LEVEL: int = 10
+## 生成器需要「畫面照到的範圍」：以玩家為中心、約等於 1920×1080 鏡頭照到的地面（WP1.1 實測）。
+const VIEW_HALF: Vector2 = Vector2(24.0, 14.0)
+
+
+func _make_battle(class_id: String, seed_value: int = SEEDS[0]) -> Battle:
+	var map: ArenaMap = ArenaMap.from_layout(GameData.get_map("map_test_arena").get("layout", {}))
+	return Battle.new(
+		map,
+		GameData.get_class_data(class_id),
+		GameData.monsters,
+		GameData.balance,
+		Rng.new(seed_value)
+	)
+
+
+func _view_around(position: Vector2) -> Rect2:
+	return Rect2(position - VIEW_HALF, VIEW_HALF * 2.0)
+
+
+## 讓 bot 玩到 TARGET_LEVEL、死亡或時間用完；回傳 [到達等級的時間（沒到達為 -1）, 每一級的到達時間]。
+func _play(battle: Battle) -> Array:
+	var bot: KiteBot = KiteBot.new()
+	var reached_at: float = -1.0
+	var level_times: PackedFloat32Array = [0.0]
+	while battle.run.elapsed < TIME_LIMIT and not battle.is_over():
+		battle.move_player(bot.decide(battle, DELTA), DELTA)
+		battle.step(DELTA, _view_around(battle.motor.position))
+		while level_times.size() < battle.run.level:
+			level_times.append(battle.run.elapsed)
+		if battle.run.level >= TARGET_LEVEL:
+			reached_at = battle.run.elapsed
+			break
+	return [reached_at, level_times]
+
+
+func _check_class(class_id: String) -> void:
+	for seed_value: int in SEEDS:
+		_check_run(class_id, seed_value)
+
+
+func _check_run(class_id: String, seed_value: int) -> void:
+	var battle: Battle = _make_battle(class_id, seed_value)
+	var label: String = "%s（種子 %d）" % [class_id, seed_value]
+	var base_hp: float = battle.run.max_hp
+	var result: Array = _play(battle)
+	var reached_at: float = result[0]
+	var run: RunState = battle.run
+	gut.p(
+		(
+			"%s：Lv.%d、%.1f 秒、擊殺 %d、HP %.0f／%.0f、各級到達時間 %s、累計傷害 %s"
+			% [
+				label,
+				run.level,
+				run.elapsed,
+				run.kills,
+				run.hp,
+				run.max_hp,
+				result[1],
+				run.damage_by_source
+			]
+		)
+	)
+	assert_false(battle.is_over(), "%s 在 Lv.%d 前沒有死亡" % [label, TARGET_LEVEL])
+	assert_gt(reached_at, 0.0, "%s 在 %.0f 秒內打到 Lv.%d" % [label, TIME_LIMIT, TARGET_LEVEL])
+	assert_eq(run.level, TARGET_LEVEL, "%s 停在 Lv.%d" % [label, TARGET_LEVEL])
+	assert_almost_eq(
+		run.max_hp,
+		base_hp * Formulas.run_level_hp_multiplier(run.level),
+		0.0001,
+		"%s 的最大 HP 套用本局等級加成" % label
+	)
+	assert_almost_eq(run.damage_multiplier(), 1.27, 0.0001, "%s 在 Lv.10 的傷害倍率為 1.27" % label)
+	assert_gt(run.kills, 0, "%s 有擊殺" % label)
+	assert_true(run.damage_by_source.has(battle.attack.id), "%s 的傷害記在普攻的技能 ID 底下" % label)
+
+
+func test_swordsman_reaches_level_10() -> void:
+	_check_class("swordsman")
+
+
+func test_mage_reaches_level_10() -> void:
+	_check_class("mage")
+
+
+## 站著不動、沒有攻擊時會被怪群打死；死亡後戰鬥停止推進。
+func test_death_stops_the_battle() -> void:
+	var battle: Battle = _make_battle("swordsman")
+	battle.combat_enabled = false
+	battle.spawner.spawn_batch(60, _view_around(battle.motor.position))
+	var steps: int = 0
+	while not battle.is_over() and steps < 60 * 120:
+		battle.move_player(Vector2.ZERO, DELTA)
+		battle.step(DELTA, _view_around(battle.motor.position))
+		steps += 1
+	assert_true(battle.is_over(), "被包圍的玩家最後會死亡")
+	assert_eq(battle.run.hp, 0.0, "死亡時 HP 為 0")
+	var elapsed: float = battle.run.elapsed
+	var positions: PackedVector2Array = battle.enemies.positions.duplicate()
+	var player: Vector2 = battle.motor.position
+	for k: int in 30:
+		battle.move_player(Vector2.RIGHT, DELTA)
+		battle.step(DELTA, _view_around(battle.motor.position))
+	assert_eq(battle.run.elapsed, elapsed, "死亡後計時停止")
+	assert_eq(battle.motor.position, player, "死亡後玩家不再移動")
+	assert_eq(battle.enemies.positions, positions, "死亡後怪物不再移動")
+	assert_eq(battle.run.kills, 0, "沒有攻擊就沒有擊殺")

@@ -1,11 +1,13 @@
 class_name Arena
 extends Node3D
 ## 灰盒戰鬥場景：依地圖資料建出地面與障礙物，處理玩家移動輸入，讓鏡頭跟隨，
-## 並每幀推進怪物生成器與怪群（WP1.2）。
+## 每幀推進戰鬥（Battle：怪群、普攻、投射物、魂晶、本局等級），並把狀態畫出來；
+## 玩家死亡時顯示結算，可選職業重新開始。
 ##
-## 邏輯都在 ArenaMap／PlayerMotor／EnemyManager／EnemySpawner（XZ 平面的 Vector2），
+## 邏輯都在 Battle 與它底下的 RefCounted（XZ 平面的 Vector2），
 ## 本腳本只負責輸入、每幀的呼叫順序，以及把邏輯狀態畫出來。
-## 直接啟動：Godot --path . res://game/arena/arena.tscn
+## 直接啟動：Godot --path . res://game/arena/arena.tscn [-- --class=mage]
+## 職業的決定順序：requested_class_id（重新開始與情境用）→ 命令列 --class=<ID> → class_id。
 
 const ACTION_LEFT: StringName = &"move_left"
 const ACTION_RIGHT: StringName = &"move_right"
@@ -17,10 +19,26 @@ const OBSTACLE_COLOR: Color = Color(0.25, 0.25, 0.27)
 ## 地面往地圖外多鋪的寬度：鏡頭夾限後畫面上方兩角會照到地圖外（見 FollowCamera），
 ## 外圍以較暗的地面顯示，不露出背景。
 const GROUND_PADDING: float = 30.0
+## 命令列指定職業的參數（放在 -- 之後）。
+const CLASS_ARG_PREFIX: String = "--class="
+## 揮砍範圍的顏色（半透明）。
+const SWING_COLOR: Color = Color(1.0, 0.92, 0.6, 0.4)
+const SWING_SEGMENTS: int = 24
+const SWING_HEIGHT: float = 0.06
+## 玩家受擊時身體閃紅。
+const HURT_COLOR: Color = Color(1.0, 0.15, 0.1)
+const HURT_FLASH_TIME: float = 0.15
+
+## 下一次載入場景時要用的職業（重新開始、情境指定）；用過即清空。
+static var requested_class_id: String = ""
 
 ## 要載入的地圖 ID（data/maps/<ID>.json）。
 @export var map_id: String = "map_test_arena"
+## 預設職業（沒有其他指定時）。
+@export var class_id: String = "swordsman"
 
+## 戰鬥邏輯。下面幾個是 battle 底下的物件，方便情境直接取用。
+var battle: Battle
 ## 地圖邏輯。
 var map: ArenaMap
 ## 玩家移動邏輯。
@@ -31,41 +49,86 @@ var rng: Rng = Rng.new()
 var enemies: EnemyManager
 ## 怪物生成器。把 spawner.enabled 設為 false 可停止自動生成。
 var spawner: EnemySpawner
+## 設定後由它決定移動方向，取代鍵盤輸入（情境與 bot 用）。
+var autopilot: KiteBot = null
 
 var _turn_rate: float = 0.0
+var _swing_show_time: float = 0.0
+var _swing_timer: float = 0.0
+var _seen_attacks: int = 0
+var _hurt_timer: float = 0.0
+var _body_material: StandardMaterial3D
+var _result_shown: bool = false
 
 @onready var camera: FollowCamera = %Camera
+@onready var hud: BattleHud = %Hud
 @onready var _player_view: Node3D = %Player
 @onready var _player_body: MeshInstance3D = %Player.get_node("Body")
+@onready var _weapon: MeshInstance3D = %Player.get_node("Weapon")
 @onready var _ground: MeshInstance3D = %Ground
 @onready var _obstacles: Node3D = %Obstacles
 @onready var _destination_marker: Node3D = %DestinationMarker
 @onready var _enemy_view: EnemyView = %Enemies
+@onready var _projectile_view: ProjectileView = %Projectiles
+@onready var _pickup_view: PickupView = %Pickups
+@onready var _damage_number_view: DamageNumberView = %DamageNumbers
+@onready var _swing: MeshInstance3D = %Swing
 
 
 func _ready() -> void:
+	class_id = resolve_class_id(class_id)
+	print("[Arena] 職業：%s" % class_id)
+	var class_data: Dictionary = GameData.get_class_data(class_id)
 	var map_data: Dictionary = GameData.get_map(map_id)
 	map = ArenaMap.from_layout(map_data.get("layout", {}))
-	var player_config: Dictionary = GameData.get_balance_section("player")
-	_turn_rate = float(player_config.get("turn_rate", 0.0))
-	motor = PlayerMotor.new(map, player_config, GameData.get_balance_section("navigation"))
+	battle = Battle.new(map, class_data, GameData.monsters, GameData.balance, rng)
+	motor = battle.motor
+	enemies = battle.enemies
+	spawner = battle.spawner
+	_turn_rate = float(GameData.get_balance_section("player").get("turn_rate", 0.0))
+	_swing_show_time = float(GameData.get_balance_section("combat").get("swing_show_time", 0.0))
 	_build_ground()
 	_build_obstacles()
-	# 灰盒膠囊的粗細跟著碰撞半徑（balance.json 的 player.radius）。
-	(_player_body.mesh as CapsuleMesh).radius = motor.radius
+	_build_player(class_data)
+	_build_swing()
 	camera.configure(GameData.get_balance_section("camera"), map.bounds)
 	camera.snap_to(motor.position)
-	enemies = EnemyManager.new(map, GameData.monsters, GameData.get_balance_section("enemies"))
-	spawner = EnemySpawner.new(
-		enemies, map, rng, GameData.monsters, GameData.get_balance_section("spawner")
-	)
 	_enemy_view.setup(enemies, GameData.monsters, map.bounds)
+	_projectile_view.setup(battle.projectiles, map.bounds)
+	_pickup_view.setup(battle.pickups, map.bounds)
+	_damage_number_view.setup(battle.damage_numbers)
+	hud.restart_requested.connect(restart)
 	_player_view.rotation.y = facing_to_yaw(motor.facing)
 	_update_views(0.0)
+	hud.update_from(battle.run)
+
+
+## 決定這一場的職業：requested_class_id → 命令列 --class=<ID> → fallback。
+## 指定的職業不存在時回報錯誤並改用 fallback。
+static func resolve_class_id(fallback: String) -> String:
+	var chosen: String = requested_class_id
+	requested_class_id = ""
+	if chosen.is_empty():
+		for arg: String in OS.get_cmdline_user_args():
+			if arg.begins_with(CLASS_ARG_PREFIX):
+				chosen = arg.substr(CLASS_ARG_PREFIX.length())
+	if chosen.is_empty():
+		return fallback
+	for entry: Dictionary in GameData.classes:
+		if str(entry.get("id", "")) == chosen:
+			return chosen
+	push_error("[Arena] 沒有這個職業：%s，改用 %s" % [chosen, fallback])
+	return fallback
+
+
+## 以 next_class_id 重新開始（重新載入場景，局內狀態全部重置）。
+func restart(next_class_id: String) -> void:
+	requested_class_id = next_class_id
+	get_tree().reload_current_scene()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed(ACTION_CLICK):
+	if battle.is_over() or not event.is_action_pressed(ACTION_CLICK):
 		return
 	var mouse: InputEventMouseButton = event as InputEventMouseButton
 	if mouse == null:
@@ -77,15 +140,24 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	var input_direction: Vector2 = Input.get_vector(
-		ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN
+	var input_direction: Vector2 = (
+		autopilot.decide(battle, delta)
+		if autopilot != null
+		else Input.get_vector(ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN)
 	)
-	motor.step(input_direction, delta)
-	_update_views(delta)
+	battle.move_player(input_direction, delta)
 	camera.follow(motor.position, delta)
-	spawner.step(delta, camera.view_bounds())
-	enemies.step(delta, motor.position, motor.radius)
+	battle.step(delta, camera.view_bounds())
+	_update_views(delta)
 	_enemy_view.sync()
+	_projectile_view.sync()
+	_pickup_view.sync()
+	_damage_number_view.sync()
+	hud.update_from(battle.run)
+	if battle.is_over() and not _result_shown:
+		_result_shown = true
+		motor.clear_destination()
+		hud.show_result(battle.run, class_id)
 
 
 ## 畫面座標（視埠座標）→ 地面上的 XZ 位置；照不到地面時回傳 null。
@@ -119,6 +191,80 @@ func _update_views(delta: float) -> void:
 	if _destination_marker.visible:
 		var destination: Vector2 = motor.get_destination()
 		_destination_marker.position = Vector3(destination.x, 0.0, destination.y)
+	_update_swing(delta)
+	# 受擊：身體短暫閃紅。
+	if battle.step_hits_taken > 0:
+		_hurt_timer = HURT_FLASH_TIME
+	_hurt_timer = maxf(0.0, _hurt_timer - delta)
+	_body_material.emission_enabled = _hurt_timer > 0.0
+
+
+## 揮砍：出手的那一幀亮起扇形（朝攻擊方向），之後淡出。
+func _update_swing(delta: float) -> void:
+	var attack: BasicAttack = battle.attack
+	if attack.attack_count != _seen_attacks:
+		_seen_attacks = attack.attack_count
+		_swing_timer = _swing_show_time
+		_swing.rotation.y = facing_to_yaw(attack.aim)
+	_swing_timer = maxf(0.0, _swing_timer - delta)
+	_swing.position = Vector3(motor.position.x, SWING_HEIGHT, motor.position.y)
+	_swing.visible = (
+		attack.kind == BasicAttack.KIND_MELEE_ARC and _swing_timer > 0.0 and _swing_show_time > 0.0
+	)
+	if _swing.visible:
+		_swing.transparency = 1.0 - _swing_timer / _swing_show_time
+
+
+## 依職業的灰盒外觀設定身體顏色與武器（05-art-direction.md：劍士藍膠囊 + 灰長方塊，
+## 魔法師紫膠囊 + 棕細柱）。膠囊的粗細跟著碰撞半徑（balance.json 的 player.radius）。
+func _build_player(class_data: Dictionary) -> void:
+	(_player_body.mesh as CapsuleMesh).radius = motor.radius
+	_body_material = StandardMaterial3D.new()
+	_body_material.albedo_color = Color(str(class_data.get("greybox_body_color", "ffffff")))
+	_body_material.roughness = 0.6
+	_body_material.emission = HURT_COLOR
+	_player_body.material_override = _body_material
+	var weapon_material: StandardMaterial3D = StandardMaterial3D.new()
+	weapon_material.albedo_color = Color(str(class_data.get("greybox_weapon_color", "ffffff")))
+	weapon_material.roughness = 0.5
+	var weapon_mesh: BoxMesh = BoxMesh.new()
+	var size: Variant = class_data.get("greybox_weapon_size", [])
+	if size is Array and (size as Array).size() == 3:
+		var values: Array = size
+		weapon_mesh.size = Vector3(float(values[0]), float(values[1]), float(values[2]))
+	_weapon.mesh = weapon_mesh
+	_weapon.material_override = weapon_material
+
+
+## 揮砍範圍：以玩家為圓心、半徑 = 普攻射程、張角 = arc_deg 的扇形，朝 -Z（節點前方）。
+## 只有近戰普攻會用到。
+func _build_swing() -> void:
+	var attack: BasicAttack = battle.attack
+	_swing.visible = false
+	if attack.kind != BasicAttack.KIND_MELEE_ARC:
+		return
+	var vertices: PackedVector3Array = []
+	for segment: int in SWING_SEGMENTS:
+		var from: float = lerpf(-attack.half_arc, attack.half_arc, float(segment) / SWING_SEGMENTS)
+		var to: float = lerpf(
+			-attack.half_arc, attack.half_arc, float(segment + 1) / SWING_SEGMENTS
+		)
+		vertices.append(Vector3.ZERO)
+		vertices.append(Vector3(sin(from), 0.0, -cos(from)) * attack.reach)
+		vertices.append(Vector3(sin(to), 0.0, -cos(to)) * attack.reach)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = SWING_COLOR
+	_swing.mesh = mesh
+	_swing.material_override = material
+	_swing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _build_ground() -> void:

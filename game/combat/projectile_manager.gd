@@ -1,0 +1,123 @@
+class_name ProjectileManager
+extends RefCounted
+## 玩家投射物的管理器（04-architecture.md 第 5 節）：結構陣列 + 固定容量，不建立節點。
+## 座標是 XZ 平面的 Vector2(x, z)。
+##
+## 每一步，每個投射物從目前位置直線走到下一個位置，以線段判定沿途第一個碰到的怪物
+## （EnemyManager.query_segment），所以截圖造成的長幀也不會穿過小隻的怪。
+## 命中一隻怪就消失（階段 1 沒有貫穿；貫穿在階段 3 以 03-formulas.md 第 12 節實作）。
+## 碰到障礙物、離開地圖或飛完射程也消失。
+## 容量滿了再發射的投射物直接放棄（fire 回傳 false）。
+## 移除時把最後一個搬到空位，所以索引不穩定，外部不要保存索引。不依賴場景樹。
+
+var count: int = 0
+var capacity: int = 0
+var positions: PackedVector2Array = []
+## 速度（單位／秒）。
+var velocities: PackedVector2Array = []
+var radii: PackedFloat32Array = []
+var damages: PackedFloat32Array = []
+## 剩餘的飛行時間（秒）。
+var lifetimes: PackedFloat32Array = []
+var sources: PackedStringArray = []
+## 累計發射數、命中數、因容量不足而放棄的發射數。
+var total_fired: int = 0
+var total_hits: int = 0
+var total_dropped: int = 0
+
+var _map: ArenaMap
+## 射程換算飛行時間時多給的比例（飛到射程邊緣的怪還在移動）。
+var _lifetime_slack: float = 1.0
+
+
+## config：balance.json 的 "projectiles" 區段。
+func _init(map: ArenaMap, config: Dictionary) -> void:
+	_map = map
+	capacity = int(config.get("capacity", 0))
+	_lifetime_slack = float(config.get("lifetime_slack", 1.0))
+	positions.resize(capacity)
+	velocities.resize(capacity)
+	radii.resize(capacity)
+	damages.resize(capacity)
+	lifetimes.resize(capacity)
+	sources.resize(capacity)
+
+
+## 從 origin 往 direction（單位向量）發射；飛行距離約為 range（乘上 lifetime_slack）。
+## 容量已滿時放棄並回傳 false。
+func fire(
+	origin: Vector2,
+	direction: Vector2,
+	speed: float,
+	radius: float,
+	damage: float,
+	reach: float,
+	source_id: String
+) -> bool:
+	if count >= capacity or speed <= 0.0:
+		total_dropped += 1
+		return false
+	positions[count] = origin
+	velocities[count] = direction * speed
+	radii[count] = radius
+	damages[count] = damage
+	lifetimes[count] = reach / speed * _lifetime_slack
+	sources[count] = source_id
+	count += 1
+	total_fired += 1
+	return true
+
+
+func clear() -> void:
+	count = 0
+
+
+## 前進一步：移動、命中（記到 log）、移除消失的投射物。
+func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
+	if delta <= 0.0:
+		return
+	var near: PackedByteArray = _map.obstacle_near_cells()
+	var size: Vector2i = _map.grid_size()
+	var i: int = 0
+	while i < count:
+		var from: Vector2 = positions[i]
+		var to: Vector2 = from + velocities[i] * delta
+		var radius: float = radii[i]
+		var target: int = enemies.query_segment(from, to, radius)
+		var gone: bool = false
+		if target != EnemyManager.NONE:
+			hit_log.strike(enemies, target, damages[i], sources[i])
+			total_hits += 1
+			gone = true
+		elif _maybe_blocked(near, size, to) and not _map.segment_clear(from, to, radius):
+			gone = true
+		else:
+			lifetimes[i] -= delta
+			gone = lifetimes[i] <= 0.0
+		if gone:
+			_remove(i)
+			continue
+		positions[i] = to
+		i += 1
+
+
+## 終點所在的格附近有沒有障礙物或地圖邊界（沒有建立障礙物索引時一律當作有）。
+## 索引的範圍（最大怪物半徑 + 一格，由 EnemyManager 建立）遠大於投射物一幀的移動距離加半徑，
+## 只看終點就夠。地圖外的點會落在邊緣格，邊緣格一律標記為「附近有邊界」。
+func _maybe_blocked(near: PackedByteArray, size: Vector2i, point: Vector2) -> bool:
+	if near.is_empty():
+		return true
+	var cell: Vector2i = _map.cell_of(point)
+	return near[cell.y * size.x + cell.x] != 0
+
+
+func _remove(index: int) -> void:
+	var last: int = count - 1
+	if index != last:
+		positions[index] = positions[last]
+		velocities[index] = velocities[last]
+		radii[index] = radii[last]
+		damages[index] = damages[last]
+		lifetimes[index] = lifetimes[last]
+		sources[index] = sources[last]
+	count = last

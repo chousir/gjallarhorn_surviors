@@ -1,0 +1,43 @@
+{
+	"classes": [
+		{
+			"id": "swordsman",
+			"max_hp": 100.0,
+			"greybox_body_color": "336bd9",
+			"greybox_weapon_color": "999a9e",
+			"greybox_weapon_size": [
+				0.12,
+				0.12,
+				1.1
+			],
+			"basic_attack": {
+				"id": "sw_basic",
+				"kind": "melee_arc",
+				"interval": 0.8,
+				"damage": 20.0,
+				"range": 2.8,
+				"arc_deg": 150.0
+			}
+		},
+		{
+			"id": "mage",
+			"max_hp": 60.0,
+			"greybox_body_color": "8a4fc4",
+			"greybox_weapon_color": "7a5230",
+			"greybox_weapon_size": [
+				0.1,
+				1.5,
+				0.1
+			],
+			"basic_attack": {
+				"id": "mg_basic",
+				"kind": "projectile",
+				"interval": 0.6,
+				"damage": 20.0,
+				"range": 14.0,
+				"projectile_speed": 18.0,
+				"projectile_radius": 0.25
+			}
+		}
+	]
+}

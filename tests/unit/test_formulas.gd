@@ -11,6 +11,11 @@ const COOLDOWN_VECTORS: Array[Array] = [
 	[100.0, 0.500],
 	[300.0, 0.250],
 ]
+## 03-formulas.md 第 3 節（S1.5-01、S1.5-02）：[本局等級, 傷害倍率]
+const RUN_LEVEL_DAMAGE_VECTORS: Array[Array] = [
+	[1, 1.00],
+	[30, 1.87],
+]
 
 
 func test_cooldown_multiplier_vectors() -> void:
@@ -24,3 +29,51 @@ func test_cooldown_multiplier_vectors() -> void:
 
 func test_cooldown_multiplier_decreases_with_haste() -> void:
 	assert_lt(Formulas.cooldown_multiplier(50.0), Formulas.cooldown_multiplier(10.0), "急速越高，冷卻倍率越低")
+
+
+func test_run_level_damage_multiplier_vectors() -> void:
+	for vector: Array in RUN_LEVEL_DAMAGE_VECTORS:
+		var level: int = vector[0]
+		var expected: float = vector[1]
+		assert_almost_eq(
+			Formulas.run_level_damage_multiplier(level),
+			expected,
+			TOLERANCE,
+			"本局 Lv.%d 的傷害倍率" % level
+		)
+
+
+func test_run_level_damage_adds_three_percent_per_level() -> void:
+	for level: int in range(1, 30):
+		assert_almost_eq(
+			(
+				Formulas.run_level_damage_multiplier(level + 1)
+				- Formulas.run_level_damage_multiplier(level)
+			),
+			0.03,
+			TOLERANCE,
+			"Lv.%d → Lv.%d 傷害 +3%%" % [level, level + 1]
+		)
+
+
+func test_run_level_hp_multiplier() -> void:
+	assert_almost_eq(Formulas.run_level_hp_multiplier(1), 1.0, TOLERANCE, "Lv.1 最大 HP 倍率 1")
+	assert_almost_eq(Formulas.run_level_hp_multiplier(2), 1.005, TOLERANCE, "Lv.2 最大 HP +0.5%")
+	# 由基礎值線性計算，不是每級乘 1.005 的複利（1.005^29 ≈ 1.1556）。
+	assert_almost_eq(Formulas.run_level_hp_multiplier(30), 1.145, TOLERANCE, "Lv.30 最大 HP 倍率 1.145")
+
+
+func test_run_level_heal_is_thirty_percent() -> void:
+	assert_almost_eq(Formulas.run_level_heal(100.0), 30.0, TOLERANCE, "最大 HP 100 回復 30")
+	assert_almost_eq(Formulas.run_level_heal(60.3), 18.09, TOLERANCE, "最大 HP 60.3 回復 18.09")
+
+
+## 03-formulas.md 第 11 節【提案】：5 + 4L + 0.6L²。
+func test_run_level_xp_curve() -> void:
+	assert_almost_eq(Formulas.run_level_xp_to_next(1, 5.0, 4.0, 0.6), 9.6, TOLERANCE, "L=1")
+	assert_almost_eq(Formulas.run_level_xp_to_next(9, 5.0, 4.0, 0.6), 89.6, TOLERANCE, "L=9")
+	assert_almost_eq(Formulas.run_level_xp_to_next(29, 5.0, 4.0, 0.6), 625.6, TOLERANCE, "L=29")
+	var total: float = 0.0
+	for level: int in range(1, 10):
+		total += Formulas.run_level_xp_to_next(level, 5.0, 4.0, 0.6)
+	assert_almost_eq(total, 396.0, TOLERANCE, "Lv.1 → Lv.10 共需 396 經驗")

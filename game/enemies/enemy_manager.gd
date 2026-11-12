@@ -186,6 +186,28 @@ func query_circle(center: Vector2, radius: float) -> PackedInt32Array:
 	return result
 
 
+## 從 from 走到 to、半徑 radius 的圓（投射物）沿途第一個碰到的活著的怪物；沒有時回傳 NONE。
+## 以線段判定，所以就算一幀走得很遠也不會穿過小隻的怪。
+func query_segment(from: Vector2, to: Vector2, radius: float) -> int:
+	var half: Vector2 = (to - from) * 0.5
+	var middle: Vector2 = from + half
+	var first: int = NONE
+	var first_along: float = INF
+	for index: int in grid.query_circle(middle, half.length() + radius + max_radius):
+		if index >= count or hp[index] <= 0.0:
+			continue
+		var center: Vector2 = positions[index]
+		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(center, from, to)
+		var reach: float = radius + radii[index]
+		if closest.distance_squared_to(center) > reach * reach:
+			continue
+		var along: float = closest.distance_squared_to(from)
+		if along < first_along:
+			first_along = along
+			first = index
+	return first
+
+
 # ---- 每一步 ----
 
 

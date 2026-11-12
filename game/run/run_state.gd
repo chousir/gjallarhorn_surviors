@@ -1,0 +1,94 @@
+class_name RunState
+extends RefCounted
+## 一局遠征的局內狀態（階段 1 的最小版本）：本局等級與經驗、玩家 HP、存活時間、擊殺數、
+## 各來源的累計傷害。不依賴場景樹；場景結束時跟著 Battle 一起釋放，局內資料自然重置（S1.1-01）。
+##
+## 規則（S1.5-01）：
+## - 本局從 Lv.1、經驗 0 開始。
+## - 每升 1 級：總傷害 +3%、最大 HP +0.5%（都由 Lv.1 的基礎值重算，不複利）、立即回復升級後最大 HP 的 30%。
+## - 一次拿到很多經驗時可以連升好幾級，多出來的經驗留到下一級。
+## 承傷：階段 1 直接扣原始傷害（沒有迴避、護甲、減傷）；階段 2 在 take_hit 套用 03-formulas.md 第 9 節。
+
+## 本局等級。
+var level: int = 1
+## 目前這一級已累積的經驗。
+var xp: float = 0.0
+## 升到下一級所需的經驗。
+var xp_to_next: float = 0.0
+## Lv.1 的最大 HP（職業基礎值）。
+var base_max_hp: float = 0.0
+var max_hp: float = 0.0
+var hp: float = 0.0
+## 已進行的時間（秒）；死亡後停止。
+var elapsed: float = 0.0
+var kills: int = 0
+## 技能 ID → 本局累計造成的傷害（04-architecture.md 第 3 節「每筆傷害都帶來源技能 ID」）。
+var damage_by_source: Dictionary[String, float] = {}
+
+var _xp_base: float = 0.0
+var _xp_linear: float = 0.0
+var _xp_quadratic: float = 0.0
+
+
+## class_max_hp：職業的基礎最大 HP；run_level：balance.json 的 "run_level" 區段。
+func _init(class_max_hp: float, run_level: Dictionary) -> void:
+	_xp_base = float(run_level.get("xp_base", 0.0))
+	_xp_linear = float(run_level.get("xp_linear", 0.0))
+	_xp_quadratic = float(run_level.get("xp_quadratic", 0.0))
+	base_max_hp = class_max_hp
+	max_hp = class_max_hp
+	hp = class_max_hp
+	xp_to_next = _xp_needed(level)
+
+
+func is_alive() -> bool:
+	return hp > 0.0
+
+
+## 本局等級帶來的傷害倍率（S1.5-01）。
+func damage_multiplier() -> float:
+	return Formulas.run_level_damage_multiplier(level)
+
+
+## 取得經驗，回傳這次升了幾級。死亡後不再取得經驗。
+func add_xp(amount: float) -> int:
+	if not is_alive() or amount <= 0.0:
+		return 0
+	xp += amount
+	var gained: int = 0
+	while xp >= xp_to_next:
+		xp -= xp_to_next
+		_level_up()
+		gained += 1
+	return gained
+
+
+## 受到一下傷害（階段 1 不減免），回傳實際扣掉的 HP。HP 歸零即死亡。
+func take_hit(raw_damage: float) -> float:
+	if not is_alive() or raw_damage <= 0.0:
+		return 0.0
+	var dealt: float = minf(raw_damage, hp)
+	hp -= dealt
+	return dealt
+
+
+## 記錄一筆對怪物造成的傷害。
+func record_damage(source_id: String, amount: float) -> void:
+	damage_by_source[source_id] = damage_by_source.get(source_id, 0.0) + amount
+
+
+## 推進存活時間；死亡後不再增加。
+func advance(delta: float) -> void:
+	if is_alive():
+		elapsed += delta
+
+
+func _level_up() -> void:
+	level += 1
+	max_hp = base_max_hp * Formulas.run_level_hp_multiplier(level)
+	hp = minf(max_hp, hp + Formulas.run_level_heal(max_hp))
+	xp_to_next = _xp_needed(level)
+
+
+func _xp_needed(at_level: int) -> float:
+	return Formulas.run_level_xp_to_next(at_level, _xp_base, _xp_linear, _xp_quadratic)

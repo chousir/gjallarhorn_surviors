@@ -4,6 +4,10 @@
 [ext_resource type="Script" path="res://game/camera/follow_camera.gd" id="2_camera"]
 [ext_resource type="Shader" path="res://game/arena/ground_grid.gdshader" id="3_ground"]
 [ext_resource type="Script" path="res://game/enemies/enemy_view.gd" id="4_enemy_view"]
+[ext_resource type="Script" path="res://game/combat/projectile_view.gd" id="5_projectile_view"]
+[ext_resource type="Script" path="res://game/pickups/pickup_view.gd" id="6_pickup_view"]
+[ext_resource type="Script" path="res://game/combat/damage_number_view.gd" id="7_damage_number_view"]
+[ext_resource type="Script" path="res://ui/hud/battle_hud.gd" id="8_battle_hud"]
 
 [sub_resource type="Environment" id="Environment_arena"]
 background_mode = 1
@@ -89,3 +93,23 @@ unique_name_in_owner = true
 visible = false
 mesh = SubResource("TorusMesh_marker")
 surface_material_override/0 = SubResource("Material_marker")
+
+[node name="Swing" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="Pickups" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_pickup_view")
+
+[node name="Projectiles" type="MultiMeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_projectile_view")
+
+[node name="DamageNumbers" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("7_damage_number_view")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("8_battle_hud")

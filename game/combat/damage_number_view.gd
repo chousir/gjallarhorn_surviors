@@ -1,0 +1,64 @@
+class_name DamageNumberView
+extends Node3D
+## 把 DamageNumberManager 的傷害數字畫出來：固定數量的 Label3D（物件池），格位一對一，
+## 執行中不建立也不刪除節點。格位被重新使用時才更新文字；位置逐幀上升、透明度逐漸淡出。
+
+const FONT_SIZE: int = 56
+const OUTLINE_SIZE: int = 14
+const PIXEL_SIZE: float = 0.01
+const COLOR: Color = Color(1.0, 0.95, 0.8)
+const OUTLINE_COLOR: Color = Color(0.1, 0.05, 0.0)
+## 剩下這個比例的時間才開始淡出。
+const FADE_PORTION: float = 0.4
+
+var _manager: DamageNumberManager
+var _labels: Array[Label3D] = []
+var _shown_serials: PackedInt32Array = []
+
+
+func setup(manager: DamageNumberManager) -> void:
+	_manager = manager
+	_shown_serials.resize(manager.capacity)
+	_shown_serials.fill(-1)
+	for slot: int in manager.capacity:
+		var label: Label3D = Label3D.new()
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.no_depth_test = true
+		label.font_size = FONT_SIZE
+		label.outline_size = OUTLINE_SIZE
+		label.pixel_size = PIXEL_SIZE
+		label.modulate = COLOR
+		label.outline_modulate = OUTLINE_COLOR
+		label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		label.visible = false
+		add_child(label)
+		_labels.append(label)
+
+
+func sync() -> void:
+	var lifetime: float = _manager.lifetime
+	var fade_time: float = lifetime * FADE_PORTION
+	for slot: int in _manager.capacity:
+		var label: Label3D = _labels[slot]
+		if not _manager.is_active(slot):
+			label.visible = false
+			continue
+		if _shown_serials[slot] != _manager.serials[slot]:
+			_shown_serials[slot] = _manager.serials[slot]
+			label.text = str(roundi(_manager.values[slot]))
+		var position: Vector2 = _manager.positions[slot]
+		label.position = Vector3(position.x, _manager.height_of(slot), position.y)
+		var remaining: float = lifetime - _manager.ages[slot]
+		var alpha: float = clampf(remaining / fade_time, 0.0, 1.0) if fade_time > 0.0 else 1.0
+		label.modulate.a = alpha
+		label.outline_modulate.a = alpha
+		label.visible = true
+
+
+## 目前畫出來的數字數量（情境用）。
+func visible_count() -> int:
+	var shown: int = 0
+	for label: Label3D in _labels:
+		if label.visible:
+			shown += 1
+	return shown
