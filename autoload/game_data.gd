@@ -6,6 +6,8 @@ const BALANCE_PATH: String = "res://data/balance.json"
 const MONSTERS_PATH: String = "res://data/monsters.json"
 const CLASSES_PATH: String = "res://data/classes.json"
 const MAPS_DIR: String = "res://data/maps/"
+const SKILLS_DIR: String = "res://data/skills/"
+const SKILL_TAGS_PATH: String = "res://data/skill_tags.json"
 const JSON_EXTENSION: String = "json"
 
 ## data/balance.json 的內容（各區段見該檔）。
@@ -14,6 +16,10 @@ var balance: Dictionary = {}
 var monsters: Array[Dictionary] = []
 ## data/classes.json 的職業清單（依檔案中的順序）。
 var classes: Array[Dictionary] = []
+## 技能 ID → data/skills/<ID>.json 的內容。
+var skills: Dictionary[String, Dictionary] = {}
+## data/skill_tags.json：標籤 → 可抽的詞條（S1.5-04），以及行為基底清單。
+var skill_tags: Dictionary = {}
 ## 地圖 ID → data/maps/<ID>.json 的內容。
 var maps: Dictionary[String, Dictionary] = {}
 
@@ -27,6 +33,15 @@ func reload() -> void:
 	balance = load_json_dictionary(BALANCE_PATH)
 	monsters = load_json_list(MONSTERS_PATH, "monsters")
 	classes = load_json_list(CLASSES_PATH, "classes")
+	skills.clear()
+	for path: String in list_json_files(SKILLS_DIR):
+		var skill: Dictionary = load_json_dictionary(path)
+		var skill_id: String = str(skill.get("id", ""))
+		if skill_id.is_empty():
+			push_error("[GameData] 技能檔缺少 id：%s" % path)
+			continue
+		skills[skill_id] = skill
+	skill_tags = load_json_dictionary(SKILL_TAGS_PATH)
 	maps.clear()
 	for path: String in list_json_files(MAPS_DIR):
 		var data: Dictionary = load_json_dictionary(path)
@@ -61,6 +76,14 @@ func get_class_data(class_id: String) -> Dictionary:
 			return entry
 	push_error("[GameData] 找不到職業：%s" % class_id)
 	return {}
+
+
+## 取得技能資料；沒有時回報錯誤並回傳空字典。
+func get_skill(skill_id: String) -> Dictionary:
+	if not skills.has(skill_id):
+		push_error("[GameData] 找不到技能：%s" % skill_id)
+		return {}
+	return skills[skill_id]
 
 
 ## 取得地圖資料；沒有時回報錯誤並回傳空字典。

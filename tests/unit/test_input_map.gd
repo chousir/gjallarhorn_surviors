@@ -33,6 +33,11 @@ func test_move_actions_fire_for_arrow_keys() -> void:
 		assert_true(event.is_action(action), "方向鍵觸發 %s" % action)
 
 
+## 除錯面板（WP2.3，僅開發版）：F1 開關。
+func test_debug_panel_toggle_is_f1() -> void:
+	assert_has(_physical_keys(&"toggle_debug_panel"), KEY_F1, "toggle_debug_panel 登記 F1")
+
+
 func test_click_move_uses_left_mouse_button() -> void:
 	var event: InputEventMouseButton = InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT

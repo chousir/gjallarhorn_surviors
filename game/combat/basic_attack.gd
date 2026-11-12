@@ -81,7 +81,7 @@ func step(
 	if kind == KIND_MELEE_ARC:
 		for index: int in targets_in_arc(player_position, player_radius, enemies):
 			var hit: float = calculator.roll(scaling, multiplier)
-			hit_log.strike(enemies, index, hit, id, calculator.last_crit)
+			hit_log.strike(enemies, index, hit, id, calculator.last_crit, calculator.last_type)
 	elif kind == KIND_PROJECTILE:
 		var amount: float = calculator.roll(scaling, multiplier)
 		projectiles.fire(
@@ -92,21 +92,15 @@ func step(
 			amount,
 			reach,
 			id,
-			calculator.last_crit
+			calculator.last_crit,
+			calculator.last_type
 		)
 	return true
 
 
-## 射程內（以怪物身體計）最近的活著的怪物；沒有時回傳 EnemyManager.NONE。
+## 射程內（以怪物身體計）最優先的目標（Targeting：階級高的優先，同階級取最近）；沒有時回傳 NONE。
 func nearest_target(player_position: Vector2, enemies: EnemyManager) -> int:
-	var best: int = EnemyManager.NONE
-	var best_distance_sq: float = INF
-	for index: int in enemies.query_circle(player_position, reach):
-		var distance_sq: float = enemies.positions[index].distance_squared_to(player_position)
-		if distance_sq < best_distance_sq:
-			best_distance_sq = distance_sq
-			best = index
-	return best
+	return Targeting.best_target(enemies, player_position, reach)
 
 
 ## 以目前的 aim 揮砍時會打中的所有怪物索引。

@@ -138,6 +138,16 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 - 施放流程：冷卻完成 → 索敵（菁英／頭目／災主優先）→ 有詠唱則鎖定目標並顯示預警 → 發動 → 判定二重詠唱 → 進入冷卻。
 - 神祇以「技能修飾器」實作：掛到技能實例上，覆寫特定掛點（發動前、命中時、擊殺時）。
 
+實作現況（WP2.3）：
+
+- **資料**：`data/skills/<id>.json`（`GameData.skills`）：`id`、`class`、`tags`、`behavior`（行為基底）、`scaling`、`base_multiplier`、`base_cooldown`、`base_cast`、`cast_threshold`（`single`／`area`，決定 DEX 100 或 150 瞬發）、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`（行為需要的數量、半徑、持續時間、速度……）、`on_hit`（命中時的異常狀態：`status`、`multiplier`／`factor`／`amount`／`distance`、`duration`、可選的 `chance`）。`data/skill_tags.json`：S1.5-04 的「標籤 → 可抽詞條」表與行為基底清單，資料測試據此檢查 `affix_pool`。
+- **`SkillInstance`**（`game/skills/skill_instance.gd`）：等級、詞條合計、冷卻、詠唱與鎖定（怪物的唯一識別碼 `EnemyManager.uids` + 最後已知位置）、持續效果的剩餘時間；有效數值（倍率、冷卻、詠唱、射程、數量、範圍、持續時間、速度）都在這裡依詞條算出，行為不必知道詞條。
+- **`SkillCaster`**（`Battle.skills`）：最多 4 格（S1.5-03）；施放流程如上；二重詠唱用 `combat_rng`；`apply_on_hit` 在投射物結算之後，對這一步所有帶技能 ID 的直接命中統一套用資料的 `on_hit`。`Battle.step` 的順序：普攻 → 技能（含區域、環繞）→ 投射物 → 技能命中的異常狀態 → 結算。
+- **行為基底**（`game/skills/behaviors/`）：`SkillBehavior`（`find_target`、`warning_radius`／`warning_center`、`fire`、`allows_double_cast`、`step`、共用的 `strike`）與八個子類別：`SingleTargetBehavior`、`MultiTargetBehavior`、`ProjectileBehavior`、`AreaBehavior`、`ControlBehavior`（繼承範圍）、`ZoneBehavior`（交給 `ZoneManager`）、`OrbitBehavior`（交給 `OrbitManager`）、`BuffBehavior`（以來源 `skill:<id>` 的 `Modifier` 加到 `CharacterStats`，到期移除並 `Battle.refresh_stats()`）。
+- **索敵**（`game/skills/targeting.gd`）：普攻與技能共用；怪物資料的 `rank`（`normal`／`elite`／`miniboss`／`boss`，預設 `normal`）高的優先，同階級取最近（S1.4-09）。
+- **顯示**：`SkillView`（金色詠唱預警、光束與圓的一次性特效 `SkillEffects`、區域圓盤、環繞球，皆為固定數量的節點）。
+- **除錯面板**（`ui/debug/debug_panel.gd`，`OS.is_debug_build()` 時由 `Arena` 建立，F1 開關）：學會／移除技能、設定等級、調整素質、在玩家周圍生成指定的怪、無敵、時間倍率（離開場景時恢復 1）。情境直接呼叫它的公開方法。
+
 ## 8. 抽卡系統
 
 `core/draft/` 負責升級與寶箱的三選一：
@@ -250,6 +260,7 @@ user://save/
 | NPC 互動 | Space | `interact` |
 | 角色面板（主城） | C | `open_character_panel` |
 | 切換角色（主城） | X | `switch_character` |
+| 除錯面板（僅開發版，WP2.3） | F1 | `toggle_debug_panel` |
 
 按鍵一律以實體鍵位（`physical_keycode`）登記，不受鍵盤配置影響。
 

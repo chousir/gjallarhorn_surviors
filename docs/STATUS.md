@@ -4,8 +4,8 @@
 
 ## 目前位置
 
-- **階段**：2 數值核心與技能框架（2／6）。階段 1 已完成（效能關卡通過）。
-- **下一個工作包**：WP2.3 技能框架
+- **階段**：2 數值核心與技能框架（3／6）。階段 1 已完成（效能關卡通過）。
+- **下一個工作包**：WP2.4 劍士技能
 - **規劃書**：`docs/plans/phase-02-stats-and-skills.md`
 - **注意：階段 2 是在「待使用者審稿」第 1～3 項尚未審稿的情況下開工的**（2026-11-13 使用者睡前指示：自行持續執行、不必詢問、不必 /clear）。命名、補充技能、【提案】數值一律放在資料檔，使用者審稿後要改時只需改資料與文件。
 - 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。（WP1.2 開工前換模型的提醒已完成，WP1.2 以 Fable 5.2 製作。）
@@ -25,6 +25,7 @@
 | 2026-11-13 | WP1.4 效能關卡（階段 1 完成） | 情境 `stress_600`（600 隻怪 + 200 投射物 + 傷害數字，60 秒，玩家沿正方形移動、不受傷；每幀補滿數量，量測區間內每一步開始時都是 600／200）；`Battle.timings`、`Arena.view_timings` 分段計時。垂直同步關：平均 167.4、最低 76.9 FPS（最慢一幀 13.0 ms）、1% low 90.4；開：平均 136.3、最低 71.5 FPS。怪物邏輯平均 1.85 ms、投射物 0.90 ms、其他約 0.73 ms、算繪 GPU 2.1 ms，全部在預算內，**未做任何最佳化**。報告 `docs/reports/phase-01-perf.md`。兩張截圖已檢視（滿畫面的淡紫投射物、怪群、受擊閃白、成串的傷害數字 4、數百顆藍綠魂晶；HUD 正常）。`check.ps1` 全綠（155 測試）；`smoke`、`move_basic`、`horde_200`、`combat_basic` 重跑通過 |
 | 2026-11-13 | WP2.1 Stat 系統與公式 | `core/stats/`（`Modifier`、`StatBlock`、`StatIds`）；`Formulas` 擴充為 03-formulas.md 第 1～16 節的全部純函式（素質消耗與取得、ATK／MATK、技能傷害、實際冷卻、普攻間隔、詠唱、爆擊／二重詠唱／迴避、最大 HP、DEF%、承傷、自然回復、治療量、烤肉、貫穿、品質、寶箱價格、戰利品加成與掉落上限、裝備階級），【規格】寫成常數、【提案】係數從參數傳入；`balance.json` 新增 `attributes`、`combat_stats`、`weapon_classes`、`chest_price`、`loot`；`classes.json` 的 `max_hp` 改為 `base_hp`／`hp_per_base_level`／`base_armor`，並加 `attack_type`、`default_weapon`。03-formulas.md 的全部測試向量（第 1、3、4、6、9、14、15 節）都已寫成測試。新增 `test_formulas_stats`、`test_stat_block`，共 182 測試全過、`check.ps1` 全綠。本工作包沒有畫面變更，未跑情境；開局 HP 改由第 8 節公式計算（Base Lv.1、VIT 1），劍士 107、魔法師 64（原為 100／60），整合測試兩職業仍都打到 Lv.10 |
 | 2026-11-13 | WP2.2 傷害管線與異常狀態 | `CharacterStats`（素質 → ATK／MATK／爆擊／迴避／護甲／回復／吸血）、`DamageCalculator`（第 3 節，含爆擊）、獨立的戰鬥亂數 `combat_rng`；普攻改為「ATK 或 MATK × 倍率」（預設角色兩職業的單擊都是 74，測試怪 HP 同比 ×3.7，先驗證四條整合測試的時間與擊殺數完全不變，再逐一加上護甲、迴避、回復與吸血、爆擊）；玩家承傷（迴避 → 護甲 → 減傷 → DEF%、Miss 數字）；`EnemyStatuses`（燃燒、流血、毒、緩速、凍結、暈眩、擊退、易傷，控制抗性與擊退免疫；持續傷害經 `HitLog` 結算）；shader 依狀態上色；傷害數字分一般／爆擊／持續傷害／Miss。新增 `test_enemy_statuses`、`test_damage_pipeline`，共 202 測試全過、`check.ps1` 全綠。情境 `status_showcase` 16 項通過，3 張截圖已檢視（九組怪各自的顏色與地上的狀態名稱、持續傷害的橘色數字 12、擊退那組被推到列外；1.6 秒後燃燒橘、流血紅、毒綠、緩速淡藍、凍結冰藍、暈眩黃、易傷紫；金色放大的爆擊數字 114 與玩家頭上的 Miss）。`stress_600`：預設負載平均 170.4、最低 70.0 FPS（與階段 1 相同水準）；`--statuses=on`（最多 573 隻同時有狀態、6.7 萬次持續傷害）平均 151.2、最低 85.3 FPS，怪物邏輯 2.57 ms。`smoke`、`move_basic`、`combat_basic` 重跑通過；`horde_200` 第一次有一項失敗、重跑兩次通過（見「已知問題」） |
+| 2026-11-13 | WP2.3 技能框架 | `data/skills/`（8 個範例技能，每個行為基底一個：狂擊／英靈彈／劍氣斬／烈焰爆斬／冰霜新星／暴風雪／環繞火焰／霸體）、`data/skill_tags.json`（S1.5-04）、`SkillInstance`、`SkillCaster`（冷卻 → 索敵 → 詠唱鎖定 → 發動 → 二重詠唱，最多 4 格）、8 個行為基底、`ZoneManager`、`OrbitManager`、`Targeting`（階級優先）、怪物唯一識別碼、`SkillView`（金色預警、光束、圓、區域、環繞球）、除錯面板（F1，僅開發版）、統一的技能佔位圖示。先以空技能欄確認四條整合測試完全不變。新增 `test_skill_framework`（17 項，含每個行為基底、索敵優先、鎖定、預警、二重詠唱、增益到期回到原樣）與技能資料驗證，共 221 測試全過、`check.ps1` 全綠。情境 `skills_showcase` 43 項通過，5 張截圖已檢視（除錯面板版面；烈焰爆斬的金色預警 + 狂擊的黃色光束 163 + 劍氣斬 104；英靈彈四道光束各 81 + 暴風雪的預警 + 三顆火球；暴風雪的冰藍區域 + 環繞火焰）。`stress_600` 平均 168.4、最低 63.0 FPS（未退步）；`smoke`、`move_basic`、`horde_200`、`status_showcase`、`combat_basic` 重跑通過 |
 
 ## 目前的檔案配置
 
@@ -63,6 +64,7 @@
 - `autotest/combat_basic.gd`：WP1.3 的情境，約 3.5 分鐘，要加 `--autotest-timeout=420`。
 - WP2.1：`core/stats/`（`modifier.gd`、`stat_block.gd`、`stat_ids.gd`）。`Formulas` 不讀檔：【提案】係數一律由呼叫端從 `GameData` 取出後當參數傳入（同 `run_level_xp_to_next` 的做法）。`Battle.starting_max_hp` 是目前唯一接上第 8 節的地方（Base 等級與素質在階段 4 接上角色存檔）。
 - WP2.2：`core/stats/character_stats.gd`、`game/combat/damage_calculator.gd`、`game/enemies/enemy_statuses.gd`、`autotest/status_showcase.gd`。做法見 `04-architecture.md` 第 5.3 節、規則見 `03-formulas.md` 第 9.1 節。`classes.json` 的普攻已沒有 `damage`，改為 `scaling` + `multiplier`；普攻的 `interval` 仍是固定值（第 5 節的普攻間隔公式留給 WP2.3／2.4 的施放流程）。
+- WP2.3：`game/skills/`（`skill_instance.gd`、`skill_caster.gd`、`targeting.gd`、`zone_manager.gd`、`orbit_manager.gd`、`skill_effects.gd`、`skill_view.gd`、`behaviors/` 下 9 個檔）、`ui/debug/debug_panel.gd`、`autotest/skills_showcase.gd`、`assets/icons/skill_placeholder.png`。做法見 `04-architecture.md` 第 7 節。普攻仍是 `BasicAttack`（WP2.4 把揮砍、魔力彈接進技能框架時再決定是否合併）。技能資料的 `god` 只檢查前綴，交叉引用要等階段 3 的 `gods.json`。
 - `autotest/stress_600.gd`：效能關卡情境（`--enemies`、`--projectiles`、`--seconds`、`--warmup`、`--vsync=on`），結果寫 `.artifacts/stress_600/perf.json`。每個階段結束重跑並與 `docs/reports/phase-01-perf.md` 比較。
 - `tests/integration/test_battle_level_up.gd`：第一個整合測試（約 60 秒，兩職業 × 兩種子打到 Lv.10，另測死亡後停止）。
 
@@ -103,6 +105,8 @@
 - **GUT 的 `assert_almost_eq` 比較 Vector2 時，容許誤差也要給 Vector2**。
 - **`--script` 執行的探針腳本**放在專案外時，編譯期找不到 autoload 名稱（`Identifier not found: GameData`）。要確認啟動參數之類的行為，改用直接開場景 + `--quit-after <幀數>` 看 log（`Arena` 會印 `[Arena] 職業：<ID>`）。
 - **情境裡加速時間（`Engine.time_scale`）**：倍率越高每幀的 delta 越大，bot 越容易判斷失誤（4 倍時魔法師 bot 會死，2 倍穩定）；截圖前要先恢復 1 倍（`combat_basic._shot`），否則截圖造成的長幀 × 倍率會讓怪一步走很遠。
+- **gdformat 會把「呼叫參數裡的單行 lambda」改成多行，而 Godot 4.7.2 解析不了**（`Unindent doesn't match the previous indentation level`）。按鈕的回呼一律寫成具名方法，不要在呼叫參數裡寫 lambda。
+- **檢查單一腳本的語法**：`Godot --headless --path . --check-only --script <res 路徑>`；但它不載入 autoload，用到 `GameData` 的腳本會多報一個「Identifier not found: GameData」，那一行可以忽略。
 - **Packed 陣列傳進函式會被複製**（GDScript 的 Packed 型別是值語意）：在輔助函式裡改 `timers[index]` 不會改到成員陣列。要改就直接寫在迴圈裡，或讓函式回傳新值。
 - **GUT 斷言訊息用了 `%` 格式化時，文字裡的百分比要寫成 `%%`**（例如 `"約 75%% 迴避（%d）"`），否則格式化失敗、被 GUT 算成意外錯誤；沒有用 `%` 格式化的訊息則直接寫 `%`。
 - **改動戰鬥數值尺度時**，先讓「同一場戰鬥」在數值上完全不變（傷害與怪物 HP 同比例），確認整合測試的時間與擊殺數一模一樣，再一次加一種新行為（WP2.2 的做法）。
@@ -140,6 +144,9 @@
    - 階段 4 之前的暫用角色（`classes.json`）：劍士 STR 13／AGI 4／VIT 7／INT 1／DEX 3／LUK 1，魔法師 STR 1／AGI 4／VIT 3／INT 13／DEX 7／LUK 1（都剛好 48 點）；暫用武器 ATK／MATK 35（Tier 1 的 25～45 之間）。兩職業普攻倍率 1.0，單擊 74。
    - 測試怪 HP 同比放大 ×3.7：慢而硬 222、標準 74、快而脆 29.6（`monsters.json`；階段 3 換正式怪物）。
    - 異常狀態的規則與 ID（`03-formulas.md` 第 9.1 節）：每 0.5 秒跳一次、重複施加取最強與最長、擊退 0.2 秒推完且每步最多半格、持續傷害不爆擊不吸血但吃易傷、控制抗性縮短時間。狀態的灰盒顏色見 `04-architecture.md` 第 5.3 節。
+
+8. WP2.3 提出的技能規則與數值（`03-formulas.md` 第 9.2 節、`data/skills/*.json`）：索敵取階級最高者、詞條的套用方式、詠唱目標死亡時的處理、二重詠唱對環繞與增益不生效、以自己為中心的技能也要射程內有敵人。8 個範例技能的倍率、冷卻、詠唱、範圍都是暫定值（WP2.4／2.5 會再調）。霸體目前以「護甲 +6、減傷 +15%」代表，免疫擊退與硬直要等玩家有這些機制。
+   - 試玩時請留意：英靈彈等多目標技能的光束不檢查視線，會打到牆後的怪（WP2.3 截圖可見）。規格沒有規定，是否要加視線檢查請決定。
 
 ## 未決事項
 

@@ -293,6 +293,64 @@ func _check_basic_attack(class_id: String, attack: Dictionary) -> void:
 			_assert_positive(attack, key, label)
 
 
+## 技能資料（data/skills/*.json）：必要欄位、ID 與檔名一致、前綴對應職業、行為基底存在、
+## 詞條池只能用標籤允許的詞條（S1.5-04，對照 data/skill_tags.json）。
+## god 的交叉引用要等階段 3 的 gods.json；目前只檢查前綴。
+func test_skills() -> void:
+	var tag_table: Dictionary = GameData.skill_tags.get("tags", {})
+	var behaviors: Array = GameData.skill_tags.get("behaviors", [])
+	assert_gt(tag_table.size(), 0, "skill_tags.json 有標籤表")
+	var files: PackedStringArray = GameData.list_json_files(GameData.SKILLS_DIR)
+	assert_gt(files.size(), 0, "至少一個技能")
+	for path: String in files:
+		var skill: Dictionary = GameData.load_json_dictionary(path)
+		var skill_id: String = str(skill.get("id", ""))
+		assert_eq(skill_id, path.get_file().get_basename(), "技能 ID 與檔名一致：%s" % path)
+		var class_id: String = str(skill.get("class", ""))
+		assert_true(
+			skill_id.begins_with(CLASS_SKILL_PREFIX.get(class_id, "?")),
+			"%s 的前綴對應職業 %s" % [skill_id, class_id]
+		)
+		assert_has(behaviors, str(skill.get("behavior", "")), "%s 的行為基底存在" % skill_id)
+		assert_not_null(
+			SkillCaster.create_behavior(str(skill.get("behavior", ""))), "%s 的行為有實作" % skill_id
+		)
+		assert_has(
+			[
+				CharacterStats.SCALING_ATK,
+				CharacterStats.SCALING_MATK,
+				CharacterStats.SCALING_HYBRID
+			],
+			str(skill.get("scaling", "")),
+			"%s 的攻擊力來源合法" % skill_id
+		)
+		for key: String in ["base_cooldown", "range"]:
+			_assert_positive(skill, key, skill_id)
+		assert_gte(float(skill.get("base_multiplier", -1.0)), 0.0, "%s 的倍率不為負" % skill_id)
+		assert_gte(float(skill.get("base_cast", -1.0)), 0.0, "%s 的詠唱不為負" % skill_id)
+		assert_has(
+			["single", "area"], str(skill.get("cast_threshold", "")), "%s 的詠唱門檻種類" % skill_id
+		)
+		assert_true(skill.get("is_basic_skill") is bool, "%s 的 is_basic_skill 是布林值" % skill_id)
+		assert_true(str(skill.get("god", "")).begins_with("god_"), "%s 的神祇 ID 前綴" % skill_id)
+		assert_true(ResourceLoader.exists(str(skill.get("icon", ""))), "%s 的圖示存在" % skill_id)
+		assert_true(
+			str(skill.get("greybox_color", "")).is_valid_html_color(), "%s 的灰盒顏色" % skill_id
+		)
+		_check_affix_pool(skill_id, skill, tag_table)
+
+
+func _check_affix_pool(skill_id: String, skill: Dictionary, tag_table: Dictionary) -> void:
+	var allowed: Array = []
+	var tags: Array = skill.get("tags", [])
+	assert_gt(tags.size(), 0, "%s 至少一個標籤" % skill_id)
+	for tag: Variant in tags:
+		assert_true(tag_table.has(str(tag)), "%s 的標籤 %s 存在" % [skill_id, tag])
+		allowed.append_array(tag_table.get(str(tag), []))
+	for affix: Variant in skill.get("affix_pool", []):
+		assert_has(allowed, affix, "%s 的詞條 %s 是標籤允許的（S1.5-04）" % [skill_id, affix])
+
+
 func test_monsters() -> void:
 	assert_gt(GameData.monsters.size(), 0, "至少有一種怪")
 	var seen: Dictionary[String, bool] = {}

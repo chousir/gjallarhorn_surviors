@@ -1,0 +1,37 @@
+{
+	"id": "mg_blizzard",
+	"class": "mage",
+	"tags": [
+		"area"
+	],
+	"behavior": "zone",
+	"scaling": "matk",
+	"base_multiplier": 0.45,
+	"base_cooldown": 9.0,
+	"base_cast": 1.0,
+	"cast_threshold": "area",
+	"range": 12.0,
+	"is_basic_skill": false,
+	"affix_pool": [
+		"damage",
+		"cooldown",
+		"area",
+		"count"
+	],
+	"god": "god_skadi",
+	"icon": "res://assets/icons/skill_placeholder.png",
+	"greybox_color": "cfefff",
+	"params": {
+		"radius": 3.5,
+		"duration": 4.0,
+		"tick_interval": 0.5,
+		"count": 1
+	},
+	"on_hit": [
+		{
+			"status": "slow",
+			"factor": 0.5,
+			"duration": 1.0
+		}
+	]
+}

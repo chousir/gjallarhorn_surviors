@@ -34,8 +34,9 @@ const VIEW_TIMING_PROJECTILES: int = 1
 const VIEW_TIMING_PICKUPS: int = 2
 const VIEW_TIMING_DAMAGE_NUMBERS: int = 3
 const VIEW_TIMING_HUD: int = 4
-const VIEW_TIMING_COUNT: int = 5
-const VIEW_TIMING_LABELS: PackedStringArray = ["怪物顯示", "投射物顯示", "魂晶顯示", "傷害數字顯示", "HUD 與玩家"]
+const VIEW_TIMING_SKILLS: int = 5
+const VIEW_TIMING_COUNT: int = 6
+const VIEW_TIMING_LABELS: PackedStringArray = ["怪物顯示", "投射物顯示", "魂晶顯示", "傷害數字顯示", "HUD 與玩家", "技能顯示"]
 
 ## 下一次載入場景時要用的職業（重新開始、情境指定）；用過即清空。
 static var requested_class_id: String = ""
@@ -61,6 +62,8 @@ var spawner: EnemySpawner
 var autopilot: KiteBot = null
 ## 上一幀各顯示同步的耗時（微秒），索引見 VIEW_TIMING_*。
 var view_timings: PackedInt32Array = []
+## 除錯面板（只在開發版建立，否則為 null）。
+var debug_panel: DebugPanel = null
 
 var _turn_rate: float = 0.0
 var _swing_show_time: float = 0.0
@@ -83,6 +86,7 @@ var _result_shown: bool = false
 @onready var _pickup_view: PickupView = %Pickups
 @onready var _damage_number_view: DamageNumberView = %DamageNumbers
 @onready var _swing: MeshInstance3D = %Swing
+@onready var _skill_view: SkillView = %SkillView
 
 
 func _ready() -> void:
@@ -108,6 +112,11 @@ func _ready() -> void:
 	_projectile_view.setup(battle.projectiles, map.bounds)
 	_pickup_view.setup(battle.pickups, map.bounds)
 	_damage_number_view.setup(battle.damage_numbers)
+	_skill_view.setup(battle)
+	if OS.is_debug_build():
+		debug_panel = DebugPanel.new()
+		debug_panel.battle = battle
+		add_child(debug_panel)
 	hud.restart_requested.connect(restart)
 	_player_view.rotation.y = facing_to_yaw(motor.facing)
 	_update_views(0.0)
@@ -170,7 +179,9 @@ func _process(delta: float) -> void:
 	clock = _view_lap(VIEW_TIMING_DAMAGE_NUMBERS, clock)
 	_update_views(delta)
 	hud.update_from(battle.run)
-	_view_lap(VIEW_TIMING_HUD, clock)
+	clock = _view_lap(VIEW_TIMING_HUD, clock)
+	_skill_view.sync()
+	_view_lap(VIEW_TIMING_SKILLS, clock)
 	if battle.is_over() and not _result_shown:
 		_result_shown = true
 		motor.clear_destination()

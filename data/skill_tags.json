@@ -1,0 +1,63 @@
+{
+	"tags": {
+		"single": [
+			"damage",
+			"cooldown",
+			"count",
+			"range"
+		],
+		"multi": [
+			"damage",
+			"cooldown",
+			"count"
+		],
+		"projectile": [
+			"damage",
+			"cooldown",
+			"count",
+			"targets",
+			"pierce",
+			"speed",
+			"area"
+		],
+		"area": [
+			"damage",
+			"cooldown",
+			"area",
+			"count"
+		],
+		"control": [
+			"cooldown",
+			"area"
+		],
+		"zone": [
+			"damage",
+			"cooldown",
+			"count",
+			"area",
+			"duration"
+		],
+		"orbit": [
+			"damage",
+			"cooldown",
+			"count",
+			"area",
+			"duration",
+			"speed"
+		],
+		"buff": [
+			"cooldown",
+			"duration"
+		]
+	},
+	"behaviors": [
+		"single",
+		"multi",
+		"projectile",
+		"area",
+		"control",
+		"zone",
+		"orbit",
+		"buff"
+	]
+}

@@ -22,6 +22,8 @@ var lifetimes: PackedFloat32Array = []
 var sources: PackedStringArray = []
 ## 發射時是否判定為爆擊（1 = 爆擊；傷害在發射當下就決定）。
 var crits: PackedByteArray = []
+## 傷害類型（HitLog.TYPE_*）。
+var damage_types: PackedByteArray = []
 ## 累計發射數、命中數、因容量不足而放棄的發射數。
 var total_fired: int = 0
 var total_hits: int = 0
@@ -44,6 +46,7 @@ func _init(map: ArenaMap, config: Dictionary) -> void:
 	lifetimes.resize(capacity)
 	sources.resize(capacity)
 	crits.resize(capacity)
+	damage_types.resize(capacity)
 
 
 ## 從 origin 往 direction（單位向量）發射；飛行距離約為 range（乘上 lifetime_slack）。
@@ -56,7 +59,8 @@ func fire(
 	damage: float,
 	reach: float,
 	source_id: String,
-	is_crit: bool = false
+	is_crit: bool = false,
+	damage_type: int = HitLog.TYPE_PHYSICAL
 ) -> bool:
 	if count >= capacity or speed <= 0.0:
 		total_dropped += 1
@@ -68,6 +72,7 @@ func fire(
 	lifetimes[count] = reach / speed * _lifetime_slack
 	sources[count] = source_id
 	crits[count] = 1 if is_crit else 0
+	damage_types[count] = damage_type
 	count += 1
 	total_fired += 1
 	return true
@@ -91,7 +96,7 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 		var target: int = enemies.query_segment(from, to, radius)
 		var gone: bool = false
 		if target != EnemyManager.NONE:
-			hit_log.strike(enemies, target, damages[i], sources[i], crits[i] != 0)
+			hit_log.strike(enemies, target, damages[i], sources[i], crits[i] != 0, damage_types[i])
 			total_hits += 1
 			gone = true
 		elif _maybe_blocked(near, size, to) and not _map.segment_clear(from, to, radius):
@@ -126,4 +131,5 @@ func _remove(index: int) -> void:
 		lifetimes[index] = lifetimes[last]
 		sources[index] = sources[last]
 		crits[index] = crits[last]
+		damage_types[index] = damage_types[last]
 	count = last

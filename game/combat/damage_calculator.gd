@@ -9,8 +9,9 @@ extends RefCounted
 var stats: CharacterStats
 var run: RunState
 var rng: Rng
-## 上一次 roll 是否爆擊。
+## 上一次 roll 是否爆擊，以及傷害類型（HitLog.TYPE_*：ATK 或混合為物理、MATK 為魔法）。
 var last_crit: bool = false
+var last_type: int = HitLog.TYPE_PHYSICAL
 
 
 func _init(character: CharacterStats, run_state: RunState, combat_rng: Rng) -> void:
@@ -22,6 +23,9 @@ func _init(character: CharacterStats, run_state: RunState, combat_rng: Rng) -> v
 ## 算出一下傷害（含爆擊判定），是否爆擊記在 last_crit。
 func roll(scaling: String, multiplier: float) -> float:
 	last_crit = rng.chance(stats.crit_rate())
+	last_type = (
+		HitLog.TYPE_MAGIC if scaling == CharacterStats.SCALING_MATK else HitLog.TYPE_PHYSICAL
+	)
 	return Formulas.skill_damage(
 		stats.base_power(scaling),
 		multiplier,

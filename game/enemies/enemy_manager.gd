@@ -27,6 +27,12 @@ const TIMING_COUNT: int = 4
 const FORWARD_CELLS: int = 4
 ## 沒有這種怪／生成失敗。
 const NONE: int = -1
+## 怪物階級：一般、菁英、頭目、災主（monsters.json 的 rank；沒寫時為一般）。
+const RANK_NORMAL: int = 0
+const RANK_ELITE: int = 1
+const RANK_MINIBOSS: int = 2
+const RANK_BOSS: int = 3
+const RANK_IDS: PackedStringArray = ["normal", "elite", "miniboss", "boss"]
 ## 兩隻怪幾乎疊在同一點時，距離小於這個值就改用固定的方向推開。
 const MIN_SEPARATION_DISTANCE: float = 0.0001
 ## 讓路時判定「仍然朝第一個擋路者前進」的速度門檻（單位／秒）。
@@ -43,6 +49,8 @@ var hp: PackedFloat32Array = []
 ## 怪物種類的索引（對應 type_* 陣列）。
 var types: PackedInt32Array = []
 var radii: PackedFloat32Array = []
+## 每隻怪的唯一識別碼（生成時遞增，永不重複）。索引在移除後會變，跨幀記住某隻怪（詠唱鎖定）要用這個。
+var uids: PackedInt32Array = []
 ## 受擊閃白的剩餘時間（秒）。
 var flash_timers: PackedFloat32Array = []
 ## 距離下一次能造成接觸傷害的時間（秒）。
@@ -54,6 +62,8 @@ var type_speed: PackedFloat32Array = []
 var type_radius: PackedFloat32Array = []
 var type_max_hp: PackedFloat32Array = []
 var type_damage: PackedFloat32Array = []
+## 怪物階級（RANK_*，索敵優先順序用，S1.4-09）。
+var type_rank: PackedInt32Array = []
 ## 推擠時的重量（半徑平方）：大隻的比較推不動。
 var type_mass: PackedFloat32Array = []
 ## 最大的怪物半徑。
@@ -87,6 +97,7 @@ var _contact_interval: float = 0.0
 ## 每格是否可能碰到障礙物或地圖邊界；格陣列與 FlowField 相同（外圍多一圈，一律為 1）。
 var _near_obstacle: PackedByteArray = []
 var _dead: PackedInt32Array = []
+var _next_uid: int = 0
 
 
 ## monsters：data/monsters.json 的怪物清單；config：balance.json 的 "enemies" 區段；
@@ -105,6 +116,7 @@ func _init(
 		type_radius.append(radius)
 		type_max_hp.append(float(monster.get("max_hp", 0.0)))
 		type_damage.append(float(monster.get("contact_damage", 0.0)))
+		type_rank.append(maxi(0, RANK_IDS.find(str(monster.get("rank", "normal")))))
 		type_mass.append(radius * radius)
 		max_radius = maxf(max_radius, radius)
 	capacity = int(config.get("capacity", 0))
@@ -122,6 +134,7 @@ func _init(
 	radii.resize(capacity)
 	flash_timers.resize(capacity)
 	attack_timers.resize(capacity)
+	uids.resize(capacity)
 	timings.resize(TIMING_COUNT)
 	statuses = EnemyStatuses.new(capacity, monsters, status_config, map.cell_size)
 	# 障礙物索引多留一格的餘裕：移動前所在的格子若不必檢查，移動後也一定碰不到障礙物。
@@ -154,6 +167,8 @@ func spawn(type_index: int, position: Vector2) -> int:
 	radii[index] = radius
 	flash_timers[index] = 0.0
 	attack_timers[index] = 0.0
+	_next_uid += 1
+	uids[index] = _next_uid
 	statuses.reset(index)
 	count += 1
 	return index
@@ -164,6 +179,16 @@ func clear() -> void:
 	count = 0
 	_dead.clear()
 	grid.rebuild(positions, 0)
+
+
+## 唯一識別碼 → 目前的索引；已死亡或已移除時回傳 NONE。
+func index_of_uid(uid: int) -> int:
+	if uid <= 0:
+		return NONE
+	for index: int in count:
+		if uids[index] == uid:
+			return index if hp[index] > 0.0 else NONE
+	return NONE
 
 
 func is_alive(index: int) -> bool:
@@ -415,6 +440,7 @@ func _flush_removals() -> void:
 			radii[index] = radii[last]
 			flash_timers[index] = flash_timers[last]
 			attack_timers[index] = attack_timers[last]
+			uids[index] = uids[last]
 			statuses.move(last, index)
 		count = last
 	_dead.clear()

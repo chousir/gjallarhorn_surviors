@@ -1,0 +1,40 @@
+{
+	"id": "sw_flame_burst",
+	"class": "swordsman",
+	"tags": [
+		"area"
+	],
+	"behavior": "area",
+	"scaling": "atk",
+	"base_multiplier": 1.6,
+	"base_cooldown": 5.0,
+	"base_cast": 0.6,
+	"cast_threshold": "area",
+	"range": 3.5,
+	"is_basic_skill": false,
+	"affix_pool": [
+		"damage",
+		"cooldown",
+		"area",
+		"count"
+	],
+	"god": "god_surtr",
+	"icon": "res://assets/icons/skill_placeholder.png",
+	"greybox_color": "ff7a2a",
+	"params": {
+		"radius": 3.5,
+		"center": "self",
+		"count": 1
+	},
+	"on_hit": [
+		{
+			"status": "burn",
+			"multiplier": 0.25,
+			"duration": 3.0
+		},
+		{
+			"status": "knockback",
+			"distance": 1.5
+		}
+	]
+}

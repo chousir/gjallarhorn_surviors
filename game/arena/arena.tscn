@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://game/pickups/pickup_view.gd" id="6_pickup_view"]
 [ext_resource type="Script" path="res://game/combat/damage_number_view.gd" id="7_damage_number_view"]
 [ext_resource type="Script" path="res://ui/hud/battle_hud.gd" id="8_battle_hud"]
+[ext_resource type="Script" path="res://game/skills/skill_view.gd" id="9_skill_view"]
 
 [sub_resource type="Environment" id="Environment_arena"]
 background_mode = 1
@@ -113,3 +114,7 @@ script = ExtResource("7_damage_number_view")
 [node name="Hud" type="CanvasLayer" parent="."]
 unique_name_in_owner = true
 script = ExtResource("8_battle_hud")
+
+[node name="SkillView" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("9_skill_view")

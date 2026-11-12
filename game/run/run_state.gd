@@ -72,6 +72,13 @@ func take_hit(raw_damage: float) -> float:
 	return dealt
 
 
+## 角色數值改變（素質、裝備、增益）後更新 Lv.1 的最大 HP；目前 HP 不變（超過新上限時夾住）。
+func refresh_max_hp(class_max_hp: float) -> void:
+	base_max_hp = class_max_hp
+	max_hp = base_max_hp * Formulas.run_level_hp_multiplier(level)
+	hp = minf(hp, max_hp)
+
+
 ## 回復 HP（不超過最大 HP），回傳實際回復量。死亡後不再回復。
 func heal(amount: float) -> float:
 	if not is_alive() or amount <= 0.0:

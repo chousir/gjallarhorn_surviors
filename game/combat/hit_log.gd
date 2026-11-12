@@ -13,6 +13,8 @@ const TYPE_MAGIC: int = 1
 const TYPE_DOT: int = 2
 
 var positions: PackedVector2Array = []
+## 被打的怪物索引（只在這一步內有效：下一次 EnemyManager.step 之後索引會變）。
+var indices: PackedInt32Array = []
 var amounts: PackedFloat32Array = []
 ## 這一下是否把怪物打死（1 = 打死）。
 var killed: PackedByteArray = []
@@ -32,6 +34,7 @@ func size() -> int:
 
 func clear() -> void:
 	positions.clear()
+	indices.clear()
 	amounts.clear()
 	killed.clear()
 	types.clear()
@@ -54,6 +57,7 @@ func strike(
 		return false
 	amount *= 1.0 + enemies.statuses.vulnerability(index)
 	positions.append(enemies.positions[index])
+	indices.append(index)
 	types.append(enemies.types[index])
 	amounts.append(amount)
 	sources.append(source_id)

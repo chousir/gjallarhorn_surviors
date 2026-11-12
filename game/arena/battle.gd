@@ -21,10 +21,11 @@ const TIMING_ATTACK: int = 2
 const TIMING_PROJECTILES: int = 3
 const TIMING_HITS: int = 4
 const TIMING_PICKUPS: int = 5
-const TIMING_COUNT: int = 6
+const TIMING_SKILLS: int = 6
+const TIMING_COUNT: int = 7
 ## 各段的名稱（報告用，順序同 TIMING_*）。
 const TIMING_LABELS: PackedStringArray = [
-	"生成", "怪物（EnemyManager）", "普攻", "投射物", "傷害結算與傷害數字", "魂晶與經驗"
+	"生成", "怪物（EnemyManager）", "普攻", "投射物", "傷害結算與傷害數字", "魂晶與經驗", "技能"
 ]
 
 ## 戰鬥亂數的種子 = 世界亂數的種子 + 這個值。
@@ -50,6 +51,11 @@ var projectiles: ProjectileManager
 var pickups: PickupManager
 var damage_numbers: DamageNumberManager
 var attack: BasicAttack
+## 主動技能（最多 4 格）與它們的持續效果、灰盒特效。
+var skills: SkillCaster = SkillCaster.new()
+var zones: ZoneManager = ZoneManager.new()
+var orbits: OrbitManager = OrbitManager.new()
+var effects: SkillEffects = SkillEffects.new()
 ## 這一步玩家造成的每一下傷害。
 var hits: HitLog = HitLog.new()
 ## 玩家是否會自動攻擊（情境不需要戰鬥時關掉）。
@@ -132,8 +138,16 @@ func step(delta: float, view: Rect2) -> void:
 	if combat_enabled:
 		attack.step(delta, motor.position, motor.radius, calculator, enemies, projectiles, hits)
 	clock = _lap(TIMING_ATTACK, clock)
+	if combat_enabled:
+		skills.step(self, delta)
+	clock = _lap(TIMING_SKILLS, clock)
 	projectiles.step(delta, enemies, hits)
 	clock = _lap(TIMING_PROJECTILES, clock)
+	# 技能命中（含投射物、區域、環繞）的異常狀態；算在技能的耗時裡。
+	skills.apply_on_hit(self)
+	timings[TIMING_SKILLS] += Time.get_ticks_usec() - clock
+	clock = Time.get_ticks_usec()
+	effects.step(delta)
 	damage_numbers.step(delta)
 	_resolve_hits()
 	clock = _lap(TIMING_HITS, clock)
@@ -195,6 +209,16 @@ func _number_kind(hit: int) -> int:
 	if hits.damage_types[hit] == HitLog.TYPE_DOT:
 		return DamageNumberManager.KIND_DOT
 	return DamageNumberManager.KIND_NORMAL
+
+
+## 學會一個技能（資料來自 GameData.skills）；回傳技能實例，已滿或已有時回傳 null。
+func learn_skill(data: Dictionary) -> SkillInstance:
+	return skills.add_skill(data)
+
+
+## 角色數值改變（增益、除錯面板改素質）後重算最大 HP。
+func refresh_stats() -> void:
+	run.refresh_max_hp(stats.max_hp(1, 1))
 
 
 ## 世界亂數的種子改變後，讓戰鬥亂數跟著重新衍生（情境固定種子時用）。
