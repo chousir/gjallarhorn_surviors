@@ -4,8 +4,8 @@
 
 ## 目前位置
 
-- **階段**：0 專案奠基（已完成，4／4）→ 下一步進入階段 1 戰鬥原型
-- **下一個工作包**：WP1.1 地圖、玩家、鏡頭
+- **階段**：1 戰鬥原型與效能驗證（1／4）
+- **下一個工作包**：WP1.2 EnemyManager
 - **規劃書**：`docs/plans/phase-01-combat-prototype.md`
 - 使用者要求：**WP1.2 EnemyManager 開工前提醒使用者用 `/model` 換成 Fable 5.2**；遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。
 
@@ -18,6 +18,7 @@
 | 2026-11-11 | WP0.2 測試與檢查工具 | GUT 9.7.1、gdtoolkit 4.5.0、`core/formulas.gd` 雛形（冷卻倍率）與 4 個測試、`tools/run_tests.ps1`、`tools/check.ps1`；`check.ps1` 全綠，故意寫壞測試時回傳 1 |
 | 2026-11-11 | WP0.3 截圖與情境機制 | `AutoTest` autoload、情境基底 `AutoTestScenario`、`tools/run_scenario.ps1`、情境 `smoke` 與 `selfcheck`、9 個單元測試；執行期間的引擎錯誤／警告一律判失敗；`smoke` 截圖已檢視（1920×1080，標題與中文副標正確）；log 顯示使用 RTX 4060（discrete） |
 | 2026-11-12 | WP0.4 MCP、Skill 與權限 | 專案 Skill `run-game`、`add-skill`、`phase-handoff`（Claude Code 已辨識）；`CLAUDE.md` 常用指令改為實測版本；Blender 背景模式 `--python <檔案> -- <參數>` 實測可用；godot-mcp、blender-mcp 依使用者決定暫不啟用；`.claude/settings.json` 允許清單由使用者手動放入（Claude 不能自改權限）；`check.ps1` 全綠（13 測試）、`smoke` 截圖已檢視 |
+| 2026-11-12 | WP1.1 地圖、玩家、鏡頭 | 灰盒測試地圖 `map_test_arena`（200×200、60 個方塊／圓柱）；`ArenaMap`（碰撞、沿牆滑動、線段檢查、可行走格）、`GridPathFinder`（AStarGrid2D + 拉直）、`PlayerMotor`（鍵盤八方向正規化、點地繞障、鍵盤取消點地、卡住放棄）、`FollowCamera`（55° 俯角、30° 視角、平滑跟隨、邊界夾限）；`GameData` 開始載入 `balance.json` 與 `data/maps/`；新增 6 個測試檔，共 52 測試全過、`check.ps1` 全綠；情境 `move_basic` 47 項檢查通過，8 張截圖已檢視（四段都看得到足跡繞過牆或圓柱、角落截圖中玩家完整在畫面內且看得到橘色邊界線） |
 
 ## 目前的檔案配置
 
@@ -38,6 +39,13 @@
 - `autotest/smoke.gd`：開主場景、截一張圖。`autotest/selfcheck.gd`：情境機制的自我檢查。
 - `tools/run_scenario.ps1`：執行情境並彙整結果；輸出在 `.artifacts/<名稱>/`（截圖、`result.json`、`run.log`）。
 
+- `data/balance.json`：`player`（移速、半徑、轉身速率）、`camera`（俯角、視角、距離、跟隨速率、邊界餘裕）、`navigation`（可行走格邊距、卡住判定）。
+- `data/maps/map_test_arena.json`：灰盒測試地圖；版面格式見 `04-architecture.md` 第 9 節。前四個障礙物是 `move_basic` 用的，**不要移動**；右下角（x、z > 72）刻意留空供鏡頭夾限測試。其餘 56 個由一次性腳本以固定種子產生後直接手動維護（腳本未保留）。
+- `core/arena_map.gd`、`core/grid_path_finder.gd`：地圖邏輯與點地尋路（純邏輯，可 headless 測試）。
+- `game/player/player_motor.gd`：玩家移動邏輯（RefCounted，不是節點）。
+- `game/camera/follow_camera.gd`：戰鬥鏡頭（`Camera3D`）。
+- `game/arena/arena.tscn` + `arena.gd`：灰盒戰鬥場景，依地圖資料建出地面（`ground_grid.gdshader`：格線、橘色邊界線、地圖外較暗）與障礙物節點（障礙物數量少，用一般節點）。玩家沒有物理節點，碰撞全在 `ArenaMap`。
+- `autotest/move_basic.gd`：WP1.1 的情境；會在場景裡加定點標記與足跡，只存在於情境中。
 - `.claude/skills/`：專案 Skill（`run-game`、`add-skill`、`phase-handoff`）。
 - `.claude/settings.json`：常用指令允許清單（PowerShell 與 Bash 兩種規則：三個 `tools/*.ps1`、Godot headless 與 `--path .`、Blender `--background`、gdformat／gdlint、唯讀 git；`git branch` 只允許無參數、`-a`、`--show-current`）。要修改時請使用者自己改。
 
@@ -62,6 +70,12 @@
 - **模擬輸入**的 `device` 規則見 `04-architecture.md` 第 12 節；`AutoTestScenario` 是複製輸入對應表中登記的事件，已符合。
 - **Blender 背景批次**（實測 5.2.2）：`D:\blender\blender.exe --background --factory-startup --python <檔案> -- <參數>`，腳本以 `sys.argv[sys.argv.index('--')+1:]` 取參數，離開碼 0。`--factory-startup` 可避免使用者偏好與外掛影響批次結果。
 - **Claude 不能改自己的權限設定**：auto mode 會擋下寫入 `.claude/settings.json`（Self-Modification）。要改允許清單時，把內容寫到 scratchpad，請使用者自己複製。
+- **直接進入灰盒地圖**：`D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn`（實測：位置參數的場景會取代主場景）。主場景仍是標題畫面，`smoke` 依賴它；正式的進場流程在階段 3／4。
+- **查 Godot API**：`Godot --headless --doctool <暫存目錄>` 會輸出所有類別的 XML（只有簽名，沒有說明文字），可用來確認方法與參數名稱。
+- **透視鏡頭的夾限**：畫面照到的地面是上寬下窄的梯形。若用梯形的外接矩形夾限，玩家走到地圖下緣角落時會跑出畫面（實測踩到）。`FollowCamera.view_extents()` 回傳的是內接矩形，再外擴 `edge_margin`。
+- **`Rect2.has_point` 不含右緣與下緣**：需要四邊對稱時用 `ArenaMap._within` 的寫法。
+- **測試中預期的 `push_error`**：用 GUT 的 `assert_push_error("關鍵字")` 承接，否則 GUT 會把它算成意外錯誤。輸出中仍會印出 `ERROR:` 與 `[ExpectedError]`，`run_tests.ps1` 不受影響。
+- **可行走格與尋路器的建置成本**：200×200 格、60 個障礙物約 26～36 ms（`move_basic` 的 log），只在進場時做一次。WP1.2 的流場是另一份資料，不要重用這個 AStarGrid2D。
 - **Godot 不匯入點開頭的目錄**：`.godot/` 的檔案快取中沒有 `.claude/` 與 `_reference/` 的項目（已搜尋確認）。
 
 ## 待使用者審稿
@@ -73,6 +87,7 @@
    - SX-03 每職業 3 個不需天賦的基礎技能（階段 2 前）
    - 補充的 6 個劍士技能與 3 個魔法師技能（階段 2 前）
 3. `docs/design/03-formulas.md` 中標【提案】的數值（階段 2 前看第 1～10 節；其餘在各自階段前）。
+4. `data/balance.json` 的移動與鏡頭數值（WP1.1 提出，規格書沒有指定；建議在階段 1 試玩時一起調）：玩家移速 5.0 單位／秒、碰撞半徑 0.45、轉身速率 14／秒；鏡頭俯角 55°（美術方向文件）、垂直視角 30°、距離 40、跟隨速率 8／秒、邊界餘裕 3。以 1 單位 ≈ 1 公尺計，1920×1080 畫面約看得到寬 35、深 25 單位的範圍。
 
 ## 未決事項
 
@@ -81,6 +96,7 @@
   - blender-mcp：Blender 端已裝官方 Blender Lab「MCP」擴充 v1.0.3（`%APPDATA%\Blender Foundation\Blender\5.2\extensions\user_default\mcp`，localhost:9876 的 TCP 伺服器；背景模式需 `--command blender_mcp` 且要 `--online-mode`）。但 Claude Code 端的客戶端沒有安裝，Claude Desktop 也沒有 Blender 連接器。官方說明頁 blender.org/lab/mcp-server 拒絕自動讀取（403），無法確認官方客戶端的安裝方式。社群版 `uvx blender-mcp`（ahujasid）是另一個專案，協定不一定相容，沒有採用。
   - godot-mcp：本機（使用者目錄、D:\、npm 全域、uv tool）都沒找到，也沒有註冊。
   - 影響：無。Godot 透過 `tools/*.ps1`、Blender 透過 `--background --python` 操作。若日後要啟用，請使用者提供官方說明或安裝位置。
+- **正常遊玩模式的點地準確度未驗證**：情境在 `viewport` 縮放模式下驗證過「點擊位置 → 地面座標」的換算（誤差 < 0.1 單位）；正常遊玩是 `canvas_items` 縮放 + 1600×900 螢幕，理論上同一套換算，但沒有實測，列入階段 1 試玩（點地面上的格線交點，看黃色目的地圈是否落在游標下）。
 - 允許清單要重新啟動 Claude Code 才確定生效；若跑 `.\tools\run_tests.ps1` 仍跳出權限確認，請使用者重新啟動。
 
 ## 已知問題

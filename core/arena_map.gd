@@ -1,0 +1,287 @@
+class_name ArenaMap
+extends RefCounted
+## 戰鬥地圖的邏輯描述：邊界、障礙物、可行走格，以及圓形碰撞與線段檢查。
+##
+## 座標一律是 XZ 平面的 Vector2(x, z)。障礙物只有兩種：軸對齊方塊與圓柱。
+## 由 data/maps/<id>.json 的 layout 建立（見 from_layout），邏輯與顯示共用同一份資料。
+## 不依賴場景樹，可在 headless 測試中直接使用。
+
+const SHAPE_BOX: String = "box"
+const SHAPE_CYLINDER: String = "cylinder"
+## 推出障礙物的反覆次數（同時碰到多個障礙物時需要多次）。
+const RESOLVE_ITERATIONS: int = 4
+## 「剛好貼著」不算重疊的容許誤差，避免浮點誤差讓貼牆的位置被判為卡在障礙物裡。
+const CONTACT_EPSILON: float = 0.001
+
+## 地圖範圍（position = 最小角，end = 最大角）。
+var bounds: Rect2 = Rect2()
+## 可行走格的格寬（世界單位）。
+var cell_size: float = 1.0
+## 玩家出生點。
+var spawn: Vector2 = Vector2.ZERO
+## 方塊障礙物（XZ 平面的矩形）與高度。
+var boxes: Array[Rect2] = []
+var box_heights: PackedFloat32Array = []
+## 圓柱障礙物的圓心、半徑、高度。
+var circle_centers: PackedVector2Array = []
+var circle_radii: PackedFloat32Array = []
+var circle_heights: PackedFloat32Array = []
+
+
+## 由地圖檔的 layout 物件建立。欄位不齊時回報錯誤並盡量沿用預設值。
+static func from_layout(layout: Dictionary) -> ArenaMap:
+	var map: ArenaMap = ArenaMap.new()
+	var bounds_data: Dictionary = layout.get("bounds", {})
+	var min_corner: Vector2 = _to_vector2(bounds_data.get("min", []))
+	var max_corner: Vector2 = _to_vector2(bounds_data.get("max", []))
+	map.bounds = Rect2(min_corner, max_corner - min_corner)
+	map.cell_size = float(layout.get("cell_size", 1.0))
+	map.spawn = _to_vector2(layout.get("spawn", []))
+	var obstacles: Array = layout.get("obstacles", [])
+	for entry: Variant in obstacles:
+		var obstacle: Dictionary = entry
+		var center: Vector2 = _to_vector2(obstacle.get("center", []))
+		var height: float = float(obstacle.get("height", 1.0))
+		match str(obstacle.get("shape", "")):
+			SHAPE_BOX:
+				var size: Vector2 = _to_vector2(obstacle.get("size", []))
+				map.add_box(Rect2(center - size * 0.5, size), height)
+			SHAPE_CYLINDER:
+				map.add_circle(center, float(obstacle.get("radius", 0.0)), height)
+			_:
+				push_error("[ArenaMap] 不認得的障礙物形狀：%s" % obstacle.get("shape"))
+	return map
+
+
+func add_box(rect: Rect2, height: float = 1.0) -> void:
+	boxes.append(rect)
+	box_heights.append(height)
+
+
+func add_circle(center: Vector2, radius: float, height: float = 1.0) -> void:
+	circle_centers.append(center)
+	circle_radii.append(radius)
+	circle_heights.append(height)
+
+
+# ---- 格子 ----
+
+
+## 可行走格的格數（寬 × 高）。
+func grid_size() -> Vector2i:
+	return Vector2i(ceili(bounds.size.x / cell_size), ceili(bounds.size.y / cell_size))
+
+
+## 位置所在的格子（超出地圖時夾到最近的邊緣格）。
+func cell_of(point: Vector2) -> Vector2i:
+	var size: Vector2i = grid_size()
+	var local: Vector2 = (point - bounds.position) / cell_size
+	return Vector2i(clampi(floori(local.x), 0, size.x - 1), clampi(floori(local.y), 0, size.y - 1))
+
+
+func cell_center(cell: Vector2i) -> Vector2:
+	return bounds.position + (Vector2(cell) + Vector2(0.5, 0.5)) * cell_size
+
+
+## 依半徑 agent_radius 的圓形單位，算出每一格能不能站（格中心放得下該圓才可行走）。
+## 回傳長度為 格寬 × 格高 的陣列，索引 = y × 格寬 + x，1 = 擋住、0 = 可行走。
+func build_blocked_cells(agent_radius: float) -> PackedByteArray:
+	var size: Vector2i = grid_size()
+	var blocked: PackedByteArray = []
+	blocked.resize(size.x * size.y)
+	var inner: Rect2 = bounds.grow(-agent_radius)
+	for y: int in size.y:
+		for x: int in size.x:
+			if not _within(cell_center(Vector2i(x, y)), inner):
+				blocked[y * size.x + x] = 1
+	# 每個障礙物只檢查它外擴後涵蓋的格子。
+	for rect: Rect2 in boxes:
+		_mark_blocked(blocked, rect.grow(agent_radius), _box_tester(rect, agent_radius))
+	for i: int in circle_centers.size():
+		var reach: float = circle_radii[i] + agent_radius
+		var area: Rect2 = Rect2(
+			circle_centers[i] - Vector2(reach, reach), Vector2(reach, reach) * 2.0
+		)
+		_mark_blocked(blocked, area, _circle_tester(circle_centers[i], reach))
+	return blocked
+
+
+# ---- 碰撞 ----
+
+
+## 半徑 radius 的圓放在 point 是否與任何障礙物重疊（剛好貼著不算），或超出地圖。
+func overlaps_circle(point: Vector2, radius: float) -> bool:
+	if not _within(point, bounds.grow(-radius + CONTACT_EPSILON)):
+		return true
+	for rect: Rect2 in boxes:
+		if _distance_to_rect(point, rect) < radius - CONTACT_EPSILON:
+			return true
+	for i: int in circle_centers.size():
+		if point.distance_to(circle_centers[i]) < circle_radii[i] + radius - CONTACT_EPSILON:
+			return true
+	return false
+
+
+## 把圓推出所有障礙物並夾在地圖內，回傳修正後的位置。
+## 只沿接觸面的法線推開，所以斜向撞牆時會沿牆滑動；繞過方塊的角時法線連續變化，不會卡角。
+func resolve_circle(point: Vector2, radius: float) -> Vector2:
+	var result: Vector2 = clamp_to_bounds(point, radius)
+	for iteration: int in RESOLVE_ITERATIONS:
+		var moved: bool = false
+		for rect: Rect2 in boxes:
+			var pushed: Vector2 = _push_out_of_rect(result, rect, radius)
+			if pushed != result:
+				result = pushed
+				moved = true
+		for i: int in circle_centers.size():
+			var pushed: Vector2 = _push_out_of_circle(
+				result, circle_centers[i], circle_radii[i] + radius
+			)
+			if pushed != result:
+				result = pushed
+				moved = true
+		result = clamp_to_bounds(result, radius)
+		if not moved:
+			break
+	return result
+
+
+## 把圓心夾在地圖內（圓不超出邊界）。
+func clamp_to_bounds(point: Vector2, radius: float) -> Vector2:
+	var inner: Rect2 = bounds.grow(-radius)
+	return point.clamp(inner.position, inner.end)
+
+
+## 半徑 radius 的圓沿線段 a → b 移動時，是否完全不碰到障礙物也不出界。
+func segment_clear(a: Vector2, b: Vector2, radius: float) -> bool:
+	var inner: Rect2 = bounds.grow(-radius + CONTACT_EPSILON)
+	if not _within(a, inner) or not _within(b, inner):
+		return false
+	var limit: float = radius - CONTACT_EPSILON
+	var swept: Rect2 = Rect2(a, Vector2.ZERO).expand(b).grow(radius)
+	for rect: Rect2 in boxes:
+		if swept.intersects(rect) and _segment_rect_distance(a, b, rect) < limit:
+			return false
+	for i: int in circle_centers.size():
+		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(circle_centers[i], a, b)
+		if closest.distance_to(circle_centers[i]) < circle_radii[i] + limit:
+			return false
+	return true
+
+
+# ---- 內部 ----
+
+
+static func _to_vector2(value: Variant) -> Vector2:
+	if value is Array and (value as Array).size() == 2:
+		var pair: Array = value
+		return Vector2(float(pair[0]), float(pair[1]))
+	push_error("[ArenaMap] 座標必須是兩個數字的陣列：%s" % var_to_str(value))
+	return Vector2.ZERO
+
+
+## 點是否在矩形內（含四邊；Rect2.has_point 不含右緣與下緣）。
+static func _within(point: Vector2, rect: Rect2) -> bool:
+	return (
+		point.x >= rect.position.x
+		and point.x <= rect.end.x
+		and point.y >= rect.position.y
+		and point.y <= rect.end.y
+	)
+
+
+static func _distance_to_rect(point: Vector2, rect: Rect2) -> float:
+	return point.distance_to(point.clamp(rect.position, rect.end))
+
+
+static func _push_out_of_rect(point: Vector2, rect: Rect2, radius: float) -> Vector2:
+	var closest: Vector2 = point.clamp(rect.position, rect.end)
+	var offset: Vector2 = point - closest
+	var distance_sq: float = offset.length_squared()
+	if distance_sq >= radius * radius:
+		return point
+	if distance_sq > 0.0:
+		return closest + offset / sqrt(distance_sq) * radius
+	# 圓心在方塊內：從最近的一面推出去。
+	var to_left: float = point.x - rect.position.x
+	var to_right: float = rect.end.x - point.x
+	var to_top: float = point.y - rect.position.y
+	var to_bottom: float = rect.end.y - point.y
+	var nearest: float = minf(minf(to_left, to_right), minf(to_top, to_bottom))
+	if nearest == to_left:
+		return Vector2(rect.position.x - radius, point.y)
+	if nearest == to_right:
+		return Vector2(rect.end.x + radius, point.y)
+	if nearest == to_top:
+		return Vector2(point.x, rect.position.y - radius)
+	return Vector2(point.x, rect.end.y + radius)
+
+
+static func _push_out_of_circle(point: Vector2, center: Vector2, reach: float) -> Vector2:
+	var offset: Vector2 = point - center
+	var distance_sq: float = offset.length_squared()
+	if distance_sq >= reach * reach:
+		return point
+	if distance_sq == 0.0:
+		return center + Vector2.RIGHT * reach
+	return center + offset / sqrt(distance_sq) * reach
+
+
+## 線段與矩形的最短距離（相交時為 0）。
+static func _segment_rect_distance(a: Vector2, b: Vector2, rect: Rect2) -> float:
+	if _segment_intersects_rect(a, b, rect):
+		return 0.0
+	# 不相交時，最短距離出現在線段端點到矩形，或矩形頂點到線段。
+	var best: float = minf(_distance_to_rect(a, rect), _distance_to_rect(b, rect))
+	var corners: PackedVector2Array = [
+		rect.position,
+		Vector2(rect.end.x, rect.position.y),
+		rect.end,
+		Vector2(rect.position.x, rect.end.y),
+	]
+	for corner: Vector2 in corners:
+		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(corner, a, b)
+		best = minf(best, corner.distance_to(closest))
+	return best
+
+
+## Liang–Barsky 線段裁切：線段是否穿過矩形（含邊界）。
+static func _segment_intersects_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
+	var delta: Vector2 = b - a
+	var t_enter: float = 0.0
+	var t_exit: float = 1.0
+	var p: PackedFloat64Array = [-delta.x, delta.x, -delta.y, delta.y]
+	var q: PackedFloat64Array = [
+		a.x - rect.position.x, rect.end.x - a.x, a.y - rect.position.y, rect.end.y - a.y
+	]
+	for i: int in 4:
+		if p[i] == 0.0:
+			if q[i] < 0.0:
+				return false
+			continue
+		var t: float = q[i] / p[i]
+		if p[i] < 0.0:
+			t_enter = maxf(t_enter, t)
+		else:
+			t_exit = minf(t_exit, t)
+		if t_enter > t_exit:
+			return false
+	return true
+
+
+func _mark_blocked(blocked: PackedByteArray, area: Rect2, tester: Callable) -> void:
+	var size: Vector2i = grid_size()
+	var first: Vector2i = cell_of(area.position)
+	var last: Vector2i = cell_of(area.end)
+	for y: int in range(first.y, last.y + 1):
+		for x: int in range(first.x, last.x + 1):
+			if tester.call(cell_center(Vector2i(x, y))):
+				blocked[y * size.x + x] = 1
+
+
+static func _box_tester(rect: Rect2, agent_radius: float) -> Callable:
+	return func(point: Vector2) -> bool: return _distance_to_rect(point, rect) < agent_radius
+
+
+static func _circle_tester(center: Vector2, reach: float) -> Callable:
+	return func(point: Vector2) -> bool: return point.distance_to(center) < reach

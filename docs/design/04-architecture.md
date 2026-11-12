@@ -113,7 +113,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 | `data/run_items.json` | 靈藥、祝福、料理 |
 | `data/gods.json` | 神祇與精煉成長 |
 | `data/monsters.json` | 怪物數值與行為參數 |
-| `data/maps/*.json` | 地圖波次表、頭目時間、掉落階級、解鎖條件 |
+| `data/maps/*.json` | 地圖版面（`layout`）、波次表、頭目時間、掉落階級、解鎖條件 |
 | `data/equipment_bases.json` | 裝備基底 |
 | `data/equipment_affixes.json` | 裝備詞綴池 |
 | `data/cards.json` | 魔物卡片 |
@@ -123,6 +123,24 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 | `data/strings/zh_TW.csv` | 顯示文字 |
 
 每份資料在 `tests/unit/test_data_schema.gd` 驗證必要欄位、ID 唯一、交叉引用存在。
+
+地圖版面（WP1.1 起）：`layout` 是邏輯與顯示共用的唯一來源，座標為 XZ 平面的 `[x, z]`（1 單位 ≈ 1 公尺；畫面右方 = +X、畫面下方 = +Z）。
+
+```json
+"layout": {
+  "bounds": {"min": [-100.0, -100.0], "max": [100.0, 100.0]},
+  "cell_size": 1.0,
+  "spawn": [0.0, 0.0],
+  "obstacles": [
+    {"shape": "box", "center": [7.0, 0.0], "size": [1.5, 12.0], "height": 3.0},
+    {"shape": "cylinder", "center": [14.0, -6.0], "radius": 2.5, "height": 4.0}
+  ]
+}
+```
+
+- 障礙物只有軸對齊方塊與圓柱；`height` 只影響顯示。
+- 可行走格不存檔，由 `ArenaMap.build_blocked_cells(單位半徑)` 依障礙物外擴算出，所以不同體型的單位可以各自建一份。`cell_size` 不得假設為 1。
+- `core/arena_map.gd`（`ArenaMap`）：解析、圓形碰撞（沿法線推出 → 沿牆滑動、不卡角）、線段檢查。`core/grid_path_finder.gd`（`GridPathFinder`）：點地移動的格狀尋路（`AStarGrid2D`，禁止斜切障礙物角）+ 拉直；直線走得到就不走格子。
 
 範例（技能）：
 

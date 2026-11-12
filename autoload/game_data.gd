@@ -1,3 +1,77 @@
 extends Node
-## GameData：啟動時載入並驗證 data/*.json，提供依 ID 查詢。
-## 空殼；資料載入於階段 1 起逐步實作（見 docs/design/04-architecture.md 第 4、9 節）。
+## GameData：啟動時載入 data/*.json，提供依 ID 查詢（見 docs/design/04-architecture.md 第 4、9 節）。
+## 欄位驗證放在 tests/unit/test_data_schema.gd；這裡只負責讀檔與查詢，讀不到時以 push_error 回報。
+
+const BALANCE_PATH: String = "res://data/balance.json"
+const MAPS_DIR: String = "res://data/maps/"
+const JSON_EXTENSION: String = "json"
+
+## data/balance.json 的內容（各區段見該檔）。
+var balance: Dictionary = {}
+## 地圖 ID → data/maps/<ID>.json 的內容。
+var maps: Dictionary[String, Dictionary] = {}
+
+
+func _ready() -> void:
+	reload()
+
+
+## 重新讀取所有資料檔。
+func reload() -> void:
+	balance = load_json_dictionary(BALANCE_PATH)
+	maps.clear()
+	for path: String in list_json_files(MAPS_DIR):
+		var data: Dictionary = load_json_dictionary(path)
+		var map_id: String = str(data.get("id", ""))
+		if map_id.is_empty():
+			push_error("[GameData] 地圖檔缺少 id：%s" % path)
+			continue
+		maps[map_id] = data
+
+
+## 取得 balance.json 的一個區段（例如 "player"）；沒有時回報錯誤並回傳空字典。
+func get_balance_section(section: String) -> Dictionary:
+	if not balance.has(section) or not balance[section] is Dictionary:
+		push_error("[GameData] balance.json 缺少區段：%s" % section)
+		return {}
+	return balance[section]
+
+
+## 取得地圖資料；沒有時回報錯誤並回傳空字典。
+func get_map(map_id: String) -> Dictionary:
+	if not maps.has(map_id):
+		push_error("[GameData] 找不到地圖：%s" % map_id)
+		return {}
+	return maps[map_id]
+
+
+## 讀取 JSON 檔，頂層必須是物件。失敗時回報錯誤並回傳空字典。
+static func load_json_dictionary(path: String) -> Dictionary:
+	var text: String = FileAccess.get_file_as_string(path)
+	if text.is_empty():
+		push_error("[GameData] 讀不到資料檔：%s（%s）" % [path, error_string(FileAccess.get_open_error())])
+		return {}
+	var json: JSON = JSON.new()
+	var error: Error = json.parse(text)
+	if error != OK:
+		push_error(
+			(
+				"[GameData] JSON 格式錯誤：%s 第 %d 行：%s"
+				% [path, json.get_error_line(), json.get_error_message()]
+			)
+		)
+		return {}
+	if not json.data is Dictionary:
+		push_error("[GameData] 資料檔頂層必須是物件：%s" % path)
+		return {}
+	return json.data
+
+
+## 列出目錄下所有 .json 檔（依檔名排序，回傳完整路徑）。
+static func list_json_files(dir_path: String) -> PackedStringArray:
+	var result: PackedStringArray = []
+	for file_name: String in DirAccess.get_files_at(dir_path):
+		if file_name.get_extension() == JSON_EXTENSION:
+			result.append(dir_path.path_join(file_name))
+	result.sort()
+	return result

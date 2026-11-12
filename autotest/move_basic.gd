@@ -1,0 +1,255 @@
+extends AutoTestScenario
+## move_basic（WP1.1）：在灰盒地圖上
+## 1. 以滑鼠點地依序走到四個定點，每段直線都被障礙物擋住，必須繞路；
+## 2. 鍵盤直走與斜走；
+## 3. 鍵盤輸入取消點地移動；
+## 4. 走到地圖角落，鏡頭停在地圖邊界。
+## 情境會在地圖上加入定點標記（黃色柱子與編號）與足跡（白點），方便從截圖看出繞行路線。
+
+const ARENA_SCENE: String = "res://game/arena/arena.tscn"
+## 四個定點；每段直線上都有一個障礙物（data/maps/map_test_arena.json 的前四個障礙物）。
+const WAYPOINTS: Array[Vector2] = [
+	Vector2(14.0, 0.0), Vector2(14.0, -12.0), Vector2(-2.0, -12.0), Vector2(-12.0, -2.0)
+]
+## 抵達判定：終點是點擊換算回地面的位置，所以容許誤差 = 點擊誤差 + 一點餘裕。
+const ARRIVE_TOLERANCE: float = 0.15
+const LEG_TIMEOUT: float = 15.0
+## 點擊換算回地面後與定點的容許誤差（畫面像素換算到地面的誤差）。
+const CLICK_TOLERANCE: float = 0.1
+## 繞路的判定：實際走的距離至少比直線長這個比例。
+const DETOUR_RATIO: float = 1.05
+const KEY_HOLD_SECONDS: float = 0.6
+const SPEED_TOLERANCE: float = 0.15
+const CORNER_START: Vector2 = Vector2(88.0, 88.0)
+const CORNER_HOLD_SECONDS: float = 3.5
+const EDGE_TOLERANCE: float = 0.1
+const TRAIL_SPACING: float = 0.6
+const SCREEN_SIZE: Vector2 = Vector2(1920.0, 1080.0)
+## 走到角落時，玩家腳下離畫面邊框至少要有的像素。
+const PLAYER_SCREEN_MARGIN: float = 80.0
+
+var _arena: Arena
+var _trail_mesh: SphereMesh
+var _trail_material: StandardMaterial3D
+var _last_trail_point: Vector2 = Vector2.INF
+
+
+func run() -> void:
+	get_tree().change_scene_to_file(ARENA_SCENE)
+	await wait_frames(3)
+	_arena = get_tree().current_scene as Arena
+	if not check(_arena != null, "已載入灰盒地圖"):
+		return
+	_report_path_finder_build_time()
+	_add_waypoint_markers()
+	await screenshot("01_start")
+	for index: int in WAYPOINTS.size():
+		await _walk_leg(index)
+	await _check_keyboard_straight_and_diagonal()
+	await _check_keyboard_cancels_click()
+	await _check_camera_clamp()
+
+
+# ---- 1. 點地移動 ----
+
+
+func _walk_leg(index: int) -> void:
+	var motor: PlayerMotor = _arena.motor
+	var from: Vector2 = motor.position
+	var target: Vector2 = WAYPOINTS[index]
+	var label: String = "第 %d 段" % (index + 1)
+	check(not _arena.map.segment_clear(from, target, motor.radius), "%s：直線被障礙物擋住" % label)
+	var screen: Vector2 = _arena.ground_to_screen(target)
+	if not check(Rect2(Vector2.ZERO, SCREEN_SIZE).has_point(screen), "%s：定點在畫面內" % label):
+		return
+	await click(screen)
+	check(motor.has_destination(), "%s：點地後開始移動" % label)
+	check(
+		motor.get_destination().distance_to(target) < CLICK_TOLERANCE,
+		"%s：點擊位置換算回地面 %s，應接近 %s" % [label, motor.get_destination(), target]
+	)
+	var travelled: float = 0.0
+	var elapsed: float = 0.0
+	var overlaps: int = 0
+	var previous: Vector2 = motor.position
+	var mid_shot_taken: bool = index != 0
+	while motor.has_destination() and elapsed < LEG_TIMEOUT:
+		await wait_frames(1)
+		elapsed += get_process_delta_time()
+		travelled += previous.distance_to(motor.position)
+		previous = motor.position
+		_drop_trail(motor.position)
+		if _arena.map.overlaps_circle(motor.position, motor.radius):
+			overlaps += 1
+		if not mid_shot_taken and travelled > from.distance_to(target) * 0.5:
+			mid_shot_taken = true
+			await screenshot("02_leg1_midway")
+	check(elapsed < LEG_TIMEOUT, "%s：%.0f 秒內抵達" % [label, LEG_TIMEOUT])
+	check(
+		motor.position.distance_to(target) < ARRIVE_TOLERANCE,
+		"%s：抵達定點（%s，應為 %s）" % [label, motor.position, target]
+	)
+	check_equal(overlaps, 0, "%s：途中與障礙物重疊的幀數" % label)
+	check(
+		travelled > from.distance_to(target) * DETOUR_RATIO,
+		"%s：有繞路（走了 %.1f，直線 %.1f）" % [label, travelled, from.distance_to(target)]
+	)
+	print(
+		(
+			"[move_basic] %s：%.2f 秒、走了 %.1f（直線 %.1f）"
+			% [label, elapsed, travelled, from.distance_to(target)]
+		)
+	)
+	await wait_seconds(0.3)
+	await screenshot("%02d_leg%d_arrived" % [index + 3, index + 1])
+
+
+# ---- 2. 鍵盤移動 ----
+
+
+func _check_keyboard_straight_and_diagonal() -> void:
+	var motor: PlayerMotor = _arena.motor
+	var start: Vector2 = motor.position
+	var elapsed: float = await _hold_actions([&"move_right"], KEY_HOLD_SECONDS)
+	var moved: Vector2 = motor.position - start
+	check(moved.x > 0.0 and absf(moved.y) < 0.01, "D 鍵往右（+X）走：位移 %s" % moved)
+	check(motor.facing.is_equal_approx(Vector2.RIGHT), "朝向右方：%s" % motor.facing)
+	_check_speed(moved.length(), elapsed, "直走")
+
+	start = motor.position
+	elapsed = await _hold_actions([&"move_up", &"move_left"], KEY_HOLD_SECONDS)
+	moved = motor.position - start
+	check(moved.x < 0.0 and moved.y < 0.0, "W + A 往左上走：位移 %s" % moved)
+	check(absf(absf(moved.x) - absf(moved.y)) < 0.01, "斜走為正 45 度：位移 %s" % moved)
+	_check_speed(moved.length(), elapsed, "斜走（正規化後與直走同速）")
+	await screenshot("07_keyboard")
+
+
+func _check_speed(distance: float, elapsed: float, label: String) -> void:
+	var expected: float = _arena.motor.move_speed
+	var speed: float = distance / maxf(elapsed, 0.001)
+	check(
+		absf(speed - expected) < expected * SPEED_TOLERANCE,
+		"%s速度 %.2f，應約為 %.2f" % [label, speed, expected]
+	)
+
+
+## 同時按住多個動作 seconds 秒（遊戲時間）再放開，回傳實際按住期間的遊戲時間。
+func _hold_actions(actions: Array[StringName], seconds: float) -> float:
+	for action: StringName in actions:
+		await press_action(action)
+	var elapsed: float = 0.0
+	while elapsed < seconds:
+		await wait_frames(1)
+		elapsed += get_process_delta_time()
+	for action: StringName in actions:
+		await release_action(action)
+	return elapsed
+
+
+# ---- 3. 鍵盤取消點地 ----
+
+
+func _check_keyboard_cancels_click() -> void:
+	var motor: PlayerMotor = _arena.motor
+	var target: Vector2 = motor.position + Vector2(-8.0, 0.0)
+	await click(_arena.ground_to_screen(target))
+	await wait_seconds(0.3)
+	check(motor.has_destination(), "點地移動中")
+	await tap_action(&"move_down")
+	check(not motor.has_destination(), "按下 S 鍵後取消點地移動")
+	var stopped_at: Vector2 = motor.position
+	await wait_seconds(0.5)
+	check(
+		motor.position.distance_to(stopped_at) < 0.001,
+		"放開按鍵後停在原地（%s → %s）" % [stopped_at, motor.position]
+	)
+
+
+# ---- 4. 鏡頭夾限 ----
+
+
+func _check_camera_clamp() -> void:
+	var motor: PlayerMotor = _arena.motor
+	motor.clear_destination()
+	motor.position = CORNER_START
+	_last_trail_point = Vector2.INF
+	await _hold_actions([&"move_right", &"move_down"], CORNER_HOLD_SECONDS)
+	await wait_seconds(1.0)
+	var corner: Vector2 = _arena.map.bounds.end - Vector2(motor.radius, motor.radius)
+	check(
+		motor.position.distance_to(corner) < 0.01,
+		"走到地圖右下角並停在邊界內：%s（應為 %s）" % [motor.position, corner]
+	)
+	var camera: FollowCamera = _arena.camera
+	var view_end: Vector2 = camera.focus + camera.view_extents().end
+	var limit: Vector2 = _arena.map.bounds.end + Vector2(camera.edge_margin, camera.edge_margin)
+	check(
+		absf(view_end.x - limit.x) < EDGE_TOLERANCE,
+		"畫面右緣停在地圖邊界外 edge_margin 處：%.2f（應為 %.2f）" % [view_end.x, limit.x]
+	)
+	check(
+		absf(view_end.y - limit.y) < EDGE_TOLERANCE,
+		"畫面下緣停在地圖邊界外 edge_margin 處：%.2f（應為 %.2f）" % [view_end.y, limit.y]
+	)
+	check(camera.focus.distance_to(motor.position) > 5.0, "鏡頭被夾限，玩家不在畫面中央")
+	var player_on_screen: Vector2 = _arena.ground_to_screen(motor.position)
+	check(
+		Rect2(Vector2.ZERO, SCREEN_SIZE).grow(-PLAYER_SCREEN_MARGIN).has_point(player_on_screen),
+		"走到角落時玩家仍在畫面內：%s" % player_on_screen
+	)
+	await screenshot("08_corner_clamp")
+
+
+# ---- 標記與足跡 ----
+
+
+func _add_waypoint_markers() -> void:
+	var pole: CylinderMesh = CylinderMesh.new()
+	pole.top_radius = 0.15
+	pole.bottom_radius = 0.15
+	pole.height = 3.0
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(1.0, 0.85, 0.2)
+	for index: int in WAYPOINTS.size():
+		var marker: MeshInstance3D = MeshInstance3D.new()
+		marker.mesh = pole
+		marker.material_override = material
+		marker.position = Vector3(WAYPOINTS[index].x, 1.5, WAYPOINTS[index].y)
+		_arena.add_child(marker)
+		var number: Label3D = Label3D.new()
+		number.text = str(index + 1)
+		number.font_size = 160
+		number.outline_size = 24
+		number.modulate = Color(1.0, 0.9, 0.3)
+		number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		number.position = Vector3(WAYPOINTS[index].x, 3.8, WAYPOINTS[index].y)
+		_arena.add_child(number)
+	_trail_mesh = SphereMesh.new()
+	_trail_mesh.radius = 0.12
+	_trail_mesh.height = 0.24
+	_trail_material = StandardMaterial3D.new()
+	_trail_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_trail_material.albedo_color = Color(0.95, 0.95, 0.95)
+
+
+func _drop_trail(point: Vector2) -> void:
+	if _last_trail_point.distance_to(point) < TRAIL_SPACING:
+		return
+	_last_trail_point = point
+	var dot: MeshInstance3D = MeshInstance3D.new()
+	dot.mesh = _trail_mesh
+	dot.material_override = _trail_material
+	dot.position = Vector3(point.x, 0.1, point.y)
+	_arena.add_child(dot)
+
+
+func _report_path_finder_build_time() -> void:
+	var started: int = Time.get_ticks_usec()
+	var margin: float = float(GameData.get_balance_section("navigation").get("grid_margin", 0.0))
+	var finder: GridPathFinder = GridPathFinder.new(_arena.map, _arena.motor.radius, margin)
+	var cost_ms: float = (Time.get_ticks_usec() - started) / 1000.0
+	var size: Vector2i = _arena.map.grid_size()
+	print("[move_basic] 建立 %d×%d 可行走格與尋路器：%.1f ms" % [size.x, size.y, cost_ms])
+	finder = null

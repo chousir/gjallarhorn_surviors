@@ -1,0 +1,19 @@
+{
+	"player": {
+		"move_speed": 5.0,
+		"radius": 0.45,
+		"turn_rate": 14.0
+	},
+	"camera": {
+		"pitch_deg": 55.0,
+		"fov_deg": 30.0,
+		"distance": 40.0,
+		"follow_rate": 8.0,
+		"edge_margin": 3.0
+	},
+	"navigation": {
+		"grid_margin": 0.05,
+		"stuck_time": 0.5,
+		"stuck_progress_ratio": 0.1
+	}
+}

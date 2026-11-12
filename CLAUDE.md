@@ -71,6 +71,9 @@ gdformat <檔案或目錄>                        # 自動排版（check.ps1 只
 # 只做匯入檢查
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
 
+# 直接開啟灰盒戰鬥場景（跳過標題畫面；給使用者試玩用）
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn
+
 # Blender 背景批次（-- 之後的參數由腳本以 sys.argv 讀取）
 D:\blender\blender.exe --background --factory-startup --python tools\blender\<腳本>.py -- <參數>
 ```
