@@ -1,0 +1,116 @@
+class_name SkillTooltip
+extends RefCounted
+## 技能的拆解 tooltip（SV-05）：每擊傷害、總傷害、冷卻、數量、爆擊、二重詠唱、強化來源、天賦來源。
+## 全部由目前的數值即時算出（CharacterStats、SkillInstance 的詞條、RunState），所以和實際傷害一致。
+## 文字走翻譯表；本類別只組字串，不建立介面。不依賴場景樹。
+
+const NONE_KEY: String = "UI_TOOLTIP_NONE"
+## 詞條 ID → 翻譯鍵。
+const AFFIX_KEYS: Dictionary[String, String] = {
+	"damage": "AFFIX_DAMAGE",
+	"cooldown": "AFFIX_COOLDOWN",
+	"count": "AFFIX_COUNT",
+	"range": "AFFIX_RANGE",
+	"area": "AFFIX_AREA",
+	"duration": "AFFIX_DURATION",
+	"speed": "AFFIX_SPEED",
+	"targets": "AFFIX_TARGETS",
+	"pierce": "AFFIX_PIERCE",
+}
+## 天賦來源要列出的數值（目前的傷害、爆擊、急速類）。
+const TALENT_STATS: Array[StringName] = [
+	&"damage_bonus", &"crit_bonus", &"crit_damage_bonus", &"haste", &"double_cast_bonus"
+]
+
+
+## 技能每一擊的傷害（不含爆擊、不含目標易傷）：基礎攻擊力 × 倍率 × (1 + 傷害加成) × 本局等級倍率。
+static func per_hit(battle: Battle, scaling: String, multiplier: float) -> float:
+	return Formulas.skill_damage(
+		battle.stats.base_power(scaling),
+		multiplier,
+		battle.stats.damage_bonus(),
+		battle.run.level,
+		false,
+		battle.stats.crit_damage(),
+		0.0
+	)
+
+
+## 主動技能的 tooltip（第一行是名稱與等級）。
+static func lines(battle: Battle, skill: SkillInstance) -> PackedStringArray:
+	var stats: CharacterStats = battle.stats
+	var result: PackedStringArray = [
+		(
+			"%s  %s"
+			% [
+				tr_key("SKILL_%s_NAME" % skill.id.to_upper()),
+				tr_key("UI_SKILLBAR_LEVEL") % skill.level
+			]
+		),
+		tr_key("UI_TOOLTIP_PER_HIT") % per_hit(battle, skill.scaling(), skill.multiplier()),
+		tr_key("UI_TOOLTIP_TOTAL") % float(battle.run.damage_by_source.get(skill.id, 0.0)),
+		tr_key("UI_TOOLTIP_COOLDOWN") % skill.cooldown(stats),
+		tr_key("UI_TOOLTIP_COUNT") % skill.count(),
+	]
+	result.append_array(_shared_lines(battle))
+	result.append(tr_key("UI_TOOLTIP_AFFIXES") % affix_text(skill))
+	result.append(tr_key("UI_TOOLTIP_TALENTS") % talent_text(stats))
+	return result
+
+
+## 普攻的 tooltip（數量 = 一次發射幾發；冷卻 = 目前的普攻間隔）。
+static func basic_lines(battle: Battle) -> PackedStringArray:
+	var attack: BasicAttack = battle.attack
+	var result: PackedStringArray = [
+		tr_key("SKILL_%s_NAME" % attack.id.to_upper()),
+		tr_key("UI_TOOLTIP_PER_HIT") % per_hit(battle, attack.scaling, attack.multiplier),
+		tr_key("UI_TOOLTIP_TOTAL") % float(battle.run.damage_by_source.get(attack.id, 0.0)),
+		tr_key("UI_TOOLTIP_COOLDOWN") % attack.interval,
+		tr_key("UI_TOOLTIP_COUNT") % attack.projectile_count,
+	]
+	result.append_array(_shared_lines(battle))
+	result.append(tr_key("UI_TOOLTIP_TALENTS") % talent_text(battle.stats))
+	return result
+
+
+## 已取得的強化詞條（例：傷害 +20%、冷卻 ×0.81、數量 +1）。
+static func affix_text(skill: SkillInstance) -> String:
+	var parts: PackedStringArray = []
+	var ids: Array = skill.affixes.keys()
+	ids.sort()
+	for affix_id: Variant in ids:
+		var key: String = str(affix_id)
+		var value: float = skill.affixes[key]
+		var label: String = tr_key(AFFIX_KEYS.get(key, key))
+		if key == SkillInstance.AFFIX_COOLDOWN:
+			if not is_equal_approx(value, 1.0):
+				parts.append("%s ×%.2f" % [label, value])
+		elif key == SkillInstance.AFFIX_COUNT or key == SkillInstance.AFFIX_TARGETS:
+			parts.append("%s +%d" % [label, int(value)])
+		elif value != 0.0:
+			parts.append("%s +%.0f%%" % [label, value * 100.0])
+	return "、".join(parts) if not parts.is_empty() else tr_key(NONE_KEY)
+
+
+## 天賦對傷害類數值的貢獻（階段 5 有天賦後才會有內容）。
+static func talent_text(stats: CharacterStats) -> String:
+	var parts: PackedStringArray = []
+	for stat_id: StringName in TALENT_STATS:
+		var contribution: Dictionary[Modifier.Kind, float] = (
+			stats.block.contribution_by_source_kind(stat_id, Modifier.SourceKind.TALENT)
+		)
+		for kind: Modifier.Kind in contribution:
+			parts.append("%s %+.2f" % [String(stat_id), contribution[kind]])
+	return "、".join(parts) if not parts.is_empty() else tr_key(NONE_KEY)
+
+
+static func _shared_lines(battle: Battle) -> PackedStringArray:
+	return [
+		tr_key("UI_TOOLTIP_CRIT") % (battle.stats.crit_rate() * 100.0),
+		tr_key("UI_TOOLTIP_DOUBLE_CAST") % (battle.stats.double_cast_rate() * 100.0),
+	]
+
+
+## 翻譯（在沒有場景樹的測試裡也能用）。
+static func tr_key(key: String) -> String:
+	return TranslationServer.translate(key)

@@ -64,15 +64,15 @@ S1.2-04～05、S1.4-02、S1.4-06～09、S1.5-01～02、S1.7-01～14（掉肉部�
 
 ## 階段驗收清單
 
-- [ ] `03-formulas.md` 每個測試向量都有通過的測試
+- [x] `03-formulas.md` 每個測試向量都有通過的測試（WP2.1）
 - [x] 22 個技能（含兩個普攻）全部可施放且有測試（WP2.4、2.5）
 - [x] 索敵優先鎖定菁英與頭目（WP2.3，`test_skill_framework`；菁英／頭目本身在階段 3）
 - [x] 詠唱鎖定目標、範圍技有預警（WP2.3）
 - [x] DEX 100／150 時對應技能瞬發（WP2.3，`test_skill_framework` 與 `skills_showcase`）
 - [x] 承傷流程順序正確，減傷上限 60%（WP2.2）
-- [ ] DPS 面板與 tooltip 可用
-- [ ] 重跑 `stress_600`，效能未退步
-- [ ] `tools/check.ps1` 全綠
+- [x] DPS 面板與 tooltip 可用（WP2.6）
+- [x] 重跑 `stress_600`，效能未退步（`docs/reports/phase-02-perf.md`）
+- [x] `tools/check.ps1` 全綠（245 測試）
 
 ## 使用者試玩清單（約 15 分鐘）
 

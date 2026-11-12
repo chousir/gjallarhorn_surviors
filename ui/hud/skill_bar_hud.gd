@@ -1,0 +1,144 @@
+class_name SkillBarHud
+extends HBoxContainer
+## 技能列（SV-04）：普攻 + 4 格主動技能，顯示圖示（灰盒佔位圖）、等級、冷卻（由下往上變暗 + 剩餘秒數）。
+## 滑鼠停在格子上時顯示拆解 tooltip（SV-05，內容由 SkillTooltip 產生）。tooltip 是 HUD 自己畫的面板，
+## 不用引擎的浮動提示，截圖與情境才看得到。介面在程式中建立（灰盒），文字走翻譯表。
+
+const SLOT_COUNT: int = 1 + SkillCaster.MAX_SLOTS
+const SLOT_SIZE: Vector2 = Vector2(80.0, 80.0)
+const ICON: Texture2D = preload("res://assets/icons/skill_placeholder.png")
+const COOLDOWN_SHADE: Color = Color(0.0, 0.0, 0.0, 0.65)
+const FONT_SIZE: int = 18
+const TOOLTIP_FONT_SIZE: int = 22
+const TOOLTIP_WIDTH: float = 420.0
+const TOOLTIP_GAP: float = 12.0
+
+var battle: Battle
+var slots: Array[Control] = []
+var tooltip: PanelContainer
+var tooltip_label: Label
+## 目前顯示 tooltip 的格子（-1 = 沒有）。
+var hovered: int = -1
+
+var _shades: Array[ColorRect] = []
+var _cooldown_labels: Array[Label] = []
+var _level_labels: Array[Label] = []
+var _name_labels: Array[Label] = []
+
+
+func setup(owner_battle: Battle, tooltip_parent: Node) -> void:
+	battle = owner_battle
+	add_theme_constant_override("separation", 8)
+	for index: int in SLOT_COUNT:
+		_add_slot(index)
+	tooltip = PanelContainer.new()
+	tooltip.visible = false
+	tooltip.custom_minimum_size = Vector2(TOOLTIP_WIDTH, 0.0)
+	tooltip_label = Label.new()
+	tooltip_label.add_theme_font_size_override("font_size", TOOLTIP_FONT_SIZE)
+	tooltip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tooltip.add_child(tooltip_label)
+	tooltip_parent.add_child(tooltip)
+
+
+## 每幀更新：各格的名稱、等級、冷卻；tooltip 顯示中就重算內容。
+func refresh() -> void:
+	var skills: Array[SkillInstance] = battle.skills.skills
+	for index: int in SLOT_COUNT:
+		var name_text: String = ""
+		var level_text: String = ""
+		var remaining: float = 0.0
+		var total: float = 0.0
+		if index == 0:
+			name_text = SkillTooltip.tr_key("SKILL_%s_NAME" % battle.attack.id.to_upper())
+			remaining = battle.attack.cooldown
+			total = battle.attack.interval
+		elif index - 1 < skills.size():
+			var skill: SkillInstance = skills[index - 1]
+			name_text = SkillTooltip.tr_key("SKILL_%s_NAME" % skill.id.to_upper())
+			level_text = SkillTooltip.tr_key("UI_SKILLBAR_LEVEL") % skill.level
+			remaining = skill.cooldown_remaining
+			total = skill.cooldown(battle.stats)
+		else:
+			name_text = SkillTooltip.tr_key("UI_SKILLBAR_EMPTY")
+		_name_labels[index].text = name_text
+		_level_labels[index].text = level_text
+		var fraction: float = clampf(remaining / total, 0.0, 1.0) if total > 0.0 else 0.0
+		_shades[index].anchor_top = 1.0 - fraction
+		_cooldown_labels[index].text = "%.1f" % remaining if remaining > 0.05 else ""
+	if hovered >= 0:
+		_fill_tooltip(hovered)
+
+
+## 顯示某一格的 tooltip（滑鼠停留時呼叫；情境也可以直接呼叫）。
+func show_tooltip(index: int) -> void:
+	hovered = index
+	_fill_tooltip(index)
+	tooltip.visible = not tooltip_label.text.is_empty()
+
+
+func hide_tooltip() -> void:
+	hovered = -1
+	tooltip.visible = false
+
+
+func _fill_tooltip(index: int) -> void:
+	var lines: PackedStringArray = []
+	if index == 0:
+		lines = SkillTooltip.basic_lines(battle)
+	elif index - 1 < battle.skills.skills.size():
+		lines = SkillTooltip.lines(battle, battle.skills.skills[index - 1])
+	tooltip_label.text = "\n".join(lines)
+	tooltip.reset_size()
+	var slot: Control = slots[index]
+	var rect: Rect2 = slot.get_global_rect()
+	tooltip.position = Vector2(
+		rect.position.x, rect.position.y - tooltip.get_combined_minimum_size().y - TOOLTIP_GAP
+	)
+
+
+func _add_slot(index: int) -> void:
+	var slot: Panel = Panel.new()
+	slot.custom_minimum_size = SLOT_SIZE
+	slot.mouse_filter = Control.MOUSE_FILTER_STOP
+	slot.mouse_entered.connect(show_tooltip.bind(index))
+	slot.mouse_exited.connect(hide_tooltip)
+	var icon: TextureRect = TextureRect.new()
+	icon.texture = ICON
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.add_child(icon)
+	var shade: ColorRect = ColorRect.new()
+	shade.color = COOLDOWN_SHADE
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.anchor_top = 1.0
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.add_child(shade)
+	var name_label: Label = _label(Control.PRESET_TOP_WIDE)
+	slot.add_child(name_label)
+	var level_label: Label = _label(Control.PRESET_BOTTOM_WIDE)
+	level_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	slot.add_child(level_label)
+	var cooldown_label: Label = _label(Control.PRESET_CENTER)
+	cooldown_label.add_theme_font_size_override("font_size", FONT_SIZE + 6)
+	slot.add_child(cooldown_label)
+	add_child(slot)
+	slots.append(slot)
+	_shades.append(shade)
+	_name_labels.append(name_label)
+	_level_labels.append(level_label)
+	_cooldown_labels.append(cooldown_label)
+
+
+func _label(preset: Control.LayoutPreset) -> Label:
+	var label: Label = Label.new()
+	label.add_theme_font_size_override("font_size", FONT_SIZE)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 5)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.set_anchors_preset(preset)
+	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label

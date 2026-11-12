@@ -118,6 +118,7 @@ func _ready() -> void:
 		debug_panel.battle = battle
 		add_child(debug_panel)
 	hud.restart_requested.connect(restart)
+	hud.bind(battle)
 	_player_view.rotation.y = facing_to_yaw(motor.facing)
 	_update_views(0.0)
 	hud.update_from(battle.run)

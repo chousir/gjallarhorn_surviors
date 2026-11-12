@@ -3,6 +3,8 @@ extends CanvasLayer
 ## 階段 1 的最小 HUD 與結算畫面（灰盒：預設主題 + 文字標籤，05-art-direction.md）。
 ## - 上方：經驗條（滿版）、本局等級、計時、擊殺數。
 ## - 下方：HP 條與數值。
+## - 技能列（SV-04，WP2.6）：普攻 + 4 格，冷卻、等級、滑鼠停留的拆解 tooltip。
+## - 傷害統計面板（S1.4-02，WP2.6）：K 鍵或右上角的按鈕開關。
 ## - 死亡時：結算面板（存活時間、本局等級、擊殺數）與兩個「重新開始」按鈕（劍士／魔法師）。
 ## 文字一律走翻譯表（data/strings/zh_TW.csv）。介面在程式中建立，階段 3 換成正式的 HUD 場景。
 
@@ -21,6 +23,7 @@ const BAR_BACKGROUND: Color = Color(0.08, 0.08, 0.1, 0.85)
 const SECONDS_PER_MINUTE: int = 60
 ## 重新開始按鈕對應的職業（順序即按鈕順序）。
 const RESTART_CLASSES: Array[String] = ["swordsman", "mage"]
+const ACTION_TOGGLE_STATS: StringName = &"toggle_damage_stats"
 
 var xp_bar: ProgressBar
 var hp_bar: ProgressBar
@@ -31,12 +34,49 @@ var hp_label: Label
 var result_panel: PanelContainer
 var result_label: Label
 var restart_buttons: Array[Button] = []
+var skill_bar: SkillBarHud
+var stats_panel: DamageStatsPanel
+var stats_button: Button
 
 
 func _ready() -> void:
 	_build_top()
 	_build_bottom()
 	_build_result()
+
+
+## 接上戰鬥（技能列、傷害統計需要）。Arena 在 _ready 呼叫。
+func bind(battle: Battle) -> void:
+	skill_bar = SkillBarHud.new()
+	skill_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	skill_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	skill_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	skill_bar.offset_bottom = -MARGIN - HP_BAR_SIZE.y - FONT_SIZE - 40.0
+	add_child(skill_bar)
+	skill_bar.setup(battle, self)
+	stats_button = Button.new()
+	stats_button.text = tr("UI_STATS_BUTTON")
+	stats_button.add_theme_font_size_override("font_size", FONT_SIZE - 6)
+	stats_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	stats_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	stats_button.offset_top = XP_BAR_HEIGHT + FONT_SIZE + 24.0
+	stats_button.offset_right = -MARGIN
+	stats_button.focus_mode = Control.FOCUS_NONE
+	add_child(stats_button)
+	stats_panel = DamageStatsPanel.new()
+	stats_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	stats_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	stats_panel.offset_top = XP_BAR_HEIGHT + FONT_SIZE + 80.0
+	stats_panel.offset_right = -MARGIN
+	add_child(stats_panel)
+	stats_panel.setup(battle)
+	stats_button.pressed.connect(stats_panel.toggle)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if stats_panel != null and event.is_action_pressed(ACTION_TOGGLE_STATS):
+		stats_panel.toggle()
+		get_viewport().set_input_as_handled()
 
 
 ## 每幀依局內狀態更新數值。
@@ -49,6 +89,9 @@ func update_from(run: RunState) -> void:
 	hp_bar.max_value = run.max_hp
 	hp_bar.value = run.hp
 	hp_label.text = tr("UI_HUD_HP") % [ceili(run.hp), ceili(run.max_hp)]
+	if skill_bar != null:
+		skill_bar.refresh()
+		stats_panel.tick(get_process_delta_time())
 
 
 ## 顯示結算面板，並讓第一個重新開始按鈕取得焦點（Enter／Space 即可重新開始）。

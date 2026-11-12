@@ -72,13 +72,13 @@
 | SX-03 | 基礎技能 | 2、5 | 單元測試 | 部分實作：技能資料的 `is_basic_skill`；劍士為狂擊、旋風斬、挑釁（`test_sw_skills`）；卡池的過濾在階段 3、天賦解鎖在階段 5 |
 | SX-04 | 天賦重置 | 5 | 單元測試 | 未開始 |
 | S1.4-01 | 三種移動方式 | 1 | 截圖 + 手動 | 已實作（`test_player_motor`、`test_grid_path_finder`、`test_arena_map`、`test_input_map`；情境 `move_basic`；手動試玩待使用者） |
-| S1.4-02 | 傷害統計面板 | 2 | 單元測試 + 截圖 | 未開始 |
+| S1.4-02 | 傷害統計面板 | 2 | 單元測試 + 截圖 | 已實作（WP2.6：`test_damage_report`、情境 `hud_stats`；K 鍵與右上角按鈕開關；小地圖旁的按鈕位置等小地圖在階段 3 做出來再移） |
 | S1.4-03～04 | Esc、數字鍵選卡 | 3 | 截圖 | 未開始 |
 | S1.4-05、SV-01 | NPC 互動與主城快捷鍵 | 4 | 截圖 | 未開始 |
 | S1.4-06～09 | 自動施放、詠唱鎖定、預警、索敵優先 | 2 | 單元測試 + 截圖 | 已實作（WP2.3：`test_skill_framework` 的施放流程、鎖定、預警、索敵優先；`test_basic_attack`；情境 `skills_showcase` 的金色預警截圖） |
 | S1.4-10 | 小地圖 | 3 | 截圖 | 未開始 |
 | S1.4-11、D-03 | 30 秒緩和期 | 3 | 整合測試 | 未開始 |
-| SV-02～05 | HUD 與技能 tooltip | 2、3 | 截圖 | 未開始 |
+| SV-02～05 | HUD 與技能 tooltip | 2、3 | 截圖 | 部分實作：SV-04 技能列（普攻 + 4 格、冷卻、等級）與 SV-05 拆解 tooltip 已在 WP2.6 完成（`test_damage_report`、情境 `hud_stats`）；SV-02 上方資訊與 SV-03 左上角色資訊、道具列在階段 3 |
 | S1.5-01 | 本局升級加成（+3% 傷害、+0.5% 最大 HP、回復 30%） | 1 | 單元測試 | 已實作（`test_formulas`、`test_run_state`、整合測試 `test_battle_level_up`；情境 `combat_basic`） |
 | S1.5-02 | 本局等級加成與其他加成相乘 | 2 | 單元測試 | 已實作（`Formulas.skill_damage`；`test_formulas` 的 Lv.30 → 1.87、`test_formulas_stats` 的「全部相乘」案例；接上實際傷害管線在 WP2.2） |
 | S1.5-03～04、SX-06 | 技能欄與標籤詞條池 | 3 | 單元測試 | 未開始 |
