@@ -28,6 +28,7 @@ var _turn_rate: float = 0.0
 
 @onready var camera: FollowCamera = %Camera
 @onready var _player_view: Node3D = %Player
+@onready var _player_body: MeshInstance3D = %Player.get_node("Body")
 @onready var _ground: MeshInstance3D = %Ground
 @onready var _obstacles: Node3D = %Obstacles
 @onready var _destination_marker: Node3D = %DestinationMarker
@@ -41,6 +42,8 @@ func _ready() -> void:
 	motor = PlayerMotor.new(map, player_config, GameData.get_balance_section("navigation"))
 	_build_ground()
 	_build_obstacles()
+	# 灰盒膠囊的粗細跟著碰撞半徑（balance.json 的 player.radius）。
+	(_player_body.mesh as CapsuleMesh).radius = motor.radius
 	camera.configure(GameData.get_balance_section("camera"), map.bounds)
 	camera.snap_to(motor.position)
 	_player_view.rotation.y = facing_to_yaw(motor.facing)
