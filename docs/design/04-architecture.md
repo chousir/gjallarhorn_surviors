@@ -118,6 +118,8 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 
 最終值 = `(Σ FLAT) × (1 + Σ ADD_PCT) × Π MULT`。因為每個修正值都帶來源，tooltip 能列出「強化」「天賦」各貢獻多少（SV-05）。
 
+實作（WP2.1）：`core/stats/modifier.gd`（`Modifier`，`Kind`／`SourceKind` 列舉與 `flat`／`add_pct`／`mult` 建構函式）、`stat_block.gd`（`StatBlock`）、`stat_ids.gd`（`StatIds`，所有數值 ID 的常數）。`get` 是 `Object` 內建方法不能覆寫，所以取值叫 `value_of(stat_id)`；另有 `total_of`、`modifiers_of`、`contribution_by_source_kind`（tooltip 用）。最終值依數值 ID 快取，增刪修正時只清該數值。素質換算成 ATK／MATK 等衍生數值不在 `StatBlock` 裡，由上層依 `Formulas` 計算（WP2.2）。
+
 ## 7. 技能框架
 
 - `data/skills/*.json` 定義：ID、職業、標籤、基礎倍率、基礎冷卻、基礎詠唱、射程、數量、可用詞條、是否基礎技能、對應神祇。

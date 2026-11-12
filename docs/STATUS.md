@@ -4,8 +4,8 @@
 
 ## 目前位置
 
-- **階段**：2 數值核心與技能框架（0／6）。階段 1 已完成（效能關卡通過）。
-- **下一個工作包**：WP2.1 Stat 系統與公式
+- **階段**：2 數值核心與技能框架（1／6）。階段 1 已完成（效能關卡通過）。
+- **下一個工作包**：WP2.2 傷害管線與異常狀態
 - **規劃書**：`docs/plans/phase-02-stats-and-skills.md`
 - **注意：階段 2 是在「待使用者審稿」第 1～3 項尚未審稿的情況下開工的**（2026-11-13 使用者睡前指示：自行持續執行、不必詢問、不必 /clear）。命名、補充技能、【提案】數值一律放在資料檔，使用者審稿後要改時只需改資料與文件。
 - 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。（WP1.2 開工前換模型的提醒已完成，WP1.2 以 Fable 5.2 製作。）
@@ -23,6 +23,7 @@
 | 2026-11-12 | WP1.2 EnemyManager | `Rng`、`SpatialHash`、`FlowField`（分幀 Dijkstra + 直視判定）、`ArenaMap` 障礙物索引、`EnemyManager`（結構陣列、讓路 + 推擠、接觸傷害、延後移除）、`EnemySpawner`（畫面外環帶、生成率隨時間上升）、`EnemyView`（每種怪一個 MultiMesh、custom data 閃白）、3 種測試怪；新增 5 個測試檔，共 109 測試全過、`check.ps1` 全綠；情境 `horde_200` 32 項檢查通過，8 張截圖已檢視（生成時畫面上沒有怪；怪群分兩路繞過長牆，足跡顯示從牆右側繞過下端；圍住玩家且不疊在一起；受擊的怪變全白；內圈打死後空出一圈；追逐時繞過圓柱；自動生成的怪從畫面外走進來）；`move_basic`（已停用生成，截圖無怪）與 `smoke` 重跑通過。早期效能訊號（不是關卡）：200 隻邏輯平均 0.65 ms；`--count=600` 平均 1.9 ms、最大 4.3 ms、平均 105 FPS、最慢一幀 15.5 ms |
 | 2026-11-13 | WP1.3 普攻、傷害、掉落、升級 | `Battle`（一場戰鬥的全部邏輯，RefCounted）、`RunState`（本局等級／經驗／HP／擊殺／各技能累計傷害）、`BasicAttack`（劍士扇形揮砍 `sw_basic`、魔法師投射物 `mg_basic`，自動朝最近的敵人）、`HitLog`、`ProjectileManager`（線段判定、長幀不穿透）、`PickupManager`（魂晶磁吸、藍綠紅三階、滿了合併）、`DamageNumberManager`（物件池）與各自的 MultiMesh／Label3D 顯示、`BattleHud`（經驗條、等級、計時、擊殺、HP、結算面板 + 兩職業重新開始按鈕）、`KiteBot`；`data/classes.json`、`monsters.json` 加 `xp`、`balance.json` 加 5 個區段；`Formulas` 加本局等級倍率、HP 倍率、升級回復、經驗曲線。新增 7 個測試檔，共 155 測試全過、`check.ps1` 全綠；整合測試以固定種子跑完整迴圈，兩職業各兩個種子都打到 Lv.10（劍士 179／206 秒、魔法師 201／189 秒，都沒死）。情境 `combat_basic` 41 項檢查通過，9 張截圖已檢視（以下是 2 倍速、已 commit 版本的那一次：揮砍扇形朝上 + 四個傷害數字 20 + 四顆藍色魂晶、擊殺 4；藍綠紅三顆魂晶放在玩家左方；拾取後 Lv.3、HP 101／101；劍士混戰 Lv.6、0:44、擊殺 60、HP 82／103，扇形朝右；劍士 Lv.10、3:34、擊殺 226，傷害數字 25；結算面板「陣亡／存活時間 03:40／本局等級 Lv.10／擊殺數 226」與兩個按鈕，焦點在劍士；點「以魔法師重新開始」後 Lv.1、擊殺 0，紫色膠囊 + 棕色法杖，淡紫投射物剛飛出；魔法師混戰 Lv.5、0:43、HP 56／62；魔法師 Lv.10、3:22、擊殺 306，左方留著幾顆沒撿的魂晶。另外 4 倍速那次魔法師 bot 在 Lv.9 死亡，因此改為 2 倍速）。`smoke`、`move_basic`、`horde_200` 重跑通過（後兩者已關閉戰鬥）。`--class=mage` 實測生效 |
 | 2026-11-13 | WP1.4 效能關卡（階段 1 完成） | 情境 `stress_600`（600 隻怪 + 200 投射物 + 傷害數字，60 秒，玩家沿正方形移動、不受傷；每幀補滿數量，量測區間內每一步開始時都是 600／200）；`Battle.timings`、`Arena.view_timings` 分段計時。垂直同步關：平均 167.4、最低 76.9 FPS（最慢一幀 13.0 ms）、1% low 90.4；開：平均 136.3、最低 71.5 FPS。怪物邏輯平均 1.85 ms、投射物 0.90 ms、其他約 0.73 ms、算繪 GPU 2.1 ms，全部在預算內，**未做任何最佳化**。報告 `docs/reports/phase-01-perf.md`。兩張截圖已檢視（滿畫面的淡紫投射物、怪群、受擊閃白、成串的傷害數字 4、數百顆藍綠魂晶；HUD 正常）。`check.ps1` 全綠（155 測試）；`smoke`、`move_basic`、`horde_200`、`combat_basic` 重跑通過 |
+| 2026-11-13 | WP2.1 Stat 系統與公式 | `core/stats/`（`Modifier`、`StatBlock`、`StatIds`）；`Formulas` 擴充為 03-formulas.md 第 1～16 節的全部純函式（素質消耗與取得、ATK／MATK、技能傷害、實際冷卻、普攻間隔、詠唱、爆擊／二重詠唱／迴避、最大 HP、DEF%、承傷、自然回復、治療量、烤肉、貫穿、品質、寶箱價格、戰利品加成與掉落上限、裝備階級），【規格】寫成常數、【提案】係數從參數傳入；`balance.json` 新增 `attributes`、`combat_stats`、`weapon_classes`、`chest_price`、`loot`；`classes.json` 的 `max_hp` 改為 `base_hp`／`hp_per_base_level`／`base_armor`，並加 `attack_type`、`default_weapon`。03-formulas.md 的全部測試向量（第 1、3、4、6、9、14、15 節）都已寫成測試。新增 `test_formulas_stats`、`test_stat_block`，共 182 測試全過、`check.ps1` 全綠。本工作包沒有畫面變更，未跑情境；開局 HP 改由第 8 節公式計算（Base Lv.1、VIT 1），劍士 107、魔法師 64（原為 100／60），整合測試兩職業仍都打到 Lv.10 |
 
 ## 目前的檔案配置
 
@@ -59,6 +60,7 @@
 - WP1.3：`game/arena/battle.gd`、`game/run/run_state.gd`、`game/combat/`（`basic_attack`、`hit_log`、`projectile_manager`、`projectile_view`、`damage_number_manager`、`damage_number_view`）、`game/pickups/`（`pickup_manager`、`pickup_view`）、`game/bot/kite_bot.gd`、`ui/hud/battle_hud.gd`（介面在程式中建立，沒有 .tscn）。做法見 `04-architecture.md` 第 5.2 節。
 - `Arena` 現在由 `battle` 驅動；`arena.motor`／`enemies`／`spawner` 是 `battle` 底下的同一個物件。情境不要戰鬥時：`_arena.battle.combat_enabled = false`、`_arena.battle.player_damage_enabled = false`（`move_basic`、`horde_200` 已這樣做）。`_arena.autopilot = KiteBot.new()` 讓 bot 取代鍵盤。
 - `autotest/combat_basic.gd`：WP1.3 的情境，約 3.5 分鐘，要加 `--autotest-timeout=420`。
+- WP2.1：`core/stats/`（`modifier.gd`、`stat_block.gd`、`stat_ids.gd`）。`Formulas` 不讀檔：【提案】係數一律由呼叫端從 `GameData` 取出後當參數傳入（同 `run_level_xp_to_next` 的做法）。`Battle.starting_max_hp` 是目前唯一接上第 8 節的地方（Base 等級與素質在階段 4 接上角色存檔）。
 - `autotest/stress_600.gd`：效能關卡情境（`--enemies`、`--projectiles`、`--seconds`、`--warmup`、`--vsync=on`），結果寫 `.artifacts/stress_600/perf.json`。每個階段結束重跑並與 `docs/reports/phase-01-perf.md` 比較。
 - `tests/integration/test_battle_level_up.gd`：第一個整合測試（約 60 秒，兩職業 × 兩種子打到 Lv.10，另測死亡後停止）。
 

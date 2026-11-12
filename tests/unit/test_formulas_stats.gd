@@ -1,0 +1,331 @@
+extends GutTest
+## core/formulas.gd 第 1～2、3、5～10、12～16 節的測試（第 4、11 節與本局等級在 test_formulas.gd）。
+## 【提案】的係數一律從 data/balance.json 讀取，所以這些測試同時確認資料檔與 03-formulas.md 的數值一致。
+
+const TOLERANCE: float = 0.0005
+
+
+func _attributes() -> Dictionary:
+	return GameData.get_balance_section("attributes")
+
+
+func _combat() -> Dictionary:
+	return GameData.get_balance_section("combat_stats")
+
+
+func _cost(value: int) -> int:
+	var config: Dictionary = _attributes()
+	return Formulas.attribute_point_cost(
+		value, int(config.get("point_cost_base", 0)), int(config.get("point_cost_step", 1))
+	)
+
+
+# ---- 第 1 節：素質 ----
+
+
+## 測試向量：v=1 → 2；v=10 → 2；v=11 → 3；v=50 → 6。另外補文件表格的 98 → 11。
+func test_attribute_point_cost_vectors() -> void:
+	for vector: Array in [[1, 2], [10, 2], [11, 3], [20, 3], [21, 4], [50, 6], [98, 11]]:
+		var value: int = vector[0]
+		var expected: int = vector[1]
+		assert_eq(_cost(value), expected, "素質 %d → %d 消耗 %d 點" % [value, value + 1, expected])
+
+
+## 測試向量：48 點全加單一素質可從 1 升到 20（1→11 花 20 點，11→20 花 27 點，剩 1 點）。
+func test_creation_points_into_one_attribute() -> void:
+	var config: Dictionary = _attributes()
+	var cost_base: int = int(config.get("point_cost_base", 0))
+	var cost_step: int = int(config.get("point_cost_step", 1))
+	assert_eq(Formulas.attribute_cost_between(1, 11, cost_base, cost_step), 20, "1 → 11 花 20 點")
+	assert_eq(Formulas.attribute_cost_between(11, 20, cost_base, cost_step), 27, "11 → 20 花 27 點")
+	var points: int = Formulas.CREATION_ATTRIBUTE_POINTS
+	var value: int = 1
+	while points >= _cost(value):
+		points -= _cost(value)
+		value += 1
+	assert_eq(value, 20, "48 點全加單一素質升到 20")
+	assert_eq(points, 1, "剩 1 點")
+
+
+func test_attribute_points_per_base_level() -> void:
+	var config: Dictionary = _attributes()
+	var points_base: int = int(config.get("points_per_level_base", 0))
+	var divisor: int = int(config.get("points_per_level_divisor", 1))
+	assert_eq(Formulas.attribute_points_for_level(2, points_base, divisor), 3, "升到 Lv.2 得 3 點")
+	assert_eq(Formulas.attribute_points_for_level(5, points_base, divisor), 4, "升到 Lv.5 得 4 點")
+	assert_eq(Formulas.attribute_points_for_level(99, points_base, divisor), 22, "升到 Lv.99 得 22 點")
+
+
+func test_haste_from_agi() -> void:
+	assert_almost_eq(Formulas.haste_from_agi(99.0), 66.33, TOLERANCE, "99 AGI = 66.33 急速")
+	assert_almost_eq(
+		Formulas.cooldown_multiplier(Formulas.haste_from_agi(99.0)),
+		0.601,
+		TOLERANCE,
+		"99 AGI 約 −40% 冷卻（S1.7-08）"
+	)
+
+
+# ---- 第 2 節：ATK 與 MATK ----
+
+
+func test_atk_and_matk() -> void:
+	assert_almost_eq(Formulas.melee_atk(30.0, 20.0), 90.0, TOLERANCE, "近戰：30 + 3 × 20")
+	assert_almost_eq(Formulas.ranged_atk(30.0, 20.0, 10.0), 80.0, TOLERANCE, "遠程：30 + 20 + 3 × 10")
+	assert_almost_eq(Formulas.matk(40.0, 25.0), 115.0, TOLERANCE, "MATK：40 + 3 × 25")
+
+
+# ---- 第 3 節：技能傷害 ----
+
+
+func test_skill_damage_pipeline() -> void:
+	var crit_damage: float = float(_combat().get("crit_damage_base", 0.0))
+	assert_almost_eq(crit_damage, 1.5, TOLERANCE, "爆擊傷害基礎 150%")
+	assert_almost_eq(
+		Formulas.skill_damage(100.0, 2.0, 0.0, 1, false, crit_damage, 0.0),
+		200.0,
+		TOLERANCE,
+		"100 × 2"
+	)
+	assert_almost_eq(
+		Formulas.skill_damage(100.0, 2.0, 0.5, 1, false, crit_damage, 0.0),
+		300.0,
+		TOLERANCE,
+		"傷害加成 +50%"
+	)
+	assert_almost_eq(
+		Formulas.skill_damage(100.0, 2.0, 0.0, 30, false, crit_damage, 0.0),
+		374.0,
+		TOLERANCE,
+		"本局 Lv.30 ×1.87（S1.5-02：與其他加成相乘）"
+	)
+	assert_almost_eq(
+		Formulas.skill_damage(100.0, 2.0, 0.0, 1, true, crit_damage, 0.0),
+		300.0,
+		TOLERANCE,
+		"爆擊 ×1.5"
+	)
+	assert_almost_eq(
+		Formulas.skill_damage(100.0, 2.0, 0.5, 30, true, crit_damage, 0.2),
+		100.0 * 2.0 * 1.5 * 1.87 * 1.5 * 1.2,
+		TOLERANCE,
+		"全部相乘：加成、等級、爆擊、易傷"
+	)
+
+
+# ---- 第 4 節：實際冷卻 ----
+
+
+func test_actual_cooldown() -> void:
+	assert_almost_eq(Formulas.actual_cooldown(4.0, 100.0, 1.0), 2.0, TOLERANCE, "急速 100 冷卻減半")
+	assert_almost_eq(Formulas.actual_cooldown(4.0, 100.0, 0.8), 1.6, TOLERANCE, "冷卻詞條相乘")
+
+
+# ---- 第 5 節：普攻間隔 ----
+
+
+func test_attack_interval() -> void:
+	var combat: Dictionary = _combat()
+	var per_dex: float = float(combat.get("attack_haste_per_dex", 0.0))
+	var minimum: float = float(combat.get("attack_interval_min", 0.0))
+	var weapons: Dictionary = GameData.get_balance_section("weapon_classes")
+	var expected: Dictionary[String, float] = {
+		"one_hand_sword": 1.0, "two_hand_sword": 1.25, "spear": 1.15, "staff": 1.2, "rune_book": 1.0
+	}
+	for weapon_id: String in expected:
+		var weapon: Dictionary = weapons.get(weapon_id, {})
+		assert_almost_eq(
+			float(weapon.get("attack_interval", 0.0)),
+			expected[weapon_id],
+			TOLERANCE,
+			"%s 的基礎間隔" % weapon_id
+		)
+	assert_almost_eq(
+		Formulas.attack_haste(10.0, 100.0, per_dex), 27.0, TOLERANCE, "普攻急速 = 10 + 0.17 × 100"
+	)
+	assert_almost_eq(Formulas.attack_interval(1.0, 0.0, minimum), 1.0, TOLERANCE, "沒有急速：武器基礎間隔")
+	assert_almost_eq(Formulas.attack_interval(1.2, 100.0, minimum), 0.6, TOLERANCE, "普攻急速 100：間隔減半")
+	assert_almost_eq(Formulas.attack_interval(1.0, 10000.0, minimum), 0.2, TOLERANCE, "下限 0.20 秒")
+
+
+# ---- 第 6 節：詠唱時間 ----
+
+
+## 測試向量：單體 DEX 100 → 0；範圍 DEX 150 → 0；範圍 DEX 75 → 基礎 × 0.5；DEX 0、詠唱速度 100 → 基礎 × 0.5。
+func test_cast_time_vectors() -> void:
+	var single: float = Formulas.CAST_DEX_THRESHOLD_SINGLE
+	var area: float = Formulas.CAST_DEX_THRESHOLD_AREA
+	assert_almost_eq(Formulas.cast_time(2.0, 100.0, single, 0.0), 0.0, TOLERANCE, "單體 DEX 100 瞬發")
+	assert_almost_eq(Formulas.cast_time(2.0, 150.0, area, 0.0), 0.0, TOLERANCE, "範圍 DEX 150 瞬發")
+	assert_almost_eq(Formulas.cast_time(2.0, 75.0, area, 0.0), 1.0, TOLERANCE, "範圍 DEX 75 減半")
+	assert_almost_eq(Formulas.cast_time(2.0, 0.0, single, 100.0), 1.0, TOLERANCE, "詠唱速度 100 減半")
+	assert_almost_eq(Formulas.cast_time(2.0, 200.0, single, 0.0), 0.0, TOLERANCE, "超過門檻仍是 0，不會變負")
+	assert_almost_eq(
+		Formulas.cast_time(2.0, 100.0, area, 0.0), 2.0 / 3.0, TOLERANCE, "範圍技能 DEX 100 還沒瞬發"
+	)
+
+
+# ---- 第 7 節：爆擊、二重詠唱、迴避 ----
+
+
+func test_crit_double_cast_evasion() -> void:
+	var cap: float = float(_combat().get("evasion_cap", 0.0))
+	assert_almost_eq(cap, 0.75, TOLERANCE, "迴避上限 75%")
+	assert_almost_eq(Formulas.crit_rate(50.0, 0.05), 0.2, TOLERANCE, "LUK 50 × 0.3% + 5%")
+	assert_almost_eq(Formulas.crit_rate(300.0, 0.5), 1.0, TOLERANCE, "爆擊上限 100%")
+	assert_almost_eq(
+		Formulas.double_cast_rate(100.0, 40.0, 0.0),
+		0.12,
+		TOLERANCE,
+		"DEX 100 × 0.1% + LUK 40 × 0.05%"
+	)
+	assert_almost_eq(Formulas.double_cast_rate(1000.0, 1000.0, 0.0), 1.0, TOLERANCE, "二重詠唱上限 100%")
+	assert_almost_eq(
+		Formulas.evasion_rate(100.0, 50.0, 0.0, cap),
+		0.25,
+		TOLERANCE,
+		"AGI 100 × 0.2% + LUK 50 × 0.1%"
+	)
+	assert_almost_eq(Formulas.evasion_rate(400.0, 100.0, 0.0, cap), 0.75, TOLERANCE, "迴避上限 75%")
+
+
+# ---- 第 8 節：最大 HP ----
+
+
+func test_max_hp() -> void:
+	var swordsman: Dictionary = GameData.get_class_data("swordsman")
+	var mage: Dictionary = GameData.get_class_data("mage")
+	assert_eq(float(swordsman.get("base_hp", 0.0)), 100.0, "劍士基礎 100")
+	assert_eq(float(swordsman.get("hp_per_base_level", 0.0)), 5.0, "劍士每級 5")
+	assert_eq(float(swordsman.get("base_armor", 0.0)), 2.0, "劍士基礎護甲 2")
+	assert_eq(float(mage.get("base_hp", 0.0)), 60.0, "魔法師基礎 60")
+	assert_eq(float(mage.get("hp_per_base_level", 0.0)), 3.0, "魔法師每級 3")
+	assert_eq(float(mage.get("base_armor", -1.0)), 0.0, "魔法師基礎護甲 0（S1.2-05）")
+	assert_almost_eq(
+		Formulas.max_hp(100.0, 5.0, 1, 0.0, 0.0, 0.0, 1), 105.0, TOLERANCE, "劍士 Base 1、VIT 0"
+	)
+	assert_almost_eq(
+		Formulas.max_hp(100.0, 5.0, 10, 20.0, 50.0, 0.1, 1),
+		170.0 * 2.1,
+		TOLERANCE,
+		"(100 + 50 + 20) × (1 + 1.0 + 0.1)"
+	)
+	assert_almost_eq(
+		Formulas.max_hp(60.0, 3.0, 1, 0.0, 0.0, 0.0, 30), 63.0 * 1.145, TOLERANCE, "本局 Lv.30 ×1.145"
+	)
+
+
+# ---- 第 9 節：承傷 ----
+
+
+## 測試向量：怪物 50、護甲 10、減傷 20%、DEF% 0 → 32；怪物 5、護甲 10 → 1；減傷來源合計 90% → 以 60% 計。
+func test_damage_taken_vectors() -> void:
+	assert_almost_eq(
+		Formulas.damage_taken(50.0, 10.0, 0.2, 0.0), 32.0, TOLERANCE, "50、護甲 10、減傷 20%"
+	)
+	assert_almost_eq(Formulas.damage_taken(5.0, 10.0, 0.0, 0.0), 1.0, TOLERANCE, "護甲比傷害高：最低 1")
+	assert_almost_eq(Formulas.damage_taken(100.0, 0.0, 0.9, 0.0), 40.0, TOLERANCE, "減傷 90% 以 60% 計")
+	assert_almost_eq(Formulas.damage_taken(100.0, 0.0, 0.0, 0.5), 50.0, TOLERANCE, "DEF% 50%")
+
+
+func test_def_percent() -> void:
+	var constant: float = float(_combat().get("def_constant", 0.0))
+	assert_almost_eq(constant, 100.0, TOLERANCE, "DEF% 常數 100")
+	assert_almost_eq(Formulas.def_percent(100.0, constant), 0.5, TOLERANCE, "DEF 100 → 50%")
+	assert_almost_eq(Formulas.def_percent(0.0, constant), 0.0, TOLERANCE, "DEF 0 → 0%")
+	assert_almost_eq(Formulas.def_percent(300.0, constant), 0.75, TOLERANCE, "DEF 300 → 75%")
+
+
+# ---- 第 10 節：生命回復 ----
+
+
+func test_regen_and_meat() -> void:
+	assert_almost_eq(Formulas.natural_regen(30.0, 1.0), 4.0, TOLERANCE, "0.1 × 30 + 1")
+	assert_almost_eq(Formulas.heal_multiplier(50.0), 2.0, TOLERANCE, "VIT 50 治療量 +100%")
+	assert_almost_eq(Formulas.meat_heal(100.0, 0.0), 30.0, TOLERANCE, "15% 不到 30 時以 30 計")
+	assert_almost_eq(Formulas.meat_heal(400.0, 0.0), 60.0, TOLERANCE, "最大 HP 400 回 60")
+	assert_almost_eq(Formulas.meat_heal(400.0, 50.0), 120.0, TOLERANCE, "VIT 50 治療量 ×2")
+
+
+# ---- 第 12 節：貫穿 ----
+
+
+func test_pierce_chance_cap() -> void:
+	assert_almost_eq(Formulas.pierce_chance(0.3), 0.3, TOLERANCE, "30%")
+	assert_almost_eq(Formulas.pierce_chance(1.2), 0.75, TOLERANCE, "上限 75%")
+
+
+# ---- 第 13 節：品質 ----
+
+
+## 例：爆擊靈藥 1／2／3／4／5%；傷害靈藥 10／12.5／15／17.5／20%。
+func test_quality_value_examples() -> void:
+	var crit: PackedFloat32Array = [0.01, 0.02, 0.03, 0.04, 0.05]
+	var damage: PackedFloat32Array = [0.1, 0.125, 0.15, 0.175, 0.2]
+	for quality: int in 5:
+		assert_almost_eq(
+			Formulas.quality_value(0.01, 0.05, quality),
+			crit[quality],
+			TOLERANCE,
+			"爆擊靈藥品質 %d" % quality
+		)
+		assert_almost_eq(
+			Formulas.quality_value(0.1, 0.2, quality),
+			damage[quality],
+			TOLERANCE,
+			"傷害靈藥品質 %d" % quality
+		)
+
+
+# ---- 第 14 節：寶箱價格 ----
+
+
+## 測試向量：n=0 → 30；n=1 → 57；n=2 → 86；n=3 → 117。
+func test_chest_price_vectors() -> void:
+	var config: Dictionary = GameData.get_balance_section("chest_price")
+	for vector: Array in [[0, 30], [1, 57], [2, 86], [3, 117]]:
+		var opened: int = vector[0]
+		var expected: int = vector[1]
+		assert_eq(
+			Formulas.chest_price(
+				opened,
+				float(config.get("base", 0.0)),
+				float(config.get("linear", 0.0)),
+				float(config.get("quadratic", 0.0))
+			),
+			expected,
+			"第 %d 個寶箱" % opened
+		)
+
+
+# ---- 第 15 節：難度滑桿與戰利品 ----
+
+
+## 測試向量：全 0 → 加成 0%、上限 4；單一全滿 → 20%、上限 4；全滿 → 100%、上限 8；三項全滿 → 60%、上限 6。
+func test_loot_vectors() -> void:
+	var config: Dictionary = GameData.get_balance_section("loot")
+	var cap_base: float = float(config.get("drop_cap_base", 0.0))
+	var cap_per: float = float(config.get("drop_cap_per_bonus", 0.0))
+	var vectors: Array[Array] = [
+		[PackedFloat32Array([0, 0, 0, 0, 0]), 0.0, 4],
+		[PackedFloat32Array([1, 0, 0, 0, 0]), 0.2, 4],
+		[PackedFloat32Array([1, 1, 1, 1, 1]), 1.0, 8],
+		[PackedFloat32Array([1, 1, 1, 0, 0]), 0.6, 6],
+	]
+	for vector: Array in vectors:
+		var sliders: PackedFloat32Array = vector[0]
+		var bonus: float = Formulas.loot_bonus(sliders)
+		assert_almost_eq(bonus, vector[1], TOLERANCE, "滑桿 %s 的戰利品加成" % vector[0])
+		assert_eq(
+			Formulas.equipment_drop_cap(bonus, cap_base, cap_per),
+			vector[2],
+			"滑桿 %s 的掉落上限" % vector[0]
+		)
+
+
+# ---- 第 16 節：裝備階級 ----
+
+
+func test_tier_base_value() -> void:
+	assert_almost_eq(Formulas.tier_base_value(40.0, 1), 40.0, TOLERANCE, "Tier 1")
+	assert_almost_eq(Formulas.tier_base_value(40.0, 3), 48.0, TOLERANCE, "Tier 3 = ×1.2")

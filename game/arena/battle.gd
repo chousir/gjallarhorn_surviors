@@ -68,7 +68,7 @@ func _init(
 	rng = battle_rng
 	class_id = str(class_data.get("id", ""))
 	motor = PlayerMotor.new(map, _section(balance, "player"), _section(balance, "navigation"))
-	run = RunState.new(float(class_data.get("max_hp", 0.0)), _section(balance, "run_level"))
+	run = RunState.new(starting_max_hp(class_data, balance), _section(balance, "run_level"))
 	enemies = EnemyManager.new(map, monsters, _section(balance, "enemies"))
 	spawner = EnemySpawner.new(enemies, map, rng, monsters, _section(balance, "spawner"))
 	projectiles = ProjectileManager.new(map, _section(balance, "projectiles"))
@@ -144,6 +144,21 @@ func _resolve_hits() -> void:
 		if hits.killed[k] != 0:
 			run.kills += 1
 			pickups.drop(position, _type_xp[hits.types[k]])
+
+
+## 本局開始時的最大 HP（本局 Lv.1）：03-formulas.md 第 8 節，Base 等級 1、各素質為初始值、沒有裝備。
+## 角色存檔（Base 等級、已分配素質、裝備）在階段 4、5 接上後改由角色資料計算。
+static func starting_max_hp(class_data: Dictionary, balance: Dictionary) -> float:
+	var initial: float = float(_section(balance, "attributes").get("initial_value", 0.0))
+	return Formulas.max_hp(
+		float(class_data.get("base_hp", 0.0)),
+		float(class_data.get("hp_per_base_level", 0.0)),
+		1,
+		0.0,
+		initial,
+		0.0,
+		1
+	)
 
 
 static func _section(balance: Dictionary, key: String) -> Dictionary:

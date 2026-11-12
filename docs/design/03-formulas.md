@@ -3,6 +3,8 @@
 > 標記【規格】= 原始需求明定，不可任意更動。
 > 標記【提案】= 原始需求未定義，由我提出，**待使用者審稿**，實作時放在 `data/balance.json` 以便調整。
 > 每個「測試向量」都必須成為 GUT 測試案例。
+>
+> 實作（WP2.1）：`core/formulas.gd`，每個函式的註解標明對應章節；【規格】數值寫成該檔的常數，【提案】數值在 `balance.json` 的 `attributes`、`combat_stats`、`weapon_classes`、`run_level`、`chest_price`、`loot`，職業數值在 `classes.json`。測試在 `tests/unit/test_formulas.gd`（第 3、4、8、10、11 節的本局等級部分）與 `test_formulas_stats.gd`（其餘）。
 
 ## 1. 素質
 

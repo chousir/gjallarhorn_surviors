@@ -66,5 +66,45 @@
 		"lifetime": 0.6,
 		"rise_speed": 1.6,
 		"start_height": 2.0
+	},
+	"attributes": {
+		"initial_value": 1,
+		"point_cost_base": 2,
+		"point_cost_step": 10,
+		"points_per_level_base": 3,
+		"points_per_level_divisor": 5
+	},
+	"combat_stats": {
+		"crit_damage_base": 1.5,
+		"evasion_cap": 0.75,
+		"attack_haste_per_dex": 0.17,
+		"attack_interval_min": 0.2,
+		"def_constant": 100.0
+	},
+	"weapon_classes": {
+		"one_hand_sword": {
+			"attack_interval": 1.0
+		},
+		"two_hand_sword": {
+			"attack_interval": 1.25
+		},
+		"spear": {
+			"attack_interval": 1.15
+		},
+		"staff": {
+			"attack_interval": 1.2
+		},
+		"rune_book": {
+			"attack_interval": 1.0
+		}
+	},
+	"chest_price": {
+		"base": 30.0,
+		"linear": 26.0,
+		"quadratic": 1.0
+	},
+	"loot": {
+		"drop_cap_base": 4.0,
+		"drop_cap_per_bonus": 4.0
 	}
 }

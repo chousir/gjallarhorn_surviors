@@ -151,13 +151,62 @@ func test_balance_pickups() -> void:
 			previous = float(value)
 
 
+func test_balance_attributes_and_combat_stats() -> void:
+	var attributes: Dictionary = GameData.get_balance_section("attributes")
+	for key: String in [
+		"initial_value",
+		"point_cost_base",
+		"point_cost_step",
+		"points_per_level_base",
+		"points_per_level_divisor"
+	]:
+		_assert_positive(attributes, key, "balance.attributes")
+	var combat_stats: Dictionary = GameData.get_balance_section("combat_stats")
+	for key: String in [
+		"crit_damage_base",
+		"evasion_cap",
+		"attack_haste_per_dex",
+		"attack_interval_min",
+		"def_constant"
+	]:
+		_assert_positive(combat_stats, key, "balance.combat_stats")
+	assert_gte(float(combat_stats.get("crit_damage_base", 0.0)), 1.0, "爆擊傷害倍率至少 1")
+	assert_lte(float(combat_stats.get("evasion_cap", 2.0)), 1.0, "迴避上限不超過 100%")
+	var weapons: Dictionary = GameData.get_balance_section("weapon_classes")
+	assert_gt(weapons.size(), 0, "至少一種武器類別")
+	for weapon_id: String in weapons:
+		var weapon: Variant = weapons[weapon_id]
+		assert_true(weapon is Dictionary, "武器類別 %s 是物件" % weapon_id)
+		if weapon is Dictionary:
+			_assert_positive(weapon, "attack_interval", "weapon_classes.%s" % weapon_id)
+
+
+func test_balance_chest_and_loot() -> void:
+	var chest: Dictionary = GameData.get_balance_section("chest_price")
+	for key: String in ["base", "linear", "quadratic"]:
+		assert_true(chest.has(key), "balance.chest_price 有欄位 %s" % key)
+		assert_gte(float(chest.get(key, -1.0)), 0.0, "chest_price.%s 不為負" % key)
+	var loot: Dictionary = GameData.get_balance_section("loot")
+	for key: String in ["drop_cap_base", "drop_cap_per_bonus"]:
+		_assert_positive(loot, key, "balance.loot")
+
+
 func test_classes() -> void:
 	var ids: Array[String] = []
 	for entry: Dictionary in GameData.classes:
 		var class_id: String = str(entry.get("id", ""))
 		assert_false(ids.has(class_id), "職業 ID 不重複：%s" % class_id)
 		ids.append(class_id)
-		_assert_positive(entry, "max_hp", class_id)
+		for key: String in ["base_hp", "hp_per_base_level"]:
+			_assert_positive(entry, key, class_id)
+		assert_gte(float(entry.get("base_armor", -1.0)), 0.0, "%s 的基礎護甲不為負" % class_id)
+		assert_has(["melee", "ranged"], str(entry.get("attack_type", "")), "%s 的攻擊類型合法" % class_id)
+		assert_true(
+			GameData.get_balance_section("weapon_classes").has(
+				str(entry.get("default_weapon", ""))
+			),
+			"%s 的預設武器類別存在於 balance.weapon_classes" % class_id
+		)
 		for key: String in ["greybox_body_color", "greybox_weapon_color"]:
 			assert_true(
 				str(entry.get(key, "")).is_valid_html_color(), "%s.%s 是合法色碼" % [class_id, key]

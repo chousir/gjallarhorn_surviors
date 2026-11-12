@@ -2,7 +2,11 @@
 	"classes": [
 		{
 			"id": "swordsman",
-			"max_hp": 100.0,
+			"attack_type": "melee",
+			"default_weapon": "one_hand_sword",
+			"base_hp": 100.0,
+			"hp_per_base_level": 5.0,
+			"base_armor": 2.0,
 			"greybox_body_color": "336bd9",
 			"greybox_weapon_color": "999a9e",
 			"greybox_weapon_size": [
@@ -21,7 +25,11 @@
 		},
 		{
 			"id": "mage",
-			"max_hp": 60.0,
+			"attack_type": "ranged",
+			"default_weapon": "staff",
+			"base_hp": 60.0,
+			"hp_per_base_level": 3.0,
+			"base_armor": 0.0,
 			"greybox_body_color": "8a4fc4",
 			"greybox_weapon_color": "7a5230",
 			"greybox_weapon_size": [
