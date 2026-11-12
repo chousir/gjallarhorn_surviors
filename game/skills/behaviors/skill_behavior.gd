@@ -53,6 +53,13 @@ static func strike(battle: Battle, skill: SkillInstance, index: int) -> bool:
 	)
 
 
+## 同 strike，但回傳實際造成的傷害（沒打中為 0），吸血類技能用。
+static func strike_amount(battle: Battle, skill: SkillInstance, index: int) -> float:
+	if not strike(battle, skill, index):
+		return 0.0
+	return battle.hits.amounts[battle.hits.size() - 1]
+
+
 ## 技能的灰盒特效顏色（資料的 greybox_color）。
 static func effect_color(skill: SkillInstance) -> Color:
 	return Color(str(skill.data.get("greybox_color", "ffffff")))

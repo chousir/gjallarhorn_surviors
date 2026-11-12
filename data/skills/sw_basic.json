@@ -1,0 +1,25 @@
+{
+	"id": "sw_basic",
+	"class": "swordsman",
+	"tags": [
+		"single"
+	],
+	"behavior": "basic_attack",
+	"kind": "melee_arc",
+	"scaling": "atk",
+	"base_multiplier": 1.0,
+	"use_weapon_interval": true,
+	"fixed_interval": 0.8,
+	"range": 2.8,
+	"is_basic_skill": true,
+	"affix_pool": [
+		"damage",
+		"range"
+	],
+	"god": "god_vidar",
+	"icon": "res://assets/icons/skill_placeholder.png",
+	"greybox_color": "fff0c0",
+	"params": {
+		"arc_deg": 150.0
+	}
+}

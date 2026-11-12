@@ -1,0 +1,36 @@
+{
+	"id": "sw_blood_flurry",
+	"class": "swordsman",
+	"tags": [
+		"single"
+	],
+	"behavior": "single",
+	"scaling": "atk",
+	"base_multiplier": 0.9,
+	"base_cooldown": 5.0,
+	"base_cast": 0.0,
+	"cast_threshold": "single",
+	"range": 3.0,
+	"is_basic_skill": false,
+	"affix_pool": [
+		"damage",
+		"cooldown",
+		"count",
+		"range"
+	],
+	"god": "",
+	"icon": "res://assets/icons/skill_placeholder.png",
+	"greybox_color": "c01828",
+	"params": {
+		"count": 1,
+		"hits": 3,
+		"lifesteal": 0.3
+	},
+	"on_hit": [
+		{
+			"status": "bleed",
+			"multiplier": 0.3,
+			"duration": 3.0
+		}
+	]
+}

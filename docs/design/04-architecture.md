@@ -146,6 +146,8 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 - **行為基底**（`game/skills/behaviors/`）：`SkillBehavior`（`find_target`、`warning_radius`／`warning_center`、`fire`、`allows_double_cast`、`step`、共用的 `strike`）與八個子類別：`SingleTargetBehavior`、`MultiTargetBehavior`、`ProjectileBehavior`、`AreaBehavior`、`ControlBehavior`（繼承範圍）、`ZoneBehavior`（交給 `ZoneManager`）、`OrbitBehavior`（交給 `OrbitManager`）、`BuffBehavior`（以來源 `skill:<id>` 的 `Modifier` 加到 `CharacterStats`，到期移除並 `Battle.refresh_stats()`）。
 - **索敵**（`game/skills/targeting.gd`）：普攻與技能共用；怪物資料的 `rank`（`normal`／`elite`／`miniboss`／`boss`，預設 `normal`）高的優先，同階級取最近（S1.4-09）。
 - **顯示**：`SkillView`（金色詠唱預警、光束與圓的一次性特效 `SkillEffects`、區域圓盤、環繞球，皆為固定數量的節點）。
+- **WP2.4 的擴充**：`LineBehavior`（直線貫穿，長矛貫刺）；`SingleTargetBehavior` 的 `params.hits`（連打）與 `params.lifesteal`（技能自己的吸血）；`ZoneManager` 的 `params.follow_player`（跟著玩家的區域，旋風斬）；`on_hit` 的 `pull`（拉向玩家，挑釁）；技能的武器限制 `requires_weapon`（武器類別清單）與 `requires_shield`，不符合時技能留在欄位上但不施放。
+- **普攻**也放在 `data/skills/`（`sw_basic`、`mg_basic`，`behavior` = `basic_attack`，不佔技能欄）；`classes.json` 的 `basic_attack` 是技能 ID。`use_weapon_interval` 為 true 時（揮砍），間隔每一步依第 5 節由目前武器類別計算（`Battle.basic_attack_interval`）。武器類別與持盾在 `CharacterStats.weapon_class`／`has_shield`（階段 5 前用 `classes.json` 的 `default_weapon`／`default_shield`，除錯面板可切換）。
 - **除錯面板**（`ui/debug/debug_panel.gd`，`OS.is_debug_build()` 時由 `Arena` 建立，F1 開關）：學會／移除技能、設定等級、調整素質、在玩家周圍生成指定的怪、無敵、時間倍率（離開場景時恢復 1）。情境直接呼叫它的公開方法。
 
 ## 8. 抽卡系統

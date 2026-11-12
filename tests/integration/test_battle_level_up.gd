@@ -21,7 +21,8 @@ func _make_battle(class_id: String, seed_value: int = SEEDS[0]) -> Battle:
 		GameData.get_class_data(class_id),
 		GameData.monsters,
 		GameData.balance,
-		Rng.new(seed_value)
+		Rng.new(seed_value),
+		GameData.skills
 	)
 
 

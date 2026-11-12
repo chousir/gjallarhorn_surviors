@@ -19,8 +19,9 @@ const MIN_DISTANCE: float = 0.0001
 ## 技能 ID（傷害來源），例如 sw_basic、mg_basic。
 var id: String = ""
 var kind: String = ""
-## 兩次出手的間隔（秒）。
+## 兩次出手的間隔（秒）。use_weapon_interval 為 true 時由 Battle 每一步依 03-formulas.md 第 5 節更新。
 var interval: float = 0.0
+var use_weapon_interval: bool = false
 ## 攻擊力來源（atk、matk、hybrid）與技能倍率。
 var scaling: String = ""
 var multiplier: float = 0.0
@@ -38,7 +39,23 @@ var aim: Vector2 = Vector2(0.0, 1.0)
 var attack_count: int = 0
 
 
-## config：classes.json 中職業的 "basic_attack"。
+## 由技能資料（data/skills/sw_basic.json 等，behavior = basic_attack）建立。
+static func from_skill(skill: Dictionary) -> BasicAttack:
+	var params: Variant = skill.get("params", {})
+	var config: Dictionary = (params as Dictionary).duplicate() if params is Dictionary else {}
+	config["id"] = skill.get("id", "")
+	config["kind"] = skill.get("kind", "")
+	config["interval"] = skill.get("fixed_interval", 0.0)
+	config["scaling"] = skill.get("scaling", "")
+	config["multiplier"] = skill.get("base_multiplier", 0.0)
+	config["range"] = skill.get("range", 0.0)
+	var attack: BasicAttack = BasicAttack.new(config)
+	attack.use_weapon_interval = bool(skill.get("use_weapon_interval", false))
+	return attack
+
+
+## config：普攻的設定（id、kind、interval、scaling、multiplier、range、arc_deg、projectile_speed、
+## projectile_radius）。正式資料用 from_skill；測試可以直接給字典。
 func _init(config: Dictionary) -> void:
 	id = str(config.get("id", ""))
 	kind = str(config.get("kind", ""))

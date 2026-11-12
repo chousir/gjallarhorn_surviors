@@ -21,6 +21,10 @@ const SCALING_HYBRID: String = "hybrid"
 var block: StatBlock = StatBlock.new()
 ## 近戰（melee）或遠程（ranged），決定 ATK 公式（03-formulas.md 第 2 節）。
 var attack_type: String = ""
+## 目前的武器類別（balance.json 的 weapon_classes 的 ID）與是否持盾；決定普攻間隔與技能的武器限制。
+## 階段 5 有裝備後由裝備決定；之前用 classes.json 的 default_weapon／default_shield（除錯面板可切換）。
+var weapon_class: String = ""
+var has_shield: bool = false
 
 var _base_hp: float = 0.0
 var _hp_per_level: float = 0.0
@@ -32,6 +36,8 @@ var _def_constant: float = 0.0
 ## class_data：classes.json 的一個職業；attributes：素質 ID → 值；balance：balance.json 的全部內容。
 func _init(class_data: Dictionary, attributes: Dictionary, balance: Dictionary) -> void:
 	attack_type = str(class_data.get("attack_type", ATTACK_TYPE_MELEE))
+	weapon_class = str(class_data.get("default_weapon", ""))
+	has_shield = bool(class_data.get("default_shield", false))
 	_base_hp = float(class_data.get("base_hp", 0.0))
 	_hp_per_level = float(class_data.get("hp_per_base_level", 0.0))
 	var combat: Dictionary = _section(balance, "combat_stats")

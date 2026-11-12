@@ -71,16 +71,20 @@ var timings: PackedInt32Array = []
 
 ## 種類索引 → 掉落的經驗值。
 var _type_xp: PackedFloat32Array = []
+var _weapon_intervals: Dictionary[String, float] = {}
+var _attack_haste_per_dex: float = 0.0
+var _attack_interval_min: float = 0.0
 
 
-## class_data：classes.json 的一個職業；monsters：monsters.json 的清單；
-## balance：balance.json 的全部內容。
+## class_data：classes.json 的一個職業（basic_attack 是技能 ID，或測試用的設定字典）；
+## monsters：monsters.json 的清單；balance：balance.json 的全部內容；skills：技能 ID → 技能資料。
 func _init(
 	arena_map: ArenaMap,
 	class_data: Dictionary,
 	monsters: Array[Dictionary],
 	balance: Dictionary,
-	battle_rng: Rng
+	battle_rng: Rng,
+	skill_table: Dictionary = {}
 ) -> void:
 	map = arena_map
 	rng = battle_rng
@@ -98,7 +102,19 @@ func _init(
 	pickups = PickupManager.new(_section(balance, "pickups"))
 	damage_numbers = DamageNumberManager.new(_section(balance, "damage_numbers"))
 	var attack_config: Variant = class_data.get("basic_attack", {})
-	attack = BasicAttack.new(attack_config if attack_config is Dictionary else {})
+	if attack_config is String:
+		attack = BasicAttack.from_skill(skill_table.get(attack_config, {}))
+	else:
+		attack = BasicAttack.new(attack_config if attack_config is Dictionary else {})
+	var weapons: Dictionary = _section(balance, "weapon_classes")
+	var combat: Dictionary = _section(balance, "combat_stats")
+	_attack_haste_per_dex = float(combat.get("attack_haste_per_dex", 0.0))
+	_attack_interval_min = float(combat.get("attack_interval_min", 0.0))
+	_weapon_intervals = {}
+	for weapon_id: String in weapons:
+		var weapon: Variant = weapons[weapon_id]
+		if weapon is Dictionary:
+			_weapon_intervals[weapon_id] = float((weapon as Dictionary).get("attack_interval", 0.0))
 	for monster: Dictionary in monsters:
 		_type_xp.append(float(monster.get("xp", 0.0)))
 	timings.resize(TIMING_COUNT)
@@ -136,6 +152,8 @@ func step(delta: float, view: Rect2) -> void:
 	enemies.statuses.tick(delta, enemies, hits)
 	clock = _lap(TIMING_ENEMIES, clock)
 	if combat_enabled:
+		if attack.use_weapon_interval:
+			attack.interval = basic_attack_interval()
 		attack.step(delta, motor.position, motor.radius, calculator, enemies, projectiles, hits)
 	clock = _lap(TIMING_ATTACK, clock)
 	if combat_enabled:
@@ -209,6 +227,15 @@ func _number_kind(hit: int) -> int:
 	if hits.damage_types[hit] == HitLog.TYPE_DOT:
 		return DamageNumberManager.KIND_DOT
 	return DamageNumberManager.KIND_NORMAL
+
+
+## 普攻間隔（03-formulas.md 第 5 節）：目前武器類別的基礎間隔 × 100 ÷ (100 + 急速 + 0.17 × DEX)，下限 0.2 秒。
+func basic_attack_interval() -> float:
+	return Formulas.attack_interval(
+		_weapon_intervals.get(stats.weapon_class, 1.0),
+		Formulas.attack_haste(stats.haste(), stats.attribute(StatIds.DEX), _attack_haste_per_dex),
+		_attack_interval_min
+	)
 
 
 ## 學會一個技能（資料來自 GameData.skills）；回傳技能實例，已滿或已有時回傳 null。

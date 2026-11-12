@@ -25,6 +25,8 @@ var attribute_boxes: Dictionary[StringName, SpinBox] = {}
 var monster_picker: OptionButton
 var spawn_count: SpinBox
 var invincible: CheckBox
+var weapon_picker: OptionButton
+var shield_box: CheckBox
 var time_scale: HSlider
 var time_scale_label: Label
 var status_label: Label
@@ -45,6 +47,7 @@ func _ready() -> void:
 	column.add_child(_label(tr("UI_DEBUG_TITLE")))
 	_build_skills(column)
 	_build_attributes(column)
+	_build_weapon(column)
 	_build_spawn(column)
 	_build_toggles(column)
 	status_label = _label("")
@@ -135,7 +138,10 @@ func set_time_scale(value: float) -> void:
 func _build_skills(column: VBoxContainer) -> void:
 	column.add_child(_label(tr("UI_DEBUG_SKILLS")))
 	skill_picker = OptionButton.new()
-	_skill_ids = PackedStringArray(GameData.skills.keys())
+	for skill_id: String in GameData.skills:
+		# 普攻不佔技能欄，不列出。
+		if str(GameData.skills[skill_id].get("behavior", "")) != "basic_attack":
+			_skill_ids.append(skill_id)
 	_skill_ids.sort()
 	for skill_id: String in _skill_ids:
 		skill_picker.add_item("%s（%s）" % [tr("SKILL_%s_NAME" % skill_id.to_upper()), skill_id])
@@ -162,6 +168,40 @@ func _build_attributes(column: VBoxContainer) -> void:
 		grid.add_child(box)
 	column.add_child(grid)
 	column.add_child(_button(tr("UI_DEBUG_APPLY"), _apply_attribute_boxes))
+
+
+func _build_weapon(column: VBoxContainer) -> void:
+	column.add_child(_label(tr("UI_DEBUG_WEAPON")))
+	var row: HBoxContainer = HBoxContainer.new()
+	weapon_picker = OptionButton.new()
+	var weapons: Array = GameData.get_balance_section("weapon_classes").keys()
+	for weapon_id: Variant in weapons:
+		weapon_picker.add_item(str(weapon_id))
+	weapon_picker.select(maxi(0, weapons.find(battle.stats.weapon_class)))
+	weapon_picker.item_selected.connect(_on_weapon_selected)
+	row.add_child(weapon_picker)
+	shield_box = CheckBox.new()
+	shield_box.text = tr("UI_DEBUG_SHIELD")
+	shield_box.add_theme_font_size_override("font_size", FONT_SIZE)
+	shield_box.button_pressed = battle.stats.has_shield
+	shield_box.toggled.connect(set_shield)
+	row.add_child(shield_box)
+	column.add_child(row)
+
+
+## 切換武器類別（影響普攻間隔與技能的武器限制）。
+func set_weapon(weapon_id: String) -> void:
+	battle.stats.weapon_class = weapon_id
+	_refresh()
+
+
+func set_shield(on: bool) -> void:
+	battle.stats.has_shield = on
+	_refresh()
+
+
+func _on_weapon_selected(index: int) -> void:
+	set_weapon(weapon_picker.get_item_text(index))
 
 
 func _build_spawn(column: VBoxContainer) -> void:
@@ -241,6 +281,7 @@ func _refresh() -> void:
 	for stat_id: StringName in attribute_boxes:
 		attribute_boxes[stat_id].set_value_no_signal(battle.stats.attribute(stat_id))
 	invincible.set_pressed_no_signal(not battle.player_damage_enabled)
+	shield_box.set_pressed_no_signal(battle.stats.has_shield)
 
 
 func _label(text: String) -> Label:

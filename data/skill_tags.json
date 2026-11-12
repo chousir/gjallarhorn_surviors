@@ -58,6 +58,7 @@
 		"control",
 		"zone",
 		"orbit",
-		"buff"
+		"buff",
+		"line"
 	]
 }

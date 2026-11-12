@@ -17,6 +17,8 @@ const MAX_SLOTS: int = 4
 const STATUS_BURN: String = "burn"
 const STATUS_BLEED: String = "bleed"
 const STATUS_POISON: String = "poison"
+## 拉近時在玩家身邊留的空隙。
+const PULL_GAP: float = 0.2
 
 var skills: Array[SkillInstance] = []
 
@@ -79,6 +81,8 @@ static func create_behavior(behavior_id: String) -> SkillBehavior:
 			return ZoneBehavior.new()
 		"orbit":
 			return OrbitBehavior.new()
+		"line":
+			return LineBehavior.new()
 		"buff":
 			return BuffBehavior.new()
 	return null
@@ -92,6 +96,8 @@ func step(battle: Battle, delta: float) -> void:
 		skill.behavior.step(battle, skill, delta)
 		if skill.casting:
 			_continue_cast(battle, skill, delta)
+			continue
+		if not skill.requirements_met(battle.stats):
 			continue
 		if skill.cooldown_remaining > 0.0:
 			skill.cooldown_remaining -= delta
@@ -202,6 +208,15 @@ func apply_statuses(battle: Battle, skill: SkillInstance, index: int, hit_amount
 			"knockback":
 				var away: Vector2 = enemies.positions[index] - battle.motor.position
 				statuses.apply_knockback(index, type_index, away, float(spec.get("distance", 0.0)))
+			"pull":
+				# 拉向玩家，最多拉到貼著玩家為止（挑釁的「吸引怪群」）。
+				var toward: Vector2 = battle.motor.position - enemies.positions[index]
+				var room: float = (
+					toward.length() - enemies.radii[index] - battle.motor.radius - PULL_GAP
+				)
+				statuses.apply_knockback(
+					index, type_index, toward, minf(float(spec.get("distance", 0.0)), room)
+				)
 
 
 static func _apply_dot(

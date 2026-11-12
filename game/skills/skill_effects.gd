@@ -44,6 +44,10 @@ func is_active(slot: int) -> bool:
 	return ages[slot] < LIFETIME and kinds[slot] != KIND_NONE
 
 
+func clear() -> void:
+	ages.fill(LIFETIME)
+
+
 func step(delta: float) -> void:
 	for slot: int in CAPACITY:
 		if ages[slot] < LIFETIME:

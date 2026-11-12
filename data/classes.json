@@ -25,15 +25,8 @@
 				0.12,
 				1.1
 			],
-			"basic_attack": {
-				"id": "sw_basic",
-				"kind": "melee_arc",
-				"interval": 0.8,
-				"scaling": "atk",
-				"multiplier": 1.0,
-				"range": 2.8,
-				"arc_deg": 150.0
-			}
+			"basic_attack": "sw_basic",
+			"default_shield": true
 		},
 		{
 			"id": "mage",
@@ -60,16 +53,8 @@
 				1.5,
 				0.1
 			],
-			"basic_attack": {
-				"id": "mg_basic",
-				"kind": "projectile",
-				"interval": 0.6,
-				"scaling": "matk",
-				"multiplier": 1.0,
-				"range": 14.0,
-				"projectile_speed": 18.0,
-				"projectile_radius": 0.25
-			}
+			"basic_attack": "mg_basic",
+			"default_shield": false
 		}
 	]
 }

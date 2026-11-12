@@ -135,6 +135,17 @@ func speed() -> float:
 	return param("speed") * (1.0 + affix(AFFIX_SPEED))
 
 
+## 武器限制（S1.3-08 的精神；資料的 requires_weapon、requires_shield）：不符合時技能留在欄位上但不會施放。
+func requirements_met(stats: CharacterStats) -> bool:
+	var weapons: Variant = data.get("requires_weapon", [])
+	if weapons is Array and not (weapons as Array).is_empty():
+		if not (weapons as Array).has(stats.weapon_class):
+			return false
+	if bool(data.get("requires_shield", false)) and not stats.has_shield:
+		return false
+	return true
+
+
 ## 命中時附加的異常狀態（資料的 on_hit）。
 func on_hit() -> Array:
 	var list: Variant = data.get("on_hit", [])

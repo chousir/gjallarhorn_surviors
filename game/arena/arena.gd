@@ -96,7 +96,7 @@ func _ready() -> void:
 	var class_data: Dictionary = GameData.get_class_data(class_id)
 	var map_data: Dictionary = GameData.get_map(map_id)
 	map = ArenaMap.from_layout(map_data.get("layout", {}))
-	battle = Battle.new(map, class_data, GameData.monsters, GameData.balance, rng)
+	battle = Battle.new(map, class_data, GameData.monsters, GameData.balance, rng, GameData.skills)
 	motor = battle.motor
 	enemies = battle.enemies
 	spawner = battle.spawner

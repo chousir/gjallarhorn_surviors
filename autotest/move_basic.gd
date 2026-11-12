@@ -20,6 +20,8 @@ const CLICK_TOLERANCE: float = 0.1
 const DETOUR_RATIO: float = 1.05
 const KEY_HOLD_SECONDS: float = 0.6
 const SPEED_TOLERANCE: float = 0.15
+## 截圖後先等這幾幀，避開存檔造成的長幀。
+const SETTLE_FRAMES: int = 3
 const CORNER_START: Vector2 = Vector2(88.0, 88.0)
 const CORNER_HOLD_SECONDS: float = 3.5
 const EDGE_TOLERANCE: float = 0.1
@@ -114,6 +116,9 @@ func _walk_leg(index: int) -> void:
 
 func _check_keyboard_straight_and_diagonal() -> void:
 	var motor: PlayerMotor = _arena.motor
+	# 上一張截圖存檔會讓接下來幾幀特別長；按鍵與放開各用掉一幀但不計入時間，
+	# 長幀落在那裡會讓量到的速度偏高（WP2.4 實測 5.8）。先等長幀過去再量。
+	await wait_frames(SETTLE_FRAMES)
 	var start: Vector2 = motor.position
 	var elapsed: float = await _hold_actions([&"move_right"], KEY_HOLD_SECONDS)
 	var moved: Vector2 = motor.position - start

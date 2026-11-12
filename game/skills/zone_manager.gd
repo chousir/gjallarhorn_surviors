@@ -11,6 +11,8 @@ var remaining: PackedFloat32Array = []
 var durations: PackedFloat32Array = []
 var tick_timers: PackedFloat32Array = []
 var owners: Array[SkillInstance] = []
+## 是否跟著玩家移動（資料 params.follow_player，旋風斬）。
+var follows: PackedByteArray = []
 
 
 func count() -> int:
@@ -24,6 +26,7 @@ func add(skill: SkillInstance, center: Vector2) -> void:
 	durations.append(skill.duration())
 	tick_timers.append(0.0)
 	owners.append(skill)
+	follows.append(1 if skill.param("follow_player") > 0.0 else 0)
 
 
 func remove_skill(skill_id: String) -> void:
@@ -41,6 +44,8 @@ func step(battle: Battle, delta: float) -> void:
 	var k: int = 0
 	while k < owners.size():
 		var skill: SkillInstance = owners[k]
+		if follows[k] != 0:
+			centers[k] = battle.motor.position
 		tick_timers[k] -= delta
 		while tick_timers[k] <= 0.0 and remaining[k] > 0.0:
 			tick_timers[k] += maxf(skill.param("tick_interval"), 0.05)
@@ -60,3 +65,4 @@ func _remove(k: int) -> void:
 	durations.remove_at(k)
 	tick_timers.remove_at(k)
 	owners.remove_at(k)
+	follows.remove_at(k)

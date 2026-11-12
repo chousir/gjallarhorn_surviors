@@ -230,7 +230,9 @@ func test_classes() -> void:
 		assert_true(size is Array and (size as Array).size() == 3, "%s 的武器尺寸有三個值" % class_id)
 		assert_eq(GameData.get_class_data(class_id), entry, "可依 ID 查到 %s" % class_id)
 		_check_default_character(class_id, entry)
-		_check_basic_attack(class_id, entry.get("basic_attack", {}))
+		var basic_id: String = str(entry.get("basic_attack", ""))
+		assert_true(GameData.skills.has(basic_id), "%s 的普攻技能存在：%s" % [class_id, basic_id])
+		_check_basic_attack(class_id, GameData.skills.get(basic_id, {}))
 	ids.sort()
 	var expected: Array[String] = CLASS_IDS.duplicate()
 	expected.sort()
@@ -270,14 +272,16 @@ func _check_default_character(class_id: String, entry: Dictionary) -> void:
 
 
 func _check_basic_attack(class_id: String, attack: Dictionary) -> void:
-	var label: String = "%s.basic_attack" % class_id
+	var label: String = "%s 的普攻" % class_id
 	var attack_id: String = str(attack.get("id", ""))
 	assert_true(
 		attack_id.begins_with(CLASS_SKILL_PREFIX.get(class_id, "?")),
 		"%s 的 ID 前綴：%s" % [label, attack_id]
 	)
-	for key: String in ["interval", "multiplier", "range"]:
+	assert_eq(str(attack.get("behavior", "")), "basic_attack", "%s 的行為是 basic_attack" % label)
+	for key: String in ["fixed_interval", "base_multiplier", "range"]:
 		_assert_positive(attack, key, label)
+	assert_true(attack.get("use_weapon_interval") is bool, "%s 的 use_weapon_interval 是布林值" % label)
 	assert_has(
 		[CharacterStats.SCALING_ATK, CharacterStats.SCALING_MATK, CharacterStats.SCALING_HYBRID],
 		str(attack.get("scaling", "")),
@@ -285,12 +289,13 @@ func _check_basic_attack(class_id: String, attack: Dictionary) -> void:
 	)
 	var kind: String = str(attack.get("kind", ""))
 	assert_has([BasicAttack.KIND_MELEE_ARC, BasicAttack.KIND_PROJECTILE], kind, "%s 的種類合法" % label)
+	var params: Dictionary = attack.get("params", {})
 	if kind == BasicAttack.KIND_MELEE_ARC:
-		_assert_positive(attack, "arc_deg", label)
-		assert_lte(float(attack.get("arc_deg", 0.0)), 360.0, "%s 的張角不超過 360 度" % label)
+		_assert_positive(params, "arc_deg", label)
+		assert_lte(float(params.get("arc_deg", 0.0)), 360.0, "%s 的張角不超過 360 度" % label)
 	elif kind == BasicAttack.KIND_PROJECTILE:
 		for key: String in ["projectile_speed", "projectile_radius"]:
-			_assert_positive(attack, key, label)
+			_assert_positive(params, key, label)
 
 
 ## 技能資料（data/skills/*.json）：必要欄位、ID 與檔名一致、前綴對應職業、行為基底存在、
@@ -311,6 +316,9 @@ func test_skills() -> void:
 			skill_id.begins_with(CLASS_SKILL_PREFIX.get(class_id, "?")),
 			"%s 的前綴對應職業 %s" % [skill_id, class_id]
 		)
+		if str(skill.get("behavior", "")) == "basic_attack":
+			# 普攻（揮砍、魔力彈）另有欄位，在 test_classes 檢查。
+			continue
 		assert_has(behaviors, str(skill.get("behavior", "")), "%s 的行為基底存在" % skill_id)
 		assert_not_null(
 			SkillCaster.create_behavior(str(skill.get("behavior", ""))), "%s 的行為有實作" % skill_id
@@ -332,12 +340,22 @@ func test_skills() -> void:
 			["single", "area"], str(skill.get("cast_threshold", "")), "%s 的詠唱門檻種類" % skill_id
 		)
 		assert_true(skill.get("is_basic_skill") is bool, "%s 的 is_basic_skill 是布林值" % skill_id)
-		assert_true(str(skill.get("god", "")).begins_with("god_"), "%s 的神祇 ID 前綴" % skill_id)
+		var god: String = str(skill.get("god", ""))
+		assert_true(god.is_empty() or god.begins_with("god_"), "%s 的神祇 ID 前綴（可以沒有）" % skill_id)
 		assert_true(ResourceLoader.exists(str(skill.get("icon", ""))), "%s 的圖示存在" % skill_id)
 		assert_true(
 			str(skill.get("greybox_color", "")).is_valid_html_color(), "%s 的灰盒顏色" % skill_id
 		)
 		_check_affix_pool(skill_id, skill, tag_table)
+		var weapons: Dictionary = GameData.get_balance_section("weapon_classes")
+		for weapon: Variant in skill.get("requires_weapon", []):
+			assert_true(weapons.has(str(weapon)), "%s 限定的武器類別存在：%s" % [skill_id, weapon])
+		if skill.has("requires_shield"):
+			assert_true(skill["requires_shield"] is bool, "%s 的 requires_shield 是布林值" % skill_id)
+		if skill_id.begins_with("sw_"):
+			for pattern: String in ["SKILL_%s_NAME", "SKILL_%s_DESC"]:
+				var key: String = pattern % skill_id.to_upper()
+				assert_ne(tr(key), key, "%s 有翻譯：%s" % [skill_id, key])
 
 
 func _check_affix_pool(skill_id: String, skill: Dictionary, tag_table: Dictionary) -> void:
