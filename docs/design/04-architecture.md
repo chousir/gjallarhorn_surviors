@@ -164,6 +164,15 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 
 此模組為純邏輯，以固定種子做大量抽樣測試，驗證上限與過濾規則（S1.5-05～07、S1.6-06）。
 
+**WP3.1 的實作（升級三選一）**：
+
+- `DraftCard`（新技能卡／強化卡、品質、數值、權重）、`DraftContext`（建立卡池需要的狀態快照，測試可直接填）、`DraftPool`（`candidates`、`draw`、`roll_quality`、`affix_value`）。
+- 新技能卡：本職業技能中「基礎技能或已解鎖」、還沒學會、目前武器能施放（`requires_weapon`、`requires_shield`）、沒被放逐的；技能欄滿 4 格後不出。強化卡：已學會的技能與普攻，各自 `affix_pool` 裡的詞條；數量最多 +3、貫穿合計 75% 後不出。
+- 權重【提案】：每個新技能 1；每個已有技能（含普攻）的強化卡合計 1，平均分給它可抽的詞條；專注 ×3。抽法【提案】：不放回、同一組同一個技能只出一張，不同技能不夠時才用同技能的其他詞條補，再不夠就少於三張（0 張時跳過這次升級）。
+- `Battle`：`draft_enabled`（預設關；`Arena.level_up_draft` 決定正式遊玩開啟，情境自己關）、`pending_levels`（連續升多級依序處理，等待選卡時整個 `step` 停止、計時也停）、`current_draft()`、`choose_card()`、`apply_card()`、`draft_context()`；抽卡用獨立的 `draft_rng`（種子 + 15331），與世界、戰鬥亂數分開。
+- 詞條的效果都在 `SkillInstance` 的有效值裡（行為不必知道詞條），另外：投射物的判定半徑吃範圍詞條；`BasicAttack.add_affix`（傷害、射程）；`ProjectileManager` 的貫穿（每顆記住最近穿過的 4 隻怪，`EnemyManager.query_segment` 略過它們；只有貫穿機率 > 0 才擲骰，所以既有的局不會多用亂數）。
+- 介面：`LevelUpPanel`（`ui/hud/`，由 `BattleHud.bind` 建立，每幀 `sync()`）。
+
 ## 9. 資料表一覽
 
 | 檔案 | 內容 |

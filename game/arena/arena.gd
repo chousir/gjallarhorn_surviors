@@ -40,6 +40,8 @@ const VIEW_TIMING_LABELS: PackedStringArray = ["怪物顯示", "投射物顯示"
 
 ## 下一次載入場景時要用的職業（重新開始、情境指定）；用過即清空。
 static var requested_class_id: String = ""
+## 升級三選一（WP3.1）。正式遊玩開啟；情境要在載入場景前自己決定（重新載入場景後仍保留）。
+static var level_up_draft: bool = true
 
 ## 要載入的地圖 ID（data/maps/<ID>.json）。
 @export var map_id: String = "map_test_arena"
@@ -97,6 +99,8 @@ func _ready() -> void:
 	var map_data: Dictionary = GameData.get_map(map_id)
 	map = ArenaMap.from_layout(map_data.get("layout", {}))
 	battle = Battle.new(map, class_data, GameData.monsters, GameData.balance, rng, GameData.skills)
+	battle.affix_table = GameData.affixes
+	battle.draft_enabled = level_up_draft
 	motor = battle.motor
 	enemies = battle.enemies
 	spawner = battle.spawner

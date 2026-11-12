@@ -223,13 +223,23 @@ func query_circle(center: Vector2, radius: float) -> PackedInt32Array:
 
 ## 從 from 走到 to、半徑 radius 的圓（投射物）沿途第一個碰到的活著的怪物；沒有時回傳 NONE。
 ## 以線段判定，所以就算一幀走得很遠也不會穿過小隻的怪。
-func query_segment(from: Vector2, to: Vector2, radius: float) -> int:
+## skip：要略過的怪物唯一識別碼（貫穿的投射物剛穿過的怪），取 skip[skip_from] 起的 skip_count 個。
+func query_segment(
+	from: Vector2,
+	to: Vector2,
+	radius: float,
+	skip: PackedInt32Array = PackedInt32Array(),
+	skip_from: int = 0,
+	skip_count: int = 0
+) -> int:
 	var half: Vector2 = (to - from) * 0.5
 	var middle: Vector2 = from + half
 	var first: int = NONE
 	var first_along: float = INF
 	for index: int in grid.query_circle(middle, half.length() + radius + max_radius):
 		if index >= count or hp[index] <= 0.0:
+			continue
+		if skip_count > 0 and _skipped(uids[index], skip, skip_from, skip_count):
 			continue
 		var center: Vector2 = positions[index]
 		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(center, from, to)
@@ -241,6 +251,13 @@ func query_segment(from: Vector2, to: Vector2, radius: float) -> int:
 			first_along = along
 			first = index
 	return first
+
+
+static func _skipped(uid: int, skip: PackedInt32Array, skip_from: int, skip_count: int) -> bool:
+	for k: int in skip_count:
+		if skip[skip_from + k] == uid:
+			return true
+	return false
 
 
 # ---- 每一步 ----

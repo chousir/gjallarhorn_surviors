@@ -1,7 +1,8 @@
 class_name ProjectileBehavior
 extends SkillBehavior
 ## 投射物：朝目標（或鎖定的位置）發射 count 顆，在 spread_deg 的扇形內平均散開；每顆在發射時各自判定爆擊。
-## 命中與障礙物交給 ProjectileManager（命中即消失；貫穿在階段 3）。飛行距離 = 射程。
+## 命中與障礙物交給 ProjectileManager（命中即消失，除非貫穿成功）。飛行距離 = 射程。
+## 範圍詞條放大投射物本身的判定半徑；貫穿詞條給每顆貫穿機率（S1.5-07）。
 ## params.homing > 0：追蹤彈（英靈彈），每顆依優先順序分到一個目標（目標比彈數少時輪流），
 ## 每秒最多轉 params.turn_rate 弧度。
 
@@ -15,6 +16,8 @@ func fire(battle: Battle, skill: SkillInstance, target: int, at: Vector2) -> voi
 	forward = forward.normalized()
 	var amount: int = skill.count()
 	var spread: float = deg_to_rad(skill.param("spread_deg"))
+	var radius: float = skill.param("radius") * (1.0 + skill.affix(SkillInstance.AFFIX_AREA))
+	var pierce: float = skill.pierce_chance()
 	var homing_targets: PackedInt32Array = []
 	if skill.param("homing") > 0.0:
 		homing_targets = Targeting.best_targets(battle.enemies, origin, skill.reach(), amount)
@@ -27,13 +30,15 @@ func fire(battle: Battle, skill: SkillInstance, target: int, at: Vector2) -> voi
 			origin + forward * battle.motor.radius,
 			forward.rotated(offset),
 			skill.speed(),
-			skill.param("radius"),
+			radius,
 			damage,
 			skill.reach(),
 			skill.id,
 			battle.calculator.last_crit,
 			battle.calculator.last_type
 		)
+		if fired and pierce > 0.0:
+			battle.projectiles.set_last_pierce(pierce)
 		if fired and not homing_targets.is_empty():
 			battle.projectiles.set_last_homing(
 				_homing_uid(battle, homing_targets, k), skill.param("turn_rate")

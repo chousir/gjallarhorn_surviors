@@ -30,6 +30,8 @@ const TIMING_LABELS: PackedStringArray = [
 
 ## 戰鬥亂數的種子 = 世界亂數的種子 + 這個值。
 const COMBAT_SEED_OFFSET: int = 7919
+## 升級三選一的亂數由 rng 的種子加上這個偏移衍生（與戰鬥亂數分開，選卡不影響戰鬥判定）。
+const DRAFT_SEED_OFFSET: int = 15331
 
 ## 職業 ID（swordsman、mage）。
 var class_id: String = ""
@@ -39,6 +41,8 @@ var rng: Rng
 ## 戰鬥判定（爆擊、迴避、狀態機率）用的亂數，與 rng 分開：判定次數改變時不會打亂生成的序列。
 ## 由 rng 的種子衍生；情境改了 rng.seed 之後要呼叫 reseed_combat()。
 var combat_rng: Rng
+## 升級三選一（抽卡、品質）用的亂數。
+var draft_rng: Rng
 ## 角色數值（素質、裝備、衍生數值）。
 var stats: CharacterStats
 ## 玩家對怪物的傷害計算。
@@ -67,6 +71,16 @@ var player_damage_enabled: bool = true
 var step_hits_taken: int = 0
 var step_misses: int = 0
 var step_levels_gained: int = 0
+## 升級三選一（WP3.1，S1.5-01）：開啟時每升一級排一次選卡，等待選卡期間戰鬥完全停止（計時也停）。
+## 預設關閉；Arena 依 Arena.level_up_draft 開啟，情境與測試要自己決定。
+var draft_enabled: bool = false
+## 還沒處理的升級次數（連續升多級時依序處理），以及目前顯示的三張卡（空 = 還沒抽）。
+var pending_levels: int = 0
+var draft_cards: Array[DraftCard] = []
+## 每個技能（含普攻）已取得各詞條的張數（卡池的張數上限用）。
+var affix_stacks: Dictionary = {}
+## 詞條表（data/affixes.json）；建立後由呼叫端給（Arena 給 GameData.affixes）。
+var affix_table: Dictionary = {}
 ## 上一次 step 各段的耗時（微秒），索引見 TIMING_*。
 var timings: PackedInt32Array = []
 
@@ -79,6 +93,9 @@ var _cast_light_color: Color = Color.WHITE
 var _seen_attacks: int = 0
 var _attack_haste_per_dex: float = 0.0
 var _attack_interval_min: float = 0.0
+var _class_data: Dictionary = {}
+var _skill_table: Dictionary = {}
+var _draft_config: Dictionary = {}
 
 
 ## class_data：classes.json 的一個職業（basic_attack 是技能 ID，或測試用的設定字典）；
@@ -98,12 +115,17 @@ func _init(
 	stats = CharacterStats.new(class_data, CharacterStats.default_attributes(class_data), balance)
 	run = RunState.new(stats.max_hp(1, 1), _section(balance, "run_level"))
 	combat_rng = Rng.new(rng.seed + COMBAT_SEED_OFFSET)
+	draft_rng = Rng.new(rng.seed + DRAFT_SEED_OFFSET)
+	_class_data = class_data
+	_skill_table = skill_table
+	_draft_config = _section(balance, "draft")
 	calculator = DamageCalculator.new(stats, run, combat_rng)
 	enemies = EnemyManager.new(
 		map, monsters, _section(balance, "enemies"), _section(balance, "statuses")
 	)
 	spawner = EnemySpawner.new(enemies, map, rng, monsters, _section(balance, "spawner"))
 	projectiles = ProjectileManager.new(map, _section(balance, "projectiles"))
+	projectiles.rng = combat_rng
 	pickups = PickupManager.new(_section(balance, "pickups"))
 	damage_numbers = DamageNumberManager.new(_section(balance, "damage_numbers"))
 	var attack_config: Variant = class_data.get("basic_attack", {})
@@ -131,9 +153,14 @@ func is_over() -> bool:
 	return not run.is_alive()
 
 
+## 正在等玩家選卡（戰鬥停止）。
+func awaiting_draft() -> bool:
+	return pending_levels > 0 and not is_over()
+
+
 ## 玩家移動（鍵盤方向 + 點地移動）。死亡後不動。
 func move_player(input_direction: Vector2, delta: float) -> void:
-	if is_over():
+	if is_over() or awaiting_draft():
 		return
 	motor.step(input_direction, delta)
 
@@ -145,7 +172,7 @@ func step(delta: float, view: Rect2) -> void:
 	step_levels_gained = 0
 	hits.clear()
 	timings.fill(0)
-	if is_over() or delta <= 0.0:
+	if is_over() or delta <= 0.0 or awaiting_draft():
 		return
 	var clock: int = Time.get_ticks_usec()
 	spawner.step(delta, view)
@@ -182,6 +209,8 @@ func step(delta: float, view: Rect2) -> void:
 	clock = _lap(TIMING_HITS, clock)
 	pickups.step(delta, motor.position)
 	step_levels_gained = run.add_xp(pickups.collected_xp)
+	if draft_enabled:
+		pending_levels += step_levels_gained
 	# 自然回復（S1.7-11）。
 	run.heal(stats.regen() * delta)
 	_lap(TIMING_PICKUPS, clock)
@@ -260,6 +289,71 @@ func learn_skill(data: Dictionary) -> SkillInstance:
 	return skills.add_skill(data)
 
 
+# ---- 升級三選一（WP3.1） ----
+
+
+## 目前要顯示的卡（還沒抽就先抽；候選不到一張時跳過這次升級，直到抽得出來或沒有待處理的升級）。
+func current_draft() -> Array[DraftCard]:
+	while awaiting_draft() and draft_cards.is_empty():
+		draft_cards = DraftPool.draw(draft_context(), draft_rng, int(_draft_config.get("cards", 3)))
+		if draft_cards.is_empty():
+			pending_levels -= 1
+	return draft_cards
+
+
+## 選第 index 張（0 起算）。回傳是否成功；之後若還有待處理的升級，下一次 current_draft() 會重抽
+## （卡池依新的狀態重建）。
+func choose_card(index: int) -> bool:
+	if not awaiting_draft() or index < 0 or index >= draft_cards.size():
+		return false
+	apply_card(draft_cards[index])
+	draft_cards = []
+	pending_levels -= 1
+	return true
+
+
+## 套用一張卡：新技能卡學會技能；強化卡替技能（或普攻）加上詞條，技能等級 +1。
+func apply_card(card: DraftCard) -> void:
+	if card.kind == DraftCard.Kind.NEW_SKILL:
+		learn_skill(_skill_table.get(card.skill_id, {}))
+		return
+	var stacks: Dictionary = affix_stacks.get(card.skill_id, {})
+	stacks[card.affix_id] = int(stacks.get(card.affix_id, 0)) + 1
+	affix_stacks[card.skill_id] = stacks
+	if card.skill_id == attack.id:
+		attack.add_affix(card.affix_id, card.value)
+		return
+	var skill: SkillInstance = skills.get_skill(card.skill_id)
+	if skill != null:
+		skill.add_affix(card.affix_id, card.value)
+		skill.level += 1
+
+
+## 建立卡池需要的狀態快照。
+func draft_context() -> DraftContext:
+	var context: DraftContext = DraftContext.new()
+	for skill_id: String in _skill_table:
+		var data: Dictionary = _skill_table[skill_id]
+		if str(data.get("class", "")) != class_id:
+			continue
+		if skill_id == attack.id:
+			context.basic_skill = data
+		elif str(data.get("behavior", "")) != "basic_attack":
+			context.class_skills.append(data)
+	for skill: SkillInstance in skills.skills:
+		context.owned.append(skill.id)
+		context.pierce_totals[skill.id] = skill.pierce_chance()
+	context.slots_used = skills.skills.size()
+	context.max_slots = SkillCaster.MAX_SLOTS
+	context.affix_stacks = affix_stacks
+	context.unlocked = PackedStringArray(_class_data.get("pre_talent_unlocked_skills", []))
+	context.weapon_class = stats.weapon_class
+	context.has_shield = stats.has_shield
+	context.affix_table = affix_table
+	context.config = _draft_config
+	return context
+
+
 ## 角色數值改變（增益、除錯面板改素質）後重算最大 HP。
 func refresh_stats() -> void:
 	run.refresh_max_hp(stats.max_hp(1, 1))
@@ -268,6 +362,7 @@ func refresh_stats() -> void:
 ## 世界亂數的種子改變後，讓戰鬥亂數跟著重新衍生（情境固定種子時用）。
 func reseed_combat() -> void:
 	combat_rng.seed = rng.seed + COMBAT_SEED_OFFSET
+	draft_rng.seed = rng.seed + DRAFT_SEED_OFFSET
 
 
 static func _section(balance: Dictionary, key: String) -> Dictionary:

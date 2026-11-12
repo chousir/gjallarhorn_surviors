@@ -40,6 +40,12 @@ var cooldown: float = 0.0
 var aim: Vector2 = Vector2(0.0, 1.0)
 ## 累計出手次數（顯示端用來偵測「這一幀揮了一刀」）。
 var attack_count: int = 0
+## 強化卡（WP3.1）：等級（每張 +1）與詞條合計；普攻只會出現傷害與射程（資料的 affix_pool）。
+var level: int = 1
+var affixes: Dictionary[String, float] = {}
+## 沒有詞條時的倍率與射程。
+var base_multiplier: float = 0.0
+var base_reach: float = 0.0
 
 
 ## 由技能資料（data/skills/sw_basic.json 等，behavior = basic_attack）建立。
@@ -66,11 +72,21 @@ func _init(config: Dictionary) -> void:
 	scaling = str(config.get("scaling", ""))
 	multiplier = float(config.get("multiplier", 0.0))
 	reach = float(config.get("range", 0.0))
+	base_multiplier = multiplier
+	base_reach = reach
 	half_arc = deg_to_rad(float(config.get("arc_deg", 0.0))) * 0.5
 	projectile_speed = float(config.get("projectile_speed", 0.0))
 	projectile_radius = float(config.get("projectile_radius", 0.0))
 	projectile_count = maxi(1, int(config.get("projectile_count", 1)))
 	spread = deg_to_rad(float(config.get("spread_deg", 0.0)))
+
+
+## 取得一張強化詞條（damage、range 相加後乘上 (1 + 合計)，與 SkillInstance 相同）。
+func add_affix(affix: String, amount: float) -> void:
+	affixes[affix] = affixes.get(affix, 0.0) + amount
+	level += 1
+	multiplier = base_multiplier * (1.0 + affixes.get(SkillInstance.AFFIX_DAMAGE, 0.0))
+	reach = base_reach * (1.0 + affixes.get(SkillInstance.AFFIX_RANGE, 0.0))
 
 
 ## 前進一步；冷卻完成且射程內有敵人就出手。回傳這一步是否出手。

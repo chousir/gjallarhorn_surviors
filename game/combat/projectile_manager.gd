@@ -5,10 +5,13 @@ extends RefCounted
 ##
 ## 每一步，每個投射物從目前位置直線走到下一個位置，以線段判定沿途第一個碰到的怪物
 ## （EnemyManager.query_segment），所以截圖造成的長幀也不會穿過小隻的怪。
-## 命中一隻怪就消失（階段 1 沒有貫穿；貫穿在階段 3 以 03-formulas.md 第 12 節實作）。
+## 命中一隻怪就消失；有貫穿機率的投射物每穿過一隻怪重新擲骰（03-formulas.md 第 12 節），成功就繼續飛。
 ## 碰到障礙物、離開地圖或飛完射程也消失。
 ## 容量滿了再發射的投射物直接放棄（fire 回傳 false）。
 ## 移除時把最後一個搬到空位，所以索引不穩定，外部不要保存索引。不依賴場景樹。
+
+## 每顆投射物記住最近穿過的幾隻怪。
+const PIERCE_MEMORY: int = 4
 
 var count: int = 0
 var capacity: int = 0
@@ -28,6 +31,13 @@ var damage_types: PackedByteArray = []
 var homing_uids: PackedInt32Array = []
 var homing_indices: PackedInt32Array = []
 var turn_rates: PackedFloat32Array = []
+## 貫穿（S1.5-07、第 12 節）：每顆的貫穿機率，以及最近穿過的 PIERCE_MEMORY 隻怪的唯一識別碼
+## （環狀記錄；投射物在一隻怪的身體裡會停留好幾幀，不記下來會在重疊的兩隻之間來回打）。
+var pierce_chances: PackedFloat32Array = []
+var pierced: PackedInt32Array = []
+var pierced_counts: PackedInt32Array = []
+## 貫穿擲骰用的亂數（Battle 給戰鬥亂數）；只有貫穿機率 > 0 的投射物會擲。
+var rng: Rng
 ## 累計發射數、命中數、因容量不足而放棄的發射數。
 var total_fired: int = 0
 var total_hits: int = 0
@@ -54,6 +64,9 @@ func _init(map: ArenaMap, config: Dictionary) -> void:
 	homing_uids.resize(capacity)
 	homing_indices.resize(capacity)
 	turn_rates.resize(capacity)
+	pierce_chances.resize(capacity)
+	pierced.resize(capacity * PIERCE_MEMORY)
+	pierced_counts.resize(capacity)
 
 
 ## 從 origin 往 direction（單位向量）發射；飛行距離約為 range（乘上 lifetime_slack）。
@@ -83,6 +96,8 @@ func fire(
 	homing_uids[count] = 0
 	homing_indices[count] = EnemyManager.NONE
 	turn_rates[count] = 0.0
+	pierce_chances[count] = 0.0
+	pierced_counts[count] = 0
 	count += 1
 	total_fired += 1
 	return true
@@ -94,6 +109,13 @@ func set_last_homing(uid: int, turn_rate: float) -> void:
 		return
 	homing_uids[count - 1] = uid
 	turn_rates[count - 1] = turn_rate
+
+
+## 讓最後發射的那一顆有貫穿機率 chance（每穿過一隻怪重新擲骰）。
+func set_last_pierce(chance: float) -> void:
+	if count == 0:
+		return
+	pierce_chances[count - 1] = chance
 
 
 func clear() -> void:
@@ -113,17 +135,29 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 		var from: Vector2 = positions[i]
 		var to: Vector2 = from + velocities[i] * delta
 		var radius: float = radii[i]
-		var target: int = enemies.query_segment(from, to, radius)
+		var chance: float = pierce_chances[i]
+		var target: int = EnemyManager.NONE
+		if chance > 0.0:
+			target = enemies.query_segment(
+				from, to, radius, pierced, i * PIERCE_MEMORY, mini(pierced_counts[i], PIERCE_MEMORY)
+			)
+		else:
+			target = enemies.query_segment(from, to, radius)
 		var gone: bool = false
 		if target != EnemyManager.NONE:
+			var uid: int = enemies.uids[target]
 			hit_log.strike(enemies, target, damages[i], sources[i], crits[i] != 0, damage_types[i])
 			total_hits += 1
-			gone = true
-		elif _maybe_blocked(near, size, to) and not _map.segment_clear(from, to, radius):
-			gone = true
-		else:
-			lifetimes[i] -= delta
-			gone = lifetimes[i] <= 0.0
+			gone = not (chance > 0.0 and rng != null and rng.chance(chance))
+			if not gone:
+				pierced[i * PIERCE_MEMORY + pierced_counts[i] % PIERCE_MEMORY] = uid
+				pierced_counts[i] += 1
+		if not gone:
+			if _maybe_blocked(near, size, to) and not _map.segment_clear(from, to, radius):
+				gone = true
+			else:
+				lifetimes[i] -= delta
+				gone = lifetimes[i] <= 0.0
 		if gone:
 			_remove(i)
 			continue
@@ -171,4 +205,8 @@ func _remove(index: int) -> void:
 		homing_uids[index] = homing_uids[last]
 		homing_indices[index] = homing_indices[last]
 		turn_rates[index] = turn_rates[last]
+		pierce_chances[index] = pierce_chances[last]
+		pierced_counts[index] = pierced_counts[last]
+		for k: int in PIERCE_MEMORY:
+			pierced[index * PIERCE_MEMORY + k] = pierced[last * PIERCE_MEMORY + k]
 	count = last

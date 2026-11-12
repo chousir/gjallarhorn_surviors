@@ -7,7 +7,7 @@ extends RefCounted
 ## - damage、range、area、duration、speed：相加後乘上 (1 + 合計)。
 ## - cooldown：每張各自相乘 (1 − 值)（03-formulas.md 第 4 節「相乘」）。
 ## - count、targets：直接加上（取整數）。
-## - pierce：相加，上限 75%（第 12 節；貫穿本身在階段 3 實作）。
+## - pierce：相加，上限 75%（第 12 節；投射物每穿過一隻怪重新擲骰，ProjectileManager）。
 ## 不依賴場景樹。
 
 const AFFIX_DAMAGE: String = "damage"
@@ -133,6 +133,11 @@ func duration() -> float:
 
 func speed() -> float:
 	return param("speed") * (1.0 + affix(AFFIX_SPEED))
+
+
+## 貫穿機率（第 12 節：所有來源加總，上限 75%）。
+func pierce_chance() -> float:
+	return Formulas.pierce_chance(affix(AFFIX_PIERCE))
 
 
 ## 武器限制（S1.3-08 的精神；資料的 requires_weapon、requires_shield）：不符合時技能留在欄位上但不會施放。

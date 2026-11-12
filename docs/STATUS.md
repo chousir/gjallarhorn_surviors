@@ -4,8 +4,8 @@
 
 ## 目前位置
 
-- **階段**：3 遠征循環（0／7）。階段 1、2 已完成。
-- **下一個工作包**：WP3.1 升級三選一
+- **階段**：3 遠征循環（1／7）。階段 1、2 已完成。
+- **下一個工作包**：WP3.2 寶箱與局內道具
 - **規劃書**：`docs/plans/phase-03-run-loop.md`
 - **注意：階段 2、3 是在「待使用者審稿」第 1～3 項尚未審稿的情況下進行的**（2026-11-13 使用者睡前指示：自行持續執行、不必詢問、不必 /clear）。命名、補充技能、【提案】數值一律放在資料檔，使用者審稿後要改時只需改資料與文件。
 - 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。（WP1.2 開工前換模型的提醒已完成，WP1.2 以 Fable 5.2 製作。）
@@ -29,6 +29,7 @@
 | 2026-11-13 | WP2.4 劍士技能 | 劍士 11 個技能都有資料與測試：揮砍（`data/skills/sw_basic.json`，普攻間隔改依第 5 節由武器類別計算）、狂擊、烈焰爆斬、劍氣斬、長矛貫刺（新行為 `LineBehavior`，限長矛）、旋風斬（跟著玩家的區域）、狂戰怒吼（增益）、嗜血連斬（連斬三下 + 技能吸血）、挑釁（拉近 + 易傷）、霸體、盾牌猛擊（限持盾，暈眩 + 擊退）；武器類別與持盾（`CharacterStats`，除錯面板可切換）；11 個技能的名稱與說明翻譯。新增 `test_sw_skills`（8 項）並補回被誤刪的技能資料驗證（見實測筆記），共 229 測試全過、`check.ps1` 全綠。情境 `sw_skills` 37 項通過，11 張截圖已檢視（每張只有該技能：揮砍扇形打中 4 隻各 74；狂擊光束 163；烈焰爆斬橘色圓 118 × 5；劍氣斬的淡紫劍氣飛行中；長矛貫刺白色直線貫穿兩隻各 192；旋風斬灰色圓 37 × 5；狂戰怒吼紅色閃光；嗜血連斬紅色光束 67；挑釁半徑 6 的紫色大圓；霸體金色閃光；盾牌猛擊灰色光束 133）。揮砍變慢後整合測試的劍士打到 Lv.10 改為 266／216 秒（魔法師不變）。`move_basic` 的速度量測在截圖後的長幀上不穩，已改為截圖後先等 3 幀（重跑 3 次通過）。`stress_600` 平均 163.7、最低 65.5 FPS；其他情境重跑通過 |
 | 2026-11-13 | WP2.5 魔法師技能 | 魔法師 11 個技能都有資料與測試：魔力彈（法杖 1.2 秒間隔、一次兩發各瞄不同目標）、火矢、火球術（命中爆炸，目標被打死也爆）、火牆（新 `WallManager`：燃燒並把非災主怪物推回去，災主可穿過）、環繞火焰、冰矢、冰霜新星、暴風雪、英靈彈（改為 4 發追蹤彈）、雷霆風暴、連鎖閃電（新 `ChainBehavior`：5 跳、每跳 × 0.85）；施法時的動態點光源（S1.2-06）。新增 `test_mg_skills`（12 項），共 241 測試全過、`check.ps1` 全綠。情境 `mg_skills` 37 項通過，11 張截圖已檢視（每張只有該技能，且地面有施法光源的暖色或冷色光暈：魔力彈；火矢橘色光束 56；火球飛行中；火牆擋住左方走來的一排怪、燃燒數字 11；環繞火焰三顆火球 52；冰矢淡藍光束 52；冰霜新星冰藍圓 44；暴風雪區域 33；英靈彈發射；雷霆風暴黃色區域 41；連鎖閃電 96 → 82 → 70 → 59 → 50）。整合測試魔法師打到 Lv.10 為 198／200 秒（第一次讓兩發打同一隻時有一個種子在 Lv.5 死亡，改為各瞄不同目標後恢復）。`stress_600` 預設平均 163.9、最低 68.2 FPS；`--skills=on`（4 個魔法師技能、同時最多 3 盞光源）平均 163.7、最低 69.0 FPS，GPU 2.16 → 2.18 ms。`skills_showcase` 的冰霜新星因為外圈的怪在走近前就被打死而沒施放，已在情境中補放幾隻近身的怪（重跑 2 次通過）；其他情境重跑通過 |
 | 2026-11-13 | WP2.6 傷害統計與 tooltip（階段 2 完成） | `DamageReport`（各技能總傷害、DPS、佔比）、`SkillTooltip`（SV-05 的八項，依目前數值即時計算）、`SkillBarHud`（普攻 + 4 格、冷卻變暗與秒數、等級、滑鼠停留的 tooltip）、`DamageStatsPanel`（K 鍵與右上角按鈕開關，每 0.25 秒更新）。新增 `test_damage_report`（4 項，含「實際打兩下狂擊 = 手算的 176」），共 245 測試全過、`check.ps1` 全綠。情境 `hud_stats` 13 項通過，2 張截圖已檢視（右上的傷害統計：烈焰爆斬／劍氣斬／揮砍／狂擊各自的總傷害、DPS、佔比與合計；技能列五格與冷卻秒數；狂擊的 tooltip：每擊 177、總傷害、冷卻 2.92 秒、數量、爆擊 0.3%、二重詠唱 0.4%、強化與天賦來源「無」）。階段結束重跑 `stress_600`：平均 161.6、最低 70.6 FPS（垂直同步開 136.9／68.9），未退步，報告 `docs/reports/phase-02-perf.md`。所有情境（`smoke`、`move_basic`、`horde_200`、`status_showcase`、`skills_showcase`、`sw_skills`、`mg_skills`、`combat_basic`、`hud_stats`）重跑通過 |
+| 2026-11-13 | WP3.1 升級三選一 | `core/draft/`（`DraftCard`、`DraftContext`、`DraftPool`）、`data/affixes.json`、`Formulas.quality_weights`（第 13 節）、`balance.json` 的 `draft`；`Battle` 的選卡排隊（`draft_enabled`、`pending_levels`、`current_draft`、`choose_card`、`apply_card`，等待選卡時戰鬥完全停止）與獨立的 `draft_rng`；詞條效果補齊：普攻的傷害與射程詞條、投射物的範圍詞條（判定半徑）、貫穿（每穿過一隻怪重新擲骰、記住最近 4 隻避免重複命中）；刪掉行為不會用到的詞條（烈焰爆斬、旋風斬、暴風雪、雷霆風暴、火牆、長矛貫刺的數量，劍氣斬與火球術的目標）；`LevelUpPanel` 介面。新增 `test_draft_pool`（7 項，含固定種子一萬次抽樣：SX-03 過濾、不重複、數量上限、魔法師普攻不出數量卡、滿欄只出強化卡、品質分布）與 `test_level_up_draft`（10 項，含「每個卡池會出的（技能, 詞條）都會改變行為讀到的值」、貫穿、排隊、0 張候選、升級與死亡同一步），整合測試新增兩職業開啟三選一（每次選第一張）的局：劍士 104.9 秒、魔法師 68.2 秒到 Lv.10；關閉三選一的四局數字與之前完全相同（266.0／215.6／198.0／200.3 秒）。共 264 測試全過、`check.ps1` 全綠。情境 `levelup_ui` 30 項通過，2 張截圖已檢視（一次升兩級：三張藍框「新！」技能卡：狂戰怒吼／增益、劍氣斬／投射物、嗜血連斬／單體，標題「升級！」、「Lv 2：傷害 +3%・最大 HP +0.5%」、「技能 0／4」；滿欄後：三張強化卡，劍氣斬「冷卻 −5%」普通白框、挑釁「範圍 +10%」普通、霸體「冷卻 −7.5%」優良綠框帶光暈，「技能 4／4」）。其他情境重跑通過（`combat_basic` 的魔法師段除外，見「已知問題」：舊 commit 也同樣失敗）；`stress_600` 平均 156.7、最低 66.2 FPS，並新增「量測期間局內計時有推進」的檢查 |
 
 ## 目前的檔案配置
 
@@ -70,6 +71,7 @@
 - WP2.3：`game/skills/`（`skill_instance.gd`、`skill_caster.gd`、`targeting.gd`、`zone_manager.gd`、`orbit_manager.gd`、`skill_effects.gd`、`skill_view.gd`、`behaviors/` 下 9 個檔）、`ui/debug/debug_panel.gd`、`autotest/skills_showcase.gd`、`assets/icons/skill_placeholder.png`。做法見 `04-architecture.md` 第 7 節。普攻仍是 `BasicAttack`（WP2.4 把揮砍、魔力彈接進技能框架時再決定是否合併）。技能資料的 `god` 只檢查前綴，交叉引用要等階段 3 的 `gods.json`。
 - WP2.4：`game/skills/behaviors/line_behavior.gd`、`autotest/sw_skills.gd`、`tests/unit/test_sw_skills.gd`。普攻的資料在 `data/skills/sw_basic.json`、`mg_basic.json`（`behavior` = `basic_attack`）；`Battle.new` 多了第 6 個參數（技能表，Arena 與整合測試傳 `GameData.skills`；單元測試可以直接給普攻設定字典）。
 - WP2.5：`game/skills/behaviors/chain_behavior.gd`、`fire_wall_behavior.gd`、`game/skills/wall_manager.gd`、`autotest/mg_skills.gd`、`tests/unit/test_mg_skills.gd`。`stress_600` 多了 `--skills=on`。`ProjectileManager.fire` 的參數已到 gdlint 上限（10 個），追蹤彈改用 `set_last_homing` 另外設定；之後要加投射物屬性時照這個做法。
+- WP3.1：`core/draft/`、`data/affixes.json`、`ui/hud/level_up_panel.gd`、`autotest/levelup_ui.gd`、`tests/unit/test_draft_pool.gd`、`tests/unit/test_level_up_draft.gd`。
 - WP2.6：`game/run/damage_report.gd`、`game/skills/skill_tooltip.gd`、`ui/hud/skill_bar_hud.gd`、`ui/hud/damage_stats_panel.gd`、`autotest/hud_stats.gd`。`BattleHud.bind(battle)` 建立技能列與統計面板。
 - `autotest/stress_600.gd`：效能關卡情境（`--enemies`、`--projectiles`、`--seconds`、`--warmup`、`--vsync=on`），結果寫 `.artifacts/stress_600/perf.json`。每個階段結束重跑並與 `docs/reports/phase-01-perf.md` 比較。
 - `tests/integration/test_battle_level_up.gd`：第一個整合測試（約 60 秒，兩職業 × 兩種子打到 Lv.10，另測死亡後停止）。
@@ -80,6 +82,7 @@
 
 ## 給後續工作包的實測筆記
 
+- **升級三選一的開關（WP3.1）**：`Battle.draft_enabled` 預設關；`Arena` 依 `Arena.level_up_draft`（static，重新載入場景後仍保留，預設 true）開啟。會擊殺怪物的情境要在 `change_scene_to_file` 之前自己設定（目前除了 `levelup_ui` 都設 false），否則第一次升級就會停在選卡畫面、戰鬥不再推進。headless 測試要自己 `battle.draft_enabled = true` 並給 `battle.affix_table = GameData.affixes`。
 - **寫測試**：`untyped_declaration` 是錯誤等級，測試檔也要全面靜態型別。測試檔有語法或型別錯誤時，GUT 9.7.1 只印警告並略過該檔、離開碼仍是 0；`run_tests.ps1` 已把這種情況判為失敗（也把 pending／risky、沒有任何測試被執行判為失敗）。
 - **寫 PowerShell 腳本**：`tools/*.ps1` 必須是 UTF-8 含 BOM（本機是 Windows PowerShell 5.1，沒有 BOM 會把中文當 Big5 讀）。用 Write 工具新建的檔案沒有 BOM，要另外補；Edit 工具會保留既有的 BOM。新增腳本後用 `head -c3 <檔案> | xxd -p` 確認輸出 `efbbbf`。
 - **gdtoolkit 相容性**：以探針檔實測 gdlint／gdformat 4.5.0 能解析型別化字典、`for x: T in`、`match … when`、lambda、`...rest` 可變參數、`@abstract`、`%Unique` 節點、`&"StringName"`，沒有需要關閉的規則。gdformat 在 Windows 會把檔案寫成 CRLF，git 依 `.gitattributes` 在提交時轉回 LF，不影響內容。
@@ -163,6 +166,13 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
 
 10. WP2.5 的魔法師技能數值（`data/skills/mg_*.json`，皆為暫定）：魔力彈 ×1.0 × 2 發；火矢 ×0.75 × 3 發／3 秒／詠唱 0.6；火球術 ×1.6、爆炸 ×0.6 半徑 2.5／3.5 秒／詠唱 0.5；火牆 長 6 厚 0.9 距離 4、×0.5 每 0.5 秒 × 6 秒、推回 1.2／10 秒／詠唱 0.8；環繞火焰 3 顆 ×0.7 每 0.4 秒 × 6 秒／10 秒；冰矢 ×0.7 × 3 發、緩速 40%、15% 凍結 1.2 秒／3 秒；冰霜新星 ×0.6、凍結 1.8 秒／8 秒；暴風雪 ×0.45 每 0.5 秒 × 4 秒、緩速 50%／9 秒；英靈彈 4 發追蹤 ×1.1／2.8 秒；雷霆風暴 ×0.55 每 0.4 秒 × 2.4 秒、15% 暈眩／9 秒；連鎖閃電 ×1.3、5 跳 × 0.85／3.5 秒。施法光源 0.4 秒、最多 6 盞。
 
+11. WP3.1 的升級三選一規則與數值（`03-formulas.md` 第 13 節、`data/affixes.json`、`balance.json` 的 `draft`）：
+   - 卡片權重：每個新技能 1、每個已有技能的強化卡合計 1（平均分給可抽的詞條）；同一組同一個技能只出一張；新技能卡沒有品質（參考影片的新技能卡也沒有品質外框）。
+   - 詞條數值：傷害 +10～30%、冷卻 −5～15%、數量 +1（最多 3 張）、射程／範圍 +10～30%、持續時間 +15～40%、速度 +10～30%、貫穿 2～10%。
+   - 發現率把普通降到 0 之後不再有效果。
+   - 天賦還沒做之前，卡池的「已解鎖技能」暫用 `classes.json` 的 `pre_talent_unlocked_skills`（劍士 7 個、魔法師 7 個，等於除了基礎技能以外大部分都可以抽到）；目前武器不能施放的技能（長矛貫刺需長矛、盾牌猛擊需持盾）不出新技能卡。
+   - 有些詞條拿掉了，因為技能的運作用不到：烈焰爆斬、旋風斬、暴風雪、雷霆風暴、火牆、長矛貫刺的「數量」，劍氣斬與火球術的「目標」；劍氣斬改為可以抽「貫穿」。投射物的「範圍」詞條放大投射物本身的判定半徑（火球術另外放大爆炸半徑）。
+
 ## 未決事項
 
 - `_reference/` 目前**不納入** git（依規劃書預設，已寫入 `.gitignore`）。使用者若要納入，刪掉 `.gitignore` 的那一行即可；注意其中有 211MB 的影片。
@@ -179,6 +189,7 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
 ## 已知問題
 
 - **`horde_200` 的「從長牆右側出發的怪至少三分之一已繞到牆的左側」偶爾失敗**：WP2.2 時第一次跑是 1／7（失敗），緊接著重跑兩次都是 5／7（通過）。WP2.2 沒有改到怪物在沒有狀態時的移動，判斷是視窗模式每幀時間不同造成的模擬差異（情境本來就不是逐幀可重現）。若再出現，考慮把這項改成較寬的門檻，或改用 headless 測試驗證繞牆。
+- **`combat_basic` 的魔法師段常在 Lv.5～6 死亡**（WP3.1 時連續 3 次失敗：Lv.5／48 秒、Lv.5／39 秒，以及**回到 WP2.6 的 commit `4094ec1` 重跑**也是 Lv.6／64 秒），所以不是 WP3.1 造成的；劍士段每次都通過。截圖看到魔法師被逼到方塊障礙物旁邊、被怪群包住。原因：這個情境是視窗模式 2 倍速、即時跑 KiteBot，每幀時間不同，結果不可重現（WP2.6 那次通過，209 秒到 Lv.10）。headless 整合測試（固定 delta）的魔法師兩個種子都穩定通過。WP3.7 會重寫 bot（朝怪少的方向走、撿魂晶），屆時一起處理；在那之前這一項失敗不代表退步。
 
 ## 使用者回饋紀錄
 

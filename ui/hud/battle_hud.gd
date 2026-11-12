@@ -5,6 +5,7 @@ extends CanvasLayer
 ## - 下方：HP 條與數值。
 ## - 技能列（SV-04，WP2.6）：普攻 + 4 格，冷卻、等級、滑鼠停留的拆解 tooltip。
 ## - 傷害統計面板（S1.4-02，WP2.6）：K 鍵或右上角的按鈕開關。
+## - 升級三選一（SV-06～07，WP3.1）：LevelUpPanel，有待處理的升級就蓋在畫面上。
 ## - 死亡時：結算面板（存活時間、本局等級、擊殺數）與兩個「重新開始」按鈕（劍士／魔法師）。
 ## 文字一律走翻譯表（data/strings/zh_TW.csv）。介面在程式中建立，階段 3 換成正式的 HUD 場景。
 
@@ -37,6 +38,7 @@ var restart_buttons: Array[Button] = []
 var skill_bar: SkillBarHud
 var stats_panel: DamageStatsPanel
 var stats_button: Button
+var level_up: LevelUpPanel
 
 
 func _ready() -> void:
@@ -71,6 +73,9 @@ func bind(battle: Battle) -> void:
 	add_child(stats_panel)
 	stats_panel.setup(battle)
 	stats_button.pressed.connect(stats_panel.toggle)
+	level_up = LevelUpPanel.new()
+	add_child(level_up)
+	level_up.setup(battle)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -92,6 +97,7 @@ func update_from(run: RunState) -> void:
 	if skill_bar != null:
 		skill_bar.refresh()
 		stats_panel.tick(get_process_delta_time())
+		level_up.sync()
 
 
 ## 顯示結算面板，並讓第一個重新開始按鈕取得焦點（Enter／Space 即可重新開始）。

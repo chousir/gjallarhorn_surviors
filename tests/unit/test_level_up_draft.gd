@@ -1,0 +1,266 @@
+extends GutTest
+## 升級三選一接上戰鬥（WP3.1）：每個卡池會出的（技能, 詞條）組合都真的改變技能的運作、貫穿、普攻詞條、
+## 升級排隊（連續升多級、選完重建卡池、沒有候選時跳過、升級與死亡同一步）。
+
+const EPSILON: float = 0.001
+const DELTA: float = 1.0 / 60.0
+const VIEW: Rect2 = Rect2(-24.0, -14.0, 48.0, 28.0)
+const OPEN_MAP: Dictionary = {
+	"bounds": {"min": [-40.0, -40.0], "max": [40.0, 40.0]},
+	"cell_size": 1.0,
+	"spawn": [0.0, 0.0],
+	"obstacles": [],
+}
+## 各行為（含它的管理器）實際讀取的有效值；新增行為時要補上，下面的測試才會檢查到。
+const BEHAVIOR_READS: Dictionary = {
+	"single": ["multiplier", "cooldown", "reach", "count"],
+	"multi": ["multiplier", "cooldown", "reach", "count"],
+	"projectile":
+	["multiplier", "cooldown", "reach", "count", "speed", "projectile_radius", "pierce"],
+	"area": ["multiplier", "cooldown", "reach", "area"],
+	"control": ["multiplier", "cooldown", "reach", "area"],
+	"zone": ["multiplier", "cooldown", "reach", "area", "duration"],
+	"orbit": ["multiplier", "cooldown", "count", "orbit_radius", "duration", "angular_speed"],
+	"buff": ["cooldown", "reach", "duration"],
+	"line": ["multiplier", "cooldown", "reach"],
+	"chain": ["multiplier", "cooldown", "reach", "count"],
+	"fire_wall": ["multiplier", "cooldown", "reach", "wall_length", "duration"],
+}
+
+var _battle: Battle
+
+
+func _make(class_id: String) -> Battle:
+	var battle: Battle = Battle.new(
+		ArenaMap.from_layout(OPEN_MAP),
+		GameData.get_class_data(class_id),
+		GameData.monsters,
+		GameData.balance,
+		Rng.new(11),
+		GameData.skills
+	)
+	battle.affix_table = GameData.affixes
+	battle.spawner.enabled = false
+	return battle
+
+
+func _scaled(skill: SkillInstance, key: String, affix: String) -> float:
+	return skill.param(key) * (1.0 + skill.affix(affix))
+
+
+## 技能目前的有效值（行為與管理器讀到的那些）。
+func _signature(battle: Battle, skill: SkillInstance) -> Dictionary:
+	return {
+		"multiplier": skill.multiplier(),
+		"cooldown": skill.cooldown(battle.stats),
+		"reach": skill.reach(),
+		"count": skill.count(),
+		"area": skill.area(),
+		"duration": skill.duration(),
+		"speed": skill.speed(),
+		"pierce": skill.pierce_chance(),
+		"projectile_radius": _scaled(skill, "radius", SkillInstance.AFFIX_AREA),
+		"orbit_radius": _scaled(skill, "orbit_radius", SkillInstance.AFFIX_AREA),
+		"angular_speed": _scaled(skill, "angular_speed", SkillInstance.AFFIX_SPEED),
+		"wall_length": _scaled(skill, "length", SkillInstance.AFFIX_AREA),
+	}
+
+
+# ---- 每張卡都有作用 ----
+
+
+func test_every_pool_affix_exists_in_table() -> void:
+	for skill_id: String in GameData.skills:
+		for affix: Variant in GameData.skills[skill_id].get("affix_pool", []):
+			assert_true(
+				GameData.affixes.has(str(affix)), "%s 的詞條 %s 在 affixes.json" % [skill_id, affix]
+			)
+
+
+func test_every_offered_affix_changes_what_the_behavior_reads() -> void:
+	for skill_id: String in GameData.skills:
+		var data: Dictionary = GameData.skills[skill_id]
+		var behavior: String = str(data.get("behavior", ""))
+		if behavior == "basic_attack":
+			continue
+		assert_true(
+			BEHAVIOR_READS.has(behavior), "%s 的行為 %s 列在 BEHAVIOR_READS" % [skill_id, behavior]
+		)
+		var reads: Array = BEHAVIOR_READS.get(behavior, [])
+		for affix: Variant in data.get("affix_pool", []):
+			var battle: Battle = _make(str(data.get("class", "")))
+			var skill: SkillInstance = battle.learn_skill(data)
+			var before: Dictionary = _signature(battle, skill)
+			var top: float = DraftPool.affix_value(battle.draft_context(), str(affix), 4)
+			skill.add_affix(str(affix), top)
+			var after: Dictionary = _signature(battle, skill)
+			var changed: PackedStringArray = []
+			for key: Variant in reads:
+				if not is_equal_approx(float(before[key]), float(after[key])):
+					changed.append(str(key))
+			assert_false(changed.is_empty(), "%s 的詞條 %s 會改變行為讀到的值" % [skill_id, affix])
+
+
+func test_basic_attack_affixes() -> void:
+	_battle = _make("swordsman")
+	var attack: BasicAttack = _battle.attack
+	var base_multiplier: float = attack.multiplier
+	var base_reach: float = attack.reach
+	_battle.apply_card(_card("sw_basic", "damage", 0.2))
+	_battle.apply_card(_card("sw_basic", "range", 0.1))
+	assert_almost_eq(attack.multiplier, base_multiplier * 1.2, EPSILON, "傷害詞條 +20%")
+	assert_almost_eq(attack.reach, base_reach * 1.1, EPSILON, "射程詞條 +10%")
+	assert_eq(attack.level, 3, "兩張強化卡：Lv.3")
+	assert_eq(_battle.affix_stacks["sw_basic"], {"damage": 1, "range": 1}, "記下張數")
+
+
+func test_projectile_area_scales_hit_radius() -> void:
+	_battle = _make("swordsman")
+	var skill: SkillInstance = _battle.learn_skill(GameData.get_skill("sw_sword_wave"))
+	skill.add_affix(SkillInstance.AFFIX_AREA, 0.3)
+	skill.behavior.fire(_battle, skill, EnemyManager.NONE, Vector2(5.0, 0.0))
+	assert_gt(_battle.projectiles.count, 0, "發射了劍氣")
+	assert_almost_eq(
+		_battle.projectiles.radii[0], skill.param("radius") * 1.3, EPSILON, "判定半徑 ×1.3"
+	)
+
+
+# ---- 貫穿 ----
+
+
+func _line_of_dummies(battle: Battle) -> Array[int]:
+	var brute: int = battle.enemies.type_index_of("mob_test_brute")
+	var result: Array[int] = []
+	for x: float in [3.0, 3.4, 3.8]:
+		var index: int = battle.enemies.spawn(brute, Vector2(x, 0.0))
+		battle.enemies.statuses.apply_stun(index, brute, 999.0)
+		result.append(index)
+	return result
+
+
+func _fire_test_bolt(battle: Battle, pierce: float) -> void:
+	battle.combat_enabled = false
+	battle.player_damage_enabled = false
+	battle.projectiles.fire(Vector2(0.5, 0.0), Vector2.RIGHT, 8.0, 0.2, 1.0, 20.0, "test_bolt")
+	if pierce > 0.0:
+		battle.projectiles.set_last_pierce(pierce)
+	for k: int in 120:
+		battle.step(DELTA, VIEW)
+
+
+func test_pierce_hits_each_overlapping_enemy_once() -> void:
+	_battle = _make("mage")
+	var dummies: Array[int] = _line_of_dummies(_battle)
+	var hp: PackedFloat32Array = []
+	for index: int in dummies:
+		hp.append(_battle.enemies.hp[index])
+	_fire_test_bolt(_battle, 1.0)
+	for k: int in dummies.size():
+		assert_almost_eq(hp[k] - _battle.enemies.hp[dummies[k]], 1.0, EPSILON, "重疊的第 %d 隻只被打一下" % k)
+
+
+func test_no_pierce_stops_at_first() -> void:
+	_battle = _make("mage")
+	var dummies: Array[int] = _line_of_dummies(_battle)
+	var hp: PackedFloat32Array = []
+	for index: int in dummies:
+		hp.append(_battle.enemies.hp[index])
+	_fire_test_bolt(_battle, 0.0)
+	var hit: int = 0
+	for k: int in dummies.size():
+		if _battle.enemies.hp[dummies[k]] < hp[k]:
+			hit += 1
+	assert_eq(hit, 1, "沒有貫穿：只打第一隻")
+	assert_eq(_battle.projectiles.count, 0, "命中後消失")
+
+
+func test_pierce_chance_is_capped() -> void:
+	_battle = _make("mage")
+	var skill: SkillInstance = _battle.learn_skill(GameData.get_skill("mg_fire_ball"))
+	for k: int in 10:
+		skill.add_affix(SkillInstance.AFFIX_PIERCE, 0.1)
+	assert_almost_eq(skill.pierce_chance(), 0.75, EPSILON, "貫穿上限 75%%")
+
+
+# ---- 升級排隊 ----
+
+
+func _card(skill_id: String, affix: String, value: float) -> DraftCard:
+	var card: DraftCard = DraftCard.affix(skill_id, affix, 1.0)
+	card.quality = 0
+	card.value = value
+	return card
+
+
+func _gain_levels(battle: Battle, levels: int) -> void:
+	var config: Dictionary = GameData.get_balance_section("run_level")
+	var run: RunState = battle.run
+	var xp: float = run.xp_to_next - run.xp
+	for k: int in range(1, levels):
+		xp += Formulas.run_level_xp_to_next(
+			run.level + k,
+			float(config.get("xp_base", 0.0)),
+			float(config.get("xp_linear", 0.0)),
+			float(config.get("xp_quadratic", 0.0))
+		)
+	battle.pickups.drop(battle.motor.position, xp + 0.01)
+	for k: int in 10:
+		battle.step(DELTA, VIEW)
+		if battle.run.level > 1 or battle.is_over():
+			return
+
+
+func test_multiple_levels_queue_and_pause() -> void:
+	_battle = _make("swordsman")
+	_battle.draft_enabled = true
+	_gain_levels(_battle, 2)
+	assert_eq(_battle.run.level, 3, "一次撿到兩級")
+	assert_eq(_battle.pending_levels, 2, "排了兩次選卡")
+	var elapsed: float = _battle.run.elapsed
+	for k: int in 30:
+		_battle.step(DELTA, VIEW)
+	assert_almost_eq(_battle.run.elapsed, elapsed, EPSILON, "選卡期間計時停止")
+	var first: Array[DraftCard] = _battle.current_draft()
+	assert_eq(first.size(), 3, "三張卡")
+	var new_skill: int = -1
+	for k: int in first.size():
+		if first[k].kind == DraftCard.Kind.NEW_SKILL:
+			new_skill = k
+	assert_gt(new_skill, -1, "沒有技能時一定有新技能卡")
+	var chosen: String = first[new_skill].skill_id
+	assert_true(_battle.choose_card(new_skill), "選卡成功")
+	assert_true(_battle.skills.has_skill(chosen), "學會了 %s" % chosen)
+	assert_eq(_battle.pending_levels, 1, "還有一次")
+	var second: Array[DraftCard] = _battle.current_draft()
+	for card: DraftCard in second:
+		assert_false(
+			card.kind == DraftCard.Kind.NEW_SKILL and card.skill_id == chosen, "卡池依新狀態重建：不再出已學會的技能"
+		)
+	_battle.choose_card(0)
+	assert_false(_battle.awaiting_draft(), "處理完")
+	_battle.step(DELTA, VIEW)
+	assert_gt(_battle.run.elapsed, elapsed, "選完繼續計時")
+
+
+func test_no_candidates_skip_the_level() -> void:
+	_battle = _make("swordsman")
+	_battle.affix_table = {}
+	_battle.draft_enabled = true
+	for skill_id: String in ["sw_bash", "sw_whirlwind", "sw_provoke", "sw_flame_burst"]:
+		_battle.learn_skill(GameData.get_skill(skill_id))
+	_gain_levels(_battle, 1)
+	assert_eq(_battle.current_draft().size(), 0, "技能欄滿、沒有詞條：0 張")
+	assert_false(_battle.awaiting_draft(), "直接跳過，不卡住")
+
+
+func test_level_and_death_in_same_step() -> void:
+	_battle = _make("swordsman")
+	_battle.draft_enabled = true
+	_battle.combat_enabled = false
+	var brute: int = _battle.enemies.type_index_of("mob_test_brute")
+	for k: int in 12:
+		_battle.enemies.spawn(brute, _battle.motor.position + Vector2(0.3, 0.0).rotated(k * 0.5))
+	_battle.run.hp = 0.5
+	_gain_levels(_battle, 1)
+	assert_true(_battle.is_over(), "死亡")
+	assert_false(_battle.awaiting_draft(), "死亡後不進選卡")

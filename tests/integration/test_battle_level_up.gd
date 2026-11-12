@@ -4,6 +4,8 @@ extends GutTest
 ## 驗證 WP1.3 的完成條件「兩個職業都能從 Lv.1 打到 Lv.10」，並檢查升級加成確實生效。
 ## 每個職業跑兩個種子：bot 的走位對怪群的細節很敏感，只靠一個種子容易因為無關的調整而翻盤。
 ## 這裡驗證的是「打得到」，不是升級速度；速度目標（03-formulas.md 第 11 節）由階段 3 的 bot 模擬校正。
+## 上面四局關閉升級三選一（Battle.draft_enabled = false），作為戰鬥迴圈的回歸基準；
+## test_*_with_draft 開啟三選一、每次固定選第一張卡（WP3.1）。
 
 const SEEDS: Array[int] = [20261112, 1]
 const DELTA: float = 1.0 / 60.0
@@ -31,11 +33,15 @@ func _view_around(position: Vector2) -> Rect2:
 
 
 ## 讓 bot 玩到 TARGET_LEVEL、死亡或時間用完；回傳 [到達等級的時間（沒到達為 -1）, 每一級的到達時間]。
-func _play(battle: Battle) -> Array:
+func _play(battle: Battle, pick_first: bool = false) -> Array:
 	var bot: KiteBot = KiteBot.new()
 	var reached_at: float = -1.0
 	var level_times: PackedFloat32Array = [0.0]
 	while battle.run.elapsed < TIME_LIMIT and not battle.is_over():
+		if pick_first and battle.awaiting_draft():
+			battle.current_draft()
+			battle.choose_card(0)
+			continue
 		battle.move_player(bot.decide(battle, DELTA), DELTA)
 		battle.step(DELTA, _view_around(battle.motor.position))
 		while level_times.size() < battle.run.level:
@@ -117,3 +123,45 @@ func test_death_stops_the_battle() -> void:
 	assert_eq(battle.motor.position, player, "死亡後玩家不再移動")
 	assert_eq(battle.enemies.positions, positions, "死亡後怪物不再移動")
 	assert_eq(battle.run.kills, 0, "沒有攻擊就沒有擊殺")
+
+
+## 開啟升級三選一、每次選第一張卡：兩個職業都打得到 Lv.10，而且學到技能、拿到強化。
+func _check_with_draft(class_id: String) -> void:
+	var battle: Battle = _make_battle(class_id)
+	battle.draft_enabled = true
+	battle.affix_table = GameData.affixes
+	var result: Array = _play(battle, true)
+	var run: RunState = battle.run
+	var learned: PackedStringArray = []
+	for skill: SkillInstance in battle.skills.skills:
+		learned.append("%s Lv.%d" % [skill.id, skill.level])
+	gut.p(
+		(
+			"%s（三選一、選第一張）：Lv.%d、%.1f 秒、擊殺 %d、技能 %s、普攻 Lv.%d、累計傷害 %s"
+			% [
+				class_id,
+				run.level,
+				run.elapsed,
+				run.kills,
+				learned,
+				battle.attack.level,
+				run.damage_by_source
+			]
+		)
+	)
+	assert_false(battle.is_over(), "%s（三選一）沒有死亡" % class_id)
+	assert_eq(run.level, TARGET_LEVEL, "%s（三選一）打到 Lv.%d" % [class_id, TARGET_LEVEL])
+	assert_gt(battle.skills.skills.size(), 0, "%s 學到技能" % class_id)
+	var cards: int = battle.attack.level - 1
+	for skill: SkillInstance in battle.skills.skills:
+		cards += skill.level
+	# 到 Lv.10 的那一刻就停，最後一次升級的卡還沒選（pending_levels = 1）。
+	assert_eq(cards + battle.pending_levels, TARGET_LEVEL - 1, "%s：九次升級各一張卡" % class_id)
+
+
+func test_swordsman_with_draft() -> void:
+	_check_with_draft("swordsman")
+
+
+func test_mage_with_draft() -> void:
+	_check_with_draft("mage")

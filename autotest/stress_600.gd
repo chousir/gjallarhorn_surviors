@@ -77,6 +77,8 @@ func run() -> void:
 		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
 	)
 	Arena.requested_class_id = "mage"
+	# 這個情境不測升級三選一：升級不停下來選卡（WP3.1）。
+	Arena.level_up_draft = false
 	get_tree().change_scene_to_file(ARENA_SCENE)
 	await wait_frames(3)
 	_arena = get_tree().current_scene as Arena
@@ -105,6 +107,7 @@ func run() -> void:
 	await screenshot("01_load_start")
 	await wait_frames(3)
 	# 量測區間。
+	var battle_start: float = _battle.run.elapsed
 	elapsed = 0.0
 	var last: int = Time.get_ticks_usec()
 	while elapsed < duration:
@@ -126,6 +129,9 @@ func run() -> void:
 	Input.action_release(ROUTE[route_step])
 	await screenshot("02_load_end")
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	# 戰鬥真的一直在推進（例如沒有停在選卡畫面）：局內計時走了大約量測的時間。
+	var advanced: float = _battle.run.elapsed - battle_start
+	check(advanced >= duration * 0.9, "量測期間戰鬥持續推進（局內計時走了 %.1f 秒）" % advanced)
 	_report(duration, vsync)
 
 
