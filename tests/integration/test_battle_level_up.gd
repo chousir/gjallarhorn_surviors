@@ -16,7 +16,9 @@ const TIME_LIMIT: float = 300.0
 const TARGET_LEVEL: int = 10
 ## 關閉三選一（只有普攻）的四局要打到的等級。WP3A.1 普攻改單體（D-09）後，劍士只靠單體揮砍
 ## 300 秒內到不了 Lv.10，改為回歸基準等級（不是平衡目標；不要為了到達而調高普攻倍率或怪物經驗）。
-const BASIC_ONLY_TARGET_LEVEL: int = 8
+## WP3A.4 起依職業分開：回收把落後的怪搬到玩家前方後，只用單體揮砍的劍士（KiteBot 操作）8 個種子中
+## 有 2 個在 Lv.7 被逼到障礙物旁打死（開啟三選一時 8 個種子都不會死），所以劍士的回歸基準降到 Lv.6。
+const BASIC_ONLY_TARGET_LEVEL: Dictionary[String, int] = {"swordsman": 6, "mage": 8}
 ## 每一本局等級的傷害加成（S1.5-02【規格】：每級 +3%）。
 const DAMAGE_PER_LEVEL: float = 0.03
 ## 生成器需要「畫面照到的範圍」：以玩家為中心、約等於 1920×1080 鏡頭照到的地面（WP1.1 實測）。
@@ -68,7 +70,7 @@ func _check_run(class_id: String, seed_value: int) -> void:
 	var battle: Battle = _make_battle(class_id, seed_value)
 	var label: String = "%s（種子 %d）" % [class_id, seed_value]
 	var base_hp: float = battle.run.max_hp
-	var target: int = BASIC_ONLY_TARGET_LEVEL
+	var target: int = BASIC_ONLY_TARGET_LEVEL[class_id]
 	var result: Array = _play(battle, target)
 	var reached_at: float = result[0]
 	var run: RunState = battle.run

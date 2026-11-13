@@ -45,6 +45,13 @@ func _make_open_map() -> ArenaMap:
 	)
 
 
+## 正式設定的牆邊成本（balance.json 的 enemies.flow_wall_cost）。
+func _wall_cost_config() -> Dictionary:
+	var config: Dictionary = CONFIG.duplicate()
+	config["flow_wall_cost"] = int(GameData.get_balance_section("enemies").get("flow_wall_cost", 0))
+	return config
+
+
 func _build(map: ArenaMap, target: Vector2, config: Dictionary = CONFIG) -> FlowField:
 	var field: FlowField = FlowField.new(map, AGENT_RADIUS, config)
 	field.rebuild_now(target)
@@ -100,7 +107,15 @@ func test_cells_behind_wall_are_not_direct_and_lead_around() -> void:
 
 
 func test_every_reached_cell_leads_to_target() -> void:
-	var field: FlowField = _build(_make_map(), TARGET)
+	_check_every_reached_cell(CONFIG)
+
+
+func test_every_reached_cell_leads_to_target_with_wall_cost() -> void:
+	_check_every_reached_cell(_wall_cost_config())
+
+
+func _check_every_reached_cell(config: Dictionary) -> void:
+	var field: FlowField = _build(_make_map(), TARGET, config)
 	var followed: int = 0
 	var failures: int = 0
 	for y: int in range(1, field.height - 1):
@@ -117,8 +132,17 @@ func test_every_reached_cell_leads_to_target() -> void:
 
 
 func test_direct_flag_agrees_with_segment_check() -> void:
+	_check_direct_flag(CONFIG)
+
+
+## 牆邊成本會改變展開順序，直視判定依賴「較近的格子先展開」，所以另外驗證。
+func test_direct_flag_agrees_with_segment_check_with_wall_cost() -> void:
+	_check_direct_flag(_wall_cost_config())
+
+
+func _check_direct_flag(config: Dictionary) -> void:
 	var map: ArenaMap = _make_map()
-	var field: FlowField = _build(map, TARGET)
+	var field: FlowField = _build(map, TARGET, config)
 	var target_center: Vector2 = field.cell_center(field.cell_index_of(TARGET))
 	var direct: int = 0
 	var wrongly_direct: int = 0
@@ -208,9 +232,17 @@ func test_cells_beyond_flow_radius_are_not_computed() -> void:
 
 
 func test_sliced_build_equals_one_shot_build() -> void:
+	_check_sliced_build(CONFIG)
+
+
+func test_sliced_build_equals_one_shot_build_with_wall_cost() -> void:
+	_check_sliced_build(_wall_cost_config())
+
+
+func _check_sliced_build(config: Dictionary) -> void:
 	var map: ArenaMap = _make_map()
-	var expected: FlowField = _build(map, TARGET)
-	var field: FlowField = _build(map, Vector2(12.5, 5.5))
+	var expected: FlowField = _build(map, TARGET, config)
+	var field: FlowField = _build(map, Vector2(12.5, 5.5), config)
 	var old_codes: PackedByteArray = field.codes.duplicate()
 	var calls: int = 0
 	var disturbed: bool = false
@@ -325,3 +357,16 @@ func test_wall_cost_is_clamped_below_bucket_count() -> void:
 	var field: FlowField = _build(_make_map(), TARGET, config)
 	var behind: int = field.cell_index_of(Vector2(8.5, 0.5))
 	assert_gt(_walk(field, behind), 8, "成本過大時夾在上限內，流場仍然正確")
+
+
+func test_target_jitter_on_cell_boundary_does_not_rebuild() -> void:
+	var field: FlowField = FlowField.new(_make_open_map(), AGENT_RADIUS, CONFIG)
+	field.rebuild_now(Vector2(6.9, 0.5))
+	var builds: int = field.build_count
+	# 玩家在 x = 7 的格線兩側來回晃（WP3A.4：這會讓目標格每次重算都換邊）。
+	for k: int in 40:
+		field.advance(Vector2(7.1 if k % 2 == 0 else 6.9, 0.5), 0.25)
+	assert_false(field.is_building(), "在格線兩側晃不重算")
+	assert_eq(field.build_count, builds, "計算次數不變")
+	field.advance(Vector2(8.1, 0.5), 0.25)
+	assert_true(field.is_building(), "離目標格中心超過一格就重算")

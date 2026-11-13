@@ -11,8 +11,8 @@ extends RefCounted
 ## - 生成點要走得到：流場算得到這一點，而且路徑距離不超過直線距離的 max_path_ratio 倍
 ##   （流場還沒有結果時不檢查）。沒寫 max_path_ratio 時不檢查（WP3A.4 之前的行為）。
 ## - 回收：一般怪在畫面外（畫面範圍往外 view_margin 以外）待超過 recycle_offscreen_time 秒，
-##   而且「流場沒算到牠」「離玩家超過 recycle_distance」「recycle_stall_time 秒內路徑距離沒有縮短
-##   一格以上」任一項成立，就搬到新的生成點（保留 HP，清掉異常狀態）。每一步只檢查一部分怪
+##   而且「流場沒算到牠」「離玩家超過 recycle_distance」「recycle_stall_time 秒內路徑距離沒有比參考點
+##   縮短一格以上」任一項成立（參考點見 _should_recycle），就搬到新的生成點（保留 HP，清掉異常狀態）。每一步只檢查一部分怪
 ##   （每隻約每 recycle_check_interval 秒輪到一次），最多搬 recycle_per_step 隻。
 ##   菁英以上不回收；停用自動生成（enabled = false）時也不回收。沒寫 recycle_offscreen_time 時不回收。
 ## 階段 3 會由生成導演與各地圖的波次表取代（03-formulas.md 第 19 節）；屆時回收與「走得到」的檢查
@@ -191,11 +191,15 @@ func _should_recycle(index: int, visible: Rect2, target: Vector2) -> bool:
 		return false
 	if manager.offscreen_since[index] < 0.0:
 		manager.offscreen_since[index] = elapsed
-	# 路徑距離縮短一格以上才算有進展（距離以格為單位，更小的變化是量化誤差）。
+	# 路徑距離比參考點短一格以上才算有進展（距離以格為單位，更小的變化是量化誤差）。
+	# 路徑變長時（玩家跑遠）參考點跟著往上移：之後只要往回走就算進展，被甩在後面、正在
+	# 走回來的怪不會被當成停住；一直追不上（路徑只增不減）的才算停住。
 	if path >= 0.0 and path < manager.best_path[index] - _map.cell_size:
 		manager.best_path[index] = path
 		manager.progress_at[index] = elapsed
-	elif manager.progress_at[index] < 0.0:
+	elif path > manager.best_path[index]:
+		manager.best_path[index] = path
+	if manager.progress_at[index] < 0.0:
 		manager.progress_at[index] = elapsed
 	if elapsed - manager.offscreen_since[index] < _recycle_offscreen_time:
 		return false

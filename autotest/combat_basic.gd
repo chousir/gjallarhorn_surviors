@@ -16,8 +16,8 @@ const SEED: int = 20261112
 ## 打到目標等級的步驟用的時間倍率。
 const FAST_SCALE: float = 2.0
 ## 目標等級：與 tests/integration/test_battle_level_up.gd 的 BASIC_ONLY_TARGET_LEVEL 相同（WP3A.1 普攻改單體後
-## 劍士只靠普攻到不了 Lv.10；這是回歸檢查，不是平衡目標）。
-const TARGET_LEVEL: int = 8
+## 劍士只靠普攻到不了 Lv.10；這是回歸檢查，不是平衡目標）。WP3A.4 起依職業分開（劍士 Lv.6、魔法師 Lv.8）。
+const TARGET_LEVEL: Dictionary[String, int] = {"swordsman": 6, "mage": 8}
 ## 打到目標等級的遊戲時間上限（秒）。
 const LEVEL_TIME_LIMIT: float = 330.0
 ## 打到目標等級的過程中，第幾秒截一張戰鬥畫面。
@@ -136,10 +136,9 @@ func _level_to_target(fight_shot: String, done_shot: String) -> void:
 	_arena.autopilot = KiteBot.new()
 	var start: float = run.elapsed
 	var shot_taken: bool = false
+	var target: int = TARGET_LEVEL.get(_arena.class_id, 8)
 	Engine.time_scale = FAST_SCALE
-	while (
-		run.level < TARGET_LEVEL and not battle.is_over() and run.elapsed - start < LEVEL_TIME_LIMIT
-	):
+	while run.level < target and not battle.is_over() and run.elapsed - start < LEVEL_TIME_LIMIT:
 		await wait_frames(1)
 		if not shot_taken and run.elapsed - start >= FIGHT_SHOT_AT:
 			shot_taken = true
@@ -147,10 +146,10 @@ func _level_to_target(fight_shot: String, done_shot: String) -> void:
 	Engine.time_scale = 1.0
 	_arena.autopilot = null
 	var label: String = "%s 由 Lv.1 開局" % _arena.class_id
-	check(not battle.is_over(), "%s：打到 Lv.%d 前沒有死亡" % [label, TARGET_LEVEL])
+	check(not battle.is_over(), "%s：打到 Lv.%d 前沒有死亡" % [label, target])
 	check(
-		run.level >= TARGET_LEVEL,
-		"%s：打到 Lv.%d（%.0f 秒內達到 Lv.%d）" % [label, TARGET_LEVEL, run.elapsed - start, run.level]
+		run.level >= target,
+		"%s：打到 Lv.%d（%.0f 秒內達到 Lv.%d）" % [label, target, run.elapsed - start, run.level]
 	)
 	check(shot_taken, "%s：有截到戰鬥畫面" % label)
 	print(

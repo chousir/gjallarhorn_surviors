@@ -28,7 +28,7 @@ const ENEMY_CONFIG: Dictionary = {
 	"contact_range": 0.1,
 	"contact_interval": 1.0,
 	"hit_flash_time": 0.2,
-	"flow_radius": 30.0,
+	"flow_radius": 50.0,
 	"flow_interval": 0.2,
 	"flow_cells_per_frame": 300,
 	"flow_margin": 0.05,
@@ -53,6 +53,8 @@ const VIEW: Rect2 = Rect2(-12.0, -8.0, 24.0, 16.0)
 var _map: ArenaMap
 var _manager: EnemyManager
 var _spawner: EnemySpawner
+## 目前的玩家位置（畫面範圍以它為中心）。
+var _player: Vector2 = PLAYER
 
 
 ## 140×140 的地圖：右下角有一個四面封死的房間（流場算不到裡面）。
@@ -86,18 +88,22 @@ func _run(seconds: float) -> Dictionary[int, bool]:
 		var before: Dictionary[int, Vector2] = {}
 		for index: int in _manager.count:
 			before[_manager.uids[index]] = _manager.positions[index]
-		_spawner.step(DELTA, VIEW)
+		_spawner.step(DELTA, _view())
 		for index: int in _manager.count:
 			var uid: int = _manager.uids[index]
 			if before.has(uid) and before[uid].distance_to(_manager.positions[index]) > 2.0:
 				moved[uid] = true
 				_check_spawn_point(_manager.positions[index], _manager.radii[index])
-		_manager.step(DELTA, PLAYER, PLAYER_RADIUS)
+		_manager.step(DELTA, _player, PLAYER_RADIUS)
 	return moved
 
 
+func _view() -> Rect2:
+	return Rect2(VIEW.position + _player, VIEW.size)
+
+
 func _check_spawn_point(point: Vector2, radius: float) -> void:
-	var visible: Rect2 = VIEW.grow(float(SPAWNER_CONFIG["view_margin"]))
+	var visible: Rect2 = _view().grow(float(SPAWNER_CONFIG["view_margin"]))
 	assert_false(visible.has_point(point), "搬到畫面外（%s）" % point)
 	assert_false(_map.overlaps_circle(point, radius), "不壓到障礙物（%s）" % point)
 	var path: float = _manager.flow.distance_at(point)
@@ -205,3 +211,31 @@ func test_recycle_per_step_limit() -> void:
 	assert_lte(
 		most, int(SPAWNER_CONFIG["recycle_per_step"]), "每一步最多搬 recycle_per_step 隻（%d）" % most
 	)
+
+
+func test_never_seen_enemy_approaching_from_afar_is_kept() -> void:
+	# 從沒進過畫面、在空地上從 29 單位外走來（畫面加邊距的右緣是 15，要走 4.7 秒才進畫面）。
+	_manager.spawn(GRUNT, Vector2(29.0, 0.0))
+	var moved: Dictionary[int, bool] = _run(10.0)
+	assert_eq(moved.size(), 0, "一直在前進的怪沒被搬")
+	assert_lt(_manager.positions[0].distance_to(_player), 3.0, "走到了玩家身邊")
+
+
+func test_enemy_left_behind_walking_back_is_kept() -> void:
+	# 先在畫面內，玩家瞬間移到 30 單位外並停住：怪在畫面外走回來（約 6 秒），一路在前進。
+	_manager.spawn(GRUNT, Vector2(4.0, 0.0))
+	_run(1.0)
+	_player = Vector2(-30.0, 0.0)
+	var moved: Dictionary[int, bool] = _run(12.0)
+	assert_eq(moved.size(), 0, "被甩在後面、正在走回來的怪沒被搬")
+	assert_lt(_manager.positions[0].distance_to(_player), 3.0, "走回到玩家身邊")
+
+
+func test_enemy_falling_behind_a_fleeing_player_is_recycled() -> void:
+	# 玩家一直以 5 單位／秒往左跑（每一步移動一點），怪（3 單位／秒）越落越遠：路徑距離只增不減。
+	_manager.spawn(GRUNT, Vector2(4.0, 0.0))
+	var moved: Dictionary[int, bool] = {}
+	for step: int in roundi(12.0 / DELTA):
+		_player.x -= 5.0 * DELTA
+		moved.merge(_run(DELTA))
+	assert_eq(moved.size(), 1, "追不上逃跑玩家的怪被搬到前面")

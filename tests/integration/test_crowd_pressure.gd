@@ -51,6 +51,8 @@ const WALL_TIME_LIMIT: float = 60.0
 const WALL_PASS_90_BASELINE: float = 44.5
 const WALL_PASS_90_SHORTER: float = 0.25
 const WALL_PASS_90_KEY: String = "過牆 90%"
+## 過牆 90% 的時間對擺放很敏感（單一種子在參數附近跳動 ±3 秒），門檻看這幾個種子的平均。
+const WALL_PASS_SEEDS: Array[int] = [SEED, 1, 2]
 
 var _map: ArenaMap
 var _player_radius: float = 0.0
@@ -260,10 +262,10 @@ func test_few_grunts_are_survivable() -> void:
 
 ## 長牆通過：回傳 {秒數: 已過牆的數量}（WALL_PASS_BASELINE 的秒數），並印出各項到達時間；
 ## 過牆 90% 的時間寫進 _wall_pass_90（沒達到時為 INF）。
-func _wall_pass() -> Dictionary[int, int]:
+func _wall_pass(seed_value: int = SEED) -> Dictionary[int, int]:
 	var manager: EnemyManager = _make_manager()
 	var grunt: int = manager.type_index_of(GRUNT_ID)
-	var rng: Rng = Rng.new(SEED)
+	var rng: Rng = Rng.new(seed_value)
 	while manager.count < 100:
 		var point: Vector2 = Vector2(
 			rng.randf_range(WALL_SPAWN.position.x, WALL_SPAWN.end.x),
@@ -310,12 +312,20 @@ func test_crowd_passes_long_wall() -> void:
 			WALL_PASS_BASELINE[second],
 			"%d 秒時過牆 %d 隻，不少於第 0 步的 %d 隻" % [second, passed_at[second], WALL_PASS_BASELINE[second]]
 		)
+	var times: PackedFloat32Array = [_wall_pass_90]
+	for seed_value: int in WALL_PASS_SEEDS.slice(1):
+		_wall_pass(seed_value)
+		times.append(_wall_pass_90)
+	var mean: float = 0.0
+	for value: float in times:
+		mean += value / times.size()
+	gut.p("過牆 90%%（種子 %s）：%s，平均 %.1f 秒" % [WALL_PASS_SEEDS, times, mean])
 	var limit: float = WALL_PASS_90_BASELINE * (1.0 - WALL_PASS_90_SHORTER)
 	assert_lte(
-		_wall_pass_90,
+		mean,
 		limit,
 		(
-			"過牆 90%% 的時間 %.1f 秒 ≤ %.1f 秒（WP3A.3 的 %.1f 秒短 25%%）"
-			% [_wall_pass_90, limit, WALL_PASS_90_BASELINE]
+			"過牆 90%% 的時間（%d 個種子平均）%.1f 秒 ≤ %.1f 秒（WP3A.3 的 %.1f 秒短 25%%）"
+			% [times.size(), mean, limit, WALL_PASS_90_BASELINE]
 		)
 	)
