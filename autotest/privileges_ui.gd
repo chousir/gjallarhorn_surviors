@@ -1,5 +1,6 @@
 extends AutoTestScenario
 ## privileges_ui（WP3.4）：抽選特權的介面（S1.6-08、SV-08）。等級由除錯面板設定（階段 6 之前的做法）。
+## 0. 按 F1 打開除錯面板，在「抽選特權等級」的欄位輸入：專注 2、變換神祇 9（欄位夾在上限 1）；面板在畫面內（截圖）。
 ## 1. 升級：每張卡下方「重抽」「專注」「放逐」與剩餘次數，卡片組下方「重抽全部」（截圖）。
 ## 2. 滑鼠點第一張卡下方的「專注」：介面不關閉（沒有選到卡）、卡上標示 ×3、次數 −1（截圖）。
 ## 3. 點第二張的「重抽」、第三張的「放逐」、再點「重抽全部」：每次面板上的卡都和 Battle 目前的卡一致，
@@ -35,20 +36,38 @@ func run() -> void:
 	_arena.debug_panel.set_invincible(true)
 	check_equal(_battle.privileges.uses(DraftPrivileges.REROLL_ALL), 1, "初始：重抽全部 1 次")
 	check_equal(_battle.privileges.uses(DraftPrivileges.FOCUS), 0, "初始：專注 0 次")
-	var levels: Dictionary = {
-		DraftPrivileges.REROLL_ALL: 1,
-		DraftPrivileges.REROLL_CARD: 3,
-		DraftPrivileges.BANISH: 2,
-		DraftPrivileges.FOCUS: 2,
-		DraftPrivileges.SWAP_GOD: 1,
-	}
-	for id: String in levels:
-		_arena.debug_panel.set_privilege_level(id, levels[id])
-	check_equal(_battle.privileges.uses(DraftPrivileges.FOCUS), 2, "除錯面板設定專注 2 次")
+	await _debug_panel()
 	await _level_up()
 	await _focus()
 	await _reroll_and_banish()
 	await _swap_god()
+
+
+## 透過除錯面板的欄位（SpinBox）設定等級：值改變時本局次數跟著重設。
+func _debug_panel() -> void:
+	var debug: DebugPanel = _arena.debug_panel
+	await tap_action(DebugPanel.ACTION_TOGGLE)
+	await wait_frames(2)
+	check(debug.panel.visible, "按 F1 打開除錯面板")
+	var boxes: Dictionary[String, SpinBox] = debug.privilege_boxes
+	check_equal(boxes.size(), DraftPrivileges.IDS.size(), "五種特權各一個欄位")
+	check_equal(int(boxes[DraftPrivileges.REROLL_CARD].value), 2, "欄位顯示目前的等級（重抽卡片 2）")
+	boxes[DraftPrivileges.FOCUS].value = 2
+	boxes[DraftPrivileges.SWAP_GOD].value = 9
+	boxes[DraftPrivileges.REROLL_CARD].value = 3
+	boxes[DraftPrivileges.BANISH].value = 2
+	await wait_frames(2)
+	check_equal(_battle.privileges.uses(DraftPrivileges.FOCUS), 2, "欄位設專注 2：本局 2 次")
+	check_equal(int(boxes[DraftPrivileges.SWAP_GOD].value), 1, "變換神祇輸入 9，欄位夾在上限 1")
+	check_equal(_battle.privileges.uses(DraftPrivileges.SWAP_GOD), 1, "變換神祇 1 次")
+	check_equal(_battle.privileges.uses(DraftPrivileges.REROLL_CARD), 3, "重抽卡片 3 次")
+	var height: float = get_viewport().get_visible_rect().size.y
+	var bottom: float = debug.panel.get_global_rect().end.y
+	check(bottom <= height, "除錯面板的下緣 %.0f 在畫面內（%.0f）" % [bottom, height])
+	await screenshot("00_debug_panel")
+	await tap_action(DebugPanel.ACTION_TOGGLE)
+	await wait_frames(2)
+	check(not debug.panel.visible, "再按 F1 關閉")
 
 
 func _level_up() -> void:
