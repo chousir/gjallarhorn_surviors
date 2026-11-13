@@ -3,6 +3,7 @@ extends HBoxContainer
 ## 技能列（SV-04）：普攻 + 4 格主動技能，顯示圖示（灰盒佔位圖）、等級、冷卻（由下往上變暗 + 剩餘秒數）。
 ## 滑鼠停在格子上時顯示拆解 tooltip（SV-05，內容由 SkillTooltip 產生）。tooltip 是 HUD 自己畫的面板，
 ## 不用引擎的浮動提示，截圖與情境才看得到。介面在程式中建立（灰盒），文字走翻譯表。
+## 升級畫面（LevelUpPanel）也用同一個元件顯示技能欄（tooltip 改在格子下方）。
 
 const SLOT_COUNT: int = 1 + SkillCaster.MAX_SLOTS
 const SLOT_SIZE: Vector2 = Vector2(80.0, 80.0)
@@ -12,6 +13,9 @@ const FONT_SIZE: int = 18
 const TOOLTIP_FONT_SIZE: int = 22
 const TOOLTIP_WIDTH: float = 420.0
 const TOOLTIP_GAP: float = 12.0
+## tooltip 的底色不透明：升級畫面上會疊在卡片上（WP3A.5）。
+const TOOLTIP_COLOR: Color = Color(0.06, 0.07, 0.1, 0.97)
+const TOOLTIP_BORDER: Color = Color(0.55, 0.6, 0.7)
 
 var battle: Battle
 var slots: Array[Control] = []
@@ -19,6 +23,8 @@ var tooltip: PanelContainer
 var tooltip_label: Label
 ## 目前顯示 tooltip 的格子（-1 = 沒有）。
 var hovered: int = -1
+## tooltip 顯示在格子下方（預設上方）。
+var tooltip_below: bool = false
 
 var _shades: Array[ColorRect] = []
 var _cooldown_labels: Array[Label] = []
@@ -34,6 +40,14 @@ func setup(owner_battle: Battle, tooltip_parent: Node) -> void:
 	tooltip = PanelContainer.new()
 	tooltip.visible = false
 	tooltip.custom_minimum_size = Vector2(TOOLTIP_WIDTH, 0.0)
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = TOOLTIP_COLOR
+	style.border_color = TOOLTIP_BORDER
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(10.0)
+	tooltip.add_theme_stylebox_override("panel", style)
+	tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tooltip_label = Label.new()
 	tooltip_label.add_theme_font_size_override("font_size", TOOLTIP_FONT_SIZE)
 	tooltip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -51,6 +65,7 @@ func refresh() -> void:
 		var total: float = 0.0
 		if index == 0:
 			name_text = SkillTooltip.tr_key("SKILL_%s_NAME" % battle.attack.id.to_upper())
+			level_text = SkillTooltip.tr_key("UI_SKILLBAR_LEVEL") % battle.attack.level
 			remaining = battle.attack.cooldown
 			total = battle.attack.interval
 		elif index - 1 < skills.size():
@@ -82,6 +97,11 @@ func hide_tooltip() -> void:
 	tooltip.visible = false
 
 
+## 第 index 格的名稱與等級文字（情境用）。
+func slot_text(index: int) -> String:
+	return "%s %s" % [_name_labels[index].text, _level_labels[index].text]
+
+
 func _fill_tooltip(index: int) -> void:
 	var lines: PackedStringArray = []
 	if index == 0:
@@ -92,9 +112,10 @@ func _fill_tooltip(index: int) -> void:
 	tooltip.reset_size()
 	var slot: Control = slots[index]
 	var rect: Rect2 = slot.get_global_rect()
-	tooltip.position = Vector2(
-		rect.position.x, rect.position.y - tooltip.get_combined_minimum_size().y - TOOLTIP_GAP
-	)
+	var y: float = rect.position.y - tooltip.get_combined_minimum_size().y - TOOLTIP_GAP
+	if tooltip_below:
+		y = rect.end.y + TOOLTIP_GAP
+	tooltip.position = Vector2(rect.position.x, y)
 
 
 func _add_slot(index: int) -> void:

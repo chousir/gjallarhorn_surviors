@@ -14,6 +14,7 @@
 	"is_basic_skill": true,
 	"affix_pool": [
 		"damage",
+		"cooldown",
 		"range"
 	],
 	"god": "",

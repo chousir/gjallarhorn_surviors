@@ -117,8 +117,11 @@ func test_skill_damage_pipeline() -> void:
 
 
 func test_actual_cooldown() -> void:
-	assert_almost_eq(Formulas.actual_cooldown(4.0, 100.0, 1.0), 2.0, TOLERANCE, "急速 100 冷卻減半")
-	assert_almost_eq(Formulas.actual_cooldown(4.0, 100.0, 0.8), 1.6, TOLERANCE, "冷卻詞條相乘")
+	assert_almost_eq(Formulas.actual_cooldown(4.0, 100.0, 0.0), 2.0, TOLERANCE, "沒有冷卻縮減點數")
+	# 第 4 節的測試向量（WP3A.5）：冷卻縮減點數和急速相加。
+	assert_almost_eq(Formulas.actual_cooldown(5.0, 8.4, 18.0), 3.956, 0.001, "急速 8.4 + 18 點")
+	assert_almost_eq(Formulas.actual_cooldown(4.0, 50.0, 50.0), 2.0, TOLERANCE, "急速 50 + 50 點")
+	assert_almost_eq(Formulas.actual_cooldown(4.0, 0.0, 60.0), 2.5, TOLERANCE, "60 點：−37.5%")
 
 
 # ---- 第 5 節：普攻間隔 ----

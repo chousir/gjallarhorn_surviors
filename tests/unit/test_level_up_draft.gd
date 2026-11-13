@@ -112,11 +112,15 @@ func test_every_basic_attack_affix_changes_the_attack() -> void:
 			var battle: Battle = _make(str(data.get("class", "")))
 			var attack: BasicAttack = battle.attack
 			assert_eq(attack.id, skill_id, "%s 是 %s 的普攻" % [skill_id, data.get("class")])
-			var before: Array = [attack.multiplier, attack.reach, attack.count()]
+			var before: Array = [
+				attack.multiplier, attack.reach, attack.count(), battle.basic_attack_interval()
+			]
 			attack.add_affix(
 				str(affix), DraftPool.affix_value(battle.draft_context(), str(affix), 4)
 			)
-			var after: Array = [attack.multiplier, attack.reach, attack.count()]
+			var after: Array = [
+				attack.multiplier, attack.reach, attack.count(), battle.basic_attack_interval()
+			]
 			assert_ne(after, before, "%s 的詞條 %s 會改變普攻讀到的值" % [skill_id, affix])
 
 
@@ -133,6 +137,46 @@ func test_basic_attack_affixes() -> void:
 	assert_eq(attack.target_count(), 2, "數量詞條 +1：一次打兩個目標")
 	assert_eq(attack.level, 4, "三張強化卡：Lv.4")
 	assert_eq(_battle.affix_stacks["sw_basic"], {"damage": 1, "range": 1, "count": 1}, "記下張數")
+
+
+## 普攻的冷卻縮減點數加進普攻急速（WP3A.5）：間隔 = 武器間隔 × 100 ÷ (100 + 急速 + 0.17 × DEX + 點數)。
+func test_basic_attack_cooldown_points() -> void:
+	for class_id: String in ["swordsman", "mage"]:
+		_battle = _make(class_id)
+		var stats: CharacterStats = _battle.stats
+		var haste: float = Formulas.attack_haste(
+			stats.haste(),
+			stats.attribute(StatIds.DEX),
+			float(GameData.get_balance_section("combat_stats").get("attack_haste_per_dex", 0.0))
+		)
+		var base: float = _battle.basic_attack_base_interval()
+		assert_almost_eq(
+			_battle.basic_attack_interval(),
+			base * 100.0 / (100.0 + haste),
+			EPSILON,
+			"%s 沒有點數" % class_id
+		)
+		_battle.apply_card(_card(_battle.attack.id, "cooldown", 7.5))
+		_battle.apply_card(_card(_battle.attack.id, "cooldown", 12.0))
+		assert_almost_eq(
+			_battle.basic_attack_interval(),
+			base * 100.0 / (100.0 + haste + 19.5),
+			EPSILON,
+			"%s 兩張冷卻縮減 7.5 + 12" % class_id
+		)
+
+
+## 冷卻縮減點數依品質 6／7.5／9／10.5／12（03-formulas.md 第 13 節）。
+func test_cooldown_points_by_quality() -> void:
+	_battle = _make("swordsman")
+	var expected: PackedFloat32Array = [6.0, 7.5, 9.0, 10.5, 12.0]
+	for quality: int in 5:
+		assert_almost_eq(
+			DraftPool.affix_value(_battle.draft_context(), "cooldown", quality),
+			expected[quality],
+			EPSILON,
+			"品質 %d" % quality
+		)
 
 
 ## 揮砍的數量卡最多 3 張（S1.5-05）；魔法師普攻不出數量卡（S1.5-06，見 test_draft_pool）。

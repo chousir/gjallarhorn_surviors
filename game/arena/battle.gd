@@ -246,7 +246,8 @@ func _take_contact_hits() -> void:
 			step_misses += 1
 			damage_numbers.spawn(motor.position, 0.0, DamageNumberManager.KIND_MISS)
 			continue
-		run.take_hit(Formulas.damage_taken(raw, armor, reduction, def_pct))
+		var dealt: float = run.take_hit(Formulas.damage_taken(raw, armor, reduction, def_pct))
+		damage_numbers.add_player_hit(motor.position, dealt)
 		step_hits_taken += 1
 
 
@@ -277,13 +278,23 @@ func _number_kind(hit: int) -> int:
 	return DamageNumberManager.KIND_NORMAL
 
 
-## 普攻間隔（03-formulas.md 第 5 節）：目前武器類別的基礎間隔 × 100 ÷ (100 + 急速 + 0.17 × DEX)，下限 0.2 秒。
+## 普攻間隔（03-formulas.md 第 5 節）：目前武器類別的基礎間隔 × 100 ÷ (100 + 急速 + 0.17 × DEX
+## + 普攻強化卡的冷卻縮減點數)，下限 0.2 秒。
 func basic_attack_interval() -> float:
 	return Formulas.attack_interval(
-		_weapon_intervals.get(stats.weapon_class, 1.0),
-		Formulas.attack_haste(stats.haste(), stats.attribute(StatIds.DEX), _attack_haste_per_dex),
+		basic_attack_base_interval(),
+		Formulas.attack_haste(
+			stats.haste() + attack.affixes.get(SkillInstance.AFFIX_COOLDOWN, 0.0),
+			stats.attribute(StatIds.DEX),
+			_attack_haste_per_dex
+		),
 		_attack_interval_min
 	)
+
+
+## 目前武器類別的普攻基礎間隔（沒有急速時的間隔）。
+func basic_attack_base_interval() -> float:
+	return _weapon_intervals.get(stats.weapon_class, 1.0)
 
 
 ## 技能發動時（SkillCaster 呼叫）：魔法師產生施法光源。

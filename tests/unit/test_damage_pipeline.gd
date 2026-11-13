@@ -48,6 +48,27 @@ func test_armor_reduction_and_def_apply_in_order() -> void:
 	assert_almost_eq(before - battle.run.hp, 19.0, EPSILON, "18 + 1")
 	assert_eq(battle.step_hits_taken, 2, "兩下都命中")
 	assert_eq(battle.step_misses, 0, "沒有迴避")
+	# 玩家頭上的紅色受傷數字：同一步的兩下合併成一個 19（WP3A.5）。
+	var shown: PackedFloat32Array = _player_hit_numbers(battle)
+	assert_eq(shown, PackedFloat32Array([19.0]), "受傷數字合併成一個")
+
+
+## 目前顯示中的玩家受傷數字。
+func _player_hit_numbers(battle: Battle) -> PackedFloat32Array:
+	var numbers: DamageNumberManager = battle.damage_numbers
+	var shown: PackedFloat32Array = []
+	for slot: int in numbers.capacity:
+		if numbers.is_active(slot) and numbers.kinds[slot] == DamageNumberManager.KIND_PLAYER_HIT:
+			shown.append(numbers.values[slot])
+	return shown
+
+
+func test_player_hit_number_shows_damage_actually_taken() -> void:
+	var battle: Battle = _make_battle({"base_armor": 0.0})
+	battle.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -1.0, "test"))
+	battle.run.hp = 6.0
+	_contact(battle, [10.0])
+	assert_eq(_player_hit_numbers(battle), PackedFloat32Array([6.0]), "最後一下只顯示扣掉的 HP")
 
 
 func test_reduction_cap_sixty_percent() -> void:

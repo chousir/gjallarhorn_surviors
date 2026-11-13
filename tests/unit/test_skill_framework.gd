@@ -79,11 +79,15 @@ func test_effective_values_and_affixes() -> void:
 	assert_almost_eq(skill.multiplier(), 1.4 * 1.3, EPSILON, "傷害詞條相加")
 	skill.add_affix(SkillInstance.AFFIX_COUNT, 1.0)
 	assert_eq(skill.count(), 4, "數量 +1")
-	skill.add_affix(SkillInstance.AFFIX_COOLDOWN, 0.1)
-	skill.add_affix(SkillInstance.AFFIX_COOLDOWN, 0.1)
-	assert_almost_eq(skill.cooldown(_battle.stats), 2.5 * 0.81, EPSILON, "冷卻詞條相乘：0.9 × 0.9")
+	skill.add_affix(SkillInstance.AFFIX_COOLDOWN, 6.0)
+	skill.add_affix(SkillInstance.AFFIX_COOLDOWN, 7.5)
+	assert_almost_eq(
+		skill.cooldown(_battle.stats), 2.5 * 100.0 / 113.5, EPSILON, "冷卻縮減點數相加：6 + 7.5"
+	)
 	_battle.stats.block.add_modifier(Modifier.flat(StatIds.HASTE, 100.0, "test"))
-	assert_almost_eq(skill.cooldown(_battle.stats), 2.5 * 0.81 * 0.5, EPSILON, "急速 100 再減半")
+	assert_almost_eq(
+		skill.cooldown(_battle.stats), 2.5 * 100.0 / 213.5, EPSILON, "和急速相加：100 + 13.5"
+	)
 
 
 func test_cast_time_threshold_from_data() -> void:

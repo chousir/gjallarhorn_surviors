@@ -4,7 +4,7 @@ extends AutoTestScenario
 ## 1. 劍士揮砍：圍一圈怪，確認自動朝最近的怪揮砍、只打一隻（D-09）、畫出光束、跳出傷害數字、打死後掉魂晶。
 ## 2. 魂晶：在玩家左邊放藍／綠／紅三顆魂晶（情境直接放置，只驗證顯示），走過去讓磁吸拾取，確認升級加成。
 ## 3. 劍士打到目標等級（TARGET_LEVEL）：開啟自動生成、玩家會受傷，由 KiteBot 操作，時間加速 2 倍（截圖時恢復 1 倍；倍率越高每幀的時間越長，bot 越容易判斷失誤）。
-## 4. 死亡：關掉攻擊、放一群怪圍住玩家，確認結算面板；點「以魔法師重新開始」，確認局內狀態重置（S1.1-01）。
+## 4. 死亡：關掉攻擊、放一群怪圍住玩家，先確認玩家頭上跳出紅色受傷數字（WP3A.5）並截圖，再確認結算面板；點「以魔法師重新開始」，確認局內狀態重置（S1.1-01）。
 ## 5. 魔法師投射物：圍一圈怪，確認投射物飛出、命中、擊殺。
 ## 6. 魔法師打到目標等級（同第 3 步）。
 ## 第 1、2、5 步關掉玩家受傷（只看畫面），第 3、6 步是完整的戰鬥迴圈。
@@ -185,6 +185,7 @@ func _death_and_restart() -> bool:
 	battle.player_damage_enabled = true
 	battle.spawner.enabled = false
 	battle.spawner.spawn_batch(DEATH_SWARM, _arena.camera.view_bounds())
+	await _player_hit_number()
 	Engine.time_scale = FAST_SCALE
 	var waited: float = 0.0
 	while not battle.is_over() and waited < 120.0:
@@ -213,6 +214,24 @@ func _death_and_restart() -> bool:
 	check_equal(_arena.battle.pickups.count, 0, "魂晶清空")
 	check(not _arena.hud.result_panel.visible, "結算面板關閉")
 	return true
+
+
+## 正常速度等到玩家第一次受傷，確認紅色受傷數字顯示在玩家頭上，在合併時間內截圖。
+func _player_hit_number() -> void:
+	var battle: Battle = _arena.battle
+	var numbers: DamageNumberView = _arena.get_node("%DamageNumbers")
+	var waited: float = 0.0
+	while (
+		numbers.visible_count_of(DamageNumberManager.KIND_PLAYER_HIT) == 0
+		and not battle.is_over()
+		and waited < WAIT_LIMIT * 4.0
+	):
+		await wait_frames(1)
+		waited += get_process_delta_time()
+	var shown: int = numbers.visible_count_of(DamageNumberManager.KIND_PLAYER_HIT)
+	check(shown > 0, "玩家受傷時頭上跳出紅色數字（%d 個，%.1f 秒）" % [shown, waited])
+	await screenshot("04b_player_hit")
+	await wait_frames(SETTLE_FRAMES)
 
 
 # ---- 5. 魔法師投射物 ----

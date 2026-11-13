@@ -142,8 +142,13 @@ func test_balance_combat_sections() -> void:
 		_assert_positive(projectiles, key, "balance.projectiles")
 	assert_gte(float(projectiles.get("lifetime_slack", 0.0)), 1.0, "投射物至少飛得到射程")
 	var numbers: Dictionary = GameData.get_balance_section("damage_numbers")
-	for key: String in ["capacity", "lifetime", "rise_speed", "start_height"]:
+	for key: String in ["capacity", "lifetime", "rise_speed", "start_height", "player_hit_merge"]:
 		_assert_positive(numbers, key, "balance.damage_numbers")
+	assert_lte(
+		float(numbers.get("player_hit_merge", 0.0)),
+		float(numbers.get("lifetime", 0.0)),
+		"受傷數字的合併時間不超過數字的壽命"
+	)
 
 
 func test_balance_pickups() -> void:

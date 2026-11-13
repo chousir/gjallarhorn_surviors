@@ -1,8 +1,9 @@
 class_name LevelUpPanel
 extends Control
 ## 升級三選一的介面（SV-06、SV-07，WP3.1）。灰盒：程式建立、預設字型、品質用外框顏色與光暈。
-## - 標題「升級！」、本級加成（傷害、最大 HP）、技能欄 n／4、三張卡、提示「選一張卡片（1–3）」。
-## - 新技能卡：「技能」標籤、「新！」、名稱、類型、說明；強化卡：「強化」標籤、技能名、等級變化、
+## - 標題「升級！」、本級加成（傷害、最大 HP）、技能欄圖示列（普攻 + 4 格，和下方技能列同一個元件
+##   SkillBarHud，滑鼠停留顯示 SkillTooltip；WP3A.5）、三張卡、提示「選一張卡片（1–3）」。
+## - 新技能卡：「技能」標籤、「新！」、名稱、類型・詠唱・冷卻（瞬發不寫詠唱）、說明；強化卡：「強化」標籤、技能名、等級變化、
 ##   詞條與數值、品質名稱。品質色：普通白、優良綠、稀有藍、史詩紫、傳說橘（05-art-direction.md）。
 ## - 滑鼠點卡片或按 1／2／3（含數字鍵盤）選擇。顯示期間戰鬥停止（Battle.awaiting_draft）。
 ## 每幀由 BattleHud 呼叫 sync()：有待處理的升級就顯示（連續升多級時選完一張接著顯示下一組）。
@@ -41,7 +42,8 @@ const ICON: Texture2D = preload("res://assets/icons/skill_placeholder.png")
 var battle: Battle
 var title: Label
 var bonus_label: Label
-var slots_label: Label
+## 技能欄圖示列。
+var skill_bar: SkillBarHud
 var footer: Label
 var card_row: HBoxContainer
 ## 目前顯示的卡片按鈕（順序 = 卡片順序）。
@@ -71,8 +73,11 @@ func setup(target: Battle) -> void:
 	column.add_child(title)
 	bonus_label = _label(FONT_SIZE, "")
 	column.add_child(bonus_label)
-	slots_label = _label(FONT_SIZE, "")
-	column.add_child(slots_label)
+	skill_bar = SkillBarHud.new()
+	skill_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	skill_bar.tooltip_below = true
+	column.add_child(skill_bar)
+	skill_bar.setup(battle, self)
 	card_row = HBoxContainer.new()
 	card_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	card_row.add_theme_constant_override("separation", 36)
@@ -91,6 +96,7 @@ func sync() -> void:
 		return
 	if not visible:
 		_show()
+	skill_bar.refresh()
 
 
 func _show() -> void:
@@ -120,7 +126,6 @@ func _show() -> void:
 			),
 		]
 	)
-	slots_label.text = tr("UI_LEVELUP_SLOTS") % [battle.skills.skills.size(), SkillCaster.MAX_SLOTS]
 	for child: Node in card_row.get_children():
 		card_row.remove_child(child)
 		child.queue_free()
@@ -139,6 +144,7 @@ func _show() -> void:
 func choose(index: int) -> void:
 	if battle == null or not battle.choose_card(index):
 		return
+	skill_bar.hide_tooltip()
 	visible = false
 	sync()
 
@@ -161,6 +167,12 @@ static func describe(card: DraftCard, target: Battle) -> Dictionary:
 		var tags: PackedStringArray = []
 		for tag: Variant in data.get("tags", []):
 			tags.append(_tr("TAG_%s" % str(tag).to_upper()))
+		# 詠唱與冷卻以目前的角色數值計算（學會後的實際值）；瞬發的不寫詠唱。
+		var preview: SkillInstance = SkillInstance.new(data, null)
+		var cast: float = preview.cast_time(target.stats)
+		if cast > 0.0:
+			tags.append(_tr("UI_CARD_CAST") % _seconds(cast))
+		tags.append(_tr("UI_CARD_COOLDOWN") % _seconds(preview.cooldown(target.stats)))
 		return {
 			"kind": _tr("UI_CARD_KIND_SKILL"),
 			"badge": _tr("UI_CARD_NEW"),
@@ -183,13 +195,13 @@ static func describe(card: DraftCard, target: Battle) -> Dictionary:
 	}
 
 
-## 詞條與數值，例如「傷害 +18%」「冷卻 −10%」「數量 +1」。
+## 詞條與數值，例如「傷害 +18%」「冷卻縮減 +7.5」「數量 +1」。
 static func affix_line(affix_id: String, value: float) -> String:
 	var label: String = _tr(SkillTooltip.AFFIX_KEYS.get(affix_id, affix_id))
 	if affix_id == SkillInstance.AFFIX_COUNT or affix_id == SkillInstance.AFFIX_TARGETS:
 		return "%s +%d" % [label, roundi(value)]
 	if affix_id == SkillInstance.AFFIX_COOLDOWN:
-		return "%s −%s%%" % [label, _percent(value)]
+		return "%s +%s" % [label, SkillTooltip.points_text(value)]
 	return "%s +%s%%" % [label, _percent(value)]
 
 
@@ -271,6 +283,11 @@ func _label(font_size: int, text: String) -> Label:
 static func _percent(value: float) -> String:
 	var text: String = "%.1f" % (value * 100.0)
 	return text.trim_suffix(".0")
+
+
+## 秒數的寫法：最多一位小數（0.6、5）。
+static func _seconds(value: float) -> String:
+	return ("%.1f" % value).trim_suffix(".0")
 
 
 static func _tr(key: String) -> String:

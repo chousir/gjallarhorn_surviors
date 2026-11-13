@@ -10,6 +10,9 @@ const COLOR: Color = Color(1.0, 0.95, 0.8)
 const CRIT_COLOR: Color = Color(1.0, 0.75, 0.2)
 const MISS_COLOR: Color = Color(0.75, 0.85, 1.0)
 const DOT_COLOR: Color = Color(1.0, 0.55, 0.35)
+## 玩家受傷：紅色、略大（WP3A.5）。
+const PLAYER_HIT_COLOR: Color = Color(1.0, 0.2, 0.2)
+const PLAYER_HIT_SCALE: float = 1.15
 const DOT_SCALE: float = 0.8
 const CRIT_SCALE: float = 1.4
 ## 「Miss」的翻譯鍵。
@@ -71,6 +74,15 @@ func visible_count() -> int:
 	return shown
 
 
+## 目前畫出來的某一種數字的數量（情境用）。
+func visible_count_of(kind: int) -> int:
+	var shown: int = 0
+	for slot: int in _manager.capacity:
+		if _labels[slot].visible and _manager.kinds[slot] == kind:
+			shown += 1
+	return shown
+
+
 ## 依數字種類設定文字、顏色與大小（只在格位被重新使用時呼叫）。
 func _style(label: Label3D, kind: int, value: float) -> void:
 	match kind:
@@ -82,6 +94,10 @@ func _style(label: Label3D, kind: int, value: float) -> void:
 			label.text = str(roundi(value))
 			label.modulate = DOT_COLOR
 			label.scale = Vector3.ONE * DOT_SCALE
+		DamageNumberManager.KIND_PLAYER_HIT:
+			label.text = str(roundi(value))
+			label.modulate = PLAYER_HIT_COLOR
+			label.scale = Vector3.ONE * PLAYER_HIT_SCALE
 		DamageNumberManager.KIND_MISS:
 			label.text = tr(MISS_TEXT_KEY)
 			label.modulate = MISS_COLOR

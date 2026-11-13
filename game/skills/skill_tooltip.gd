@@ -49,7 +49,7 @@ static func lines(battle: Battle, skill: SkillInstance) -> PackedStringArray:
 		),
 		tr_key("UI_TOOLTIP_PER_HIT") % per_hit(battle, skill.scaling(), skill.multiplier()),
 		tr_key("UI_TOOLTIP_TOTAL") % float(battle.run.damage_by_source.get(skill.id, 0.0)),
-		tr_key("UI_TOOLTIP_COOLDOWN") % skill.cooldown(stats),
+		cooldown_line(skill.cooldown(stats), skill.base_cooldown()),
 		tr_key("UI_TOOLTIP_COUNT") % skill.count(),
 	]
 	result.append_array(_shared_lines(battle))
@@ -65,7 +65,7 @@ static func basic_lines(battle: Battle) -> PackedStringArray:
 		tr_key("SKILL_%s_NAME" % attack.id.to_upper()),
 		tr_key("UI_TOOLTIP_PER_HIT") % per_hit(battle, attack.scaling, attack.multiplier),
 		tr_key("UI_TOOLTIP_TOTAL") % float(battle.run.damage_by_source.get(attack.id, 0.0)),
-		tr_key("UI_TOOLTIP_COOLDOWN") % attack.interval,
+		cooldown_line(attack.interval, battle.basic_attack_base_interval()),
 		tr_key("UI_TOOLTIP_COUNT") % attack.count(),
 	]
 	result.append_array(_shared_lines(battle))
@@ -73,7 +73,20 @@ static func basic_lines(battle: Battle) -> PackedStringArray:
 	return result
 
 
-## 已取得的強化詞條（例：傷害 +20%、冷卻 ×0.81、數量 +1）。
+## 冷卻那一行：實際秒數，比基礎值短時加上縮短的百分比（例：「冷卻 3.96 秒（−21%）」）。
+static func cooldown_line(actual: float, base: float) -> String:
+	var reduced: int = roundi((1.0 - actual / base) * 100.0) if base > 0.0 else 0
+	if reduced <= 0:
+		return tr_key("UI_TOOLTIP_COOLDOWN") % actual
+	return tr_key("UI_TOOLTIP_COOLDOWN_REDUCED") % [actual, reduced]
+
+
+## 點數的寫法：整數不帶小數（6），否則一位小數（7.5）。
+static func points_text(value: float) -> String:
+	return ("%.1f" % value).trim_suffix(".0")
+
+
+## 已取得的強化詞條（例：傷害 +20%、冷卻縮減 +13.5、數量 +1）。
 static func affix_text(skill: SkillInstance) -> String:
 	var parts: PackedStringArray = []
 	var ids: Array = skill.affixes.keys()
@@ -83,8 +96,8 @@ static func affix_text(skill: SkillInstance) -> String:
 		var value: float = skill.affixes[key]
 		var label: String = tr_key(AFFIX_KEYS.get(key, key))
 		if key == SkillInstance.AFFIX_COOLDOWN:
-			if not is_equal_approx(value, 1.0):
-				parts.append("%s ×%.2f" % [label, value])
+			if value != 0.0:
+				parts.append("%s +%s" % [label, points_text(value)])
 		elif key == SkillInstance.AFFIX_COUNT or key == SkillInstance.AFFIX_TARGETS:
 			parts.append("%s +%d" % [label, int(value)])
 		elif value != 0.0:

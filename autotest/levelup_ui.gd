@@ -1,8 +1,9 @@
 extends AutoTestScenario
 ## levelup_ui（WP3.1）：升級三選一的介面（SV-06～07、S1.5-03、SX-06）。
-## 1. 一次撿到兩級的經驗：出現三張卡（截圖），選卡期間計時停止；按 2 選第二張，接著出現第二組，
+## 1. 一次撿到兩級的經驗：出現三張卡（截圖；新技能卡寫詠唱與冷卻），技能欄圖示列只有普攻；選卡期間計時停止；按 2 選第二張，接著出現第二組，
 ##    用數字鍵盤的 1 選第一張，介面關閉。
-## 2. 用除錯面板把技能欄裝滿 4 格，再升一級：只出強化卡（截圖，品質外框）；滑鼠點第一張。
+## 2. 用除錯面板把技能欄裝滿 4 格，再升一級：只出強化卡（品質外框）；滑鼠停在圖示列的第一個技能上
+##    顯示 tooltip（截圖）；滑鼠點第一張。
 ## 3. 選完後戰鬥繼續（計時走動）。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -59,9 +60,17 @@ func _two_levels() -> void:
 	check_equal(panel.cards.size(), 3, "三張卡")
 	check_equal(panel.title.text, tr("UI_LEVELUP_TITLE"), "標題「升級！」")
 	check(panel.bonus_label.text.contains("Lv 2"), "先處理 Lv 2 的加成（%s）" % panel.bonus_label.text)
-	check_equal(panel.slots_label.text, tr("UI_LEVELUP_SLOTS") % [0, 4], "技能欄 0／4")
-	for texts: Dictionary in panel.card_texts:
+	_check_icon_bar(panel, 0)
+	for k: int in panel.card_texts.size():
+		var texts: Dictionary = panel.card_texts[k]
 		check(not str(texts["name"]).is_empty(), "卡片有名稱：%s" % texts["name"])
+		if _battle.draft_cards[k].kind == DraftCard.Kind.NEW_SKILL:
+			check(
+				str(texts["subtitle"]).contains(tr("UI_CARD_COOLDOWN").split(" ")[0]),
+				"新技能卡寫冷卻：%s" % texts["subtitle"]
+			)
+		else:
+			print("[levelup_ui] 強化卡：%s" % texts["body"])
 	var elapsed: float = _battle.run.elapsed
 	await wait_frames(20)
 	check_equal(_battle.run.elapsed, elapsed, "選卡期間計時停止")
@@ -87,11 +96,18 @@ func _full_slots() -> void:
 	check_equal(_battle.skills.skills.size(), 4, "技能欄裝滿 4 格")
 	await _give_levels(1)
 	check(panel.visible, "再升一級出現選卡介面")
-	check_equal(panel.slots_label.text, tr("UI_LEVELUP_SLOTS") % [4, 4], "技能欄 4／4")
+	_check_icon_bar(panel, 4)
 	for card: DraftCard in _battle.draft_cards:
 		check(card.kind == DraftCard.Kind.AFFIX, "滿欄只出強化卡（%s %s）" % [card.skill_id, card.affix_id])
 	for texts: Dictionary in panel.card_texts:
 		check(not str(texts["quality"]).is_empty(), "強化卡標示品質：%s" % texts["quality"])
+	var slot: Control = panel.skill_bar.slots[1]
+	await move_mouse(slot.get_global_rect().get_center())
+	await wait_frames(3)
+	check(panel.skill_bar.tooltip.visible, "滑鼠停在圖示上顯示 tooltip")
+	var first_name: String = tr("SKILL_%s_NAME" % _battle.skills.skills[0].id.to_upper())
+	var first_line: String = panel.skill_bar.tooltip_label.text.get_slice("\n", 0)
+	check(first_line.contains(first_name), "tooltip 是第一個技能（%s）" % first_line)
 	await screenshot("02_upgrades")
 	await wait_frames(SETTLE_FRAMES)
 	var chosen: DraftCard = _battle.draft_cards[0]
@@ -105,6 +121,22 @@ func _resumes() -> void:
 	var elapsed: float = _battle.run.elapsed
 	await wait_frames(20)
 	check(_battle.run.elapsed > elapsed, "選完後戰鬥繼續")
+
+
+## 技能欄圖示列：普攻 + 4 格，前 skills 格有技能名稱與等級，其餘是空格。
+func _check_icon_bar(panel: LevelUpPanel, skills: int) -> void:
+	var bar: SkillBarHud = panel.skill_bar
+	check_equal(bar.slots.size(), 5, "圖示列：普攻 + 4 格")
+	check(
+		bar.slot_text(0).contains(tr("SKILL_SW_BASIC_NAME")) and bar.slot_text(0).contains("Lv"),
+		"第一格是普攻並顯示等級（%s）" % bar.slot_text(0)
+	)
+	for k: int in SkillCaster.MAX_SLOTS:
+		var text: String = bar.slot_text(k + 1)
+		if k < skills:
+			check(text.contains("Lv"), "第 %d 格有技能與等級（%s）" % [k + 1, text])
+		else:
+			check(text.contains(tr("UI_SKILLBAR_EMPTY")), "第 %d 格是空格" % [k + 1])
 
 
 ## 卡片的效果已經生效（新技能已學會；強化卡的詞條張數 ≥ 1）。

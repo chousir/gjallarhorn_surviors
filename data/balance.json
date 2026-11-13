@@ -75,7 +75,8 @@
 		"capacity": 96,
 		"lifetime": 0.6,
 		"rise_speed": 1.6,
-		"start_height": 2.0
+		"start_height": 2.0,
+		"player_hit_merge": 0.25
 	},
 	"attributes": {
 		"initial_value": 1,

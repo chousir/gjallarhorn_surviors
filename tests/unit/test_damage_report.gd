@@ -89,16 +89,17 @@ func test_tooltip_values_follow_formulas() -> void:
 		"本局 Lv.30 ×1.87"
 	)
 	bash.add_affix(SkillInstance.AFFIX_DAMAGE, 0.2)
-	bash.add_affix(SkillInstance.AFFIX_COOLDOWN, 0.1)
+	bash.add_affix(SkillInstance.AFFIX_COOLDOWN, 10.0)
 	battle.stats.block.add_modifier(Modifier.flat(StatIds.HASTE, 100.0, "test"))
 	var text: String = "\n".join(SkillTooltip.lines(battle, bash))
+	# 3 × 100 ÷ (100 + 100 + 10) = 1.43 秒，比基礎值短 52%。
 	assert_string_contains(
-		text, SkillTooltip.tr_key("UI_TOOLTIP_COOLDOWN") % (3.0 * 0.9 * 0.5), "冷卻含急速與詞條"
+		text,
+		SkillTooltip.tr_key("UI_TOOLTIP_COOLDOWN_REDUCED") % [3.0 * 100.0 / 210.0, 52],
+		"冷卻含急速與冷卻縮減點數，並寫出縮短的百分比"
 	)
 	assert_string_contains(text, "%s +20%%" % SkillTooltip.tr_key("AFFIX_DAMAGE"), "強化來源列出傷害 +20%")
-	assert_string_contains(
-		text, "%s ×0.90" % SkillTooltip.tr_key("AFFIX_COOLDOWN"), "強化來源列出冷卻 ×0.90"
-	)
+	assert_string_contains(text, "%s +10" % SkillTooltip.tr_key("AFFIX_COOLDOWN"), "強化來源列出冷卻縮減 +10")
 	assert_string_contains(
 		text,
 		SkillTooltip.tr_key("UI_TOOLTIP_TALENTS") % SkillTooltip.tr_key("UI_TOOLTIP_NONE"),

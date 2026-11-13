@@ -160,9 +160,10 @@ static func cooldown_multiplier(haste: float) -> float:
 	return HASTE_BASE / (HASTE_BASE + haste)
 
 
-## 實際冷卻 = 基礎冷卻 × 冷卻倍率 × 技能強化卡的冷卻詞條倍率（相乘）。
-static func actual_cooldown(base_cooldown: float, haste: float, affix_multiplier: float) -> float:
-	return base_cooldown * cooldown_multiplier(haste) * affix_multiplier
+## 實際冷卻 = 基礎冷卻 × 100 ÷ (100 + 急速 + 這個技能的冷卻縮減點數)（WP3A.5：強化卡的冷卻詞條
+## 是點數，和角色急速相加）。
+static func actual_cooldown(base_cooldown: float, haste: float, cooldown_points: float) -> float:
+	return base_cooldown * cooldown_multiplier(haste + cooldown_points)
 
 
 # ==== 第 5 節：普攻間隔【提案】 ====

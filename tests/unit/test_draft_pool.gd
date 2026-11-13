@@ -112,8 +112,10 @@ func test_caps_remove_count_and_pierce() -> void:
 func test_fewer_than_three_and_zero() -> void:
 	var context: DraftContext = _context("swordsman", [], [])
 	context.class_skills = []
-	context.basic_skill = GameData.get_skill("sw_basic")
-	# 揮砍的數量卡已拿滿 3 張：只剩傷害與射程兩個詞條。
+	# 卡池只有傷害、數量、射程的普攻（WP3A.5 之前的揮砍），數量卡已拿滿 3 張：只剩傷害與射程兩個詞條。
+	var basic: Dictionary = GameData.get_skill("sw_basic").duplicate(true)
+	basic["affix_pool"] = ["damage", "count", "range"]
+	context.basic_skill = basic
 	context.affix_stacks = {"sw_basic": {"count": 3}}
 	var cards: Array[DraftCard] = DraftPool.draw(context, Rng.new(1), 3)
 	assert_eq(cards.size(), 2, "只剩普攻的兩個詞條：兩張")

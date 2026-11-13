@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## 詞條的套用方式【提案】（數值本身在階段 3 的 affixes.json）：
 ## - damage、range、area、duration、speed：相加後乘上 (1 + 合計)。
-## - cooldown：每張各自相乘 (1 − 值)（03-formulas.md 第 4 節「相乘」）。
+## - cooldown：冷卻縮減點數，相加後和角色急速一起算（03-formulas.md 第 4 節；WP3A.5 起）。
 ## - count、targets：直接加上（取整數）。
 ## - pierce：相加，上限 75%（第 12 節；投射物每穿過一隻怪重新擲骰，ProjectileManager）。
 ## 不依賴場景樹。
@@ -21,15 +21,13 @@ const AFFIX_TARGETS: String = "targets"
 const AFFIX_PIERCE: String = "pierce"
 ## 詠唱門檻的種類（資料的 cast_threshold）：單體 100 DEX、範圍 150 DEX 瞬發（S1.7-05）。
 const CAST_THRESHOLD_AREA: String = "area"
-## 冷卻倍率的下限，避免詞條疊到 0。
-const MIN_COOLDOWN_MULTIPLIER: float = 0.05
 
 var id: String = ""
 var data: Dictionary = {}
 var behavior: SkillBehavior
 ## 技能等級（每拿到一張強化卡 +1；階段 3 接上卡池）。
 var level: int = 1
-## 詞條合計（cooldown 存的是連乘後的倍率）。
+## 詞條合計。
 var affixes: Dictionary[String, float] = {}
 
 ## 冷卻剩餘時間（秒）；0 = 就緒。
@@ -56,15 +54,11 @@ func _init(skill_data: Dictionary, skill_behavior: SkillBehavior) -> void:
 	behavior = skill_behavior
 	var params: Variant = data.get("params", {})
 	_params = params if params is Dictionary else {}
-	affixes[AFFIX_COOLDOWN] = 1.0
 
 
 ## 取得一張強化詞條。
 func add_affix(affix: String, amount: float) -> void:
-	if affix == AFFIX_COOLDOWN:
-		affixes[affix] = affixes.get(affix, 1.0) * (1.0 - amount)
-	else:
-		affixes[affix] = affixes.get(affix, 0.0) + amount
+	affixes[affix] = affixes.get(affix, 0.0) + amount
 
 
 func affix(affix_id: String) -> float:
@@ -89,12 +83,13 @@ func multiplier() -> float:
 	return float(data.get("base_multiplier", 0.0)) * (1.0 + affix(AFFIX_DAMAGE))
 
 
-## 實際冷卻（第 4 節）：基礎冷卻 × 急速倍率 × 冷卻詞條倍率。
+## 實際冷卻（第 4 節）：基礎冷卻 × 100 ÷ (100 + 急速 + 冷卻縮減點數)。
 func cooldown(stats: CharacterStats) -> float:
-	var affix_multiplier: float = maxf(MIN_COOLDOWN_MULTIPLIER, affixes.get(AFFIX_COOLDOWN, 1.0))
-	return Formulas.actual_cooldown(
-		float(data.get("base_cooldown", 0.0)), stats.haste(), affix_multiplier
-	)
+	return Formulas.actual_cooldown(base_cooldown(), stats.haste(), affix(AFFIX_COOLDOWN))
+
+
+func base_cooldown() -> float:
+	return float(data.get("base_cooldown", 0.0))
 
 
 ## 詠唱時間（第 6 節）。
