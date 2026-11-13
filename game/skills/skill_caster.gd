@@ -3,7 +3,8 @@ extends RefCounted
 ## 本局持有的主動技能（S1.5-03：最多 4 格，普攻另計）與施放流程（04-architecture.md 第 7 節）：
 ## 冷卻 → 索敵 → 詠唱與鎖定 → 發動 → 二重詠唱 → 冷卻。
 ##
-## - 自動施放（S1.4-06）：冷卻完成且行為找得到目標才出手；找不到就停在就緒，不累積次數。
+## - 自動施放（S1.4-06）：冷卻完成且行為找得到目標（射程內看得到的敵人，D-10）才出手；
+##   找不到就停在就緒，不累積次數。
 ## - 詠唱（S1.4-07）：詠唱時間 > 0 時，開始詠唱的那一刻鎖定目標（唯一識別碼 + 位置）；詠唱期間目標還活著
 ##   就跟著更新位置，死了就停在最後的位置。詠唱完才發動。範圍類行為在詠唱期間顯示金色預警（S1.4-08）。
 ## - 二重詠唱（第 7 節）：發動後擲一次，成功就立刻免費再發動一次（第二次不會再觸發）。
@@ -248,7 +249,9 @@ func _explode(
 			float(spec.get("radius", 0.0)) * (1.0 + skill.affix(SkillInstance.AFFIX_AREA))
 		)
 		battle.effects.add_ring(center, radius, SkillBehavior.effect_color(skill))
-		for index: int in battle.enemies.query_circle(center, radius):
+		var inside: PackedInt32Array = battle.enemies.query_circle(center, radius)
+		# 視線（D-10【提案】）：從爆炸中心看不到的怪不受影響。
+		for index: int in Targeting.visible_only(battle.enemies, center, radius, inside):
 			if index != struck:
 				battle.hits.strike(
 					battle.enemies,

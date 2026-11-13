@@ -7,6 +7,8 @@ extends AutoTestScenario
 ## 2. 用除錯面板把 DEX 調到 150：範圍技能變成瞬發（S1.7-05）；時間倍率滑桿會改 Engine.time_scale。
 ## 3. 魔法師（重新開始）：學會英靈彈（多目標）、冰霜新星（控制，有詠唱）、暴風雪（區域，有詠唱）、
 ##    環繞火焰（環繞）。截圖：詠唱預警；暴風雪區域與環繞火焰。檢查各技能都造成傷害、冰霜新星凍結。
+## 4. 視線（WP3A.2、D-10）：魔法師站在長牆左側，牆後放三隻較近的怪、牆前放三隻較遠的怪，只留火矢
+##    （數量 +2，一次打三個目標）。截圖：三道光束都打向牆前的怪；檢查牆後的三隻都沒受傷。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261115
@@ -18,6 +20,10 @@ const WAIT_LIMIT: float = 8.0
 const FIGHT_SECONDS: float = 7.0
 const RING_COUNT: int = 16
 const SETTLE_FRAMES: int = 3
+## 視線段：玩家在長牆（x 6.25～7.75、z −6～6）左側；牆後的三隻比牆前的三隻離玩家更近。
+const SIGHT_PLAYER: Vector2 = Vector2(5.0, 0.0)
+const SIGHT_BEHIND: PackedVector2Array = [Vector2(8.8, 0.0), Vector2(8.8, 2.5), Vector2(8.8, -2.5)]
+const SIGHT_FRONT: PackedVector2Array = [Vector2(0.0, 0.0), Vector2(0.5, 3.0), Vector2(0.5, -3.0)]
 
 var _arena: Arena
 
@@ -39,6 +45,7 @@ func run() -> void:
 	if not _load("mage"):
 		return
 	await _mage()
+	await _line_of_sight()
 
 
 func _load(expected_class: String) -> bool:
@@ -147,6 +154,50 @@ func _mage() -> void:
 	check(frozen, "冰霜新星凍結了怪")
 	for skill_id: String in MAGE_SKILLS:
 		check(float(battle.run.damage_by_source.get(skill_id, 0.0)) > 0.0, "%s 造成傷害" % skill_id)
+
+
+# ---- 4. 視線 ----
+
+
+func _line_of_sight() -> void:
+	var battle: Battle = _arena.battle
+	for skill_id: String in MAGE_SKILLS:
+		battle.skills.remove_skill(battle, skill_id)
+	battle.enemies.clear()
+	battle.attack.multiplier = 0.0
+	battle.attack.cooldown = 999.0
+	battle.motor.position = SIGHT_PLAYER
+	# 等鏡頭跟上、殘留的投射物與特效消失。
+	await wait_seconds(1.5)
+	var brute: int = battle.enemies.type_index_of("mob_test_brute")
+	var hidden: Array[int] = []
+	var visible: Array[int] = []
+	for at: Vector2 in SIGHT_BEHIND:
+		hidden.append(_stunned(brute, at))
+	for at: Vector2 in SIGHT_FRONT:
+		visible.append(_stunned(brute, at))
+	check(not battle.map.line_of_sight(SIGHT_PLAYER, SIGHT_BEHIND[0]), "牆後的怪從玩家位置看不到")
+	var bolt: SkillInstance = battle.learn_skill(GameData.get_skill("mg_fire_bolt"))
+	bolt.add_affix(SkillInstance.AFFIX_COUNT, 2.0)
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT and bolt.cast_count == 0:
+		await wait_frames(1)
+		waited += get_process_delta_time()
+	check(bolt.cast_count > 0, "火矢施放（%d 次）" % bolt.cast_count)
+	await wait_frames(1)
+	await screenshot("06_line_of_sight")
+	await wait_frames(SETTLE_FRAMES)
+	var max_hp: float = battle.enemies.type_max_hp[brute]
+	for index: int in hidden:
+		check_equal(battle.enemies.hp[index], max_hp, "牆後的怪 %d 沒受傷" % index)
+	for index: int in visible:
+		check(battle.enemies.hp[index] < max_hp, "牆前的怪 %d 被火矢打中" % index)
+
+
+func _stunned(type_index: int, at: Vector2) -> int:
+	var index: int = _arena.battle.enemies.spawn(type_index, at)
+	_arena.battle.enemies.statuses.apply_stun(index, type_index, 999.0)
+	return index
 
 
 # ---- 共用 ----

@@ -4,8 +4,8 @@
 
 ## 目前位置
 
-- **階段**：3A 審稿回饋與參考對照修正（1／5），插在階段 3 的 WP3.1 與 WP3.2 之間。階段 1、2 與 WP3.1 已完成。
-- **下一個工作包**：WP3A.2 視線檢查
+- **階段**：3A 審稿回饋與參考對照修正（2／5），插在階段 3 的 WP3.1 與 WP3.2 之間。階段 1、2 與 WP3.1 已完成。
+- **下一個工作包**：WP3A.3 怪群軟碰撞與攻擊距離（第 0 步先量基準再改程式）
 - **規劃書**：`docs/plans/phase-03a-review-fixes.md`（WP3A.1～3A.5 做完後回到 `phase-03-run-loop.md` 的 WP3.2；該檔已加上「3A 修訂」）
 - **由 Opus 執行**（使用者 2026-11-13 指示：檢視與規劃書由 Fable 5.2 撰寫，調整交給 Opus）。開工前先把規劃書的第 1、2 節讀完，裡面有為什麼要改與量測到的基準數字。
 - 待審稿第 1～10 項已於 2026-11-13 回覆（見「使用者回饋紀錄」）；第 11 項尚未回覆。
@@ -33,6 +33,7 @@
 | 2026-11-13 | WP3.1 升級三選一 | `core/draft/`（`DraftCard`、`DraftContext`、`DraftPool`）、`data/affixes.json`、`Formulas.quality_weights`（第 13 節）、`balance.json` 的 `draft`；`Battle` 的選卡排隊（`draft_enabled`、`pending_levels`、`current_draft`、`choose_card`、`apply_card`，等待選卡時戰鬥完全停止）與獨立的 `draft_rng`；詞條效果補齊：普攻的傷害與射程詞條、投射物的範圍詞條（判定半徑）、貫穿（每穿過一隻怪重新擲骰、記住最近 4 隻避免重複命中）；刪掉行為不會用到的詞條（烈焰爆斬、旋風斬、暴風雪、雷霆風暴、火牆、長矛貫刺的數量，劍氣斬與火球術的目標）；`LevelUpPanel` 介面。新增 `test_draft_pool`（7 項，含固定種子一萬次抽樣：SX-03 過濾、不重複、數量上限、魔法師普攻不出數量卡、滿欄只出強化卡、品質分布）與 `test_level_up_draft`（10 項，含「每個卡池會出的（技能, 詞條）都會改變行為讀到的值」、貫穿、排隊、0 張候選、升級與死亡同一步），整合測試新增兩職業開啟三選一（每次選第一張）的局：劍士 104.9 秒、魔法師 68.2 秒到 Lv.10；關閉三選一的四局數字與之前完全相同（266.0／215.6／198.0／200.3 秒）。共 264 測試全過、`check.ps1` 全綠。情境 `levelup_ui` 30 項通過，2 張截圖已檢視（一次升兩級：三張藍框「新！」技能卡：狂戰怒吼／增益、劍氣斬／投射物、嗜血連斬／單體，標題「升級！」、「Lv 2：傷害 +3%・最大 HP +0.5%」、「技能 0／4」；滿欄後：三張強化卡，劍氣斬「冷卻 −5%」普通白框、挑釁「範圍 +10%」普通、霸體「冷卻 −7.5%」優良綠框帶光暈，「技能 4／4」）。其他情境重跑通過（`combat_basic` 的魔法師段除外，見「已知問題」：舊 commit 也同樣失敗）；`stress_600` 平均 156.7、最低 66.2 FPS，並新增「量測期間局內計時有推進」的檢查 |
 | 2026-11-13 | 審稿回覆整理與參考對照檢視（Fable 5.2） | 只改文件，沒有改程式與資料。使用者回覆待審稿第 1～10 項；對照 `_reference/` 的影片與截圖檢視階段 1～3.1，寫成 `docs/plans/phase-03a-review-fixes.md`（19 項對照結果、5 個工作包、對 WP3.2／3.3／3.5／3.6／3.7 與階段 5 的修訂）。確認參考影片的難度是敵人數量 300%、事件 200%（難度畫面放大後讀到），四張劍士截圖推定為預設難度，因此修正 `03-formulas.md` 第 11 節的升級速度目標。headless 量測「站著不動被包圍時每秒挨打幾下」：混合怪 10／50／200 隻是 3.5／4.9／3.9 下，怪變多不會更痛（數字與做法在規劃書 1.3）。`01-spec.md` 新增 D-09～D-12、SX-14、SV-14，追溯表同步新增。`run_tests.ps1` 重跑確認 264 測試全過（基準）。未驗證：規劃書中各門檻（同時攻擊的怪數 8／14／16 等）是依半徑估算的，沒有實作過 |
 | 2026-11-13 | WP3A.1 普攻改單體、新增橫掃、暫用生成率 | 揮砍 `sw_basic` 改為 `melee_single`（D-09）：只打射程內最優先的一個目標，卡池加「數量」（每張多打一個不同目標，最多 3 張），灰盒特效改為朝目標的短光束；新技能橫掃 `sw_cleave`（SX-14【提案】，新行為 `ArcBehavior`＝原本揮砍的扇形判定；ATK ×1.3、冷卻 2.5 秒、半徑 2.8、150°、詞條 傷害／冷卻／範圍），放進劍士的 `pre_talent_unlocked_skills`，Arena 的扇形改由橫掃觸發；暫用生成率 0.5 + 0.9／分鐘（原 2.0 + 3.0）。`KiteBot`：近戰判斷改用 `is_melee()`，近戰的威脅門檻隨 HP 比例從 1.2 降到 0.55（見實測筆記）。整合測試只有普攻的四局改為打到 Lv.8（`BASIC_ONLY_TARGET_LEVEL`）。**整合測試六局**：第一次 commit（`faf98b2`，舊生成率、舊 bot）劍士 204.9／189.8、魔法師 120.4／116.1 秒到 Lv.8，三選一劍士 185.1、魔法師 68.2 秒到 Lv.10；最終（新生成率、新 bot）劍士 171.2／166.5、魔法師 120.0／113.7 秒到 Lv.8，三選一劍士 140.9、魔法師 142.6 秒到 Lv.10；兩職業約 58～61 秒到 Lv.5（參考預設難度約 1:10）。新增 6 個測試，共 270 測試全過、`check.ps1` 全綠。情境 `sw_skills` 44 項通過，12 張截圖已檢視（揮砍：只有一隻怪變白、一個 74、一道短光束；橫掃：前方淡黃扇形、扇形內四隻各 96 = 74 × 1.3，背後與遠處的沒受傷；其餘 10 個技能畫面與 WP2.4 相同）。`combat_basic`：第 1 次魔法師段 Lv.7／98 秒死亡（被逼到長牆邊，同「已知問題」），第 2 次 42 項全過（劍士 168 秒、魔法師 103 秒到 Lv.8）；截圖已檢視（揮砍一道短光束打一隻、一個 74；0:43 魔法師身邊只剩零星的怪）。情境修正：`horde_200` 的「自動生成」檢查原本寫死「5 秒內至少 5 隻」，改為依目前生成率估算、觀察 10 秒（10 秒 5 隻通過）；`status_showcase` 的「有 Miss」偶發失敗（3 次中 2 次）：10 隻慢而硬圍成對稱的一圈時互相卡住、碰不到玩家，揮砍改單體後圈不會縮小，改為只放 4 隻（重跑 3 次全過，截圖看到 Miss 與金色 111）。其餘 `smoke`、`move_basic`、`skills_showcase`、`mg_skills`、`hud_stats`、`levelup_ui` 通過；`stress_600` 平均 160.5、最低 69.3 FPS（階段 2：161.6／70.6，WP3.1：156.7／66.2，在量測誤差內） |
+| 2026-11-13 | WP3A.2 視線檢查 | D-10：`ArenaMap.line_of_sight`（線段穿過障礙物就看不到）、`sight_end`、`obstacle_within`；`Targeting` 經 `EnemyManager.map` 自動帶視線（範圍內沒有障礙物時完全不檢查；`best_target` 只在候選更優先時才檢查、`best_targets` 排序後取夠就停），新增 `can_see`／`visible_only`。單體技在發動時鎖定的目標已看不到就改打當下最優先的；連鎖每一跳從上一個目標看得到；長矛貫刺截在第一個障礙物，並只打看得到的（直線寬度會碰到薄牆後貼牆的怪，測試抓到）；烈焰爆斬、冰霜新星、挑釁、橫掃、火球爆炸從中心看不到的不受影響；區域、環繞、火牆不檢查。發現 `segment_clear(a, b, 0)` 偵測不到方塊，所以視線另外寫（見實測筆記）。新增 `test_line_of_sight`（11 項），以探針暫時關掉視線時 11 項全部失敗、移除後全過；共 281 測試全過、`check.ps1` 全綠。**整合測試六局**：劍士 172.3／204.1、魔法師 113.5／116.0 秒到 Lv.8（WP3A.1：171.2／166.5、120.0／113.7；劍士種子 1 慢了 38 秒，牆後的怪不再被打到），三選一劍士 138.3、魔法師 145.8 秒到 Lv.10，都沒死。情境 `skills_showcase` 新增第 4 段，51 項通過，截圖 `06_line_of_sight` 已檢視（魔法師在長牆左側，三道橘色光束打向牆前三隻閃白的怪、各 62；牆後較近的三隻黃色暈眩怪沒受傷）。`mg_skills` 的遠處目標原本放在玩家右方 7～10.5，正好落在長牆上與牆後，連鎖閃電只剩 1 跳（情境仍判通過），改放左方後恢復 5 跳 96 → 82 → 70 → 59 → 50（截圖已檢視，另看了火球與暴風雪）。`sw_skills`、`smoke`、`move_basic`、`horde_200`、`status_showcase`、`hud_stats`、`levelup_ui` 重跑通過；`combat_basic` 第一次就 42 項通過（劍士 147 秒、魔法師 105 秒到 Lv.8，都沒死；混戰截圖已檢視：劍士在長牆旁 0:44、Lv.4、擊殺 25）。`stress_600 --skills=on`：本工作包 148.2／64.2、重跑 140.7／67.6 FPS；同一時段 **HEAD（改動前）** 144.5／62.8，三者都低於規劃書門檻（階段 2 的 95% = 155.5／65.6）；技能段每幀 0.049～0.052 ms（HEAD 0.048 ms），判斷是當天機器偏慢，不是視線造成的退步（見實測筆記） |
 
 ## 目前的檔案配置
 
@@ -76,6 +77,7 @@
 - WP2.5：`game/skills/behaviors/chain_behavior.gd`、`fire_wall_behavior.gd`、`game/skills/wall_manager.gd`、`autotest/mg_skills.gd`、`tests/unit/test_mg_skills.gd`。`stress_600` 多了 `--skills=on`。`ProjectileManager.fire` 的參數已到 gdlint 上限（10 個），追蹤彈改用 `set_last_homing` 另外設定；之後要加投射物屬性時照這個做法。
 - WP3.1：`core/draft/`、`data/affixes.json`、`ui/hud/level_up_panel.gd`、`autotest/levelup_ui.gd`、`tests/unit/test_draft_pool.gd`、`tests/unit/test_level_up_draft.gd`。
 - WP3A.1：`game/skills/behaviors/arc_behavior.gd`、`data/skills/sw_cleave.json`。`BasicAttack` 的近戰種類改名 `melee_single`（`KIND_MELEE_ARC`、`targets_in_arc`、`half_arc` 已移除，扇形判定在 `ArcBehavior.targets_in_arc`）。
+- WP3A.2：`ArenaMap.line_of_sight`／`sight_end`／`obstacle_within`、`Targeting.can_see`／`visible_only`／`needs_sight`、`tests/unit/test_line_of_sight.gd`；`skills_showcase` 多了第 4 段（視線）與截圖 `06_line_of_sight`。
 - WP2.6：`game/run/damage_report.gd`、`game/skills/skill_tooltip.gd`、`ui/hud/skill_bar_hud.gd`、`ui/hud/damage_stats_panel.gd`、`autotest/hud_stats.gd`。`BattleHud.bind(battle)` 建立技能列與統計面板。
 - `autotest/stress_600.gd`：效能關卡情境（`--enemies`、`--projectiles`、`--seconds`、`--warmup`、`--vsync=on`），結果寫 `.artifacts/stress_600/perf.json`。每個階段結束重跑並與 `docs/reports/phase-01-perf.md` 比較。
 - `tests/integration/test_battle_level_up.gd`：第一個整合測試（約 60 秒，兩職業 × 兩種子打到 Lv.10，另測死亡後停止）。
@@ -85,6 +87,10 @@
 已寫回 `CLAUDE.md` 的「常用指令」，以那裡為準。
 
 ## 給後續工作包的實測筆記
+
+- **視線（WP3A.2）**：`ArenaMap.segment_clear(a, b, 0)` **不能**當視線用——半徑 0 時「穿過方塊」的距離 0 不小於 −`CONTACT_EPSILON`，偵測不到方塊（圓柱正常）。視線一律用 `ArenaMap.line_of_sight`。WP3A.3 的「攻擊前多做一次視線檢查」也用它。新增範圍類行為時，命中清單要經過 `Targeting.visible_only`；新增索敵一律走 `Targeting`（自動帶視線）。
+- **驗證測試真的抓得到問題**（WP3A.2 的做法）：暫時在被測函式開頭加 `if OS.has_environment("XXX_PROBE_OFF"): return …` 關掉新規則，以 `$env:XXX_PROBE_OFF='1'` 跑測試，確認新測試全部失敗，再移除探針。
+- **效能量測會隨機器狀態浮動**：2026-11-13 WP3A.2 時，**改動前的 HEAD** 跑 `stress_600 --skills=on` 只有平均 144.5、最低 62.8 FPS（階段 2 報告是 163.7／69.0）。比較前後時，同一個時段用 `git stash` 跑一次 HEAD 當對照，不要只拿舊報告的數字比；同時看 `battle_avg_ms` 各段（與機器狀態較無關）。
 
 - **KiteBot 的近戰門檻（WP3A.1）**：揮砍改單體後，照原本的門檻 1.2（headless、只用普攻、8 個種子打到 Lv.8）有 1 局在 Lv.4 死亡；門檻 0.8 與 0.55 不會死但 300 秒內只到 Lv.6～7。改為「門檻隨 HP 比例在 0.55～1.2 之間」後 12 個種子 0 死亡、166～222 秒到 Lv.8。`KiteBot.cautious_when_hurt` 可關掉。
 - **升級三選一的開關（WP3.1）**：`Battle.draft_enabled` 預設關；`Arena` 依 `Arena.level_up_draft`（static，重新載入場景後仍保留，預設 true）開啟。會擊殺怪物的情境要在 `change_scene_to_file` 之前自己設定（目前除了 `levelup_ui` 都設 false），否則第一次升級就會停在選卡畫面、戰鬥不再推進。headless 測試要自己 `battle.draft_enabled = true` 並給 `battle.affix_table = GameData.affixes`。
@@ -149,6 +155,7 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
 12. `docs/plans/phase-03a-review-fixes.md` 第 5 節的 7 個確認事項（都有預設值，沒有回覆就照預設做）：扇形攻擊是否新增為技能「橫掃」、魔力彈是否從兩發改成一發、魔力彈的貫穿從哪裡學、範圍技要不要擋牆、被包圍的致死時間目標、冷卻詞條改點數制、第 11 項。
 13. D-12（怪群軟碰撞、攻擊距離、回收）是回應提問所提出的設計，寫在 `01-spec.md` 的決議表並標【提案】；設計說明在規劃書 2.1、2.2。
 14. WP3A.1 的【提案】：橫掃 `sw_cleave` 的數值（ATK ×1.3、冷卻 2.5 秒、半徑 2.8、150°、無詠唱、詞條 傷害／冷卻／範圍、沒有神祇）；暫用生成率 0.5 + 0.9／分鐘；整合測試與 `combat_basic` 只有普攻時的目標等級 Lv.8（回歸基準，不是平衡目標）。
+15. WP3A.2 視線的【提案】細節（`03-formulas.md` 第 9.2 節「視線」）：「看得到」以怪物**中心**為準（身體露出一半、中心在牆後的算看不到）；詠唱期間玩家移動、鎖定的單體目標在發動時看不到了，改打當下最優先的看得到的目標（不是落空）；長矛貫刺除了截在牆面，也只打看得到的怪；瞬發範圍技從範圍中心判定（火球爆炸從命中點）。另外 `stress_600 --skills=on` 的絕對數字沒有達到規劃書門檻，但改動前的 HEAD 同時段量到的也一樣低（見「已完成」WP3A.2 那一列），請確認可以接受這個比對方式。
 
 ## 未決事項
 

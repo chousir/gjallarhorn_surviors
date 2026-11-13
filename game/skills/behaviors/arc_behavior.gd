@@ -4,6 +4,7 @@ extends SkillBehavior
 ## (1 + 範圍詞條)）、張角 = params.arc_deg 的扇形，打中裡面的所有怪物。
 ## 怪物的身體只要有一部分進入扇形就算打中；貼在玩家身上的怪不論方向都打得到（原本揮砍的判定，D-09 後
 ## 揮砍改為單體，扇形搬到這裡）。觸發距離就是扇形的半徑（範圍詞條放大後，觸發距離跟著放大）。
+## 視線（D-10【提案】）：從玩家看不到的怪不受影響；扇形範圍內沒有障礙物時略過檢查。
 ## 灰盒特效：Arena 依 last_aim 畫出扇形（沿用原本揮砍的扇形顯示）。
 
 ## 怪物中心幾乎與玩家重疊時，視為在扇形內。
@@ -24,9 +25,10 @@ func fire(battle: Battle, skill: SkillInstance, _target: int, at: Vector2) -> vo
 	if offset.length() > MIN_DISTANCE:
 		last_aim = offset.normalized()
 	last_radius = skill.area()
-	for index: int in targets_in_arc(
+	var targets: PackedInt32Array = targets_in_arc(
 		battle.enemies, center, battle.motor.radius, last_aim, last_radius, half_arc(skill)
-	):
+	)
+	for index: int in Targeting.visible_only(battle.enemies, center, last_radius, targets):
 		strike(battle, skill, index)
 
 

@@ -177,6 +177,57 @@ func segment_clear(a: Vector2, b: Vector2, radius: float) -> bool:
 	return true
 
 
+# ---- 視線（D-10） ----
+# 所有障礙物都擋視線，不分高矮；剛好擦過障礙物表面不算擋住；不檢查地圖邊界。
+# （segment_clear 的半徑為 0 時，「穿過方塊」的距離 0 不小於 −CONTACT_EPSILON，偵測不到方塊，
+# 所以視線另外寫。）
+
+
+## 從 a 是否看得到 b（線段 a → b 不穿過任何障礙物）。
+func line_of_sight(a: Vector2, b: Vector2) -> bool:
+	var swept: Rect2 = Rect2(a, Vector2.ZERO).expand(b)
+	for rect: Rect2 in boxes:
+		var inner: Rect2 = rect.grow(-CONTACT_EPSILON)
+		if swept.intersects(inner, true) and _segment_rect_enter(a, b, inner) >= 0.0:
+			return false
+	for i: int in circle_centers.size():
+		var reach: float = circle_radii[i] - CONTACT_EPSILON
+		if _segment_circle_enter(a, b, circle_centers[i], reach) >= 0.0:
+			return false
+	return true
+
+
+## 從 a 往 b 看，視線第一次碰到障礙物的位置；一路看得到時回傳 b。
+func sight_end(a: Vector2, b: Vector2) -> Vector2:
+	var first: float = 1.0
+	var swept: Rect2 = Rect2(a, Vector2.ZERO).expand(b)
+	for rect: Rect2 in boxes:
+		var inner: Rect2 = rect.grow(-CONTACT_EPSILON)
+		if swept.intersects(inner, true):
+			var t: float = _segment_rect_enter(a, b, inner)
+			if t >= 0.0:
+				first = minf(first, t)
+	for i: int in circle_centers.size():
+		var t: float = _segment_circle_enter(
+			a, b, circle_centers[i], circle_radii[i] - CONTACT_EPSILON
+		)
+		if t >= 0.0:
+			first = minf(first, t)
+	return a + (b - a) * first
+
+
+## 以 center 為圓心、半徑 radius 的圓內（含圓周）有沒有任何障礙物（不看地圖邊界）。
+## 沒有時，圓內任兩點之間一定看得到，範圍類技能可以略過逐一的視線檢查。
+func obstacle_within(center: Vector2, radius: float) -> bool:
+	for rect: Rect2 in boxes:
+		if _distance_to_rect(center, rect) <= radius:
+			return true
+	for i: int in circle_centers.size():
+		if center.distance_to(circle_centers[i]) <= circle_radii[i] + radius:
+			return true
+	return false
+
+
 # ---- 障礙物索引（大量單位用） ----
 
 
@@ -348,6 +399,11 @@ static func _segment_rect_distance(a: Vector2, b: Vector2, rect: Rect2) -> float
 
 ## Liang–Barsky 線段裁切：線段是否穿過矩形（含邊界）。
 static func _segment_intersects_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
+	return _segment_rect_enter(a, b, rect) >= 0.0
+
+
+## 線段 a → b（參數 t 從 0 到 1）進入矩形（含邊界）時的 t；a 在矩形內時為 0；不相交時回傳 −1。
+static func _segment_rect_enter(a: Vector2, b: Vector2, rect: Rect2) -> float:
 	var delta: Vector2 = b - a
 	var t_enter: float = 0.0
 	var t_exit: float = 1.0
@@ -358,7 +414,7 @@ static func _segment_intersects_rect(a: Vector2, b: Vector2, rect: Rect2) -> boo
 	for i: int in 4:
 		if p[i] == 0.0:
 			if q[i] < 0.0:
-				return false
+				return -1.0
 			continue
 		var t: float = q[i] / p[i]
 		if p[i] < 0.0:
@@ -366,8 +422,27 @@ static func _segment_intersects_rect(a: Vector2, b: Vector2, rect: Rect2) -> boo
 		else:
 			t_exit = minf(t_exit, t)
 		if t_enter > t_exit:
-			return false
-	return true
+			return -1.0
+	return t_enter
+
+
+## 線段 a → b（參數 t 從 0 到 1）進入圓（不含圓周）時的 t；a 在圓內時為 0；碰不到時回傳 −1。
+static func _segment_circle_enter(a: Vector2, b: Vector2, center: Vector2, radius: float) -> float:
+	var from_center: Vector2 = a - center
+	var outside: float = from_center.length_squared() - radius * radius
+	if outside < 0.0:
+		return 0.0
+	var direction: Vector2 = b - a
+	var length_sq: float = direction.length_squared()
+	if length_sq <= 0.0:
+		return -1.0
+	var half_b: float = from_center.dot(direction)
+	var discriminant: float = half_b * half_b - length_sq * outside
+	if discriminant <= 0.0:
+		return -1.0
+	# a 在圓外：較小的根在 [0, 1] 才是進入點（兩根同號，較小的根 < 0 時兩根都在 a 的後方）。
+	var t: float = (-half_b - sqrt(discriminant)) / length_sq
+	return t if t >= 0.0 and t <= 1.0 else -1.0
 
 
 func _mark_blocked(blocked: PackedByteArray, area: Rect2, tester: Callable) -> void:

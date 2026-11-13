@@ -19,7 +19,8 @@ const SKILLS: PackedStringArray = [
 	"mg_thunderstorm",
 	"mg_chain_lightning",
 ]
-## 目標放在玩家右方較遠處的技能（投射物、遠程範圍）；其餘放在近處。
+## 目標放在玩家左方較遠處的技能（投射物、遠程範圍）；其餘放在近處。
+## （WP3A.2 起改放左方：右方 7～10 單位正好是地圖的長牆，怪被推到牆後，加上視線後連鎖閃電跳不過去。）
 const FAR_SKILLS: PackedStringArray = [
 	"mg_basic",
 	"mg_fire_bolt",
@@ -34,12 +35,12 @@ const NEAR_OFFSETS: Array[Vector2] = [
 	Vector2(1.9, 0.0), Vector2(2.6, 1.4), Vector2(2.6, -1.4), Vector2(-1.9, 0.6), Vector2(0.4, 2.2)
 ]
 const FAR_OFFSETS: Array[Vector2] = [
-	Vector2(7.0, 0.0),
-	Vector2(8.2, 1.2),
-	Vector2(8.2, -1.2),
-	Vector2(9.5, 0.0),
-	Vector2(7.6, 2.6),
-	Vector2(10.5, -2.0)
+	Vector2(-7.0, 0.0),
+	Vector2(-8.2, 1.2),
+	Vector2(-8.2, -1.2),
+	Vector2(-9.5, 0.0),
+	Vector2(-7.6, 2.6),
+	Vector2(-10.5, 2.0)
 ]
 const WAIT_LIMIT: float = 6.0
 const PAUSE: float = 0.7
