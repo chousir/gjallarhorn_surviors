@@ -22,6 +22,7 @@
 | `docs/STATUS.md` | 唯一的交接檔 |
 | `docs/plans/00-master-plan.md` | 總規劃、階段總覽、已定案決策 |
 | `docs/plans/phase-00` … `phase-09` | 各階段的工作包與驗收清單 |
+| `docs/plans/phase-03a-review-fixes.md` | 階段 3A：審稿回饋與參考對照修正（插在 WP3.1 與 WP3.2 之間） |
 | `docs/design/01-spec.md` | 規格書（唯一規格依據，含規格 ID） |
 | `docs/design/02-naming.md` | 命名對照表與禁用名稱 |
 | `docs/design/03-formulas.md` | 公式、數值、測試向量 |
