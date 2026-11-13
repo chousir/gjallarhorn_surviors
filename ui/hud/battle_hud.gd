@@ -5,7 +5,8 @@ extends CanvasLayer
 ## - 下方：HP 條與數值。
 ## - 技能列（SV-04，WP2.6）：普攻 + 4 格，冷卻、等級、滑鼠停留的拆解 tooltip。
 ## - 傷害統計面板（S1.4-02，WP2.6）：K 鍵或右上角的按鈕開關。
-## - 升級三選一（SV-06～07，WP3.1）：LevelUpPanel，有待處理的升級就蓋在畫面上。
+## - 升級三選一（SV-06～07，WP3.1）：LevelUpPanel，有待處理的升級就蓋在畫面上；寶箱（WP3.2）共用同一個面板。
+## - 戰利品（WP3.2）：左上角碎銀與道具列；碎銀不足的提示；磁鐵橫幅；寶箱在畫面外時的方向標記。
 ## - 死亡時：結算面板（存活時間、本局等級、擊殺數）與兩個「重新開始」按鈕（劍士／魔法師）。
 ## 文字一律走翻譯表（data/strings/zh_TW.csv）。介面在程式中建立，階段 3 換成正式的 HUD 場景。
 
@@ -25,6 +26,11 @@ const SECONDS_PER_MINUTE: int = 60
 ## 重新開始按鈕對應的職業（順序即按鈕順序）。
 const RESTART_CLASSES: Array[String] = ["swordsman", "mage"]
 const ACTION_TOGGLE_STATS: StringName = &"toggle_damage_stats"
+const SILVER_COLOR: Color = Color(1.0, 0.85, 0.3)
+const TOAST_COLOR: Color = Color(1.0, 0.55, 0.45)
+const BANNER_COLOR: Color = Color(0.92, 0.6, 1.0)
+const TOAST_DURATION: float = 1.6
+const BANNER_FONT_SIZE: int = 40
 
 var xp_bar: ProgressBar
 var hp_bar: ProgressBar
@@ -39,6 +45,16 @@ var skill_bar: SkillBarHud
 var stats_panel: DamageStatsPanel
 var stats_button: Button
 var level_up: LevelUpPanel
+var silver_label: Label
+var item_bar: ItemBarHud
+var toast_label: Label
+var banner_label: Label
+var chest_marker: ChestMarker
+
+var _battle: Battle
+var _toast_time: float = 0.0
+var _banner_time: float = 0.0
+var _banner_duration: float = 0.0
 
 
 func _ready() -> void:
@@ -49,6 +65,8 @@ func _ready() -> void:
 
 ## 接上戰鬥（技能列、傷害統計需要）。Arena 在 _ready 呼叫。
 func bind(battle: Battle) -> void:
+	_battle = battle
+	_build_loot(battle)
 	skill_bar = SkillBarHud.new()
 	skill_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	skill_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -78,6 +96,14 @@ func bind(battle: Battle) -> void:
 	level_up.setup(battle)
 
 
+## 寶箱的方向標記需要世界鏡頭（Arena 在 bind 之後呼叫）。
+func bind_camera(camera: Camera3D) -> void:
+	chest_marker = ChestMarker.new()
+	add_child(chest_marker)
+	move_child(chest_marker, 0)
+	chest_marker.setup(_battle, camera)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if stats_panel != null and event.is_action_pressed(ACTION_TOGGLE_STATS):
 		stats_panel.toggle()
@@ -98,6 +124,61 @@ func update_from(run: RunState) -> void:
 		skill_bar.refresh()
 		stats_panel.tick(get_process_delta_time())
 		level_up.sync()
+	if _battle != null:
+		_update_loot(get_process_delta_time())
+
+
+func _build_loot(battle: Battle) -> void:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.position = Vector2(MARGIN, XP_BAR_HEIGHT + FONT_SIZE + 22.0)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(column)
+	silver_label = _make_label(FONT_SIZE - 4)
+	silver_label.add_theme_color_override("font_color", SILVER_COLOR)
+	column.add_child(silver_label)
+	item_bar = ItemBarHud.new()
+	column.add_child(item_bar)
+	item_bar.setup(battle)
+	toast_label = _make_label(FONT_SIZE)
+	toast_label.add_theme_color_override("font_color", TOAST_COLOR)
+	toast_label.set_anchors_preset(Control.PRESET_CENTER)
+	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	toast_label.offset_top = 70.0
+	toast_label.visible = false
+	add_child(toast_label)
+	banner_label = _make_label(BANNER_FONT_SIZE)
+	banner_label.add_theme_color_override("font_color", BANNER_COLOR)
+	banner_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	banner_label.offset_top = XP_BAR_HEIGHT + FONT_SIZE + 40.0
+	banner_label.text = tr("UI_MAGNET_BANNER")
+	banner_label.visible = false
+	add_child(banner_label)
+	_banner_duration = float(
+		GameData.get_balance_section("magnet").get("banner_duration", TOAST_DURATION)
+	)
+
+
+## 碎銀、道具列、碎銀不足提示（顯示 TOAST_DURATION 秒）、磁鐵橫幅（balance 的 magnet.banner_duration）。
+func _update_loot(delta: float) -> void:
+	var shown: bool = _battle.loot_enabled
+	silver_label.visible = shown
+	item_bar.visible = shown
+	if not shown:
+		return
+	silver_label.text = tr("UI_HUD_SILVER") % floori(_battle.silver)
+	item_bar.refresh()
+	if _battle.step_chest_denied:
+		toast_label.text = tr("UI_CHEST_DENIED") % _battle.chests.price()
+		_toast_time = TOAST_DURATION
+	if _battle.step_magnet:
+		_banner_time = _banner_duration
+	_toast_time = maxf(0.0, _toast_time - delta)
+	_banner_time = maxf(0.0, _banner_time - delta)
+	toast_label.visible = _toast_time > 0.0
+	banner_label.visible = _banner_time > 0.0
 
 
 ## 顯示結算面板，並讓第一個重新開始按鈕取得焦點（Enter／Space 即可重新開始）。

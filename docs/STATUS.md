@@ -4,8 +4,8 @@
 
 ## 目前位置
 
-- **階段**：3 局內循環完整化（1／7 完成，接著 WP3.2）。階段 1、2、WP3.1 與插入的階段 3A（審稿回饋與參考對照修正，5 個工作包）已完成。
-- **下一個工作包**：WP3.2 寶箱與局內道具（含「3A 修訂」：碎銀、磁鐵、寶箱方向標記）
+- **階段**：3 局內循環完整化（2／7 完成，接著 WP3.3）。階段 1、2、WP3.1、插入的階段 3A（5 個工作包）與 WP3.2 已完成。
+- **下一個工作包**：WP3.3 神祇
 - **規劃書**：`docs/plans/phase-03-run-loop.md`（已加上「3A 修訂」，見 `phase-03a-review-fixes.md` 第 4 節）。階段 3A 的總結在 `docs/reports/phase-03a-review.md`
 - 待審稿第 1～10 項已於 2026-11-13 回覆（見「使用者回饋紀錄」）；第 11 項尚未回覆。
 - 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。
@@ -36,6 +36,7 @@
 | 2026-11-13 | WP3A.3 怪群軟碰撞與攻擊距離 | **第 0 步**：新增 `test_crowd_pressure`（站著被包圍時每秒挨打幾下、死亡時間、5 隻標準怪、長牆通過），改動前的基準寫進 `docs/reports/phase-03a-crowd.md`：同時攻擊的怪（混合 10／50／200 隻）2.9／5.0／2.9、外緣 9.3、劍士 10.7 秒／魔法師 3.8 秒死亡、5 隻標準怪 16.7%／秒、長牆 60 秒只有 40 隻過牆（規劃書的「九成進入 5 單位」改動前達不到，改用過牆數量，見待審稿第 16 項）。**實作**（D-12）：核心（半徑 × `core_ratio`）之間硬碰撞與讓路，核心以外的身體重疊依深度以 `soft_separation_rate` 慢慢推開；攻擊看 `attack_range`（身體表面到玩家身體表面）與每種怪的 `attack_interval`，附近有障礙物時攻擊前檢查視線；先以「沒寫新欄位 = 舊行為」的預設值確認六局整合測試完全不變，再一次開一種行為。參數【提案】`core_ratio` 0.75、`soft_separation_rate` 0.5、`separation_stiffness` 1.0、`default_attack_range` 1.0、`hash_cell_size` 1.6，測試怪傷害 1／2／7、間隔 1.5／1.5／2.0（掃描結果在報告 2.3）。**驗收全部達標**：同時攻擊 10.0／21.2／21.4（門檻 8／14／16）、外緣 6.8（≤ 7.5）、核心距離 0.95 倍（≥ 0.9）、劍士 8.0 秒／魔法師 2.3 秒死亡、5 隻標準怪 2.8%／秒、長牆 30／60 秒過牆 77／97 隻（過牆 90% 44.5 秒）。新增 `test_crowd_pressure`（4 項）、`test_crowd_collision`（6 項，含凍結、暈眩在攻擊距離內不出手；以探針關掉新規則時 4 項失敗、只關視線時薄牆那項失敗），`test_enemy_manager` 的「重疊不超過 25%」改為「中心距離 ≥ 核心距離 0.9 倍」；共 291 測試全過、`check.ps1` 全綠。**整合測試六局**：劍士 206.5／186.7、魔法師 113.3／128.3 秒到 Lv.8（WP3A.2：172.3／204.1、113.5／116.0），三選一劍士 137.3、魔法師 143.9 秒到 Lv.10，都沒死。`horde_200` 32 項通過（重疊檢查改為核心距離），截圖已檢視：`04_surrounded` 快而脆的擠在最內圈、標準怪在外、慢而硬的落在最外圍，身體互相重疊但沒有兩隻疊在一起；`03` 空地上的怪彼此分開，長牆下端仍排成一列（WP3A.4）；從牆右側出發的 7 隻全部繞過來。`status_showcase` 的「凍結、暈眩完全不動」失敗（被路過的怪擠動 0.078），改為檢查速度為零、位移 < 0.2（重跑 2 次通過）。`combat_basic` 第一次就 42 項通過（劍士 168 秒、魔法師 106 秒到 Lv.8；0:44 的截圖已檢視）；`smoke`、`move_basic`、`skills_showcase`、`sw_skills`、`mg_skills`、`hud_stats`、`levelup_ui` 通過。`stress_600` 同時段前後對照（worktree 跑改動前的 commit）：平均 143.9 → 139.7、最低 50.5 → 56.0 FPS，成對處理 0.98 → 1.28 ms，怪物邏輯 2.41～2.48 ms（門檻 2.5，餘裕很小）；絕對門檻今天連改動前都達不到（同 WP3A.2） |
 | 2026-11-14 | WP3A.4 繞牆不卡：牆邊成本、生成點、回收 | **探針**：長牆過牆慢的原因是牆下端轉角的漏斗加上玩家側的怪群（上端的縫太窄，沒有怪走），沒過牆的都在轉角。**實作**：`FlowField` 保留路徑長度（`lengths`、`distance_at`、`target_point`，不含牆邊成本，貼牆的外擴格也有長度）、牆邊成本 `flow_wall_cost`（分桶 16 → 64）、重算遲滯（玩家離目標格中心超過一格才重算）；`EnemySpawner` 的生成點要走得到（`is_reachable`，`max_path_ratio`）與分批回收（`EnemyManager.relocate`，回收紀錄放在 `EnemyManager` 跟著移除搬）；`core/map_rules.gd` 地圖規範；`map_test_arena` 標 `rules_exempt`。先以「沒寫新欄位 = 舊行為」確認六局整合測試與長牆數字完全不變，再逐一開啟。參數【提案】：牆邊成本 12（6 個種子的掃描）、`max_path_ratio` 2.0、回收 4 秒／45／3 秒／每步 4 隻／每 0.25 秒檢查。**驗收**：長牆過牆 90% 44.5 → **31.5 秒**（門檻 33.4；6 個種子平均 49.2 → 30.3）；卡住比例平均 0.0%（門檻 5%；另 4 個種子 0.1～1.2%）；場上滿時離玩家超過 45 的怪最多 78% → **0.5%**（門檻 10%）。中途發現 KiteBot 卡在長牆上端的窄縫時，流場目標格每次重算換邊、怪原地打轉（卡住比例 7.2%），加了遲滯後消失（推論：bot 的路線也變了，不能單獨歸因；遲滯本身另有測試）。新增 `test_enemy_recycle`（8 項）、`test_map_rules`（5 項）、`test_crowd_stuck`（2 項，整合）、`test_flow_field` 4 項、`test_enemy_spawner` 2 項、`test_crowd_pressure` 加過牆 90% 門檻；以探針關掉「走得到」時抽樣測試失敗（1377 個不合格點）、關掉回收時 5 項失敗。共 312 測試全過、`check.ps1` 全綠。**整合測試六局**：劍士 187.9／183.8、魔法師 120.0／110.8 秒到 Lv.8（WP3A.3：206.5／186.7、113.3／128.3），三選一劍士 141.0、魔法師 150.6 秒到 Lv.10，都沒死（只開牆邊成本、還沒開回收時劍士種子 1 曾在 Lv.7 死亡）。**事後修正**（第二個 commit）：「停住」判定的參考點在怪進畫面時重設，被甩在後面、正在走回來的怪出畫面 4 秒就被搬走；改為路徑變長時參考點跟著上移，新增 3 項回收測試（被甩在後面走回來的那項第一版失敗）、`test_flow_field` 牆邊成本 12 的三項變體與遲滯測試，長牆門檻改用 3 個種子平均（30.1 秒）。修正後卡住 0.0%／最大 1.6%、回收 206 次、場上滿時太遠的怪 0.0%；**開回收後劍士只用普攻 8 個種子有 2 個在 Lv.7 死亡**（不開回收 8／8 活著；開三選一 8／8 都到 Lv.10），所以只用普攻的回歸基準改為劍士 Lv.6、魔法師 Lv.8（報告 3.7）。319 測試全過、`check.ps1` 全綠、`combat_basic` 42 項通過（劍士 62 秒到 Lv.6、魔法師 102 秒到 Lv.8，戰鬥截圖已檢視）。`horde_200` 31 項通過（移除不穩定的繞牆檢查），截圖已檢視：`03` 牆下端是兩三隻寬、離牆一格的帶子（原本貼牆單列），`04` 完全包圍；實際畫面範圍 46.9 × 27.1、抽不到生成點 0 次。`combat_basic` 第一次就 42 項通過（劍士 162 秒、魔法師 102 秒到 Lv.8；`04` 截圖已檢視）；其餘 8 個情境通過。`stress_600` 與改動前的 commit 交替跑兩次：146.5／55.0 → 143.7／66.7、146.5／69.6 → 150.7／63.0 FPS，怪物邏輯 2.39 → 2.56、2.41 → 2.31 ms（方向相反，量測浮動）。報告 `phase-03a-crowd.md` 第 3 節 |
 | 2026-11-14 | WP3A.5 參考對照的小修與階段收尾（階段 3A 完成） | **受傷數字**：`DamageNumberManager.KIND_PLAYER_HIT`（紅色、玩家頭上），0.25 秒內的傷害加到同一個數字（`add_player_hit`、`balance.damage_numbers.player_hit_merge`），顯示實際扣掉的 HP。**冷卻縮減點數【提案】**：`affixes.json` 的 `cooldown` 改為 6～12 點（依品質 6／7.5／9／10.5／12），`Formulas.actual_cooldown(基礎, 急速, 點數)` = 基礎 × 100 ÷ (100 + 急速 + 點數)；兩個普攻的卡池加上冷卻，點數加進普攻急速；卡片「冷卻縮減 +7.5」、tooltip「冷卻 3.96 秒（−21%）」。**升級畫面**：「技能 n／4」換成 `SkillBarHud` 圖示列（普攻也顯示等級，主畫面的技能列同樣）、滑鼠停留的 tooltip 改為不透明底色並可顯示在格子下方；新技能卡寫「類型・詠唱・冷卻」。新增 `test_cooldown_text`（3 項）、受傷數字 4 項、普攻點數與品質 2 項等，共 329 測試全過、`check.ps1` 全綠；整合測試三選一劍士 142.0、魔法師 145.5 秒到 Lv.10。**截圖已檢視**：`combat_basic/04b_player_hit` 玩家頭上紅色「1」、HP 122／123（第一版截到的是前一段留下的數字，補了「HP 已經減少」的檢查後才發現，已改為先清掉數字）；`levelup_ui` 三張（圖示列、tooltip「冷卻 5.84 秒（−3%）」、「冷卻縮減 +7.5」、新技能卡「單體・冷卻 4.9 秒」、新增的指定卡組步驟中烈焰爆斬「範圍・詠唱 0.6 秒・冷卻 4.9 秒」）；`hud_stats/02_tooltip`。**階段收尾**：11 個情境全部重跑通過；`stress_600` 三種負載與 3A 前的 `e53c12f` 同時段交替各兩次：平均 FPS −2%～−5%、怪物邏輯 2.0 → 2.3 ms（成對處理 0.96 → 1.23，WP3A.3 軟碰撞的代價），`--statuses=on` 2.65 → 2.87 ms；報告 `docs/reports/phase-03a-review.md` |
+| 2026-11-14 | WP3.2 寶箱與局內道具 | **道具**：`data/run_items.json` 十種靈藥、十種祝福、六種料理（射程祝福只給劍士）；`RunInventory` 5 格，抽到已持有的為升級（數值相加，不佔新格）。新數值 `discovery`、`dot_bonus`、`area_bonus`、`xp_gain`、`silver_gain`、`melee_range_bonus`、`periodic_heal`（`CharacterStats.bonus`），各自接到讀它的地方：範圍和範圍詞條相加（`SkillInstance.area_multiplier`，半徑／投射物／環繞／火牆都用）、持續傷害、近戰普攻射程、拾取時乘的經驗與碎銀、每 5 秒回復、發現率接到升級與寶箱的卡池（原本沒接）。**寶箱**：`ChestField`（同時一個、8 秒出現、12 秒再出現、離玩家 12～24 單位且流場走得到、走進才觸發）、價格 30／57／86／117；碎銀不足提示且不扣錢、沒卡可抽不扣錢；開箱時戰鬥停止，和升級同一步時先升級。**碎銀與磁鐵**：每擊殺 1 碎銀（黃色拾取物、會被磁吸）、0.3% 磁鐵（撿到時當下場上的魂晶與碎銀都飛回來、橫幅）。`Battle.loot_enabled` 預設關（獨立的 `loot_rng`），關閉時六局整合測試與之前完全相同（95.2／87.3、114.3／111.9、142.0／145.5）。**介面**：左上角碎銀與道具列、畫面邊緣的寶箱方向箭頭、寶箱介面共用 `LevelUpPanel`。新增 `test_run_items`（13 項，26 件道具以傳說品質逐一檢查讀它的地方有變，另有精確數值）、`test_chest_flow`（15 項）、`test_run_loot`（整合：第一個寶箱 46～51 秒買得起）；共 358 測試全過、`check.ps1` 全綠。**情境 `chest_ui`** 55 項通過，6 張截圖已檢視：`01` 寶箱在右邊畫面外，右緣有黃色箭頭；`02` 地上 6 顆黃色碎銀、1 個紫色磁鐵、木箱金蓋的寶箱，箭頭消失；`03` 「碎銀不足：需要 30」、碎銀 5；`04` 寶箱介面「選擇一件道具・−30 碎銀」「道具 0／5」、三張「新！」卡（護甲靈藥 受到傷害 −3% 稀有、射程祝福、智慧祝福）；`05` 滿 5 格後三張「+1」卡「Lv.1 → Lv.2」「（合計 最大 HP +30）」；`06` 磁鐵橫幅、碎銀與魂晶正飛回來。其餘 11 個情境重跑通過；`combat_basic` 的「受傷數字出現時 HP 已減少」一度失敗（HP 接近上限時 1 點傷害被自然回復補回），改為累計等待期間的 `step_hits_taken`。`stress_600`（戰利品關閉）150.5／64.4 FPS、1% low 80.3，與 3A 收尾相當。小地圖標記延到 WP3.6 |
 
 ## 目前的檔案配置
 
@@ -81,6 +82,7 @@
 - WP3A.1：`game/skills/behaviors/arc_behavior.gd`、`data/skills/sw_cleave.json`。`BasicAttack` 的近戰種類改名 `melee_single`（`KIND_MELEE_ARC`、`targets_in_arc`、`half_arc` 已移除，扇形判定在 `ArcBehavior.targets_in_arc`）。
 - WP3A.2：`ArenaMap.line_of_sight`／`sight_end`／`obstacle_within`、`Targeting.can_see`／`visible_only`／`needs_sight`、`tests/unit/test_line_of_sight.gd`；`skills_showcase` 多了第 4 段（視線）與截圖 `06_line_of_sight`。
 - WP3A.3：`EnemyManager` 的 `type_attack_interval`、`type_attack_range`、`step_hit_types`；`balance.json` 的 `enemies` 多了 `core_ratio`、`soft_separation_rate`、`default_attack_range`（沒寫時的預設值 = WP3A.3 之前的行為，單元測試自訂的設定檔不必補）；`monsters.json` 可選 `attack_range`、`attack_interval`。`tests/integration/test_crowd_pressure.gd`（怪群量測與驗收，約 25 秒）、`tests/unit/test_crowd_collision.gd`、`docs/reports/phase-03a-crowd.md`。
+- WP3.2：`core/items/run_inventory.gd`、`data/run_items.json`、`game/run/chest_field.gd`、`game/run/loot_view.gd`、`ui/hud/item_text.gd`、`ui/hud/item_bar_hud.gd`、`ui/hud/chest_marker.gd`、`autotest/chest_ui.gd`、`tests/unit/test_run_items.gd`、`tests/unit/test_chest_flow.gd`、`tests/integration/test_run_loot.gd`。`balance.json` 多了 `chests`、`run_items`、`silver`、`magnet`。
 - WP3A.4：`core/map_rules.gd`（`MapRules`）、`FlowField.lengths`／`distance_at`／`target_point`／`flow_wall_cost`、`EnemySpawner.is_reachable`／回收（`recycled_total`、`pick_failures`）、`EnemyManager.relocate` 與回收紀錄陣列；`balance.json` 的 `spawner` 多了 `max_path_ratio` 與 5 個 `recycle_*`（沒寫時不檢查、不回收）。`tests/unit/test_enemy_recycle.gd`、`tests/unit/test_map_rules.gd`、`tests/integration/test_crowd_stuck.gd`（約 1 分鐘）。新增正式地圖時不要標 `rules_exempt`。
 - WP2.6：`game/run/damage_report.gd`、`game/skills/skill_tooltip.gd`、`ui/hud/skill_bar_hud.gd`、`ui/hud/damage_stats_panel.gd`、`autotest/hud_stats.gd`。`BattleHud.bind(battle)` 建立技能列與統計面板。
 - `autotest/stress_600.gd`：效能關卡情境（`--enemies`、`--projectiles`、`--seconds`、`--warmup`、`--vsync=on`），結果寫 `.artifacts/stress_600/perf.json`。每個階段結束重跑並與 `docs/reports/phase-01-perf.md` 比較。
@@ -91,6 +93,10 @@
 已寫回 `CLAUDE.md` 的「常用指令」，以那裡為準。
 
 ## 給後續工作包的實測筆記
+
+- **寶箱與碎銀的開關（WP3.2）**：`Battle.loot_enabled` 預設關；`Arena` 依 `Arena.run_loot`（static，預設 true）開啟。會打怪的情境都設 false（和 `level_up_draft` 同一行附近），包括 `stress_600`：寶箱會暫停戰鬥，碎銀會讓拾取物多一倍。新的情境要自己決定。headless 測試要 `battle.set_item_table(GameData.run_items)`，否則道具表是空的（開箱會因為沒有卡而不扣錢）。
+- **新的「加成」數值**：一律加在 `StatIds`，用 `CharacterStats.bonus(stat_id)` 讀（`CharacterStats` 的公開方法已到 gdlint 上限 20 個）。加了之後，`test_run_items` 的「每件道具都改變讀它的地方」會檢查有沒有人讀。
+- **WP3.3 神祇**：寶箱卡池在 `DraftPool.item_candidates`／`draw_items`；神祇卡（S1.6-05～07）要加進同一個卡池（`DraftCard.Kind` 再加一種），寶箱介面 `LevelUpPanel.describe_item` 旁邊加神祇的文字。`Battle.try_open_chest` 決定扣不扣錢（沒卡可抽就不扣）。
 
 - **技能資料的 `is_basic_skill` 每個檔都有（多半是 false）**：判斷普攻要用 `bool(data.get("is_basic_skill", false))`，不要用 `has()`（WP3A.5 寫測試時踩到，所有技能都被當成普攻跳過）。
 - **回收（WP3A.4）**：
@@ -196,7 +202,23 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
    - 受傷數字 0.25 秒合併、紅色略大；顯示實際扣掉的 HP（致命的那一下只顯示剩下的 HP）。
    - 新技能卡的詠唱與冷卻以目前的角色數值計算（不是資料的基礎值）。
 
+19. WP3.2 的【提案】（`03-formulas.md` 第 14.1 節）：
+   - 寶箱：同時最多一個，開局 8 秒出現、開完 12 秒再出現；離玩家 12～24 單位。
+   - 碎銀每擊殺 1 顆、每顆 1：headless 第一個寶箱 46～51 秒買得起（目標 0:50～1:10，偏早一點）。
+   - 磁鐵每擊殺 0.3%：只吸「當下」場上的魂晶與碎銀；橫幅 2.5 秒。
+   - 道具卡每件權重相同；升級既有道具 = 數值相加、沒有等級上限。
+   - 豐收祝福：碎銀 +10%～+30%（規格沒有數字），傳說品質另加發現率 10%。
+   - 射程祝福只加近戰普攻的射程（不影響技能）；範圍加成和範圍詞條相加；生命靈藥／VIT 料理增加的最大 HP 同時補進目前 HP。
+   - 料理的名稱（熊肉燉鍋、烤鹿肉串、燕麥濃粥、蜂蜜黑麥麵包、煙燻鮭魚、越橘果醬餅；`02-naming.md`）。
+   - 寶箱卡片的品質外框色和升級卡相同；道具卡沒有專用圖示（暫用技能的佔位圖示）。
+
 ## 未決事項
+
+- **WP3.2 的使用者試玩**（正式遊玩預設開啟寶箱）：
+  1. 第一個寶箱大約幾秒買得起；碎銀與寶箱的位置、黃色方向箭頭是否看得清楚。
+  2. 寶箱介面（標題、花費、道具列、三張卡）是否好讀；「+1」升級卡的合計寫法是否好懂。
+  3. 撿到磁鐵時的橫幅與飛回來的感覺。
+- **寶箱的小地圖標記**延到 WP3.6（小地圖在 WP3.6 才做）；WP3.2 只做了畫面邊緣的方向箭頭。
 
 - **階段 3A 的使用者試玩**（約 15 分鐘，開啟方式見「試玩方式」，劍士與魔法師各一次）：
   1. 只用普攻打前 1 分鐘：怪的數量、普攻的節奏是否接近參考作品的預設難度。

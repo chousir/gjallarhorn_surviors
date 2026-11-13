@@ -59,6 +59,7 @@ var _skip_samples: int = 0
 func run() -> void:
 	# 這個情境不測升級三選一：升級不停下來選卡（WP3.1）。
 	Arena.level_up_draft = false
+	Arena.run_loot = false
 	get_tree().change_scene_to_file(ARENA_SCENE)
 	await wait_frames(3)
 	_arena = get_tree().current_scene as Arena

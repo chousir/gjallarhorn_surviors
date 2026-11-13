@@ -127,6 +127,25 @@
 | 魔法師 | 雷電風暴 Thunderstorm | 雷霆風暴 | `mg_thunderstorm` |
 | 魔法師 | 連鎖閃電 | 連鎖閃電 | `mg_chain_lightning` |
 
+## 寶箱道具（WP3.2）
+
+ID 前綴：靈藥 `elx_`、祝福 `bls_`、料理 `dish_`。靈藥與祝福沿用規格書的功能性名稱（「傷害靈藥」等，不是專有名稱）；料理是原創的北地家常菜。
+
+| 類別 | ID | 名稱 | 效果 |
+| --- | --- | --- | --- |
+| 料理 | `dish_str` | 熊肉燉鍋 | STR |
+| 料理 | `dish_agi` | 烤鹿肉串 | AGI |
+| 料理 | `dish_vit` | 燕麥濃粥 | VIT |
+| 料理 | `dish_int` | 蜂蜜黑麥麵包 | INT |
+| 料理 | `dish_dex` | 煙燻鮭魚 | DEX |
+| 料理 | `dish_luk` | 越橘果醬餅 | LUK |
+
+靈藥：`elx_crit` 爆擊靈藥、`elx_damage` 傷害靈藥、`elx_hp` 生命靈藥、`elx_crit_damage` 爆擊傷害靈藥、`elx_discovery` 驚喜靈藥、`elx_dot` 持續傷害靈藥、`elx_evasion` 迴避靈藥、`elx_cast` 詠唱靈藥、`elx_area` 範圍靈藥、`elx_armor` 護甲靈藥。
+
+祝福：`bls_damage` 傷害祝福、`bls_regen` 回復祝福、`bls_haste` 冷卻祝福、`bls_lifesteal` 吸血祝福、`bls_double_cast` 二重詠唱祝福、`bls_harvest` 豐收祝福、`bls_cast` 詠唱祝福、`bls_area` 範圍祝福、`bls_range` 射程祝福、`bls_wisdom` 智慧祝福。
+
+戰場拾取物：碎銀 `silver`、磁鐵 `magnet`；寶箱 `chest`。
+
 ## 神祇（局內傳說道具）
 
 每位神祇對應一個主動技能並改變其運作方式。詳細效果在階段 3 設計，這裡先定名稱與對應。

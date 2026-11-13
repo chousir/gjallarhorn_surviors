@@ -39,6 +39,7 @@ func run() -> void:
 	Arena.requested_class_id = "swordsman"
 	# 這個情境不測升級三選一：升級不停下來選卡（WP3.1）。
 	Arena.level_up_draft = false
+	Arena.run_loot = false
 	get_tree().change_scene_to_file(ARENA_SCENE)
 	await wait_frames(3)
 	if not _load_arena("swordsman"):
@@ -222,7 +223,9 @@ func _player_hit_number() -> void:
 	var numbers: DamageNumberView = _arena.get_node("%DamageNumbers")
 	# 清掉前一段（bot 打怪）還在顯示的數字，確認看到的是這一步新跳出的受傷數字。
 	battle.damage_numbers.clear()
-	var hp_before: float = battle.run.hp
+	# 受傷是否真的發生：累計等待期間每一步的 step_hits_taken（直接比 HP 會被自然回復補回來，
+	# HP 接近上限時 1 點傷害在下一幀就回滿）。
+	var hits_taken: int = 0
 	var waited: float = 0.0
 	while (
 		numbers.visible_count_of(DamageNumberManager.KIND_PLAYER_HIT) == 0
@@ -230,10 +233,11 @@ func _player_hit_number() -> void:
 		and waited < WAIT_LIMIT * 4.0
 	):
 		await wait_frames(1)
+		hits_taken += battle.step_hits_taken
 		waited += get_process_delta_time()
 	var shown: int = numbers.visible_count_of(DamageNumberManager.KIND_PLAYER_HIT)
 	check(shown > 0, "玩家受傷時頭上跳出紅色數字（%d 個，%.1f 秒）" % [shown, waited])
-	check(battle.run.hp < hp_before, "受傷數字出現時 HP 已經減少（%.1f → %.1f）" % [hp_before, battle.run.hp])
+	check(hits_taken > 0, "受傷數字出現前確實被打到（%d 下）" % hits_taken)
 	await screenshot("04b_player_hit")
 	await wait_frames(SETTLE_FRAMES)
 

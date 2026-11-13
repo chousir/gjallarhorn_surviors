@@ -7,6 +7,9 @@ extends Control
 ##   詞條與數值、品質名稱。品質色：普通白、優良綠、稀有藍、史詩紫、傳說橘（05-art-direction.md）。
 ## - 滑鼠點卡片或按 1／2／3（含數字鍵盤）選擇。顯示期間戰鬥停止（Battle.awaiting_draft）。
 ## 每幀由 BattleHud 呼叫 sync()：有待處理的升級就顯示（連續升多級時選完一張接著顯示下一組）。
+## 寶箱（WP3.2）共用這個面板：標題「寶箱」、花費、道具列「道具 n／5」（取代技能欄圖示列）、三張道具卡
+## （類別、「新！」或「+1」、名稱、等級變化、效果、品質）。同一步同時有升級與寶箱時先顯示升級
+## （Battle.draft_mode），所以 1／2／3 只由這一個面板處理。
 
 const CARD_SIZE: Vector2 = Vector2(380.0, 420.0)
 ## 欄位的下緣留給技能列與 HP 條。
@@ -44,6 +47,8 @@ var title: Label
 var bonus_label: Label
 ## 技能欄圖示列。
 var skill_bar: SkillBarHud
+## 道具列（寶箱模式）。
+var item_bar: ItemBarHud
 var footer: Label
 var card_row: HBoxContainer
 ## 目前顯示的卡片按鈕（順序 = 卡片順序）。
@@ -78,6 +83,10 @@ func setup(target: Battle) -> void:
 	skill_bar.tooltip_below = true
 	column.add_child(skill_bar)
 	skill_bar.setup(battle, self)
+	item_bar = ItemBarHud.new()
+	item_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(item_bar)
+	item_bar.setup(battle)
 	card_row = HBoxContainer.new()
 	card_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	card_row.add_theme_constant_override("separation", 36)
@@ -104,6 +113,31 @@ func _show() -> void:
 	if drawn.is_empty():
 		visible = false
 		return
+	var chest: bool = battle.draft_mode() == Battle.DRAFT_CHEST
+	skill_bar.visible = not chest
+	item_bar.visible = chest
+	if chest:
+		title.text = tr("UI_CHEST_TITLE")
+		bonus_label.text = tr("UI_CHEST_COST") % battle.last_chest_price
+		item_bar.refresh()
+	else:
+		title.text = tr("UI_LEVELUP_TITLE")
+		_show_level_bonus()
+	for child: Node in card_row.get_children():
+		card_row.remove_child(child)
+		child.queue_free()
+	cards.clear()
+	card_texts.clear()
+	for k: int in drawn.size():
+		var texts: Dictionary = describe(drawn[k], battle)
+		card_texts.append(texts)
+		var card: Button = _build_card(k, drawn[k], texts)
+		card_row.add_child(card)
+		cards.append(card)
+	visible = true
+
+
+func _show_level_bonus() -> void:
 	var level: int = battle.run.level - battle.pending_levels + 1
 	bonus_label.text = (
 		tr("UI_LEVELUP_BONUS")
@@ -126,18 +160,6 @@ func _show() -> void:
 			),
 		]
 	)
-	for child: Node in card_row.get_children():
-		card_row.remove_child(child)
-		child.queue_free()
-	cards.clear()
-	card_texts.clear()
-	for k: int in drawn.size():
-		var texts: Dictionary = describe(drawn[k], battle)
-		card_texts.append(texts)
-		var card: Button = _build_card(k, drawn[k], texts)
-		card_row.add_child(card)
-		cards.append(card)
-	visible = true
 
 
 ## 選第 index 張；還有待處理的升級時接著顯示下一組。
@@ -161,6 +183,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## 一張卡要顯示的文字。
 static func describe(card: DraftCard, target: Battle) -> Dictionary:
+	if card.kind == DraftCard.Kind.ITEM:
+		return describe_item(card, target)
 	var data: Dictionary = GameData.get_skill(card.skill_id)
 	var name: String = _tr("SKILL_%s_NAME" % card.skill_id.to_upper())
 	if card.kind == DraftCard.Kind.NEW_SKILL:
@@ -191,6 +215,30 @@ static func describe(card: DraftCard, target: Battle) -> Dictionary:
 		"name": name,
 		"subtitle": _tr("UI_CARD_UPGRADE") % [level, level + 1],
 		"body": affix_line(card.affix_id, card.value),
+		"quality": _tr(QUALITY_KEYS[clampi(card.quality, 0, QUALITY_KEYS.size() - 1)]),
+	}
+
+
+## 道具卡的文字：新的寫「新！」，已持有的寫「+1」與等級變化，效果行後面附上升級後的合計。
+static func describe_item(card: DraftCard, target: Battle) -> Dictionary:
+	var inventory: RunInventory = target.inventory
+	var data: Dictionary = inventory.data_of(card.item_id)
+	var body: String = ItemText.effect_line(data, card.value)
+	var extra: String = ItemText.extra_line(data, card.quality)
+	if not extra.is_empty():
+		body += "\n" + extra
+	var subtitle: String = ItemText.category_of(data)
+	if card.upgrade:
+		var level: int = inventory.level_of(card.item_id)
+		subtitle = _tr("UI_CHEST_UPGRADE") % [level, level + 1]
+		var total: float = inventory.totals.get(card.item_id, 0.0) + card.value
+		body += "\n" + _tr("UI_CHEST_TOTAL") % ItemText.effect_line(data, total)
+	return {
+		"kind": ItemText.category_of(data),
+		"badge": _tr("UI_CARD_UPGRADE_BADGE") if card.upgrade else _tr("UI_CARD_NEW"),
+		"name": ItemText.name_of(card.item_id),
+		"subtitle": subtitle,
+		"body": body,
 		"quality": _tr(QUALITY_KEYS[clampi(card.quality, 0, QUALITY_KEYS.size() - 1)]),
 	}
 

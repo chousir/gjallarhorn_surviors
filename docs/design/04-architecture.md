@@ -181,6 +181,15 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 - 詞條的效果都在 `SkillInstance` 的有效值裡（行為不必知道詞條），另外：投射物的判定半徑吃範圍詞條；`BasicAttack.add_affix`（傷害、射程；WP3A.1 起揮砍的數量 = 多打幾個目標）；`ProjectileManager` 的貫穿（每顆記住最近穿過的 4 隻怪，`EnemyManager.query_segment` 略過它們；只有貫穿機率 > 0 才擲骰，所以既有的局不會多用亂數）。
 - 介面：`LevelUpPanel`（`ui/hud/`，由 `BattleHud.bind` 建立，每幀 `sync()`）。
 
+**WP3.2 的實作（寶箱三選一）**：
+
+- `DraftCard.Kind.ITEM`（`item_id`、`upgrade`）；`DraftPool.item_candidates`／`draw_items`（職業過濾、滿 5 格只出已持有的、品質含發現率）；`DraftContext` 加 `class_id`、`items`、`owned_items`、`item_slots_full`。`Battle.draft_context()` 起填入發現率（`CharacterStats.bonus(StatIds.DISCOVERY)`）。
+- `RunInventory`（`core/items/`）：5 格、等級、數值合計；每件道具是 `StatBlock` 裡的一個來源 `run_item:<ID>`（FLAT），升級時整個換掉。
+- 新數值（`StatIds`）：`discovery`、`dot_bonus`、`area_bonus`、`xp_gain`、`silver_gain`、`melee_range_bonus`、`periodic_heal`，都用 `CharacterStats.bonus(stat_id)` 讀。消費端：`SkillInstance.area_multiplier()`（範圍；`Battle.refresh_item_effects` 把加成發給每個技能，之後學的技能在 `learn_skill` 拿到）、`BasicAttack.set_reach_bonus`、`SkillCaster.apply_statuses`（持續傷害）、`Battle` 的拾取（經驗、碎銀）與 `_step_periodic_heal`。
+- `ChestField`（`game/run/`）：寶箱的計時、位置（`EnemySpawner.is_reachable`）、走進偵測、價格。
+- `Battle`：`loot_enabled`（預設關；`Arena.run_loot` 決定正式遊玩開啟，**會打怪的情境都關掉**，包括 `stress_600`）、`loot_rng`（種子 + 27011；只在開啟時使用，所以關閉時其他亂數序列完全不變）、`silver_pickups` 與 `magnets`（各一個 `PickupManager`）、`chest_cards`、`try_open_chest`、`add_item`、`draft_mode`（升級優先）。
+- 顯示：`LootView`（碎銀、磁鐵沿用 `PickupView` 的 MultiMesh，寶箱是一般節點）；`BattleHud` 的碎銀、道具列 `ItemBarHud`、碎銀不足提示、磁鐵橫幅、`ChestMarker`（畫面邊緣的方向箭頭）；寶箱介面共用 `LevelUpPanel`（標題、花費、道具列取代技能欄、道具卡）。道具文字在 `ItemText`。
+
 ## 9. 資料表一覽
 
 | 檔案 | 內容 |
@@ -189,7 +198,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 | `data/classes.json` | 職業基礎值、可用武器、基礎技能（WP1.3 起：`id`、`max_hp`、`greybox_body_color`、`greybox_weapon_color`、`greybox_weapon_size`、`basic_attack`：普攻的技能 ID，普攻資料在 `data/skills/`（`kind` 為 `melee_single`／`projectile`，見第 7 節）） |
 | `data/skills/*.json` | 技能定義 |
 | `data/affixes.json` | 技能強化詞條與各品質數值 |
-| `data/run_items.json` | 靈藥、祝福、料理 |
+| `data/run_items.json` | 靈藥、祝福、料理（WP3.2：`id`、`category`（elixir／blessing／dish）、`stat`（StatIds）、`min`、`max`、`display`（percent／percent_reduction／flat／periodic_heal）、可選 `classes`（限定職業）與 `legendary_extra`（傳說品質另加的 `{stat, value}`）） |
 | `data/gods.json` | 神祇與精煉成長 |
 | `data/monsters.json` | 怪物數值與行為參數（WP1.2 起：`id`、`max_hp`、`move_speed`、`radius`、`height`、`contact_damage`、`spawn_weight`、`greybox_color`；WP1.3 加 `xp`） |
 | `data/maps/*.json` | 地圖版面（`layout`）、波次表、頭目時間、掉落階級、解鎖條件 |

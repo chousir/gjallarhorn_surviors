@@ -101,6 +101,8 @@ var chest_cards: Array[DraftCard] = []
 ## 這一步：碰到寶箱但碎銀不夠、撿到磁鐵（顯示端用）。
 var step_chest_denied: bool = false
 var step_magnet: bool = false
+## 最近一次打開的寶箱花了多少碎銀（寶箱介面顯示）。
+var last_chest_price: int = 0
 ## 本局撿到的磁鐵數、碎銀總收入。
 var magnets_collected: int = 0
 var silver_earned: float = 0.0
@@ -502,6 +504,7 @@ func try_open_chest() -> bool:
 	if cards.is_empty():
 		return false
 	silver -= float(price)
+	last_chest_price = price
 	chests.take()
 	chest_cards = cards
 	return true

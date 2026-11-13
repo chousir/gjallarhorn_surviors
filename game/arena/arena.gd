@@ -42,12 +42,17 @@ const VIEW_TIMING_LABELS: PackedStringArray = ["怪物顯示", "投射物顯示"
 static var requested_class_id: String = ""
 ## 升級三選一（WP3.1）。正式遊玩開啟；情境要在載入場景前自己決定（重新載入場景後仍保留）。
 static var level_up_draft: bool = true
+## 寶箱與局內道具（WP3.2：碎銀、磁鐵、寶箱）。正式遊玩開啟；會打怪的情境要自己決定（多數關閉，
+## 以免寶箱暫停戰鬥、碎銀改變拾取物的數量）。
+static var run_loot: bool = true
 
 ## 要載入的地圖 ID（data/maps/<ID>.json）。
 @export var map_id: String = "map_test_arena"
 ## 預設職業（沒有其他指定時）。
 @export var class_id: String = "swordsman"
 
+## 碎銀、磁鐵、寶箱的顯示（WP3.2）。
+var loot_view: LootView
 ## 戰鬥邏輯。下面幾個是 battle 底下的物件，方便情境直接取用。
 var battle: Battle
 ## 地圖邏輯。
@@ -103,6 +108,8 @@ func _ready() -> void:
 	battle = Battle.new(map, class_data, GameData.monsters, GameData.balance, rng, GameData.skills)
 	battle.affix_table = GameData.affixes
 	battle.draft_enabled = level_up_draft
+	battle.loot_enabled = run_loot
+	battle.set_item_table(GameData.run_items)
 	motor = battle.motor
 	enemies = battle.enemies
 	spawner = battle.spawner
@@ -117,6 +124,10 @@ func _ready() -> void:
 	_enemy_view.setup(enemies, GameData.monsters, map.bounds)
 	_projectile_view.setup(battle.projectiles, map.bounds)
 	_pickup_view.setup(battle.pickups, map.bounds)
+	loot_view = LootView.new()
+	loot_view.name = "Loot"
+	add_child(loot_view)
+	loot_view.setup(battle, map.bounds)
 	_damage_number_view.setup(battle.damage_numbers)
 	_skill_view.setup(battle)
 	if OS.is_debug_build():
@@ -125,6 +136,7 @@ func _ready() -> void:
 		add_child(debug_panel)
 	hud.restart_requested.connect(restart)
 	hud.bind(battle)
+	hud.bind_camera(camera)
 	_player_view.rotation.y = facing_to_yaw(motor.facing)
 	_update_views(0.0)
 	hud.update_from(battle.run)
@@ -181,6 +193,7 @@ func _process(delta: float) -> void:
 	_projectile_view.sync()
 	clock = _view_lap(VIEW_TIMING_PROJECTILES, clock)
 	_pickup_view.sync()
+	loot_view.sync(delta)
 	clock = _view_lap(VIEW_TIMING_PICKUPS, clock)
 	_damage_number_view.sync()
 	clock = _view_lap(VIEW_TIMING_DAMAGE_NUMBERS, clock)

@@ -18,20 +18,29 @@ const TIER_COLORS: Array[Color] = [
 const EMISSION_ENERGY: float = 0.5
 
 var _manager: PickupManager
+## 各階級的顏色（預設魂晶的三色；碎銀、磁鐵各用一色，WP3.2）。
+var _colors: Array[Color] = []
 var _multimeshes: Array[MultiMesh] = []
 var _buffers: Array[PackedFloat32Array] = []
 var _cursors: PackedInt32Array = []
 
 
-func setup(manager: PickupManager, bounds: Rect2) -> void:
+func setup(
+	manager: PickupManager,
+	bounds: Rect2,
+	colors: Array[Color] = TIER_COLORS,
+	size: float = SHARD_SIZE,
+	hover: float = HOVER_HEIGHT
+) -> void:
 	_manager = manager
+	_colors = colors
 	var aabb: AABB = AABB(
 		Vector3(bounds.position.x, 0.0, bounds.position.y),
-		Vector3(bounds.size.x, HOVER_HEIGHT * 2.0, bounds.size.y)
+		Vector3(bounds.size.x, hover * 2.0 + size, bounds.size.y)
 	)
 	# 繞 Y 軸 45 度、等比例縮放的旋轉矩陣（逐列）。
-	var basis: Basis = Basis(Vector3.UP, PI * 0.25).scaled(Vector3.ONE * SHARD_SIZE)
-	for tier: int in TIER_COLORS.size():
+	var basis: Basis = Basis(Vector3.UP, PI * 0.25).scaled(Vector3.ONE * size)
+	for tier: int in _colors.size():
 		var mesh: SphereMesh = SphereMesh.new()
 		# 4 條經線、2 層：上下兩個尖端的菱形（八面體）。
 		mesh.radial_segments = 4
@@ -39,9 +48,9 @@ func setup(manager: PickupManager, bounds: Rect2) -> void:
 		mesh.radius = 0.5
 		mesh.height = 1.6
 		var material: StandardMaterial3D = StandardMaterial3D.new()
-		material.albedo_color = TIER_COLORS[tier]
+		material.albedo_color = _colors[tier]
 		material.emission_enabled = true
-		material.emission = TIER_COLORS[tier]
+		material.emission = _colors[tier]
 		material.emission_energy_multiplier = EMISSION_ENERGY
 		mesh.material = material
 		var multi: MultiMesh = MultiMesh.new()
@@ -57,7 +66,7 @@ func setup(manager: PickupManager, bounds: Rect2) -> void:
 			for row: int in 3:
 				for column: int in 3:
 					buffer[base + row * 4 + column] = basis[column][row]
-			buffer[base + OFFSET_Y] = HOVER_HEIGHT
+			buffer[base + OFFSET_Y] = hover
 		var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		instance.name = "Tier%d" % tier
 		instance.multimesh = multi
@@ -65,14 +74,14 @@ func setup(manager: PickupManager, bounds: Rect2) -> void:
 		add_child(instance)
 		_multimeshes.append(multi)
 		_buffers.append(buffer)
-	_cursors.resize(TIER_COLORS.size())
+	_cursors.resize(_colors.size())
 
 
 func sync() -> void:
 	_cursors.fill(0)
 	var positions: PackedVector2Array = _manager.positions
 	var tiers: PackedInt32Array = _manager.tiers
-	var last_tier: int = TIER_COLORS.size() - 1
+	var last_tier: int = _colors.size() - 1
 	for index: int in _manager.count:
 		var tier: int = mini(tiers[index], last_tier)
 		var buffer: PackedFloat32Array = _buffers[tier]
