@@ -183,6 +183,12 @@ func lifesteal() -> float:
 	return block.value_of(StatIds.LIFESTEAL)
 
 
+## 只是「各來源相加」的數值（局內道具的發現率、持續傷害、範圍、經驗、碎銀、近戰射程、定時回復；
+## WP3.2）：比例，0.1 = +10%。
+func bonus(stat_id: StringName) -> float:
+	return block.value_of(stat_id)
+
+
 static func _section(balance: Dictionary, key: String) -> Dictionary:
 	var section: Variant = balance.get(key, {})
 	return section if section is Dictionary else {}

@@ -199,6 +199,8 @@ func apply_statuses(battle: Battle, skill: SkillInstance, index: int, hit_amount
 		return
 	var statuses: EnemyStatuses = enemies.statuses
 	var type_index: int = enemies.types[index]
+	# 持續傷害加成（持續傷害靈藥；WP3.2）：每跳的傷害 × (1 + 加成)。
+	var dot_hit: float = hit_amount * (1.0 + battle.stats.bonus(StatIds.DOT_BONUS))
 	for entry: Variant in skill.on_hit():
 		if not entry is Dictionary:
 			continue
@@ -208,11 +210,11 @@ func apply_statuses(battle: Battle, skill: SkillInstance, index: int, hit_amount
 		var duration: float = float(spec.get("duration", 0.0))
 		match str(spec.get("status", "")):
 			STATUS_BURN:
-				_apply_dot(statuses, index, EnemyStatuses.Dot.BURN, hit_amount, spec, skill.id)
+				_apply_dot(statuses, index, EnemyStatuses.Dot.BURN, dot_hit, spec, skill.id)
 			STATUS_BLEED:
-				_apply_dot(statuses, index, EnemyStatuses.Dot.BLEED, hit_amount, spec, skill.id)
+				_apply_dot(statuses, index, EnemyStatuses.Dot.BLEED, dot_hit, spec, skill.id)
 			STATUS_POISON:
-				_apply_dot(statuses, index, EnemyStatuses.Dot.POISON, hit_amount, spec, skill.id)
+				_apply_dot(statuses, index, EnemyStatuses.Dot.POISON, dot_hit, spec, skill.id)
 			"slow":
 				statuses.apply_slow(index, type_index, float(spec.get("factor", 1.0)), duration)
 			"freeze":
@@ -245,9 +247,7 @@ func _explode(
 		if not entry is Dictionary or str((entry as Dictionary).get("status", "")) != "explode":
 			continue
 		var spec: Dictionary = entry
-		var radius: float = (
-			float(spec.get("radius", 0.0)) * (1.0 + skill.affix(SkillInstance.AFFIX_AREA))
-		)
+		var radius: float = float(spec.get("radius", 0.0)) * skill.area_multiplier()
 		battle.effects.add_ring(center, radius, SkillBehavior.effect_color(skill))
 		var inside: PackedInt32Array = battle.enemies.query_circle(center, radius)
 		# 視線（D-10【提案】）：從爆炸中心看不到的怪不受影響。

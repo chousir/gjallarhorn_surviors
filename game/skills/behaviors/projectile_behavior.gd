@@ -16,7 +16,7 @@ func fire(battle: Battle, skill: SkillInstance, target: int, at: Vector2) -> voi
 	forward = forward.normalized()
 	var amount: int = skill.count()
 	var spread: float = deg_to_rad(skill.param("spread_deg"))
-	var radius: float = skill.param("radius") * (1.0 + skill.affix(SkillInstance.AFFIX_AREA))
+	var radius: float = skill.param("radius") * skill.area_multiplier()
 	var pierce: float = skill.pierce_chance()
 	var homing_targets: PackedInt32Array = []
 	if skill.param("homing") > 0.0:

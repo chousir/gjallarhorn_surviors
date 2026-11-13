@@ -29,6 +29,8 @@ var behavior: SkillBehavior
 var level: int = 1
 ## 詞條合計。
 var affixes: Dictionary[String, float] = {}
+## 角色的範圍加成（範圍靈藥、範圍祝福；WP3.2）：由 Battle 設定，和範圍詞條相加。
+var area_bonus: float = 0.0
 
 ## 冷卻剩餘時間（秒）；0 = 就緒。
 var cooldown_remaining: float = 0.0
@@ -119,7 +121,12 @@ func count() -> int:
 
 ## 範圍半徑（params.radius × (1 + 範圍詞條)）。
 func area() -> float:
-	return param("radius") * (1.0 + affix(AFFIX_AREA))
+	return param("radius") * area_multiplier()
+
+
+## 範圍倍率 = 1 + 範圍詞條 + 角色的範圍加成（半徑、投射物判定、環繞半徑、火牆長度都用它）。
+func area_multiplier() -> float:
+	return 1.0 + affix(AFFIX_AREA) + area_bonus
 
 
 func duration() -> float:

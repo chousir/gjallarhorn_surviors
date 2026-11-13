@@ -13,6 +13,11 @@ extends RefCounted
 ## 抽三張【提案】：依權重不放回抽，同一個技能只出一張；不同技能不夠三個時，用同技能的其他詞條補，
 ## 仍不夠就少於三張（0 張時 Battle 直接跳過這次升級）。
 ## 強化卡的品質依第 13 節的機率（含發現率）判定，數值依品質線性取值。
+##
+## 寶箱（WP3.2，S1.6-02～04、SV-10）：item_candidates／draw_items。
+## - 候選：這個職業抽得到的道具（資料的 classes；射程祝福只有劍士）；道具欄滿 5 格後只剩已持有的。
+## - 權重【提案】：每件道具相同（run_items 的 item_weight）。抽三張不重複；不夠就少於三張。
+## - 每張都有品質（同第 13 節，含發現率），數值 = 最小值 + (最大值 − 最小值) × 品質 ÷ 4。
 
 ## 專注的權重倍率（S1.6-08【規格】：×3）。
 const FOCUS_MULTIPLIER: float = 3.0
@@ -78,6 +83,44 @@ static func draw(context: DraftContext, rng: Rng, count: int) -> Array[DraftCard
 		if card.kind == DraftCard.Kind.AFFIX:
 			card.quality = roll_quality(context, rng)
 			card.value = affix_value(context, card.affix_id, card.quality)
+	return picked
+
+
+## 寶箱的候選道具（每張卡已含權重與是否為升級，還沒有品質）。
+static func item_candidates(context: DraftContext, item_weight: float = 1.0) -> Array[DraftCard]:
+	var result: Array[DraftCard] = []
+	for data: Dictionary in context.items:
+		var item_id: String = str(data.get("id", ""))
+		if not RunInventory.allowed_for(data, context.class_id):
+			continue
+		var owned: bool = context.owned_items.has(item_id)
+		if context.item_slots_full and not owned:
+			continue
+		result.append(DraftCard.item(item_id, owned, item_weight))
+	return result
+
+
+## 寶箱抽 count 張不重複的道具卡，附上品質與數值。
+static func draw_items(
+	context: DraftContext, rng: Rng, count: int, item_weight: float = 1.0
+) -> Array[DraftCard]:
+	var pool: Array[DraftCard] = item_candidates(context, item_weight)
+	var picked: Array[DraftCard] = []
+	while picked.size() < count:
+		var card: DraftCard = _pick(pool, rng)
+		if card == null:
+			break
+		picked.append(card)
+		pool.erase(card)
+	var table: Dictionary = {}
+	for data: Dictionary in context.items:
+		table[str(data.get("id", ""))] = data
+	for card: DraftCard in picked:
+		var data: Dictionary = table.get(card.item_id, {})
+		card.quality = roll_quality(context, rng)
+		card.value = Formulas.quality_value(
+			float(data.get("min", 0.0)), float(data.get("max", 0.0)), card.quality
+		)
 	return picked
 
 

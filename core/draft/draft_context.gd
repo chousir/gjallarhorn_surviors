@@ -26,6 +26,11 @@ var banished: PackedStringArray = []
 var focused: PackedStringArray = []
 ## 發現率（0.1 = 10%）。
 var discovery: float = 0.0
+## 寶箱（WP3.2）：職業 ID、全部道具的資料（run_items.json 的順序）、已持有的道具、道具欄是否已滿。
+var class_id: String = ""
+var items: Array[Dictionary] = []
+var owned_items: PackedStringArray = []
+var item_slots_full: bool = false
 ## affixes.json：詞條 ID → {min, max, max_stacks}。
 var affix_table: Dictionary = {}
 ## balance.json 的 draft 區段。

@@ -114,6 +114,39 @@
 		"linear": 26.0,
 		"quadratic": 1.0
 	},
+	"chests": {
+		"first_delay": 8.0,
+		"respawn_delay": 12.0,
+		"radius": 0.8,
+		"open_radius": 1.4,
+		"min_distance": 12.0,
+		"max_distance": 24.0,
+		"placement_attempts": 24,
+		"cards": 3
+	},
+	"run_items": {
+		"slots": 5,
+		"item_weight": 1.0,
+		"periodic_heal_interval": 5.0
+	},
+	"silver": {
+		"drop_chance": 1.0,
+		"value": 1.0,
+		"capacity": 400,
+		"magnet_radius": 4.0,
+		"collect_radius": 0.6,
+		"attract_speed": 6.0,
+		"attract_acceleration": 30.0
+	},
+	"magnet": {
+		"drop_chance": 0.003,
+		"capacity": 8,
+		"magnet_radius": 1.2,
+		"collect_radius": 0.8,
+		"attract_speed": 6.0,
+		"attract_acceleration": 30.0,
+		"banner_duration": 2.5
+	},
 	"loot": {
 		"drop_cap_base": 4.0,
 		"drop_cap_per_bonus": 4.0

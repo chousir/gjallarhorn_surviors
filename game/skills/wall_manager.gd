@@ -23,9 +23,7 @@ func count() -> int:
 
 func add(skill: SkillInstance, center: Vector2, direction: Vector2) -> void:
 	var along: Vector2 = direction.normalized().orthogonal()
-	var half_length: float = (
-		skill.param("length") * (1.0 + skill.affix(SkillInstance.AFFIX_AREA)) * 0.5
-	)
+	var half_length: float = skill.param("length") * skill.area_multiplier() * 0.5
 	starts.append(center - along * half_length)
 	ends.append(center + along * half_length)
 	half_thickness.append(skill.param("thickness") * 0.5)

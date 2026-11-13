@@ -60,9 +60,7 @@ func step(battle: Battle, delta: float) -> void:
 			TAU
 		)
 		var amount: int = skill.count()
-		var orbit_radius: float = (
-			skill.param("orbit_radius") * (1.0 + skill.affix(SkillInstance.AFFIX_AREA))
-		)
+		var orbit_radius: float = skill.param("orbit_radius") * skill.area_multiplier()
 		var radius: float = skill.area()
 		var start: int = positions.size()
 		for orb: int in amount:

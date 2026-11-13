@@ -38,6 +38,20 @@ const LIFESTEAL: StringName = &"lifesteal"
 # 其他。
 const MOVE_SPEED: StringName = &"move_speed"
 const PICKUP_RADIUS: StringName = &"pickup_radius"
+# 局內道具（WP3.2，S1.6-03）。比例型：0.1 = +10%。
+## 發現率（升級與寶箱卡片的品質，03-formulas.md 第 13 節）。
+const DISCOVERY: StringName = &"discovery"
+## 持續傷害（毒、燃燒、流血）加成。
+const DOT_BONUS: StringName = &"dot_bonus"
+## 技能範圍加成（和範圍詞條相加）。
+const AREA_BONUS: StringName = &"area_bonus"
+## 獲得經驗加成、碎銀獲取加成。
+const XP_GAIN: StringName = &"xp_gain"
+const SILVER_GAIN: StringName = &"silver_gain"
+## 近戰普攻的射程加成。
+const MELEE_RANGE_BONUS: StringName = &"melee_range_bonus"
+## 每隔一段時間（balance.json 的 run_items.periodic_heal_interval）回復最大 HP 的比例。
+const PERIODIC_HEAL: StringName = &"periodic_heal"
 
 ## 六項素質，依 03-formulas.md 第 1 節的順序。
 const ATTRIBUTES: Array[StringName] = [STR, AGI, VIT, INT, DEX, LUK]

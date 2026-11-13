@@ -1,6 +1,7 @@
 class_name PickupManager
 extends RefCounted
 ## 魂晶（soul_shard，局內經驗掉落物）的管理器：結構陣列 + 固定容量，不建立節點。
+## WP3.2 起碎銀與磁鐵也各用一個實例（values 是碎銀數量／磁鐵個數；collected_xp 就是這一步拾取的合計）。
 ## 座標是 XZ 平面的 Vector2(x, z)。
 ##
 ## 規則：
@@ -82,6 +83,16 @@ func drop(position: Vector2, value: float) -> void:
 
 func clear() -> void:
 	count = 0
+
+
+## 磁鐵（SV-14）：目前場上的每一顆都開始飛向玩家（之後掉的不受影響）。回傳這次被吸住的數量。
+func attract_all() -> int:
+	var pulled: int = 0
+	for index: int in count:
+		if speeds[index] <= 0.0:
+			speeds[index] = _attract_speed
+			pulled += 1
+	return pulled
 
 
 ## 前進一步：磁吸、飛行、拾取。拾取的經驗放在 collected_xp。

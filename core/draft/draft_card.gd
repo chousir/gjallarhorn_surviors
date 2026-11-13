@@ -3,14 +3,18 @@ extends RefCounted
 ## 三選一的一張卡（04-architecture.md 第 8 節）。不依賴場景樹。
 ## - NEW_SKILL：學會一個新的主動技能（沒有品質）。
 ## - AFFIX：替已有的技能（含普攻）加一個強化詞條，數值依品質（03-formulas.md 第 13 節）。
+## - ITEM：寶箱道具（靈藥、祝福、料理；WP3.2），數值依品質。已持有的是升級（upgrade = true）。
 
-enum Kind { NEW_SKILL, AFFIX }
+enum Kind { NEW_SKILL, AFFIX, ITEM }
 ## 沒有品質（新技能卡）。
 const NO_QUALITY: int = -1
 
 var kind: Kind = Kind.NEW_SKILL
 var skill_id: String = ""
 var affix_id: String = ""
+## 寶箱道具 ID（Kind.ITEM），以及是否為「升級既有道具」（SV-10）。
+var item_id: String = ""
+var upgrade: bool = false
 ## 品質序號 0～4（普通 … 傳說）；新技能卡為 NO_QUALITY。
 var quality: int = NO_QUALITY
 ## 詞條數值（依品質線性取值）。
@@ -36,6 +40,20 @@ static func affix(id: String, affix_name: String, card_weight: float) -> DraftCa
 	return card
 
 
-## 同一張卡（同技能、同種類、同詞條）。
+static func item(id: String, is_upgrade: bool, card_weight: float) -> DraftCard:
+	var card: DraftCard = DraftCard.new()
+	card.kind = Kind.ITEM
+	card.item_id = id
+	card.upgrade = is_upgrade
+	card.weight = card_weight
+	return card
+
+
+## 同一張卡（同技能、同種類、同詞條、同道具）。
 func same_as(other: DraftCard) -> bool:
-	return kind == other.kind and skill_id == other.skill_id and affix_id == other.affix_id
+	return (
+		kind == other.kind
+		and skill_id == other.skill_id
+		and affix_id == other.affix_id
+		and item_id == other.item_id
+	)

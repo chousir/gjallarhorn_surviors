@@ -1,0 +1,30 @@
+{
+	"items": [
+		{"id": "elx_crit", "category": "elixir", "stat": "crit_bonus", "min": 0.01, "max": 0.05, "display": "percent"},
+		{"id": "elx_damage", "category": "elixir", "stat": "damage_bonus", "min": 0.1, "max": 0.2, "display": "percent"},
+		{"id": "elx_hp", "category": "elixir", "stat": "hp_flat", "min": 15.0, "max": 30.0, "display": "flat"},
+		{"id": "elx_crit_damage", "category": "elixir", "stat": "crit_damage_bonus", "min": 0.18, "max": 0.4, "display": "percent"},
+		{"id": "elx_discovery", "category": "elixir", "stat": "discovery", "min": 0.1, "max": 0.2, "display": "percent"},
+		{"id": "elx_dot", "category": "elixir", "stat": "dot_bonus", "min": 0.1, "max": 0.2, "display": "percent"},
+		{"id": "elx_evasion", "category": "elixir", "stat": "evasion_bonus", "min": 0.01, "max": 0.05, "display": "percent"},
+		{"id": "elx_cast", "category": "elixir", "stat": "cast_speed", "min": 6.0, "max": 15.0, "display": "flat"},
+		{"id": "elx_area", "category": "elixir", "stat": "area_bonus", "min": 0.1, "max": 0.2, "display": "percent"},
+		{"id": "elx_armor", "category": "elixir", "stat": "damage_reduction", "min": 0.01, "max": 0.05, "display": "percent_reduction"},
+		{"id": "bls_damage", "category": "blessing", "stat": "damage_bonus", "min": 0.18, "max": 0.4, "display": "percent"},
+		{"id": "bls_regen", "category": "blessing", "stat": "periodic_heal", "min": 0.01, "max": 0.05, "display": "periodic_heal"},
+		{"id": "bls_haste", "category": "blessing", "stat": "haste", "min": 4.0, "max": 10.0, "display": "flat"},
+		{"id": "bls_lifesteal", "category": "blessing", "stat": "lifesteal", "min": 0.001, "max": 0.005, "display": "percent"},
+		{"id": "bls_double_cast", "category": "blessing", "stat": "double_cast_bonus", "min": 0.01, "max": 0.05, "display": "percent"},
+		{"id": "bls_harvest", "category": "blessing", "stat": "silver_gain", "min": 0.1, "max": 0.3, "display": "percent", "legendary_extra": {"stat": "discovery", "value": 0.1}},
+		{"id": "bls_cast", "category": "blessing", "stat": "cast_speed", "min": 4.0, "max": 10.0, "display": "flat"},
+		{"id": "bls_area", "category": "blessing", "stat": "area_bonus", "min": 0.1, "max": 0.2, "display": "percent"},
+		{"id": "bls_range", "category": "blessing", "stat": "melee_range_bonus", "min": 0.1, "max": 0.2, "display": "percent", "classes": ["swordsman"]},
+		{"id": "bls_wisdom", "category": "blessing", "stat": "xp_gain", "min": 0.1, "max": 0.2, "display": "percent"},
+		{"id": "dish_str", "category": "dish", "stat": "str", "min": 1.0, "max": 5.0, "display": "flat"},
+		{"id": "dish_agi", "category": "dish", "stat": "agi", "min": 1.0, "max": 5.0, "display": "flat"},
+		{"id": "dish_vit", "category": "dish", "stat": "vit", "min": 1.0, "max": 5.0, "display": "flat"},
+		{"id": "dish_int", "category": "dish", "stat": "int", "min": 1.0, "max": 5.0, "display": "flat"},
+		{"id": "dish_dex", "category": "dish", "stat": "dex", "min": 1.0, "max": 5.0, "display": "flat"},
+		{"id": "dish_luk", "category": "dish", "stat": "luk", "min": 1.0, "max": 5.0, "display": "flat"}
+	]
+}

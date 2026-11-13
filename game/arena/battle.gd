@@ -32,6 +32,11 @@ const TIMING_LABELS: PackedStringArray = [
 const COMBAT_SEED_OFFSET: int = 7919
 ## 升級三選一的亂數由 rng 的種子加上這個偏移衍生（與戰鬥亂數分開，選卡不影響戰鬥判定）。
 const DRAFT_SEED_OFFSET: int = 15331
+## 戰利品（碎銀、磁鐵的掉落機率、寶箱位置與寶箱卡片）的亂數偏移（WP3.2）。
+const LOOT_SEED_OFFSET: int = 27011
+## current_draft() 顯示的是哪一種三選一。
+const DRAFT_LEVEL: int = 0
+const DRAFT_CHEST: int = 1
 
 ## 職業 ID（swordsman、mage）。
 var class_id: String = ""
@@ -43,6 +48,8 @@ var rng: Rng
 var combat_rng: Rng
 ## 升級三選一（抽卡、品質）用的亂數。
 var draft_rng: Rng
+## 戰利品用的亂數（只在 loot_enabled 時使用，所以關閉時其他亂數序列完全不變）。
+var loot_rng: Rng
 ## 角色數值（素質、裝備、衍生數值）。
 var stats: CharacterStats
 ## 玩家對怪物的傷害計算。
@@ -81,6 +88,22 @@ var draft_cards: Array[DraftCard] = []
 var affix_stacks: Dictionary = {}
 ## 詞條表（data/affixes.json）；建立後由呼叫端給（Arena 給 GameData.affixes）。
 var affix_table: Dictionary = {}
+## 寶箱與局內道具（WP3.2）：碎銀與磁鐵掉落、戰場上的寶箱。預設關閉；Arena 依 Arena.run_loot 開啟。
+## 寶箱打開時和升級一樣整個 step 停止；同一步同時有升級與寶箱時，先處理完升級再顯示寶箱。
+var loot_enabled: bool = false
+var silver: float = 0.0
+var silver_pickups: PickupManager
+var magnets: PickupManager
+var chests: ChestField
+var inventory: RunInventory
+## 寶箱的三張卡（空 = 沒有打開的寶箱）。
+var chest_cards: Array[DraftCard] = []
+## 這一步：碰到寶箱但碎銀不夠、撿到磁鐵（顯示端用）。
+var step_chest_denied: bool = false
+var step_magnet: bool = false
+## 本局撿到的磁鐵數、碎銀總收入。
+var magnets_collected: int = 0
+var silver_earned: float = 0.0
 ## 上一次 step 各段的耗時（微秒），索引見 TIMING_*。
 var timings: PackedInt32Array = []
 
@@ -98,6 +121,13 @@ var _attack_interval_min: float = 0.0
 var _class_data: Dictionary = {}
 var _skill_table: Dictionary = {}
 var _draft_config: Dictionary = {}
+var _chest_config: Dictionary = {}
+var _items_config: Dictionary = {}
+var _silver_drop_chance: float = 0.0
+var _silver_value: float = 0.0
+var _magnet_drop_chance: float = 0.0
+## 回復祝福（每隔一段時間回復最大 HP 的比例）的計時。
+var _periodic_heal_timer: float = 0.0
 
 
 ## class_data：classes.json 的一個職業（basic_attack 是技能 ID，或測試用的設定字典）；
@@ -118,6 +148,7 @@ func _init(
 	run = RunState.new(stats.max_hp(1, 1), _section(balance, "run_level"))
 	combat_rng = Rng.new(rng.seed + COMBAT_SEED_OFFSET)
 	draft_rng = Rng.new(rng.seed + DRAFT_SEED_OFFSET)
+	loot_rng = Rng.new(rng.seed + LOOT_SEED_OFFSET)
 	_class_data = class_data
 	_skill_table = skill_table
 	_draft_config = _section(balance, "draft")
@@ -130,6 +161,18 @@ func _init(
 	projectiles.rng = combat_rng
 	pickups = PickupManager.new(_section(balance, "pickups"))
 	damage_numbers = DamageNumberManager.new(_section(balance, "damage_numbers"))
+	var silver_config: Dictionary = _section(balance, "silver")
+	var magnet_config: Dictionary = _section(balance, "magnet")
+	silver_pickups = PickupManager.new(silver_config)
+	magnets = PickupManager.new(magnet_config)
+	_silver_drop_chance = float(silver_config.get("drop_chance", 0.0))
+	_silver_value = float(silver_config.get("value", 0.0))
+	_magnet_drop_chance = float(magnet_config.get("drop_chance", 0.0))
+	_chest_config = _section(balance, "chests")
+	_items_config = _section(balance, "run_items")
+	chests = ChestField.new(_chest_config, _section(balance, "chest_price"))
+	var item_table: Dictionary[String, Dictionary] = {}
+	inventory = RunInventory.new(item_table, int(_items_config.get("slots", 0)))
 	var attack_config: Variant = class_data.get("basic_attack", {})
 	if attack_config is String:
 		var attack_data: Dictionary = skill_table.get(attack_config, {})
@@ -157,9 +200,19 @@ func is_over() -> bool:
 	return not run.is_alive()
 
 
-## 正在等玩家選卡（戰鬥停止）。
+## 正在等玩家選卡（升級或寶箱；戰鬥停止）。
 func awaiting_draft() -> bool:
-	return pending_levels > 0 and not is_over()
+	return (pending_levels > 0 or not chest_cards.is_empty()) and not is_over()
+
+
+## 目前的三選一是升級（DRAFT_LEVEL）還是寶箱（DRAFT_CHEST）。升級優先。
+func draft_mode() -> int:
+	return DRAFT_LEVEL if pending_levels > 0 else DRAFT_CHEST
+
+
+## 設定道具表（data/run_items.json；Arena 給 GameData.run_items，測試可以給自己的表）。
+func set_item_table(table: Dictionary[String, Dictionary]) -> void:
+	inventory = RunInventory.new(table, int(_items_config.get("slots", 0)))
 
 
 ## 玩家移動（鍵盤方向 + 點地移動）。死亡後不動。
@@ -174,6 +227,8 @@ func step(delta: float, view: Rect2) -> void:
 	step_hits_taken = 0
 	step_misses = 0
 	step_levels_gained = 0
+	step_chest_denied = false
+	step_magnet = false
 	hits.clear()
 	timings.fill(0)
 	if is_over() or delta <= 0.0 or awaiting_draft():
@@ -216,11 +271,15 @@ func step(delta: float, view: Rect2) -> void:
 	_resolve_hits()
 	clock = _lap(TIMING_HITS, clock)
 	pickups.step(delta, motor.position)
-	step_levels_gained = run.add_xp(pickups.collected_xp)
+	# 獲得經驗加成（智慧祝福）在拾取時才乘，所以之後拿到的加成也算在地上的魂晶。
+	step_levels_gained = run.add_xp(pickups.collected_xp * (1.0 + stats.bonus(StatIds.XP_GAIN)))
 	if draft_enabled:
 		pending_levels += step_levels_gained
 	# 自然回復（S1.7-11）。
 	run.heal(stats.regen() * delta)
+	_step_periodic_heal(delta)
+	if loot_enabled:
+		_step_loot(delta)
 	_lap(TIMING_PICKUPS, clock)
 	run.advance(delta)
 
@@ -265,6 +324,8 @@ func _resolve_hits() -> void:
 		if hits.killed[k] != 0:
 			run.kills += 1
 			pickups.drop(position, _type_xp[hits.types[k]])
+			if loot_enabled:
+				_drop_loot(position)
 	var lifesteal: float = stats.lifesteal()
 	if lifesteal > 0.0 and direct_damage > 0.0:
 		run.heal(direct_damage * lifesteal)
@@ -305,25 +366,39 @@ func on_cast(skill: SkillInstance) -> void:
 
 ## 學會一個技能（資料來自 GameData.skills）；回傳技能實例，已滿或已有時回傳 null。
 func learn_skill(data: Dictionary) -> SkillInstance:
-	return skills.add_skill(data)
+	var skill: SkillInstance = skills.add_skill(data)
+	if skill != null:
+		skill.area_bonus = stats.bonus(StatIds.AREA_BONUS)
+	return skill
 
 
 # ---- 升級三選一（WP3.1） ----
 
 
-## 目前要顯示的卡（還沒抽就先抽；候選不到一張時跳過這次升級，直到抽得出來或沒有待處理的升級）。
+## 目前要顯示的卡：有待處理的升級時是升級卡（還沒抽就先抽；候選不到一張時跳過這次升級），
+## 否則是寶箱卡（打開寶箱時已經抽好）。
 func current_draft() -> Array[DraftCard]:
-	while awaiting_draft() and draft_cards.is_empty():
+	while pending_levels > 0 and not is_over() and draft_cards.is_empty():
 		draft_cards = DraftPool.draw(draft_context(), draft_rng, int(_draft_config.get("cards", 3)))
 		if draft_cards.is_empty():
 			pending_levels -= 1
-	return draft_cards
+	if pending_levels > 0:
+		return draft_cards
+	return chest_cards
 
 
 ## 選第 index 張（0 起算）。回傳是否成功；之後若還有待處理的升級，下一次 current_draft() 會重抽
 ## （卡池依新的狀態重建）。
 func choose_card(index: int) -> bool:
-	if not awaiting_draft() or index < 0 or index >= draft_cards.size():
+	if not awaiting_draft():
+		return false
+	if draft_mode() == DRAFT_CHEST:
+		if index < 0 or index >= chest_cards.size():
+			return false
+		apply_card(chest_cards[index])
+		chest_cards = []
+		return true
+	if index < 0 or index >= draft_cards.size():
 		return false
 	apply_card(draft_cards[index])
 	draft_cards = []
@@ -331,8 +406,11 @@ func choose_card(index: int) -> bool:
 	return true
 
 
-## 套用一張卡：新技能卡學會技能；強化卡替技能（或普攻）加上詞條，技能等級 +1。
+## 套用一張卡：新技能卡學會技能；強化卡替技能（或普攻）加上詞條，技能等級 +1；道具卡取得或升級道具。
 func apply_card(card: DraftCard) -> void:
+	if card.kind == DraftCard.Kind.ITEM:
+		add_item(card.item_id, card.value, card.quality)
+		return
 	if card.kind == DraftCard.Kind.NEW_SKILL:
 		learn_skill(_skill_table.get(card.skill_id, {}))
 		return
@@ -370,7 +448,102 @@ func draft_context() -> DraftContext:
 	context.has_shield = stats.has_shield
 	context.affix_table = affix_table
 	context.config = _draft_config
+	context.discovery = stats.bonus(StatIds.DISCOVERY)
+	context.class_id = class_id
+	for item_id: String in inventory.order:
+		context.owned_items.append(item_id)
+	context.item_slots_full = inventory.is_full()
+	var table: Dictionary[String, Dictionary] = inventory.table()
+	for item_id: String in table:
+		context.items.append(table[item_id])
 	return context
+
+
+# ---- 寶箱與局內道具（WP3.2） ----
+
+
+## 取得（或升級）一件道具並立即生效。回傳是否成功（道具欄已滿且不是已持有的道具時失敗）。
+func add_item(item_id: String, value: float, quality: int) -> bool:
+	if not inventory.add(item_id, value, quality):
+		return false
+	inventory.apply_to(stats.block, item_id)
+	refresh_item_effects()
+	return true
+
+
+## 道具改變後：範圍加成給每個技能、射程加成給近戰普攻、重算最大 HP
+## （最大 HP 增加的部分同時補進目前 HP）。
+func refresh_item_effects() -> void:
+	attack.set_reach_bonus(stats.bonus(StatIds.MELEE_RANGE_BONUS) if attack.is_melee() else 0.0)
+	var area: float = stats.bonus(StatIds.AREA_BONUS)
+	for skill: SkillInstance in skills.skills:
+		skill.area_bonus = area
+	var before: float = run.max_hp
+	refresh_stats()
+	if run.max_hp > before:
+		run.heal(run.max_hp - before)
+
+
+## 碰到寶箱時：碎銀夠而且抽得出卡才扣錢並打開（戰鬥停止等選卡）；不夠就記下 step_chest_denied。
+## 回傳是否打開。
+func try_open_chest() -> bool:
+	if not chests.active:
+		return false
+	var price: int = chests.price()
+	if silver < float(price):
+		step_chest_denied = true
+		return false
+	var cards: Array[DraftCard] = DraftPool.draw_items(
+		draft_context(),
+		loot_rng,
+		int(_chest_config.get("cards", 3)),
+		float(_items_config.get("item_weight", 1.0))
+	)
+	if cards.is_empty():
+		return false
+	silver -= float(price)
+	chests.take()
+	chest_cards = cards
+	return true
+
+
+## 怪物死亡時：依機率掉碎銀與磁鐵。
+func _drop_loot(position: Vector2) -> void:
+	if _silver_drop_chance > 0.0 and loot_rng.chance(_silver_drop_chance):
+		silver_pickups.drop(position, _silver_value)
+	if _magnet_drop_chance > 0.0 and loot_rng.chance(_magnet_drop_chance):
+		magnets.drop(position, 1.0)
+
+
+## 碎銀與磁鐵的拾取、寶箱的生成與接觸。
+func _step_loot(delta: float) -> void:
+	silver_pickups.step(delta, motor.position)
+	if silver_pickups.collected_xp > 0.0:
+		var gained: float = silver_pickups.collected_xp * (1.0 + stats.bonus(StatIds.SILVER_GAIN))
+		silver += gained
+		silver_earned += gained
+	magnets.step(delta, motor.position)
+	if magnets.collected_xp > 0.0:
+		step_magnet = true
+		magnets_collected += roundi(magnets.collected_xp)
+		pickups.attract_all()
+		silver_pickups.attract_all()
+	if chests.step(delta, motor.position, map, spawner, loot_rng):
+		try_open_chest()
+
+
+## 回復祝福：每 periodic_heal_interval 秒回復最大 HP × 比例（沒有這項加成時不計時）。
+func _step_periodic_heal(delta: float) -> void:
+	var ratio: float = stats.bonus(StatIds.PERIODIC_HEAL)
+	if ratio <= 0.0:
+		return
+	var interval: float = float(_items_config.get("periodic_heal_interval", 0.0))
+	if interval <= 0.0:
+		return
+	_periodic_heal_timer += delta
+	while _periodic_heal_timer >= interval:
+		_periodic_heal_timer -= interval
+		run.heal(run.max_hp * ratio)
 
 
 ## 角色數值改變（增益、除錯面板改素質）後重算最大 HP。
@@ -382,6 +555,7 @@ func refresh_stats() -> void:
 func reseed_combat() -> void:
 	combat_rng.seed = rng.seed + COMBAT_SEED_OFFSET
 	draft_rng.seed = rng.seed + DRAFT_SEED_OFFSET
+	loot_rng.seed = rng.seed + LOOT_SEED_OFFSET
 
 
 static func _section(balance: Dictionary, key: String) -> Dictionary:

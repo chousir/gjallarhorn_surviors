@@ -45,6 +45,8 @@ var affixes: Dictionary[String, float] = {}
 ## 沒有詞條時的倍率與射程。
 var base_multiplier: float = 0.0
 var base_reach: float = 0.0
+## 射程的外部加成（射程祝福，只給近戰；WP3.2）：和射程詞條相加。
+var reach_bonus: float = 0.0
 
 
 ## 由技能資料（data/skills/sw_basic.json 等，behavior = basic_attack）建立。
@@ -97,8 +99,18 @@ func count() -> int:
 func add_affix(affix: String, amount: float) -> void:
 	affixes[affix] = affixes.get(affix, 0.0) + amount
 	level += 1
+	_recompute()
+
+
+## 設定射程的外部加成（Battle 在道具改變時呼叫）。
+func set_reach_bonus(bonus: float) -> void:
+	reach_bonus = bonus
+	_recompute()
+
+
+func _recompute() -> void:
 	multiplier = base_multiplier * (1.0 + affixes.get(SkillInstance.AFFIX_DAMAGE, 0.0))
-	reach = base_reach * (1.0 + affixes.get(SkillInstance.AFFIX_RANGE, 0.0))
+	reach = base_reach * (1.0 + affixes.get(SkillInstance.AFFIX_RANGE, 0.0) + reach_bonus)
 
 
 ## 前進一步；冷卻完成且射程內有敵人就出手。回傳這一步是否出手。
