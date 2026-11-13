@@ -359,13 +359,13 @@ D-09（普攻單體）、D-10（視線）、D-12（怪群軟碰撞與攻擊距�
 
 ## 階段驗收清單
 
-- [ ] 揮砍只打單體，橫掃是要解鎖的技能，普攻卡池符合 S1.5-04／06
+- [x] 揮砍只打單體，橫掃是要解鎖的技能，普攻卡池符合 S1.5-04／06（WP3A.1；普攻的冷卻在 WP3A.5 加上）
 - [x] 瞬發技能與普攻打不到牆後的怪，有測試（WP3A.2：`test_line_of_sight`）
 - [x] 被包圍時挨打次數隨怪群變大而上升（`test_crowd_pressure` 的門檻；WP3A.3）
 - [x] 牆後的怪會繞過來或被回收，生成點都走得到，有測試（WP3A.4：`test_enemy_recycle`、`test_enemy_spawner`、`test_crowd_stuck`、`test_map_rules`）
-- [ ] 玩家受傷數字、冷卻縮減點數、升級畫面的技能圖示列與 tooltip
-- [ ] 報告 `phase-03a-crowd.md`、`phase-03a-review.md` 完成
-- [ ] `stress_600` 效能未退步；`tools/check.ps1` 全綠；全部情境重跑通過
+- [x] 玩家受傷數字、冷卻縮減點數、升級畫面的技能圖示列與 tooltip（WP3A.5）
+- [x] 報告 `phase-03a-crowd.md`、`phase-03a-review.md` 完成
+- [ ] `stress_600` 效能未退步；`tools/check.ps1` 全綠；全部情境重跑通過（check 與情境已達成；`stress_600` 比 3A 前慢 2～5%，見 `phase-03a-review.md` 第 2 節與待審稿第 18 項）
 
 ## 使用者試玩清單（約 15 分鐘）
 
