@@ -42,7 +42,9 @@ func step(_battle: Battle, _skill: SkillInstance, _delta: float) -> void:
 
 ## 用這個技能的倍率打一下（含爆擊判定），記在技能 ID 底下。回傳是否打中（怪物還活著）。
 static func strike(battle: Battle, skill: SkillInstance, index: int) -> bool:
-	var amount: float = battle.calculator.roll(skill.scaling(), skill.multiplier())
+	var amount: float = battle.calculator.roll(
+		skill.scaling(), skill.multiplier(), skill.crit_bonus(), skill.crit_damage_bonus()
+	)
 	return battle.hits.strike(
 		battle.enemies,
 		index,

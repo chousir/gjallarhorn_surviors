@@ -18,6 +18,10 @@ extends RefCounted
 ## - 候選：這個職業抽得到的道具（資料的 classes；射程祝福只有劍士）；道具欄滿 5 格後只剩已持有的。
 ## - 權重【提案】：每件道具相同（run_items 的 item_weight）。抽三張不重複；不夠就少於三張。
 ## - 每張都有品質（同第 13 節，含發現率），數值 = 最小值 + (最大值 − 最小值) × 品質 ÷ 4。
+## 神祇（WP3.3，S1.6-05～07、SX-07）：god_candidates，和道具卡放在同一個池子抽。
+## - 只出本局已擁有技能（含普攻）的神祇（S1.6-06），而且是這個職業的。
+## - 已經有神祇時只出同一位（精煉，S1.6-07）；沒有變換神祇特權時不出其他神祇（SX-07）。
+## - 精煉到上限後不再出現。品質固定傳說；權重 god_weight【提案】；不佔道具欄。
 
 ## 專注的權重倍率（S1.6-08【規格】：×3）。
 const FOCUS_MULTIPLIER: float = 3.0
@@ -100,11 +104,32 @@ static func item_candidates(context: DraftContext, item_weight: float = 1.0) -> 
 	return result
 
 
+## 寶箱的候選神祇。
+static func god_candidates(context: DraftContext) -> Array[DraftCard]:
+	var result: Array[DraftCard] = []
+	var basic_id: String = str(context.basic_skill.get("id", ""))
+	for data: Dictionary in context.gods:
+		var god_id: String = str(data.get("id", ""))
+		var skill_id: String = str(data.get("skill", ""))
+		if str(data.get("class", "")) != context.class_id:
+			continue
+		if not context.owned.has(skill_id) and skill_id != basic_id:
+			continue
+		var refining: bool = god_id == context.active_god
+		if not context.active_god.is_empty() and not refining and not context.god_swap:
+			continue
+		if refining and context.god_refine >= context.god_max_refine:
+			continue
+		result.append(DraftCard.god(god_id, refining, context.god_weight))
+	return result
+
+
 ## 寶箱抽 count 張不重複的道具卡，附上品質與數值。
 static func draw_items(
 	context: DraftContext, rng: Rng, count: int, item_weight: float = 1.0
 ) -> Array[DraftCard]:
 	var pool: Array[DraftCard] = item_candidates(context, item_weight)
+	pool.append_array(god_candidates(context))
 	var picked: Array[DraftCard] = []
 	while picked.size() < count:
 		var card: DraftCard = _pick(pool, rng)
@@ -116,6 +141,8 @@ static func draw_items(
 	for data: Dictionary in context.items:
 		table[str(data.get("id", ""))] = data
 	for card: DraftCard in picked:
+		if card.kind == DraftCard.Kind.GOD:
+			continue
 		var data: Dictionary = table.get(card.item_id, {})
 		card.quality = roll_quality(context, rng)
 		card.value = Formulas.quality_value(

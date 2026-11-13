@@ -46,6 +46,8 @@ func step(battle: Battle, delta: float) -> void:
 		var skill: SkillInstance = owners[k]
 		if follows[k] != 0:
 			centers[k] = battle.motor.position
+			# 跟著玩家的區域（旋風斬）每一步重讀半徑：神祇芬里爾之血的範圍依當下的 HP 變化。
+			radii[k] = skill.area()
 		tick_timers[k] -= delta
 		while tick_timers[k] <= 0.0 and remaining[k] > 0.0:
 			tick_timers[k] += maxf(skill.param("tick_interval"), 0.05)

@@ -129,6 +129,10 @@
 		"item_weight": 1.0,
 		"periodic_heal_interval": 5.0
 	},
+	"gods": {
+		"card_weight": 2.0,
+		"max_refine": 10
+	},
 	"silver": {
 		"drop_chance": 1.0,
 		"value": 1.0,

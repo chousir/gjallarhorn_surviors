@@ -31,6 +31,8 @@ func run() -> void:
 	_battle.reseed_combat()
 	_battle.spawner.enabled = false
 	_battle.chests.timer = 1e9
+	# 這個情境只驗證道具：揮砍一開始就有神祇維達可抽，關掉神祇讓三張卡固定是道具（神祇卡在 gods_showcase）。
+	_battle.god_table = {}
 	_arena.debug_panel.set_invincible(true)
 	check(_battle.loot_enabled, "正式遊玩開啟寶箱與碎銀")
 	check_equal(_battle.inventory.count(), 0, "一開始沒有道具")

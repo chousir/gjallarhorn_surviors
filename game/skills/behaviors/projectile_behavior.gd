@@ -25,7 +25,9 @@ func fire(battle: Battle, skill: SkillInstance, target: int, at: Vector2) -> voi
 		var offset: float = 0.0
 		if amount > 1:
 			offset = lerpf(-spread * 0.5, spread * 0.5, float(k) / float(amount - 1))
-		var damage: float = battle.calculator.roll(skill.scaling(), skill.multiplier())
+		var damage: float = battle.calculator.roll(
+			skill.scaling(), skill.multiplier(), skill.crit_bonus(), skill.crit_damage_bonus()
+		)
 		var fired: bool = battle.projectiles.fire(
 			origin + forward * battle.motor.radius,
 			forward.rotated(offset),

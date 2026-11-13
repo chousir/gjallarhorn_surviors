@@ -143,6 +143,8 @@ func _continue_cast(battle: Battle, skill: SkillInstance, delta: float) -> void:
 func _release(battle: Battle, skill: SkillInstance) -> void:
 	var target: int = battle.enemies.index_of_uid(skill.locked_uid)
 	skill.behavior.fire(battle, skill, target, skill.locked_position)
+	if skill.god != null:
+		skill.god.on_cast(battle, skill)
 	skill.cast_count += 1
 	battle.on_cast(skill)
 	if (
@@ -153,6 +155,9 @@ func _release(battle: Battle, skill: SkillInstance) -> void:
 		skill.behavior.fire(
 			battle, skill, battle.enemies.index_of_uid(skill.locked_uid), skill.locked_position
 		)
+		# 二重詠唱的第二次也算一次發動（神祇的 on_cast 再觸發一次）。
+		if skill.god != null:
+			skill.god.on_cast(battle, skill)
 	skill.cooldown_remaining += skill.cooldown(battle.stats)
 
 
@@ -176,10 +181,10 @@ func warnings(battle: Battle) -> Array[Array]:
 ## 對這一步所有屬於技能的直接命中套用 on_hit（持續傷害本身不再觸發）。
 ## 只處理呼叫當下已有的命中：爆炸等 on_hit 造成的新命中不會再觸發 on_hit（不會連鎖爆炸）。
 ## 這一下打死目標時，只處理 explode（火球打死目標照樣爆炸），其他狀態沒有意義。
-func apply_on_hit(battle: Battle) -> void:
+func apply_on_hit(battle: Battle, first: int = 0) -> void:
 	var hits: HitLog = battle.hits
 	var total: int = hits.size()
-	for k: int in total:
+	for k: int in range(first, total):
 		if hits.damage_types[k] == HitLog.TYPE_DOT:
 			continue
 		var skill: SkillInstance = _by_id.get(hits.sources[k])
@@ -189,6 +194,18 @@ func apply_on_hit(battle: Battle) -> void:
 			_explode(battle, skill, hits.positions[k], hits.indices[k], hits.amounts[k])
 		else:
 			apply_statuses(battle, skill, hits.indices[k], hits.amounts[k])
+
+
+## 神祇的命中掛點（WP3.3）：對 hits 的 [first, end)（這一步的直接命中：不含之前的持續傷害與反傷、
+## 不含 on_hit 的爆炸、也不含神祇自己造成的傷害）中屬於神祇技能的每一下呼叫 on_hit。持續傷害不算。
+func apply_gods(battle: Battle, first: int, end: int) -> void:
+	var god: GodModifier = battle.god
+	if god == null:
+		return
+	var hits: HitLog = battle.hits
+	for k: int in range(first, mini(end, hits.size())):
+		if hits.sources[k] == god.skill_id and hits.damage_types[k] != HitLog.TYPE_DOT:
+			god.on_hit(battle, k)
 
 
 ## 依技能資料的 on_hit 對怪物 index 套用異常狀態。hit_amount：這一下的傷害（持續傷害的每跳依此計算）。

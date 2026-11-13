@@ -29,6 +29,8 @@ var behavior: SkillBehavior
 var level: int = 1
 ## 詞條合計。
 var affixes: Dictionary[String, float] = {}
+## 掛在這個技能上的神祇（WP3.3；沒有時為 null）。
+var god: GodModifier = null
 ## 角色的範圍加成（範圍靈藥、範圍祝福；WP3.2）：由 Battle 設定，和範圍詞條相加。
 var area_bonus: float = 0.0
 
@@ -67,9 +69,12 @@ func affix(affix_id: String) -> float:
 	return affixes.get(affix_id, 0.0)
 
 
-## 資料 params 裡的數值。
+## 資料 params 裡的數值（有神祇時乘上神祇的倍率、再加上神祇的加值）。
 func param(key: String, default_value: float = 0.0) -> float:
-	return float(_params.get(key, default_value))
+	var base: float = float(_params.get(key, default_value))
+	if god == null:
+		return base
+	return base * god.param_scale(key) + god.param_add(key)
 
 
 func param_value(key: String) -> Variant:
@@ -80,9 +85,19 @@ func scaling() -> String:
 	return str(data.get("scaling", CharacterStats.SCALING_ATK))
 
 
-## 技能倍率 = 基礎倍率 × (1 + 傷害詞條)。
+## 技能倍率 = 基礎倍率 × (1 + 傷害詞條)（× 神祇的倍率）。
 func multiplier() -> float:
-	return float(data.get("base_multiplier", 0.0)) * (1.0 + affix(AFFIX_DAMAGE))
+	var value: float = float(data.get("base_multiplier", 0.0)) * (1.0 + affix(AFFIX_DAMAGE))
+	return value if god == null else value * god.multiplier_scale()
+
+
+## 這個技能額外的爆擊率與爆擊傷害（神祇提爾）。
+func crit_bonus() -> float:
+	return 0.0 if god == null else god.crit_bonus()
+
+
+func crit_damage_bonus() -> float:
+	return 0.0 if god == null else god.crit_damage_bonus()
 
 
 ## 實際冷卻（第 4 節）：基礎冷卻 × 100 ÷ (100 + 急速 + 冷卻縮減點數)。

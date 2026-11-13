@@ -190,6 +190,15 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 - `Battle`：`loot_enabled`（預設關；`Arena.run_loot` 決定正式遊玩開啟，**會打怪的情境都關掉**，包括 `stress_600`）、`loot_rng`（種子 + 27011；只在開啟時使用，所以關閉時其他亂數序列完全不變）、`silver_pickups` 與 `magnets`（各一個 `PickupManager`）、`chest_cards`、`try_open_chest`、`add_item`、`draft_mode`（升級優先）。
 - 顯示：`LootView`（碎銀、磁鐵沿用 `PickupView` 的 MultiMesh，寶箱是一般節點）；`BattleHud` 的碎銀、道具列 `ItemBarHud`、碎銀不足提示、磁鐵橫幅、`ChestMarker`（畫面邊緣的方向箭頭）；寶箱介面共用 `LevelUpPanel`（標題、花費、道具列取代技能欄、道具卡）。道具文字在 `ItemText`。
 
+**WP3.3 的實作（神祇）**：
+
+- `GodModifier`（`game/skills/gods/`）：一位神祇 = 一個物件，`create(data)` 依 `effect` 建立子類別（`params`、`crit` 用基底；其他各一個子類別），還沒實作的回傳 null（卡池略過）。數值 `value(key)` = 基礎 + 每層增加 × `refine`。
+- 掛點：`SkillInstance.god` 有值時，`param()` 乘 `param_scale`、加 `param_add`，`multiplier()` 乘 `multiplier_scale`，`crit_bonus()`／`crit_damage_bonus()` 傳給 `DamageCalculator.roll`；`SkillCaster._release` 在每次發動（含二重詠唱的第二次）呼叫 `on_cast`；`Battle.step` 在 `apply_on_hit` 之後呼叫 `SkillCaster.apply_gods(direct)`（只看這一步的直接命中，不含爆炸與持續傷害）再呼叫 `god.step`（延遲效果）；`enemies.step` 之後對每一下怪物出手呼叫 `on_player_hit`。所以神祇自己造成的傷害不會再觸發 on_hit。
+- 延遲效果只記位置與時間，不記怪物索引；神祇**不可以持有 `Battle`**（Battle 持有神祇，互相持有的 RefCounted 不會被釋放，WP3.3 實測 leak），需要時記更小的物件（例：芬里爾之血只記 `RunState`）。
+- `Battle.god`（本局唯一的神祇）、`god_table`（空 = 不出神祇；`Arena` 指定 `GameData.gods`）、`add_god`（同一位 = 精煉；不同位 = 換神祇，舊技能的 `god` 拿掉、精煉歸零）。`learn_skill` 會把神祇掛回同 ID 的技能（技能被移除再學回來時）。
+- 卡池：`DraftCard.Kind.GOD`（`item_id` = 神祇 ID、`upgrade` = 精煉）、`DraftPool.god_candidates`（和道具一起在 `draw_items` 抽）、`DraftContext` 的 `gods`、`active_god`、`god_refine`、`god_max_refine`、`god_weight`、`god_swap`（WP3.4 的變換神祇特權）。
+- 文字：`GodModifier.description()`（`GOD_<ID>_DESC` 依資料的 `text` 填數值）、`LevelUpPanel.describe_god`、`SkillTooltip.god_lines`。
+
 ## 9. 資料表一覽
 
 | 檔案 | 內容 |
@@ -198,6 +207,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 | `data/classes.json` | 職業基礎值、可用武器、基礎技能（WP1.3 起：`id`、`max_hp`、`greybox_body_color`、`greybox_weapon_color`、`greybox_weapon_size`、`basic_attack`：普攻的技能 ID，普攻資料在 `data/skills/`（`kind` 為 `melee_single`／`projectile`，見第 7 節）） |
 | `data/skills/*.json` | 技能定義 |
 | `data/affixes.json` | 技能強化詞條與各品質數值 |
+| `data/gods.json` | 神祇（WP3.3：`id`、`skill`、`class`、`effect`、`values`（`{鍵: [基礎, 每層增加]}`）、`text`（卡片說明要填的 `[鍵, 格式]`）、可選 `param_scale`／`param_add`（技能參數 → 數值鍵）與 `multiplier_value`） |
 | `data/run_items.json` | 靈藥、祝福、料理（WP3.2：`id`、`category`（elixir／blessing／dish）、`stat`（StatIds）、`min`、`max`、`display`（percent／percent_reduction／flat／periodic_heal）、可選 `classes`（限定職業）與 `legendary_extra`（傳說品質另加的 `{stat, value}`）） |
 | `data/gods.json` | 神祇與精煉成長 |
 | `data/monsters.json` | 怪物數值與行為參數（WP1.2 起：`id`、`max_hp`、`move_speed`、`radius`、`height`、`contact_damage`、`spawn_weight`、`greybox_color`；WP1.3 加 `xp`） |

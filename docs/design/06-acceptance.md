@@ -86,7 +86,7 @@
 | SV-06～07 | 升級畫面與品質外框 | 3 | 截圖 | 已實作（WP3.1：情境 `levelup_ui`，標題、本級加成、技能欄 n／4、三張卡、新技能「新！」、強化卡的技能名與等級變化與詞條、品質外框顏色與光暈；滑鼠與 1／2／3、數字鍵盤選擇）。WP3A.5：「技能 n／4」換成技能欄圖示列（`SkillBarHud`，普攻也顯示等級）與滑鼠停留的 tooltip，新技能卡寫詠唱與冷卻（情境 `levelup_ui` 的兩張截圖、`test_cooldown_text`） |
 | S1.6-01～02、SV-09～10 | 寶箱、5 格、價格遞增、重複升級 | 3 | 單元測試 + 截圖 | 已驗證（WP3.2：`test_chest_flow`、`test_run_items`、情境 `chest_ui`；小地圖標記待 WP3.6） |
 | S1.6-03～04 | 靈藥、祝福、料理 | 3 | 資料測試 | 已驗證（WP3.2：`test_run_items` 的資料、範圍與 26 件效果測試） |
-| S1.6-05～07、SX-07 | 神祇 | 3 | 單元測試 | 未開始 |
+| S1.6-05～07、SX-07 | 神祇 | 3 | 單元測試 | 已驗證（WP3.3：`test_gods` 每位神祇的行為與精煉、`test_god_pool` 卡池規則與抽樣；情境 `gods_showcase` 13 位各一張截圖與寶箱的神祇卡、精煉卡；15 位中 13 位已實作，見 03-formulas 第 14.2 節） |
 | S1.6-08、SV-08 | 五種抽選特權 | 3（局內）、6（局外升級） | 單元測試 + 截圖 | 未開始 |
 | S1.7-01～08 | 素質、ATK／MATK、急速 | 2 | 單元測試 | 已實作（`core/formulas.gd`、`core/stats/`；`test_formulas`、`test_formulas_stats`、`test_stat_block`，WP2.1）；接上角色與技能在 WP2.2～2.3 |
 | S1.7-09～10 | 承傷公式 | 2 | 單元測試 | 已實作（公式 WP2.1；承傷流程與 Miss 為 WP2.2：`test_damage_pipeline`、情境 `status_showcase`）。WP3A.5：玩家受傷時頭上跳紅色數字，0.25 秒內合併（`test_damage_number_manager`、`test_damage_pipeline`、情境 `combat_basic` 的 `04b_player_hit`） |

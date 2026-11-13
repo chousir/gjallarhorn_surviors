@@ -190,3 +190,39 @@ UI_CHEST_TOTAL,（合計 %s）
 UI_CARD_UPGRADE_BADGE,+1
 UI_MAGNET_BANNER,磁鐵！所有戰利品飛向你
 UI_HUD_SILVER,碎銀 %d
+UI_CARD_KIND_GOD,神祇
+UI_GOD_TRANSFORMS,轉化：%s
+UI_GOD_REFINE,精煉 %d → %d
+UI_GOD_REFINE_BADGE,精煉
+UI_GOD_REFINE_LEVEL,精煉 %d
+GOD_GOD_TYR_NAME,提爾（處刑之神）
+GOD_GOD_TYR_DESC,狂擊爆擊率 +%s%%、爆擊傷害 +%s%%。
+GOD_GOD_SURTR_NAME,蘇爾特（焚世者）
+GOD_GOD_SURTR_DESC,留下燃燒地面 %s 秒，每 %s 秒造成 %s%% 傷害。
+GOD_GOD_VIDAR_NAME,維達（沉默復仇者）
+GOD_GOD_VIDAR_DESC,每第 %s 下揮砍震擊周圍 %s 公尺，傷害 %s%%。
+GOD_GOD_ULLR_NAME,烏勒爾（獵神）
+GOD_GOD_ULLR_DESC,劍氣多分裂 %s 道、散開更廣，傷害 %s%%。
+GOD_GOD_HEIMDALL_NAME,海姆達爾（守望者）
+GOD_GOD_HEIMDALL_DESC,被挑釁的敵人攻擊你時，受到 ATK %s%% 反傷。
+GOD_GOD_MAGNI_NAME,馬格尼（剛力）
+GOD_GOD_MAGNI_DESC,霸體期間受到的傷害 %s%% 轉為護盾。
+GOD_GOD_FENRIR_BLOOD_NAME,芬里爾之血
+GOD_GOD_FENRIR_BLOOD_DESC,HP 低於 %s%% 時範圍 %s%%、吸血 %s%%。
+GOD_GOD_LOKI_NAME,洛基（詭計之神）
+GOD_GOD_LOKI_DESC,環繞火焰數量 ×%s，大小 %s%%。
+GOD_GOD_MUSPEL_NAME,穆斯貝爾之子
+GOD_GOD_MUSPEL_DESC,火牆改為在周圍 %s 公尺築成一圈。
+GOD_GOD_BALDR_NAME,巴德爾（光明）
+GOD_GOD_BALDR_DESC,命中 %s 秒後原地再爆炸，傷害 %s%%。
+GOD_GOD_SKADI_NAME,絲卡蒂（凜冬女神）
+GOD_GOD_SKADI_DESC,擊殺減速或凍結的敵人時碎裂 %s 公尺，傷害 %s%%。
+GOD_GOD_YMIR_NAME,尤彌爾之息
+GOD_GOD_YMIR_DESC,之後再脈動 %s 次（每 %s 秒），傷害 %s%% 並凍結。
+GOD_GOD_ODIN_NAME,奧丁（眾神之父）
+GOD_GOD_ODIN_DESC,英靈彈多 %s 發、追蹤更靈敏，傷害 %s%%。
+GOD_GOD_THOR_NAME,索爾（雷神）
+GOD_GOD_THOR_DESC,每道落雷再連鎖 %s 個敵人，傷害 %s%%。
+GOD_GOD_FREYJA_NAME,芙蕾雅（女武神之主）
+GOD_GOD_FREYJA_DESC,每擊殺一個敵人，回復最大 HP 的 %s%%。
+UI_TOOLTIP_GOD,神祇：%s　精煉 %d

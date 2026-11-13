@@ -20,9 +20,15 @@ func _init(character: CharacterStats, run_state: RunState, combat_rng: Rng) -> v
 	rng = combat_rng
 
 
-## 算出一下傷害（含爆擊判定），是否爆擊記在 last_crit。
-func roll(scaling: String, multiplier: float) -> float:
-	last_crit = rng.chance(stats.crit_rate())
+## 算出一下傷害（含爆擊判定），是否爆擊記在 last_crit。crit_bonus／crit_damage_bonus：
+## 這一下額外的爆擊率與爆擊傷害（神祇提爾；平常是 0，爆擊率仍不超過 100%）。
+func roll(
+	scaling: String, multiplier: float, crit_bonus: float = 0.0, crit_damage_bonus: float = 0.0
+) -> float:
+	var rate: float = stats.crit_rate()
+	if crit_bonus != 0.0:
+		rate = minf(1.0, rate + crit_bonus)
+	last_crit = rng.chance(rate)
 	last_type = (
 		HitLog.TYPE_MAGIC if scaling == CharacterStats.SCALING_MATK else HitLog.TYPE_PHYSICAL
 	)
@@ -32,6 +38,6 @@ func roll(scaling: String, multiplier: float) -> float:
 		stats.damage_bonus(),
 		run.level,
 		last_crit,
-		stats.crit_damage(),
+		stats.crit_damage() + crit_damage_bonus,
 		0.0
 	)

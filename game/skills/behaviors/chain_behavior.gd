@@ -19,7 +19,12 @@ func fire(battle: Battle, skill: SkillInstance, target: int, _at: Vector2) -> vo
 		if current == EnemyManager.NONE:
 			break
 		var position: Vector2 = enemies.positions[current]
-		var amount: float = battle.calculator.roll(skill.scaling(), skill.multiplier() * scale)
+		var amount: float = battle.calculator.roll(
+			skill.scaling(),
+			skill.multiplier() * scale,
+			skill.crit_bonus(),
+			skill.crit_damage_bonus()
+		)
 		battle.hits.strike(
 			enemies,
 			current,

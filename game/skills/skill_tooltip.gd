@@ -52,9 +52,10 @@ static func lines(battle: Battle, skill: SkillInstance) -> PackedStringArray:
 		cooldown_line(skill.cooldown(stats), skill.base_cooldown()),
 		tr_key("UI_TOOLTIP_COUNT") % skill.count(),
 	]
-	result.append_array(_shared_lines(battle))
+	result.append_array(_shared_lines(battle, skill.crit_bonus()))
 	result.append(tr_key("UI_TOOLTIP_AFFIXES") % affix_text(skill))
 	result.append(tr_key("UI_TOOLTIP_TALENTS") % talent_text(stats))
+	result.append_array(god_lines(battle, skill.id))
 	return result
 
 
@@ -70,7 +71,19 @@ static func basic_lines(battle: Battle) -> PackedStringArray:
 	]
 	result.append_array(_shared_lines(battle))
 	result.append(tr_key("UI_TOOLTIP_TALENTS") % talent_text(battle.stats))
+	result.append_array(god_lines(battle, attack.id))
 	return result
+
+
+## 掛在這個技能上的神祇（WP3.3）：「神祇：名稱　精煉 n」與效果說明；沒有時不加行。
+static func god_lines(battle: Battle, skill_id: String) -> PackedStringArray:
+	var god: GodModifier = battle.god
+	if god == null or god.skill_id != skill_id:
+		return []
+	return [
+		tr_key("UI_TOOLTIP_GOD") % [GodModifier.name_of(god.id), god.refine],
+		god.description(),
+	]
 
 
 ## 冷卻那一行：實際秒數，比基礎值短時加上縮短的百分比（例：「冷卻 3.96 秒（−21%）」）。
@@ -117,9 +130,10 @@ static func talent_text(stats: CharacterStats) -> String:
 	return "、".join(parts) if not parts.is_empty() else tr_key(NONE_KEY)
 
 
-static func _shared_lines(battle: Battle) -> PackedStringArray:
+## crit_bonus：這個技能自己的爆擊加成（神祇提爾），和 DamageCalculator.roll 一樣上限 100%。
+static func _shared_lines(battle: Battle, crit_bonus: float = 0.0) -> PackedStringArray:
 	return [
-		tr_key("UI_TOOLTIP_CRIT") % (battle.stats.crit_rate() * 100.0),
+		tr_key("UI_TOOLTIP_CRIT") % (minf(1.0, battle.stats.crit_rate() + crit_bonus) * 100.0),
 		tr_key("UI_TOOLTIP_DOUBLE_CAST") % (battle.stats.double_cast_rate() * 100.0),
 	]
 

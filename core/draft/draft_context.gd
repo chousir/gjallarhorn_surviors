@@ -31,6 +31,14 @@ var class_id: String = ""
 var items: Array[Dictionary] = []
 var owned_items: PackedStringArray = []
 var item_slots_full: bool = false
+## 神祇（WP3.3）：已實作的神祇資料、目前的神祇與精煉層數、精煉上限、卡片權重、
+## 是否允許換成其他神祇（變換神祇特權，WP3.4；SX-07）。
+var gods: Array[Dictionary] = []
+var active_god: String = ""
+var god_refine: int = 0
+var god_max_refine: int = 0
+var god_weight: float = 1.0
+var god_swap: bool = false
 ## affixes.json：詞條 ID → {min, max, max_stacks}。
 var affix_table: Dictionary = {}
 ## balance.json 的 draft 區段。

@@ -4,15 +4,16 @@ extends RefCounted
 ## - NEW_SKILL：學會一個新的主動技能（沒有品質）。
 ## - AFFIX：替已有的技能（含普攻）加一個強化詞條，數值依品質（03-formulas.md 第 13 節）。
 ## - ITEM：寶箱道具（靈藥、祝福、料理；WP3.2），數值依品質。已持有的是升級（upgrade = true）。
+## - GOD：神祇（WP3.3），品質固定傳說；已持有的同一位神祇是精煉（upgrade = true）。
 
-enum Kind { NEW_SKILL, AFFIX, ITEM }
+enum Kind { NEW_SKILL, AFFIX, ITEM, GOD }
 ## 沒有品質（新技能卡）。
 const NO_QUALITY: int = -1
 
 var kind: Kind = Kind.NEW_SKILL
 var skill_id: String = ""
 var affix_id: String = ""
-## 寶箱道具 ID（Kind.ITEM），以及是否為「升級既有道具」（SV-10）。
+## 寶箱道具 ID（Kind.ITEM）或神祇 ID（Kind.GOD），以及是否為「升級既有道具／精煉」（SV-10、S1.6-07）。
 var item_id: String = ""
 var upgrade: bool = false
 ## 品質序號 0～4（普通 … 傳說）；新技能卡為 NO_QUALITY。
@@ -37,6 +38,13 @@ static func affix(id: String, affix_name: String, card_weight: float) -> DraftCa
 	card.skill_id = id
 	card.affix_id = affix_name
 	card.weight = card_weight
+	return card
+
+
+static func god(id: String, is_refine: bool, card_weight: float) -> DraftCard:
+	var card: DraftCard = item(id, is_refine, card_weight)
+	card.kind = Kind.GOD
+	card.quality = GodModifier.LEGENDARY_QUALITY
 	return card
 
 

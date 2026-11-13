@@ -185,6 +185,8 @@ func _unhandled_input(event: InputEvent) -> void:
 static func describe(card: DraftCard, target: Battle) -> Dictionary:
 	if card.kind == DraftCard.Kind.ITEM:
 		return describe_item(card, target)
+	if card.kind == DraftCard.Kind.GOD:
+		return describe_god(card, target)
 	var data: Dictionary = GameData.get_skill(card.skill_id)
 	var name: String = _tr("SKILL_%s_NAME" % card.skill_id.to_upper())
 	if card.kind == DraftCard.Kind.NEW_SKILL:
@@ -239,6 +241,26 @@ static func describe_item(card: DraftCard, target: Battle) -> Dictionary:
 		"name": ItemText.name_of(card.item_id),
 		"subtitle": subtitle,
 		"body": body,
+		"quality": _tr(QUALITY_KEYS[clampi(card.quality, 0, QUALITY_KEYS.size() - 1)]),
+	}
+
+
+## 神祇卡（WP3.3）：「神祇」、新的寫「新！」、精煉寫「精煉」與層數變化；效果寫選了之後的數值。
+static func describe_god(card: DraftCard, target: Battle) -> Dictionary:
+	var god: GodModifier = GodModifier.create(target.god_table.get(card.item_id, {}))
+	var subtitle: String = ""
+	if god != null:
+		var skill_id: String = god.skill_id
+		subtitle = _tr("UI_GOD_TRANSFORMS") % _tr("SKILL_%s_NAME" % skill_id.to_upper())
+		if card.upgrade and target.god != null:
+			god.refine = target.god.refine + 1
+			subtitle = _tr("UI_GOD_REFINE") % [target.god.refine, god.refine]
+	return {
+		"kind": _tr("UI_CARD_KIND_GOD"),
+		"badge": _tr("UI_GOD_REFINE_BADGE") if card.upgrade else _tr("UI_CARD_NEW"),
+		"name": GodModifier.name_of(card.item_id),
+		"subtitle": subtitle,
+		"body": god.description() if god != null else "",
 		"quality": _tr(QUALITY_KEYS[clampi(card.quality, 0, QUALITY_KEYS.size() - 1)]),
 	}
 

@@ -110,6 +110,7 @@ func _ready() -> void:
 	battle.draft_enabled = level_up_draft
 	battle.loot_enabled = run_loot
 	battle.set_item_table(GameData.run_items)
+	battle.god_table = GameData.gods
 	motor = battle.motor
 	enemies = battle.enemies
 	spawner = battle.spawner

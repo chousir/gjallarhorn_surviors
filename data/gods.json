@@ -1,0 +1,82 @@
+{
+	"gods": [
+		{
+			"id": "god_tyr", "skill": "sw_bash", "class": "swordsman", "effect": "crit",
+			"values": {"crit_bonus": [0.25, 0.025], "crit_damage_bonus": [0.5, 0.05]},
+			"text": [["crit_bonus", "percent"], ["crit_damage_bonus", "percent"]]
+		},
+		{
+			"id": "god_surtr", "skill": "sw_flame_burst", "class": "swordsman", "effect": "burning_ground",
+			"values": {"radius_ratio": [0.8, 0.0], "duration": [3.0, 0.3], "tick_interval": [0.5, 0.0], "damage_ratio": [0.25, 0.025]},
+			"text": [["duration", "number"], ["tick_interval", "number"], ["damage_ratio", "percent"]]
+		},
+		{
+			"id": "god_vidar", "skill": "sw_basic", "class": "swordsman", "effect": "nth_hit_shock",
+			"values": {"every": [4.0, 0.0], "radius": [2.5, 0.1], "damage_ratio": [1.0, 0.1]},
+			"text": [["every", "int"], ["radius", "number"], ["damage_ratio", "percent"]]
+		},
+		{
+			"id": "god_ullr", "skill": "sw_sword_wave", "class": "swordsman", "effect": "params",
+			"values": {"count_add": [2.0, 0.0], "spread_scale": [3.0, 0.0], "damage_scale": [1.0, 0.08]},
+			"text": [["count_add", "int"], ["damage_scale", "percent"]],
+			"param_add": {"count": "count_add"}, "param_scale": {"spread_deg": "spread_scale"}, "multiplier_value": "damage_scale"
+		},
+		{
+			"id": "god_heimdall", "skill": "sw_provoke", "class": "swordsman", "effect": "reflect",
+			"values": {"damage_ratio": [1.5, 0.15]},
+			"text": [["damage_ratio", "percent"]]
+		},
+		{
+			"id": "god_magni", "skill": "sw_endure", "class": "swordsman", "effect": "shield",
+			"values": {"shield_ratio": [0.5, 0.05]},
+			"text": [["shield_ratio", "percent"]]
+		},
+		{
+			"id": "god_fenrir_blood", "skill": "sw_whirlwind", "class": "swordsman", "effect": "low_hp_frenzy",
+			"values": {"hp_threshold": [0.5, 0.0], "area_scale": [1.5, 0.05], "lifesteal": [0.03, 0.003]},
+			"text": [["hp_threshold", "percent"], ["area_scale", "percent"], ["lifesteal", "percent"]]
+		},
+		{
+			"id": "god_loki", "skill": "mg_fire_orbit", "class": "mage", "effect": "params",
+			"values": {"count_scale": [2.0, 0.0], "radius_scale": [0.6, 0.04]},
+			"text": [["count_scale", "int"], ["radius_scale", "percent"]],
+			"param_scale": {"count": "count_scale", "radius": "radius_scale"}
+		},
+		{
+			"id": "god_muspel", "skill": "mg_fire_wall", "class": "mage", "effect": "ring_wall",
+			"values": {"ring_radius": [3.0, 0.0]},
+			"text": [["ring_radius", "number"]]
+		},
+		{
+			"id": "god_baldr", "skill": "mg_fire_ball", "class": "mage", "effect": "second_blast",
+			"values": {"delay": [0.5, 0.0], "damage_ratio": [0.6, 0.06]},
+			"text": [["delay", "number"], ["damage_ratio", "percent"]]
+		},
+		{
+			"id": "god_skadi", "skill": "mg_blizzard", "class": "mage", "effect": "shatter",
+			"values": {"radius": [2.5, 0.1], "damage_ratio": [0.8, 0.08]},
+			"text": [["radius", "number"], ["damage_ratio", "percent"]]
+		},
+		{
+			"id": "god_ymir", "skill": "mg_frost_nova", "class": "mage", "effect": "pulse",
+			"values": {"pulses": [2.0, 0.0], "interval": [0.6, 0.0], "damage_ratio": [0.6, 0.06]},
+			"text": [["pulses", "int"], ["interval", "number"], ["damage_ratio", "percent"]]
+		},
+		{
+			"id": "god_odin", "skill": "mg_einherjar_bolts", "class": "mage", "effect": "params",
+			"values": {"count_add": [3.0, 0.0], "turn_scale": [1.5, 0.0], "damage_scale": [1.0, 0.08]},
+			"text": [["count_add", "int"], ["damage_scale", "percent"]],
+			"param_add": {"count": "count_add"}, "param_scale": {"turn_rate": "turn_scale"}, "multiplier_value": "damage_scale"
+		},
+		{
+			"id": "god_thor", "skill": "mg_thunderstorm", "class": "mage", "effect": "chain",
+			"values": {"targets": [2.0, 0.0], "radius": [4.0, 0.0], "damage_ratio": [0.5, 0.05]},
+			"text": [["targets", "int"], ["damage_ratio", "percent"]]
+		},
+		{
+			"id": "god_freyja", "skill": "mg_chain_lightning", "class": "mage", "effect": "kill_heal",
+			"values": {"heal_ratio": [0.015, 0.0015]},
+			"text": [["heal_ratio", "percent"]]
+		}
+	]
+}

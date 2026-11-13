@@ -10,6 +10,7 @@ const SKILLS_DIR: String = "res://data/skills/"
 const SKILL_TAGS_PATH: String = "res://data/skill_tags.json"
 const AFFIXES_PATH: String = "res://data/affixes.json"
 const RUN_ITEMS_PATH: String = "res://data/run_items.json"
+const GODS_PATH: String = "res://data/gods.json"
 const JSON_EXTENSION: String = "json"
 
 ## data/balance.json 的內容（各區段見該檔）。
@@ -26,6 +27,8 @@ var skill_tags: Dictionary = {}
 var affixes: Dictionary = {}
 ## 局內道具（靈藥、祝福、料理；WP3.2）：ID → data/run_items.json 的設定。順序與檔案相同。
 var run_items: Dictionary[String, Dictionary] = {}
+## 神祇（WP3.3）：ID → data/gods.json 的設定。
+var gods: Dictionary[String, Dictionary] = {}
 ## 地圖 ID → data/maps/<ID>.json 的內容。
 var maps: Dictionary[String, Dictionary] = {}
 
@@ -54,6 +57,9 @@ func reload() -> void:
 	run_items.clear()
 	for entry: Dictionary in load_json_list(RUN_ITEMS_PATH, "items"):
 		run_items[str(entry.get("id", ""))] = entry
+	gods.clear()
+	for entry: Dictionary in load_json_list(GODS_PATH, "gods"):
+		gods[str(entry.get("id", ""))] = entry
 	maps.clear()
 	for path: String in list_json_files(MAPS_DIR):
 		var data: Dictionary = load_json_dictionary(path)

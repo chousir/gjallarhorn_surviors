@@ -89,8 +89,9 @@ var hit_flash_time: float = 0.0
 
 ## 這一步對玩家造成的每一次接觸傷害（未經護甲與減傷的原始值）；每次 step 開頭清空。
 var step_hits: PackedFloat32Array = []
-## 與 step_hits 同索引：打出這一下的怪物種類。
+## 與 step_hits 同索引：打出這一下的怪物種類、怪物索引（這一步內有效）。
 var step_hit_types: PackedInt32Array = []
+var step_hit_indices: PackedInt32Array = []
 ## 累計的接觸次數、接觸傷害、擊殺數。
 var total_hits: int = 0
 var total_contact_damage: float = 0.0
@@ -323,6 +324,7 @@ static func _skipped(uid: int, skip: PackedInt32Array, skip_from: int, skip_coun
 func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 	step_hits.clear()
 	step_hit_types.clear()
+	step_hit_indices.clear()
 	if delta <= 0.0:
 		return
 	var started: int = Time.get_ticks_usec()
@@ -507,6 +509,7 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 			var hit: float = type_damage[type_index]
 			step_hits.append(hit)
 			step_hit_types.append(type_index)
+			step_hit_indices.append(i)
 			total_hits += 1
 			total_contact_damage += hit
 		if _near_obstacle[cell] != 0:

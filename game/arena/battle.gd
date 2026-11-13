@@ -96,6 +96,9 @@ var silver_pickups: PickupManager
 var magnets: PickupManager
 var chests: ChestField
 var inventory: RunInventory
+## 神祇（WP3.3）：神祇表（data/gods.json；空 = 寶箱不出神祇；Arena 直接指定 GameData.gods）與本局的神祇（沒有時為 null）。
+var god_table: Dictionary[String, Dictionary] = {}
+var god: GodModifier = null
 ## 寶箱的三張卡（空 = 沒有打開的寶箱）。
 var chest_cards: Array[DraftCard] = []
 ## 這一步：碰到寶箱但碎銀不夠、撿到磁鐵（顯示端用）。
@@ -125,6 +128,7 @@ var _skill_table: Dictionary = {}
 var _draft_config: Dictionary = {}
 var _chest_config: Dictionary = {}
 var _items_config: Dictionary = {}
+var _gods_config: Dictionary = {}
 var _silver_drop_chance: float = 0.0
 var _silver_value: float = 0.0
 var _magnet_drop_chance: float = 0.0
@@ -172,6 +176,7 @@ func _init(
 	_magnet_drop_chance = float(magnet_config.get("drop_chance", 0.0))
 	_chest_config = _section(balance, "chests")
 	_items_config = _section(balance, "run_items")
+	_gods_config = _section(balance, "gods")
 	chests = ChestField.new(_chest_config, _section(balance, "chest_price"))
 	var item_table: Dictionary[String, Dictionary] = {}
 	inventory = RunInventory.new(item_table, int(_items_config.get("slots", 0)))
@@ -239,6 +244,10 @@ func step(delta: float, view: Rect2) -> void:
 	spawner.step(delta, view)
 	clock = _lap(TIMING_SPAWN, clock)
 	enemies.step(delta, motor.position, motor.radius)
+	# 神祇海姆達爾：被挑釁的怪每對玩家出手一次就受到反傷（被迴避、無敵時也算）。
+	if god != null:
+		for enemy: int in enemies.step_hit_indices:
+			god.on_player_hit(self, enemy)
 	if player_damage_enabled:
 		_take_contact_hits()
 		if is_over():
@@ -246,6 +255,9 @@ func step(delta: float, view: Rect2) -> void:
 	# 異常狀態的倒數與持續傷害（經由 hits 結算，和普攻、投射物一樣會掉魂晶、記來源）。
 	enemies.statuses.tick(delta, enemies, hits)
 	clock = _lap(TIMING_ENEMIES, clock)
+	# 從這裡開始才是這一步玩家打出的直接命中（之前的是持續傷害與神祇海姆達爾的反傷，
+	# 它們不觸發技能與神祇的命中效果：反傷若記在挑釁名下又觸發挑釁的易傷，會一直延長下去）。
+	var first_direct: int = hits.size()
 	if combat_enabled:
 		if attack.use_weapon_interval:
 			attack.interval = basic_attack_interval()
@@ -265,7 +277,12 @@ func step(delta: float, view: Rect2) -> void:
 	projectiles.step(delta, enemies, hits)
 	clock = _lap(TIMING_PROJECTILES, clock)
 	# 技能命中（含投射物、區域、環繞）的異常狀態；算在技能的耗時裡。
-	skills.apply_on_hit(self)
+	var direct_hits: int = hits.size()
+	skills.apply_on_hit(self, first_direct)
+	# 神祇（WP3.3）：直接命中的掛點，之後才是延遲效果（它們造成的傷害不會再觸發 on_hit）。
+	if god != null:
+		skills.apply_gods(self, first_direct, direct_hits)
+		god.step(self, delta)
 	timings[TIMING_SKILLS] += Time.get_ticks_usec() - clock
 	clock = Time.get_ticks_usec()
 	effects.step(delta)
@@ -371,6 +388,8 @@ func learn_skill(data: Dictionary) -> SkillInstance:
 	var skill: SkillInstance = skills.add_skill(data)
 	if skill != null:
 		skill.area_bonus = stats.bonus(StatIds.AREA_BONUS)
+		if god != null and god.skill_id == skill.id:
+			skill.god = god
 	return skill
 
 
@@ -412,6 +431,9 @@ func choose_card(index: int) -> bool:
 func apply_card(card: DraftCard) -> void:
 	if card.kind == DraftCard.Kind.ITEM:
 		add_item(card.item_id, card.value, card.quality)
+		return
+	if card.kind == DraftCard.Kind.GOD:
+		add_god(card.item_id)
 		return
 	if card.kind == DraftCard.Kind.NEW_SKILL:
 		learn_skill(_skill_table.get(card.skill_id, {}))
@@ -458,7 +480,37 @@ func draft_context() -> DraftContext:
 	var table: Dictionary[String, Dictionary] = inventory.table()
 	for item_id: String in table:
 		context.items.append(table[item_id])
+	for god_id: String in god_table:
+		if GodModifier.is_implemented(god_table[god_id]):
+			context.gods.append(god_table[god_id])
+	context.active_god = god.id if god != null else ""
+	context.god_refine = god.refine if god != null else 0
+	context.god_max_refine = int(_gods_config.get("max_refine", 0))
+	context.god_weight = float(_gods_config.get("card_weight", 1.0))
 	return context
+
+
+## 取得神祇（S1.6-05）；已經是這位神祇時精煉 +1（S1.6-07，上限 balance 的 gods.max_refine）。
+## 神祇掛在對應的技能上（普攻的神祇維達由 SkillCaster.apply_gods 以來源 ID 對上）。回傳是否成功。
+func add_god(god_id: String) -> bool:
+	if god != null and god.id == god_id:
+		god.refine = mini(god.refine + 1, int(_gods_config.get("max_refine", 0)))
+		god.on_attach(self)
+		return true
+	var data: Dictionary = god_table.get(god_id, {})
+	var created: GodModifier = GodModifier.create(data)
+	if created == null:
+		return false
+	if god != null:
+		var previous: SkillInstance = skills.get_skill(god.skill_id)
+		if previous != null:
+			previous.god = null
+	god = created
+	var skill: SkillInstance = skills.get_skill(god.skill_id)
+	if skill != null:
+		skill.god = god
+	god.on_attach(self)
+	return true
 
 
 # ---- 寶箱與局內道具（WP3.2） ----
@@ -469,13 +521,13 @@ func add_item(item_id: String, value: float, quality: int) -> bool:
 	if not inventory.add(item_id, value, quality):
 		return false
 	inventory.apply_to(stats.block, item_id)
-	refresh_item_effects()
+	_refresh_item_effects()
 	return true
 
 
 ## 道具改變後：範圍加成給每個技能、射程加成給近戰普攻、重算最大 HP
 ## （最大 HP 增加的部分同時補進目前 HP）。
-func refresh_item_effects() -> void:
+func _refresh_item_effects() -> void:
 	attack.set_reach_bonus(stats.bonus(StatIds.MELEE_RANGE_BONUS) if attack.is_melee() else 0.0)
 	var area: float = stats.bonus(StatIds.AREA_BONUS)
 	for skill: SkillInstance in skills.skills:
