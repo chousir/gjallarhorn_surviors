@@ -70,6 +70,10 @@ func test_balance_enemies() -> void:
 	assert_true(enemies.has("yield_margin"), "balance.enemies 有欄位 yield_margin")
 	assert_gte(float(enemies.get("yield_margin", -1.0)), 0.0, "yield_margin 不為負")
 	assert_lte(float(enemies.get("separation_stiffness", 2.0)), 1.0, "推擠比例不超過 1")
+	var wall_cost: int = int(enemies.get("flow_wall_cost", 0))
+	assert_between(
+		wall_cost, 0, FlowField.MAX_WALL_COST, "牆邊成本在 0～%d（單步成本小於分桶數）" % FlowField.MAX_WALL_COST
+	)
 	var max_radius: float = 0.0
 	for monster: Dictionary in GameData.monsters:
 		max_radius = maxf(max_radius, float(monster.get("radius", 0.0)))

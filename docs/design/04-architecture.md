@@ -80,7 +80,9 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
   - 八方向整數 Dijkstra（直走 10、斜走 14、不切角），依成本分桶，不用堆積；只算到離玩家 `flow_radius` 的路徑距離，範圍外的怪直接朝玩家走。
   - **直視判定**：每格另外標記能否直線看到玩家所在格。看得到的怪直接朝玩家走，只有被擋住的才沿流場的八個方向走——否則空地上的怪會排成八方向的星芒狀。判定偏保守，並以 `ArenaMap.segment_clear` 為基準測試。
   - 障礙物外擴範圍內的格子不展開，但會指向相鄰的可行走格，讓貼著牆的小型怪走得出來。
-  - **分幀**：每幀展開 `flow_cells_per_frame` 格，算完才與使用中的結果交換；兩次計算開始之間至少隔 `flow_interval` 秒；玩家沒有換格就不重算（站著不動時成本為零）。實測每展開一格約 2 µs。
+  - **牆邊成本**（WP3A.4）：緊鄰外擴範圍的可行走格多付 `enemies.flow_wall_cost`（12；直走一格 = 10），最短路離牆一格，繞過牆端的怪群從單列變成兩三列（長牆過牆 90% 從 44.5 秒縮短到 31.5 秒，6 個種子平均 49.2 → 30.3 秒）。分桶數 64，牆邊成本夾在 `FlowField.MAX_WALL_COST` 以內。
+  - **路徑長度**（WP3A.4）：`lengths`（不含牆邊成本）與 `codes` 一起交換，`distance_at(點)` 回傳到目標格的路徑距離、沒算到時回傳負值；外擴範圍內緊鄰可行走格的格子也有長度。`target_point()` 是使用中結果的目標格中心。
+  - **分幀**：每幀展開 `flow_cells_per_frame` 格，算完才與使用中的結果交換；兩次計算開始之間至少隔 `flow_interval` 秒；玩家離目前目標格的中心不到一格就不重算（站著不動時成本為零；WP3A.4 起加了這個遲滯：只看「換格」時，玩家在兩格交界來回晃，目標格每次重算都換邊，兩邊最短路不同的地方怪會原地掉頭打轉）。實測每展開一格約 2 µs。
 - **讓路與推擠**（怪群不疊成一團的關鍵；WP3A.3 起為軟碰撞，D-12）：
   - 每隻怪有一個「核心」，兩隻的核心距離 = 半徑和 × `enemies.core_ratio`（0.75）。
   - 讓路（只在核心距離 + `yield_margin` 內）：前面那隻怪上一步的速度比自己慢時，去掉自己朝它前進的速度分量，只留側向的，所以後排會沿著前排滑到空位。同時被兩隻擋住、往哪邊滑都會撞上另一隻時就停下。貼到玩家的怪速度為零，於是一圈一圈往外停下來。
@@ -91,6 +93,8 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 - **接觸傷害**（WP3A.3 起看攻擊距離，D-12）：移動仍然走到貼著玩家（距離 ≤ 兩者半徑和 + `contact_range`）才停。攻擊看距離：身體表面到玩家身體表面不超過該種怪的 `attack_range`（`monsters.json`，沒寫時用 `enemies.default_attack_range` 1.0）、攻擊間隔到了（`attack_interval`，沒寫時用 `enemies.contact_interval`）、沒被凍結或暈眩、看得到玩家，就打一下，所以第二排也打得到。視線用 `ArenaMap.line_of_sight`，只在怪所在的格子靠近障礙物、或距離超過「最大半徑 + 一格」時才檢查。`EnemyManager.step_hits` 是這一步每一下的原始傷害清單（`step_hit_types` 是同索引的怪物種類），由玩家端（WP1.3 起）套用承傷公式。量測與驗收在 `tests/integration/test_crowd_pressure.gd`。
 - **顯示（`EnemyView`）**：每種怪一個 `MultiMeshInstance3D`，實例數固定為容量、以 `visible_instance_count` 控制畫出幾個。每幀把位置與閃白寫進各種類的 `PackedFloat32Array` 再整塊指定給 `MultiMesh.buffer`。Godot 4.7.2 實測的格式：每個實例 16 個 float，前 12 個是 3×4 變換矩陣（逐列排列，位移在第 3、7、11 個），後 4 個是 custom data；`custom.x` = 閃白程度。`custom_aabb` 設為整張地圖，引擎不必每幀重算包圍盒。headless 下 `buffer` 讀回來是空的，但設定不會出錯。
 - **生成器（`EnemySpawner`，階段 1 用）**：在「畫面照到的地面範圍（`FollowCamera.view_bounds`）往外 `view_margin`」之後、寬 `band_width` 的矩形環帶上生成；生成率 = `base_rate + rate_growth_per_minute × 分鐘`，場上達 `max_alive` 就停。`spawn_batch` 不看生成率與上限，供情境直接指定數量。階段 3 由生成導演與波次表取代。
+  - **生成點要走得到**（WP3A.4）：`is_reachable` = 流場算得到這一點，而且路徑距離 ≤ 直線距離 × `max_path_ratio`；流場還沒有結果時不檢查。
+  - **回收**（WP3A.4）：`EnemySpawner.step` 每一步依 `count × delta ÷ recycle_check_interval` 輪流檢查一部分怪（游標循環），條件見 `03-formulas.md` 第 19 節，以 `EnemyManager.relocate` 搬走（保留 HP 與識別碼，清掉速度、異常狀態）。每隻怪的回收紀錄（`offscreen_since`、`best_path`、`progress_at`）放在 `EnemyManager`，移除時跟著搬。`enabled = false` 時不生成也不回收；沒寫回收欄位時不回收。成本在 `Battle` 的「生成」計時裡（200 隻時平均每步 0.066 ms），不佔怪物邏輯。
 - **實測耗時**（`horde_200`，本機，站著不動為主）：200 隻平均 0.65 ms；600 隻平均 1.9 ms、最大 4.3 ms（成對處理約佔三分之二）。正式的效能關卡在 WP1.4。
 
 ### 5.2 實作現況（WP1.3）
@@ -214,6 +218,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 ```
 
 - 障礙物只有軸對齊方塊與圓柱；`height` 只影響顯示。
+- **地圖規範**（WP3A.4，`core/map_rules.gd`、`tests/unit/test_map_rules.gd`）：沒有標 `"rules_exempt": true` 的地圖必須（1）沒有與主要區域不連通的可行走格；（2）隨機 500 組相距 10～40 單位的可行走點，路徑 ÷ 直線的第 95 百分位 ≤ 2.0、最大 ≤ 3.0；（3）任兩個障礙物的縫隙不是 0 就是 ≥ 3.0（最大怪物直徑的兩倍）。`map_test_arena` 豁免（長牆與窄縫是測試用的）。
 - 可行走格不存檔，由 `ArenaMap.build_blocked_cells(單位半徑)` 依障礙物外擴算出，所以不同體型的單位可以各自建一份。`cell_size` 不得假設為 1。
 - `core/arena_map.gd`（`ArenaMap`）：解析、圓形碰撞（沿法線推出 → 沿牆滑動、不卡角）、線段檢查。`core/grid_path_finder.gd`（`GridPathFinder`）：點地移動的格狀尋路（`AStarGrid2D`，禁止斜切障礙物角）+ 拉直；直線走得到就不走格子。
 

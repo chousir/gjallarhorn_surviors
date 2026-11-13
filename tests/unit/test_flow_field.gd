@@ -238,3 +238,90 @@ func test_rebuild_only_when_target_cell_changes_and_interval_elapsed() -> void:
 	assert_false(field.is_building(), "間隔未到，不重算")
 	field.advance(Vector2(5.5, 0.5), 0.2)
 	assert_true(field.is_building(), "換格且間隔已到，開始重算")
+
+
+func test_distance_at_is_path_length() -> void:
+	var map: ArenaMap = _make_map()
+	var unbuilt: FlowField = FlowField.new(map, AGENT_RADIUS, CONFIG)
+	assert_lt(unbuilt.distance_at(Vector2(-5.5, 0.5)), 0.0, "還沒有結果時是負值")
+	assert_eq(unbuilt.target_point(), Vector2.INF, "還沒有結果時沒有目標點")
+	var field: FlowField = _build(map, TARGET)
+	assert_eq(field.target_point(), field.cell_center(field.cell_index_of(TARGET)), "目標點 = 目標格中心")
+	assert_almost_eq(field.distance_at(TARGET), 0.0, 0.001, "目標格是 0")
+	assert_almost_eq(field.distance_at(Vector2(-4.5, 0.5)), 6.0, 0.001, "同一列往右 6 格 = 6")
+	assert_almost_eq(field.distance_at(Vector2(-6.5, 4.5)), 5.6, 0.001, "斜走 4 格 = 4 × 1.4")
+	var behind: float = field.distance_at(Vector2(8.5, 0.5))
+	var straight: float = Vector2(8.5, 0.5).distance_to(field.target_point())
+	assert_gt(behind, straight * 1.5, "牆後的路徑距離比直線遠很多（%.1f 對 %.1f）" % [behind, straight])
+	assert_lt(field.distance_at(Vector2(14.5, -13.5)), 0.0, "封死的房間算不到")
+	assert_lt(field.distance_at(Vector2(1.0, 0.5)), 0.0, "牆內深處算不到")
+	var hugging: Vector2 = Vector2(2.5, 0.5)
+	assert_true(field.is_blocked(field.cell_index_of(hugging)), "貼牆的格子在外擴範圍內")
+	var beside: float = field.distance_at(Vector2(3.5, 0.5))
+	assert_between(
+		field.distance_at(hugging), beside, beside + 1.5, "貼牆的格子也有距離 = 旁邊的可行走格再多一步（不會被當成算不到）"
+	)
+
+
+func test_distance_survives_sliced_rebuild() -> void:
+	var map: ArenaMap = _make_map()
+	var expected: FlowField = _build(map, TARGET)
+	var field: FlowField = _build(map, Vector2(12.5, 5.5))
+	var old_lengths: PackedInt32Array = field.lengths.duplicate()
+	var disturbed: bool = false
+	var calls: int = 0
+	while field.build_count < 2 and calls < 1000:
+		field.advance(TARGET, 0.25)
+		calls += 1
+		if field.build_count < 2 and field.lengths != old_lengths:
+			disturbed = true
+	assert_false(disturbed, "計算途中，使用中的距離不變")
+	assert_true(field.lengths == expected.lengths, "分幀算出的距離與一次算完相同")
+
+
+## 從 start 沿流場走到直視目標的格子，回傳經過幾個「緊鄰障礙物外擴範圍」的格子；失敗回傳 -1。
+func _wall_cells_on_path(field: FlowField, start: int) -> int:
+	var cell: int = start
+	var touched: int = 0
+	for step: int in MAX_WALK:
+		var code: int = field.codes[cell]
+		if code == FlowField.CODE_DIRECT:
+			return touched
+		if code < FlowField.CODE_FIRST_DIRECTION:
+			return -1
+		var direction: Vector2 = FlowField.DIRECTIONS[code - FlowField.CODE_FIRST_DIRECTION]
+		cell += roundi(signf(direction.x)) + roundi(signf(direction.y)) * field.width
+		for offset: int in [1, -1, field.width, -field.width]:
+			if field.is_blocked(cell + offset):
+				touched += 1
+				break
+	return -1
+
+
+func test_wall_cost_keeps_paths_off_the_wall() -> void:
+	var map: ArenaMap = _make_map()
+	var plain: FlowField = _build(map, TARGET)
+	var config: Dictionary = CONFIG.duplicate()
+	config["flow_wall_cost"] = 12
+	var costly: FlowField = _build(map, TARGET, config)
+	var plain_touch: int = 0
+	var costly_touch: int = 0
+	for z: float in [-6.5, -2.5, 0.5, 3.5, 7.5]:
+		var start: int = plain.cell_index_of(Vector2(6.5, z))
+		plain_touch += _wall_cells_on_path(plain, start)
+		var touched: int = _wall_cells_on_path(costly, start)
+		assert_gte(touched, 0, "有牆邊成本時仍然走得到（z = %.1f）" % z)
+		costly_touch += touched
+	assert_lt(costly_touch, plain_touch, "牆邊成本讓路徑少貼牆（%d 對 %d 格）" % [costly_touch, plain_touch])
+	# 牆邊成本不算進距離：同一格的距離只會因為繞開牆邊而略長，不會多出成本。
+	var point: Vector2 = Vector2(8.5, 0.5)
+	var extra: float = costly.distance_at(point) - plain.distance_at(point)
+	assert_between(extra, 0.0, 2.0, "距離只多繞開牆邊的那一點（%.2f）" % extra)
+
+
+func test_wall_cost_is_clamped_below_bucket_count() -> void:
+	var config: Dictionary = CONFIG.duplicate()
+	config["flow_wall_cost"] = 1000
+	var field: FlowField = _build(_make_map(), TARGET, config)
+	var behind: int = field.cell_index_of(Vector2(8.5, 0.5))
+	assert_gt(_walk(field, behind), 8, "成本過大時夾在上限內，流場仍然正確")

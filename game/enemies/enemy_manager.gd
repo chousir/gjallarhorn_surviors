@@ -60,6 +60,12 @@ var uids: PackedInt32Array = []
 var flash_timers: PackedFloat32Array = []
 ## 距離下一次能造成接觸傷害的時間（秒）。
 var attack_timers: PackedFloat32Array = []
+## 回收用的紀錄（WP3A.4，由 EnemySpawner 讀寫；時間是生成器的時鐘，負值 = 還沒有紀錄）：
+## 開始待在畫面外的時間、目前為止最短的路徑距離、上一次路徑距離縮短的時間。
+## 放在這裡是因為移除怪物時索引會變，這些陣列要跟著其他陣列一起搬。
+var offscreen_since: PackedFloat32Array = []
+var best_path: PackedFloat32Array = []
+var progress_at: PackedFloat32Array = []
 
 ## 各種怪的資料（索引 = 種類索引，順序同建構時傳入的清單）。
 var type_ids: PackedStringArray = []
@@ -160,6 +166,9 @@ func _init(
 	radii.resize(capacity)
 	flash_timers.resize(capacity)
 	attack_timers.resize(capacity)
+	offscreen_since.resize(capacity)
+	best_path.resize(capacity)
+	progress_at.resize(capacity)
 	uids.resize(capacity)
 	timings.resize(TIMING_COUNT)
 	statuses = EnemyStatuses.new(capacity, monsters, status_config, map.cell_size)
@@ -197,8 +206,28 @@ func spawn(type_index: int, position: Vector2) -> int:
 	_next_uid += 1
 	uids[index] = _next_uid
 	statuses.reset(index)
+	_reset_recycle(index)
 	count += 1
 	return index
+
+
+## 把一隻活著的怪搬到 position（回收，WP3A.4）：保留 HP、種類與識別碼，清掉速度、異常狀態、
+## 受擊閃白與回收紀錄。空間雜湊格要到這一步結束重建時才更新。
+func relocate(index: int, position: Vector2) -> void:
+	if not is_alive(index):
+		return
+	positions[index] = map.clamp_to_bounds(position, radii[index])
+	velocities[index] = Vector2.ZERO
+	_desired[index] = Vector2.ZERO
+	flash_timers[index] = 0.0
+	statuses.reset(index)
+	_reset_recycle(index)
+
+
+func _reset_recycle(index: int) -> void:
+	offscreen_since[index] = -1.0
+	best_path[index] = INF
+	progress_at[index] = -1.0
 
 
 ## 移除所有怪物。
@@ -530,6 +559,9 @@ func _flush_removals() -> void:
 			radii[index] = radii[last]
 			flash_timers[index] = flash_timers[last]
 			attack_timers[index] = attack_timers[last]
+			offscreen_since[index] = offscreen_since[last]
+			best_path[index] = best_path[last]
+			progress_at[index] = progress_at[last]
 			uids[index] = uids[last]
 			statuses.move(last, index)
 		count = last

@@ -1,5 +1,6 @@
 {
 	"id": "map_test_arena",
+	"rules_exempt": true,
 	"layout": {
 		"bounds": {"min": [-100.0, -100.0], "max": [100.0, 100.0]},
 		"cell_size": 1.0,

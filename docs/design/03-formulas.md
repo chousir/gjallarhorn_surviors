@@ -302,6 +302,10 @@ MATK    = 裝備 MATK + 3 × INT
 - 頭目於 2:30／5:00／7:30／10:00 登場，災主於地圖指定時間登場。
 - 階段 1 的簡易生成器（WP1.2，階段 3 由波次表取代）：生成率（隻／秒）= `base_rate + rate_growth_per_minute × 已進行的分鐘數`，場上達 `max_alive` 就停；數值在 `balance.json` 的 `spawner`。
 - 暫用生成率（WP3A.1）【提案】：`base_rate` 0.5、`rate_growth_per_minute` 0.9（原本 2.0 與 3.0，約等於參考作品敵人數量 300% 的密度），即開場 0.5 隻／秒、1 分鐘時 1.4 隻／秒，對應參考作品預設難度的估計值（`docs/plans/phase-03a-review-fixes.md` 第 1.1 節）。`max_alive` 200 不變。改完後 headless 整合測試（KiteBot、固定種子）兩職業約 58～61 秒到 Lv.5，參考的預設難度約 1:10。
+- 生成點要走得到、回收（WP3A.4，D-12）【提案】：
+  - 生成點：流場算得到，而且路徑距離 ≤ 直線距離 × `max_path_ratio`（2.0）；不合格就重抽（最多 `placement_attempts` 次）。
+  - 回收：一般怪在「畫面範圍往外 `view_margin`」以外待超過 `recycle_offscreen_time`（4 秒），而且符合「流場沒算到」「直線距離 > `recycle_distance`（45）」「`recycle_stall_time`（3 秒）內路徑距離沒有縮短一格以上」任一項，就搬到新的生成點（保留 HP，清掉異常狀態）。每隻怪約每 `recycle_check_interval`（0.25 秒）檢查一次，每一步最多搬 `recycle_per_step`（4）隻。菁英以上不回收。
+  - 流場的牆邊成本 `enemies.flow_wall_cost`（12，即 1.2 格）：緊鄰障礙物的格子多付的成本，讓繞牆的路線離牆一格。只影響選路，不算進路徑距離。
 
 ## 20. 亂數
 

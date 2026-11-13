@@ -47,9 +47,14 @@ const WALL_SPAWN: Rect2 = Rect2(12.0, -3.0, 8.0, 6.0)
 const WALL_LEFT_FACE: float = 6.25
 const WALL_ARRIVE_RATIO: float = 0.9
 const WALL_TIME_LIMIT: float = 60.0
+## WP3A.4：過牆 90% 的時間比 WP3A.3 完成時（44.5 秒）短 25% 以上（流場的牆邊成本）。
+const WALL_PASS_90_BASELINE: float = 44.5
+const WALL_PASS_90_SHORTER: float = 0.25
+const WALL_PASS_90_KEY: String = "過牆 90%"
 
 var _map: ArenaMap
 var _player_radius: float = 0.0
+var _wall_pass_90: float = INF
 
 
 func before_all() -> void:
@@ -253,7 +258,8 @@ func test_few_grunts_are_survivable() -> void:
 	assert_lte(loss, MAX_FIVE_GRUNT_LOSS, "每秒損失 %.1f%% ≤ 5%%" % (loss * 100.0))
 
 
-## 長牆通過：回傳 {秒數: 已過牆的數量}（WALL_PASS_BASELINE 的秒數），並印出各項到達時間。
+## 長牆通過：回傳 {秒數: 已過牆的數量}（WALL_PASS_BASELINE 的秒數），並印出各項到達時間；
+## 過牆 90% 的時間寫進 _wall_pass_90（沒達到時為 INF）。
 func _wall_pass() -> Dictionary[int, int]:
 	var manager: EnemyManager = _make_manager()
 	var grunt: int = manager.type_index_of(GRUNT_ID)
@@ -280,7 +286,7 @@ func _wall_pass() -> Dictionary[int, int]:
 			passed += 1 if position.x < WALL_LEFT_FACE else 0
 		for pair: Array in [
 			["過牆 50%", passed, 50],
-			["過牆 90%", passed, needed],
+			[WALL_PASS_90_KEY, passed, needed],
 			["5 單位內 50%", within_5, 50],
 			["5 單位內 90%", within_5, needed],
 		]:
@@ -292,6 +298,7 @@ func _wall_pass() -> Dictionary[int, int]:
 			if step + 1 == roundi(second / DELTA):
 				passed_at[second] = passed
 	gut.p("長牆各項到達時間（秒；沒列出的 = %.0f 秒內未達到）：%s" % [WALL_TIME_LIMIT, reached])
+	_wall_pass_90 = float(reached.get(WALL_PASS_90_KEY, INF))
 	return passed_at
 
 
@@ -303,3 +310,12 @@ func test_crowd_passes_long_wall() -> void:
 			WALL_PASS_BASELINE[second],
 			"%d 秒時過牆 %d 隻，不少於第 0 步的 %d 隻" % [second, passed_at[second], WALL_PASS_BASELINE[second]]
 		)
+	var limit: float = WALL_PASS_90_BASELINE * (1.0 - WALL_PASS_90_SHORTER)
+	assert_lte(
+		_wall_pass_90,
+		limit,
+		(
+			"過牆 90%% 的時間 %.1f 秒 ≤ %.1f 秒（WP3A.3 的 %.1f 秒短 25%%）"
+			% [_wall_pass_90, limit, WALL_PASS_90_BASELINE]
+		)
+	)

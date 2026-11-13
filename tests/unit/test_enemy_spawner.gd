@@ -185,3 +185,74 @@ func test_same_seed_spawns_the_same_horde() -> void:
 	_manager.clear()
 	_make_spawner(100).spawn_batch(80, VIEW)
 	assert_ne(_manager.positions.slice(0, _manager.count), first_positions, "不同種子：位置不同")
+
+
+## 流場範圍、生成環帶上有一個四面封死的房間（x 2～14、z −23～−14，跨在上側環帶上），
+## 另有一道從地圖上緣延伸到 z = 10 的長牆，把環帶左側隔開（要繞到牆的下端）。
+func _make_walled_map() -> ArenaMap:
+	return (
+		ArenaMap
+		. from_layout(
+			{
+				"bounds": {"min": [-50.0, -50.0], "max": [50.0, 50.0]},
+				"cell_size": 1.0,
+				"spawn": [0.0, 0.0],
+				"obstacles":
+				[
+					{"shape": "box", "center": [8.0, -23.0], "size": [12.0, 1.0], "height": 3.0},
+					{"shape": "box", "center": [8.0, -14.0], "size": [12.0, 1.0], "height": 3.0},
+					{"shape": "box", "center": [2.0, -18.5], "size": [1.0, 10.0], "height": 3.0},
+					{"shape": "box", "center": [14.0, -18.5], "size": [1.0, 10.0], "height": 3.0},
+					{"shape": "box", "center": [-22.0, -20.0], "size": [1.0, 60.0], "height": 3.0},
+				],
+			}
+		)
+	)
+
+
+func test_reachable_positions_only() -> void:
+	_map = _make_walled_map()
+	var config: Dictionary = ENEMY_CONFIG.duplicate()
+	config["flow_radius"] = 45.0
+	_manager = EnemyManager.new(_map, MONSTERS, config)
+	_manager.flow.rebuild_now(Vector2.ZERO)
+	var spawner: EnemySpawner = _make_spawner(11, {"max_path_ratio": 2.0})
+	var room: Rect2 = Rect2(2.0, -23.0, 12.0, 9.0)
+	var target: Vector2 = _manager.flow.target_point()
+	var placed: int = 0
+	var bad: int = 0
+	for index: int in 10000:
+		var point: Vector2 = spawner.pick_position(VIEW, 0.75)
+		if not point.is_finite():
+			continue
+		placed += 1
+		var path: float = _manager.flow.distance_at(point)
+		if (
+			_map.overlaps_circle(point, 0.75)
+			or room.has_point(point)
+			or path < 0.0
+			or path > point.distance_to(target) * 2.0
+		):
+			bad += 1
+	assert_gt(placed, 9500, "絕大多數都抽得到位置（%d／10000）" % placed)
+	assert_eq(bad, 0, "抽到的位置全部不壓障礙物、不在封死的房間裡、路徑 ≤ 直線 × 2")
+	# 對照：不檢查「走得到」時，房間裡與長牆後面都抽得到。
+	var unchecked: EnemySpawner = _make_spawner(11)
+	var in_room: int = 0
+	var detour: int = 0
+	for index: int in 10000:
+		var point: Vector2 = unchecked.pick_position(VIEW, 0.75)
+		if not point.is_finite():
+			continue
+		if room.has_point(point):
+			in_room += 1
+		elif not spawner.is_reachable(point):
+			detour += 1
+	assert_gt(in_room, 0, "不檢查時會抽到房間裡（%d）" % in_room)
+	assert_gt(detour, 0, "不檢查時會抽到要繞遠路的位置（%d）" % detour)
+
+
+func test_reachability_skipped_before_first_flow_result() -> void:
+	var spawner: EnemySpawner = _make_spawner(12, {"max_path_ratio": 2.0})
+	assert_eq(_manager.flow.target_cell, FlowField.NO_CELL, "流場還沒有結果")
+	assert_eq(spawner.spawn_batch(20, VIEW), 20, "流場還沒有結果時不檢查，照常生成")
