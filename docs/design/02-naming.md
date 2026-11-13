@@ -114,6 +114,7 @@
 | 劍士 | 挑釁 Provoke | 挑釁 | `sw_provoke` |
 | 劍士 | 霸體 Endure | 霸體 | `sw_endure` |
 | 劍士 | （補充） | 盾牌猛擊 | `sw_shield_slam` |
+| 劍士 | （補充） | 橫掃 | `sw_cleave` |
 | 魔法師 | 普通攻擊 | 魔力彈 | `mg_basic` |
 | 魔法師 | 火箭術 Fire Bolt | 火矢 | `mg_fire_bolt` |
 | 魔法師 | 火球投射 | 火球術 | `mg_fire_ball` |

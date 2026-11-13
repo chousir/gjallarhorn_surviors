@@ -31,8 +31,8 @@
 	},
 	"spawner": {
 		"max_alive": 200,
-		"base_rate": 2.0,
-		"rate_growth_per_minute": 3.0,
+		"base_rate": 0.5,
+		"rate_growth_per_minute": 0.9,
 		"view_margin": 3.0,
 		"band_width": 6.0,
 		"placement_attempts": 8

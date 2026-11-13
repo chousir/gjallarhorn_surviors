@@ -28,7 +28,7 @@ const TRACK_MIN_X: float = 12.0
 const TRACK_MAX_ABS_Z: float = 4.0
 const TRAIL_SPACING: float = 0.7
 const CHASE_SECONDS: float = 4.0
-const SPAWNER_SECONDS: float = 5.0
+const SPAWNER_SECONDS: float = 10.0
 const MIN_FLOW_BUILDS_PER_SECOND: float = 2.0
 ## 「多數已圍到玩家身邊」「牆後的怪已繞過來」這兩項只在數量不超過這個值時檢查：
 ## 數量更多時玩家周圍塞滿了，後面的怪只能排隊，不代表有問題。
@@ -316,7 +316,12 @@ func _check_auto_spawner() -> void:
 			on_screen_at_spawn += _count_on_screen(seen, _enemies.count)
 			seen = _enemies.count
 	spawner.enabled = false
-	check(seen >= 5, "%.0f 秒內自動生成了 %d 隻" % [SPAWNER_SECONDS, seen])
+	# 期望數量跟著 balance.json 的生成率（WP3A.1 改為預設難度的 0.5 + 0.9／分鐘），容許一半的誤差。
+	var expected: float = spawner.current_rate() * SPAWNER_SECONDS
+	check(
+		seen >= maxi(1, floori(expected * 0.5)),
+		"%.0f 秒內自動生成了 %d 隻（生成率估計 %.1f 隻）" % [SPAWNER_SECONDS, seen, expected]
+	)
 	check_equal(on_screen_at_spawn, 0, "自動生成的怪出現時都在畫面外")
 	check(spawner.current_rate() > 0.0, "生成率為正（%.2f 隻／秒）" % spawner.current_rate())
 	print("[horde_200] 自動生成：%.1f 秒內 %d 隻，目前 %.2f 隻／秒" % [elapsed, seen, spawner.current_rate()])

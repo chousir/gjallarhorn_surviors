@@ -24,6 +24,8 @@ const KNOCK_DISTANCE: float = 3.0
 const SHOT_AFTER: float = 0.6
 const CHECK_AFTER: float = 1.6
 const EPSILON: float = 0.01
+## 爆擊與 Miss 那一段圍住玩家的慢而硬數量。
+const RING_BRUTES: int = 4
 
 var _arena: Arena
 var _battle: Battle
@@ -151,8 +153,10 @@ func _crit_and_miss() -> void:
 	var enemies: EnemyManager = _battle.enemies
 	var brute: int = enemies.type_index_of("mob_test_brute")
 	var center: Vector2 = _battle.motor.position
-	for k: int in 10:
-		enemies.spawn(brute, center + Vector2.from_angle(TAU * k / 10.0) * 3.0)
+	# 只放貼身那一圈站得下的數量：10 隻慢而硬圍成對稱的一圈時會互相卡在半徑約 2.4，沒有一隻
+	# 碰得到玩家（WP3A.1 揮砍改單體後，要先打死約 5 隻圈才會縮小；WP3A.3 處理這個問題）。
+	for k: int in RING_BRUTES:
+		enemies.spawn(brute, center + Vector2.from_angle(TAU * k / RING_BRUTES) * 3.0)
 	var waited: float = 0.0
 	var misses: int = 0
 	var crits: int = 0

@@ -37,6 +37,8 @@ const DETOUR_TIME: float = 0.6
 var melee_threat_limit: float = MELEE_THREAT_LIMIT
 var ranged_threat_limit: float = RANGED_THREAT_LIMIT
 var panic_factor: float = PANIC_FACTOR
+## 近戰的門檻是否隨 HP 比例降低（見 decide）。
+var cautious_when_hurt: bool = true
 
 var _stuck_timer: float = 0.0
 var _detour_timer: float = 0.0
@@ -51,7 +53,16 @@ func decide(battle: Battle, delta: float) -> Vector2:
 		_detour_timer -= delta
 		return _detour
 	var melee: bool = battle.attack.is_melee()
-	var limit: float = melee_threat_limit if melee else ranged_threat_limit
+	var limit: float = ranged_threat_limit
+	if melee:
+		# 近戰受傷時越來越謹慎：門檻隨 HP 比例從近戰的值降到遠程的值（WP3A.1：揮砍改單體後，
+		# 照原本的門檻貼近怪群，8 個種子中有 1 個在 Lv.4 被打死）。
+		var hp_ratio: float = clampf(battle.run.hp / maxf(battle.run.max_hp, 1.0), 0.0, 1.0)
+		limit = (
+			lerpf(ranged_threat_limit, melee_threat_limit, hp_ratio)
+			if cautious_when_hurt
+			else melee_threat_limit
+		)
 	var threat: Vector2 = _threat(battle, position)
 	var shard: Vector2 = _nearest_shard(battle, position)
 	var direction: Vector2 = Vector2.ZERO

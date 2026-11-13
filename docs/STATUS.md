@@ -4,8 +4,8 @@
 
 ## 目前位置
 
-- **階段**：3A 審稿回饋與參考對照修正（0／5），插在階段 3 的 WP3.1 與 WP3.2 之間。階段 1、2 與 WP3.1 已完成。
-- **下一個工作包**：WP3A.1 普攻改單體、新增橫掃、暫用生成率
+- **階段**：3A 審稿回饋與參考對照修正（1／5），插在階段 3 的 WP3.1 與 WP3.2 之間。階段 1、2 與 WP3.1 已完成。
+- **下一個工作包**：WP3A.2 視線檢查
 - **規劃書**：`docs/plans/phase-03a-review-fixes.md`（WP3A.1～3A.5 做完後回到 `phase-03-run-loop.md` 的 WP3.2；該檔已加上「3A 修訂」）
 - **由 Opus 執行**（使用者 2026-11-13 指示：檢視與規劃書由 Fable 5.2 撰寫，調整交給 Opus）。開工前先把規劃書的第 1、2 節讀完，裡面有為什麼要改與量測到的基準數字。
 - 待審稿第 1～10 項已於 2026-11-13 回覆（見「使用者回饋紀錄」）；第 11 項尚未回覆。
@@ -32,6 +32,7 @@
 | 2026-11-13 | WP2.6 傷害統計與 tooltip（階段 2 完成） | `DamageReport`（各技能總傷害、DPS、佔比）、`SkillTooltip`（SV-05 的八項，依目前數值即時計算）、`SkillBarHud`（普攻 + 4 格、冷卻變暗與秒數、等級、滑鼠停留的 tooltip）、`DamageStatsPanel`（K 鍵與右上角按鈕開關，每 0.25 秒更新）。新增 `test_damage_report`（4 項，含「實際打兩下狂擊 = 手算的 176」），共 245 測試全過、`check.ps1` 全綠。情境 `hud_stats` 13 項通過，2 張截圖已檢視（右上的傷害統計：烈焰爆斬／劍氣斬／揮砍／狂擊各自的總傷害、DPS、佔比與合計；技能列五格與冷卻秒數；狂擊的 tooltip：每擊 177、總傷害、冷卻 2.92 秒、數量、爆擊 0.3%、二重詠唱 0.4%、強化與天賦來源「無」）。階段結束重跑 `stress_600`：平均 161.6、最低 70.6 FPS（垂直同步開 136.9／68.9），未退步，報告 `docs/reports/phase-02-perf.md`。所有情境（`smoke`、`move_basic`、`horde_200`、`status_showcase`、`skills_showcase`、`sw_skills`、`mg_skills`、`combat_basic`、`hud_stats`）重跑通過 |
 | 2026-11-13 | WP3.1 升級三選一 | `core/draft/`（`DraftCard`、`DraftContext`、`DraftPool`）、`data/affixes.json`、`Formulas.quality_weights`（第 13 節）、`balance.json` 的 `draft`；`Battle` 的選卡排隊（`draft_enabled`、`pending_levels`、`current_draft`、`choose_card`、`apply_card`，等待選卡時戰鬥完全停止）與獨立的 `draft_rng`；詞條效果補齊：普攻的傷害與射程詞條、投射物的範圍詞條（判定半徑）、貫穿（每穿過一隻怪重新擲骰、記住最近 4 隻避免重複命中）；刪掉行為不會用到的詞條（烈焰爆斬、旋風斬、暴風雪、雷霆風暴、火牆、長矛貫刺的數量，劍氣斬與火球術的目標）；`LevelUpPanel` 介面。新增 `test_draft_pool`（7 項，含固定種子一萬次抽樣：SX-03 過濾、不重複、數量上限、魔法師普攻不出數量卡、滿欄只出強化卡、品質分布）與 `test_level_up_draft`（10 項，含「每個卡池會出的（技能, 詞條）都會改變行為讀到的值」、貫穿、排隊、0 張候選、升級與死亡同一步），整合測試新增兩職業開啟三選一（每次選第一張）的局：劍士 104.9 秒、魔法師 68.2 秒到 Lv.10；關閉三選一的四局數字與之前完全相同（266.0／215.6／198.0／200.3 秒）。共 264 測試全過、`check.ps1` 全綠。情境 `levelup_ui` 30 項通過，2 張截圖已檢視（一次升兩級：三張藍框「新！」技能卡：狂戰怒吼／增益、劍氣斬／投射物、嗜血連斬／單體，標題「升級！」、「Lv 2：傷害 +3%・最大 HP +0.5%」、「技能 0／4」；滿欄後：三張強化卡，劍氣斬「冷卻 −5%」普通白框、挑釁「範圍 +10%」普通、霸體「冷卻 −7.5%」優良綠框帶光暈，「技能 4／4」）。其他情境重跑通過（`combat_basic` 的魔法師段除外，見「已知問題」：舊 commit 也同樣失敗）；`stress_600` 平均 156.7、最低 66.2 FPS，並新增「量測期間局內計時有推進」的檢查 |
 | 2026-11-13 | 審稿回覆整理與參考對照檢視（Fable 5.2） | 只改文件，沒有改程式與資料。使用者回覆待審稿第 1～10 項；對照 `_reference/` 的影片與截圖檢視階段 1～3.1，寫成 `docs/plans/phase-03a-review-fixes.md`（19 項對照結果、5 個工作包、對 WP3.2／3.3／3.5／3.6／3.7 與階段 5 的修訂）。確認參考影片的難度是敵人數量 300%、事件 200%（難度畫面放大後讀到），四張劍士截圖推定為預設難度，因此修正 `03-formulas.md` 第 11 節的升級速度目標。headless 量測「站著不動被包圍時每秒挨打幾下」：混合怪 10／50／200 隻是 3.5／4.9／3.9 下，怪變多不會更痛（數字與做法在規劃書 1.3）。`01-spec.md` 新增 D-09～D-12、SX-14、SV-14，追溯表同步新增。`run_tests.ps1` 重跑確認 264 測試全過（基準）。未驗證：規劃書中各門檻（同時攻擊的怪數 8／14／16 等）是依半徑估算的，沒有實作過 |
+| 2026-11-13 | WP3A.1 普攻改單體、新增橫掃、暫用生成率 | 揮砍 `sw_basic` 改為 `melee_single`（D-09）：只打射程內最優先的一個目標，卡池加「數量」（每張多打一個不同目標，最多 3 張），灰盒特效改為朝目標的短光束；新技能橫掃 `sw_cleave`（SX-14【提案】，新行為 `ArcBehavior`＝原本揮砍的扇形判定；ATK ×1.3、冷卻 2.5 秒、半徑 2.8、150°、詞條 傷害／冷卻／範圍），放進劍士的 `pre_talent_unlocked_skills`，Arena 的扇形改由橫掃觸發；暫用生成率 0.5 + 0.9／分鐘（原 2.0 + 3.0）。`KiteBot`：近戰判斷改用 `is_melee()`，近戰的威脅門檻隨 HP 比例從 1.2 降到 0.55（見實測筆記）。整合測試只有普攻的四局改為打到 Lv.8（`BASIC_ONLY_TARGET_LEVEL`）。**整合測試六局**：第一次 commit（`faf98b2`，舊生成率、舊 bot）劍士 204.9／189.8、魔法師 120.4／116.1 秒到 Lv.8，三選一劍士 185.1、魔法師 68.2 秒到 Lv.10；最終（新生成率、新 bot）劍士 171.2／166.5、魔法師 120.0／113.7 秒到 Lv.8，三選一劍士 140.9、魔法師 142.6 秒到 Lv.10；兩職業約 58～61 秒到 Lv.5（參考預設難度約 1:10）。新增 6 個測試，共 270 測試全過、`check.ps1` 全綠。情境 `sw_skills` 44 項通過，12 張截圖已檢視（揮砍：只有一隻怪變白、一個 74、一道短光束；橫掃：前方淡黃扇形、扇形內四隻各 96 = 74 × 1.3，背後與遠處的沒受傷；其餘 10 個技能畫面與 WP2.4 相同）。`combat_basic`：第 1 次魔法師段 Lv.7／98 秒死亡（被逼到長牆邊，同「已知問題」），第 2 次 42 項全過（劍士 168 秒、魔法師 103 秒到 Lv.8）；截圖已檢視（揮砍一道短光束打一隻、一個 74；0:43 魔法師身邊只剩零星的怪）。情境修正：`horde_200` 的「自動生成」檢查原本寫死「5 秒內至少 5 隻」，改為依目前生成率估算、觀察 10 秒（10 秒 5 隻通過）；`status_showcase` 的「有 Miss」偶發失敗（3 次中 2 次）：10 隻慢而硬圍成對稱的一圈時互相卡住、碰不到玩家，揮砍改單體後圈不會縮小，改為只放 4 隻（重跑 3 次全過，截圖看到 Miss 與金色 111）。其餘 `smoke`、`move_basic`、`skills_showcase`、`mg_skills`、`hud_stats`、`levelup_ui` 通過；`stress_600` 平均 160.5、最低 69.3 FPS（階段 2：161.6／70.6，WP3.1：156.7／66.2，在量測誤差內） |
 
 ## 目前的檔案配置
 
@@ -74,6 +75,7 @@
 - WP2.4：`game/skills/behaviors/line_behavior.gd`、`autotest/sw_skills.gd`、`tests/unit/test_sw_skills.gd`。普攻的資料在 `data/skills/sw_basic.json`、`mg_basic.json`（`behavior` = `basic_attack`）；`Battle.new` 多了第 6 個參數（技能表，Arena 與整合測試傳 `GameData.skills`；單元測試可以直接給普攻設定字典）。
 - WP2.5：`game/skills/behaviors/chain_behavior.gd`、`fire_wall_behavior.gd`、`game/skills/wall_manager.gd`、`autotest/mg_skills.gd`、`tests/unit/test_mg_skills.gd`。`stress_600` 多了 `--skills=on`。`ProjectileManager.fire` 的參數已到 gdlint 上限（10 個），追蹤彈改用 `set_last_homing` 另外設定；之後要加投射物屬性時照這個做法。
 - WP3.1：`core/draft/`、`data/affixes.json`、`ui/hud/level_up_panel.gd`、`autotest/levelup_ui.gd`、`tests/unit/test_draft_pool.gd`、`tests/unit/test_level_up_draft.gd`。
+- WP3A.1：`game/skills/behaviors/arc_behavior.gd`、`data/skills/sw_cleave.json`。`BasicAttack` 的近戰種類改名 `melee_single`（`KIND_MELEE_ARC`、`targets_in_arc`、`half_arc` 已移除，扇形判定在 `ArcBehavior.targets_in_arc`）。
 - WP2.6：`game/run/damage_report.gd`、`game/skills/skill_tooltip.gd`、`ui/hud/skill_bar_hud.gd`、`ui/hud/damage_stats_panel.gd`、`autotest/hud_stats.gd`。`BattleHud.bind(battle)` 建立技能列與統計面板。
 - `autotest/stress_600.gd`：效能關卡情境（`--enemies`、`--projectiles`、`--seconds`、`--warmup`、`--vsync=on`），結果寫 `.artifacts/stress_600/perf.json`。每個階段結束重跑並與 `docs/reports/phase-01-perf.md` 比較。
 - `tests/integration/test_battle_level_up.gd`：第一個整合測試（約 60 秒，兩職業 × 兩種子打到 Lv.10，另測死亡後停止）。
@@ -84,6 +86,7 @@
 
 ## 給後續工作包的實測筆記
 
+- **KiteBot 的近戰門檻（WP3A.1）**：揮砍改單體後，照原本的門檻 1.2（headless、只用普攻、8 個種子打到 Lv.8）有 1 局在 Lv.4 死亡；門檻 0.8 與 0.55 不會死但 300 秒內只到 Lv.6～7。改為「門檻隨 HP 比例在 0.55～1.2 之間」後 12 個種子 0 死亡、166～222 秒到 Lv.8。`KiteBot.cautious_when_hurt` 可關掉。
 - **升級三選一的開關（WP3.1）**：`Battle.draft_enabled` 預設關；`Arena` 依 `Arena.level_up_draft`（static，重新載入場景後仍保留，預設 true）開啟。會擊殺怪物的情境要在 `change_scene_to_file` 之前自己設定（目前除了 `levelup_ui` 都設 false），否則第一次升級就會停在選卡畫面、戰鬥不再推進。headless 測試要自己 `battle.draft_enabled = true` 並給 `battle.affix_table = GameData.affixes`。
 - **寫測試**：`untyped_declaration` 是錯誤等級，測試檔也要全面靜態型別。測試檔有語法或型別錯誤時，GUT 9.7.1 只印警告並略過該檔、離開碼仍是 0；`run_tests.ps1` 已把這種情況判為失敗（也把 pending／risky、沒有任何測試被執行判為失敗）。
 - **寫 PowerShell 腳本**：`tools/*.ps1` 必須是 UTF-8 含 BOM（本機是 Windows PowerShell 5.1，沒有 BOM 會把中文當 Big5 讀）。用 Write 工具新建的檔案沒有 BOM，要另外補；Edit 工具會保留既有的 BOM。新增腳本後用 `head -c3 <檔案> | xxd -p` 確認輸出 `efbbbf`。
@@ -145,6 +148,7 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
    - 檢視後的建議：冷卻詞條改成「冷卻縮減點數」（參考作品是點數制，現行的百分比連乘沒有上限），排在 WP3A.5，屬於這一項的範圍。
 12. `docs/plans/phase-03a-review-fixes.md` 第 5 節的 7 個確認事項（都有預設值，沒有回覆就照預設做）：扇形攻擊是否新增為技能「橫掃」、魔力彈是否從兩發改成一發、魔力彈的貫穿從哪裡學、範圍技要不要擋牆、被包圍的致死時間目標、冷卻詞條改點數制、第 11 項。
 13. D-12（怪群軟碰撞、攻擊距離、回收）是回應提問所提出的設計，寫在 `01-spec.md` 的決議表並標【提案】；設計說明在規劃書 2.1、2.2。
+14. WP3A.1 的【提案】：橫掃 `sw_cleave` 的數值（ATK ×1.3、冷卻 2.5 秒、半徑 2.8、150°、無詠唱、詞條 傷害／冷卻／範圍、沒有神祇）；暫用生成率 0.5 + 0.9／分鐘；整合測試與 `combat_basic` 只有普攻時的目標等級 Lv.8（回歸基準，不是平衡目標）。
 
 ## 未決事項
 
@@ -162,7 +166,7 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
 ## 已知問題
 
 - **`horde_200` 的「從長牆右側出發的怪至少三分之一已繞到牆的左側」偶爾失敗**：WP2.2 時第一次跑是 1／7（失敗），緊接著重跑兩次都是 5／7（通過）。WP2.2 沒有改到怪物在沒有狀態時的移動，判斷是視窗模式每幀時間不同造成的模擬差異（情境本來就不是逐幀可重現）。若再出現，考慮把這項改成較寬的門檻，或改用 headless 測試驗證繞牆。
-- **`combat_basic` 的魔法師段常在 Lv.5～6 死亡**（WP3.1 時連續 3 次失敗：Lv.5／48 秒、Lv.5／39 秒，以及**回到 WP2.6 的 commit `4094ec1` 重跑**也是 Lv.6／64 秒），所以不是 WP3.1 造成的；劍士段每次都通過。截圖看到魔法師被逼到方塊障礙物旁邊、被怪群包住。原因：這個情境是視窗模式 2 倍速、即時跑 KiteBot，每幀時間不同，結果不可重現（WP2.6 那次通過，209 秒到 Lv.10）。headless 整合測試（固定 delta）的魔法師兩個種子都穩定通過。WP3.7 會重寫 bot（朝怪少的方向走、撿魂晶），屆時一起處理；在那之前這一項失敗不代表退步。
+- **`combat_basic` 的魔法師段常在 Lv.5～6 死亡**（WP3.1 時連續 3 次失敗：Lv.5／48 秒、Lv.5／39 秒，以及**回到 WP2.6 的 commit `4094ec1` 重跑**也是 Lv.6／64 秒），所以不是 WP3.1 造成的；劍士段每次都通過。截圖看到魔法師被逼到方塊障礙物旁邊、被怪群包住。原因：這個情境是視窗模式 2 倍速、即時跑 KiteBot，每幀時間不同，結果不可重現（WP2.6 那次通過，209 秒到 Lv.10）。headless 整合測試（固定 delta）的魔法師兩個種子都穩定通過。WP3.7 會重寫 bot（朝怪少的方向走、撿魂晶），屆時一起處理；在那之前這一項失敗不代表退步。 WP3A.1 時又失敗一次（Lv.7／98 秒，被逼到長牆邊），重跑通過；使用者看過後判定魔法師本身沒問題，是 bot 走位的問題。
 
 ## 使用者回饋紀錄
 
