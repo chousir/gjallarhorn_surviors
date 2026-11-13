@@ -22,6 +22,8 @@ extends RefCounted
 ## - 只出本局已擁有技能（含普攻）的神祇（S1.6-06），而且是這個職業的。
 ## - 已經有神祇時只出同一位（精煉，S1.6-07）；沒有變換神祇特權時不出其他神祇（SX-07）。
 ## - 精煉到上限後不再出現。品質固定傳說；權重 god_weight【提案】；不佔道具欄。
+## 抽選特權（WP3.4，S1.6-08）：放逐的技能、道具、神祇都不出現（已擁有的技能不出強化卡、已持有的道具
+## 不出升級卡）；專注的權重 × 3。重抽與放逐的換卡用 replacement／replacement_pool（規則見該函式）。
 
 ## 專注的權重倍率（S1.6-08【規格】：×3）。
 const FOCUS_MULTIPLIER: float = 3.0
@@ -60,8 +62,11 @@ static func candidates(context: DraftContext) -> Array[DraftCard]:
 
 
 ## 抽 count 張（見檔頭的規則），強化卡附上品質與數值。
-static func draw(context: DraftContext, rng: Rng, count: int) -> Array[DraftCard]:
-	var pool: Array[DraftCard] = candidates(context)
+## exclude：不抽這些卡（重抽全部時排除畫面上的卡，WP3.4）。
+static func draw(
+	context: DraftContext, rng: Rng, count: int, exclude: Array[DraftCard] = []
+) -> Array[DraftCard]:
+	var pool: Array[DraftCard] = without(candidates(context), exclude)
 	var picked: Array[DraftCard] = []
 	var used_skills: PackedStringArray = []
 	# 第一輪：不同技能。
@@ -84,9 +89,7 @@ static func draw(context: DraftContext, rng: Rng, count: int) -> Array[DraftCard
 		picked.append(card)
 		pool.erase(card)
 	for card: DraftCard in picked:
-		if card.kind == DraftCard.Kind.AFFIX:
-			card.quality = roll_quality(context, rng)
-			card.value = affix_value(context, card.affix_id, card.quality)
+		finish(context, rng, card)
 	return picked
 
 
@@ -100,7 +103,9 @@ static func item_candidates(context: DraftContext, item_weight: float = 1.0) -> 
 		var owned: bool = context.owned_items.has(item_id)
 		if context.item_slots_full and not owned:
 			continue
-		result.append(DraftCard.item(item_id, owned, item_weight))
+		if context.banished.has(item_id):
+			continue
+		result.append(DraftCard.item(item_id, owned, item_weight * _focus(context, item_id)))
 	return result
 
 
@@ -120,16 +125,28 @@ static func god_candidates(context: DraftContext) -> Array[DraftCard]:
 			continue
 		if refining and context.god_refine >= context.god_max_refine:
 			continue
-		result.append(DraftCard.god(god_id, refining, context.god_weight))
+		if context.banished.has(god_id):
+			continue
+		result.append(DraftCard.god(god_id, refining, context.god_weight * _focus(context, god_id)))
 	return result
+
+
+## 寶箱的候選池：道具 + 神祇。
+static func chest_candidates(context: DraftContext, item_weight: float = 1.0) -> Array[DraftCard]:
+	var pool: Array[DraftCard] = item_candidates(context, item_weight)
+	pool.append_array(god_candidates(context))
+	return pool
 
 
 ## 寶箱抽 count 張不重複的道具卡，附上品質與數值。
 static func draw_items(
-	context: DraftContext, rng: Rng, count: int, item_weight: float = 1.0
+	context: DraftContext,
+	rng: Rng,
+	count: int,
+	item_weight: float = 1.0,
+	exclude: Array[DraftCard] = []
 ) -> Array[DraftCard]:
-	var pool: Array[DraftCard] = item_candidates(context, item_weight)
-	pool.append_array(god_candidates(context))
+	var pool: Array[DraftCard] = without(chest_candidates(context, item_weight), exclude)
 	var picked: Array[DraftCard] = []
 	while picked.size() < count:
 		var card: DraftCard = _pick(pool, rng)
@@ -137,18 +154,84 @@ static func draw_items(
 			break
 		picked.append(card)
 		pool.erase(card)
-	var table: Dictionary = {}
-	for data: Dictionary in context.items:
-		table[str(data.get("id", ""))] = data
 	for card: DraftCard in picked:
-		if card.kind == DraftCard.Kind.GOD:
-			continue
-		var data: Dictionary = table.get(card.item_id, {})
+		finish(context, rng, card)
+	return picked
+
+
+## 抽中之後擲品質與數值：強化卡依詞條、道具卡依道具的最小最大值；新技能卡與神祇卡不用。
+static func finish(context: DraftContext, rng: Rng, card: DraftCard) -> void:
+	if card.kind == DraftCard.Kind.AFFIX:
+		card.quality = roll_quality(context, rng)
+		card.value = affix_value(context, card.affix_id, card.quality)
+	elif card.kind == DraftCard.Kind.ITEM:
+		var data: Dictionary = {}
+		for entry: Dictionary in context.items:
+			if str(entry.get("id", "")) == card.item_id:
+				data = entry
+				break
 		card.quality = roll_quality(context, rng)
 		card.value = Formulas.quality_value(
 			float(data.get("min", 0.0)), float(data.get("max", 0.0)), card.quality
 		)
-	return picked
+
+
+## 換掉畫面上第 index 張卡時可以換成的卡（WP3.4【提案】），都不含畫面上已有的卡：
+## - 寶箱：其他道具或神祇（「同欄位換道具」）。
+## - 升級、narrow（重抽單張）：強化卡換成同技能的其他詞條，新技能卡換成其他新技能。
+## - 升級、放逐後補位：整個卡池，優先其他卡沒有出現的技能（一個技能一張）。
+static func replacement_pool(
+	context: DraftContext, shown: Array[DraftCard], index: int, chest: bool, narrow: bool
+) -> Array[DraftCard]:
+	if chest:
+		return without(chest_candidates(context, context.item_weight), shown)
+	var pool: Array[DraftCard] = without(candidates(context), shown)
+	var old: DraftCard = shown[index]
+	var result: Array[DraftCard] = []
+	if narrow:
+		for card: DraftCard in pool:
+			if card.kind != old.kind:
+				continue
+			if card.kind == DraftCard.Kind.AFFIX and card.skill_id != old.skill_id:
+				continue
+			result.append(card)
+		return result
+	var others: PackedStringArray = []
+	for k: int in shown.size():
+		if k != index:
+			others.append(shown[k].skill_id)
+	for card: DraftCard in pool:
+		if not others.has(card.skill_id):
+			result.append(card)
+	return result if not result.is_empty() else pool
+
+
+## 從 replacement_pool 依權重抽一張並擲品質；沒有可換的卡時回傳 null（不用到亂數）。
+static func replacement(
+	context: DraftContext, rng: Rng, shown: Array[DraftCard], index: int, chest: bool, narrow: bool
+) -> DraftCard:
+	var pool: Array[DraftCard] = replacement_pool(context, shown, index, chest, narrow)
+	if pool.is_empty():
+		return null
+	var card: DraftCard = _pick(pool, rng)
+	finish(context, rng, card)
+	return card
+
+
+## pool 裡和 exclude 都不同的卡。
+static func without(pool: Array[DraftCard], exclude: Array[DraftCard]) -> Array[DraftCard]:
+	if exclude.is_empty():
+		return pool
+	var result: Array[DraftCard] = []
+	for card: DraftCard in pool:
+		var excluded: bool = false
+		for other: DraftCard in exclude:
+			if card.same_as(other):
+				excluded = true
+				break
+		if not excluded:
+			result.append(card)
+	return result
 
 
 ## 依第 13 節的機率（含發現率）擲品質序號 0～4。
@@ -202,7 +285,11 @@ static func _affix_available(context: DraftContext, skill_id: String, affix: Str
 
 
 static func _weight(context: DraftContext, skill: Dictionary) -> float:
-	return FOCUS_MULTIPLIER if context.focused.has(str(skill.get("id", ""))) else 1.0
+	return _focus(context, str(skill.get("id", "")))
+
+
+static func _focus(context: DraftContext, target_id: String) -> float:
+	return FOCUS_MULTIPLIER if context.focused.has(target_id) else 1.0
 
 
 static func _pick(cards: Array[DraftCard], rng: Rng) -> DraftCard:

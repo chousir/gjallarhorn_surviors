@@ -20,9 +20,9 @@ var unlocked: PackedStringArray = []
 ## 目前的武器類別與是否持盾（不能施放的技能不出新技能卡）。
 var weapon_class: String = ""
 var has_shield: bool = false
-## 放逐的技能 ID（不出新技能卡也不出強化卡，WP3.4）。
+## 放逐的對象 ID（技能、道具、神祇；WP3.4）：技能不出新技能卡也不出強化卡，道具與神祇不出現。
 var banished: PackedStringArray = []
-## 專注的技能 ID（權重 ×3，WP3.4）。
+## 專注的對象 ID（技能、道具、神祇；權重 ×3，WP3.4）。
 var focused: PackedStringArray = []
 ## 發現率（0.1 = 10%）。
 var discovery: float = 0.0
@@ -31,6 +31,8 @@ var class_id: String = ""
 var items: Array[Dictionary] = []
 var owned_items: PackedStringArray = []
 var item_slots_full: bool = false
+## 每件道具的權重（balance 的 run_items.item_weight；重抽寶箱卡時用）。
+var item_weight: float = 1.0
 ## 神祇（WP3.3）：已實作的神祇資料、目前的神祇與精煉層數、精煉上限、卡片權重、
 ## 是否允許換成其他神祇（變換神祇特權，WP3.4；SX-07）。
 var gods: Array[Dictionary] = []

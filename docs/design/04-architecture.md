@@ -190,6 +190,14 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 - `Battle`：`loot_enabled`（預設關；`Arena.run_loot` 決定正式遊玩開啟，**會打怪的情境都關掉**，包括 `stress_600`）、`loot_rng`（種子 + 27011；只在開啟時使用，所以關閉時其他亂數序列完全不變）、`silver_pickups` 與 `magnets`（各一個 `PickupManager`）、`chest_cards`、`try_open_chest`、`add_item`、`draft_mode`（升級優先）。
 - 顯示：`LootView`（碎銀、磁鐵沿用 `PickupView` 的 MultiMesh，寶箱是一般節點）；`BattleHud` 的碎銀、道具列 `ItemBarHud`、碎銀不足提示、磁鐵橫幅、`ChestMarker`（畫面邊緣的方向箭頭）；寶箱介面共用 `LevelUpPanel`（標題、花費、道具列取代技能欄、道具卡）。道具文字在 `ItemText`。
 
+**WP3.4 的實作（抽選特權）**：
+
+- `DraftPrivileges`（`core/draft/`）：每種特權的 `levels`、`max_levels`、本局 `remaining`，放逐與專注的對象 ID（技能、道具、神祇共用一個清單，前綴不同）。`Battle.privileges` 由 `balance.json` 的 `privileges` 建立；`draft_context()` 把 `banished`、`focused` 複製進去，`god_swap` = 變換神祇還有次數。
+- `DraftActions`（`game/arena/`）：全部是靜態函式（`reroll_all`、`reroll_card`、`banish`、`focus` 與對應的 `can_*`），參數是 `Battle`、不持有它；直接換掉 `Battle.draft_cards` 或 `chest_cards`。`Battle` 的公開方法已到 gdlint 上限，所以操作不放在 `Battle`。
+- `DraftPool`：`draw`／`draw_items` 多了 `exclude`；`chest_candidates`（道具 + 神祇）、`finish`（擲品質與數值）、`replacement_pool`／`replacement`（換一張卡）、`without`。道具與神祇也看 `banished`、`focused`。
+- 變換神祇在 `Battle.apply_card`：換成其他神祇時扣一次。
+- 介面：`LevelUpPanel` 每張卡外面包一層（卡片按鈕 + 特權按鈕列），按鈕不在卡片按鈕裡面，按了不會選到卡；用了特權後 `_show()` 重建。除錯面板多一組等級欄位（`set_privilege_level`）。
+
 **WP3.3 的實作（神祇）**：
 
 - `GodModifier`（`game/skills/gods/`）：一位神祇 = 一個物件，`create(data)` 依 `effect` 建立子類別（`params`、`crit` 用基底；其他各一個子類別），還沒實作的回傳 null（卡池略過）。數值 `value(key)` = 基礎 + 每層增加 × `refine`。

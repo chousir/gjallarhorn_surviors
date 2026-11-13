@@ -27,6 +27,8 @@ var spawn_count: SpinBox
 var invincible: CheckBox
 var weapon_picker: OptionButton
 var shield_box: CheckBox
+## 抽選特權的等級（WP3.4；階段 6 之前從這裡設定）。
+var privilege_boxes: Dictionary[String, SpinBox] = {}
 var time_scale: HSlider
 var time_scale_label: Label
 var status_label: Label
@@ -48,6 +50,7 @@ func _ready() -> void:
 	_build_skills(column)
 	_build_attributes(column)
 	_build_weapon(column)
+	_build_privileges(column)
 	_build_spawn(column)
 	_build_toggles(column)
 	status_label = _label("")
@@ -119,6 +122,15 @@ func spawn(monster_id: String, amount: int) -> int:
 		if enemies.spawn(type_index, at) != EnemyManager.NONE:
 			spawned += 1
 	return spawned
+
+
+## 設定抽選特權的等級；本局剩下的次數同時重設為新的等級（WP3.4）。
+func set_privilege_level(id: String, level: int) -> void:
+	battle.privileges.set_level(id, level)
+	var box: SpinBox = privilege_boxes.get(id)
+	if box != null:
+		box.set_value_no_signal(battle.privileges.levels[id])
+	_refresh()
 
 
 func set_invincible(on: bool) -> void:
@@ -202,6 +214,22 @@ func set_shield(on: bool) -> void:
 
 func _on_weapon_selected(index: int) -> void:
 	set_weapon(weapon_picker.get_item_text(index))
+
+
+func _build_privileges(column: VBoxContainer) -> void:
+	column.add_child(_label(tr("UI_DEBUG_PRIVILEGES")))
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 4
+	var privileges: DraftPrivileges = battle.privileges
+	for id: String in DraftPrivileges.IDS:
+		var name_label: Label = _label(tr("PRIVILEGE_%s_NAME" % id.to_upper()))
+		name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		grid.add_child(name_label)
+		var box: SpinBox = _spin(0, int(privileges.max_levels[id]), int(privileges.levels[id]))
+		box.value_changed.connect(func(value: float) -> void: set_privilege_level(id, int(value)))
+		privilege_boxes[id] = box
+		grid.add_child(box)
+	column.add_child(grid)
 
 
 func _build_spawn(column: VBoxContainer) -> void:

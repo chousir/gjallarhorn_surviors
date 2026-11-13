@@ -4,8 +4,8 @@
 
 ## 目前位置
 
-- **階段**：3 局內循環完整化（3／7 完成，接著 WP3.4）。階段 1、2、WP3.1、插入的階段 3A（5 個工作包）、WP3.2 與 WP3.3 已完成。
-- **下一個工作包**：WP3.4 抽選特權（局內）
+- **階段**：3 局內循環完整化（4／7 完成，接著 WP3.5）。階段 1、2、WP3.1、插入的階段 3A（5 個工作包）、WP3.2～WP3.4 已完成。
+- **下一個工作包**：WP3.5 生成導演、頭目、災主、事件
 - **規劃書**：`docs/plans/phase-03-run-loop.md`（已加上「3A 修訂」，見 `phase-03a-review-fixes.md` 第 4 節）。階段 3A 的總結在 `docs/reports/phase-03a-review.md`
 - 待審稿第 1～10 項已於 2026-11-13 回覆（見「使用者回饋紀錄」）；第 11 項尚未回覆。
 - 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。
@@ -38,6 +38,7 @@
 | 2026-11-14 | WP3A.5 參考對照的小修與階段收尾（階段 3A 完成） | **受傷數字**：`DamageNumberManager.KIND_PLAYER_HIT`（紅色、玩家頭上），0.25 秒內的傷害加到同一個數字（`add_player_hit`、`balance.damage_numbers.player_hit_merge`），顯示實際扣掉的 HP。**冷卻縮減點數【提案】**：`affixes.json` 的 `cooldown` 改為 6～12 點（依品質 6／7.5／9／10.5／12），`Formulas.actual_cooldown(基礎, 急速, 點數)` = 基礎 × 100 ÷ (100 + 急速 + 點數)；兩個普攻的卡池加上冷卻，點數加進普攻急速；卡片「冷卻縮減 +7.5」、tooltip「冷卻 3.96 秒（−21%）」。**升級畫面**：「技能 n／4」換成 `SkillBarHud` 圖示列（普攻也顯示等級，主畫面的技能列同樣）、滑鼠停留的 tooltip 改為不透明底色並可顯示在格子下方；新技能卡寫「類型・詠唱・冷卻」。新增 `test_cooldown_text`（3 項）、受傷數字 4 項、普攻點數與品質 2 項等，共 329 測試全過、`check.ps1` 全綠；整合測試三選一劍士 142.0、魔法師 145.5 秒到 Lv.10。**截圖已檢視**：`combat_basic/04b_player_hit` 玩家頭上紅色「1」、HP 122／123（第一版截到的是前一段留下的數字，補了「HP 已經減少」的檢查後才發現，已改為先清掉數字）；`levelup_ui` 三張（圖示列、tooltip「冷卻 5.84 秒（−3%）」、「冷卻縮減 +7.5」、新技能卡「單體・冷卻 4.9 秒」、新增的指定卡組步驟中烈焰爆斬「範圍・詠唱 0.6 秒・冷卻 4.9 秒」）；`hud_stats/02_tooltip`。**階段收尾**：11 個情境全部重跑通過；`stress_600` 三種負載與 3A 前的 `e53c12f` 同時段交替各兩次：平均 FPS −2%～−5%、怪物邏輯 2.0 → 2.3 ms（成對處理 0.96 → 1.23，WP3A.3 軟碰撞的代價），`--statuses=on` 2.65 → 2.87 ms；報告 `docs/reports/phase-03a-review.md` |
 | 2026-11-14 | WP3.2 寶箱與局內道具 | **道具**：`data/run_items.json` 十種靈藥、十種祝福、六種料理（射程祝福只給劍士）；`RunInventory` 5 格，抽到已持有的為升級（數值相加，不佔新格）。新數值 `discovery`、`dot_bonus`、`area_bonus`、`xp_gain`、`silver_gain`、`melee_range_bonus`、`periodic_heal`（`CharacterStats.bonus`），各自接到讀它的地方：範圍和範圍詞條相加（`SkillInstance.area_multiplier`，半徑／投射物／環繞／火牆都用）、持續傷害、近戰普攻射程、拾取時乘的經驗與碎銀、每 5 秒回復、發現率接到升級與寶箱的卡池（原本沒接）。**寶箱**：`ChestField`（同時一個、8 秒出現、12 秒再出現、離玩家 12～24 單位且流場走得到、走進才觸發）、價格 30／57／86／117；碎銀不足提示且不扣錢、沒卡可抽不扣錢；開箱時戰鬥停止，和升級同一步時先升級。**碎銀與磁鐵**：每擊殺 1 碎銀（黃色拾取物、會被磁吸）、0.3% 磁鐵（撿到時當下場上的魂晶與碎銀都飛回來、橫幅）。`Battle.loot_enabled` 預設關（獨立的 `loot_rng`），關閉時六局整合測試與之前完全相同（95.2／87.3、114.3／111.9、142.0／145.5）。**介面**：左上角碎銀與道具列、畫面邊緣的寶箱方向箭頭、寶箱介面共用 `LevelUpPanel`。新增 `test_run_items`（15 項，含 26 件道具的文字，26 件道具以傳說品質逐一檢查讀它的地方有變，另有精確數值）、`test_chest_flow`（16 項；寶箱位置「走得到」以探針關掉時會失敗）、`test_run_loot`（整合：第一個寶箱 46～51 秒買得起）；共 361 測試全過；`test_data_schema` 檢查新的 balance 區段、`check.ps1` 全綠。**情境 `chest_ui`** 62 項通過（最後一段在玩家旁邊生怪、普攻打死後碎銀真的掉落與撿到，寶箱依計時自己出現），6 張截圖已檢視：`01` 寶箱在右邊畫面外，右緣有黃色箭頭；`02` 地上 6 顆黃色碎銀、1 個紫色磁鐵、木箱金蓋的寶箱，箭頭消失；`03` 「碎銀不足：需要 30」、碎銀 5；`04` 寶箱介面「選擇一件道具・−30 碎銀」「道具 0／5」、三張「新！」卡（護甲靈藥 受到傷害 −3% 稀有、射程祝福、智慧祝福）；`05` 滿 5 格後三張「+1」卡「Lv.1 → Lv.2」「（合計 最大 HP +30）」；`06` 磁鐵橫幅、碎銀與魂晶正飛回來。其餘 11 個情境重跑通過；`combat_basic` 的「受傷數字出現時 HP 已減少」一度失敗（HP 接近上限時 1 點傷害被自然回復補回），改為累計等待期間的 `step_hits_taken`。`stress_600`（戰利品關閉）150.5／64.4 FPS、1% low 80.3，與 3A 收尾相當。小地圖標記延到 WP3.6 |
 | 2026-11-14 | WP3.3 神祇 | **13 位神祇**（劍士：提爾、蘇爾特、維達、烏勒爾、海姆達爾、芬里爾之血；魔法師：洛基、巴德爾、絲卡蒂、尤彌爾之息、奧丁、索爾、芙蕾雅），資料在 `data/gods.json`（數值 = 基礎 + 每層 × 精煉），效果與數值見 `03-formulas.md` 第 14.2 節。**做法**：`GodModifier`（`game/skills/gods/`，基底 + 9 個子類別）掛在 `SkillInstance.god`：參數倍率／加值、技能倍率、這個技能的爆擊加成（`DamageCalculator.roll` 新增兩個可選參數）、`on_cast`（含二重詠唱）、`on_hit`（只看這一步的直接命中，所以神祇造成的傷害不會連鎖觸發）、`on_player_hit`、`step`（延遲效果只記位置）；神祇的傷害記在原技能名下。**卡池**：`DraftCard.Kind.GOD`、`DraftPool.god_candidates`（和道具同一池，權重 2；只出本職業、已擁有技能含普攻；拿到後只出同一位的精煉；精煉上限 10；不佔道具欄）；`DraftContext.god_swap` 留給 WP3.4。介面：寶箱的神祇卡（「神祇」「新！／精煉」「轉化：技能」、填好數值的說明、傳說）、tooltip 的「神祇：名稱　精煉 n」。**先接線、後加神祇**：神祇表是空的時六局整合測試與之前完全相同（95.2／87.3、114.3／111.9、142.0／145.5），`chest_ui` 關掉神祇表（揮砍一開始就有維達可抽）。新增 `test_gods`（19 項：資料雙向對應、每職業 ≥ 6、15 位神祇的說明在精煉 0 與上限都填好數值、每位已實作神祇精煉 0 與較高精煉的精確數值 + 實際戰鬥的接線、tooltip 的爆擊率含提爾、反傷不延長挑釁）與 `test_god_pool`（4 項：卡池的規則與 2000 次寶箱抽樣），共 384 測試全過、`check.ps1` 全綠。**情境 `gods_showcase`** 66 項通過，15 張截圖已檢視：`01` 寶箱兩張橘框「神祇」卡（維達、提爾）「轉化：揮砍／狂擊」、說明數值已填、傳說；`02` 拿提爾後只剩一張「精煉 0 → 1」卡（+27.5%／+55%）；提爾（精煉 10）金色放大的爆擊 407（= 74 × 2.2 × (1.5 + 1.0)，第一版截到的 163 是一般傷害，改為等到狂擊真的爆擊才截圖）；蘇爾特 橘色燃燒地面、每跳 30；維達 淡藍震擊、周圍各 74；烏勒爾 五道劍氣扇形散開；海姆達爾 六隻走近的怪各吃 139 反傷（74 × 1.5 × 1.25）；芬里爾之血 HP 55／120 時旋風斬大到打到外圈；洛基 六顆小火球；巴德爾 黃色第二次爆炸 71；絲卡蒂 數個淡藍碎裂、擊殺 9；尤彌爾之息 半徑 4 的脈動 28；奧丁 七發英靈彈；索爾 連鎖線 43／22；芙蕾雅 連鎖閃電擊殺、HP 34 → 40。**過程中修正**：手動呼叫神祇的測試要先重建空間格（新生成的怪查不到）；延遲效果的計時存在 float32，0.6 − 0.6 剩一點點正數（加容許誤差）；芬里爾之血持有 `Battle` 造成循環參照、情境結束時 leak（改為只記 `RunState`）；絲卡蒂的「凍結」原本漏判（`speed_factor` 不含凍結）；卡片說明三行時「傳說」被擠出卡外（說明縮短為兩行）；烏勒爾散開角度 × 2 時五道劍氣疊成一團（改 × 3）。**審查後修正**：海姆達爾的反傷記在挑釁名下、又在 `apply_on_hit` 之前，會再觸發挑釁的易傷與拉近，讓易傷一直延長（改為命中效果只從這一步普攻之後的命中開始；以探針改回時新測試失敗）；技能 tooltip 的爆擊率加上提爾的加成。其餘 11 個情境重跑通過（`chest_ui` 62 項、`combat_basic` 44 項）；`combat_basic` 一度失敗「受傷數字出現前確實被打到（0 下）」：清掉數字後畫面下一幀才同步，前一段留下的紅色數字讓等待迴圈馬上結束，已改為先等一幀（重跑通過，`04b_player_hit` 截圖已檢視：玩家頭上紅色 1、HP 122／123）。`stress_600` 預設 148.9／70.2 FPS、1% low 81.9（WP3.2：150.5／64.4／80.3）；`--skills=on` 144.3／52.4 FPS、1% low 78.6，技能段每幀 0.052 ms（WP3A.2：0.049～0.052），神祇改到的熱點（`param()`、`roll()`）沒有變慢；神祇本身沒有量（`stress_600` 沒有開神祇的模式） |
+| 2026-11-14 | WP3.4 抽選特權（局內） | 五種特權：重抽全部、重抽卡片、放逐、專注、變換神祇（S1.6-08、SV-08），升級三選一與寶箱都能用。等級（= 每局次數）在 `balance.json` 的 `privileges`（上限 5／10／4／2／1，初始 1／2／1／0／0），除錯面板（F1）可以改。**做法**：狀態在 `DraftPrivileges`（`core/draft/`），操作是 `DraftActions`（`game/arena/`）的靜態函式（`Battle` 公開方法已到上限）；`DraftPool` 的道具與神祇也看放逐與專注，`draw`／`draw_items` 加 `exclude`，新增換一張卡的 `replacement_pool`／`replacement`。規則見 `03-formulas.md` 第 18.1 節：沒有次數或操作不會改變任何東西時不能用（不扣次數、不用亂數）；重抽卡片「同技能換詞條、新技能換新技能、寶箱換其他道具或神祇」；放逐的卡換成卡池的其他卡，沒得換就拿掉，最後一張不能放逐；變換神祇有次數時才出其他神祇、選了才扣。**先接線、後加操作**：只把放逐、專注、變換神祇接進 `draft_context()` 時，六局整合測試與之前完全相同。新增 `test_draft_privileges`（12 項：等級與次數、沒有次數時卡與亂數都不變、重抽全部（升級與寶箱，一個技能一張、卡池不夠時補舊卡、沒得換時不允許）、重抽卡片（同種、同技能、其他卡不變、沒得換時不允許）、放逐（換卡、同技能兩張一起換、拿掉、最後一張不允許）、**放逐後抽樣一萬次**（未學技能、已學技能、普攻、新道具、已持有道具、目前的神祇都沒出現，沒放逐的照常出現）、**專注的頻率**（只抽一張時 = 3w ÷ (W + 2w)，升級與寶箱各一萬次、誤差 2%）、變換神祇的完整流程），共 396 測試全過、`check.ps1` 全綠。**情境 `privileges_ui`** 70 項通過，4 張截圖已檢視：`01` 每張卡下方「重抽 3／專注 2／放逐 2」、下方「重抽全部 1」，版面沒有疊到技能列；`02` 點專注後介面沒關、第一張「1 ×3」、「專注 1」、那張的專注變灰；`03` 重抽第二張、放逐第三張、重抽全部之後三張都是新的卡（橫掃、旋風斬、揮砍射程 +20% 標 ×3），「重抽全部 0」變灰；`04` 寶箱裡維達的卡標「變換」，品質那一行是紅字「取代提爾：精煉 2 歸零」，點它之後換成維達、精煉 0。**過程中修正**：變換卡的說明多一行（神祇名稱含稱號、換成兩行）時把「傳說」擠到按鈕上，改為只寫名字、放在品質那一行。其餘 12 個情境重跑通過（`levelup_ui` 50 項、`chest_ui` 62 項、`gods_showcase` 66 項、`combat_basic` 44 項等）；面板截圖重新檢視：`levelup_ui/02_upgrades` 滿欄只有強化卡、「專注 0」灰；`chest_ui/05_full` 三張「+1」卡與按鈕列；`gods_showcase/02_chest_refine` 只有一張精煉卡時「重抽」「放逐」「重抽全部」都是灰的（沒得換、最後一張）。`stress_600` 未重跑：特權只在選卡時計算，戰鬥中每幀的程式沒有改（階段收尾時一起重跑） |
 
 ## 目前的檔案配置
 
@@ -84,6 +85,7 @@
 - WP3A.2：`ArenaMap.line_of_sight`／`sight_end`／`obstacle_within`、`Targeting.can_see`／`visible_only`／`needs_sight`、`tests/unit/test_line_of_sight.gd`；`skills_showcase` 多了第 4 段（視線）與截圖 `06_line_of_sight`。
 - WP3A.3：`EnemyManager` 的 `type_attack_interval`、`type_attack_range`、`step_hit_types`；`balance.json` 的 `enemies` 多了 `core_ratio`、`soft_separation_rate`、`default_attack_range`（沒寫時的預設值 = WP3A.3 之前的行為，單元測試自訂的設定檔不必補）；`monsters.json` 可選 `attack_range`、`attack_interval`。`tests/integration/test_crowd_pressure.gd`（怪群量測與驗收，約 25 秒）、`tests/unit/test_crowd_collision.gd`、`docs/reports/phase-03a-crowd.md`。
 - WP3.2：`core/items/run_inventory.gd`、`data/run_items.json`、`game/run/chest_field.gd`、`game/run/loot_view.gd`、`ui/hud/item_text.gd`、`ui/hud/item_bar_hud.gd`、`ui/hud/chest_marker.gd`、`autotest/chest_ui.gd`、`tests/unit/test_run_items.gd`、`tests/unit/test_chest_flow.gd`、`tests/integration/test_run_loot.gd`。`balance.json` 多了 `chests`、`run_items`、`silver`、`magnet`。
+- WP3.4：`core/draft/draft_privileges.gd`、`game/arena/draft_actions.gd`、`autotest/privileges_ui.gd`、`tests/unit/test_draft_privileges.gd`。`balance.json` 多了 `privileges`。`Rng` 多了唯讀的 `state`（測試確認沒用到亂數）。
 - WP3.3：`data/gods.json`、`game/skills/gods/`（`god_modifier.gd` + 9 個效果子類別）、`autotest/gods_showcase.gd`、`tests/unit/test_gods.gd`。`balance.json` 多了 `gods`（`card_weight`、`max_refine`）。
 - WP3A.4：`core/map_rules.gd`（`MapRules`）、`FlowField.lengths`／`distance_at`／`target_point`／`flow_wall_cost`、`EnemySpawner.is_reachable`／回收（`recycled_total`、`pick_failures`）、`EnemyManager.relocate` 與回收紀錄陣列；`balance.json` 的 `spawner` 多了 `max_path_ratio` 與 5 個 `recycle_*`（沒寫時不檢查、不回收）。`tests/unit/test_enemy_recycle.gd`、`tests/unit/test_map_rules.gd`、`tests/integration/test_crowd_stuck.gd`（約 1 分鐘）。新增正式地圖時不要標 `rules_exempt`。
 - WP2.6：`game/run/damage_report.gd`、`game/skills/skill_tooltip.gd`、`ui/hud/skill_bar_hud.gd`、`ui/hud/damage_stats_panel.gd`、`autotest/hud_stats.gd`。`BattleHud.bind(battle)` 建立技能列與統計面板。
@@ -99,7 +101,9 @@
 - **寶箱與碎銀的開關（WP3.2）**：`Battle.loot_enabled` 預設關；`Arena` 依 `Arena.run_loot`（static，預設 true）開啟。會打怪的情境都設 false（和 `level_up_draft` 同一行附近），包括 `stress_600`：寶箱會暫停戰鬥，碎銀會讓拾取物多一倍。新的情境要自己決定。headless 測試要 `battle.set_item_table(GameData.run_items)`，否則道具表是空的（開箱會因為沒有卡而不扣錢）。
 - **新的「加成」數值**：一律加在 `StatIds`，用 `CharacterStats.bonus(stat_id)` 讀（`CharacterStats` 的公開方法已到 gdlint 上限 20 個）。加了之後，`test_run_items` 的「每件道具都改變讀它的地方」會檢查有沒有人讀。
 - **神祇（WP3.3）**：`Battle.god_table` 空 = 不出神祇（headless 測試預設空；要測神祇時指定 `GameData.gods`）。會開寶箱、又不測神祇的情境要自己清空（`chest_ui` 是這樣做）。神祇**不可以持有 `Battle`**（循環參照會 leak，情境結束時才看得到 `ObjectDB instances were leaked`）。手動呼叫神祇掛點的測試，先 `enemies.grid.rebuild(...)` 再查範圍（空間格只在 `EnemyManager.step` 裡重建）。延遲效果的計時比較要用 `GodModifier.TIME_EPSILON`。
-- **WP3.4 抽選特權**：變換神祇只要在 `Battle.draft_context()` 設 `context.god_swap = true`（`DraftPool.god_candidates` 已處理），換神祇用 `Battle.add_god`（已處理舊技能拿掉神祇、精煉歸零）。重抽與放逐要對升級卡池與寶箱卡池（`DraftPool.draw` 與 `draw_items`）都生效；寶箱卡現在混有 `Kind.ITEM` 與 `Kind.GOD`。`Battle` 的公開方法已到 gdlint 上限 20 個（WP3.3 把 `refresh_item_effects` 改成私有、神祇表改成直接指定變數），新增功能時另開類別。
+- **`Battle` 的公開方法已到 gdlint 上限 20 個**：新增功能時另開類別（WP3.4 的 `DraftActions` 是靜態函式、參數傳 `Battle`；不可以讓別的物件持有 `Battle`，會循環參照 leak）。
+- **抽選特權（WP3.4）**：會開寶箱或升級、又要固定卡片內容的情境，特權按鈕不影響（初始等級的按鈕會顯示，但不按就不用到亂數）。要改等級用 `debug_panel.set_privilege_level`（本局次數同時重設）。測試裡 `Battle.privileges.set_level` 同樣效果。卡片面板的特權按鈕在卡片按鈕外面（`LevelUpPanel.privilege_buttons`、`reroll_all_button`），情境可以直接點。
+- **WP3.5 的接點**：菁英與災主出現後，奧丁的追擊靠既有的階級優先索敵；寶箱與升級的流程不必改。
 
 - **技能資料的 `is_basic_skill` 每個檔都有（多半是 false）**：判斷普攻要用 `bool(data.get("is_basic_skill", false))`，不要用 `has()`（WP3A.5 寫測試時踩到，所有技能都被當成普攻跳過）。
 - **回收（WP3A.4）**：
@@ -223,7 +227,17 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
    - 魔力彈與橫掃不設神祇（規劃書要求一併決定）：魔力彈的貫穿依 D-09 留給天賦。
    - 烏勒爾的散開角度 × 3（× 2 時五道劍氣在畫面上疊成一團）。
 
+21. WP3.4 的【提案】（`03-formulas.md` 第 18.1 節）：
+   - 重抽卡片換成什麼：強化卡換同技能的其他詞條、新技能卡換其他新技能、寶箱卡換其他道具或神祇（規格只寫「同技能換詞條，或同欄位換道具」）。
+   - 放逐的那張卡補上卡池的其他卡（不是留空）；沒得換就拿掉；最後一張不能放逐。參考影片截到的寶箱畫面看不清楚卡片下方的按鈕，無從對照。
+   - 重抽全部不會再出現原本的卡（卡池不夠時才用舊卡補）；什麼都不會改變的操作不能用、不扣次數。
+   - 專注與放逐的對象是「技能／道具／神祇」，不是單一詞條；被放逐時同時取消專注。
+   - 變換神祇：有次數時才出其他神祇，選了才扣；變換卡的品質那一行改成紅字「取代○○：精煉 n 歸零」。
+   - 介面：三個按鈕都在每張卡下方（規格只要求專注與放逐在下方，重抽單張放在同一排）；`×3` 寫在卡片左上角編號旁邊。
+
 ## 未決事項
+
+- **WP3.4 的使用者試玩**：升級或開寶箱時用滑鼠點卡片下方的「重抽」「專注」「放逐」與「重抽全部」，確認按鈕不會誤選到卡、`×3` 看得到、變換神祇卡的紅字看得懂。要測專注與變換神祇需先按 F1 在除錯面板把等級調高（初始是 0）。
 
 - **WP3.3 的使用者試玩**：開寶箱看到神祇卡時的說明是否看得懂；每位神祇的效果在實戰中看不看得出來（特別是維達的震擊、海姆達爾的反傷、尤彌爾之息的脈動）；神祇卡的出現頻率（權重 2）是否合適。
 - **WP3.3 未實作**：馬格尼（霸體期間傷害轉為護盾：需要護盾機制，`RunState` 目前沒有）、穆斯貝爾之子（火牆改成環形：`WallManager` 一次只放一道牆，要改成多段）。資料已在 `gods.json`，卡池不會出（`GodModifier.is_implemented`）。目標 15 位中做了 13 位，超過最低交付（每職業 6 位）與階段驗收的 12 位。

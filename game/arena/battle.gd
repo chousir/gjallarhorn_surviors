@@ -97,6 +97,8 @@ var magnets: PickupManager
 var chests: ChestField
 var inventory: RunInventory
 ## 神祇（WP3.3）：神祇表（data/gods.json；空 = 寶箱不出神祇；Arena 直接指定 GameData.gods）與本局的神祇（沒有時為 null）。
+## 抽選特權（WP3.4）：等級、本局次數、放逐與專注的對象。操作在 DraftActions。
+var privileges: DraftPrivileges
 var god_table: Dictionary[String, Dictionary] = {}
 var god: GodModifier = null
 ## 寶箱的三張卡（空 = 沒有打開的寶箱）。
@@ -177,6 +179,7 @@ func _init(
 	_chest_config = _section(balance, "chests")
 	_items_config = _section(balance, "run_items")
 	_gods_config = _section(balance, "gods")
+	privileges = DraftPrivileges.new(_section(balance, "privileges"))
 	chests = ChestField.new(_chest_config, _section(balance, "chest_price"))
 	var item_table: Dictionary[String, Dictionary] = {}
 	inventory = RunInventory.new(item_table, int(_items_config.get("slots", 0)))
@@ -433,6 +436,9 @@ func apply_card(card: DraftCard) -> void:
 		add_item(card.item_id, card.value, card.quality)
 		return
 	if card.kind == DraftCard.Kind.GOD:
+		# 換成其他神祇用掉一次變換神祇（S1.6-08）；只有還有次數時卡池才會出其他神祇。
+		if god != null and god.id != card.item_id:
+			privileges.spend(DraftPrivileges.SWAP_GOD)
 		add_god(card.item_id)
 		return
 	if card.kind == DraftCard.Kind.NEW_SKILL:
@@ -487,6 +493,10 @@ func draft_context() -> DraftContext:
 	context.god_refine = god.refine if god != null else 0
 	context.god_max_refine = int(_gods_config.get("max_refine", 0))
 	context.god_weight = float(_gods_config.get("card_weight", 1.0))
+	context.item_weight = float(_items_config.get("item_weight", 1.0))
+	context.banished = privileges.banished.duplicate()
+	context.focused = privileges.focused.duplicate()
+	context.god_swap = privileges.uses(DraftPrivileges.SWAP_GOD) > 0
 	return context
 
 

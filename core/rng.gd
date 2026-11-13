@@ -16,6 +16,11 @@ var seed: int:
 		_seed = value
 		_generator.seed = value
 
+## 產生器目前的狀態（唯讀；測試用來確認某個操作沒有用到亂數）。
+var state: int:
+	get:
+		return _generator.state
+
 var _seed: int = 0
 var _generator: RandomNumberGenerator = RandomNumberGenerator.new()
 

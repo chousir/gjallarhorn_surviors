@@ -10,6 +10,10 @@ extends Control
 ## 寶箱（WP3.2）共用這個面板：標題「寶箱」、花費、道具列「道具 n／5」（取代技能欄圖示列）、三張道具卡
 ## （類別、「新！」或「+1」、名稱、等級變化、效果、品質）。同一步同時有升級與寶箱時先顯示升級
 ## （Battle.draft_mode），所以 1／2／3 只由這一個面板處理。
+## 抽選特權（WP3.4，SV-08）：每張卡下方「重抽 n」「專注 n」「放逐 n」，卡片組下方「重抽全部 n」（n = 本局剩下的
+## 次數；不能用時變灰）。按鈕在卡片外面，按了不會選到卡。用了之後依新的卡重建整個面板。專注中的對象在卡上標示 ×3；
+## 換成其他神祇的卡（變換神祇）標示「變換」，品質那一行改成紅字「取代提爾：精煉 n 歸零」（神祇卡一律傳說，
+## 外框已經是傳說的橘色；說明兩行再加一行會把卡片撐出去）。
 
 const CARD_SIZE: Vector2 = Vector2(380.0, 420.0)
 ## 欄位的下緣留給技能列與 HP 條。
@@ -25,6 +29,9 @@ const CARD_HOVER_COLOR: Color = Color(0.17, 0.18, 0.24, 0.98)
 ## 新技能卡（沒有品質）的外框色。
 const NEW_SKILL_COLOR: Color = Color(0.55, 0.78, 1.0)
 const NEW_BADGE_COLOR: Color = Color(1.0, 0.45, 0.5)
+const FOCUS_COLOR: Color = Color(1.0, 0.82, 0.3)
+const PRIVILEGE_FONT_SIZE: int = 20
+const PRIVILEGE_BUTTON_HEIGHT: float = 40.0
 const QUALITY_COLORS: Array[Color] = [
 	Color(0.92, 0.92, 0.92),
 	Color(0.35, 0.85, 0.4),
@@ -53,8 +60,11 @@ var footer: Label
 var card_row: HBoxContainer
 ## 目前顯示的卡片按鈕（順序 = 卡片順序）。
 var cards: Array[Button] = []
-## 每張卡的文字（測試與情境用）：{kind, badge, name, subtitle, body, quality}。
+## 每張卡的文字（測試與情境用）：{kind, badge, name, subtitle, body, quality, focus, warning}。
 var card_texts: Array[Dictionary] = []
+## 每張卡下方的特權按鈕：{特權 ID: Button}（重抽卡片、專注、放逐）。
+var privilege_buttons: Array[Dictionary] = []
+var reroll_all_button: Button
 
 
 func setup(target: Battle) -> void:
@@ -92,6 +102,10 @@ func setup(target: Battle) -> void:
 	card_row.add_theme_constant_override("separation", 36)
 	card_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(card_row)
+	reroll_all_button = _privilege_button(DraftPrivileges.REROLL_ALL, -1)
+	reroll_all_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	reroll_all_button.custom_minimum_size = Vector2(240.0, PRIVILEGE_BUTTON_HEIGHT)
+	column.add_child(reroll_all_button)
 	footer = _label(SMALL_FONT_SIZE, tr("UI_LEVELUP_FOOTER"))
 	column.add_child(footer)
 
@@ -128,12 +142,20 @@ func _show() -> void:
 		child.queue_free()
 	cards.clear()
 	card_texts.clear()
+	privilege_buttons.clear()
 	for k: int in drawn.size():
 		var texts: Dictionary = describe(drawn[k], battle)
+		texts["focus"] = tr("UI_CARD_FOCUSED") if DraftActions.is_focused(battle, drawn[k]) else ""
 		card_texts.append(texts)
+		var slot: VBoxContainer = VBoxContainer.new()
+		slot.add_theme_constant_override("separation", 8)
+		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var card: Button = _build_card(k, drawn[k], texts)
-		card_row.add_child(card)
+		slot.add_child(card)
+		slot.add_child(_build_privilege_row(k))
+		card_row.add_child(slot)
 		cards.append(card)
+	_refresh_privileges()
 	visible = true
 
 
@@ -160,6 +182,26 @@ func _show_level_bonus() -> void:
 			),
 		]
 	)
+
+
+## 使用一種抽選特權（index：第幾張卡；重抽全部不用）。成功時依新的卡重建面板。
+func use_privilege(id: String, index: int = -1) -> bool:
+	if battle == null or not visible:
+		return false
+	var used: bool = false
+	match id:
+		DraftPrivileges.REROLL_ALL:
+			used = DraftActions.reroll_all(battle)
+		DraftPrivileges.REROLL_CARD:
+			used = DraftActions.reroll_card(battle, index)
+		DraftPrivileges.BANISH:
+			used = DraftActions.banish(battle, index)
+		DraftPrivileges.FOCUS:
+			used = DraftActions.focus(battle, index)
+	if used:
+		skill_bar.hide_tooltip()
+		_show()
+	return used
 
 
 ## 選第 index 張；還有待處理的升級時接著顯示下一組。
@@ -255,12 +297,21 @@ static func describe_god(card: DraftCard, target: Battle) -> Dictionary:
 		if card.upgrade and target.god != null:
 			god.refine = target.god.refine + 1
 			subtitle = _tr("UI_GOD_REFINE") % [target.god.refine, god.refine]
+	# 變換神祇（WP3.4）：已經有其他神祇時，寫出被取代的神祇與歸零的精煉。
+	var swap: bool = not card.upgrade and target.god != null and target.god.id != card.item_id
+	var warning: String = ""
+	if swap:
+		# 只寫名字，不寫稱號（「提爾（處刑之神）」→「提爾」）。
+		var short_name: String = GodModifier.name_of(target.god.id).get_slice("（", 0)
+		warning = _tr("UI_GOD_SWAP") % [short_name, target.god.refine]
+	var badge: String = _tr("UI_GOD_REFINE_BADGE") if card.upgrade else _tr("UI_CARD_NEW")
 	return {
 		"kind": _tr("UI_CARD_KIND_GOD"),
-		"badge": _tr("UI_GOD_REFINE_BADGE") if card.upgrade else _tr("UI_CARD_NEW"),
+		"badge": _tr("UI_GOD_SWAP_BADGE") if swap else badge,
 		"name": GodModifier.name_of(card.item_id),
 		"subtitle": subtitle,
 		"body": god.description() if god != null else "",
+		"warning": warning,
 		"quality": _tr(QUALITY_KEYS[clampi(card.quality, 0, QUALITY_KEYS.size() - 1)]),
 	}
 
@@ -304,6 +355,9 @@ func _build_card(index: int, card: DraftCard, texts: Dictionary) -> Button:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(top)
 	top.add_child(_label(SMALL_FONT_SIZE, str(index + 1)))
+	var focus: Label = _label(SMALL_FONT_SIZE, str(texts.get("focus", "")))
+	focus.add_theme_color_override("font_color", FOCUS_COLOR)
+	top.add_child(focus)
 	var kind: Label = _label(SMALL_FONT_SIZE, str(texts["kind"]))
 	kind.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(kind)
@@ -324,10 +378,60 @@ func _build_card(index: int, card: DraftCard, texts: Dictionary) -> Button:
 	body.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	body.custom_minimum_size = Vector2(CARD_SIZE.x - 60.0, 0.0)
 	content.add_child(body)
-	var quality: Label = _label(FONT_SIZE, str(texts["quality"]))
-	quality.add_theme_color_override("font_color", color)
+	var warning: String = str(texts.get("warning", ""))
+	var quality: Label = _label(
+		FONT_SIZE, warning if not warning.is_empty() else str(texts["quality"])
+	)
+	quality.add_theme_color_override(
+		"font_color", NEW_BADGE_COLOR if not warning.is_empty() else color
+	)
 	content.add_child(quality)
 	return button
+
+
+## 一張卡下方的「重抽」「專注」「放逐」。
+func _build_privilege_row(index: int) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var buttons: Dictionary = {}
+	for id: String in [DraftPrivileges.REROLL_CARD, DraftPrivileges.FOCUS, DraftPrivileges.BANISH]:
+		var button: Button = _privilege_button(id, index)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(button)
+		buttons[id] = button
+	privilege_buttons.append(buttons)
+	return row
+
+
+func _privilege_button(id: String, index: int) -> Button:
+	var button: Button = Button.new()
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = Vector2(0.0, PRIVILEGE_BUTTON_HEIGHT)
+	button.add_theme_font_size_override("font_size", PRIVILEGE_FONT_SIZE)
+	button.pressed.connect(func() -> void: use_privilege(id, index))
+	return button
+
+
+## 按鈕上的剩餘次數與能不能用。
+func _refresh_privileges() -> void:
+	var privileges: DraftPrivileges = battle.privileges
+	reroll_all_button.text = (
+		tr("UI_PRIVILEGE_REROLL_ALL") % privileges.uses(DraftPrivileges.REROLL_ALL)
+	)
+	reroll_all_button.disabled = not DraftActions.can_reroll_all(battle)
+	for k: int in privilege_buttons.size():
+		var buttons: Dictionary = privilege_buttons[k]
+		var reroll: Button = buttons[DraftPrivileges.REROLL_CARD]
+		reroll.text = tr("UI_PRIVILEGE_REROLL") % privileges.uses(DraftPrivileges.REROLL_CARD)
+		reroll.disabled = not DraftActions.can_reroll_card(battle, k)
+		var focus: Button = buttons[DraftPrivileges.FOCUS]
+		focus.text = tr("UI_PRIVILEGE_FOCUS") % privileges.uses(DraftPrivileges.FOCUS)
+		focus.disabled = not DraftActions.can_focus(battle, k)
+		var banish: Button = buttons[DraftPrivileges.BANISH]
+		banish.text = tr("UI_PRIVILEGE_BANISH") % privileges.uses(DraftPrivileges.BANISH)
+		banish.disabled = not DraftActions.can_banish(battle, k)
 
 
 static func _card_style(background: Color, border: Color, glow: int) -> StyleBoxFlat:
