@@ -6,6 +6,7 @@ extends AutoTestScenario
 ## 4. 碎銀足夠：寶箱介面（標題、花費 30、道具 0／5、三張「新！」卡），計時停止（截圖）；按 1 選第一張。
 ## 5. 道具欄滿 5 格再開箱：三張都是「+1」的升級卡（截圖）；滑鼠點第一張，該道具升到 Lv.2。
 ## 6. 撿到磁鐵：橫幅「磁鐵！所有戰利品飛向你」（截圖），遠處的魂晶與碎銀全部飛回來。
+## 7. 不靠手動放置：在玩家旁邊生怪讓普攻打死，地上畫出碎銀並撿到；寶箱依計時自己出現在地上。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261120
@@ -39,6 +40,7 @@ func run() -> void:
 	await _open()
 	await _full()
 	await _magnet()
+	await _real_drops()
 
 
 func _player() -> Vector2:
@@ -176,3 +178,42 @@ func _magnet() -> void:
 	check_equal(_battle.pickups.count, 0, "魂晶全部飛回來")
 	check_equal(_battle.silver_pickups.count, 0, "碎銀全部飛回來")
 	check(_battle.silver >= silver + 8.0, "撿到 8 碎銀（%.0f → %.0f）" % [silver, _battle.silver])
+
+
+func _real_drops() -> void:
+	_battle.draft_enabled = false
+	var silver: float = _battle.silver
+	var dropped: int = _battle.silver_pickups.total_dropped
+	for k: int in 4:
+		var angle: float = TAU * k / 4.0
+		_battle.enemies.spawn(0, _player() + Vector2.from_angle(angle) * 1.6)
+	var drawn: int = 0
+	var kills: int = _battle.run.kills
+	var start: float = _battle.run.elapsed
+	# 用遊戲時間計時（揮砍是單體、約 0.8 秒一下，四隻要好幾秒）。
+	while _battle.run.elapsed - start < 30.0:
+		await wait_frames(1)
+		drawn = maxi(drawn, _arena.loot_view.silver_view.visible_count(0))
+		if _battle.run.kills >= kills + 4 and _battle.silver_pickups.count == 0:
+			break
+	check(_battle.run.kills >= kills + 4, "普攻打死 4 隻（%d）" % (_battle.run.kills - kills))
+	check(_battle.silver_pickups.total_dropped >= dropped + 4, "打死 4 隻掉了 4 顆碎銀")
+	check(drawn > 0, "掉落的碎銀有畫出來（最多 %d 顆）" % drawn)
+	check(_battle.silver >= silver + 4.0, "撿到碎銀（%.0f → %.0f）" % [silver, _battle.silver])
+	_battle.chests.timer = 0.3
+	for k: int in 120:
+		await wait_frames(1)
+		if _battle.chests.active:
+			break
+	check(_battle.chests.active, "寶箱依計時自己出現")
+	await wait_frames(2)
+	check(_arena.loot_view.chest.visible, "寶箱畫在地上")
+	var distance: float = _battle.chests.position.distance_to(_player())
+	var config: Dictionary = GameData.get_balance_section("chests")
+	check(
+		(
+			distance >= float(config["min_distance"]) - 0.5
+			and distance <= float(config["max_distance"]) + 0.5
+		),
+		"出現在離玩家 %.1f 單位處" % distance
+	)

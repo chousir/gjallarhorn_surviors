@@ -5,8 +5,8 @@ extends RefCounted
 ## - 位置：離玩家 min_distance～max_distance 的隨機點，在地圖範圍內、不與障礙物重疊（半徑 radius），
 ##   而且走得到（與生成點相同的流場檢查 EnemySpawner.is_reachable）。試 placement_attempts 次都不合格
 ##   就等下一步再試（spawn_failures 記次數）。
-## - 玩家「走進」open_radius 時回報一次接觸（待在裡面不會一直回報，離開再進來才會）；由 Battle 判斷
-##   碎銀夠不夠、要不要打開。
+## - 玩家「走進」open_radius 時回報一次接觸（待在裡面不會一直回報，離開再進來才會）；touching 表示
+##   目前在裡面。Battle：在裡面而且碎銀夠就打開，碎銀不足的提示只在走進來的那一步。
 ## - 價格 = 03-formulas.md 第 14 節（balance.json 的 chest_price），n = 本局已開啟數。
 
 const NO_POSITION: Vector2 = Vector2(INF, INF)

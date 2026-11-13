@@ -531,8 +531,14 @@ func _step_loot(delta: float) -> void:
 		magnets_collected += roundi(magnets.collected_xp)
 		pickups.attract_all()
 		silver_pickups.attract_all()
-	if chests.step(delta, motor.position, map, spawner, loot_rng):
+	var entered: bool = chests.step(delta, motor.position, map, spawner, loot_rng)
+	if not chests.active or not chests.touching:
+		return
+	# 站在寶箱上時，碎銀一夠就打開（不必走出去再進來）；碎銀不足的提示只在走進來的那一步。
+	if silver >= float(chests.price()):
 		try_open_chest()
+	elif entered:
+		step_chest_denied = true
 
 
 ## 回復祝福：每 periodic_heal_interval 秒回復最大 HP × 比例（沒有這項加成時不計時）。

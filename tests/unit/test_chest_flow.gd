@@ -54,8 +54,12 @@ func test_chest_position_rules() -> void:
 	var config: Dictionary = GameData.get_balance_section("chests")
 	var rng: Rng = Rng.new(5)
 	var found: int = 0
+	# 先走幾步讓流場以玩家為目標建好，「走得到」的檢查才有作用（沒有目標時一律算走得到）。
+	for k: int in 30:
+		battle.step(0.05, VIEW)
+	assert_true(battle.enemies.flow.target_point().is_finite(), "流場已經有目標")
+	var player: Vector2 = battle.motor.position
 	for k: int in 100:
-		var player: Vector2 = Vector2(rng.randf_range(-20.0, 20.0), rng.randf_range(-20.0, 20.0))
 		var point: Vector2 = battle.chests.pick_position(player, battle.map, battle.spawner, rng)
 		if not point.is_finite():
 			continue
@@ -69,6 +73,7 @@ func test_chest_position_rules() -> void:
 		)
 		assert_false(battle.map.overlaps_circle(point, battle.chests.radius), "不與障礙物重疊")
 		assert_true(battle.map.bounds.has_point(point), "在地圖範圍內")
+		assert_true(battle.spawner.is_reachable(point), "流場走得到（%s）" % point)
 	assert_gt(found, 90, "絕大多數都放得下（%d／100）" % found)
 
 
@@ -165,6 +170,18 @@ func test_not_enough_silver_denies_without_charge() -> void:
 	assert_false(battle.awaiting_draft(), "沒有暫停")
 	battle.step(0.05, VIEW)
 	assert_false(battle.step_chest_denied, "待在寶箱上不會每一步都提示")
+
+
+func test_standing_on_chest_opens_when_silver_arrives() -> void:
+	var battle: Battle = _battle()
+	battle.silver = 20.0
+	_touch_chest(battle)
+	assert_true(battle.step_chest_denied, "走進來時碎銀不足")
+	battle.silver_pickups.drop(battle.motor.position, 10.0)
+	battle.step(0.05, VIEW)
+	assert_true(battle.awaiting_draft(), "站在寶箱上撿到碎銀，夠了就打開")
+	assert_almost_eq(battle.silver, 0.0, 1e-6, "扣 30")
+	assert_false(battle.step_chest_denied, "打開的那一步沒有不足提示")
 
 
 func test_open_charges_pauses_and_applies() -> void:

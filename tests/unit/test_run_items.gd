@@ -317,3 +317,51 @@ func test_full_slots_reject_new_item() -> void:
 	assert_false(battle.add_item("bls_haste", 4.0, 0), "第六件新道具取得失敗")
 	assert_true(battle.add_item("dish_str", 1.0, 0), "已持有的仍可升級")
 	assert_eq(battle.inventory.count(), 5, "仍是五件")
+
+
+# ---- 文字 ----
+
+
+func test_every_item_text_renders() -> void:
+	for item_id: String in GameData.run_items:
+		var data: Dictionary = GameData.run_items[item_id]
+		for quality: int in [0, LEGENDARY]:
+			var value: float = Formulas.quality_value(
+				float(data["min"]), float(data["max"]), quality
+			)
+			var lines: PackedStringArray = [
+				ItemText.name_of(item_id),
+				ItemText.category_of(data),
+				ItemText.effect_line(data, value),
+				ItemText.extra_line(data, quality),
+			]
+			for line: String in lines:
+				assert_false(line.contains("ITEM_"), "%s 沒有未翻譯的鍵：%s" % [item_id, line])
+				assert_false(
+					line.contains("%s") or line.contains("%d"), "%s 沒有殘留的格式：%s" % [item_id, line]
+				)
+			assert_true(
+				(
+					ItemText.effect_line(data, value).contains(
+						ItemText.number(
+							value * 100.0 if str(data["display"]).begins_with("percent") else value
+						)
+					)
+					or str(data["display"]) == "periodic_heal"
+				),
+				"%s 的效果行有數值（%s）" % [item_id, ItemText.effect_line(data, value)]
+			)
+
+
+func test_item_text_examples() -> void:
+	var table: Dictionary = GameData.run_items
+	assert_eq(ItemText.effect_line(table["elx_damage"], 0.125), "傷害 +12.5%", "百分比")
+	assert_eq(ItemText.effect_line(table["elx_armor"], 0.05), "受到傷害 −5%", "減傷")
+	assert_eq(ItemText.effect_line(table["elx_cast"], 8.25), "詠唱速度 +8.25", "固定值")
+	assert_eq(ItemText.effect_line(table["dish_str"], 5.0), "STR +5", "料理")
+	assert_eq(ItemText.effect_line(table["bls_regen"], 0.03), "每 5 秒回復最大 HP 3%", "定時回復")
+	assert_eq(ItemText.effect_line(table["bls_lifesteal"], 0.002), "吸血 +0.2%", "吸血")
+	assert_eq(ItemText.extra_line(table["bls_harvest"], LEGENDARY), "發現率 +10%", "豐收祝福傳說的額外效果")
+	assert_eq(ItemText.extra_line(table["bls_harvest"], 3), "", "史詩沒有額外效果")
+	assert_eq(ItemText.number(10.0), "10", "整數")
+	assert_eq(ItemText.number(0.0), "0", "零")

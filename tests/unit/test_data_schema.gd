@@ -217,6 +217,7 @@ func test_balance_statuses() -> void:
 
 
 func test_balance_chest_and_loot() -> void:
+	_check_loot_sections()
 	var chest: Dictionary = GameData.get_balance_section("chest_price")
 	for key: String in ["base", "linear", "quadratic"]:
 		assert_true(chest.has(key), "balance.chest_price 有欄位 %s" % key)
@@ -467,3 +468,58 @@ func _check_obstacle(label: String, obstacle: Dictionary) -> void:
 			assert_gt(float(size[1]), 0.0, "%s 深度為正" % label)
 	elif shape == "cylinder":
 		_assert_positive(obstacle, "radius", label)
+
+
+## WP3.2：寶箱、道具、碎銀、磁鐵的參數。缺欄位會讀成 0（例如 placement_attempts 0 = 寶箱永遠不出現）。
+func _check_loot_sections() -> void:
+	var positive: Dictionary = {
+		"chests":
+		[
+			"first_delay",
+			"respawn_delay",
+			"radius",
+			"open_radius",
+			"min_distance",
+			"max_distance",
+			"placement_attempts",
+			"cards",
+		],
+		"run_items": ["slots", "item_weight", "periodic_heal_interval"],
+		"silver":
+		[
+			"drop_chance",
+			"value",
+			"capacity",
+			"magnet_radius",
+			"collect_radius",
+			"attract_speed",
+			"attract_acceleration",
+		],
+		"magnet":
+		[
+			"drop_chance",
+			"capacity",
+			"magnet_radius",
+			"collect_radius",
+			"attract_speed",
+			"attract_acceleration",
+			"banner_duration",
+		],
+	}
+	for section: String in positive:
+		var data: Dictionary = GameData.get_balance_section(section)
+		for key: String in positive[section]:
+			assert_gt(float(data.get(key, 0.0)), 0.0, "balance.%s.%s > 0" % [section, key])
+	var chests: Dictionary = GameData.get_balance_section("chests")
+	assert_lt(
+		float(chests.get("min_distance", 0.0)),
+		float(chests.get("max_distance", 0.0)),
+		"寶箱距離 min < max"
+	)
+	assert_lte(
+		float(GameData.get_balance_section("silver").get("drop_chance", 0.0)), 1.0, "碎銀機率 ≤ 1"
+	)
+	assert_lte(
+		float(GameData.get_balance_section("magnet").get("drop_chance", 0.0)), 1.0, "磁鐵機率 ≤ 1"
+	)
+	assert_eq(int(GameData.get_balance_section("run_items").get("slots", 0)), 5, "道具欄 5 格（S1.6-02）")
