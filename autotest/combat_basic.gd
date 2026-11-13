@@ -220,6 +220,9 @@ func _death_and_restart() -> bool:
 func _player_hit_number() -> void:
 	var battle: Battle = _arena.battle
 	var numbers: DamageNumberView = _arena.get_node("%DamageNumbers")
+	# 清掉前一段（bot 打怪）還在顯示的數字，確認看到的是這一步新跳出的受傷數字。
+	battle.damage_numbers.clear()
+	var hp_before: float = battle.run.hp
 	var waited: float = 0.0
 	while (
 		numbers.visible_count_of(DamageNumberManager.KIND_PLAYER_HIT) == 0
@@ -230,6 +233,7 @@ func _player_hit_number() -> void:
 		waited += get_process_delta_time()
 	var shown: int = numbers.visible_count_of(DamageNumberManager.KIND_PLAYER_HIT)
 	check(shown > 0, "玩家受傷時頭上跳出紅色數字（%d 個，%.1f 秒）" % [shown, waited])
+	check(battle.run.hp < hp_before, "受傷數字出現時 HP 已經減少（%.1f → %.1f）" % [hp_before, battle.run.hp])
 	await screenshot("04b_player_hit")
 	await wait_frames(SETTLE_FRAMES)
 

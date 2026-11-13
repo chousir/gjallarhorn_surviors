@@ -5,6 +5,7 @@ extends AutoTestScenario
 ## 2. 用除錯面板把技能欄裝滿 4 格，再升一級：只出強化卡（品質外框）；滑鼠停在圖示列的第一個技能上
 ##    顯示 tooltip（截圖）；滑鼠點第一張。
 ## 3. 選完後戰鬥繼續（計時走動）。
+## 第 1 與第 2 步之間：指定一組含有烈焰爆斬（詠唱 0.6 秒）的新技能卡，確認卡片寫詠唱與冷卻（截圖），選它。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261119
@@ -32,6 +33,7 @@ func run() -> void:
 	_arena.debug_panel.set_invincible(true)
 	check(_battle.draft_enabled, "正式遊玩開啟升級三選一")
 	await _two_levels()
+	await _cast_card()
 	await _full_slots()
 	await _resumes()
 
@@ -86,6 +88,33 @@ func _two_levels() -> void:
 	await _press_key(KEY_KP_1)
 	check(_card_applied(first), "數字鍵盤 1 選了第一張（%s %s）" % [first.skill_id, first.affix_id])
 	check(not panel.visible, "兩級都選完，介面關閉")
+
+
+## 劍士唯一要詠唱的技能是烈焰爆斬；三選一是隨機的，所以直接指定這一組卡（不經過卡池）。
+func _cast_card() -> void:
+	var panel: LevelUpPanel = _arena.hud.level_up
+	var cards: Array[DraftCard] = []
+	for skill_id: String in [
+		"sw_flame_burst", "sw_sword_wave", "sw_blood_flurry", "sw_berserk_roar"
+	]:
+		if cards.size() < 3 and not _battle.skills.has_skill(skill_id):
+			var card: DraftCard = DraftCard.new()
+			card.kind = DraftCard.Kind.NEW_SKILL
+			card.skill_id = skill_id
+			cards.append(card)
+	if not check(not cards.is_empty() and cards[0].skill_id == "sw_flame_burst", "烈焰爆斬還沒學會"):
+		return
+	_battle.draft_cards = cards
+	await _give_levels(1)
+	check(panel.visible, "出現指定的那一組卡")
+	var subtitle: String = str(panel.card_texts[0]["subtitle"])
+	check(subtitle.contains(tr("UI_CARD_CAST") % "0.6"), "烈焰爆斬的卡片寫詠唱 0.6 秒（%s）" % subtitle)
+	check(subtitle.contains(tr("UI_CARD_COOLDOWN").split(" ")[0]), "也寫冷卻（%s）" % subtitle)
+	await screenshot("01b_cast_card")
+	await wait_frames(SETTLE_FRAMES)
+	await tap_action(&"pick_card_1")
+	await wait_frames(3)
+	check(_battle.skills.has_skill("sw_flame_burst"), "選了烈焰爆斬")
 
 
 func _full_slots() -> void:
