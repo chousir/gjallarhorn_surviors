@@ -165,3 +165,20 @@ func test_soft_overlap_spreads_slowly_and_core_is_hard() -> void:
 	core_gap = manager.positions[2].distance_to(manager.positions[3])
 	assert_gt(soft_gap, 0.99, "6 秒後幾乎不重疊（%.3f）" % soft_gap)
 	assert_gt(core_gap, 0.99, "核心推開後也繼續散開（%.3f）" % core_gap)
+
+
+## 凍結、暈眩的怪在攻擊距離內（沒貼到）也不攻擊；解除後照常攻擊。
+func test_frozen_and_stunned_do_not_attack_within_range() -> void:
+	var manager: EnemyManager = _make_crowd_manager(_make_open_map())
+	manager.spawn(STILL, Vector2(0.5 + PLAYER_RADIUS + 0.8, 0.0))
+	manager.spawn(STILL, Vector2(0.0, 0.5 + PLAYER_RADIUS + 0.8))
+	manager.statuses.apply_freeze(0, STILL, 1.0)
+	manager.statuses.apply_stun(1, STILL, 1.0)
+	for index: int in 5:
+		manager.step(0.1, Vector2.ZERO, PLAYER_RADIUS)
+		manager.statuses.tick(0.1, manager, HitLog.new())
+	assert_eq(manager.total_hits, 0, "控制期間不攻擊")
+	for index: int in 10:
+		manager.step(0.1, Vector2.ZERO, PLAYER_RADIUS)
+		manager.statuses.tick(0.1, manager, HitLog.new())
+	assert_eq(manager.total_hits, 2, "解除後兩隻都在攻擊距離內出手")
