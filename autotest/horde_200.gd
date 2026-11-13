@@ -21,7 +21,8 @@ const SURROUNDED_AT: float = 24.0
 ## 「圍住」的判定範圍（離玩家多遠以內算在包圍圈上）。
 const SURROUND_RADIUS: float = 7.0
 const OCTANTS: int = 8
-const MAX_PAIR_OVERLAP: float = 0.25
+## 軟碰撞（D-12）：身體可以重疊，但任兩隻的中心距離至少是核心距離的這個比例。
+const MIN_CORE_GAP_RATIO: float = 0.9
 ## 足跡：追蹤一開始在長牆（x = 7）右側、正對著牆的怪。
 const TRACK_LIMIT: int = 8
 const TRACK_MIN_X: float = 12.0
@@ -157,8 +158,15 @@ func _converge_and_surround(count: int) -> void:
 	check_equal(empty_octants, 0, "玩家八個方位都有怪（各方位數量 %s）" % octants)
 	if count <= STRICT_COUNT_LIMIT:
 		check(near * 3 > count, "至少三分之一的怪已圍在玩家 %.0f 單位內（%d 隻）" % [SURROUND_RADIUS, near])
-	var worst: float = _worst_pair_overlap()
-	check(worst < MAX_PAIR_OVERLAP, "任兩隻怪的重疊深度不超過 25%%（最深 %.0f%%）" % (worst * 100.0))
+	var shape: Vector2 = _pair_shape()
+	var worst: float = shape.x
+	check(
+		shape.y >= MIN_CORE_GAP_RATIO,
+		(
+			"任兩隻怪的中心距離 ≥ 核心距離的 %.1f 倍（%.2f；身體最深重疊 %.0f%%）"
+			% [MIN_CORE_GAP_RATIO, shape.y, worst * 100.0]
+		)
+	)
 	check(_enemies.total_hits > 0, "圍住後有造成接觸傷害（%d 次）" % _enemies.total_hits)
 	var arrived: int = 0
 	for index: int in _tracked:
@@ -212,14 +220,18 @@ func _sample_frame() -> void:
 	_frame_time_max = maxf(_frame_time_max, frame_time)
 
 
-func _worst_pair_overlap() -> float:
+## x = 身體最深的重疊比例；y = 任兩隻中心距離 ÷ 核心距離的最小值。
+func _pair_shape() -> Vector2:
+	var core_ratio: float = float(GameData.get_balance_section("enemies").get("core_ratio", 1.0))
 	var worst: float = 0.0
+	var tightest: float = INF
 	for a: int in _enemies.count:
 		for b: int in range(a + 1, _enemies.count):
 			var reach: float = _enemies.radii[a] + _enemies.radii[b]
 			var gap: float = _enemies.positions[a].distance_to(_enemies.positions[b])
 			worst = maxf(worst, (reach - gap) / reach)
-	return worst
+			tightest = minf(tightest, gap / (reach * core_ratio))
+	return Vector2(worst, tightest)
 
 
 # ---- 3. 受擊閃白與死亡 ----

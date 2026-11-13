@@ -24,6 +24,8 @@ const KNOCK_DISTANCE: float = 3.0
 const SHOT_AFTER: float = 0.6
 const CHECK_AFTER: float = 1.6
 const EPSILON: float = 0.01
+## 凍結、暈眩的怪被路過的怪擠動的容許位移（D-12 軟碰撞；自己走的話 1 秒就超過 2）。
+const JOSTLE_LIMIT: float = 0.2
 ## 爆擊與 Miss 那一段圍住玩家的慢而硬數量。
 const RING_BRUTES: int = 4
 
@@ -118,9 +120,13 @@ func _check_effects(grunt: int) -> void:
 	var slow: int = STATUSES.find("slow") * 2
 	check(moved[none] > 1.0, "無狀態的怪有在走（%.2f）" % moved[none])
 	check(moved[slow] < moved[none] * 0.7, "緩速的走得比較慢（%.2f vs %.2f）" % [moved[slow], moved[none]])
+	# 凍結、暈眩：自己不會走（速度為零）。軟碰撞（D-12）下路過的怪會把牠擠動一點點，所以位移只要求很小。
 	for status: String in ["freeze", "stun"]:
 		var index: int = STATUSES.find(status) * 2
-		check(moved[index] < EPSILON, "%s：完全不動（%.3f）" % [status, moved[index]])
+		check(
+			enemies.velocities[index] == Vector2.ZERO and moved[index] < JOSTLE_LIMIT,
+			"%s：自己不動（速度 %s、位移 %.3f）" % [status, enemies.velocities[index], moved[index]]
+		)
 	var vulnerable: int = STATUSES.find("vulnerable") * 2
 	var hits: HitLog = HitLog.new()
 	hits.strike(enemies, vulnerable, 10.0, "showcase")
