@@ -73,11 +73,22 @@ func test_balance_enemies() -> void:
 	var max_radius: float = 0.0
 	for monster: Dictionary in GameData.monsters:
 		max_radius = maxf(max_radius, float(monster.get("radius", 0.0)))
+	# 兩隻怪會互相影響的最遠距離：身體半徑和（推擠）與核心距離 + 讓路距離（讓路）的較大者。
+	var pair_reach: float = maxf(
+		max_radius * 2.0,
+		(
+			max_radius * 2.0 * float(enemies.get("core_ratio", 1.0))
+			+ float(enemies.get("yield_margin", 0.0))
+		)
+	)
 	assert_gte(
 		float(enemies.get("hash_cell_size", 0.0)),
-		max_radius * 2.0 + float(enemies.get("yield_margin", 0.0)) + HASH_CELL_SLACK,
-		"空間雜湊格的格寬放得下兩隻最大的怪加上讓路距離"
+		pair_reach + HASH_CELL_SLACK,
+		"空間雜湊格的格寬放得下兩隻最大的怪會互相影響的距離"
 	)
+	for key: String in ["core_ratio", "soft_separation_rate", "default_attack_range"]:
+		_assert_positive(enemies, key, "balance.enemies")
+	assert_lte(float(enemies.get("core_ratio", 2.0)), 1.0, "核心比例不超過 1")
 
 
 func test_balance_spawner() -> void:
@@ -383,6 +394,10 @@ func test_monsters() -> void:
 		seen[monster_id] = true
 		for key: String in ["max_hp", "move_speed", "radius", "height", "contact_damage", "xp"]:
 			_assert_positive(monster, key, monster_id)
+		# 可選欄位（D-12）：有寫就要是正數。
+		for key: String in ["attack_range", "attack_interval"]:
+			if monster.has(key):
+				_assert_positive(monster, key, monster_id)
 		assert_true(monster.has("spawn_weight"), "%s 有欄位 spawn_weight" % monster_id)
 		assert_gte(float(monster.get("spawn_weight", -1.0)), 0.0, "%s 的生成權重不為負" % monster_id)
 		total_weight += float(monster.get("spawn_weight", 0.0))

@@ -10,8 +10,13 @@ extends RefCounted
 ##      於是後排的怪會沿著前排滑到空位，一圈一圈圍住玩家，而不是全部往中心擠成一團。
 ##      同時被兩隻擋住、往哪邊滑都會撞上另一隻時就停下來（卡進兩隻之間的凹處）。
 ##    - 推擠：已經重疊的兩隻沿連線方向各推開一部分，重的推得少。
-## 3. 逐隻移動（用第 2 步修正過的速度）、推出玩家身體與障礙物、貼到玩家時造成接觸傷害
-##    （每隻怪各自有攻擊間隔），再決定下一步想走的方向：看得到玩家就直線前進，否則沿流場。
+##    - 軟碰撞（WP3A.3，D-12）：上面兩條只在「核心」（身體半徑 × core_ratio）之間是硬的；
+##      核心以外、身體以內的重疊只以 soft_separation_rate 慢慢推開。空地上的怪會散開，
+##      包圍圈裡被後排擠壓時身體可以重疊到核心為止，所以同一圈站得下更多隻。
+## 3. 逐隻移動（用第 2 步修正過的速度）、推出玩家身體與障礙物、攻擊，再決定下一步想走的方向：
+##    看得到玩家就直線前進，否則沿流場。移動仍然走到貼著玩家才停；攻擊看距離不看有沒有貼到：
+##    身體表面到玩家身體表面在該種怪的攻擊距離內、攻擊間隔到了、沒被控制、看得到玩家就打一下
+##    （每隻怪各自有攻擊間隔），所以第二排也打得到。
 ## 4. 移除死掉的怪（把最後一隻搬到空位上），重建空間雜湊格。
 ## 因此在兩次 step 之間，索引是穩定的，空間雜湊格也與位置一致，可供技能查詢。
 ## 新生成的怪在第一次 step 決定方向、進入空間雜湊格，第二次 step 才開始移動。
@@ -62,6 +67,11 @@ var type_speed: PackedFloat32Array = []
 var type_radius: PackedFloat32Array = []
 var type_max_hp: PackedFloat32Array = []
 var type_damage: PackedFloat32Array = []
+## 每一下之間的攻擊間隔（秒）；monsters.json 的 attack_interval，沒寫時用 enemies.contact_interval。
+var type_attack_interval: PackedFloat32Array = []
+## 攻擊距離：身體表面到玩家身體表面（D-12）；monsters.json 的 attack_range，
+## 沒寫時用 enemies.default_attack_range（再沒有就用 contact_range）。
+var type_attack_range: PackedFloat32Array = []
 ## 怪物階級（RANK_*，索敵優先順序用，S1.4-09）。
 var type_rank: PackedInt32Array = []
 ## 推擠時的重量（半徑平方）：大隻的比較推不動。
@@ -73,6 +83,8 @@ var hit_flash_time: float = 0.0
 
 ## 這一步對玩家造成的每一次接觸傷害（未經護甲與減傷的原始值）；每次 step 開頭清空。
 var step_hits: PackedFloat32Array = []
+## 與 step_hits 同索引：打出這一下的怪物種類。
+var step_hit_types: PackedInt32Array = []
 ## 累計的接觸次數、接觸傷害、擊殺數。
 var total_hits: int = 0
 var total_contact_damage: float = 0.0
@@ -91,9 +103,16 @@ var _desired: PackedVector2Array = []
 ## 這一步第一個擋住自己的怪的方向（單位向量；零向量 = 還沒被擋）。
 var _blockers: PackedVector2Array = []
 var _stiffness: float = 0.0
+## 核心半徑 ÷ 身體半徑（D-12）：核心之間硬碰撞（讓路、推開），核心以外、身體以內只有弱推力。
+var _core_ratio: float = 1.0
+## 核心以外的重疊被推開的速度（單位／秒，重疊到核心邊緣時的值；越淺越慢）。
+var _soft_rate: float = 0.0
 var _yield_margin: float = 0.0
 var _contact_range: float = 0.0
 var _contact_interval: float = 0.0
+## 不必檢查攻擊視線的最大距離的平方：怪物所在的格子附近沒有障礙物（障礙物索引的餘裕是
+## 最大半徑 + 一格）時，這個距離內的線段不可能穿過障礙物。
+var _sight_free_sq: float = 0.0
 ## 每格是否可能碰到障礙物或地圖邊界；格陣列與 FlowField 相同（外圍多一圈，一律為 1）。
 var _near_obstacle: PackedByteArray = []
 var _dead: PackedInt32Array = []
@@ -124,6 +143,13 @@ func _init(
 	_yield_margin = float(config.get("yield_margin", 0.0))
 	_contact_range = float(config.get("contact_range", 0.0))
 	_contact_interval = float(config.get("contact_interval", 0.0))
+	# 沒寫的欄位取「與 WP3A.3 之前相同」的值：核心 = 身體、沒有弱推力、攻擊距離 = 停下的距離。
+	_core_ratio = float(config.get("core_ratio", 1.0))
+	_soft_rate = float(config.get("soft_separation_rate", 0.0))
+	var default_range: float = float(config.get("default_attack_range", _contact_range))
+	for monster: Dictionary in monsters:
+		type_attack_interval.append(float(monster.get("attack_interval", _contact_interval)))
+		type_attack_range.append(float(monster.get("attack_range", default_range)))
 	hit_flash_time = float(config.get("hit_flash_time", 0.0))
 	positions.resize(capacity)
 	velocities.resize(capacity)
@@ -139,6 +165,7 @@ func _init(
 	statuses = EnemyStatuses.new(capacity, monsters, status_config, map.cell_size)
 	# 障礙物索引多留一格的餘裕：移動前所在的格子若不必檢查，移動後也一定碰不到障礙物。
 	map.build_obstacle_index(max_radius + map.cell_size)
+	_sight_free_sq = (max_radius + map.cell_size) * (max_radius + map.cell_size)
 	grid = SpatialHash.new(map.bounds, float(config.get("hash_cell_size", 1.0)))
 	flow = FlowField.new(map, max_radius + float(config.get("flow_margin", 0.0)), config)
 	_build_near_obstacle(map.obstacle_near_cells())
@@ -266,12 +293,13 @@ static func _skipped(uid: int, skip: PackedInt32Array, skip_from: int, skip_coun
 ## 前進一步。player_position／player_radius：玩家的位置與碰撞半徑。
 func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 	step_hits.clear()
+	step_hit_types.clear()
 	if delta <= 0.0:
 		return
 	var started: int = Time.get_ticks_usec()
 	flow.advance(player_position, delta)
 	var after_flow: int = Time.get_ticks_usec()
-	_resolve_pairs()
+	_resolve_pairs(delta)
 	var after_pairs: int = Time.get_ticks_usec()
 	_advance_all(delta, player_position, player_radius)
 	var after_advance: int = Time.get_ticks_usec()
@@ -287,75 +315,106 @@ func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 ## 處理互相靠近的每一對怪物：讓路（修正 _desired）與推擠（修正 positions）。
 ## 每一對只處理一次：同一格裡只看串列中排在後面的，鄰格只看「右、左下、下、右下」四格。
 ## 讓路比較的是對方「上一步實際的速度」，所以效果一幀傳一排：最內圈先停，下一幀輪到第二圈。
-func _resolve_pairs() -> void:
+## 軟碰撞（D-12）：讓路、「被兩隻擋住就停」與硬推擠只在核心距離（半徑和 × core_ratio）內生效；
+## 核心以外、身體以內的重疊只以 soft_separation_rate 的速度慢慢推開，所以沒有壓力時怪會散開，
+## 後排往前擠時會被壓縮到核心為止。
+func _resolve_pairs(delta: float) -> void:
 	var head: PackedInt32Array = grid.cell_head
 	var next: PackedInt32Array = grid.next_item
 	var cells: PackedInt32Array = grid.item_cells
 	var width: int = grid.width
 	var forward: PackedInt32Array = [1, width - 1, width, width + 1]
+	# 迴圈內只用區域變數（比讀成員快）。Packed 陣列是寫入時複製：第一次寫入時複製一份，
+	# 迴圈結束再整份放回成員，每一步只多複製一次。
+	var pos: PackedVector2Array = positions
+	var want: PackedVector2Array = _desired
+	var blocked: PackedVector2Array = _blockers
+	var vel: PackedVector2Array = velocities
+	var rad: PackedFloat32Array = radii
+	var kinds: PackedInt32Array = types
+	var masses: PackedFloat32Array = type_mass
+	var core_ratio: float = _core_ratio
+	var margin: float = _yield_margin
+	var stiffness: float = _stiffness
+	var largest: float = max_radius
+	var soft_step: float = _soft_rate * delta
 	# 上一次重建之後才生成的怪還不在格子裡，下一步才參與。
 	var total: int = mini(count, grid.item_count)
-	_blockers.fill(Vector2.ZERO)
+	blocked.fill(Vector2.ZERO)
 	for i: int in total:
-		var position: Vector2 = positions[i]
-		var desired: Vector2 = _desired[i]
-		var blocker: Vector2 = _blockers[i]
-		var velocity: Vector2 = velocities[i]
-		var radius: float = radii[i]
+		var position: Vector2 = pos[i]
+		var desired: Vector2 = want[i]
+		var blocker: Vector2 = blocked[i]
+		var velocity: Vector2 = vel[i]
+		var radius: float = rad[i]
+		var mass: float = masses[kinds[i]]
 		# 先用「對方是最大隻」的距離粗篩，大部分的候選在這裡就排除，不必再讀對方的半徑。
-		var widest: float = radius + max_radius + _yield_margin
+		# 會互相影響的最遠距離是身體半徑和（推擠）與核心距離 + 讓路距離（讓路）的較大者。
+		var widest: float = maxf(radius + largest, (radius + largest) * core_ratio + margin)
 		var widest_sq: float = widest * widest
 		var cell: int = cells[i]
 		var other: int = next[i]
 		var lane: int = 0
 		while true:
 			while other >= 0:
-				var offset: Vector2 = positions[other] - position
+				var offset: Vector2 = pos[other] - position
 				var distance_sq: float = offset.length_squared()
 				if distance_sq >= widest_sq:
 					other = next[other]
 					continue
-				var reach: float = radius + radii[other]
-				var near: float = reach + _yield_margin
-				if distance_sq < near * near:
+				var reach: float = radius + rad[other]
+				var core: float = reach * core_ratio
+				var near: float = core + margin
+				var near_sq: float = near * near
+				if distance_sq < near_sq or distance_sq < reach * reach:
 					var distance: float = sqrt(distance_sq)
 					var normal: Vector2 = (
 						offset / distance
 						if distance > MIN_SEPARATION_DISTANCE
 						else Vector2.RIGHT.rotated(float(i * 7 + other * 13))
 					)
-					# 讓路：我朝對方靠近的速度（相對於對方上一步的速度）歸零；對方對我也一樣。
-					var closing: float = (desired - velocities[other]).dot(normal)
-					if closing > 0.0:
-						desired -= normal * closing
-						if blocker == Vector2.ZERO:
-							blocker = normal
-						elif desired.dot(blocker) > YIELD_EPSILON:
-							desired = Vector2.ZERO
-					closing = (velocity - _desired[other]).dot(normal)
-					if closing > 0.0:
-						var other_desired: Vector2 = _desired[other] + normal * closing
-						var other_blocker: Vector2 = _blockers[other]
-						if other_blocker == Vector2.ZERO:
-							_blockers[other] = -normal
-						elif other_desired.dot(other_blocker) > YIELD_EPSILON:
-							other_desired = Vector2.ZERO
-						_desired[other] = other_desired
-					# 推擠：已經重疊就各推開一部分。
-					if distance < reach:
-						var push: float = (reach - distance) * _stiffness
-						var other_mass: float = type_mass[types[other]]
-						var share: float = other_mass / (type_mass[types[i]] + other_mass)
+					if distance_sq < near_sq:
+						# 讓路：我朝對方靠近的速度（相對於對方上一步的速度）歸零；對方對我也一樣。
+						var closing: float = (desired - vel[other]).dot(normal)
+						if closing > 0.0:
+							desired -= normal * closing
+							if blocker == Vector2.ZERO:
+								blocker = normal
+							elif desired.dot(blocker) > YIELD_EPSILON:
+								desired = Vector2.ZERO
+						var other_desired: Vector2 = want[other]
+						closing = (velocity - other_desired).dot(normal)
+						if closing > 0.0:
+							other_desired += normal * closing
+							var other_blocker: Vector2 = blocked[other]
+							if other_blocker == Vector2.ZERO:
+								blocked[other] = -normal
+							elif other_desired.dot(other_blocker) > YIELD_EPSILON:
+								other_desired = Vector2.ZERO
+							want[other] = other_desired
+					# 推擠：核心重疊時推開重疊量的一部分；只有身體重疊時依深度慢慢推開，不超過重疊量。
+					var push: float = 0.0
+					if distance < core:
+						push = (core - distance) * stiffness
+					elif distance < reach:
+						var overlap: float = reach - distance
+						push = minf(overlap, soft_step * overlap / (reach - core))
+					if push > 0.0:
+						var other_mass: float = masses[kinds[other]]
+						var share: float = other_mass / (mass + other_mass)
 						position -= normal * (push * share)
-						positions[other] += normal * (push * (1.0 - share))
+						pos[other] += normal * (push * (1.0 - share))
 				other = next[other]
 			if lane == FORWARD_CELLS:
 				break
 			other = head[cell + forward[lane]]
 			lane += 1
-		positions[i] = position
-		_desired[i] = desired
-		_blockers[i] = blocker
+		pos[i] = position
+		want[i] = desired
+		blocked[i] = blocker
+	positions = pos
+	_desired = want
+	_blockers = blocked
 
 
 ## 逐隻移動、推出玩家與障礙物、接觸傷害、計時器，並決定下一步想走的方向。
@@ -381,8 +440,10 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 		var radius: float = radii[i]
 		var to_player: Vector2 = player_position - position
 		var distance_sq: float = to_player.length_squared()
+		var type_index: int = types[i]
 		var touch: float = radius + player_radius
 		var stop: float = touch + _contact_range
+		var attack_reach: float = touch + type_attack_range[type_index]
 		# 怪物都在地圖內（生成與碰撞會夾住；推擠最多推出去不到一格，落在外圈），格座標不必再夾。
 		var cell: int = (
 			int((position.y - origin.y) * inv_cell) * flow_width
@@ -395,18 +456,30 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 				if code >= first_direction
 				else to_player / sqrt(distance_sq)
 			)
-			_desired[i] = direction * type_speed[types[i]]
+			_desired[i] = direction * type_speed[type_index]
 		else:
-			# 貼到玩家：停下來，攻擊間隔到了就打一下。
+			# 貼到玩家：停下來。
 			_desired[i] = Vector2.ZERO
-			if attack_timers[i] <= 0.0 and hp[i] > 0.0 and can_act:
-				attack_timers[i] = _contact_interval
-				var hit: float = type_damage[types[i]]
-				step_hits.append(hit)
-				total_hits += 1
-				total_contact_damage += hit
 			if distance_sq < touch * touch:
 				position = _push_out_of_player(position, player_position, touch)
+		# 攻擊看距離、不看有沒有貼到（D-12）：第二排也打得到。間隔到了、沒被控制、看得到玩家才打；
+		# 附近沒有障礙物而且距離不遠時，中間不可能隔著牆，不必檢查視線。
+		if (
+			distance_sq <= attack_reach * attack_reach
+			and attack_timers[i] <= 0.0
+			and hp[i] > 0.0
+			and can_act
+			and (
+				(_near_obstacle[cell] == 0 and distance_sq <= _sight_free_sq)
+				or map.line_of_sight(position, player_position)
+			)
+		):
+			attack_timers[i] = type_attack_interval[type_index]
+			var hit: float = type_damage[type_index]
+			step_hits.append(hit)
+			step_hit_types.append(type_index)
+			total_hits += 1
+			total_contact_damage += hit
 		if _near_obstacle[cell] != 0:
 			position = map.resolve_circle_indexed(position, radius)
 		positions[i] = position

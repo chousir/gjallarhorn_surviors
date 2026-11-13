@@ -351,7 +351,9 @@ func test_horde_surrounds_player_without_stacking() -> void:
 	for octant: int in 8:
 		assert_gt(octants[octant], 0, "第 %d 個方位有怪" % octant)
 	assert_gt(near, 60, "大部分的怪已經圍到玩家身邊（6 單位內 %d 隻）" % near)
-	# 不重疊成一團：任兩隻的重疊深度（佔兩者半徑和的比例）有上限。
+	# 軟碰撞（D-12）：身體可以重疊，但核心不會被擠進去——任兩隻的中心距離至少是核心距離的 0.9 倍。
+	var core_ratio: float = float(GameData.get_balance_section("enemies").get("core_ratio", 1.0))
+	var tightest: float = INF
 	var worst: float = 0.0
 	var histogram: PackedInt32Array = []
 	histogram.resize(11)
@@ -361,8 +363,9 @@ func test_horde_surrounds_player_without_stacking() -> void:
 			var gap: float = manager.positions[a].distance_to(manager.positions[b])
 			var depth: float = (reach - gap) / reach
 			worst = maxf(worst, depth)
+			tightest = minf(tightest, gap / (reach * core_ratio))
 			if depth > 0.0:
 				histogram[int(depth * 10.0)] += 1
 	gut.p("重疊深度分布（每 10%% 一格）：%s" % histogram)
 	gut.p("最深的重疊 %.0f%%" % (worst * 100.0))
-	assert_lt(worst, 0.25, "沒有任何一對重疊超過四分之一（最深 %.0f%%）" % (worst * 100.0))
+	assert_gte(tightest, 0.9, "任兩隻的中心距離 ≥ 核心距離的 0.9 倍（%.2f）" % tightest)
