@@ -88,6 +88,8 @@ static func create_behavior(behavior_id: String) -> SkillBehavior:
 			return ChainBehavior.new()
 		"fire_wall":
 			return FireWallBehavior.new()
+		"arc":
+			return ArcBehavior.new()
 		"buff":
 			return BuffBehavior.new()
 	return null

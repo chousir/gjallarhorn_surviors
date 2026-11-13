@@ -90,6 +90,8 @@ var _weapon_intervals: Dictionary[String, float] = {}
 ## 施法時是否產生動態光源（classes.json 的 cast_light，魔法師，S1.2-06）。
 var _cast_light: bool = false
 var _cast_light_color: Color = Color.WHITE
+## 普攻的灰盒顏色（技能資料的 greybox_color）。
+var _attack_color: Color = Color.WHITE
 var _seen_attacks: int = 0
 var _attack_haste_per_dex: float = 0.0
 var _attack_interval_min: float = 0.0
@@ -130,7 +132,9 @@ func _init(
 	damage_numbers = DamageNumberManager.new(_section(balance, "damage_numbers"))
 	var attack_config: Variant = class_data.get("basic_attack", {})
 	if attack_config is String:
-		attack = BasicAttack.from_skill(skill_table.get(attack_config, {}))
+		var attack_data: Dictionary = skill_table.get(attack_config, {})
+		attack = BasicAttack.from_skill(attack_data)
+		_attack_color = Color(str(attack_data.get("greybox_color", "ffffff")))
 	else:
 		attack = BasicAttack.new(attack_config if attack_config is Dictionary else {})
 	_cast_light = bool(class_data.get("cast_light", false))
@@ -193,6 +197,10 @@ func step(delta: float, view: Rect2) -> void:
 			_seen_attacks = attack.attack_count
 			if _cast_light:
 				effects.add_light(motor.position, _cast_light_color)
+			if attack.is_melee():
+				# 單體揮砍的灰盒特效：每個目標一道短光束（D-09；扇形改由技能「橫掃」顯示）。
+				for target: Vector2 in attack.last_targets:
+					effects.add_line(motor.position, target, _attack_color)
 	clock = _lap(TIMING_ATTACK, clock)
 	if combat_enabled:
 		skills.step(self, delta)

@@ -50,7 +50,7 @@ func decide(battle: Battle, delta: float) -> Vector2:
 	if _detour_timer > 0.0:
 		_detour_timer -= delta
 		return _detour
-	var melee: bool = battle.attack.kind == BasicAttack.KIND_MELEE_ARC
+	var melee: bool = battle.attack.is_melee()
 	var limit: float = melee_threat_limit if melee else ranged_threat_limit
 	var threat: Vector2 = _threat(battle, position)
 	var shard: Vector2 = _nearest_shard(battle, position)

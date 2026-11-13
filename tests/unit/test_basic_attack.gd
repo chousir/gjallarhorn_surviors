@@ -2,6 +2,7 @@ extends GutTest
 ## game/combat/basic_attack.gd 與 hit_log.gd：自動索敵、冷卻、近戰扇形、發射投射物、命中紀錄。
 
 const GRUNT: int = 0
+const ELITE: int = 1
 const MONSTERS: Array[Dictionary] = [
 	{
 		"id": "mob_test_grunt",
@@ -9,6 +10,14 @@ const MONSTERS: Array[Dictionary] = [
 		"move_speed": 3.0,
 		"radius": 0.5,
 		"contact_damage": 6.0
+	},
+	{
+		"id": "mob_test_elite",
+		"max_hp": 200.0,
+		"move_speed": 3.0,
+		"radius": 0.5,
+		"contact_damage": 6.0,
+		"rank": "elite"
 	},
 ]
 const ENEMY_CONFIG: Dictionary = {
@@ -26,12 +35,11 @@ const ENEMY_CONFIG: Dictionary = {
 }
 const MELEE: Dictionary = {
 	"id": "sw_basic",
-	"kind": "melee_arc",
+	"kind": "melee_single",
 	"interval": 1.0,
 	"scaling": "atk",
 	"multiplier": 1.0,
-	"range": 3.0,
-	"arc_deg": 90.0
+	"range": 3.0
 }
 const RANGED: Dictionary = {
 	"id": "mg_basic",
@@ -95,8 +103,9 @@ func _step(attack: BasicAttack, delta: float) -> bool:
 func test_reads_config() -> void:
 	var attack: BasicAttack = BasicAttack.new(MELEE)
 	assert_eq(attack.id, "sw_basic", "ID")
-	assert_eq(attack.kind, BasicAttack.KIND_MELEE_ARC, "種類")
-	assert_almost_eq(attack.half_arc, deg_to_rad(45.0), EPSILON, "半角")
+	assert_eq(attack.kind, BasicAttack.KIND_MELEE_SINGLE, "種類")
+	assert_true(attack.is_melee(), "近戰")
+	assert_eq(attack.target_count(), 1, "一次打一個目標")
 	assert_almost_eq(attack.reach, 3.0, EPSILON, "射程")
 
 
@@ -140,25 +149,46 @@ func test_targets_nearest_enemy() -> void:
 	assert_almost_eq(attack.aim, Vector2(0.0, -1.0), VEC_EPSILON, "朝最近的怪揮")
 
 
-func test_melee_hits_everything_in_the_arc_only() -> void:
+## D-09：揮砍只打一隻，即使旁邊、背後貼著別的怪（扇形是技能「橫掃」，見 test_sw_skills）。
+func test_melee_hits_only_one_target() -> void:
 	var attack: BasicAttack = BasicAttack.new(MELEE)
-	# 目標在右方（最近）；扇形 90 度朝右。玩家半徑 0.45 + 怪物半徑 0.5 = 0.95 以內算貼身。
-	_spawn(
-		[
-			Vector2(0.85, 0.0),  # 0：目標（最近）
-			Vector2(2.5, 1.5),  # 1：右下約 31 度，在扇形內
-			Vector2(2.0, -2.0),  # 2：右上 45 度，邊界上
-			Vector2(-2.0, 0.0),  # 3：正後方，不在扇形內
-			Vector2(0.0, 2.5),  # 4：正下方 90 度，不在扇形內
-			Vector2(3.6, 0.0),  # 5：射程外（身體邊緣 3.1）
-			Vector2(-0.9, 0.0),  # 6：貼在玩家身上（背後也打得到）
-		]
-	)
+	_spawn([Vector2(0.85, 0.0), Vector2(2.0, 1.2), Vector2(-0.9, 0.0), Vector2(0.0, 1.0)])
+	assert_true(_step(attack, 0.1), "出手")
+	assert_eq(_log.size(), 1, "一刀只打中一隻")
+	assert_eq(_log.indices[0], 0, "打最近的那隻")
+	assert_eq(attack.last_targets, PackedVector2Array([Vector2(0.85, 0.0)]), "記下目標位置（畫光束用）")
+
+
+## 索敵優先（S1.4-09）：射程內有菁英時打菁英，即使一般怪比較近。
+func test_melee_prefers_elite() -> void:
+	var attack: BasicAttack = BasicAttack.new(MELEE)
+	_spawn([Vector2(1.0, 0.0)])
+	_enemies.spawn(ELITE, Vector2(0.0, 2.5))
+	_enemies.grid.rebuild(_enemies.positions, _enemies.count)
 	_step(attack, 0.1)
-	var struck: PackedInt32Array = attack.targets_in_arc(PLAYER, PLAYER_RADIUS, _enemies)
+	assert_eq(_log.size(), 1, "只打一隻")
+	assert_eq(_log.indices[0], 1, "打菁英")
+	assert_almost_eq(attack.aim, Vector2(0.0, 1.0), VEC_EPSILON, "朝菁英揮")
+
+
+## 數量詞條：每張多打一個不同的目標，依優先順序（S1.5-04 單體標籤）。
+func test_melee_count_affix_hits_more_distinct_targets() -> void:
+	var attack: BasicAttack = BasicAttack.new(MELEE)
+	_spawn([Vector2(1.0, 0.0), Vector2(0.0, 1.5), Vector2(-2.0, 0.0), Vector2(0.0, -2.5)])
+	attack.add_affix(SkillInstance.AFFIX_COUNT, 1.0)
+	attack.add_affix(SkillInstance.AFFIX_COUNT, 1.0)
+	assert_eq(attack.target_count(), 3, "兩張數量卡：一次打三個")
+	assert_eq(attack.count(), 3, "tooltip 的數量")
+	assert_eq(attack.level, 3, "等級 +2")
+	_step(attack, 0.1)
+	var struck: PackedInt32Array = _log.indices.duplicate()
 	struck.sort()
-	assert_eq(struck, PackedInt32Array([0, 1, 2, 6]), "扇形內、與貼身的怪")
-	assert_eq(_log.size(), 4, "一刀打中四隻")
+	assert_eq(struck, PackedInt32Array([0, 1, 2]), "最近的三隻，各一下、不重複")
+	_log.clear()
+	_enemies.clear()
+	_spawn([Vector2(1.0, 0.0)])
+	_step(attack, 1.0)
+	assert_eq(_log.size(), 1, "目標不夠時只打得到的那幾隻，不會重複打同一隻")
 
 
 func test_projectile_attack_fires_toward_target() -> void:

@@ -166,9 +166,59 @@ func test_shield_slam_requires_shield_and_stuns() -> void:
 	assert_ne(_battle.enemies.statuses.flags[index] & EnemyStatuses.FLAG_KNOCKBACK, 0, "擊退")
 
 
+## 橫掃（WP3A.1、SX-14）：原本揮砍的扇形判定。扇形 150 度朝目標（右方），慢而硬半徑 0.75，
+## 玩家半徑 0.45：中心距離 1.2 以內算貼身。
+func test_cleave_hits_everything_in_the_arc_only() -> void:
+	var cleave: SkillInstance = _learn("sw_cleave")
+	var points: Array[Vector2] = [
+		Vector2(1.6, 0.0),  # 0：目標
+		Vector2(1.5, 2.0),  # 1：右下約 53 度，在扇形內
+		Vector2(0.3, -2.4),  # 2：右上約 83 度，身體的一部分進入扇形（半角 75 + 身體約 18 度）
+		Vector2(-3.0, 0.5),  # 3：正後方，不在扇形內
+		Vector2(-1.2, 2.3),  # 4：左下約 118 度，不在扇形內
+		Vector2(3.7, 0.0),  # 5：射程外（身體邊緣 2.95 > 2.8）
+		Vector2(-1.15, 0.0),  # 6：貼在玩家身上（背後也打得到）
+	]
+	for point: Vector2 in points:
+		_dummy(point)
+	_battle.enemies.grid.rebuild(_battle.enemies.positions, _battle.enemies.count)
+	var struck: PackedInt32Array = ArcBehavior.targets_in_arc(
+		_battle.enemies,
+		Vector2.ZERO,
+		_battle.motor.radius,
+		Vector2.RIGHT,
+		cleave.area(),
+		ArcBehavior.half_arc(cleave)
+	)
+	struck.sort()
+	assert_eq(struck, PackedInt32Array([0, 1, 2, 6]), "扇形內、與貼身的怪")
+	cleave.behavior.fire(_battle, cleave, 0, points[0])
+	assert_eq(_battle.hits.size(), 4, "一次打中四隻")
+	for k: int in _battle.hits.size():
+		assert_almost_eq(_battle.hits.amounts[k], ATK * 1.3, EPSILON, "每隻 ATK × 1.3")
+		assert_eq(_battle.hits.sources[k], "sw_cleave", "記在橫掃底下")
+	assert_almost_eq(
+		(cleave.behavior as ArcBehavior).last_aim, Vector2.RIGHT, Vector2(EPSILON, EPSILON), "朝目標揮"
+	)
+
+
+## 橫掃的觸發距離就是扇形半徑；範圍詞條同時放大兩者。
+func test_cleave_area_affix_extends_reach() -> void:
+	var cleave: SkillInstance = _learn("sw_cleave")
+	# 身體邊緣 4.0 − 0.75 = 3.25：在 2.8 之外、2.8 × 1.3 = 3.64 之內。
+	_dummy(Vector2(4.0, 0.0))
+	_run(0.3)
+	assert_eq(cleave.cast_count, 0, "半徑 2.8 時不出手")
+	cleave.add_affix(SkillInstance.AFFIX_AREA, 0.3)
+	_run(DELTA * 2.0)
+	assert_eq(cleave.cast_count, 1, "範圍 +30% 後出手")
+	assert_almost_eq(_damage_of("sw_cleave"), ATK * 1.3, EPSILON, "打中那一隻：ATK × 1.3")
+
+
 func test_all_swordsman_skills_have_data() -> void:
 	var expected: PackedStringArray = [
 		"sw_basic",
+		"sw_cleave",
 		"sw_bash",
 		"sw_flame_burst",
 		"sw_sword_wave",

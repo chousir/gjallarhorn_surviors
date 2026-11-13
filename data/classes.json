@@ -25,7 +25,8 @@
 				"sw_berserk_roar",
 				"sw_blood_flurry",
 				"sw_endure",
-				"sw_shield_slam"
+				"sw_shield_slam",
+				"sw_cleave"
 			],
 			"greybox_body_color": "336bd9",
 			"greybox_weapon_color": "999a9e",

@@ -288,12 +288,11 @@ func _check_basic_attack(class_id: String, attack: Dictionary) -> void:
 		"%s 的攻擊力來源合法" % label
 	)
 	var kind: String = str(attack.get("kind", ""))
-	assert_has([BasicAttack.KIND_MELEE_ARC, BasicAttack.KIND_PROJECTILE], kind, "%s 的種類合法" % label)
+	assert_has(
+		[BasicAttack.KIND_MELEE_SINGLE, BasicAttack.KIND_PROJECTILE], kind, "%s 的種類合法" % label
+	)
 	var params: Dictionary = attack.get("params", {})
-	if kind == BasicAttack.KIND_MELEE_ARC:
-		_assert_positive(params, "arc_deg", label)
-		assert_lte(float(params.get("arc_deg", 0.0)), 360.0, "%s 的張角不超過 360 度" % label)
-	elif kind == BasicAttack.KIND_PROJECTILE:
+	if kind == BasicAttack.KIND_PROJECTILE:
 		for key: String in ["projectile_speed", "projectile_radius"]:
 			_assert_positive(params, key, label)
 
@@ -347,6 +346,11 @@ func test_skills() -> void:
 			str(skill.get("greybox_color", "")).is_valid_html_color(), "%s 的灰盒顏色" % skill_id
 		)
 		_check_affix_pool(skill_id, skill, tag_table)
+		if str(skill.get("behavior", "")) == "arc":
+			var params: Dictionary = skill.get("params", {})
+			for key: String in ["radius", "arc_deg"]:
+				_assert_positive(params, key, skill_id)
+			assert_lte(float(params.get("arc_deg", 0.0)), 360.0, "%s 的張角不超過 360 度" % skill_id)
 		var weapons: Dictionary = GameData.get_balance_section("weapon_classes")
 		for weapon: Variant in skill.get("requires_weapon", []):
 			assert_true(weapons.has(str(weapon)), "%s 限定的武器類別存在：%s" % [skill_id, weapon])

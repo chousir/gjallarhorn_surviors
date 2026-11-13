@@ -21,7 +21,7 @@ const OBSTACLE_COLOR: Color = Color(0.25, 0.25, 0.27)
 const GROUND_PADDING: float = 30.0
 ## 命令列指定職業的參數（放在 -- 之後）。
 const CLASS_ARG_PREFIX: String = "--class="
-## 揮砍範圍的顏色（半透明）。
+## 橫掃扇形的顏色（半透明）。
 const SWING_COLOR: Color = Color(1.0, 0.92, 0.6, 0.4)
 const SWING_SEGMENTS: int = 24
 const SWING_HEIGHT: float = 0.06
@@ -70,7 +70,9 @@ var debug_panel: DebugPanel = null
 var _turn_rate: float = 0.0
 var _swing_show_time: float = 0.0
 var _swing_timer: float = 0.0
-var _seen_attacks: int = 0
+## 目前扇形網格的半角（-1 = 還沒建立）與每個扇形技能已顯示過的發動次數。
+var _swing_half_arc: float = -1.0
+var _seen_arc_casts: Dictionary[String, int] = {}
 var _hurt_timer: float = 0.0
 var _body_material: StandardMaterial3D
 var _result_shown: bool = false
@@ -238,18 +240,21 @@ func _update_views(delta: float) -> void:
 	_body_material.emission_enabled = _hurt_timer > 0.0
 
 
-## 揮砍：出手的那一幀亮起扇形（朝攻擊方向），之後淡出。
+## 橫掃（ArcBehavior，WP3A.1）：發動的那一幀亮起扇形（朝揮出的方向、半徑 = 當時的範圍），之後淡出。
+## 單體揮砍的光束由 Battle 放進 effects，在 SkillView 顯示。
 func _update_swing(delta: float) -> void:
-	var attack: BasicAttack = battle.attack
-	if attack.attack_count != _seen_attacks:
-		_seen_attacks = attack.attack_count
+	for skill: SkillInstance in battle.skills.skills:
+		var arc: ArcBehavior = skill.behavior as ArcBehavior
+		if arc == null or int(_seen_arc_casts.get(skill.id, 0)) == skill.cast_count:
+			continue
+		_seen_arc_casts[skill.id] = skill.cast_count
 		_swing_timer = _swing_show_time
-		_swing.rotation.y = facing_to_yaw(attack.aim)
+		_build_swing_mesh(ArcBehavior.half_arc(skill))
+		_swing.rotation.y = facing_to_yaw(arc.last_aim)
+		_swing.scale = Vector3(arc.last_radius, 1.0, arc.last_radius)
 	_swing_timer = maxf(0.0, _swing_timer - delta)
 	_swing.position = Vector3(motor.position.x, SWING_HEIGHT, motor.position.y)
-	_swing.visible = (
-		attack.kind == BasicAttack.KIND_MELEE_ARC and _swing_timer > 0.0 and _swing_show_time > 0.0
-	)
+	_swing.visible = _swing_timer > 0.0 and _swing_show_time > 0.0
 	if _swing.visible:
 		_swing.transparency = 1.0 - _swing_timer / _swing_show_time
 
@@ -275,33 +280,35 @@ func _build_player(class_data: Dictionary) -> void:
 	_weapon.material_override = weapon_material
 
 
-## 揮砍範圍：以玩家為圓心、半徑 = 普攻射程、張角 = arc_deg 的扇形，朝 -Z（節點前方）。
-## 只有近戰普攻會用到。
-func _build_swing() -> void:
-	var attack: BasicAttack = battle.attack
-	_swing.visible = false
-	if attack.kind != BasicAttack.KIND_MELEE_ARC:
+## 橫掃的扇形網格：以原點為圓心、半徑 1、半角 half_arc，朝 -Z（節點前方）；顯示時以 scale 放大到
+## 實際半徑。半角和上一次相同時不重建。
+func _build_swing_mesh(half_arc: float) -> void:
+	if is_equal_approx(half_arc, _swing_half_arc):
 		return
+	_swing_half_arc = half_arc
 	var vertices: PackedVector3Array = []
 	for segment: int in SWING_SEGMENTS:
-		var from: float = lerpf(-attack.half_arc, attack.half_arc, float(segment) / SWING_SEGMENTS)
-		var to: float = lerpf(
-			-attack.half_arc, attack.half_arc, float(segment + 1) / SWING_SEGMENTS
-		)
+		var from: float = lerpf(-half_arc, half_arc, float(segment) / SWING_SEGMENTS)
+		var to: float = lerpf(-half_arc, half_arc, float(segment + 1) / SWING_SEGMENTS)
 		vertices.append(Vector3.ZERO)
-		vertices.append(Vector3(sin(from), 0.0, -cos(from)) * attack.reach)
-		vertices.append(Vector3(sin(to), 0.0, -cos(to)) * attack.reach)
+		vertices.append(Vector3(sin(from), 0.0, -cos(from)))
+		vertices.append(Vector3(sin(to), 0.0, -cos(to)))
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_swing.mesh = mesh
+
+
+## 橫掃扇形的材質（網格在第一次發動時依技能的張角建立）。
+func _build_swing() -> void:
+	_swing.visible = false
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.albedo_color = SWING_COLOR
-	_swing.mesh = mesh
 	_swing.material_override = material
 	_swing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

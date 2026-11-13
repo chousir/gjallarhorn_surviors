@@ -1,13 +1,15 @@
 extends AutoTestScenario
-## sw_skills（WP2.4）：劍士的 11 個技能逐一施放並截圖（玩家無敵、不生成怪）。
+## sw_skills（WP2.4、WP3A.1）：劍士的 12 個技能逐一施放並截圖（玩家無敵、不生成怪）。
 ## 每個技能單獨裝備（其他技能移除；揮砍以外普攻的倍率歸零，避免混在一起），前方放一群慢而硬的怪，
 ## 等到這個技能發動就截圖，並檢查效果：有傷害的技能傷害記在自己的 ID 底下且等於 ATK × 倍率 × 命中數；
 ## 增益技能的數值提高；挑釁把怪拉近並施加易傷；長矛貫刺要拿長矛、盾牌猛擊要持盾。
+## 揮砍只打一隻（D-09）；橫掃打中扇形內的全部（SX-14）。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261116
 const SKILLS: PackedStringArray = [
 	"sw_basic",
+	"sw_cleave",
 	"sw_bash",
 	"sw_flame_burst",
 	"sw_sword_wave",
@@ -145,7 +147,32 @@ func _wait_for_cast(skill_id: String) -> bool:
 
 func _check_special(skill_id: String, atk: float) -> void:
 	var stats: CharacterStats = _battle.stats
+	var dealt: float = float(_battle.run.damage_by_source.get(skill_id, 0.0))
 	match skill_id:
+		"sw_basic":
+			check(_battle.attack.last_targets.size() == 1, "揮砍：只打一個目標")
+			check(absf(dealt - atk) < EPSILON, "揮砍：一下 ATK × 1.0（%.1f）" % dealt)
+		"sw_cleave":
+			var skill: SkillInstance = _battle.skills.get_skill(skill_id)
+			var arc: ArcBehavior = skill.behavior as ArcBehavior
+			var inside: int = (
+				ArcBehavior
+				. targets_in_arc(
+					_battle.enemies,
+					_battle.motor.position,
+					_battle.motor.radius,
+					arc.last_aim,
+					arc.last_radius,
+					ArcBehavior.half_arc(skill)
+				)
+				. size()
+			)
+			check(inside >= 3, "橫掃：扇形內有多隻怪（%d 隻）" % inside)
+			var expected: float = atk * 1.3 * inside * (1 + skill.double_cast_count)
+			check(
+				absf(dealt - expected) < EPSILON,
+				"橫掃：扇形內每隻 ATK × 1.3（共 %.1f，預期 %.1f）" % [dealt, expected]
+			)
 		"sw_bash":
 			check(
 				absf(float(_battle.run.damage_by_source.get(skill_id, 0.0)) - atk * 2.2) < EPSILON,

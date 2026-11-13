@@ -1,24 +1,26 @@
 extends AutoTestScenario
 ## combat_basic（WP1.3）：兩個職業的普攻、傷害數字、魂晶、升級、HUD、死亡結算與重新開始。
 ##
-## 1. 劍士揮砍：圍一圈怪，確認自動朝最近的怪揮砍、扇形亮起、跳出傷害數字、打死後掉魂晶。
+## 1. 劍士揮砍：圍一圈怪，確認自動朝最近的怪揮砍、只打一隻（D-09）、畫出光束、跳出傷害數字、打死後掉魂晶。
 ## 2. 魂晶：在玩家左邊放藍／綠／紅三顆魂晶（情境直接放置，只驗證顯示），走過去讓磁吸拾取，確認升級加成。
-## 3. 劍士打到 Lv.10：開啟自動生成、玩家會受傷，由 KiteBot 操作，時間加速 2 倍（截圖時恢復 1 倍；倍率越高每幀的時間越長，bot 越容易判斷失誤）。
+## 3. 劍士打到目標等級（TARGET_LEVEL）：開啟自動生成、玩家會受傷，由 KiteBot 操作，時間加速 2 倍（截圖時恢復 1 倍；倍率越高每幀的時間越長，bot 越容易判斷失誤）。
 ## 4. 死亡：關掉攻擊、放一群怪圍住玩家，確認結算面板；點「以魔法師重新開始」，確認局內狀態重置（S1.1-01）。
 ## 5. 魔法師投射物：圍一圈怪，確認投射物飛出、命中、擊殺。
-## 6. 魔法師打到 Lv.10（同第 3 步）。
+## 6. 魔法師打到目標等級（同第 3 步）。
 ## 第 1、2、5 步關掉玩家受傷（只看畫面），第 3、6 步是完整的戰鬥迴圈。
 ## 整個情境約 3～4 分鐘，超過預設的 120 秒逾時，請用：
 ##   .\tools\run_scenario.ps1 combat_basic --autotest-timeout=420
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261112
-## 打到 Lv.10 的步驟用的時間倍率。
+## 打到目標等級的步驟用的時間倍率。
 const FAST_SCALE: float = 2.0
-const TARGET_LEVEL: int = 10
-## 打到 Lv.10 的遊戲時間上限（秒）；headless 整合測試約 180～210 秒。
+## 目標等級：與 tests/integration/test_battle_level_up.gd 的 BASIC_ONLY_TARGET_LEVEL 相同（WP3A.1 普攻改單體後
+## 劍士只靠普攻到不了 Lv.10；這是回歸檢查，不是平衡目標）。
+const TARGET_LEVEL: int = 8
+## 打到目標等級的遊戲時間上限（秒）。
 const LEVEL_TIME_LIMIT: float = 330.0
-## 打到 Lv.10 的過程中，第幾秒截一張戰鬥畫面。
+## 打到目標等級的過程中，第幾秒截一張戰鬥畫面。
 const FIGHT_SHOT_AT: float = 40.0
 ## 截圖存檔會讓接下來的一兩幀特別長，截圖後先等這幾幀。
 const SETTLE_FRAMES: int = 3
@@ -43,11 +45,11 @@ func run() -> void:
 		return
 	await _swordsman_swing()
 	await _soul_shards()
-	await _level_to_ten("03_swordsman_fight", "04_swordsman_lv10")
+	await _level_to_target("03_swordsman_fight", "04_swordsman_target")
 	if not await _death_and_restart():
 		return
 	await _mage_projectiles()
-	await _level_to_ten("07_mage_fight", "08_mage_lv10")
+	await _level_to_target("07_mage_fight", "08_mage_target")
 	Engine.time_scale = 1.0
 
 
@@ -63,8 +65,10 @@ func _swordsman_swing() -> void:
 		await wait_frames(1)
 		waited += get_process_delta_time()
 	check(attack.attack_count > 0, "怪進入射程後自動揮砍（%.1f 秒）" % waited)
-	var swing: MeshInstance3D = _arena.get_node("%Swing")
-	check(swing.visible, "揮砍的扇形亮起")
+	check_equal(attack.last_targets.size(), 1, "揮砍只打一個目標（D-09）")
+	await wait_frames(1)
+	var effects: int = (_arena.get_node("%SkillView") as SkillView).visible_counts()["effects"]
+	check(effects > 0, "揮砍畫出朝目標的光束（%d 道）" % effects)
 	var numbers: DamageNumberView = _arena.get_node("%DamageNumbers")
 	check(numbers.visible_count() > 0, "跳出傷害數字（%d 個）" % numbers.visible_count())
 	var target: Vector2 = attack.aim
@@ -120,10 +124,10 @@ func _soul_shards() -> void:
 	await wait_frames(SETTLE_FRAMES)
 
 
-# ---- 3、6. 打到 Lv.10 ----
+# ---- 3、6. 打到目標等級 ----
 
 
-func _level_to_ten(fight_shot: String, done_shot: String) -> void:
+func _level_to_target(fight_shot: String, done_shot: String) -> void:
 	var battle: Battle = _arena.battle
 	var run: RunState = battle.run
 	battle.combat_enabled = true

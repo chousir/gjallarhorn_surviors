@@ -49,7 +49,7 @@ SKILL_SW_BERSERK_ROAR_NAME,狂戰怒吼
 SKILL_SW_BLOOD_FLURRY_NAME,嗜血連斬
 SKILL_SW_PROVOKE_NAME,挑釁
 SKILL_SW_SHIELD_SLAM_NAME,盾牌猛擊
-SKILL_SW_BASIC_DESC,朝最近的敵人揮砍，打中前方扇形內的所有敵人。攻擊間隔取決於武器。
+SKILL_SW_BASIC_DESC,揮砍射程內最優先的一個敵人。攻擊間隔取決於武器。
 SKILL_SW_BASH_DESC,對單一敵人造成高額物理傷害。
 SKILL_SW_FLAME_BURST_DESC,短暫蓄力後以自身為中心爆發火焰，燃燒並推開周圍的敵人。
 SKILL_SW_SWORD_WAVE_DESC,朝前方扇形揮出數道劍氣。
@@ -60,6 +60,8 @@ SKILL_SW_BLOOD_FLURRY_DESC,對單一敵人連斬三下，造成流血並吸取�
 SKILL_SW_PROVOKE_DESC,挑釁周圍的敵人，把它們拉近並使其受到更多傷害。
 SKILL_SW_ENDURE_DESC,短時間內大幅提升護甲與減傷。
 SKILL_SW_SHIELD_SLAM_DESC,（限持盾）以盾牌猛擊敵人，使其暈眩並擊退。
+SKILL_SW_CLEAVE_NAME,橫掃
+SKILL_SW_CLEAVE_DESC,朝前方大幅橫掃，打中扇形範圍內的所有敵人。
 UI_DEBUG_WEAPON,武器類別（影響普攻間隔與技能限制）
 UI_DEBUG_SHIELD,持盾
 SKILL_MG_FIRE_BOLT_NAME,火矢

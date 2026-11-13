@@ -58,7 +58,7 @@ static func lines(battle: Battle, skill: SkillInstance) -> PackedStringArray:
 	return result
 
 
-## 普攻的 tooltip（數量 = 一次發射幾發；冷卻 = 目前的普攻間隔）。
+## 普攻的 tooltip（數量 = 近戰一次打幾個目標、投射物一次發射幾發；冷卻 = 目前的普攻間隔）。
 static func basic_lines(battle: Battle) -> PackedStringArray:
 	var attack: BasicAttack = battle.attack
 	var result: PackedStringArray = [
@@ -66,7 +66,7 @@ static func basic_lines(battle: Battle) -> PackedStringArray:
 		tr_key("UI_TOOLTIP_PER_HIT") % per_hit(battle, attack.scaling, attack.multiplier),
 		tr_key("UI_TOOLTIP_TOTAL") % float(battle.run.damage_by_source.get(attack.id, 0.0)),
 		tr_key("UI_TOOLTIP_COOLDOWN") % attack.interval,
-		tr_key("UI_TOOLTIP_COUNT") % attack.projectile_count,
+		tr_key("UI_TOOLTIP_COUNT") % attack.count(),
 	]
 	result.append_array(_shared_lines(battle))
 	result.append(tr_key("UI_TOOLTIP_TALENTS") % talent_text(battle.stats))

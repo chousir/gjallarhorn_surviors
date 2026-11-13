@@ -1,7 +1,8 @@
 extends GutTest
 ## 整合測試：用實際的資料（data/*.json）在 headless 下以固定 delta 與種子跑完整的戰鬥迴圈
 ## （生成 → 怪物移動 → 普攻／投射物 → 擊殺 → 魂晶 → 拾取 → 升級），由 KiteBot 操作。
-## 驗證 WP1.3 的完成條件「兩個職業都能從 Lv.1 打到 Lv.10」，並檢查升級加成確實生效。
+## 驗證 WP1.3 的完成條件「兩個職業都能從 Lv.1 打到 Lv.10」（WP3A.1 起只有普攻的四局改為
+## BASIC_ONLY_TARGET_LEVEL，見常數說明），並檢查升級加成確實生效。
 ## 每個職業跑兩個種子：bot 的走位對怪群的細節很敏感，只靠一個種子容易因為無關的調整而翻盤。
 ## 這裡驗證的是「打得到」，不是升級速度；速度目標（03-formulas.md 第 11 節）由階段 3 的 bot 模擬校正。
 ## 上面四局關閉升級三選一（Battle.draft_enabled = false），作為戰鬥迴圈的回歸基準；
@@ -11,7 +12,13 @@ const SEEDS: Array[int] = [20261112, 1]
 const DELTA: float = 1.0 / 60.0
 ## 模擬時間上限（秒）。
 const TIME_LIMIT: float = 300.0
+## 開啟三選一的兩局要打到的等級。
 const TARGET_LEVEL: int = 10
+## 關閉三選一（只有普攻）的四局要打到的等級。WP3A.1 普攻改單體（D-09）後，劍士只靠單體揮砍
+## 300 秒內到不了 Lv.10，改為回歸基準等級（不是平衡目標；不要為了到達而調高普攻倍率或怪物經驗）。
+const BASIC_ONLY_TARGET_LEVEL: int = 8
+## 每一本局等級的傷害加成（S1.5-02【規格】：每級 +3%）。
+const DAMAGE_PER_LEVEL: float = 0.03
 ## 生成器需要「畫面照到的範圍」：以玩家為中心、約等於 1920×1080 鏡頭照到的地面（WP1.1 實測）。
 const VIEW_HALF: Vector2 = Vector2(24.0, 14.0)
 
@@ -32,8 +39,8 @@ func _view_around(position: Vector2) -> Rect2:
 	return Rect2(position - VIEW_HALF, VIEW_HALF * 2.0)
 
 
-## 讓 bot 玩到 TARGET_LEVEL、死亡或時間用完；回傳 [到達等級的時間（沒到達為 -1）, 每一級的到達時間]。
-func _play(battle: Battle, pick_first: bool = false) -> Array:
+## 讓 bot 玩到 target 等級、死亡或時間用完；回傳 [到達等級的時間（沒到達為 -1）, 每一級的到達時間]。
+func _play(battle: Battle, target: int, pick_first: bool = false) -> Array:
 	var bot: KiteBot = KiteBot.new()
 	var reached_at: float = -1.0
 	var level_times: PackedFloat32Array = [0.0]
@@ -46,7 +53,7 @@ func _play(battle: Battle, pick_first: bool = false) -> Array:
 		battle.step(DELTA, _view_around(battle.motor.position))
 		while level_times.size() < battle.run.level:
 			level_times.append(battle.run.elapsed)
-		if battle.run.level >= TARGET_LEVEL:
+		if battle.run.level >= target:
 			reached_at = battle.run.elapsed
 			break
 	return [reached_at, level_times]
@@ -61,7 +68,8 @@ func _check_run(class_id: String, seed_value: int) -> void:
 	var battle: Battle = _make_battle(class_id, seed_value)
 	var label: String = "%s（種子 %d）" % [class_id, seed_value]
 	var base_hp: float = battle.run.max_hp
-	var result: Array = _play(battle)
+	var target: int = BASIC_ONLY_TARGET_LEVEL
+	var result: Array = _play(battle, target)
 	var reached_at: float = result[0]
 	var run: RunState = battle.run
 	gut.p(
@@ -79,16 +87,22 @@ func _check_run(class_id: String, seed_value: int) -> void:
 			]
 		)
 	)
-	assert_false(battle.is_over(), "%s 在 Lv.%d 前沒有死亡" % [label, TARGET_LEVEL])
-	assert_gt(reached_at, 0.0, "%s 在 %.0f 秒內打到 Lv.%d" % [label, TIME_LIMIT, TARGET_LEVEL])
-	assert_eq(run.level, TARGET_LEVEL, "%s 停在 Lv.%d" % [label, TARGET_LEVEL])
+	assert_false(battle.is_over(), "%s 在 Lv.%d 前沒有死亡" % [label, target])
+	assert_gt(reached_at, 0.0, "%s 在 %.0f 秒內打到 Lv.%d" % [label, TIME_LIMIT, target])
+	assert_eq(run.level, target, "%s 停在 Lv.%d" % [label, target])
 	assert_almost_eq(
 		run.max_hp,
 		base_hp * Formulas.run_level_hp_multiplier(run.level),
 		0.0001,
 		"%s 的最大 HP 套用本局等級加成" % label
 	)
-	assert_almost_eq(run.damage_multiplier(), 1.27, 0.0001, "%s 在 Lv.10 的傷害倍率為 1.27" % label)
+	var expected_multiplier: float = 1.0 + DAMAGE_PER_LEVEL * float(target - 1)
+	assert_almost_eq(
+		run.damage_multiplier(),
+		expected_multiplier,
+		0.0001,
+		"%s 在 Lv.%d 的傷害倍率為 %.2f" % [label, target, expected_multiplier]
+	)
 	assert_gt(run.kills, 0, "%s 有擊殺" % label)
 	assert_true(run.damage_by_source.has(battle.attack.id), "%s 的傷害記在普攻的技能 ID 底下" % label)
 
@@ -130,7 +144,7 @@ func _check_with_draft(class_id: String) -> void:
 	var battle: Battle = _make_battle(class_id)
 	battle.draft_enabled = true
 	battle.affix_table = GameData.affixes
-	var result: Array = _play(battle, true)
+	var result: Array = _play(battle, TARGET_LEVEL, true)
 	var run: RunState = battle.run
 	var learned: PackedStringArray = []
 	for skill: SkillInstance in battle.skills.skills:

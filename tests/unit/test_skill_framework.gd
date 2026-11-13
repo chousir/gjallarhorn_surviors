@@ -16,12 +16,11 @@ const CLASS_DATA: Dictionary = {
 	"basic_attack":
 	{
 		"id": "sw_basic",
-		"kind": "melee_arc",
+		"kind": "melee_single",
 		"interval": 1.0,
 		"scaling": "atk",
 		"multiplier": 1.0,
-		"range": 2.5,
-		"arc_deg": 90.0
+		"range": 2.5
 	},
 }
 const OPEN_MAP: Dictionary = {

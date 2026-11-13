@@ -113,6 +113,8 @@ func test_fewer_than_three_and_zero() -> void:
 	var context: DraftContext = _context("swordsman", [], [])
 	context.class_skills = []
 	context.basic_skill = GameData.get_skill("sw_basic")
+	# 揮砍的數量卡已拿滿 3 張：只剩傷害與射程兩個詞條。
+	context.affix_stacks = {"sw_basic": {"count": 3}}
 	var cards: Array[DraftCard] = DraftPool.draw(context, Rng.new(1), 3)
 	assert_eq(cards.size(), 2, "只剩普攻的兩個詞條：兩張")
 	context.basic_skill = {}
