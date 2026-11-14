@@ -39,6 +39,8 @@
 | 日期 | 階段 | 壓力情境結果（`stress_600`，600 隻 + 200 投射物，60 秒） | 報告 |
 | --- | --- | --- | --- |
 | 2026-11-13 | 1（灰盒） | 垂直同步關：平均 167.4、最低 76.9 FPS（最慢一幀 13.0 ms）；開：平均 136.3、最低 71.5 FPS | `docs/reports/phase-01-perf.md` |
+| 2026-11-13 | 2 | 垂直同步關：平均 161.6、最低 70.6 FPS；開：平均 136.9、最低 68.9 FPS | `docs/reports/phase-02-perf.md` |
+| 2026-11-14 | 3A | 與 3A 前的 commit 同時段交替量測：平均 FPS −2%～−5%、怪物邏輯 2.0 → 2.3 ms（軟碰撞的代價）；本節門檻仍全部達標，「不得退步」未做到，列在待審稿第 18 項 | `docs/reports/phase-03a-review.md` |
 
 ## 4. v1.0 交付標準
 
@@ -73,12 +75,12 @@
 | SX-04 | 天賦重置 | 5 | 單元測試 | 未開始 |
 | S1.4-01 | 三種移動方式 | 1 | 截圖 + 手動 | 已實作（`test_player_motor`、`test_grid_path_finder`、`test_arena_map`、`test_input_map`；情境 `move_basic`；手動試玩待使用者） |
 | S1.4-02 | 傷害統計面板 | 2 | 單元測試 + 截圖 | 已實作（WP2.6：`test_damage_report`、情境 `hud_stats`；K 鍵與右上角按鈕開關；小地圖旁的按鈕位置等小地圖在階段 3 做出來再移） |
-| S1.4-03～04 | Esc、數字鍵選卡 | 3 | 截圖 | 未開始 |
+| S1.4-03～04 | Esc、數字鍵選卡 | 3 | 截圖 | 部分實作：S1.4-04 滑鼠點擊與數字鍵 1／2／3（含數字鍵盤）選卡，升級（WP3.1，情境 `levelup_ui`）與寶箱（WP3.2，情境 `chest_ui`、`gods_showcase`）都已實作；S1.4-03 的 Esc 暫停在 WP3.6 |
 | S1.4-05、SV-01 | NPC 互動與主城快捷鍵 | 4 | 截圖 | 未開始 |
 | S1.4-06～09 | 自動施放、詠唱鎖定、預警、索敵優先 | 2 | 單元測試 + 截圖 | 已實作（WP2.3：`test_skill_framework` 的施放流程、鎖定、預警、索敵優先；`test_basic_attack`；情境 `skills_showcase` 的金色預警截圖）。WP3A.2：S1.4-06 改為「射程內有看得到的敵人」（D-10），`test_line_of_sight` |
 | S1.4-10 | 小地圖 | 3 | 截圖 | 未開始 |
 | S1.4-11、D-03 | 30 秒緩和期 | 3 | 整合測試 | 未開始 |
-| SV-02～05 | HUD 與技能 tooltip | 2、3 | 截圖 | 部分實作：SV-04 技能列（普攻 + 4 格、冷卻、等級）與 SV-05 拆解 tooltip 已在 WP2.6 完成（`test_damage_report`、情境 `hud_stats`）；SV-02 上方資訊與 SV-03 左上角色資訊、道具列在階段 3 |
+| SV-02～05 | HUD 與技能 tooltip | 2、3 | 截圖 | 部分實作：SV-04 技能列（普攻 + 4 格、冷卻、等級）與 SV-05 拆解 tooltip 已在 WP2.6 完成（`test_damage_report`、情境 `hud_stats`）；道具列 5 格與碎銀已在 WP3.2 做出來（`ItemBarHud`，情境 `chest_ui`），但位置暫時在左上角：SV-04 要求道具列在技能列的正上方、SV-02 要求碎銀與下一個寶箱價格在上方，WP3.6 搬；SV-03 左上角色資訊在 WP3.6 |
 | S1.5-01 | 本局升級加成（+3% 傷害、+0.5% 最大 HP、回復 30%） | 1 | 單元測試 | 已實作（`test_formulas`、`test_run_state`、整合測試 `test_battle_level_up`；情境 `combat_basic`） |
 | S1.5-02 | 本局等級加成與其他加成相乘 | 2 | 單元測試 | 已實作（`Formulas.skill_damage`；`test_formulas` 的 Lv.30 → 1.87、`test_formulas_stats` 的「全部相乘」案例；接上實際傷害管線在 WP2.2） |
 | S1.5-03～04、SX-06 | 技能欄與標籤詞條池 | 3 | 單元測試 | 已實作（WP3.1：`test_draft_pool`、`test_level_up_draft`；技能欄上限 4、滿欄只出強化卡；每個卡池會出的（技能, 詞條）組合都檢查過確實改變技能的運作；情境 `levelup_ui`）。WP3A.1：揮砍的卡池補上單體標籤的「數量」（最多 3 張，普攻的詞條也逐一檢查會改變普攻讀到的值）；兩個普攻的「冷卻」在 WP3A.5 與點數制一起加。WP3A.5：冷卻詞條改為冷卻縮減點數（6／7.5／9／10.5／12，和急速相加），兩個普攻的卡池加上冷卻、點數加進普攻急速（`test_level_up_draft` 的點數與品質、`test_skill_framework`、`test_formulas_stats` 的測試向量、`test_cooldown_text`） |
@@ -86,11 +88,11 @@
 | SV-06～07 | 升級畫面與品質外框 | 3 | 截圖 | 已實作（WP3.1：情境 `levelup_ui`，標題、本級加成、技能欄 n／4、三張卡、新技能「新！」、強化卡的技能名與等級變化與詞條、品質外框顏色與光暈；滑鼠與 1／2／3、數字鍵盤選擇）。WP3A.5：「技能 n／4」換成技能欄圖示列（`SkillBarHud`，普攻也顯示等級）與滑鼠停留的 tooltip，新技能卡寫詠唱與冷卻（情境 `levelup_ui` 的兩張截圖、`test_cooldown_text`） |
 | S1.6-01～02、SV-09～10 | 寶箱、5 格、價格遞增、重複升級 | 3 | 單元測試 + 截圖 | 已驗證（WP3.2：`test_chest_flow`、`test_run_items`、情境 `chest_ui`；小地圖標記待 WP3.6） |
 | S1.6-03～04 | 靈藥、祝福、料理 | 3 | 資料測試 | 已驗證（WP3.2：`test_run_items` 的資料、範圍與 26 件效果測試） |
-| S1.6-05～07、SX-07 | 神祇 | 3 | 單元測試 | 已驗證（WP3.3：`test_gods` 每位神祇的行為與精煉、`test_god_pool` 卡池規則與抽樣；情境 `gods_showcase` 13 位各一張截圖與寶箱的神祇卡、精煉卡；15 位中 13 位已實作，見 03-formulas 第 14.2 節） |
+| S1.6-05～07、SX-07 | 神祇 | 3 | 單元測試 | 已驗證（WP3.3：`test_gods`、`test_gods_defense` 每位神祇的行為與精煉、`test_god_pool` 卡池規則與抽樣；情境 `gods_showcase` 15 位各一張截圖與寶箱的神祇卡、精煉卡；15 位全部已實作，馬格尼與穆斯貝爾之子於 2026-11-14 的複查補上，見 03-formulas 第 14.2 節） |
 | S1.6-08、SV-08 | 五種抽選特權 | 3（局內）、6（局外升級） | 單元測試 + 截圖 | 局內已驗證（WP3.4：`test_draft_privileges` 每種特權、放逐後抽樣一萬次、專注的頻率；情境 `privileges_ui` 按鈕、剩餘次數、×3、變換神祇卡）；局外升級待階段 6 |
 | S1.7-01～08 | 素質、ATK／MATK、急速 | 2 | 單元測試 | 已實作（`core/formulas.gd`、`core/stats/`；`test_formulas`、`test_formulas_stats`、`test_stat_block`，WP2.1）；接上角色與技能在 WP2.2～2.3 |
 | S1.7-09～10 | 承傷公式 | 2 | 單元測試 | 已實作（公式 WP2.1；承傷流程與 Miss 為 WP2.2：`test_damage_pipeline`、情境 `status_showcase`）。WP3A.5：玩家受傷時頭上跳紅色數字，0.25 秒內合併（`test_damage_number_manager`、`test_damage_pipeline`、情境 `combat_basic` 的 `04b_player_hit`） |
-| S1.7-11～14 | 四種回復與保底 | 2、3 | 單元測試 | 部分實作：S1.7-11 自然回復（WP2.2，`test_damage_pipeline`）；S1.7-12 烤肉回復量的公式（WP2.1）；S1.7-14 升級回復 30%（WP1.3）；掉肉、保底與回復祝福在階段 3 |
+| S1.7-11～14 | 四種回復與保底 | 2、3 | 單元測試 | 部分實作：S1.7-11 自然回復（WP2.2，`test_damage_pipeline`）；S1.7-12 烤肉回復量的公式（WP2.1）；S1.7-14 升級回復 30%（WP1.3）；回復祝福（每 5 秒回復最大 HP 的比例）已在 WP3.2 實作（`test_run_items`）；掉肉與 45 秒保底在 WP3.6 |
 | S1.8-01、SX-08 | GS 解鎖地圖 | 4、5 | 單元測試 | 未開始 |
 | S1.8-02～03 | 難度滑桿與戰利品加成 | 4 | 單元測試 | 未開始 |
 | S1.8-04～05 | 裝備掉落上限 | 5 | 單元測試 | 未開始 |

@@ -327,9 +327,13 @@ func _take_contact_hits() -> void:
 			step_misses += 1
 			damage_numbers.spawn(motor.position, 0.0, DamageNumberManager.KIND_MISS)
 			continue
-		var dealt: float = run.take_hit(Formulas.damage_taken(raw, armor, reduction, def_pct))
+		# 護盾（神祇馬格尼）先吸收；沒有護盾時 absorb 原樣回傳。
+		var incoming: float = run.absorb(Formulas.damage_taken(raw, armor, reduction, def_pct))
+		var dealt: float = run.take_hit(incoming)
 		damage_numbers.add_player_hit(motor.position, dealt)
 		step_hits_taken += 1
+		if god != null and dealt > 0.0:
+			god.on_player_damaged(self, dealt)
 
 
 ## 結算這一步的每一下傷害：傷害數字、累計傷害、擊殺數、在死亡位置掉魂晶。
@@ -515,6 +519,8 @@ func add_god(god_id: String) -> bool:
 		var previous: SkillInstance = skills.get_skill(god.skill_id)
 		if previous != null:
 			previous.god = null
+		# 換掉的神祇留下的護盾（馬格尼）跟著消失。
+		run.shield = 0.0
 	god = created
 	var skill: SkillInstance = skills.get_skill(god.skill_id)
 	if skill != null:

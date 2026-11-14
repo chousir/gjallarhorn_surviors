@@ -6,6 +6,7 @@ CLASS_MAGE_NAME,魔法師
 UI_HUD_LEVEL,Lv.%d
 UI_HUD_KILLS,擊殺 %d
 UI_HUD_HP,HP %d / %d
+UI_HUD_HP_SHIELD,HP %d / %d（護盾 %d）
 UI_RESULT_TITLE,陣亡
 UI_RESULT_TIME,存活時間 %s
 UI_RESULT_LEVEL,本局等級 Lv.%d
@@ -188,7 +189,7 @@ UI_CHEST_DENIED,碎銀不足：需要 %d
 UI_CHEST_UPGRADE,Lv.%d → Lv.%d
 UI_CHEST_TOTAL,（合計 %s）
 UI_CARD_UPGRADE_BADGE,+1
-UI_MAGNET_BANNER,磁鐵！所有戰利品飛向你
+UI_MAGNET_BANNER,磁鐵！魂晶與碎銀全數歸來
 UI_HUD_SILVER,碎銀 %d
 UI_CARD_KIND_GOD,神祇
 UI_GOD_TRANSFORMS,轉化：%s
@@ -219,13 +220,13 @@ GOD_GOD_ULLR_DESC,劍氣多分裂 %s 道、散開更廣，傷害 %s%%。
 GOD_GOD_HEIMDALL_NAME,海姆達爾（守望者）
 GOD_GOD_HEIMDALL_DESC,被挑釁的敵人攻擊你時，受到 ATK %s%% 反傷。
 GOD_GOD_MAGNI_NAME,馬格尼（剛力）
-GOD_GOD_MAGNI_DESC,霸體期間受到的傷害 %s%% 轉為護盾。
+GOD_GOD_MAGNI_DESC,霸體期間受到的傷害 %s%% 轉為護盾（上限最大 HP %s%%）。
 GOD_GOD_FENRIR_BLOOD_NAME,芬里爾之血
 GOD_GOD_FENRIR_BLOOD_DESC,HP 低於 %s%% 時範圍 %s%%、吸血 %s%%。
 GOD_GOD_LOKI_NAME,洛基（詭計之神）
 GOD_GOD_LOKI_DESC,環繞火焰數量 ×%s，大小 %s%%。
 GOD_GOD_MUSPEL_NAME,穆斯貝爾之子
-GOD_GOD_MUSPEL_DESC,火牆改為在周圍 %s 公尺築成一圈。
+GOD_GOD_MUSPEL_DESC,火牆改為在周圍 %s 公尺築成一圈，傷害 %s%%。
 GOD_GOD_BALDR_NAME,巴德爾（光明）
 GOD_GOD_BALDR_DESC,命中 %s 秒後原地再爆炸，傷害 %s%%。
 GOD_GOD_SKADI_NAME,絲卡蒂（凜冬女神）

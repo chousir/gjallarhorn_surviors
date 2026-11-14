@@ -139,10 +139,10 @@ func test_implemented_gods_per_class() -> void:
 		if GodModifier.is_implemented(data):
 			var class_id: String = str(data.get("class", ""))
 			counts[class_id] = int(counts.get(class_id, 0)) + 1
-	assert_gte(int(counts.get("swordsman", 0)), 6, "劍士至少 6 位")
-	assert_gte(int(counts.get("mage", 0)), 6, "魔法師至少 6 位")
-	assert_null(GodModifier.create(GameData.gods["god_magni"]), "馬格尼（護盾）尚未實作")
-	assert_null(GodModifier.create(GameData.gods["god_muspel"]), "穆斯貝爾（環形火牆）尚未實作")
+	assert_eq(int(counts.get("swordsman", 0)), 7, "劍士 7 位")
+	assert_eq(int(counts.get("mage", 0)), 8, "魔法師 8 位")
+	for god_id: String in GameData.gods:
+		assert_true(GodModifier.is_implemented(GameData.gods[god_id]), "%s 已實作" % god_id)
 
 
 ## 每位神祇的說明在精煉 0 與上限都填好數值（資料的 text 與 GOD_<ID>_DESC 的 %s 數量不合時會漏填）。

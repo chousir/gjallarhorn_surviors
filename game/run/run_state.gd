@@ -19,6 +19,8 @@ var xp_to_next: float = 0.0
 var base_max_hp: float = 0.0
 var max_hp: float = 0.0
 var hp: float = 0.0
+## 護盾（神祇馬格尼，03-formulas.md 第 14.2 節）：先於 HP 吸收傷害。沒有來源時永遠是 0。
+var shield: float = 0.0
 ## 已進行的時間（秒）；死亡後停止。
 var elapsed: float = 0.0
 var kills: int = 0
@@ -70,6 +72,15 @@ func take_hit(raw_damage: float) -> float:
 	var dealt: float = minf(raw_damage, hp)
 	hp -= dealt
 	return dealt
+
+
+## 護盾先吸收一部分傷害，回傳剩下要扣 HP 的量（沒有護盾時原樣回傳）。
+func absorb(damage: float) -> float:
+	if shield <= 0.0 or damage <= 0.0:
+		return damage
+	var absorbed: float = minf(shield, damage)
+	shield -= absorbed
+	return damage - absorbed
 
 
 ## 角色數值改變（素質、裝備、增益）後更新 Lv.1 的最大 HP；目前 HP 不變（超過新上限時夾住）。

@@ -28,8 +28,8 @@
 		},
 		{
 			"id": "god_magni", "skill": "sw_endure", "class": "swordsman", "effect": "shield",
-			"values": {"shield_ratio": [0.5, 0.05]},
-			"text": [["shield_ratio", "percent"]]
+			"values": {"shield_ratio": [0.5, 0.05], "cap_ratio": [0.3, 0.0]},
+			"text": [["shield_ratio", "percent"], ["cap_ratio", "percent"]]
 		},
 		{
 			"id": "god_fenrir_blood", "skill": "sw_whirlwind", "class": "swordsman", "effect": "low_hp_frenzy",
@@ -44,8 +44,9 @@
 		},
 		{
 			"id": "god_muspel", "skill": "mg_fire_wall", "class": "mage", "effect": "ring_wall",
-			"values": {"ring_radius": [3.0, 0.0]},
-			"text": [["ring_radius", "number"]]
+			"values": {"ring_radius": [3.0, 0.1], "segments": [8.0, 0.0], "damage_scale": [1.0, 0.08]},
+			"text": [["ring_radius", "number"], ["damage_scale", "percent"]],
+			"multiplier_value": "damage_scale"
 		},
 		{
 			"id": "god_baldr", "skill": "mg_fire_ball", "class": "mage", "effect": "second_blast",

@@ -202,6 +202,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 
 - `GodModifier`（`game/skills/gods/`）：一位神祇 = 一個物件，`create(data)` 依 `effect` 建立子類別（`params`、`crit` 用基底；其他各一個子類別），還沒實作的回傳 null（卡池略過）。數值 `value(key)` = 基礎 + 每層增加 × `refine`。
 - 掛點：`SkillInstance.god` 有值時，`param()` 乘 `param_scale`、加 `param_add`，`multiplier()` 乘 `multiplier_scale`，`crit_bonus()`／`crit_damage_bonus()` 傳給 `DamageCalculator.roll`；`SkillCaster._release` 在每次發動（含二重詠唱的第二次）呼叫 `on_cast`；`Battle.step` 在 `apply_on_hit` 之後呼叫 `SkillCaster.apply_gods(direct)`（只看這一步的直接命中，不含爆炸與持續傷害）再呼叫 `god.step`（延遲效果）；`enemies.step` 之後對每一下怪物出手呼叫 `on_player_hit`。所以神祇自己造成的傷害不會再觸發 on_hit。
+- 複查補上的兩個掛點：`on_player_damaged(battle, 扣掉的 HP)`（`Battle._take_contact_hits`，馬格尼的護盾；護盾在 `RunState.shield`／`absorb`）與 `FireWallBehavior` 對 `GodRingWall` 的判斷（`WallManager.add_segment` 直接指定兩端，一圈 = 8 段；`SkillView.WALL_POOL` 24）。
 - 延遲效果只記位置與時間，不記怪物索引；神祇**不可以持有 `Battle`**（Battle 持有神祇，互相持有的 RefCounted 不會被釋放，WP3.3 實測 leak），需要時記更小的物件（例：芬里爾之血只記 `RunState`）。
 - `Battle.god`（本局唯一的神祇）、`god_table`（空 = 不出神祇；`Arena` 指定 `GameData.gods`）、`add_god`（同一位 = 精煉；不同位 = 換神祇，舊技能的 `god` 拿掉、精煉歸零）。`learn_skill` 會把神祇掛回同 ID 的技能（技能被移除再學回來時）。
 - 卡池：`DraftCard.Kind.GOD`（`item_id` = 神祇 ID、`upgrade` = 精煉）、`DraftPool.god_candidates`（和道具一起在 `draw_items` 抽）、`DraftContext` 的 `gods`、`active_god`、`god_refine`、`god_max_refine`、`god_weight`、`god_swap`（WP3.4 的變換神祇特權）。

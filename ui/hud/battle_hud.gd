@@ -119,11 +119,18 @@ func update_from(run: RunState) -> void:
 	kills_label.text = tr("UI_HUD_KILLS") % run.kills
 	hp_bar.max_value = run.max_hp
 	hp_bar.value = run.hp
-	hp_label.text = tr("UI_HUD_HP") % [ceili(run.hp), ceili(run.max_hp)]
+	if run.shield > 0.0:
+		hp_label.text = (
+			tr("UI_HUD_HP_SHIELD") % [ceili(run.hp), ceili(run.max_hp), ceili(run.shield)]
+		)
+	else:
+		hp_label.text = tr("UI_HUD_HP") % [ceili(run.hp), ceili(run.max_hp)]
 	if skill_bar != null:
 		skill_bar.refresh()
 		stats_panel.tick(get_process_delta_time())
 		level_up.sync()
+		# 升級與寶箱面板的標題在畫面上方中央，和計時疊在一起；面板顯示期間戰鬥停止，計時先藏起來。
+		time_label.visible = not level_up.visible
 	if _battle != null:
 		_update_loot(get_process_delta_time())
 

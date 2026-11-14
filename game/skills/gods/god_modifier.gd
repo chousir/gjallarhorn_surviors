@@ -11,6 +11,7 @@ extends RefCounted
 ## - on_hit：這一步這個技能的每一下「直接命中」（hits 的索引 k；包含打死的那一下，hits.killed[k] 判斷）。
 ##   神祇自己造成的傷害、爆炸等追加傷害都在這之後才加進 hits，所以不會再觸發 on_hit。
 ## - on_player_hit：怪物打玩家的每一下（含被迴避的），enemy 是出手的怪物索引。
+## - on_player_damaged：玩家實際被扣 HP 的每一下（馬格尼的護盾）。
 ## - step：延遲的效果（燃燒地面、第二次爆炸、脈動）。延遲效果只存位置與時間，不存怪物索引。
 ## 神祇造成的傷害都記在原技能的名下（傷害統計與 tooltip 不必新增來源）。不依賴場景樹。
 
@@ -51,6 +52,10 @@ static func create(god_data: Dictionary) -> GodModifier:
 			god = GodChain.new()
 		"kill_heal":
 			god = GodKillHeal.new()
+		"shield":
+			god = GodShield.new()
+		"ring_wall":
+			god = GodRingWall.new()
 	if god != null:
 		god.data = god_data
 		god.id = str(god_data.get("id", ""))
@@ -120,6 +125,11 @@ func on_hit(_battle: Battle, _k: int) -> void:
 
 
 func on_player_hit(_battle: Battle, _enemy: int) -> void:
+	pass
+
+
+## 玩家實際被扣 HP 的每一下（amount = 扣掉的 HP；被迴避、被護盾完全吸收的不算）。
+func on_player_damaged(_battle: Battle, _amount: float) -> void:
 	pass
 
 

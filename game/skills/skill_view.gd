@@ -18,7 +18,7 @@ const ORB_HEIGHT: float = 0.9
 const WARNING_POOL: int = 8
 const ZONE_POOL: int = 12
 const ORB_POOL: int = 24
-const WALL_POOL: int = 6
+const WALL_POOL: int = 24
 const WALL_COLOR: Color = Color(1.0, 0.45, 0.1, 0.55)
 const WALL_HEIGHT: float = 1.6
 ## 施法光源：最多同時幾盞、亮多久、多亮、照多遠、離地多高（法杖頂端）。

@@ -3,7 +3,7 @@ extends AutoTestScenario
 ## 1. 劍士學會狂擊後開寶箱（道具表清空，只剩神祇）：兩張「神祇」卡（提爾、維達），傳說品質（截圖）；
 ##    選提爾後再開一個寶箱：只剩一張「精煉」卡（SX-07，截圖）；選了精煉 1。tooltip 有神祇那一行。
 ## 2. 每位已實作的神祇各一段：清掉技能與怪、學會對應技能、掛上神祇、在周圍放假人，等效果出現後截圖，
-##    並檢查效果確實發生（各神祇的計數或傷害）。劍士 6 位，接著重新開始換魔法師 7 位。
+##    並檢查效果確實發生（各神祇的計數或傷害）。劍士 7 位，接著重新開始換魔法師 8 位。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261121
@@ -152,10 +152,21 @@ func _swordsman_gods() -> void:
 		func() -> void: check(_damage("sw_provoke") > 0.0, "海姆達爾：反傷記在挑釁名下"),
 		_walkers
 	)
+	# 馬格尼要真的被打到才有護盾：這一段先關掉無敵。
+	_arena.debug_panel.set_invincible(false)
+	await _showcase(
+		"sw_endure",
+		"08_sw_magni",
+		func() -> bool: return _battle.run.shield > 0.0,
+		_verify_magni,
+		_heavy_walkers
+	)
+	_arena.debug_panel.set_invincible(true)
+	_battle.run.shield = 0.0
 	_battle.run.hp = _battle.run.max_hp * 0.3
 	await _showcase(
 		"sw_whirlwind",
-		"08_sw_fenrir_blood",
+		"09_sw_fenrir_blood",
 		func() -> bool: return _battle.zones.count() > 0,
 		func() -> void:
 			check(
@@ -169,20 +180,28 @@ func _swordsman_gods() -> void:
 func _mage_gods() -> void:
 	await _showcase(
 		"mg_fire_orbit",
-		"09_mg_loki",
+		"10_mg_loki",
 		func() -> bool: return _battle.orbits.positions.size() >= 6,
 		func() -> void: check(_battle.orbits.positions.size() == 6, "洛基：環繞火焰 6 顆"),
 		_outer_dummies
 	)
 	await _showcase(
+		"mg_fire_wall",
+		"11_mg_muspel",
+		func() -> bool: return _battle.walls.total_pushes > 0,
+		_verify_muspel,
+		_far_walkers,
+		0.6
+	)
+	await _showcase(
 		"mg_fire_ball",
-		"10_mg_baldr",
+		"12_mg_baldr",
 		func() -> bool: return (_battle.god as GodSecondBlast).blasts > 0,
 		func() -> void: check((_battle.god as GodSecondBlast).blasts > 0, "巴德爾：再爆炸一次")
 	)
 	await _showcase(
 		"mg_blizzard",
-		"11_mg_skadi",
+		"13_mg_skadi",
 		func() -> bool:
 			_finish_slowed()
 			return (_battle.god as GodShatter).shatters > 0,
@@ -190,13 +209,13 @@ func _mage_gods() -> void:
 	)
 	await _showcase(
 		"mg_frost_nova",
-		"12_mg_ymir",
+		"14_mg_ymir",
 		func() -> bool: return (_battle.god as GodPulse).pulses_done > 0,
 		func() -> void: check((_battle.god as GodPulse).pulses_done > 0, "尤彌爾之息：新星脈動")
 	)
 	await _showcase(
 		"mg_einherjar_bolts",
-		"13_mg_odin",
+		"15_mg_odin",
 		func() -> bool: return _battle.projectiles.count >= 7,
 		func() -> void: check_equal(_skill("mg_einherjar_bolts").count(), 7, "奧丁：英靈彈 7 發"),
 		_outer_dummies,
@@ -204,14 +223,14 @@ func _mage_gods() -> void:
 	)
 	await _showcase(
 		"mg_thunderstorm",
-		"14_mg_thor",
+		"16_mg_thor",
 		func() -> bool: return (_battle.god as GodChain).chains > 0,
 		func() -> void: check((_battle.god as GodChain).chains > 0, "索爾：落雷連鎖")
 	)
 	_battle.run.hp = _battle.run.max_hp * 0.5
 	await _showcase(
 		"mg_chain_lightning",
-		"15_mg_freyja",
+		"17_mg_freyja",
 		func() -> bool: return (_battle.god as GodKillHeal).healed > 0.0,
 		func() -> void: check((_battle.god as GodKillHeal).healed > 0.0, "芙蕾雅：連鎖擊殺回復 HP"),
 		_fragile
@@ -308,6 +327,50 @@ func _walkers() -> void:
 			grunt, _player() + Vector2.from_angle(TAU * k / 6.0) * 3.5
 		)
 		_battle.enemies.hp[index] = DUMMY_HP
+
+
+## 貼身、打得比較重的怪（馬格尼：霸體加了護甲之後，每一下仍然至少扣 1 HP，其中一半轉為護盾）。
+func _heavy_walkers() -> void:
+	var brute: int = _battle.enemies.type_index_of("mob_test_brute")
+	for k: int in 6:
+		var index: int = _battle.enemies.spawn(
+			brute, _player() + Vector2.from_angle(TAU * k / 6.0) * 2.2
+		)
+		_battle.enemies.hp[index] = DUMMY_HP
+
+
+## 從圈外走過來的怪（穆斯貝爾之子：半徑 3 的圈，從 7 走過來時火牆已經詠唱完）。
+func _far_walkers() -> void:
+	var grunt: int = _battle.enemies.type_index_of("mob_test_grunt")
+	for k: int in 8:
+		var index: int = _battle.enemies.spawn(
+			grunt, _player() + Vector2.from_angle(TAU * (k + 0.5) / 8.0) * 7.0
+		)
+		_battle.enemies.hp[index] = DUMMY_HP
+
+
+## 離玩家最近的活怪的距離。
+func _nearest_enemy() -> float:
+	var nearest: float = INF
+	for index: int in _battle.enemies.count:
+		if _battle.enemies.is_alive(index):
+			nearest = minf(nearest, _battle.enemies.positions[index].distance_to(_player()))
+	return nearest
+
+
+func _verify_magni() -> void:
+	check((_battle.god as GodShield).granted > 0.0, "馬格尼：霸體期間受到的傷害轉為護盾")
+	check(
+		_arena.hud.hp_label.text.contains(
+			tr("UI_HUD_HP_SHIELD").get_slice("（", 1).get_slice(" ", 0)
+		),
+		"HP 文字顯示護盾（%s）" % _arena.hud.hp_label.text
+	)
+
+
+func _verify_muspel() -> void:
+	check_equal(_battle.walls.count(), 8, "穆斯貝爾之子：八段火牆圍成一圈")
+	check(_nearest_enemy() > 2.0, "走過來的怪被擋在圈外（最近 %.2f）" % _nearest_enemy())
 
 
 ## 一打就死的怪（芙蕾雅）。
