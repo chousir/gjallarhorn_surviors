@@ -114,7 +114,8 @@
 | 劍士 | 挑釁 Provoke | 挑釁 | `sw_provoke` |
 | 劍士 | 霸體 Endure | 霸體 | `sw_endure` |
 | 劍士 | （補充） | 盾牌猛擊 | `sw_shield_slam` |
-| 劍士 | （補充） | 橫掃 | `sw_cleave` |
+| 劍士 | （補充，被動） | 橫掃 | `passive_cleave`（WP3B.2 之前是主動技能 `sw_cleave`） |
+| 魔法師 | （補充，被動） | 貫穿魔彈 | `passive_pierce` |
 | 魔法師 | 普通攻擊 | 魔力彈 | `mg_basic` |
 | 魔法師 | 火箭術 Fire Bolt | 火矢 | `mg_fire_bolt` |
 | 魔法師 | 火球投射 | 火球術 | `mg_fire_ball` |
@@ -126,6 +127,21 @@
 | 魔法師 | 聖靈召喚／靈魂連擊 Soul Strike | 英靈彈 | `mg_einherjar_bolts` |
 | 魔法師 | 雷電風暴 Thunderstorm | 雷霆風暴 | `mg_thunderstorm` |
 | 魔法師 | 連鎖閃電 | 連鎖閃電 | `mg_chain_lightning` |
+
+## 一般神祇（WP3B.3，D-15【名稱為提案】）
+
+對應六項素質，不轉化技能。名稱取自北歐神話。
+
+| 神祇 | 英文 ID | 素質 |
+| --- | --- | --- |
+| 摩迪（勇武） | `god_modi` | STR |
+| 赫爾莫德（迅捷信使） | `god_hermod` | AGI |
+| 伊登（青春女神） | `god_idunn` | VIT |
+| 密米爾（智慧之泉） | `god_mimir` | INT |
+| 布拉基（詩歌之神） | `god_bragi` | DEX |
+| 諾倫（命運三女神） | `god_norns` | LUK |
+
+NPC「命運女神・烏爾德」（`npc_norn`，v1.1）是諾倫三女神之一，兩者不衝突。
 
 ## 寶箱道具（WP3.2）
 

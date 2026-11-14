@@ -23,6 +23,7 @@
 | `docs/plans/00-master-plan.md` | 總規劃、階段總覽、已定案決策 |
 | `docs/plans/phase-00` … `phase-09` | 各階段的工作包與驗收清單 |
 | `docs/plans/phase-03a-review-fixes.md` | 階段 3A：審稿回饋與參考對照修正（插在 WP3.1 與 WP3.2 之間） |
+| `docs/plans/phase-03b-review-fixes.md` | 階段 3B：第 11～22 項審稿回覆的修正（插在 WP3.4 與 WP3.5 之間） |
 | `docs/design/01-spec.md` | 規格書（唯一規格依據，含規格 ID） |
 | `docs/design/02-naming.md` | 命名對照表與禁用名稱 |
 | `docs/design/03-formulas.md` | 公式、數值、測試向量 |
@@ -37,7 +38,7 @@
 - 本作參考同類型遊戲的玩法架構，但是原創作品。
 - **不得使用** Ragnarok Online／RO Survivors 的專有名稱、角色、怪物、地圖、圖像、音樂、UI 外觀。禁用名稱清單在 `docs/design/02-naming.md`。
 - `_reference/` 是唯讀參考資料：只用來理解玩法與版面結構，內容不得複製進遊戲、不得被 Godot 匯入、不得被打包。
-- 外部資產只用 CC0 或明確允許修改與再散布的授權，逐筆登記在 `assets/LICENSES.csv`。
+- 外部資產只用「可用於自己的作品、免版稅」的授權（CC0、Mixamo、Sonniss 這類）與使用者自己帳號生成的 AI 資產（Gemini、Tripo），逐筆登記在 `assets/LICENSES.csv`；原始素材不公開散布。本作單機自用；若日後要公開發布，AI 生成內容的權利狀態要先另外確認。
 - AI 生成影像的提示詞不得指名任何現有遊戲、作品或畫家。
 
 ## 本機環境（已實測）

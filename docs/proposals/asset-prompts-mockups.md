@@ -67,22 +67,10 @@ Directly above it a row of five smaller empty item slots.
 可附圖：`.artifacts/stress_600/` 或 `.artifacts/combat_basic/` 的混戰截圖。
 
 ```text
-Gameplay screenshot, mid-run chaos. Same heathland, now at dusk with long shadows.
-The swordsman hero stands near the center, surrounded by a dense horde of about 150 enemies pressing in
-from all sides: undead draugr warriors with rusted axes, grey ash wolves, giant toads, ravens flying low,
-small twig-like tree spirits in swarms; one larger elite troll with a faint golden outline.
-Active skill effects: a ring of fire exploding around the hero lighting nearby enemies orange,
-a pale blue crescent sword wave flying outward, a spinning steel whirlwind. Dynamic light from the fire
-on the ground and on the enemies. Many floating damage numbers (white), a few large golden critical
-numbers, one small red number above the hero. Dozens of blue and green crystal shards and small silver
-coins scattered on the ground, some streaking toward the hero.
-A golden treasure chest glints at the right edge; a small gold arrow marker on the screen edge points to it.
-HUD: top-left portrait frame "艾瑞克・劍士", HP bar "212 / 260", experience bar, level badge "Lv 17",
-and a row of three small buff icons under it. Top-center timer "06:42" with plaques: skull "1,284",
-silver coin "96", chest "117"; small text "黃昏・起霧". Top-right gold-framed minimap "灰燼原野 (98, 143)".
-Bottom-center: five skill slots all filled with distinct icons (sword, fire burst, sword wave, whirlwind,
-war cry), two of them darkened with cooldown numbers "3" and "11", each with a small "Lv" number.
-Above them five item slots, three filled (a red potion, a rune charm, a bowl of stew).
+The Swordsman hero stands near the center of the screen, surrounded and closed in on from all directions by a dense, tide-like horde of approximately 20 enemies: undead ghoul warriors wielding rusted battleaxes, ash wolves, giant toads, low-flying ravens, swarms of small twig-like treants, and a larger elite troll glowing with a faint golden outline. Active skill effect: A ring of fire erupts around the hero, illuminating nearby enemies in fiery orange-red and casting dynamic light and shadows across the ground and foes. Floating across the screen are numerous white damage numbers, a few larger golden critical hit numbers, and a small red damage-taken number above the hero's head. Dozens of small blue and green crystal shards and small silver coins are scattered on the ground.
+Along the right edge sits a glowing small golden treasure chest, with a small chest icon on the minimap indicating its location. HUD Interface: In the top-left corner is the character portrait frame labeled "艾瑞克・劍士", a health bar reading "212 / 260", an experience bar, and a level badge reading "Lv 17", with a row of three small buff status icons underneath.
+At the top center is a timer reading "06:42", beneath which sits a stat nameplate featuring a skull icon "1,284", a silver coin icon "96", and a treasure chest icon "117", with smaller text below reading "黃昏・起霧". In the top-right corner is a gold-framed minimap labeled "灰燼原野 (98, 143)".
+At the bottom center are five skill slots completely filled with distinct icons (Sword Slash, Flame Burst, Sword Wave, Whirlwind Slash, War Cry). Two of them are darkened in a cooldown state, displaying cooldown numbers "3" and "11" respectively, and each skill slot features a small "Lv" level indicator (randomly assigned between 1 and 5). Above the skill bar are five small item slots, three of which contain items (a red potion, a rune talisman, and a bowl of stew), with small "Lv" level indicators (randomly assigned between 1 and 5) attached.
 ```
 
 ### 03_battle_marches_boss — 灰燼原野，災主戰

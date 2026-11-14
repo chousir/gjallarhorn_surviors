@@ -9,6 +9,9 @@
 # 參考資料：唯讀、含 211MB 影片，不進版控（見 CLAUDE.md 原創性界線）
 _reference/
 
+# 使用者用 Gemini 做的展示圖：只供參考，不進版控（2026-11-14 決定）
+art_source/mockups/
+
 # 匯出產物
 build/
 export/
