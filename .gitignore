@@ -12,6 +12,11 @@ _reference/
 # 使用者用 Gemini 做的展示圖：只供參考，不進版控（2026-11-14 決定）
 art_source/mockups/
 
+# 使用者生成的 3D 參考圖、圖示原圖、配樂試作：只供參考，不進版控（2026-11-15 決定）
+art_source/ref3d/
+art_source/icons_raw/
+art_source/audio/
+
 # 匯出產物
 build/
 export/
