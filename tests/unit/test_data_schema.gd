@@ -542,6 +542,7 @@ func _check_loot_sections() -> void:
 			"cards",
 		],
 		"run_items": ["slots", "item_weight", "periodic_heal_interval"],
+		"gods": ["card_weight", "max_refine", "blessing_weight"],
 		"silver":
 		[
 			"drop_chance",

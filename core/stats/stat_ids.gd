@@ -15,6 +15,10 @@ const LUK: StringName = &"luk"
 const EQUIPMENT_ATK: StringName = &"equipment_atk"
 const EQUIPMENT_MATK: StringName = &"equipment_matk"
 const DAMAGE_BONUS: StringName = &"damage_bonus"
+## 只加在物理／魔法傷害上的加成（一般神祇摩迪、密米爾，WP3B.3），和 damage_bonus 相加。
+## 物理 = 以 ATK（或 ATK + MATK）計算的技能與普攻；魔法 = 以 MATK 計算的。
+const PHYSICAL_DAMAGE_BONUS: StringName = &"physical_damage_bonus"
+const MAGICAL_DAMAGE_BONUS: StringName = &"magical_damage_bonus"
 const CRIT_DAMAGE_BONUS: StringName = &"crit_damage_bonus"
 
 # 速度（第 4～6 節）。

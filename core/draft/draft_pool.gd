@@ -22,6 +22,10 @@ extends RefCounted
 ## - 只出本局已擁有技能（含普攻）的神祇（S1.6-06），而且是這個職業的。
 ## - 已經有神祇時只出同一位（精煉，S1.6-07）；沒有變換神祇特權時不出其他神祇（SX-07）。
 ## - 精煉到上限後不再出現。品質固定傳說；權重 god_weight【提案】；不佔道具欄。
+## 一般神祇（WP3B.3，D-15、SX-15）：blessing_candidates，同一個寶箱卡池。
+## - 每位神祇權重 blessing_weight【提案】（和一件道具相同），平均分給它的詞條；一張卡 = 神祇 + 一個詞條。
+## - 只出這個職業抽得到的（資料的 classes）；不佔道具欄、不受 SX-07 限制，拿過的照樣出現（數值相加）。
+## - 同一組卡裡同一位只出一張（DraftCard.conflicts_with）。品質照擲，數值依詞條的最小最大值線性取值。
 ## 抽選特權（WP3.4，S1.6-08）：放逐的技能、道具、神祇都不出現（已擁有的技能不出強化卡、已持有的道具
 ## 不出升級卡）；專注的權重 × 3。重抽與放逐的換卡用 replacement／replacement_pool（規則見該函式）。
 
@@ -131,14 +135,34 @@ static func god_candidates(context: DraftContext) -> Array[DraftCard]:
 	return result
 
 
-## 寶箱的候選池：道具 + 神祇。
+## 寶箱的候選一般神祇：每位神祇的每個詞條一張卡。
+static func blessing_candidates(context: DraftContext) -> Array[DraftCard]:
+	var result: Array[DraftCard] = []
+	for data: Dictionary in context.blessings:
+		var god_id: String = str(data.get("id", ""))
+		if not RunInventory.allowed_for(data, context.class_id) or context.banished.has(god_id):
+			continue
+		var affixes: Array[Dictionary] = RunBlessings.affixes_of(data)
+		var owned: bool = context.owned_blessings.has(god_id)
+		var weight: float = context.blessing_weight * _focus(context, god_id)
+		for affix: Dictionary in affixes:
+			result.append(
+				DraftCard.blessing(
+					god_id, str(affix.get("stat", "")), owned, weight / affixes.size()
+				)
+			)
+	return result
+
+
+## 寶箱的候選池：道具 + 神祇 + 一般神祇。
 static func chest_candidates(context: DraftContext, item_weight: float = 1.0) -> Array[DraftCard]:
 	var pool: Array[DraftCard] = item_candidates(context, item_weight)
 	pool.append_array(god_candidates(context))
+	pool.append_array(blessing_candidates(context))
 	return pool
 
 
-## 寶箱抽 count 張不重複的道具卡，附上品質與數值。
+## 寶箱抽 count 張不重複的卡（同一位一般神祇只出一張），附上品質與數值。
 static func draw_items(
 	context: DraftContext,
 	rng: Rng,
@@ -153,13 +177,14 @@ static func draw_items(
 		if card == null:
 			break
 		picked.append(card)
-		pool.erase(card)
+		pool = without(pool, [card])
 	for card: DraftCard in picked:
 		finish(context, rng, card)
 	return picked
 
 
-## 抽中之後擲品質與數值：強化卡依詞條、道具卡依道具的最小最大值；新技能卡與神祇卡不用。
+## 抽中之後擲品質與數值：強化卡依詞條、道具卡依道具的最小最大值、一般神祇卡依那個詞條的最小最大值；
+## 新技能卡與（轉化）神祇卡不用。
 static func finish(context: DraftContext, rng: Rng, card: DraftCard) -> void:
 	if card.kind == DraftCard.Kind.AFFIX:
 		card.quality = roll_quality(context, rng)
@@ -174,20 +199,36 @@ static func finish(context: DraftContext, rng: Rng, card: DraftCard) -> void:
 		card.value = Formulas.quality_value(
 			float(data.get("min", 0.0)), float(data.get("max", 0.0)), card.quality
 		)
+	elif card.kind == DraftCard.Kind.GOD_BLESSING:
+		var affix: Dictionary = {}
+		for entry: Dictionary in context.blessings:
+			if str(entry.get("id", "")) == card.item_id:
+				affix = RunBlessings.affix_of(entry, card.affix_id)
+				break
+		card.quality = roll_quality(context, rng)
+		card.value = Formulas.quality_value(
+			float(affix.get("min", 0.0)), float(affix.get("max", 0.0)), card.quality
+		)
 
 
 ## 換掉畫面上第 index 張卡時可以換成的卡（WP3.4【提案】）：
 ## - 寶箱：其他道具或神祇（「同欄位換道具」），不含畫面上已有的卡。
+## - 寶箱、narrow、一般神祇卡：同一位神祇的全部詞條，**含原本那個**（WP3B.3【使用者】，品質重擲）。
 ## - 升級、narrow（重抽單張）：強化卡換成同技能的任一個可抽詞條，**含原本那個**（WP3B.1【使用者】，
 ##   品質重擲）；新技能卡換成其他新技能（不含畫面上已有的）。
 ## - 升級、放逐後補位：整個卡池，優先其他卡沒有出現的技能（一個技能一張）。
 static func replacement_pool(
 	context: DraftContext, shown: Array[DraftCard], index: int, chest: bool, narrow: bool
 ) -> Array[DraftCard]:
-	if chest:
-		return without(chest_candidates(context, context.item_weight), shown)
 	var old: DraftCard = shown[index]
 	var result: Array[DraftCard] = []
+	if chest and narrow and old.kind == DraftCard.Kind.GOD_BLESSING:
+		for card: DraftCard in blessing_candidates(context):
+			if card.item_id == old.item_id:
+				result.append(card)
+		return result
+	if chest:
+		return without(chest_candidates(context, context.item_weight), shown)
 	if narrow and old.kind == DraftCard.Kind.AFFIX:
 		# 強化卡（S1.6-08 補充，WP3B.1）：同技能目前可抽的全部詞條，含原本那個（可能抽到一樣的）；
 		# 只排除畫面上的其他卡。
@@ -228,7 +269,7 @@ static func replacement(
 	return card
 
 
-## pool 裡和 exclude 都不同的卡。
+## pool 裡和 exclude 都不衝突的卡（不同的卡；一般神祇是不同的神祇）。
 static func without(pool: Array[DraftCard], exclude: Array[DraftCard]) -> Array[DraftCard]:
 	if exclude.is_empty():
 		return pool
@@ -236,7 +277,7 @@ static func without(pool: Array[DraftCard], exclude: Array[DraftCard]) -> Array[
 	for card: DraftCard in pool:
 		var excluded: bool = false
 		for other: DraftCard in exclude:
-			if card.same_as(other):
+			if card.conflicts_with(other):
 				excluded = true
 				break
 		if not excluded:

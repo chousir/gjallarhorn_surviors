@@ -7,6 +7,7 @@ extends CanvasLayer
 ## - 傷害統計面板（S1.4-02，WP2.6）：K 鍵或右上角的按鈕開關。
 ## - 升級三選一（SV-06～07，WP3.1）：LevelUpPanel，有待處理的升級就蓋在畫面上；寶箱（WP3.2）共用同一個面板。
 ## - 戰利品（WP3.2）：左上角碎銀與道具列；碎銀不足的提示；磁鐵橫幅；寶箱在畫面外時的方向標記。
+## - 一般神祇的圖示列（WP3B.3）：道具列的下面，拿到第一位之後才出現。
 ## - 死亡時：結算面板（存活時間、本局等級、擊殺數）與兩個「重新開始」按鈕（劍士／魔法師）。
 ## 文字一律走翻譯表（data/strings/zh_TW.csv）。介面在程式中建立，階段 3 換成正式的 HUD 場景。
 
@@ -47,6 +48,7 @@ var stats_button: Button
 var level_up: LevelUpPanel
 var silver_label: Label
 var item_bar: ItemBarHud
+var blessing_bar: BlessingBarHud
 var toast_label: Label
 var banner_label: Label
 var chest_marker: ChestMarker
@@ -146,6 +148,9 @@ func _build_loot(battle: Battle) -> void:
 	item_bar = ItemBarHud.new()
 	column.add_child(item_bar)
 	item_bar.setup(battle)
+	blessing_bar = BlessingBarHud.new()
+	column.add_child(blessing_bar)
+	blessing_bar.setup(battle, self)
 	toast_label = _make_label(FONT_SIZE)
 	toast_label.add_theme_color_override("font_color", TOAST_COLOR)
 	toast_label.set_anchors_preset(Control.PRESET_CENTER)
@@ -174,7 +179,9 @@ func _update_loot(delta: float) -> void:
 	silver_label.visible = shown
 	item_bar.visible = shown
 	if not shown:
+		blessing_bar.visible = false
 		return
+	blessing_bar.refresh()
 	silver_label.text = tr("UI_HUD_SILVER") % floori(_battle.silver)
 	item_bar.refresh()
 	if _battle.step_chest_denied:

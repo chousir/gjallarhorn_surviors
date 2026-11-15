@@ -1,0 +1,587 @@
+extends GutTest
+## 一般神祇（WP3B.3，D-15、SX-15）：資料、每個詞條的精確數值、物理／魔法傷害只影響對應的技能、重複拿相加、
+## 職業過濾、寶箱抽樣的比例、不佔道具欄、和轉化神祇並存、同一組同一位只出一張、重抽卡片（同一位神祇、
+## 可能一樣）、放逐與專注、卡片與 HUD 的文字。用正式的職業、技能、道具、神祇資料。
+
+const EPSILON: float = 1e-4
+const SAMPLES: int = 10000
+const REROLLS: int = 2000
+const OPEN_MAP: Dictionary = {
+	"bounds": {"min": [-40.0, -40.0], "max": [40.0, 40.0]},
+	"cell_size": 1.0,
+	"spawn": [0.0, 0.0],
+	"obstacles": [],
+}
+## 02-naming.md 的六位（順序 = 六項素質）。
+const BLESSING_IDS: PackedStringArray = [
+	"god_modi", "god_hermod", "god_idunn", "god_mimir", "god_bragi", "god_norns"
+]
+## 12 個詞條會用到的數值 ID。
+const AFFIX_STATS: PackedStringArray = [
+	"str",
+	"physical_damage_bonus",
+	"agi",
+	"haste",
+	"vit",
+	"hp_pct",
+	"int",
+	"magical_damage_bonus",
+	"dex",
+	"cast_speed",
+	"luk",
+	"crit_bonus",
+]
+const FILL_ITEMS: PackedStringArray = ["elx_crit", "bls_area", "dish_str", "elx_hp", "bls_wisdom"]
+
+var _battle: Battle
+
+
+func _setup(class_id: String = "swordsman") -> void:
+	_battle = Battle.new(
+		ArenaMap.from_layout(OPEN_MAP),
+		GameData.get_class_data(class_id),
+		GameData.monsters,
+		GameData.balance,
+		Rng.new(47),
+		GameData.skills
+	)
+	_battle.spawner.enabled = false
+	_battle.affix_table = GameData.affixes
+	_battle.set_item_table(GameData.run_items)
+	_battle.god_table = GameData.gods
+	for id: String in DraftPrivileges.IDS:
+		_battle.privileges.set_level(id, 99)
+
+
+func _blessing_data() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for god_id: String in GameData.gods:
+		if RunBlessings.is_blessing(GameData.gods[god_id]):
+			result.append(GameData.gods[god_id])
+	return result
+
+
+## 一張一般神祇卡（指定品質，數值照第 13 節線性取值）。
+func _card(god_id: String, stat: String, quality: int) -> DraftCard:
+	var affix: Dictionary = RunBlessings.affix_of(GameData.gods[god_id], stat)
+	var card: DraftCard = DraftCard.blessing(god_id, stat, _battle.blessings.has_god(god_id), 1.0)
+	card.quality = quality
+	card.value = Formulas.quality_value(float(affix["min"]), float(affix["max"]), quality)
+	return card
+
+
+func _take(god_id: String, stat: String, quality: int) -> float:
+	var card: DraftCard = _card(god_id, stat, quality)
+	_battle.apply_card(card)
+	return card.value
+
+
+## 卡池裡的一般神祇（排序）。
+func _offered_gods(context: DraftContext = null) -> PackedStringArray:
+	var ids: PackedStringArray = []
+	var source: DraftContext = context if context != null else _battle.draft_context()
+	for card: DraftCard in DraftPool.blessing_candidates(source):
+		if not ids.has(card.item_id):
+			ids.append(card.item_id)
+	ids.sort()
+	return ids
+
+
+func _block_values() -> Dictionary:
+	var values: Dictionary = {}
+	for stat: String in AFFIX_STATS:
+		values[stat] = _battle.stats.block.value_of(StringName(stat))
+	return values
+
+
+# ---- 資料 ----
+
+
+func test_data_six_gods_two_affixes_each() -> void:
+	var data: Array[Dictionary] = _blessing_data()
+	var ids: PackedStringArray = []
+	var attributes: PackedStringArray = []
+	var stats: PackedStringArray = []
+	for god: Dictionary in data:
+		var god_id: String = str(god["id"])
+		ids.append(god_id)
+		var affixes: Array[Dictionary] = RunBlessings.affixes_of(god)
+		assert_eq(affixes.size(), 2, "%s 有兩個詞條" % god_id)
+		var attribute: String = str(god.get("attribute", ""))
+		attributes.append(attribute)
+		assert_eq(str(affixes[0]["stat"]), attribute, "%s 的詞條一是它的素質" % god_id)
+		assert_eq(float(affixes[0]["min"]), 1.0, "%s：素質 +1" % god_id)
+		assert_eq(float(affixes[0]["max"]), 5.0, "%s：素質 +5" % god_id)
+		for affix: Dictionary in affixes:
+			var stat: String = str(affix["stat"])
+			stats.append(stat)
+			assert_lt(float(affix["min"]), float(affix["max"]), "%s／%s：最小 < 最大" % [god_id, stat])
+			assert_has(
+				["flat", "percent"], str(affix.get("display", "")), "%s／%s 的顯示方式" % [god_id, stat]
+			)
+			var key: String = "ITEM_STAT_%s" % stat.to_upper()
+			assert_ne(TranslationServer.translate(key), key, "%s 有翻譯" % key)
+		assert_ne(GodModifier.name_of(god_id), "GOD_%s_NAME" % god_id.to_upper(), "%s 有名稱" % god_id)
+		assert_null(GodModifier.create(god), "%s 不是轉化神祇" % god_id)
+	assert_eq(ids, BLESSING_IDS, "六位一般神祇（02-naming.md 的 ID 與順序）")
+	var expected: PackedStringArray = []
+	for stat_id: StringName in StatIds.ATTRIBUTES:
+		expected.append(String(stat_id))
+	assert_eq(attributes, expected, "各對應一項素質")
+	assert_eq(stats, AFFIX_STATS, "12 個詞條的數值")
+	assert_eq(GameData.gods["god_modi"].get("classes"), ["swordsman"], "摩迪只給劍士")
+	assert_eq(GameData.gods["god_mimir"].get("classes"), ["mage"], "密米爾只給魔法師")
+	assert_eq(float(GameData.get_balance_section("gods")["blessing_weight"]), 1.0, "每位權重 1")
+
+
+## 03-formulas.md 第 14.2 節的數值範圍。
+func test_data_value_ranges() -> void:
+	var expected: Dictionary = {
+		"physical_damage_bonus": [0.1, 0.2],
+		"haste": [4.0, 10.0],
+		"hp_pct": [0.06, 0.15],
+		"magical_damage_bonus": [0.1, 0.2],
+		"cast_speed": [6.0, 15.0],
+		"crit_bonus": [0.01, 0.05],
+	}
+	var seen: int = 0
+	for god: Dictionary in _blessing_data():
+		var affix: Dictionary = RunBlessings.affixes_of(god)[1]
+		var stat: String = str(affix["stat"])
+		assert_true(expected.has(stat), "%s 的詞條二是 %s" % [god["id"], stat])
+		var pair: Array = expected.get(stat, [0.0, 0.0])
+		assert_almost_eq(float(affix["min"]), float(pair[0]), EPSILON, "%s 最小值" % stat)
+		assert_almost_eq(float(affix["max"]), float(pair[1]), EPSILON, "%s 最大值" % stat)
+		seen += 1
+	assert_eq(seen, 6, "六位各一個")
+
+
+# ---- 數值 ----
+
+
+## 每個詞條以最低與最高品質：那一項數值剛好增加卡上的數值，其他 11 項不變。
+func test_every_affix_adds_exactly_its_value() -> void:
+	var checked: int = 0
+	for god: Dictionary in _blessing_data():
+		var god_id: String = str(god["id"])
+		var class_id: String = "mage" if god_id == "god_mimir" else "swordsman"
+		for affix: Dictionary in RunBlessings.affixes_of(god):
+			var stat: String = str(affix["stat"])
+			for quality: int in [0, 4]:
+				_setup(class_id)
+				var before: Dictionary = _block_values()
+				var value: float = _take(god_id, stat, quality)
+				var expected: float = float(affix["min"]) if quality == 0 else float(affix["max"])
+				assert_almost_eq(
+					value, expected, EPSILON, "%s／%s 品質 %d 的數值" % [god_id, stat, quality]
+				)
+				var after: Dictionary = _block_values()
+				for other: String in AFFIX_STATS:
+					var delta: float = float(after[other]) - float(before[other])
+					assert_almost_eq(
+						delta,
+						value if other == stat else 0.0,
+						EPSILON,
+						"%s／%s 品質 %d：%s 的變化" % [god_id, stat, quality, other]
+					)
+				checked += 1
+	assert_eq(checked, 24, "12 個詞條 × 2 個品質")
+
+
+## 每個詞條都有讀它的地方：角色的衍生數值照公式改變（素質詞條用最高品質 +5）。
+func test_attribute_affixes_change_derived_stats() -> void:
+	_setup("swordsman")
+	var stats: CharacterStats = _battle.stats
+	var atk: float = stats.atk()
+	_take("god_modi", "str", 4)
+	assert_almost_eq(stats.atk() - atk, 15.0, EPSILON, "STR +5：近戰 ATK +15")
+	var haste: float = stats.haste()
+	var evasion: float = stats.evasion_rate()
+	_take("god_hermod", "agi", 4)
+	assert_almost_eq(
+		stats.haste() - haste, 5.0 * Formulas.HASTE_PER_AGI, EPSILON, "AGI +5：急速 +3.35"
+	)
+	assert_almost_eq(stats.evasion_rate() - evasion, 0.01, EPSILON, "AGI +5：迴避 +1%")
+	var class_data: Dictionary = GameData.get_class_data("swordsman")
+	var vit: float = stats.attribute(StatIds.VIT)
+	var hp: float = _battle.run.hp
+	_take("god_idunn", "vit", 4)
+	var expected_hp: float = Formulas.max_hp(
+		float(class_data["base_hp"]),
+		float(class_data["hp_per_base_level"]),
+		1,
+		0.0,
+		vit + 5.0,
+		0.0,
+		1
+	)
+	assert_almost_eq(_battle.run.max_hp, expected_hp, 0.01, "VIT +5：最大 HP 照第 8 節")
+	assert_almost_eq(_battle.run.hp - hp, expected_hp - hp, 0.01, "增加的最大 HP 同時補進目前 HP")
+	var double_cast: float = stats.double_cast_rate()
+	_take("god_bragi", "dex", 4)
+	assert_almost_eq(stats.double_cast_rate() - double_cast, 0.005, EPSILON, "DEX +5：二重詠唱 +0.5%")
+	var crit: float = stats.crit_rate()
+	_take("god_norns", "luk", 4)
+	assert_almost_eq(stats.crit_rate() - crit, 0.015, EPSILON, "LUK +5：爆擊率 +1.5%")
+	_setup("mage")
+	var matk: float = _battle.stats.matk()
+	_take("god_mimir", "int", 4)
+	assert_almost_eq(_battle.stats.matk() - matk, 15.0, EPSILON, "INT +5：MATK +15")
+
+
+func test_second_affixes_change_derived_stats() -> void:
+	_setup("swordsman")
+	var stats: CharacterStats = _battle.stats
+	var haste: float = stats.haste()
+	_take("god_hermod", "haste", 0)
+	assert_almost_eq(stats.haste() - haste, 4.0, EPSILON, "急速 +4")
+	var bash: SkillInstance = _battle.learn_skill(GameData.get_skill("sw_bash"))
+	var cooldown: float = bash.cooldown(stats)
+	_take("god_hermod", "haste", 4)
+	assert_almost_eq(stats.haste() - haste, 14.0, EPSILON, "再 +10 = +14")
+	assert_lt(bash.cooldown(stats), cooldown, "急速讓狂擊的冷卻變短")
+	var class_data: Dictionary = GameData.get_class_data("swordsman")
+	var vit: float = stats.attribute(StatIds.VIT)
+	_take("god_idunn", "hp_pct", 4)
+	var expected_hp: float = Formulas.max_hp(
+		float(class_data["base_hp"]), float(class_data["hp_per_base_level"]), 1, 0.0, vit, 0.15, 1
+	)
+	assert_almost_eq(_battle.run.max_hp, expected_hp, 0.01, "最大 HP +15%（和 VIT 的百分比相加）")
+	var cast_speed: float = stats.cast_speed()
+	var burst: SkillInstance = _battle.learn_skill(GameData.get_skill("sw_flame_burst"))
+	var cast: float = burst.cast_time(stats)
+	_take("god_bragi", "cast_speed", 4)
+	assert_almost_eq(stats.cast_speed() - cast_speed, 15.0, EPSILON, "詠唱速度 +15")
+	assert_almost_eq(burst.cast_time(stats), cast * 100.0 / 115.0, EPSILON, "烈焰爆斬的詠唱照第 6 節變短")
+	var crit: float = stats.crit_rate()
+	_take("god_norns", "crit_bonus", 4)
+	assert_almost_eq(stats.crit_rate() - crit, 0.05, EPSILON, "爆擊率 +5%")
+
+
+## 物理傷害只加在以 ATK（或 ATK + MATK）計算的，魔法傷害只加在以 MATK 計算的；和傷害靈藥相加。
+func test_physical_and_magical_bonus_only_touch_their_scaling() -> void:
+	_setup("swordsman")
+	var physical: float = SkillTooltip.per_hit(_battle, CharacterStats.SCALING_ATK, 1.0)
+	var magical: float = SkillTooltip.per_hit(_battle, CharacterStats.SCALING_MATK, 1.0)
+	var hybrid: float = SkillTooltip.per_hit(_battle, CharacterStats.SCALING_HYBRID, 1.0)
+	_take("god_modi", "physical_damage_bonus", 4)
+	assert_almost_eq(
+		SkillTooltip.per_hit(_battle, CharacterStats.SCALING_ATK, 1.0),
+		physical * 1.2,
+		0.001,
+		"物理 +20%"
+	)
+	assert_almost_eq(
+		SkillTooltip.per_hit(_battle, CharacterStats.SCALING_MATK, 1.0), magical, 0.001, "魔法傷害不變"
+	)
+	assert_almost_eq(
+		SkillTooltip.per_hit(_battle, CharacterStats.SCALING_HYBRID, 1.0),
+		hybrid * 1.2,
+		0.001,
+		"兩者相加的算物理"
+	)
+	assert_almost_eq(_battle.stats.damage_bonus(), 0.0, EPSILON, "通用的傷害加成不變")
+	# 實際擲出來的傷害（沒爆擊的那一下）和 tooltip 一致。
+	for n: int in 50:
+		var rolled: float = _battle.calculator.roll(CharacterStats.SCALING_ATK, 1.0)
+		if not _battle.calculator.last_crit:
+			assert_almost_eq(rolled, physical * 1.2, 0.001, "DamageCalculator 也吃到物理 +20%")
+			break
+	# 和傷害靈藥相加（不是相乘）。
+	_battle.add_item("elx_damage", 0.1, 0)
+	assert_almost_eq(
+		SkillTooltip.per_hit(_battle, CharacterStats.SCALING_ATK, 1.0),
+		physical * 1.3,
+		0.001,
+		"20% + 10% = +30%"
+	)
+	_setup("mage")
+	physical = SkillTooltip.per_hit(_battle, CharacterStats.SCALING_ATK, 1.0)
+	magical = SkillTooltip.per_hit(_battle, CharacterStats.SCALING_MATK, 1.0)
+	_take("god_mimir", "magical_damage_bonus", 0)
+	assert_almost_eq(
+		SkillTooltip.per_hit(_battle, CharacterStats.SCALING_MATK, 1.0),
+		magical * 1.1,
+		0.001,
+		"魔法 +10%"
+	)
+	assert_almost_eq(
+		SkillTooltip.per_hit(_battle, CharacterStats.SCALING_ATK, 1.0), physical, 0.001, "物理傷害不變"
+	)
+	for n: int in 50:
+		var rolled: float = _battle.calculator.roll(CharacterStats.SCALING_MATK, 1.0)
+		if not _battle.calculator.last_crit:
+			assert_almost_eq(rolled, magical * 1.1, 0.001, "DamageCalculator 也吃到魔法 +10%")
+			break
+
+
+## 重複拿：數值相加、張數累計、每位神祇只有一個來源（不重複疊加修飾器）；另一個詞條各自累計。
+func test_repeat_adds_up() -> void:
+	_setup("swordsman")
+	var blessings: RunBlessings = _battle.blessings
+	var atk: float = _battle.stats.atk()
+	_take("god_modi", "str", 1)
+	var modifiers: int = _battle.stats.block.modifier_count()
+	_take("god_modi", "str", 2)
+	assert_almost_eq(blessings.total_of("god_modi", "str"), 5.0, EPSILON, "STR 2 + 3 = 5")
+	assert_almost_eq(_battle.stats.atk() - atk, 15.0, EPSILON, "ATK +15")
+	assert_eq(_battle.stats.block.modifier_count(), modifiers, "同一個詞條再拿不增加修飾器")
+	_take("god_modi", "physical_damage_bonus", 0)
+	assert_eq(blessings.count_of("god_modi"), 3, "拿了三張")
+	assert_eq(blessings.order, PackedStringArray(["god_modi"]), "同一位只佔一格")
+	assert_almost_eq(blessings.total_of("god_modi", "str"), 5.0, EPSILON, "另一個詞條不影響 STR 的合計")
+	assert_almost_eq(
+		blessings.total_of("god_modi", "physical_damage_bonus"), 0.1, EPSILON, "物理傷害 +10%"
+	)
+	_take("god_norns", "luk", 0)
+	assert_eq(blessings.order, PackedStringArray(["god_modi", "god_norns"]), "依取得順序")
+
+
+# ---- 卡池 ----
+
+
+func test_class_filter_and_weights() -> void:
+	_setup("swordsman")
+	assert_eq(
+		_offered_gods(),
+		PackedStringArray(["god_bragi", "god_hermod", "god_idunn", "god_modi", "god_norns"]),
+		"劍士遇到 5 位（沒有密米爾）"
+	)
+	var weights: Dictionary = {}
+	var cards: Array[DraftCard] = DraftPool.blessing_candidates(_battle.draft_context())
+	assert_eq(cards.size(), 10, "每位兩個詞條各一張")
+	for card: DraftCard in cards:
+		assert_eq(card.kind, DraftCard.Kind.GOD_BLESSING, "一般神祇卡")
+		assert_false(card.upgrade, "還沒拿過")
+		weights[card.item_id] = float(weights.get(card.item_id, 0.0)) + card.weight
+	for god_id: String in weights:
+		assert_almost_eq(float(weights[god_id]), 1.0, EPSILON, "%s 的權重合計 1（= 一件道具）" % god_id)
+	_setup("mage")
+	assert_eq(
+		_offered_gods(),
+		PackedStringArray(["god_bragi", "god_hermod", "god_idunn", "god_mimir", "god_norns"]),
+		"魔法師遇到 5 位（沒有摩迪）"
+	)
+	# 轉化神祇的卡池不含一般神祇；一般神祇不能當成轉化神祇取得。
+	for card: DraftCard in DraftPool.god_candidates(_battle.draft_context()):
+		assert_false(BLESSING_IDS.has(card.item_id), "轉化神祇的候選沒有 %s" % card.item_id)
+	assert_false(_battle.add_god("god_idunn"), "一般神祇不佔神祇的位置")
+	assert_null(_battle.god, "沒有變成轉化神祇")
+
+
+## 只抽一張時，每位一般神祇出現的比例 = 1 ÷ 卡池總權重，兩個詞條各一半。
+func test_chest_sampling_matches_weights() -> void:
+	_setup("swordsman")
+	var context: DraftContext = _battle.draft_context()
+	var total_weight: float = 0.0
+	for card: DraftCard in DraftPool.chest_candidates(context, context.item_weight):
+		total_weight += card.weight
+	# 劍士：26 件道具 + 維達（權重 2）+ 5 位一般神祇。
+	assert_almost_eq(total_weight, 33.0, EPSILON, "卡池總權重")
+	var rng: Rng = Rng.new(5)
+	var gods: Dictionary = {}
+	var affixes: Dictionary = {}
+	var qualities: Dictionary = {}
+	for n: int in SAMPLES:
+		var card: DraftCard = DraftPool.draw_items(context, rng, 1, context.item_weight)[0]
+		if card.kind != DraftCard.Kind.GOD_BLESSING:
+			continue
+		gods[card.item_id] = int(gods.get(card.item_id, 0)) + 1
+		var key: String = "%s/%s" % [card.item_id, card.affix_id]
+		affixes[key] = int(affixes.get(key, 0)) + 1
+		qualities[card.quality] = int(qualities.get(card.quality, 0)) + 1
+		var affix: Dictionary = RunBlessings.affix_of(GameData.gods[card.item_id], card.affix_id)
+		assert_almost_eq(
+			card.value,
+			Formulas.quality_value(float(affix["min"]), float(affix["max"]), card.quality),
+			EPSILON,
+			"數值依品質線性取值（%s）" % key
+		)
+	assert_eq(gods.size(), 5, "五位都出現（%s）" % [gods])
+	var all: int = 0
+	for god_id: String in gods:
+		var share: float = float(gods[god_id]) / SAMPLES
+		all += int(gods[god_id])
+		assert_almost_eq(
+			share,
+			1.0 / total_weight,
+			0.01,
+			"%s 的比例 %.4f（期望 %.4f）" % [god_id, share, 1.0 / total_weight]
+		)
+	assert_almost_eq(float(all) / SAMPLES, 5.0 / total_weight, 0.02, "一般神祇合計的比例")
+	assert_eq(affixes.size(), 10, "十種詞條都出現")
+	for key: String in affixes:
+		var god_id: String = key.get_slice("/", 0)
+		var half: float = float(affixes[key]) / float(gods[god_id])
+		assert_almost_eq(half, 0.5, 0.1, "%s 約佔這位神祇的一半（%.2f）" % [key, half])
+	assert_gt(qualities.size(), 2, "品質會擲，不是固定的（%s）" % [qualities])
+
+
+## 不佔道具欄、拿了轉化神祇之後仍會出現、拿過的照樣出現；同一組三張裡同一位只出一張。
+func test_independent_of_item_slots_and_transform_god() -> void:
+	_setup("swordsman")
+	for item_id: String in FILL_ITEMS:
+		_battle.add_item(item_id, float(GameData.run_items[item_id]["min"]), 0)
+	assert_true(_battle.inventory.is_full(), "道具欄滿 5 格")
+	assert_true(_battle.add_god("god_vidar"), "有轉化神祇")
+	assert_eq(_offered_gods().size(), 5, "道具欄滿、有轉化神祇時仍出 5 位")
+	_take("god_hermod", "agi", 2)
+	assert_eq(_battle.inventory.count(), 5, "拿了一般神祇，道具欄仍是 5 格")
+	assert_eq(_battle.god.id, "god_vidar", "轉化神祇不變")
+	assert_eq(_offered_gods().size(), 5, "拿過的照樣出現")
+	var owned: int = 0
+	for card: DraftCard in DraftPool.blessing_candidates(_battle.draft_context()):
+		if card.item_id == "god_hermod":
+			assert_true(card.upgrade, "拿過的標成 +1")
+			owned += 1
+		else:
+			assert_false(card.upgrade, "%s 還沒拿過" % card.item_id)
+	assert_eq(owned, 2, "赫爾莫德兩個詞條")
+	var rng: Rng = Rng.new(11)
+	var context: DraftContext = _battle.draft_context()
+	var with_blessing: int = 0
+	for n: int in REROLLS:
+		var seen: PackedStringArray = []
+		for card: DraftCard in DraftPool.draw_items(context, rng, 3, context.item_weight):
+			if card.kind != DraftCard.Kind.GOD_BLESSING:
+				continue
+			assert_false(seen.has(card.item_id), "同一組同一位只出一張（%s）" % card.item_id)
+			seen.append(card.item_id)
+		if not seen.is_empty():
+			with_blessing += 1
+	assert_gt(with_blessing, REROLLS / 2, "滿欄時多數寶箱有一般神祇卡（%d／%d）" % [with_blessing, REROLLS])
+
+
+## 選卡流程：寶箱的一般神祇卡選了就生效、寶箱關閉。
+func test_choosing_chest_card_applies() -> void:
+	_setup("swordsman")
+	_battle.chest_cards = [_card("god_modi", "str", 2)]
+	assert_true(_battle.awaiting_draft(), "寶箱等待選卡")
+	var atk: float = _battle.stats.atk()
+	assert_true(_battle.choose_card(0), "選第一張")
+	assert_false(_battle.awaiting_draft(), "寶箱關閉")
+	assert_almost_eq(_battle.stats.atk() - atk, 9.0, EPSILON, "STR +3 = ATK +9")
+	assert_eq(_battle.blessings.count_of("god_modi"), 1, "記下摩迪 1 張")
+
+
+# ---- 抽選特權 ----
+
+
+## 重抽卡片（S1.6-08 補充）：永遠是同一位神祇，兩個詞條各約一半（可能抽到一樣的），品質重擲。
+func test_reroll_card_stays_on_same_god() -> void:
+	_setup("swordsman")
+	var context: DraftContext = _battle.draft_context()
+	var shown: Array[DraftCard] = [
+		_card("god_idunn", "vit", 0),
+		DraftCard.item("elx_crit", false, 1.0),
+		_card("god_norns", "luk", 0)
+	]
+	var rng: Rng = Rng.new(23)
+	var counts: Dictionary = {}
+	var qualities: Dictionary = {}
+	for n: int in REROLLS:
+		var card: DraftCard = DraftPool.replacement(context, rng, shown, 0, true, true)
+		assert_eq(card.kind, DraftCard.Kind.GOD_BLESSING, "還是一般神祇卡")
+		assert_eq(card.item_id, "god_idunn", "同一位神祇")
+		counts[card.affix_id] = int(counts.get(card.affix_id, 0)) + 1
+		qualities[card.quality] = true
+	assert_eq(counts.size(), 2, "兩個詞條都會出現（%s）" % [counts])
+	var same: float = float(counts.get("vit", 0)) / REROLLS
+	assert_almost_eq(same, 0.5, 0.05, "原本的詞條約一半（%.3f）" % same)
+	assert_gt(qualities.size(), 2, "品質重擲")
+	# 道具卡的重抽不會換成畫面上已有的神祇（伊登、諾倫），但可以換成其他一般神祇。
+	var other_gods: Dictionary = {}
+	for n: int in REROLLS:
+		var card: DraftCard = DraftPool.replacement(context, rng, shown, 1, true, true)
+		assert_false(card.conflicts_with(shown[0]) or card.conflicts_with(shown[2]), "不換成畫面上的神祇")
+		assert_false(card.same_as(shown[1]), "不換成原本那件道具")
+		if card.kind == DraftCard.Kind.GOD_BLESSING:
+			other_gods[card.item_id] = true
+	assert_eq(other_gods.size(), 3, "可以換成另外三位（%s）" % [other_gods.keys()])
+	# 實際操作：扣一次、仍是同一位。
+	_battle.chest_cards = shown
+	var uses: int = _battle.privileges.uses(DraftPrivileges.REROLL_CARD)
+	assert_true(DraftActions.can_reroll_card(_battle, 0), "一般神祇卡有次數就能重抽")
+	assert_true(DraftActions.reroll_card(_battle, 0), "重抽")
+	assert_eq(_battle.chest_cards[0].item_id, "god_idunn", "仍是伊登")
+	assert_eq(_battle.privileges.uses(DraftPrivileges.REROLL_CARD), uses - 1, "扣一次")
+	assert_true(_battle.chest_cards[1].same_as(shown[1]), "其他卡不變")
+
+
+func test_reroll_all_banish_and_focus() -> void:
+	_setup("swordsman")
+	var shown: Array[DraftCard] = [
+		_card("god_idunn", "vit", 0), _card("god_modi", "str", 0), _card("god_norns", "luk", 0)
+	]
+	# 重抽全部：畫面上的三位都不會再出現（不同詞條也不行）。
+	var context: DraftContext = _battle.draft_context()
+	var rng: Rng = Rng.new(3)
+	for n: int in 500:
+		for card: DraftCard in DraftPool.draw_items(context, rng, 3, context.item_weight, shown):
+			assert_false(["god_idunn", "god_modi", "god_norns"].has(card.item_id), "重抽全部不出畫面上的神祇")
+	# 專注：這位神祇的兩張卡權重 × 3。
+	_battle.chest_cards = shown
+	assert_true(DraftActions.focus(_battle, 1), "專注摩迪")
+	assert_true(
+		DraftActions.is_focused(_battle, _card("god_modi", "physical_damage_bonus", 0)),
+		"另一個詞條也標 ×3"
+	)
+	for card: DraftCard in DraftPool.blessing_candidates(_battle.draft_context()):
+		assert_almost_eq(
+			card.weight,
+			1.5 if card.item_id == "god_modi" else 0.5,
+			EPSILON,
+			"%s 的權重" % card.item_id
+		)
+	# 放逐：對象是這位神祇，之後兩個詞條都不再出現；畫面上那張換成別的。
+	assert_true(DraftActions.banish(_battle, 0), "放逐伊登")
+	assert_eq(_battle.chest_cards.size(), 3, "換了一張，仍是三張")
+	for card: DraftCard in _battle.chest_cards:
+		assert_ne(card.item_id, "god_idunn", "畫面上沒有伊登")
+	assert_false(_offered_gods().has("god_idunn"), "卡池不再出伊登")
+	assert_eq(_offered_gods().size(), 4, "剩 4 位")
+	rng = Rng.new(8)
+	context = _battle.draft_context()
+	for n: int in 500:
+		for card: DraftCard in DraftPool.draw_items(context, rng, 3, context.item_weight):
+			assert_ne(card.item_id, "god_idunn", "抽樣也不出現")
+
+
+# ---- 文字 ----
+
+
+func test_card_and_hud_texts() -> void:
+	_setup("swordsman")
+	var texts: Dictionary = LevelUpPanel.describe(_card("god_modi", "str", 2), _battle)
+	assert_eq(str(texts["kind"]), TranslationServer.translate("UI_CARD_KIND_GOD"), "類型「神祇」")
+	assert_eq(str(texts["badge"]), TranslationServer.translate("UI_CARD_NEW"), "新！")
+	assert_eq(str(texts["name"]), "摩迪（勇武）", "名稱")
+	assert_eq(str(texts["subtitle"]), "司掌 STR", "副標")
+	assert_eq(str(texts["body"]), "STR +3", "詞條與數值")
+	assert_eq(str(texts["quality"]), TranslationServer.translate("QUALITY_RARE"), "品質")
+	assert_eq(
+		LevelUpPanel.frame_color(_card("god_modi", "str", 2)),
+		LevelUpPanel.QUALITY_COLORS[2],
+		"外框依品質"
+	)
+	_take("god_modi", "str", 2)
+	texts = LevelUpPanel.describe(_card("god_modi", "str", 1), _battle)
+	assert_eq(str(texts["badge"]), TranslationServer.translate("UI_CARD_UPGRADE_BADGE"), "拿過的寫 +1")
+	assert_eq(str(texts["body"]), "STR +2\n（合計 STR +5）", "附上合計")
+	texts = LevelUpPanel.describe(_card("god_modi", "physical_damage_bonus", 4), _battle)
+	assert_eq(str(texts["body"]), "物理傷害 +20%", "還沒拿過的詞條不寫合計")
+	_take("god_modi", "physical_damage_bonus", 4)
+	_take("god_idunn", "hp_pct", 0)
+	var blessings: RunBlessings = _battle.blessings
+	assert_eq(BlessingBarHud.slot_text(blessings, "god_modi"), "摩迪\n×2", "圖示：名字與張數")
+	assert_eq(
+		BlessingBarHud.tooltip_lines(blessings, "god_modi"),
+		PackedStringArray(["摩迪（勇武）", "STR +3", "物理傷害 +20%"]),
+		"tooltip：每個詞條的合計"
+	)
+	assert_eq(
+		BlessingBarHud.tooltip_lines(blessings, "god_idunn"),
+		PackedStringArray(["伊登（青春女神）", "最大 HP +6%"]),
+		"只列拿過的詞條"
+	)
+	assert_eq(DraftPrivileges.target_of(_card("god_idunn", "vit", 0)), "god_idunn", "特權的對象是神祇")

@@ -5,8 +5,10 @@ extends RefCounted
 ## - AFFIX：替已有的技能（含普攻）加一個強化詞條，數值依品質（03-formulas.md 第 13 節）。
 ## - ITEM：寶箱道具（靈藥、祝福、料理；WP3.2），數值依品質。已持有的是升級（upgrade = true）。
 ## - GOD：神祇（WP3.3），品質固定傳說；已持有的同一位神祇是精煉（upgrade = true）。
+## - GOD_BLESSING：一般神祇（WP3B.3，SX-15）：item_id = 神祇、affix_id = 這張卡的詞條（數值 ID），數值依品質；
+##   已經拿過這位神祇時 upgrade = true（只影響顯示，數值一律相加）。
 
-enum Kind { NEW_SKILL, AFFIX, ITEM, GOD }
+enum Kind { NEW_SKILL, AFFIX, ITEM, GOD, GOD_BLESSING }
 ## 沒有品質（新技能卡）。
 const NO_QUALITY: int = -1
 
@@ -48,6 +50,13 @@ static func god(id: String, is_refine: bool, card_weight: float) -> DraftCard:
 	return card
 
 
+static func blessing(id: String, stat: String, owned: bool, card_weight: float) -> DraftCard:
+	var card: DraftCard = item(id, owned, card_weight)
+	card.kind = Kind.GOD_BLESSING
+	card.affix_id = stat
+	return card
+
+
 static func item(id: String, is_upgrade: bool, card_weight: float) -> DraftCard:
 	var card: DraftCard = DraftCard.new()
 	card.kind = Kind.ITEM
@@ -65,3 +74,10 @@ func same_as(other: DraftCard) -> bool:
 		and affix_id == other.affix_id
 		and item_id == other.item_id
 	)
+
+
+## 不能同時出現在同一組卡裡：同一張卡，或同一位一般神祇的不同詞條（SX-15：同一組同一位只出一張）。
+func conflicts_with(other: DraftCard) -> bool:
+	if kind == Kind.GOD_BLESSING and other.kind == Kind.GOD_BLESSING:
+		return item_id == other.item_id
+	return same_as(other)

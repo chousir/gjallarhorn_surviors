@@ -101,6 +101,8 @@ var inventory: RunInventory
 var privileges: DraftPrivileges
 var god_table: Dictionary[String, Dictionary] = {}
 var god: GodModifier = null
+## 一般神祇（WP3B.3，SX-15）：本局拿到的。資料同樣在 god_table（kind = blessing）；不佔道具欄。
+var blessings: RunBlessings = RunBlessings.new()
 ## 寶箱的三張卡（空 = 沒有打開的寶箱）。
 var chest_cards: Array[DraftCard] = []
 ## 這一步：碰到寶箱但碎銀不夠、撿到磁鐵（顯示端用）。
@@ -435,10 +437,16 @@ func choose_card(index: int) -> bool:
 	return true
 
 
-## 套用一張卡：新技能卡學會技能；強化卡替技能（或普攻）加上詞條，技能等級 +1；道具卡取得或升級道具。
+## 套用一張卡：新技能卡學會技能；強化卡替技能（或普攻）加上詞條，技能等級 +1；道具卡取得或升級道具；
+## 一般神祇卡把那個詞條的數值加到角色上。
 func apply_card(card: DraftCard) -> void:
 	if card.kind == DraftCard.Kind.ITEM:
 		add_item(card.item_id, card.value, card.quality)
+		return
+	if card.kind == DraftCard.Kind.GOD_BLESSING:
+		if blessings.add(god_table.get(card.item_id, {}), card.affix_id, card.value):
+			blessings.apply_to(stats.block, card.item_id)
+			_refresh_item_effects()
 		return
 	if card.kind == DraftCard.Kind.GOD:
 		# 換成其他神祇用掉一次變換神祇（S1.6-08）；只有還有次數時卡池才會出其他神祇。
@@ -492,8 +500,12 @@ func draft_context() -> DraftContext:
 	for item_id: String in table:
 		context.items.append(table[item_id])
 	for god_id: String in god_table:
-		if GodModifier.is_implemented(god_table[god_id]):
+		if RunBlessings.is_blessing(god_table[god_id]):
+			context.blessings.append(god_table[god_id])
+		elif GodModifier.is_implemented(god_table[god_id]):
 			context.gods.append(god_table[god_id])
+	context.owned_blessings = blessings.order.duplicate()
+	context.blessing_weight = float(_gods_config.get("blessing_weight", 1.0))
 	context.active_god = god.id if god != null else ""
 	context.god_refine = god.refine if god != null else 0
 	context.god_max_refine = int(_gods_config.get("max_refine", 0))
@@ -542,7 +554,7 @@ func add_item(item_id: String, value: float, quality: int) -> bool:
 	return true
 
 
-## 道具改變後：範圍加成給每個技能、射程加成給近戰普攻、重算最大 HP
+## 道具或一般神祇改變後：範圍加成給每個技能、射程加成給近戰普攻、重算最大 HP
 ## （最大 HP 增加的部分同時補進目前 HP）。
 func _refresh_item_effects() -> void:
 	attack.set_reach_bonus(stats.bonus(StatIds.MELEE_RANGE_BONUS) if attack.is_melee() else 0.0)

@@ -1,6 +1,6 @@
 extends AutoTestScenario
 ## gods_showcase（WP3.3）：神祇（S1.6-05～07、SX-07）。
-## 1. 劍士學會狂擊後開寶箱（道具表清空，只剩神祇）：兩張「神祇」卡（提爾、維達），傳說品質（截圖）；
+## 1. 劍士學會狂擊後開寶箱（道具表清空、神祇表只留轉化神祇；一般神祇在 blessings_ui）：兩張「神祇」卡（提爾、維達），傳說品質（截圖）；
 ##    選提爾後再開一個寶箱：只剩一張「精煉」卡（SX-07，截圖）；選了精煉 1。tooltip 有神祇那一行。
 ## 2. 每位已實作的神祇各一段：清掉技能與怪、學會對應技能、掛上神祇、在周圍放假人，等效果出現後截圖，
 ##    並檢查效果確實發生（各神祇的計數或傷害）。劍士 7 位，接著重新開始換魔法師 8 位。
@@ -64,6 +64,7 @@ func _chest_cards() -> void:
 	var panel: LevelUpPanel = _arena.hud.level_up
 	var no_items: Dictionary[String, Dictionary] = {}
 	_battle.set_item_table(no_items)
+	_battle.god_table = _transform_gods()
 	_battle.learn_skill(GameData.get_skill("sw_bash"))
 	_battle.silver = 200.0
 	_battle.chests.place(_player() + Vector2(0.6, 0.0))
@@ -113,6 +114,15 @@ func _chest_cards() -> void:
 		"狂擊的 tooltip 寫著神祇（%s）" % lines[lines.size() - 2]
 	)
 	_battle.set_item_table(GameData.run_items)
+	_battle.god_table = GameData.gods
+
+
+func _transform_gods() -> Dictionary[String, Dictionary]:
+	var table: Dictionary[String, Dictionary] = {}
+	for god_id: String in GameData.gods:
+		if not RunBlessings.is_blessing(GameData.gods[god_id]):
+			table[god_id] = GameData.gods[god_id]
+	return table
 
 
 # ---- 2. 各神祇 ----

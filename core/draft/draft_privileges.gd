@@ -48,8 +48,8 @@ func spend(id: String) -> bool:
 	return true
 
 
-## 一張卡的對象 ID：技能卡與強化卡是技能 ID，道具卡與神祇卡是道具／神祇 ID。
+## 一張卡的對象 ID：技能卡與強化卡是技能 ID，道具卡與神祇卡（轉化、一般）是道具／神祇 ID。
 static func target_of(card: DraftCard) -> String:
-	if card.kind == DraftCard.Kind.ITEM or card.kind == DraftCard.Kind.GOD:
-		return card.item_id
-	return card.skill_id
+	if card.kind == DraftCard.Kind.NEW_SKILL or card.kind == DraftCard.Kind.AFFIX:
+		return card.skill_id
+	return card.item_id

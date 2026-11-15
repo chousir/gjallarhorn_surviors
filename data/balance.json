@@ -135,7 +135,8 @@
 	},
 	"gods": {
 		"card_weight": 2.0,
-		"max_refine": 10
+		"max_refine": 10,
+		"blessing_weight": 1.0
 	},
 	"privileges": {
 		"reroll_all": {"max": 5, "initial": 1},

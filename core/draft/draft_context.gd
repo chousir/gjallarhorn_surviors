@@ -41,6 +41,10 @@ var god_refine: int = 0
 var god_max_refine: int = 0
 var god_weight: float = 1.0
 var god_swap: bool = false
+## 一般神祇（WP3B.3，SX-15）：資料（gods.json 裡 kind = blessing 的）、已經拿過的神祇、每位的權重。
+var blessings: Array[Dictionary] = []
+var owned_blessings: PackedStringArray = []
+var blessing_weight: float = 1.0
 ## affixes.json：詞條 ID → {min, max, max_stacks}。
 var affix_table: Dictionary = {}
 ## balance.json 的 draft 區段。

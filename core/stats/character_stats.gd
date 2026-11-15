@@ -113,8 +113,15 @@ func base_power(scaling: String) -> float:
 
 
 ## 傷害加成（第 3 節的「加總的傷害加成」，0.1 = +10%）。
-func damage_bonus() -> float:
-	return block.value_of(StatIds.DAMAGE_BONUS)
+## 給了 scaling 時再加上那一類傷害的加成（一般神祇摩迪、密米爾，WP3B.3）：以 MATK 計算的是魔法傷害，
+## 以 ATK 或兩者相加計算的是物理傷害（和 DamageCalculator 的傷害類型同一種分法）。
+func damage_bonus(scaling: String = "") -> float:
+	var total: float = block.value_of(StatIds.DAMAGE_BONUS)
+	if scaling == SCALING_MATK:
+		total += block.value_of(StatIds.MAGICAL_DAMAGE_BONUS)
+	elif not scaling.is_empty():
+		total += block.value_of(StatIds.PHYSICAL_DAMAGE_BONUS)
+	return total
 
 
 ## 急速 = AGI 換算 + 其他來源。

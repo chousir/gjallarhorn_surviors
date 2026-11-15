@@ -78,6 +78,48 @@
 			"id": "god_freyja", "skill": "mg_chain_lightning", "class": "mage", "effect": "kill_heal",
 			"values": {"heal_ratio": [0.015, 0.0015]},
 			"text": [["heal_ratio", "percent"]]
+		},
+		{
+			"id": "god_modi", "kind": "blessing", "attribute": "str", "classes": ["swordsman"],
+			"affixes": [
+				{"stat": "str", "min": 1.0, "max": 5.0, "display": "flat"},
+				{"stat": "physical_damage_bonus", "min": 0.1, "max": 0.2, "display": "percent"}
+			]
+		},
+		{
+			"id": "god_hermod", "kind": "blessing", "attribute": "agi",
+			"affixes": [
+				{"stat": "agi", "min": 1.0, "max": 5.0, "display": "flat"},
+				{"stat": "haste", "min": 4.0, "max": 10.0, "display": "flat"}
+			]
+		},
+		{
+			"id": "god_idunn", "kind": "blessing", "attribute": "vit",
+			"affixes": [
+				{"stat": "vit", "min": 1.0, "max": 5.0, "display": "flat"},
+				{"stat": "hp_pct", "min": 0.06, "max": 0.15, "display": "percent"}
+			]
+		},
+		{
+			"id": "god_mimir", "kind": "blessing", "attribute": "int", "classes": ["mage"],
+			"affixes": [
+				{"stat": "int", "min": 1.0, "max": 5.0, "display": "flat"},
+				{"stat": "magical_damage_bonus", "min": 0.1, "max": 0.2, "display": "percent"}
+			]
+		},
+		{
+			"id": "god_bragi", "kind": "blessing", "attribute": "dex",
+			"affixes": [
+				{"stat": "dex", "min": 1.0, "max": 5.0, "display": "flat"},
+				{"stat": "cast_speed", "min": 6.0, "max": 15.0, "display": "flat"}
+			]
+		},
+		{
+			"id": "god_norns", "kind": "blessing", "attribute": "luk",
+			"affixes": [
+				{"stat": "luk", "min": 1.0, "max": 5.0, "display": "flat"},
+				{"stat": "crit_bonus", "min": 0.01, "max": 0.05, "display": "percent"}
+			]
 		}
 	]
 }

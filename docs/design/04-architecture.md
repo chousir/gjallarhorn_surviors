@@ -208,6 +208,14 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 - 卡池：`DraftCard.Kind.GOD`（`item_id` = 神祇 ID、`upgrade` = 精煉）、`DraftPool.god_candidates`（和道具一起在 `draw_items` 抽）、`DraftContext` 的 `gods`、`active_god`、`god_refine`、`god_max_refine`、`god_weight`、`god_swap`（WP3.4 的變換神祇特權）。
 - 文字：`GodModifier.description()`（`GOD_<ID>_DESC` 依資料的 `text` 填數值）、`LevelUpPanel.describe_god`、`SkillTooltip.god_lines`。
 
+**WP3B.3 的實作（一般神祇）**：
+
+- 資料和轉化神祇同在 `gods.json`，以 `kind: "blessing"` 區分（`RunBlessings.is_blessing`）；`GodModifier.create` 對它回傳 null，所以不會進轉化神祇的卡池、也不能 `add_god`。
+- `RunBlessings`（`core/items/`，`Battle.blessings`）：取得順序、每位的張數、每個詞條的合計。每位神祇是 `StatBlock` 裡的一個來源 `god_blessing:<ID>`（每個拿過的詞條一筆 FLAT），再拿到時整個換掉。不需要道具表：`add(神祇資料, 詞條, 數值)` 由 `Battle.apply_card` 從 `god_table` 取資料。
+- 卡池：`DraftCard.Kind.GOD_BLESSING`（`item_id` = 神祇、`affix_id` = 詞條的數值 ID、`upgrade` = 拿過）、`DraftPool.blessing_candidates`（併進 `chest_candidates`）、`DraftContext` 的 `blessings`、`owned_blessings`、`blessing_weight`。「同一組同一位只出一張」由 `DraftCard.conflicts_with`（同一張卡，或同一位一般神祇）負責，`DraftPool.without` 與 `draw_items` 都用它。
+- 物理／魔法傷害：`StatIds.PHYSICAL_DAMAGE_BONUS`／`MAGICAL_DAMAGE_BONUS`，`CharacterStats.damage_bonus(scaling)` 依技能的 `scaling` 加上對應的那一項（`DamageCalculator.roll` 與 `SkillTooltip.per_hit` 都傳 `scaling`；不傳時只有通用的傷害加成）。
+- 介面：`LevelUpPanel.describe_blessing`、`BlessingBarHud`（`ui/hud/`，左上角道具列下面；自己畫的 tooltip）。效果行重用 `ItemText.effect_line`（詞條資料和道具一樣有 `stat`、`display`）。
+
 ## 9. 資料表一覽
 
 | 檔案 | 內容 |

@@ -117,6 +117,15 @@ func _damage_of(skill_id: String) -> float:
 # ---- 資料 ----
 
 
+## 轉化神祇（gods.json 裡不是一般神祇的；一般神祇在 test_god_blessings）。
+func _transform_gods() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for god_id: String in GameData.gods:
+		if not RunBlessings.is_blessing(GameData.gods[god_id]):
+			result.append(GameData.gods[god_id])
+	return result
+
+
 func test_every_skill_god_points_back() -> void:
 	var checked: int = 0
 	for skill_id: String in GameData.skills:
@@ -129,27 +138,28 @@ func test_every_skill_god_points_back() -> void:
 		var god: Dictionary = GameData.gods.get(god_id, {})
 		assert_eq(str(god.get("skill", "")), skill_id, "%s 指回 %s" % [god_id, skill_id])
 		assert_eq(str(god.get("class", "")), str(skill.get("class", "")), "%s 的職業" % god_id)
-	assert_eq(checked, GameData.gods.size(), "每位神祇都有技能指向它")
+	assert_eq(checked, _transform_gods().size(), "每位轉化神祇都有技能指向它")
 
 
 func test_implemented_gods_per_class() -> void:
 	var counts: Dictionary = {}
-	for god_id: String in GameData.gods:
-		var data: Dictionary = GameData.gods[god_id]
+	for data: Dictionary in _transform_gods():
 		if GodModifier.is_implemented(data):
 			var class_id: String = str(data.get("class", ""))
 			counts[class_id] = int(counts.get(class_id, 0)) + 1
 	assert_eq(int(counts.get("swordsman", 0)), 7, "劍士 7 位")
 	assert_eq(int(counts.get("mage", 0)), 8, "魔法師 8 位")
-	for god_id: String in GameData.gods:
-		assert_true(GodModifier.is_implemented(GameData.gods[god_id]), "%s 已實作" % god_id)
+	for data: Dictionary in _transform_gods():
+		assert_true(GodModifier.is_implemented(data), "%s 已實作" % data["id"])
+	assert_eq(_transform_gods().size(), 15, "轉化神祇 15 位")
+	assert_eq(GameData.gods.size(), 21, "加上 6 位一般神祇（WP3B.3，另見 test_god_blessings）")
 
 
 ## 每位神祇的說明在精煉 0 與上限都填好數值（資料的 text 與 GOD_<ID>_DESC 的 %s 數量不合時會漏填）。
 func test_every_description_fills_values() -> void:
 	var max_refine: int = int(GameData.get_balance_section("gods")["max_refine"])
-	for god_id: String in GameData.gods:
-		var data: Dictionary = GameData.gods[god_id]
+	for data: Dictionary in _transform_gods():
+		var god_id: String = str(data["id"])
 		var god: GodModifier = GodModifier.new()
 		god.data = data
 		god.id = god_id

@@ -14,6 +14,8 @@ extends Control
 ## 次數；不能用時變灰）。按鈕在卡片外面，按了不會選到卡。用了之後依新的卡重建整個面板。專注中的對象在卡上標示 ×3；
 ## 換成其他神祇的卡（變換神祇）標示「變換」，品質那一行改成紅字「取代提爾：精煉 n 歸零」（神祇卡一律傳說，
 ## 外框已經是傳說的橘色；說明兩行再加一行會把卡片撐出去）。
+## 一般神祇卡（WP3B.3，SX-15）：「神祇」、新的寫「新！」、拿過的寫「+1」、副標「司掌 STR」、這張卡的詞條與數值
+## （這個詞條已經有累計時附上合計）、品質（外框顏色依品質，不是固定傳說）。
 
 const CARD_SIZE: Vector2 = Vector2(380.0, 420.0)
 ## 欄位的下緣留給技能列與 HP 條。
@@ -229,6 +231,8 @@ static func describe(card: DraftCard, target: Battle) -> Dictionary:
 		return describe_item(card, target)
 	if card.kind == DraftCard.Kind.GOD:
 		return describe_god(card, target)
+	if card.kind == DraftCard.Kind.GOD_BLESSING:
+		return describe_blessing(card, target)
 	var data: Dictionary = GameData.get_skill(card.skill_id)
 	var name: String = _tr("SKILL_%s_NAME" % card.skill_id.to_upper())
 	if card.kind == DraftCard.Kind.NEW_SKILL:
@@ -312,6 +316,25 @@ static func describe_god(card: DraftCard, target: Battle) -> Dictionary:
 		"subtitle": subtitle,
 		"body": god.description() if god != null else "",
 		"warning": warning,
+		"quality": _tr(QUALITY_KEYS[clampi(card.quality, 0, QUALITY_KEYS.size() - 1)]),
+	}
+
+
+## 一般神祇卡（WP3B.3）：效果寫這張卡的詞條與數值；這個詞條已經拿過時附上選了之後的合計。
+static func describe_blessing(card: DraftCard, target: Battle) -> Dictionary:
+	var data: Dictionary = target.god_table.get(card.item_id, {})
+	var affix: Dictionary = RunBlessings.affix_of(data, card.affix_id)
+	var body: String = ItemText.effect_line(affix, card.value)
+	var total: float = target.blessings.total_of(card.item_id, card.affix_id)
+	if total > 0.0:
+		body += "\n" + _tr("UI_CHEST_TOTAL") % ItemText.effect_line(affix, total + card.value)
+	var attribute: String = str(data.get("attribute", ""))
+	return {
+		"kind": _tr("UI_CARD_KIND_GOD"),
+		"badge": _tr("UI_CARD_UPGRADE_BADGE") if card.upgrade else _tr("UI_CARD_NEW"),
+		"name": GodModifier.name_of(card.item_id),
+		"subtitle": _tr("UI_GOD_DOMAIN") % _tr("ITEM_STAT_%s" % attribute.to_upper()),
+		"body": body,
 		"quality": _tr(QUALITY_KEYS[clampi(card.quality, 0, QUALITY_KEYS.size() - 1)]),
 	}
 
