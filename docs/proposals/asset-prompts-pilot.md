@@ -1,6 +1,6 @@
 # 提示詞：3D 參考圖、技能圖示表、配樂
 
-> 狀態：**A 節於 2026-11-15 依模組化部件的決定重寫**（只做男、女兩個基底，上衣、下衣是可混搭的部件；怪物一體成形或下載現成模型）。規則在 `docs/design/08-asset-pipeline.md`。B、C 兩節是 2026-11-14 的草案，沒有改。
+> 狀態：**A3、A4 於 2026-11-15 再改為「只畫部件本身」**（使用者的 `respones.md`：頭髮與服裝分開生成、不含頭與身體；先以女角測試），並新增 A0（已生成的圖的檢視）。**A 節於 2026-11-15 依模組化部件的決定重寫**（只做男、女兩個基底，上衣、下衣是可混搭的部件；怪物一體成形或下載現成模型）。規則在 `docs/design/08-asset-pipeline.md`。B、C 兩節是 2026-11-14 的草案，沒有改。
 > 優先順序低於 `asset-prompts-mockups.md`（展示圖）。**建議展示圖的前四張定案後再生這一批**，這樣畫風可以對齊。
 
 共同規則：不要在提示詞裡加任何現有遊戲、作品或畫家的名字；不要上傳 `_reference/` 的圖。
@@ -12,13 +12,36 @@
 規則與理由在 `docs/design/08-asset-pipeline.md` 第 4 節。重點：
 
 - **一張圖只放一個部件的三個視角**（正面、左側面、背面）。不要把頭、頭髮、身體放進同一張圖。
+- **頭髮與服裝只畫部件本身**：頭髮是戴在看不見的頭上的髮片，服裝是穿在看不見的假人身上的空衣服；上傳的頭／身體圖只當合身的依據，圖上不畫頭、脖子、身體（半透明的也不要）。
+- **先做女性**：`body_f`、`head_f`、一個髮型、一套服裝先走完 Tripo 與 Blender（WP7.0），確認做法可行，再生其餘的髮型、服裝與男性的圖。
+- **每個部件有自己的範圍**（避免穿模，管線文件第 4.4 節）：頭髮不低於脖子根部；上衣不高過脖子中段、不要兜帽與披風；鞋子平底。
 - **照順序生成，前一步定稿才做下一步**，因為後面的圖要上傳前面的圖當參考：
-  1. A1 兩張身體圖（只穿內衣褲）→ **先給我看**，定稿。
-  2. A2 兩張頭的特寫（上傳該性別的身體圖）。
-  3. A3 八張髮型（上傳該性別的頭的圖）、A4 四張服裝（上傳該性別的身體圖）。
+  1. A1 身體圖（只穿內衣褲）→ **先給我看**，定稿。（女性的 `body_f` 已看過、可用，見 A0。）
+  2. A2 頭的特寫（上傳該性別的身體圖）。
+  3. A3 髮型（上傳該性別的頭的圖當合身依據）、A4 服裝（上傳該性別的身體圖當合身依據）。女性先各生一張當樣品，其餘等 WP7.0 的結果。
 - 生出來的圖請檢查：三個視角是同一個設計、沒有多出來的東西、沒有文字。不合就重生，不用修圖。
 - 放置位置：`art_source/ref3d/<類別>/<檔名>`，檔名寫在每一段的標題下面。重生的版本把 `v1` 改成 `v2`，舊的留著。
 - 圖生好就可以放進去，不佔我的工作包；Tripo 與 Blender 的部分排在階段 7。
+
+### A0. 已生成的圖的檢視（2026-11-15）
+
+你放在 `art_source/ref3d/` 的十張我都打開看過了。結論先講：**身體可以當樣品的基底；髮型 `hair_f_03` 與服裝要照下面的問題重生一版之後，各送一件到 Tripo 驗證「只畫部件」生不生得出可用的模型**。
+
+| 檔案 | 看到的 | 能不能用 |
+| --- | --- | --- |
+| `player/body_f_sheet_v1.jpg` | 正、左側、背三個視角是同一個人；A 字站姿、雙腿分開、平腳赤腳、光頭；深灰裹胸與三角褲；膚色均勻 | **可以**。只有一點：這張是 1168 × 784，其他圖是 2752 × 1536，每個視角只有約 390 像素寬。它是所有部件的基準，建議用同一組設定輸出最高解析度的版本；沒有的話這張先當樣品用 |
+| `player/head_f_sheet_v1.png` | 三個視角一致，光頭、耳朵完整、脖子到根部 | 內容可以。**右上角有「DeeVid AI」浮水印**（見表後說明） |
+| `player/hair_f_01_sheet_v1.jpg` | 只有頭髮（辮子盤成一圈、後頸有髮髻），淺灰、成塊；**畫了半透明的脖子**；正面從臉的開口看得到頭髮內側；側面耳前有一根細尖的髮絲 | 要重生：半透明的脖子會被當成模型的一部分。後頸的髮髻位置偏低，會和衣領重疊 |
+| `player/hair_f_03_sheet_v1.png` | 只有頭髮（高馬尾），淺灰、成塊、沒有頭與脖子，很乾淨 | 最適合當第一個送 Tripo 的樣品。兩個問題：馬尾垂到脖子根部以下（背面看約到肩胛上緣），會穿過衣領與肩甲，建議縮短到後頸；右上角有浮水印 |
+| `player/set_plate_f_sheet_v1.jpg`、`_v3.jpg` | 空的衣服、三個視角一致、腰帶清楚。內容是連帽短披肩 + 馬甲 + 短裙與長後襬 + 過膝高跟靴的皮革冒險者裝，**不是板甲**；v1 是紅白棕，v3 把布料換成藍色、上臂沒有袖子、前臂護腕懸空 | 當「只畫空衣服」的樣品可以（用 v3）。和規則不合的地方：**兜帽與短披肩**（放下來的兜帽堆在後頸，會和馬尾、髮髻互相穿過）、**高跟靴**（基底是平腳）、腰帶上的腰包與書。風格偏華麗的奇幻冒險風，和美術方向寫的「寫實黑暗奇幻、北歐」不太一樣，要不要這個方向由你決定；決定用的話檔名改成別的名稱（例如 `set_ranger_f`），板甲另外生 |
+| `player/set_robe_f_sheet_v1.jpg` | 連帽的落地長斗篷，寬袖，手臂和身體連成一片，沒有腰帶 | **不能用**：沒有腰帶切不成上下衣；整圈落地的下襬包住兩條腿，跑步時會被撕開；手臂沒有和身體分開，綁不了骨 |
+| `player/set_robe_f_sheet_v3.jpg` | 紅色連帽短披肩 + 無袖馬甲 + 前後片的開衩長裙 + 過膝高跟靴；腰封清楚、雙腿分開 | 版型可以切（腰封當腰帶、裙子是前後片）。問題同上：兜帽與短披肩、高跟靴；另外整套是紅色，靴子也是紅的，染色遮罩會把靴子一起染（要能染色就把布料改成規定的藍色） |
+| `mob/mob_draugr_sheet_v1.png` | 屍鬼三個視角一致、A 字站姿、空手，設計符合描述 | 內容可以，但**浮水印蓋在背面視角的頭上**，那個視角不能用，要重生一張沒有浮水印的。頭髮是細碎的髮絲，生成模型時可能變成一團，建議改成「幾束黏在一起的髮塊」 |
+| `prob/prop_horn_monument_sheet_v1.jpg` | 青銅號角橫放在石座上；三個視角不是同一個物件轉過來的（第一、三張左右相反）；號角不是直立的 | 當設計參考可以。送 Tripo 的話只用第一個視角。資料夾名稱打成 `prob`，應該是 `prop` |
+
+**浮水印**：`head_f`、`hair_f_03`、`mob_draugr` 三張有「DeeVid AI」的浮水印。兩件事請你確認：(1) 浮水印不能留在送去生成模型的圖上（會變成模型表面的一部分），請用沒有浮水印的來源重新輸出（Gemini，或該服務沒有浮水印的方案），我不會自己把它修掉；(2) 這個服務的使用條款是否允許把輸出用在自己的作品上。確認後我把來源登記到 `assets/LICENSES.csv`。
+
+**下一步建議**：重生 `hair_f_03`（馬尾縮短、沒有浮水印）與一套女性服裝（去掉兜帽與短披肩、平底靴、布料用藍色）→ 連同 `body_f`、`head_f` 一共四張 → WP7.0 各送一次 Tripo（約 120 積分）→ 看模型再決定其餘的圖。
 
 ### 共用段（每張都貼在最前面）
 
@@ -91,19 +114,26 @@ shoulders and no clothing visible. The head fills most of the height of the fram
 Bald, no beard, neutral expression, mouth closed, eyes open and looking straight ahead, ears visible.
 ```
 
-### A3. 髮型（8 張，上傳該性別定稿的頭的圖）
+### A3. 髮型（8 張，只畫頭髮；上傳該性別定稿的頭的圖當合身依據）
 
 每張都先貼共用段，再貼下面的「髮型共用段」，最後貼一行髮型描述。
 
-髮型共用段：
+髮型共用段（2026-11-15 改為只畫頭髮；上傳的頭的圖只當合身的依據）：
 
 ```text
-Use the attached image as the base: the same head, the same three views, the same framing and the same
-scale. Change only one thing: add the hairstyle described below. The face, skin and neck stay identical.
+Use the attached image only as the fit reference: the hair must fit this exact head (the same head size,
+the same hairline and the same ear position), and it is drawn in the same three views, at the same
+framing and the same scale as the attached image.
+Subject: ONLY the hair, as a separate wearable hair piece, like a wig sitting on an invisible head.
+Do not draw the head: no face, no ears, no neck, no skin, and no faint, ghosted or semi-transparent
+head or neck. Where the head would be there is only the plain background; the opening for the face is
+empty, and through it only the inside of the hair piece is visible.
 Hair rules: the hair is one neutral light ash-grey color (#b8b8b8) with visible strand detail, matte,
 with no highlights of any other color (it will be tinted later). The hair is made of solid, clumped,
 sculpted-looking volumes: no loose flyaway strands, no thin wisps, no transparency.
-The hair does not cover the eyes and does not reach below the base of the neck.
+The hair stays close to the skull and inside these limits: nothing hangs below the base of the neck,
+nothing covers the eyebrows or the eyes, and nothing spreads sideways further than a hand's width past
+the ears (so that collars, shoulder armor and headgear never pass through it).
 No hat, no helmet, no metal ornaments, no beard.
 Hairstyle:
 ```
@@ -114,29 +144,36 @@ Hairstyle:
 | `hair_m_02` | `hair_m_02_sheet_v1.png` | `shaved sides and back with a thick strip of longer hair on top, swept straight back.` |
 | `hair_m_03` | `hair_m_03_sheet_v1.png` | `jaw-length hair swept back from the forehead, tucked behind the ears, ending at the nape.` |
 | `hair_m_04` | `hair_m_04_sheet_v1.png` | `hair pulled back tightly into a short top-knot at the crown, tied with a leather cord.` |
-| `hair_f_01` | `hair_f_01_sheet_v1.png` | `a thick braid wrapped around the head like a crown, the rest of the hair pinned up.` |
+| `hair_f_01` | `hair_f_01_sheet_v1.png` | `a thick braid wrapped around the head like a crown, the rest of the hair pinned up high on the back of the head, leaving the nape clear.` |
 | `hair_f_02` | `hair_f_02_sheet_v1.png` | `a chin-length bob with a centre parting, tucked behind the ears.` |
-| `hair_f_03` | `hair_f_03_sheet_v1.png` | `hair pulled back into a short, thick high ponytail tied with a leather cord, ending at the nape.` |
+| `hair_f_03` | `hair_f_03_sheet_v1.png` | `hair pulled back into a short, thick high ponytail tied with a leather cord; the tail is short and ends at the nape, above the base of the neck.` |
 | `hair_f_04` | `hair_f_04_sheet_v1.png` | `two short thick braids starting at the temples and joined at the back of the head, the rest of the hair gathered at the nape.` |
 
-髮型的款式是我提的【提案】，想換成別的直接改那一行就好；限制只有「不遮眼睛、不超過脖子根部、不要細碎的髮絲」（太長會穿過衣服，髮絲生不成模型）。
+髮型的款式是我提的【提案】，想換成別的直接改那一行就好；限制只有「不遮眉眼、不低於脖子根部、兩側不超過耳朵外一個手掌寬、不要細碎的髮絲」（太長會穿過衣領與肩甲，髮絲生不成模型）。先生女性的四張（`hair_f_*`），其中 `hair_f_03` 先送 Tripo。
 
-### A4. 服裝（4 張，上傳該性別定稿的身體圖）
+### A4. 服裝（4 張，只畫衣服；上傳該性別定稿的身體圖當合身依據）
 
-一張圖是一整套，我會在腰帶的位置切成上衣（裝備的護甲欄）和下衣（裝備的下衣欄）兩個部件，之後可以和別套混搭。這兩套起始服裝都是長袖、全包的；之後要做無袖或露肚子的服裝，把那一套的描述寫成那樣就好（露出的皮膚由基底身體顯示）。每張都先貼共用段，再貼下面的「服裝共用段」，最後貼那一套的描述。
+一張圖是一整套，我會在腰帶的位置切成上衣（裝備的護甲欄）和下衣（裝備的下衣欄）兩個部件，之後可以和別套混搭。這兩套起始服裝都是長袖、全包的；之後要做無袖或露肚子的服裝，把那一套的描述寫成那樣就好（露出的皮膚由基底身體顯示）。圖上只有衣服，沒有身體（2026-11-15）。每張都先貼共用段，再貼下面的「服裝共用段」，最後貼那一套的描述。
 
 服裝共用段：
 
 ```text
-Use the attached image as the base: the same person, the same A-pose, the same three views, the same
-framing and the same scale. The head stays bald and unchanged and the hands stay bare. Dress this person
-in the outfit described below. The underwear from the reference is hidden under the outfit. Any skin the
-outfit leaves bare keeps exactly the same skin tone as the reference.
+Use the attached image only as the fit reference: the outfit must fit this exact body in this exact
+A-pose, and it is drawn in the same three views, at the same framing and the same scale as the attached
+image.
+Subject: ONLY the clothing, shown as empty garments on an invisible mannequin (a "ghost mannequin"
+product shot). The garments keep exactly the shape they have when worn on that body, but no body is
+drawn: no head, no neck, no hands, no feet, no skin anywhere, and no faint, ghosted or semi-transparent
+body. The openings (neck, cuffs, hems, boot tops) are empty; through them only the inside of the garment
+or the plain background is visible. Pieces that do not touch each other (for example bracers on bare
+arms) stay exactly where they would be on the body.
 Outfit rules (the outfit will be cut into a separate upper piece and lower piece at the belt):
 - There is a clearly visible belt at the natural waist. Everything above the belt is the upper piece and
   everything below it is the lower piece. Nothing from the upper piece hangs below the belt, and nothing
   from the lower piece rises above it.
-- No cloak, no cape, no hood, no helmet, no weapon, no shield, no bags, no pouches.
+- No cloak, no cape, no capelet, no hood, no helmet, no weapon, no shield, no bags, no pouches.
+- The collar ends at the middle of the neck or lower; nothing rises behind the head or the nape.
+- Boots and shoes have flat soles with no raised heels (the body stands flat-footed).
 - Nothing loose or flowing that hides the outline of the arms or legs; the legs stay clearly separated.
 - All dyeable cloth is one solid mid-blue color (#3f6fa8). No other blue anywhere. Metal, leather and fur
   keep their natural colors.
@@ -153,20 +190,20 @@ collar and mid-blue cloth visible at the upper arms under the pauldrons. Slightl
 engraved knotwork along the edges of the breastplate.
 Belt: a wide dark leather belt with a square iron buckle.
 Lower piece: a short chainmail skirt reaching mid-thigh, split at the front and back, over dark-grey wool
-trousers; steel greaves over the shins; steel-capped leather boots.
+trousers; steel greaves over the shins; flat-soled steel-capped leather boots.
 ```
 
 **set_robe（符文法袍套裝，魔法師可穿）**
 檔名：`art_source/ref3d/player/set_robe_m_sheet_v1.png`、`set_robe_f_sheet_v1.png`
 
 ```text
-Upper piece: a fitted robe bodice of heavy mid-blue linen with a high standing collar and long narrow
+Upper piece: a fitted robe bodice of heavy mid-blue linen with a low standing collar and long narrow
 sleeves that reach the wrists (not wide bell sleeves); dark-gold rune embroidery along the collar, down
-the centre of the chest and around the cuffs; a short mantle of dark fur lying flat over the shoulders.
+the centre of the chest and around the cuffs; a narrow band of dark fur along the collar and the shoulder seams.
 Belt: a wide woven sash in dark gold with a round bronze clasp.
 Lower piece: a robe skirt made of a front panel and a back panel in the same mid-blue linen, reaching the
 knees and open at both sides, with a band of dark-gold rune embroidery along the hem, worn over fitted
-dark-grey trousers; soft dark leather boots reaching below the knee.
+dark-grey trousers; soft flat-soled dark leather boots reaching below the knee.
 ```
 
 法袍下襬做成前後兩片、長度到膝蓋，是因為整圈的長裙綁在兩條腿上跑步時會被撕開（見管線文件 4.2）。
