@@ -1,15 +1,17 @@
 extends AutoTestScenario
-## sw_skills（WP2.4、WP3A.1）：劍士的 12 個技能逐一施放並截圖（玩家無敵、不生成怪）。
+## sw_skills（WP2.4、WP3A.1、WP3B.2）：劍士的 11 個技能加上普攻的被動「橫掃」逐一施放並截圖
+## （玩家無敵、不生成怪）。
 ## 每個技能單獨裝備（其他技能移除；揮砍以外普攻的倍率歸零，避免混在一起），前方放一群慢而硬的怪，
 ## 等到這個技能發動就截圖，並檢查效果：有傷害的技能傷害記在自己的 ID 底下且等於 ATK × 倍率 × 命中數；
 ## 增益技能的數值提高；挑釁把怪拉近並施加易傷；長矛貫刺要拿長矛、盾牌猛擊要持盾。
-## 揮砍只打一隻（D-09）；橫掃打中扇形內的全部（SX-14）。
+## 揮砍只打一隻（D-09）。第 2 段是被動橫掃（SX-14，WP3B.2 起不是主動技能）：從除錯面板的欄位設成 2 級，
+## 揮砍的主目標受 ATK × 1.0、扇形內的其他怪各受 75%，背後與射程外的不受傷，並亮起扇形。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261116
 const SKILLS: PackedStringArray = [
 	"sw_basic",
-	"sw_cleave",
+	PASSIVE_CLEAVE,
 	"sw_bash",
 	"sw_flame_burst",
 	"sw_sword_wave",
@@ -21,6 +23,9 @@ const SKILLS: PackedStringArray = [
 	"sw_endure",
 	"sw_shield_slam",
 ]
+## 被動橫掃的那一段（不是技能：用揮砍 + 被動 2 級）。
+const PASSIVE_CLEAVE: String = "passive_cleave"
+const PASSIVE_LEVEL: int = 2
 const WAIT_LIMIT: float = 6.0
 const SETTLE_FRAMES: int = 3
 const EPSILON: float = 0.01
@@ -36,6 +41,9 @@ var _arena: Arena
 var _battle: Battle
 var _brute: int = 0
 var _basic_multiplier: float = 0.0
+## 這一段開始前，這個來源的累計傷害與揮砍的出手次數。
+var _before_damage: float = 0.0
+var _before_swings: int = 0
 
 
 func run() -> void:
@@ -65,28 +73,40 @@ func _showcase(number: int, skill_id: String) -> void:
 	_battle.damage_numbers.clear()
 	_battle.effects.clear()
 	var atk: float = _battle.stats.atk()
-	var before_damage: float = float(_battle.run.damage_by_source.get(skill_id, 0.0))
+	var source: String = _source_of(skill_id)
+	var before_damage: float = float(_battle.run.damage_by_source.get(source, 0.0))
+	_before_damage = before_damage
+	_before_swings = _battle.attack.attack_count
 	_spawn_targets(skill_id)
 	var fired: bool = await _wait_for_cast(skill_id)
 	check(fired, "%s：施放" % skill_id)
 	await wait_frames(2)
 	await screenshot("%02d_%s" % [number, skill_id])
 	await wait_frames(SETTLE_FRAMES)
-	var data: Dictionary = GameData.get_skill(skill_id)
+	var data: Dictionary = GameData.get_skill(source)
 	var multiplier: float = float(data.get("base_multiplier", 0.0))
 	# 投射物要飛一下才會打到：最多再等 1.5 秒。
 	var waited: float = 0.0
 	while (
 		multiplier > 0.0
 		and waited < 1.5
-		and float(_battle.run.damage_by_source.get(skill_id, 0.0)) <= before_damage
+		and float(_battle.run.damage_by_source.get(source, 0.0)) <= before_damage
 	):
 		await wait_frames(1)
 		waited += get_process_delta_time()
-	var dealt: float = float(_battle.run.damage_by_source.get(skill_id, 0.0)) - before_damage
+	var dealt: float = float(_battle.run.damage_by_source.get(source, 0.0)) - before_damage
 	if multiplier > 0.0:
 		check(dealt > 0.0, "%s：造成傷害（共 %.0f）" % [skill_id, dealt])
 	_check_special(skill_id, atk)
+
+
+## 這一段的傷害記在哪個技能 ID 底下（被動橫掃記在揮砍名下）。
+func _source_of(skill_id: String) -> String:
+	return "sw_basic" if skill_id == PASSIVE_CLEAVE else skill_id
+
+
+func _uses_basic(skill_id: String) -> bool:
+	return _source_of(skill_id) == "sw_basic"
 
 
 func _reset_for(skill_id: String) -> void:
@@ -97,9 +117,13 @@ func _reset_for(skill_id: String) -> void:
 	_battle.projectiles.clear()
 	_battle.stats.weapon_class = "spear" if skill_id == "sw_spear_thrust" else "one_hand_sword"
 	_battle.stats.has_shield = skill_id == "sw_shield_slam"
-	_battle.attack.multiplier = _basic_multiplier if skill_id == "sw_basic" else 0.0
-	_battle.attack.cooldown = 0.0 if skill_id == "sw_basic" else NO_BASIC_COOLDOWN
-	if skill_id != "sw_basic":
+	_battle.attack.multiplier = _basic_multiplier if _uses_basic(skill_id) else 0.0
+	_battle.attack.cooldown = 0.0 if _uses_basic(skill_id) else NO_BASIC_COOLDOWN
+	# 被動的等級從除錯面板的欄位設定（和使用者試玩時一樣）；其他段落關掉。
+	var box: SpinBox = _arena.debug_panel.passive_boxes.get(PASSIVE_CLEAVE)
+	if check(box != null, "%s：除錯面板有橫掃被動的欄位" % skill_id):
+		box.value = float(PASSIVE_LEVEL) if skill_id == PASSIVE_CLEAVE else 0.0
+	if not _uses_basic(skill_id):
 		check(_arena.debug_panel.learn(skill_id), "%s：學會" % skill_id)
 
 
@@ -134,8 +158,8 @@ func _spawn_targets(skill_id: String) -> void:
 func _wait_for_cast(skill_id: String) -> bool:
 	var waited: float = 0.0
 	while waited < WAIT_LIMIT:
-		if skill_id == "sw_basic":
-			if _battle.attack.attack_count > 0 and _battle.run.damage_by_source.has(skill_id):
+		if _uses_basic(skill_id):
+			if _battle.attack.attack_count > _before_swings:
 				return true
 		else:
 			var skill: SkillInstance = _battle.skills.get_skill(skill_id)
@@ -148,32 +172,31 @@ func _wait_for_cast(skill_id: String) -> bool:
 
 func _check_special(skill_id: String, atk: float) -> void:
 	var stats: CharacterStats = _battle.stats
-	var dealt: float = float(_battle.run.damage_by_source.get(skill_id, 0.0))
+	var dealt: float = float(_battle.run.damage_by_source.get(_source_of(skill_id), 0.0))
 	match skill_id:
 		"sw_basic":
 			check(_battle.attack.last_targets.size() == 1, "揮砍：只打一個目標")
 			check(absf(dealt - atk) < EPSILON, "揮砍：一下 ATK × 1.0（%.1f）" % dealt)
-		"sw_cleave":
-			var skill: SkillInstance = _battle.skills.get_skill(skill_id)
-			var arc: ArcBehavior = skill.behavior as ArcBehavior
-			var inside: int = (
-				ArcBehavior
-				. targets_in_arc(
-					_battle.enemies,
-					_battle.motor.position,
-					_battle.motor.radius,
-					arc.last_aim,
-					arc.last_radius,
-					ArcBehavior.half_arc(skill)
-				)
-				. size()
+		PASSIVE_CLEAVE:
+			var attack: BasicAttack = _battle.attack
+			var swings: int = attack.attack_count - _before_swings
+			var splashed: int = attack.last_cleave_hits
+			check_equal(
+				int(attack.passive_levels.get(PASSIVE_CLEAVE, 0)), PASSIVE_LEVEL, "橫掃：欄位設成的等級"
 			)
-			check(inside >= 3, "橫掃：扇形內有多隻怪（%d 隻）" % inside)
-			var expected: float = atk * 1.3 * inside * (1 + skill.double_cast_count)
+			check(splashed >= 3, "橫掃：扇形內波及多隻怪（%d 隻）" % splashed)
+			check(attack.last_targets.size() == 1, "橫掃：主目標仍然只有一個")
+			var expected: float = atk * (1.0 + 0.75 * splashed) * swings
+			var gained: float = dealt - _before_damage
 			check(
-				absf(dealt - expected) < EPSILON,
-				"橫掃：扇形內每隻 ATK × 1.3（共 %.1f，預期 %.1f）" % [dealt, expected]
+				absf(gained - expected) < EPSILON,
+				"橫掃 2 級：主目標 ATK × 1.0 + 其他每隻 75%%（共 %.1f，預期 %.1f）" % [gained, expected]
 			)
+			var untouched: int = 0
+			for index: int in _battle.enemies.count:
+				if is_equal_approx(_battle.enemies.hp[index], _battle.enemies.type_max_hp[_brute]):
+					untouched += 1
+			check_equal(untouched, 2, "橫掃：背後與射程外的兩隻沒受傷")
 		"sw_bash":
 			check(
 				absf(float(_battle.run.damage_by_source.get(skill_id, 0.0)) - atk * 2.2) < EPSILON,

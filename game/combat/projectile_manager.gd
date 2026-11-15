@@ -12,6 +12,8 @@ extends RefCounted
 
 ## 每顆投射物記住最近穿過的幾隻怪。
 const PIERCE_MEMORY: int = 4
+## 追蹤彈依距離算轉向速率時，距離的下限（幾乎貼在目標上時不讓速率變成無限大）。
+const MIN_HOMING_DISTANCE: float = 0.05
 
 var count: int = 0
 var capacity: int = 0
@@ -28,9 +30,15 @@ var crits: PackedByteArray = []
 ## 傷害類型（HitLog.TYPE_*）。
 var damage_types: PackedByteArray = []
 ## 追蹤：目標怪物的唯一識別碼（0 = 不追蹤）、上次找到牠的索引（快取）、每秒最多轉多少弧度。
+## 魔力彈（WP3B.2）另有兩項：開始轉向前還要直飛多久（秒；散開後才收攏），以及隨距離加快的係數 gain
+## ——每秒最多轉 max(turn_rate, gain × 速度 ÷ 離目標的距離)：越接近轉得越快。對不動的目標，
+## 偏角 φ 的變化率 = (速度 ÷ 距離) × (sin φ − gain)，所以 gain > 1 時偏角一定縮小、不會繞著目標打轉
+## （目標以速度 u 橫移時要 gain > 1 + u ÷ 速度）。gain = 0 是固定速率（英靈彈）。
 var homing_uids: PackedInt32Array = []
 var homing_indices: PackedInt32Array = []
 var turn_rates: PackedFloat32Array = []
+var homing_delays: PackedFloat32Array = []
+var homing_gains: PackedFloat32Array = []
 ## 貫穿（S1.5-07、第 12 節）：每顆的貫穿機率，以及最近穿過的 PIERCE_MEMORY 隻怪的唯一識別碼
 ## （環狀記錄；投射物在一隻怪的身體裡會停留好幾幀，不記下來會在重疊的兩隻之間來回打）。
 var pierce_chances: PackedFloat32Array = []
@@ -64,6 +72,8 @@ func _init(map: ArenaMap, config: Dictionary) -> void:
 	homing_uids.resize(capacity)
 	homing_indices.resize(capacity)
 	turn_rates.resize(capacity)
+	homing_delays.resize(capacity)
+	homing_gains.resize(capacity)
 	pierce_chances.resize(capacity)
 	pierced.resize(capacity * PIERCE_MEMORY)
 	pierced_counts.resize(capacity)
@@ -96,6 +106,8 @@ func fire(
 	homing_uids[count] = 0
 	homing_indices[count] = EnemyManager.NONE
 	turn_rates[count] = 0.0
+	homing_delays[count] = 0.0
+	homing_gains[count] = 0.0
 	pierce_chances[count] = 0.0
 	pierced_counts[count] = 0
 	count += 1
@@ -103,12 +115,15 @@ func fire(
 	return true
 
 
-## 讓最後發射的那一顆變成追蹤彈：追蹤唯一識別碼 uid 的怪，每秒最多轉 turn_rate 弧度。
-func set_last_homing(uid: int, turn_rate: float) -> void:
+## 讓最後發射的那一顆變成追蹤彈：追蹤唯一識別碼 uid 的怪，每秒最多轉 turn_rate 弧度；
+## 先直飛 delay 秒才開始轉向；gain > 0 時越接近目標轉得越快（見 homing_gains 的說明）。
+func set_last_homing(uid: int, turn_rate: float, delay: float = 0.0, gain: float = 0.0) -> void:
 	if count == 0 or uid <= 0:
 		return
 	homing_uids[count - 1] = uid
 	turn_rates[count - 1] = turn_rate
+	homing_delays[count - 1] = delay
+	homing_gains[count - 1] = gain
 
 
 ## 讓最後發射的那一顆有貫穿機率 chance（每穿過一隻怪重新擲骰）。
@@ -152,6 +167,9 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 			if not gone:
 				pierced[i * PIERCE_MEMORY + pierced_counts[i] % PIERCE_MEMORY] = uid
 				pierced_counts[i] += 1
+				# 貫穿了自己追的那一隻：之後直線飛（否則會繞回來追牠）。
+				if uid == homing_uids[i]:
+					homing_uids[i] = 0
 		if not gone:
 			if _maybe_blocked(near, size, to) and not _map.segment_clear(from, to, radius):
 				gone = true
@@ -165,9 +183,12 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 		i += 1
 
 
-## 追蹤彈：朝目標轉向（每秒最多 turn_rate 弧度）。目標死亡後就直線飛（不換目標）。
+## 追蹤彈：朝目標轉向（每秒最多 turn_rate 弧度）。目標死亡、或貫穿過目標之後就直線飛（不換目標）。
 ## 目標的索引先用快取，對不上識別碼時才重新搜尋（只在有怪被移除之後發生）。
 func _steer(i: int, delta: float, enemies: EnemyManager) -> void:
+	if homing_delays[i] > 0.0:
+		homing_delays[i] -= delta
+		return
 	var index: int = homing_indices[i]
 	if index < 0 or index >= enemies.count or enemies.uids[index] != homing_uids[i]:
 		index = enemies.index_of_uid(homing_uids[i])
@@ -176,8 +197,15 @@ func _steer(i: int, delta: float, enemies: EnemyManager) -> void:
 			homing_uids[i] = 0
 			return
 	var velocity: Vector2 = velocities[i]
-	var wanted: float = velocity.angle_to(enemies.positions[index] - positions[i])
-	var limit: float = turn_rates[i] * delta
+	var to_target: Vector2 = enemies.positions[index] - positions[i]
+	var wanted: float = velocity.angle_to(to_target)
+	var rate: float = turn_rates[i]
+	if homing_gains[i] > 0.0:
+		rate = maxf(
+			rate,
+			homing_gains[i] * velocity.length() / maxf(to_target.length(), MIN_HOMING_DISTANCE)
+		)
+	var limit: float = rate * delta
 	velocities[i] = velocity.rotated(clampf(wanted, -limit, limit))
 
 
@@ -205,6 +233,8 @@ func _remove(index: int) -> void:
 		homing_uids[index] = homing_uids[last]
 		homing_indices[index] = homing_indices[last]
 		turn_rates[index] = turn_rates[last]
+		homing_delays[index] = homing_delays[last]
+		homing_gains[index] = homing_gains[last]
 		pierce_chances[index] = pierce_chances[last]
 		pierced_counts[index] = pierced_counts[last]
 		for k: int in PIERCE_MEMORY:

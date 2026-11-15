@@ -73,12 +73,14 @@ func _damage_of(skill_id: String) -> float:
 	return float(_battle.run.damage_by_source.get(skill_id, 0.0))
 
 
-func test_magic_bolt_fires_two_with_staff_interval() -> void:
+## 魔力彈（WP3B.2 起基礎 1 發、MATK × 1.6；散射與追蹤在 test_magic_missile）。
+func test_magic_bolt_fires_one_with_staff_interval() -> void:
 	assert_eq(_battle.attack.id, "mg_basic", "魔力彈來自 data/skills/mg_basic.json")
 	assert_almost_eq(_battle.basic_attack_interval(), 1.2, EPSILON, "法杖 1.2 秒（急速 0）")
 	_dummy(Vector2(6.0, 0.0))
 	_run(DELTA * 2.0)
-	assert_eq(_battle.projectiles.count, 2, "一次發射兩發")
+	assert_eq(_battle.projectiles.count, 1, "基礎一次發射一發")
+	assert_almost_eq(_battle.projectiles.damages[0], MATK * 1.6, EPSILON, "MATK × 1.6")
 	assert_eq(_battle.projectiles.damage_types[0], HitLog.TYPE_MAGIC, "魔法傷害")
 	_battle.stats.weapon_class = "rune_book"
 	assert_almost_eq(_battle.basic_attack_interval(), 1.0, EPSILON, "符文書 1.0 秒")

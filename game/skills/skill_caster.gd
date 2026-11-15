@@ -89,8 +89,6 @@ static func create_behavior(behavior_id: String) -> SkillBehavior:
 			return ChainBehavior.new()
 		"fire_wall":
 			return FireWallBehavior.new()
-		"arc":
-			return ArcBehavior.new()
 		"buff":
 			return BuffBehavior.new()
 	return null
@@ -197,14 +195,17 @@ func apply_on_hit(battle: Battle, first: int = 0) -> void:
 
 
 ## 神祇的命中掛點（WP3.3）：對 hits 的 [first, end)（這一步的直接命中：不含之前的持續傷害與反傷、
-## 不含 on_hit 的爆炸、也不含神祇自己造成的傷害）中屬於神祇技能的每一下呼叫 on_hit。持續傷害不算。
+## 不含 on_hit 的爆炸、也不含神祇自己造成的傷害）中屬於神祇技能的每一下呼叫 on_hit。持續傷害不算；
+## 普攻被動橫掃波及的命中（HitLog.splash）也不算（維達只算主目標，WP3B.2）。
 func apply_gods(battle: Battle, first: int, end: int) -> void:
 	var god: GodModifier = battle.god
 	if god == null:
 		return
 	var hits: HitLog = battle.hits
 	for k: int in range(first, mini(end, hits.size())):
-		if hits.sources[k] == god.skill_id and hits.damage_types[k] != HitLog.TYPE_DOT:
+		if hits.sources[k] != god.skill_id or hits.damage_types[k] == HitLog.TYPE_DOT:
+			continue
+		if hits.splash[k] == 0:
 			god.on_hit(battle, k)
 
 

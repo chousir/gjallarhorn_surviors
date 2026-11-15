@@ -25,7 +25,6 @@ const BEHAVIOR_READS: Dictionary = {
 	"line": ["multiplier", "cooldown", "reach"],
 	"chain": ["multiplier", "cooldown", "reach", "count"],
 	"fire_wall": ["multiplier", "cooldown", "reach", "wall_length", "duration"],
-	"arc": ["multiplier", "cooldown", "area"],
 }
 
 var _battle: Battle

@@ -270,7 +270,7 @@ func step(delta: float, view: Rect2) -> void:
 			if _cast_light:
 				effects.add_light(motor.position, _cast_light_color)
 			if attack.is_melee():
-				# 單體揮砍的灰盒特效：每個目標一道短光束（D-09；扇形改由技能「橫掃」顯示）。
+				# 單體揮砍的灰盒特效：每個目標一道短光束（D-09；被動橫掃的扇形由 Arena 顯示）。
 				for target: Vector2 in attack.last_targets:
 					effects.add_line(motor.position, target, _attack_color)
 	clock = _lap(TIMING_ATTACK, clock)

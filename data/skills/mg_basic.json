@@ -7,7 +7,7 @@
 	"behavior": "basic_attack",
 	"kind": "projectile",
 	"scaling": "matk",
-	"base_multiplier": 1.0,
+	"base_multiplier": 1.6,
 	"use_weapon_interval": true,
 	"fixed_interval": 0.6,
 	"range": 14.0,
@@ -15,6 +15,7 @@
 	"affix_pool": [
 		"damage",
 		"cooldown",
+		"count",
 		"range"
 	],
 	"god": "",
@@ -23,7 +24,12 @@
 	"params": {
 		"projectile_speed": 18.0,
 		"projectile_radius": 0.25,
-		"projectile_count": 2,
-		"spread_deg": 8.0
+		"projectile_count": 1,
+		"spread_deg": 24.0,
+		"max_spread_deg": 90.0,
+		"homing": true,
+		"straight_fraction": 0.4,
+		"turn_rate_deg": 60.0,
+		"homing_gain": 1.5
 	}
 }

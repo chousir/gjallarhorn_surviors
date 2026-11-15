@@ -259,6 +259,15 @@ func test_classes() -> void:
 		var basic_id: String = str(entry.get("basic_attack", ""))
 		assert_true(GameData.skills.has(basic_id), "%s 的普攻技能存在：%s" % [class_id, basic_id])
 		_check_basic_attack(class_id, GameData.skills.get(basic_id, {}))
+		# 階段 5 之前的暫用被動（WP3B.2）：有這個欄位，列出的被動都存在而且是這個職業普攻的。
+		var passives: Variant = entry.get("pre_talent_passives")
+		assert_true(passives is Dictionary, "%s 有 pre_talent_passives" % class_id)
+		if passives is Dictionary:
+			for passive_id: Variant in passives as Dictionary:
+				var passive: Dictionary = GameData.passives.get(str(passive_id), {})
+				assert_eq(
+					str(passive.get("skill", "")), basic_id, "%s 的暫用被動 %s" % [class_id, passive_id]
+				)
 	ids.sort()
 	var expected: Array[String] = CLASS_IDS.duplicate()
 	expected.sort()
@@ -319,8 +328,19 @@ func _check_basic_attack(class_id: String, attack: Dictionary) -> void:
 	)
 	var params: Dictionary = attack.get("params", {})
 	if kind == BasicAttack.KIND_PROJECTILE:
-		for key: String in ["projectile_speed", "projectile_radius"]:
+		for key: String in ["projectile_speed", "projectile_radius", "projectile_count"]:
 			_assert_positive(params, key, label)
+		# 魔力彈的散射與追蹤（WP3B.2）。
+		if bool(params.get("homing", false)):
+			for key: String in ["spread_deg", "max_spread_deg", "turn_rate_deg"]:
+				_assert_positive(params, key, label)
+			assert_gte(
+				float(params.get("homing_gain", 0.0)), 1.25, "%s 的追蹤係數至少 1.25（> 1 才不會繞圈）" % label
+			)
+			assert_between(
+				float(params.get("straight_fraction", -1.0)), 0.0, 0.8, "%s 的直飛比例在 0～0.8" % label
+			)
+			assert_lte(float(params.get("max_spread_deg", 0.0)), 120.0, "%s 的總張角不超過 120 度" % label)
 
 
 ## 技能資料（data/skills/*.json）：必要欄位、ID 與檔名一致、前綴對應職業、行為基底存在、
@@ -372,11 +392,6 @@ func test_skills() -> void:
 			str(skill.get("greybox_color", "")).is_valid_html_color(), "%s 的灰盒顏色" % skill_id
 		)
 		_check_affix_pool(skill_id, skill, tag_table)
-		if str(skill.get("behavior", "")) == "arc":
-			var params: Dictionary = skill.get("params", {})
-			for key: String in ["radius", "arc_deg"]:
-				_assert_positive(params, key, skill_id)
-			assert_lte(float(params.get("arc_deg", 0.0)), 360.0, "%s 的張角不超過 360 度" % skill_id)
 		var weapons: Dictionary = GameData.get_balance_section("weapon_classes")
 		for weapon: Variant in skill.get("requires_weapon", []):
 			assert_true(weapons.has(str(weapon)), "%s 限定的武器類別存在：%s" % [skill_id, weapon])
@@ -385,6 +400,43 @@ func test_skills() -> void:
 		for pattern: String in ["SKILL_%s_NAME", "SKILL_%s_DESC"]:
 			var key: String = pattern % skill_id.to_upper()
 			assert_ne(tr(key), key, "%s 有翻譯：%s" % [skill_id, key])
+
+
+## 普攻的被動（data/passives.json，WP3B.2；SX-14、SX-16）：ID 前綴、職業、對應的是該職業的普攻、
+## 每一級都有數值而且遞增、效果有實作、有翻譯。
+func test_passives() -> void:
+	assert_eq(GameData.passives.size(), 2, "兩個普攻被動")
+	for passive_id: String in GameData.passives:
+		var passive: Dictionary = GameData.passives[passive_id]
+		assert_true(passive_id.begins_with("passive_"), "%s 的 ID 前綴" % passive_id)
+		var class_id: String = str(passive.get("class", ""))
+		assert_has(CLASS_IDS, class_id, "%s 的職業" % passive_id)
+		assert_eq(
+			str(passive.get("skill", "")),
+			str(GameData.get_class_data(class_id).get("basic_attack", "")),
+			"%s 掛在該職業的普攻上" % passive_id
+		)
+		assert_ne(str(passive.get("branch", "")), "", "%s 有天賦分支" % passive_id)
+		var effect: String = str(passive.get("effect", ""))
+		assert_has(
+			[BasicAttack.PASSIVE_CLEAVE, BasicAttack.PASSIVE_PIERCE],
+			effect,
+			"%s 的效果有實作" % passive_id
+		)
+		var values: Array = passive.get("values", [])
+		assert_eq(int(passive.get("max_level", 0)), 3, "%s 最多 3 級" % passive_id)
+		assert_eq(values.size(), int(passive.get("max_level", 0)), "%s 每一級都有數值" % passive_id)
+		var previous: float = 0.0
+		for value: Variant in values:
+			assert_gt(float(value), previous, "%s 的數值逐級增加" % passive_id)
+			previous = float(value)
+		if effect == BasicAttack.PASSIVE_CLEAVE:
+			assert_between(float(passive.get("arc_deg", 0.0)), 1.0, 360.0, "%s 的張角" % passive_id)
+		if effect == BasicAttack.PASSIVE_PIERCE:
+			assert_lte(previous, Formulas.PIERCE_CHANCE_CAP, "%s 不超過貫穿上限" % passive_id)
+		for pattern: String in ["%s_NAME", "%s_DESC"]:
+			var key: String = pattern % passive_id.to_upper()
+			assert_ne(tr(key), key, "%s 有翻譯：%s" % [passive_id, key])
 
 
 func _check_affix_pool(skill_id: String, skill: Dictionary, tag_table: Dictionary) -> void:

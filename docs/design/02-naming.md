@@ -114,7 +114,7 @@
 | 劍士 | 挑釁 Provoke | 挑釁 | `sw_provoke` |
 | 劍士 | 霸體 Endure | 霸體 | `sw_endure` |
 | 劍士 | （補充） | 盾牌猛擊 | `sw_shield_slam` |
-| 劍士 | （補充，被動） | 橫掃 | `passive_cleave`（WP3B.2 之前是主動技能 `sw_cleave`） |
+| 劍士 | （補充，被動） | 橫掃 | `passive_cleave`（WP3B.2 之前是主動技能 `sw_cleave`，已移除；資料在 `data/passives.json`） |
 | 魔法師 | （補充，被動） | 貫穿魔彈 | `passive_pierce` |
 | 魔法師 | 普通攻擊 | 魔力彈 | `mg_basic` |
 | 魔法師 | 火箭術 Fire Bolt | 火矢 | `mg_fire_bolt` |

@@ -15,6 +15,8 @@ extends AutoTestScenario
 ##   量測異常狀態的成本。預設關閉，讓預設負載與 docs/reports/phase-01-perf.md 可比。
 ## - --skills=on：魔法師另外裝上 4 個常施放的技能（火矢、冰霜新星、連鎖閃電、英靈彈），量測技能與
 ##   施法光源（S1.2-06 的動態點光源）的成本。預設關閉。
+## - --homing=on：補發的每顆投射物都追蹤一隻隨機的怪（魔力彈的追蹤設定：先直飛、越近轉得越快；WP3B.2），
+##   量測追蹤彈每幀轉向的成本上限。預設關閉。
 ## 結果寫進 <輸出目錄>/perf.json，供 docs/reports/phase-01-perf.md 引用。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -35,6 +37,10 @@ const ROUTE: Array[StringName] = [&"move_right", &"move_down", &"move_left", &"m
 const LOW_PERCENT: float = 0.01
 const STATUS_PER_FRAME: int = 15
 const STATUS_DURATION: float = 3.0
+## --homing=on 時補發的投射物用的追蹤設定（同 data/skills/mg_basic.json）。
+const HOMING_TURN_RATE: float = PI / 3.0
+const HOMING_DELAY: float = 0.2
+const HOMING_GAIN: float = 1.5
 const STRESS_SKILLS: PackedStringArray = [
 	"mg_fire_bolt", "mg_frost_nova", "mg_chain_lightning", "mg_einherjar_bolts"
 ]
@@ -62,6 +68,7 @@ var _statuses_on: bool = false
 var _status_rng: Rng = Rng.new(SEED)
 var _max_statused: int = 0
 var _skills_on: bool = false
+var _homing_on: bool = false
 var _max_lights: int = 0
 
 
@@ -73,6 +80,7 @@ func run() -> void:
 	var vsync: bool = get_arg("vsync", "off") == "on"
 	_statuses_on = get_arg("statuses", "off") == "on"
 	_skills_on = get_arg("skills", "off") == "on"
+	_homing_on = get_arg("homing", "off") == "on"
 	DisplayServer.window_set_vsync_mode(
 		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
 	)
@@ -157,6 +165,11 @@ func _top_up() -> void:
 			PROJECTILE_SOURCE
 		):
 			break
+		if _homing_on and _battle.enemies.count > 0:
+			var index: int = _status_rng.randi_range(0, _battle.enemies.count - 1)
+			_battle.projectiles.set_last_homing(
+				_battle.enemies.uids[index], HOMING_TURN_RATE, HOMING_DELAY, HOMING_GAIN
+			)
 
 
 func _apply_statuses() -> void:
@@ -246,6 +259,7 @@ func _report(duration: float, vsync: bool) -> void:
 		"vsync": vsync,
 		"statuses": _statuses_on,
 		"skills": _skills_on,
+		"homing": _homing_on,
 		"max_cast_lights": _max_lights,
 		"max_enemies_with_status": _max_statused,
 		"dot_ticks": _battle.enemies.statuses.total_dot_ticks,

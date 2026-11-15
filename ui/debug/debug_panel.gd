@@ -29,6 +29,8 @@ var weapon_picker: OptionButton
 var shield_box: CheckBox
 ## 抽選特權的等級（WP3.4；階段 6 之前從這裡設定）。
 var privilege_boxes: Dictionary[String, SpinBox] = {}
+## 普攻被動的等級（WP3B.2；階段 5 的天賦樹之前從這裡設定）。只列出目前職業的被動。
+var passive_boxes: Dictionary[String, SpinBox] = {}
 var time_scale: HSlider
 var time_scale_label: Label
 var status_label: Label
@@ -51,6 +53,7 @@ func _ready() -> void:
 	_build_attributes(column)
 	_build_weapon(column)
 	_build_privileges(column)
+	_build_passives(column)
 	_build_spawn(column)
 	_build_toggles(column)
 	status_label = _label("")
@@ -130,6 +133,16 @@ func set_privilege_level(id: String, level: int) -> void:
 	var box: SpinBox = privilege_boxes.get(id)
 	if box != null:
 		box.set_value_no_signal(battle.privileges.levels[id])
+	_refresh()
+
+
+## 設定普攻被動的等級（0 = 關閉；WP3B.2）。不是目前職業普攻的被動時沒有效果。
+func set_passive_level(id: String, level: int) -> void:
+	var data: Dictionary = GameData.passives.get(id, {})
+	battle.attack.set_passive(data, level)
+	var box: SpinBox = passive_boxes.get(id)
+	if box != null:
+		box.set_value_no_signal(int(battle.attack.passive_levels.get(id, 0)))
 	_refresh()
 
 
@@ -230,6 +243,30 @@ func _build_privileges(column: VBoxContainer) -> void:
 		privilege_boxes[id] = box
 		grid.add_child(box)
 	column.add_child(grid)
+
+
+func _build_passives(column: VBoxContainer) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	for id: String in GameData.passives:
+		var data: Dictionary = GameData.passives[id]
+		if str(data.get("skill", "")) != battle.attack.id:
+			continue
+		var name_label: Label = _label(tr("%s_NAME" % id.to_upper()))
+		name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		row.add_child(name_label)
+		var level: int = int(battle.attack.passive_levels.get(id, 0))
+		var box: SpinBox = _spin(0, int(data.get("max_level", 0)), level)
+		box.value_changed.connect(_on_passive_changed.bind(id))
+		passive_boxes[id] = box
+		row.add_child(box)
+	if passive_boxes.is_empty():
+		return
+	column.add_child(_label(tr("UI_DEBUG_PASSIVES")))
+	column.add_child(row)
+
+
+func _on_passive_changed(value: float, id: String) -> void:
+	set_passive_level(id, int(value))
 
 
 func _build_spawn(column: VBoxContainer) -> void:

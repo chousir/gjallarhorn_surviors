@@ -109,6 +109,23 @@ func test_caps_remove_count_and_pierce() -> void:
 		)
 
 
+## 魔力彈的數量卡（WP3B.2：S1.5-06 取消，改為和其他技能一樣每張 +1、最多 3 張，S1.5-05）。
+func test_magic_bolt_count_cards_cap_at_three() -> void:
+	assert_has(GameData.get_skill("mg_basic").get("affix_pool", []), "count", "魔力彈的卡池有數量")
+	for stacks: int in 4:
+		var context: DraftContext = _context("mage", [], [])
+		context.affix_stacks = {"mg_basic": {"count": stacks}}
+		var offered: bool = false
+		for card: DraftCard in DraftPool.candidates(context):
+			if card.skill_id == "mg_basic" and card.affix_id == "count":
+				offered = true
+		for quality: int in 5:
+			assert_almost_eq(
+				DraftPool.affix_value(context, "count", quality), 1.0, EPSILON, "每張 +1 發（不分品質）"
+			)
+		assert_eq(offered, stacks < 3, "已拿 %d 張數量卡時%s出數量卡" % [stacks, "" if stacks < 3 else "不"])
+
+
 func test_fewer_than_three_and_zero() -> void:
 	var context: DraftContext = _context("swordsman", [], [])
 	context.class_skills = []
@@ -130,6 +147,7 @@ func test_sampling_respects_all_rules() -> void:
 	var rng: Rng = Rng.new(20261119)
 	var quality_counts: PackedInt32Array = [0, 0, 0, 0, 0]
 	var affix_cards: int = 0
+	var basic_count_cards: int = 0
 	for sample: int in SAMPLES:
 		var mage: DraftContext = _context(
 			"mage", ["mg_fire_ball", "mg_frost_bolt"], ["mg_blizzard"]
@@ -148,11 +166,12 @@ func test_sampling_respects_all_rules() -> void:
 				affix_cards += 1
 				quality_counts[card.quality] += 1
 				if card.skill_id == "mg_basic" and card.affix_id == "count":
-					fail_test("魔法師普攻出現了投射物數量卡（S1.5-06）")
+					basic_count_cards += 1
 				if card.skill_id == "mg_fire_ball" and card.affix_id == "count":
 					fail_test("火球術的數量已 +3 仍出現數量卡（S1.5-05）")
 		if cards.size() != 3:
 			fail_test("應該抽到三張，實際 %d 張" % cards.size())
+	assert_gt(basic_count_cards, 0, "魔力彈會出數量卡（S1.5-06 取消，共 %d 張）" % basic_count_cards)
 	# 品質分布接近 50／28／15／6／1（容許 1.5 個百分點）。
 	var expected: PackedFloat32Array = [0.50, 0.28, 0.15, 0.06, 0.01]
 	for quality: int in 5:

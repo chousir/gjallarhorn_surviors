@@ -46,7 +46,7 @@ const MAGE: Dictionary = {
 const BEHIND_WALL: Vector2 = Vector2(2.8, 0.0)
 ## 只檢查這些「瞬發、從玩家出手」的命中（投射物本來就會被牆擋；持續傷害不看）。
 const INSTANT_FROM_PLAYER: PackedStringArray = [
-	"sw_basic", "sw_bash", "sw_cleave", "sw_flame_burst", "sw_spear_thrust"
+	"sw_basic", "sw_bash", "sw_flame_burst", "sw_spear_thrust"
 ]
 
 var _battle: Battle
@@ -275,14 +275,16 @@ func test_flame_burst_against_wall_and_in_open() -> void:
 
 
 func test_cleave_and_fireball_explosion_respect_wall() -> void:
+	# 橫掃是揮砍的被動（WP3B.2）：開到 3 級，扇形內、牆後的怪不受波及。
 	_make(SWORDSMAN)
-	_silence_basic()
-	_learn("sw_cleave")
+	_battle.attack.set_passive(GameData.passives["passive_cleave"], 3)
 	_battle.motor.position = Vector2(0.4, 0.0)
 	var aim: int = _dummy(Vector2(0.4, -1.4))
+	var beside: int = _dummy(Vector2(-1.3, -0.9))
 	var hidden: int = _dummy(BEHIND_WALL)
 	_run(DELTA * 2.0)
-	assert_false(_untouched(aim), "橫掃打中目標")
+	assert_false(_untouched(aim), "揮砍打中目標")
+	assert_false(_untouched(beside), "扇形內、看得到的被橫掃波及")
 	assert_true(_untouched(hidden), "在扇形內但在牆後的不受傷")
 	# 火球的爆炸：從命中點看不到的怪不受影響。
 	_make(MAGE)
@@ -290,11 +292,11 @@ func test_cleave_and_fireball_explosion_respect_wall() -> void:
 	_learn("mg_fire_ball")
 	_battle.motor.position = Vector2(-5.0, 0.0)
 	var struck: int = _dummy(Vector2(0.6, 0.0))
-	var beside: int = _dummy(Vector2(0.6, 2.0))
+	var near_blast: int = _dummy(Vector2(0.6, 2.0))
 	var behind: int = _dummy(BEHIND_WALL)
 	_run(2.5)
 	assert_false(_untouched(struck), "直接命中")
-	assert_false(_untouched(beside), "同一側的被爆炸波及")
+	assert_false(_untouched(near_blast), "同一側的被爆炸波及")
 	assert_true(_untouched(behind), "牆後的沒被爆炸波及")
 
 
@@ -316,8 +318,9 @@ func test_blizzard_zone_reaches_behind_wall() -> void:
 func test_every_instant_hit_is_visible_while_walking_around_wall() -> void:
 	_make(SWORDSMAN)
 	_battle.stats.weapon_class = "spear"
-	for skill_id: String in ["sw_bash", "sw_cleave", "sw_flame_burst", "sw_spear_thrust"]:
+	for skill_id: String in ["sw_bash", "sw_flame_burst", "sw_spear_thrust"]:
 		_learn(skill_id)
+	_battle.attack.set_passive(GameData.passives["passive_cleave"], 3)
 	for z: float in [-3.0, -1.5, 0.0, 1.5, 3.0]:
 		for x: float in [-1.0, 4.2]:
 			var index: int = _dummy(Vector2(x, z))

@@ -16,8 +16,8 @@ const SEED: int = 20261112
 ## 打到目標等級的步驟用的時間倍率。
 const FAST_SCALE: float = 2.0
 ## 目標等級：與 tests/integration/test_battle_level_up.gd 的 BASIC_ONLY_TARGET_LEVEL 相同（WP3A.1 普攻改單體後
-## 劍士只靠普攻到不了 Lv.10；這是回歸檢查，不是平衡目標）。WP3A.4 起依職業分開（劍士 Lv.6、魔法師 Lv.8）。
-const TARGET_LEVEL: Dictionary[String, int] = {"swordsman": 6, "mage": 8}
+## 劍士只靠普攻到不了 Lv.10；這是回歸檢查，不是平衡目標）。WP3A.4 起依職業分開；WP3B.2 起兩職業都是 Lv.6（魔力彈改 1 發）。
+const TARGET_LEVEL: Dictionary[String, int] = {"swordsman": 6, "mage": 6}
 ## 打到目標等級的遊戲時間上限（秒）。
 const LEVEL_TIME_LIMIT: float = 330.0
 ## 打到目標等級的過程中，第幾秒截一張戰鬥畫面。

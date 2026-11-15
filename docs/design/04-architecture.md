@@ -102,11 +102,11 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 - **`Battle`（`game/arena/battle.gd`，RefCounted）**：一場戰鬥的全部邏輯，擁有 `motor`、`run`、`enemies`、`spawner`、`projectiles`、`pickups`、`damage_numbers`、`attack`、`hits`。`Arena._process` 依序呼叫 `battle.move_player` → 鏡頭跟隨 → `battle.step(delta, 畫面範圍)` → 各顯示的 `sync`。`step` 內的順序：生成 → 怪物移動與接觸傷害 → 玩家承受接觸傷害（死亡就停）→ 普攻 → 投射物 → 結算這一步的每一下傷害（傷害數字、累計傷害、擊殺、掉魂晶）→ 魂晶 → 經驗與升級 → 計時。死亡後 `step` 不再推進任何東西。因為不依賴場景樹，`tests/integration/test_battle_level_up.gd` 能以固定 delta 與種子跑完整的一局。
 - **`RunState`（`game/run/run_state.gd`）**：本局等級、經驗、HP、計時、擊殺、各技能 ID 的累計傷害。第 4 節原本寫「RunState 是遠征場景的子節點」；目前是 `Battle` 擁有的 RefCounted，場景重新載入時一起釋放，效果相同（局內資料自然重置）。階段 3 若需要節點再包一層。
 - **`HitLog`**：攻擊端以 `strike` 扣怪物 HP 並**在當下**記下位置與種類（怪物死後下一步就被移除、索引會變），`Battle` 統一結算。同一步內後面的攻擊看得到前面打死的怪已經死了。
-- **`BasicAttack`**：冷卻中才倒數；射程內沒有看得到的敵人（D-10）時停在就緒，不累積出手次數。攻擊方向 `aim` 與移動朝向分開。近戰（WP3A.1 起 `melee_single`，D-09）：依 `Targeting.best_targets` 打前 1 + 數量詞條個不同目標，每個目標各自判定爆擊；打到的位置記在 `last_targets`，`Battle` 據此放一道朝目標的光束特效。原本的扇形判定搬到技能「橫掃」的 `ArcBehavior`。
-- **`ProjectileManager`**：以「這一步的起點到終點」的線段找沿途第一隻怪（`EnemyManager.query_segment`），長幀不會穿透；障礙物用 `ArenaMap.segment_clear`，只在終點格附近有障礙物或邊界時才呼叫（沿用 `EnemyManager` 建立的障礙物索引）。階段 1 命中即消失。容量滿了放棄新的發射。
+- **`BasicAttack`**：冷卻中才倒數；射程內沒有看得到的敵人（D-10）時停在就緒，不累積出手次數。攻擊方向 `aim` 與移動朝向分開。近戰（WP3A.1 起 `melee_single`，D-09）：依 `Targeting.best_targets` 打前 1 + 數量詞條個不同目標，每個目標各自判定爆擊；打到的位置記在 `last_targets`，`Battle` 據此放一道朝目標的光束特效。投射物（魔力彈，WP3B.2）：1 + 數量詞條發全部鎖定同一個目標，`shot_angle` 算每發偏離中線的角度、`shot_delay` 算先直飛多久，追蹤交給 `ProjectileManager`。普攻的被動（WP3B.2）：`set_passive(資料, 等級)`／`apply_passives`（資料在 `GameData.passives`）；橫掃的扇形判定是 `ArcShape.targets`（`game/skills/arc_shape.gd`，只做幾何），波及的命中以 `HitLog.mark_splash` 標記，`SkillCaster.apply_gods` 略過它們；貫穿魔彈加在 `pierce_chance()`。
+- **`ProjectileManager`**：以「這一步的起點到終點」的線段找沿途第一隻怪（`EnemyManager.query_segment`），長幀不會穿透；障礙物用 `ArenaMap.segment_clear`，只在終點格附近有障礙物或邊界時才呼叫（沿用 `EnemyManager` 建立的障礙物索引）。階段 1 命中即消失。容量滿了放棄新的發射。追蹤（`set_last_homing(識別碼, 轉向速率, 直飛秒數, 係數)`）：直飛時間過了才轉向；係數 > 0 時每秒最多轉 max(轉向速率, 係數 × 速度 ÷ 離目標的距離)（魔力彈，WP3B.2），係數 0 是固定速率（英靈彈）；目標死亡、或貫穿過目標之後不再轉向。
 - **`PickupManager`**：進入磁吸半徑就一直飛向玩家並加速，這一步飛得到就直接拾取（不會飛過頭）。容量滿了把新經驗併入既有的魂晶（輪流），經驗不遺失。
 - **`DamageNumberManager` + `DamageNumberView`**：固定數量的格位輪流使用（滿了覆蓋最舊的），顯示端是同樣數量的 `Label3D`，格位被重新使用時才改文字。
-- **顯示**：`ProjectileView`（一個 MultiMesh）、`PickupView`（每個顏色階級一個 MultiMesh）、扇形（一個 `MeshInstance3D`，WP3A.1 起由橫掃觸發：半徑 1 的網格以 `scale` 放大到當時的範圍）、`BattleHud`（程式建立的 CanvasLayer：經驗條、等級、計時、擊殺、HP、結算面板與兩個重新開始按鈕）。
+- **顯示**：`ProjectileView`（一個 MultiMesh）、`PickupView`（每個顏色階級一個 MultiMesh）、扇形（一個 `MeshInstance3D`，WP3B.2 起由「有橫掃被動的揮砍」觸發，`BasicAttack.cleave_count`：半徑 1 的網格以 `scale` 放大到當時的範圍）、`BattleHud`（程式建立的 CanvasLayer：經驗條、等級、計時、擊殺、HP、結算面板與兩個重新開始按鈕）。
 - **職業選擇**：`Arena.requested_class_id`（重新開始與情境用，用過即清空）→ 命令列 `-- --class=<ID>` → `Arena.class_id`（預設 `swordsman`）。重新開始 = 設定 `requested_class_id` 後 `reload_current_scene`。
 - **情境開關**：`battle.combat_enabled`（玩家是否攻擊）、`battle.player_damage_enabled`（玩家是否受傷）、`arena.autopilot`（設定 `KiteBot` 後取代鍵盤輸入）。
 
@@ -155,7 +155,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 - **顯示**：`SkillView`（金色詠唱預警、光束與圓的一次性特效 `SkillEffects`、區域圓盤、環繞球，皆為固定數量的節點）。
 - **WP2.4 的擴充**：`LineBehavior`（直線貫穿，長矛貫刺）；`SingleTargetBehavior` 的 `params.hits`（連打）與 `params.lifesteal`（技能自己的吸血）；`ZoneManager` 的 `params.follow_player`（跟著玩家的區域，旋風斬）；`on_hit` 的 `pull`（拉向玩家，挑釁）；技能的武器限制 `requires_weapon`（武器類別清單）與 `requires_shield`，不符合時技能留在欄位上但不施放。
 - **WP2.5 的擴充**：`ChainBehavior`（連鎖，跳數 = 數量、每跳傷害 × `falloff`）；`FireWallBehavior` + `WallManager`（`Battle.walls`：線段狀的牆，碰到的怪若沒在燃燒就立刻挨一下，另外每 `tick_interval` 跳一次；碰到牆的怪被沿法線推回牠所在的那一側，免疫擊退的怪照樣穿過）；`on_hit` 的 `explode`（以命中點為圓心對其他怪造成「命中傷害 × multiplier」，命中目標被打死也照樣爆炸；爆炸造成的命中不再觸發 on_hit）；追蹤投射物（`ProjectileManager.set_last_homing`，以唯一識別碼追目標，索引有快取）；魔力彈一次兩發、每發瞄準不同的優先目標；魔法師施法時的動態點光源（`classes.json` 的 `cast_light`，`SkillEffects.add_light` → `SkillView` 的 `OmniLight3D` 池，最多 6 盞、0.4 秒淡出，不投影）。
-- **WP3A.1 的擴充**：`ArcBehavior`（`behavior` = `arc`，橫掃 `sw_cleave`）：以玩家為圓心、朝目標的扇形（`params.radius` × (1 + 範圍詞條)、`params.arc_deg`），觸發距離就是扇形半徑；判定與原本的揮砍相同（身體的一部分進入扇形或貼在玩家身上就算命中）。`last_aim`、`last_radius` 給 `Arena` 畫扇形。
+- **WP3A.1 的擴充（WP3B.2 已移除）**：主動技能橫掃與它的行為 `ArcBehavior`（`behavior` = `arc`）在 WP3B.2 退場，扇形判定搬到 `ArcShape.targets`，由普攻的被動使用（見第 5.2 節 `BasicAttack`）。
 - **普攻**也放在 `data/skills/`（`sw_basic`、`mg_basic`，`behavior` = `basic_attack`，不佔技能欄；`kind` 為 `melee_single` 或 `projectile`）；`classes.json` 的 `basic_attack` 是技能 ID。`use_weapon_interval` 為 true 時（揮砍），間隔每一步依第 5 節由目前武器類別計算（`Battle.basic_attack_interval`）。武器類別與持盾在 `CharacterStats.weapon_class`／`has_shield`（階段 5 前用 `classes.json` 的 `default_weapon`／`default_shield`，除錯面板可切換）。
 - **傷害統計與 tooltip**（WP2.6）：`DamageReport`（`game/run/`，由 `RunState.damage_by_source` 算出總傷害、DPS、佔比）、`SkillTooltip`（`game/skills/`，每擊傷害、總傷害、冷卻、數量、爆擊、二重詠唱、強化來源、天賦來源，全部依目前數值即時計算）；介面 `SkillBarHud`、`DamageStatsPanel`（`ui/hud/`，由 `BattleHud.bind(battle)` 建立）。tooltip 是 HUD 自己畫的面板，不用引擎的浮動提示，情境截圖才看得到。
 - **除錯面板**（`ui/debug/debug_panel.gd`，`OS.is_debug_build()` 時由 `Arena` 建立，F1 開關）：學會／移除技能、設定等級、調整素質、在玩家周圍生成指定的怪、無敵、時間倍率（離開場景時恢復 1）。情境直接呼叫它的公開方法。
@@ -217,6 +217,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 | `data/skills/*.json` | 技能定義 |
 | `data/affixes.json` | 技能強化詞條與各品質數值 |
 | `data/gods.json` | 神祇（WP3.3：`id`、`skill`、`class`、`effect`、`values`（`{鍵: [基礎, 每層增加]}`）、`text`（卡片說明要填的 `[鍵, 格式]`）、可選 `param_scale`／`param_add`（技能參數 → 數值鍵）與 `multiplier_value`） |
+| `data/passives.json` | 普攻的被動（WP3B.2：`id`（前綴 `passive_`）、`class`、`branch`（天賦分支，階段 5 用）、`skill`（掛在哪個普攻上）、`effect`（`cleave`／`pierce`）、`max_level`、`values`（每一級的數值）、橫掃另有 `arc_deg`） |
 | `data/run_items.json` | 靈藥、祝福、料理（WP3.2：`id`、`category`（elixir／blessing／dish）、`stat`（StatIds）、`min`、`max`、`display`（percent／percent_reduction／flat／periodic_heal）、可選 `classes`（限定職業）與 `legendary_extra`（傳說品質另加的 `{stat, value}`）） |
 | `data/gods.json` | 神祇與精煉成長 |
 | `data/monsters.json` | 怪物數值與行為參數（WP1.2 起：`id`、`max_hp`、`move_speed`、`radius`、`height`、`contact_damage`、`spawn_weight`、`greybox_color`；WP1.3 加 `xp`） |

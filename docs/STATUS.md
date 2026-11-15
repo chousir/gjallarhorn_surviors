@@ -4,13 +4,14 @@
 
 ## 目前位置
 
-- **階段**：3 局內循環完整化（4／7 完成）。階段 1、2、WP3.1、插入的階段 3A（5 個工作包）、WP3.2～WP3.4 已完成。**2026-11-14 插入階段 3B（4 個工作包，1／4 完成：WP3B.1）**，做完才接 WP3.5。
-- **下一個工作包**：WP3B.2 魔力彈與普攻被動、橫掃退場（`docs/plans/phase-03b-review-fixes.md`；**魔力彈改為基礎 1 發、可抽數量卡最多 3 張**，使用者 2026-11-14 確認）。之後 WP3B.3 一般神祇、WP3B.4 菁英掉寶箱，然後 WP3.5。
+- **階段**：3 局內循環完整化（4／7 完成）。階段 1、2、WP3.1、插入的階段 3A（5 個工作包）、WP3.2～WP3.4 已完成。**2026-11-14 插入階段 3B（4 個工作包，2／4 完成：WP3B.1、WP3B.2）**，做完才接 WP3.5。
+- **下一個工作包**：WP3B.3 一般神祇（`docs/plans/phase-03b-review-fixes.md`；6 位、和道具同一個寶箱卡池、不佔道具欄）。之後 WP3B.4 菁英掉寶箱，然後 WP3.5。
 - **規劃書**：`docs/plans/phase-03-run-loop.md`（已加上「3A 修訂」，見 `phase-03a-review-fixes.md` 第 4 節）。階段 3A 的總結在 `docs/reports/phase-03a-review.md`
-- 待審稿第 1～22 項都已回覆（第 11～22 項於 2026-11-14，見「使用者回饋紀錄」）；要改的部分寫成階段 3B，WP3B.1 已實作。
+- 待審稿第 1～22 項都已回覆（第 11～22 項於 2026-11-14，見「使用者回饋紀錄」）；要改的部分寫成階段 3B，WP3B.1、WP3B.2 已實作。
 - 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。
 - **2026-11-14 複查**（使用者的 `respones.md`）：今日凌晨的 WP3A.4～WP3.4 已逐一檢視並修正（見「已完成」最後一列）。
 - **3D 資產管線精簡與模組化部件（2026-11-15，只改文件）**：使用者提供的通用版 `AI_3D_Modeling_Pipeline_Plan.md`（放在專案根目錄、未進版控、沒有改動）精簡成 `docs/design/08-asset-pipeline.md`。玩家只做男、女兩個基底，上衣、下衣是可混搭的部件、沒有職業裝（D-17）；怪物一體成形，動物類先找免費的現成模型；NPC 用玩家部件組裝。參考圖規則改為「一張圖一個部件、三個視角，用參考圖串接」。提示詞在 `asset-prompts-pilot.md` 的 A 節（第一批 16 張，先只生兩張身體圖）。美術的實作仍在階段 7。
+- **裝備欄與基底身體的修訂（2026-11-15，使用者，只改文件）**：裝備的「披肩」欄改為「下衣」欄（SX-09；護甲欄的外觀 = 上衣部件、下衣欄 = 下衣部件）；基底身體只穿內衣褲（之後的服裝可以露肚子、無袖），所以服裝部件改成「穿在基底身體外面的衣服的殼」、被蓋住的身體區域隱藏（`08-asset-pipeline.md` 4.2）。`asset-prompts-pilot.md` 的 A1（身體）與 A4 的服裝共用段已改寫。**如果已經用舊的 A1 提示詞生過身體圖，請用新的重生。**
 - **資產管線已定案（2026-11-14）**：使用者回覆了 8 個決定事項，`CLAUDE.md` 的授權條文、`00-master-plan.md`、`05-art-direction.md`、`phase-07`、`phase-08` 都已修改。重點：授權放寬；Tripo 預算 20 美元（2000 積分，使用者在階段 7 開工前買 API 積分）；髮型每個性別 4 個、只有玩家角色生成光頭；美術仍在階段 6 之後；Sonniss 等使用者通知才下載；展示圖 `art_source/mockups/` 不進版控（已加進 `.gitignore`），可以打開來參考版面，UI 的寫實材質方向在 `05-art-direction.md` 第 2.1 節。
 
 ## 已完成
@@ -46,6 +47,8 @@
 | 2026-11-14 | 第 11～22 項審稿回覆與資產決定的整理（Fable 5.2，只改文件） | 使用者在 `respones.md` 回覆待審稿第 11～22 項與資產管線的 8 個決定事項。**沒有改程式與資料，沒有跑測試。** 新增 `docs/plans/phase-03b-review-fixes.md`（4 個工作包，寫明要動的檔案、會變的數字、驗收）；`01-spec.md` 新增 D-13～D-16、SX-15、SX-16，修訂 D-06、D-08、D-09、SX-14、S1.6-01、S1.6-08；`03-formulas.md` 第 4、12、14.1、14.2、18.1 節加上「3B：已定案、待實作」的段落（程式現況的描述保留，實作時再換掉）；`02-naming.md` 加 6 位一般神祇與兩個被動；追溯表加 6 列；`phase-03`、`phase-05`、`phase-07`、`phase-08`、`00-master-plan.md`、`05-art-direction.md`、`CLAUDE.md`、`backlog-v1.1.md`、`.gitignore` 同步。看了展示圖 `02_battle_marches_horde.jpg`、`05_levelup.jpg`（深色石板底、細金結繩紋邊框、寫實手繪圖示；版面和規格 SV-02～04 一致），據此寫了 UI 材質方向 |
 | 2026-11-14 | WP3B.1 冷卻縮減上限、重抽規則、單體貫穿（Opus 5.5） | **冷卻縮減點數**（D-14）：`Formulas.cooldown_reduction_ratio` = 0.25 × 點數 ÷ (點數 + 20)，`actual_cooldown(基礎, 急速, 點數, 上限, 半值)` = 基礎 × 100 ÷ (100 + 急速) × (1 − 縮減比例)；上限與半值在 `balance.json` 的 `cooldown_points`，由 `CharacterStats.cooldown_points_cap／_half` 帶給技能；普攻間隔改為武器間隔 × (1 − 縮減比例) 再算急速。**重抽強化卡**（S1.6-08 補充）：`DraftPool.replacement_pool` 的強化卡分支改為同技能全部可抽詞條（含原本那個、只排除畫面上的其他卡），所以強化卡只要有次數就能重抽。**單體貫穿**（S1.5-04 補充）：火矢、冰矢卡池加 `pierce`（`skill_tags.json` 的 single 標籤也加），`SingleTargetBehavior` 打完目標後擲貫穿，沿玩家 → 目標方向找後方最近、看得到、還沒打過的一隻（寬 `params.pierce_width` 0.5、到射程 × `pierce_reach_factor` 1.5），同樣三發；tooltip 有貫穿時多一行「貫穿機率 n%」。測試用的 `forced_pierce` 可繞過 75% 上限。**測試**：`test_formulas_stats` 換成五組新向量 + 「0～10000 點單調、邊際遞減、永遠 > 75%」（第一版以不同步長比較邊際效益而誤判失敗，改成每點平均）；`test_draft_privileges` 新增重抽 2000 次（原詞條比例 0.255，期望 0.250，4 種詞條；只有一種詞條也能重抽並扣次數）；`test_mg_skills` 新增貫穿兩項（貫穿 0 只打主目標；強制 100% 時直線上三隻各三發、線外與牆後不受傷、貫穿到的也燃燒；上限 75% 與 tooltip）；`test_cooldown_text`、`test_damage_report`、`test_skill_framework`、`test_level_up_draft` 的期望值改成新公式。共 404 測試全過、`check.ps1` 全綠。**整合測試六局**：只用普攻 劍士 95.2／87.3、魔法師 114.3／111.9 秒（完全不變）；三選一 劍士 142.0 → 142.1、魔法師 145.5 → 146.0 秒到 Lv.10。**情境**：`mg_skills` 41 項（新增第 12 張 `12_mg_fire_bolt_pierce`：玩家左方一直線四隻都閃白、各 56，橘色光束畫到最遠那隻，線外黃色暈眩那隻沒受傷）；`hud_stats` 15 項（狂擊先給 30 點冷卻縮減再截 tooltip：「冷卻 2.48 秒（−17%）」=3 × 急速 0.97 × 0.85、「強化來源：冷卻縮減 +30」，舊算法會是 2.25 秒）；`levelup_ui` 50 項、`privileges_ui` 78 項通過，截圖 `levelup_ui/02_upgrades`、`privileges_ui/03_after_privileges` 已檢視（卡片「冷卻縮減 +7.5」、按鈕列不變）。另外記錄使用者對確認事項 1、2 的回覆（魔力彈基礎 1 發、可抽數量卡最多 3 張；S1.5-06 取消，實作在 WP3B.2）。`stress_600` 未跑：冷卻只在施放時計算一次，貫穿只在火矢／冰矢有貫穿時才多查詢，每幀的熱點沒有改（階段 3B 收尾時一起重跑） |
 | 2026-11-15 | 3D 資產管線精簡、玩家模組化部件、提示詞改寫（Fable 5.2，只改文件） | 使用者要求：精簡 ChatGPT 產生的通用管線；玩家只做男、女，上衣、下衣是可混搭的部件、沒有職業裝，只標示職業能不能裝；評估「所有部件放同一張圖再裁」；怪物一體成形或下載現成模型。**沒有改程式與資料，沒有跑測試。** 新增 `docs/design/08-asset-pipeline.md`（原則 5 條、分類與路徑、六站流程、參考圖規格、部件切法、免費模型的採用條件、檢查點、目錄與命名、七項尚未驗證的假設與退路、從通用版刪掉的內容）。**同一張圖的結論**：不建議；裁圖沒問題，但每個視角像素太少、Tripo 會各自縮放所以「同比例」帶不進 3D、一格壞掉要整張重來、小圖多容易出錯；改用一張圖一個部件三個視角，並把定稿的身體圖當參考圖上傳來維持一致。**部件做法**【提案】：一張整套服裝的圖 → 一次 Tripo 生成 → 依骨架關節切成上衣與下衣，接縫用腰帶遮；頭髮從「同一顆頭加頭髮」的模型取出殼；手永遠用基底的手；每個性別只上 Mixamo 一次。`asset-prompts-pilot.md` 的 A 節重寫（身體 2、頭 2、髮型 8、服裝 4、怪物樣品 2、設計參考 2）；`05-art-direction.md` 第 4、5、9 節與積分預算重估（1600 + 預備 400 = 約 2000，沒有餘裕）；`phase-07-art-3d.md` 的 WP7.0～7.3、7.5；`01-spec.md` D-17；`02-naming.md` 玩家外觀部件；追溯表 D-17；`CLAUDE.md` 文件地圖；`asset-pipeline-discussion.md` 第 7 節 |
+| 2026-11-15 | WP3B.2 魔力彈、普攻的被動、橫掃退場（Fable 5.2） | **魔力彈**（D-09 修訂）：基礎 1 發、MATK × 1.6【提案】，卡池加數量（每張 +1、最多 3 張，S1.5-06 取消）；全部鎖定同一個目標，以「玩家 → 目標」為中線每發間隔 24° 對稱散開（總張角上限 90°），發射後追蹤，目標先死的不再轉向。**追蹤的做法和規劃書不同**：規劃書提案固定每秒 240°，實測兩發在 1 單位內就併攏（最遠相隔 0.13，看不出扇形）、4 發打 2～3 單位外的小怪只命中 2 發（外側兩發繞著目標轉）；改為「偏離中線的先直飛距離的 40%，再以 max(每秒 60°, 1.5 × 速度 ÷ 離目標的距離) 轉向」（`ProjectileManager.homing_delays`／`homing_gains`；係數 > 1 就不會繞圈，推導在 `03-formulas.md` 9.2）。**普攻的被動**（SX-14、SX-16）：`data/passives.json`（橫掃 50／75／100%、貫穿魔彈 +20／35／50%，各 3 級）、`BasicAttack.set_passive`／`apply_passives`、`classes.json` 的 `pre_talent_passives`（預設空）、除錯面板「普攻被動等級」欄位、tooltip 多一行；橫掃波及的命中標成 `HitLog.splash`，不觸發神祇（維達只算主目標）；貫穿過追蹤的目標後直線飛。**主動技能橫掃移除**：刪 `sw_cleave.json`、`arc_behavior.gd`，扇形判定搬到 `ArcShape`，`Arena` 的扇形改由有被動的揮砍觸發。**做法**：先接被動（預設關）確認六局數字完全不變，再移除橫掃，最後改魔力彈。**測試**：新增 `test_magic_missile`（10 項）、`test_basic_passives`（10 項）、`test_data_schema.test_passives`、`test_draft_pool.test_magic_bolt_count_cards_cap_at_three`，改寫 `test_sw_skills`、`test_mg_skills`、`test_line_of_sight` 的對應項目；三個探針（固定 240°／貫穿後繼續追蹤／波及也算維達）各自讓對應的新測試失敗後移除。共 424 測試全過、`check.ps1` 全綠。**整合測試六局**：劍士只用普攻 95.2／87.3 秒到 Lv.6（不變），三選一 142.1 → 142.6 秒到 Lv.10（橫掃退出卡池）；魔法師三選一 146.0 → 139.0 秒到 Lv.10；**魔法師只用普攻原本 114.3／111.9 秒到 Lv.8，現在在 Lv.6／Lv.7 死亡**——8 個種子掃描：全部活著到 Lv.6（93～120 秒）、6 個到 Lv.7、2 個到 Lv.8，命中率約 98%，是 1 發清怪速度（約原本的一半）的數值問題，不是追蹤或 bot 的問題；照規則把回歸基準降到 Lv.6（119.5／94.4 秒），沒有動玩家或怪物數值（見待審稿第 23 項）。**情境**：`sw_skills` 58 項，截圖 `02_passive_cleave` 已檢視（扇形亮起，主目標 74、扇形內三隻各 56，背後與射程外兩隻沒受傷；被動從除錯面板的欄位設成 2 級）；`mg_skills` 61 項，新增三張已檢視：`13_mg_basic_fan2`（兩道白點軌跡 V 字散開、約四成路程後彎回、收在同一隻上，旁邊那隻沒受傷）、`14_mg_basic_fan4`（四道軌跡 ±12°、±36° 都收在同一隻）、`15_mg_basic_passive_pierce`（一道直線穿過一排四隻飛到射程盡頭，線外那隻沒受傷）；`privileges_ui/00_debug_panel`（多了「普攻被動等級」一列，面板底部在技能列上方）、`03_after_privileges`（卡池已沒有橫掃）已檢視；`combat_basic` 44 項（劍士 62 秒、魔法師 71 秒到 Lv.6；`07_mage_fight` 已檢視）；其餘 9 個情境重跑通過。**效能**（`stress_600`，和改動前的 commit 同時段交替）：預設負載改動前 142.2／61.8、154.6／59.4 FPS（平均／最低），改動後 146.1／61.9、146.2／60.4；投射物那一段每幀 1.054、1.025 → 1.041、1.050 ms（平均 +0.6%，門檻 +10%），怪物邏輯 2.29、2.19 → 2.25、2.24 ms。`--skills=on` 改動前 146.4／55.8、改動後 149.3／56.1 FPS，投射物 1.029 → 1.021 ms。新增的 `--homing=on`（補發的 200 顆全部追蹤，遠超過實際遊玩的最多 4 發，當成本上限）137.9／54.2 FPS、投射物 1.315 ms（比不追蹤多約 26%，0.27 ms）。沒有退步 |
+| 2026-11-15 | 裝備欄與基底身體的修訂（Fable 5.2，只改文件） | 使用者：「披肩改成下衣，因為 3D 模型有分上下衣」「基底身體男生跟女生只需要穿內衣三角褲，後續服裝可能會有露肚子或吊嘎」。**沒有改程式與資料，沒有跑測試。** `01-spec.md` SX-09、S1.10-02、D-17；`02-naming.md`（部件表、裝備基底名的例子）；`08-asset-pipeline.md` 4.2 重寫（基底 = 全身皮膚 + 內衣褲；服裝只留衣服的殼、穿在基底外面；被蓋住的身體區域隱藏；袖長限制取消；亞麻衣褲不再是基底的一部分；新增兩項待驗證的假設）；`05-art-direction.md`、`phase-05`、`phase-07`；`asset-prompts-pilot.md` A1 兩段身體提示詞改寫（男：三角褲；女：裹胸與三角褲；深灰、赤腳）、A4 服裝共用段（拿掉「袖子到手腕」）；`asset-prompts-mockups.md` 的欄位文字（已生成的展示圖不會變）。細節是我補的，列在待審稿第 24 項 |
 
 ## 目前的檔案配置
 
@@ -94,6 +97,7 @@
 - WP3.2：`core/items/run_inventory.gd`、`data/run_items.json`、`game/run/chest_field.gd`、`game/run/loot_view.gd`、`ui/hud/item_text.gd`、`ui/hud/item_bar_hud.gd`、`ui/hud/chest_marker.gd`、`autotest/chest_ui.gd`、`tests/unit/test_run_items.gd`、`tests/unit/test_chest_flow.gd`、`tests/integration/test_run_loot.gd`。`balance.json` 多了 `chests`、`run_items`、`silver`、`magnet`。
 - WP3.4：`core/draft/draft_privileges.gd`、`game/arena/draft_actions.gd`、`autotest/privileges_ui.gd`、`tests/unit/test_draft_privileges.gd`。`balance.json` 多了 `privileges`。`Rng` 多了唯讀的 `state`（測試確認沒用到亂數）。
 - WP3B.1：`balance.json` 的 `cooldown_points`、`CharacterStats.cooldown_points_cap`／`cooldown_points_half`；`SingleTargetBehavior.forced_pierce`（測試與情境用）；技能資料可選 `params.pierce_width`、`pierce_reach_factor`；翻譯鍵 `UI_TOOLTIP_PIERCE`。
+- WP3B.2：`data/passives.json`（`GameData.passives`）、`game/skills/arc_shape.gd`（`ArcShape.targets`，取代已刪除的 `ArcBehavior`）、`classes.json` 的 `pre_talent_passives`、`BasicAttack` 的 `set_passive`／`apply_passives`／`shot_angle`／`shot_delay`／`pierce_chance`、`HitLog.splash`／`mark_splash`、`ProjectileManager.homing_delays`／`homing_gains`、`DebugPanel.set_passive_level`／`passive_boxes`、`tests/unit/test_magic_missile.gd`、`tests/unit/test_basic_passives.gd`；翻譯鍵 `PASSIVE_*_NAME／_DESC`、`UI_TOOLTIP_CLEAVE`、`UI_DEBUG_PASSIVES`。`mg_basic.json` 的追蹤欄位：`homing`、`straight_fraction`、`turn_rate_deg`、`homing_gain`、`max_spread_deg`。`stress_600` 多了 `--homing=on`。
 - WP3.3：`data/gods.json`、`game/skills/gods/`（`god_modifier.gd` + 9 個效果子類別）、`autotest/gods_showcase.gd`、`tests/unit/test_gods.gd`。`balance.json` 多了 `gods`（`card_weight`、`max_refine`）。
 - 2026-11-14 複查：`game/skills/gods/god_shield.gd`（馬格尼）、`god_ring_wall.gd`（穆斯貝爾之子）、`tests/unit/test_gods_defense.gd`；`WallManager.add_segment`、`GodModifier.on_player_damaged`、`RunState.shield`／`absorb`；翻譯鍵 `UI_HUD_HP_SHIELD`。`gods_showcase` 的截圖重新編號為 03～17（08 馬格尼、11 穆斯貝爾之子）。`docs/proposals/`（資產管線討論稿與提示詞）、`art_source/`（有 `.gdignore`，Godot 不匯入；放展示圖、參考圖等來源素材）。
 - WP3A.4：`core/map_rules.gd`（`MapRules`）、`FlowField.lengths`／`distance_at`／`target_point`／`flow_wall_cost`、`EnemySpawner.is_reachable`／回收（`recycled_total`、`pick_failures`）、`EnemyManager.relocate` 與回收紀錄陣列；`balance.json` 的 `spawner` 多了 `max_path_ratio` 與 5 個 `recycle_*`（沒寫時不檢查、不回收）。`tests/unit/test_enemy_recycle.gd`、`tests/unit/test_map_rules.gd`、`tests/integration/test_crowd_stuck.gd`（約 1 分鐘）。新增正式地圖時不要標 `rules_exempt`。
@@ -108,6 +112,9 @@
 ## 給後續工作包的實測筆記
 
 - **寶箱與碎銀的開關（WP3.2）**：`Battle.loot_enabled` 預設關；`Arena` 依 `Arena.run_loot`（static，預設 true）開啟。會打怪的情境都設 false（和 `level_up_draft` 同一行附近），包括 `stress_600`：寶箱會暫停戰鬥，碎銀會讓拾取物多一倍。新的情境要自己決定。headless 測試要 `battle.set_item_table(GameData.run_items)`，否則道具表是空的（開箱會因為沒有卡而不扣錢）。
+- **普攻的被動（WP3B.2）**：headless 測試建立的 `Battle` 沒有被動（只有 `Arena` 會套用 `pre_talent_passives`）；要測就 `battle.attack.set_passive(GameData.passives["passive_cleave"], 等級)`。情境用除錯面板：`debug_panel.passive_boxes[id].value = 等級`（只列出目前職業普攻的被動）。新增「波及」類的命中（不該觸發神祇的）時，`strike` 之後呼叫 `hits.mark_splash()`。
+- **追蹤彈（WP3B.2）**：`projectiles.set_last_homing(識別碼, 轉向速率, 直飛秒數, 係數)`。係數 0 = 固定速率（英靈彈）；係數 > 0 時速率隨距離加快，要大於 1 + 目標速度 ÷ 彈速才保證收得攏。直飛期間不檢查目標是否還活著，`homing_uids` 要等直飛結束的那一步才歸零（寫測試時踩到）。貫穿過追蹤的目標後 `homing_uids` 歸零。魔力彈的飛行路徑比直線長（4 發的外側約 1.15 倍），`projectiles.lifetime_slack` 是 1.15：再加寬張角或直飛比例時，射程邊緣的目標會打不到，要一起調。
+- **暫存目錄 `$CLAUDE_JOB_DIR/tmp` 會留著以前對話的檔案**（同名的 log 會讀到舊內容）：log 檔名帶上工作包名稱。寫在那裡的 `.ps1` 沒有 BOM，內容只能用 ASCII（中文樣式用 `\uXXXX`）。
 - **新的「加成」數值**：一律加在 `StatIds`，用 `CharacterStats.bonus(stat_id)` 讀（`CharacterStats` 的公開方法已到 gdlint 上限 20 個）。加了之後，`test_run_items` 的「每件道具都改變讀它的地方」會檢查有沒有人讀。
 - **測試檔也受 gdlint 的「一個檔最多 20 個公開方法」限制**（`test_` 函式都算）：`test_gods.gd` 已經 19 個，新的神祇測試寫在 `test_gods_defense.gd`。
 - **批次改檔用 Python 腳本檔**：把腳本用 Write 工具寫到暫存目錄再執行，不要用 Bash heredoc（中文加引號會讓 heredoc 解析失敗，指令根本沒跑）。替換前先 `assert 原文出現次數 == 1`；腳本中途失敗時前面的替換已經寫入，重跑前要先看哪些已套用。
@@ -193,16 +200,20 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
 23. 階段 3B 的【提案】（`docs/plans/phase-03b-review-fixes.md`；使用者指定的是方向，下列細節是我補的，沒有回覆就照做）：
    - **六個確認事項**（規劃書「需要使用者確認的事項」）：第 1、2 項已回覆（魔力彈基礎 1 發、可抽數量卡最多 3 張；見「使用者回饋紀錄」）。其餘照預設：25% 上限只管升級卡的點數、急速另計；可抽貫穿的單體技是火矢與冰矢；「特殊一般怪」就是菁英；一般神祇不佔道具欄、可和轉化神祇並存。
    - 冷卻縮減公式：縮減比例 = 25% × 點數 ÷ (點數 + 20)。6 點 −5.8%（和現在的第一張卡幾乎一樣）、30 點 −15%、120 點 −21.4%。
-   - 魔力彈：每發間隔 24°、總張角最多 90°、轉向每秒 240°；目標先死時那一發直線飛走、不重新找目標；改成 1 發後倍率 1.0 → 1.6。
+   - 魔力彈（WP3B.2 已實作）：每發間隔 24°、總張角最多 90°；目標先死時那一發直線飛走、不重新找目標；改成 1 發後倍率 1.0 → 1.6。**轉向不是原本提案的每秒 240°**（那樣看不出扇形、近距離會繞圈），改為「先直飛距離的 40%，再以 max(每秒 60°, 1.5 × 速度 ÷ 離目標的距離) 轉向」，請看 `mg_skills/13`、`14` 的截圖或實際試玩決定散開的幅度（改 `mg_basic.json` 的 `spread_deg`、`straight_fraction` 就能調）。**請留意**：只靠 1 發魔力彈、不拿任何卡時，魔法師撐不過 Lv.8（8 個種子都在 Lv.6～8 被淹沒；改動前兩個種子都活到 Lv.8）。正常遊玩有三選一（測試中選第一張卡 139 秒到 Lv.10、沒死）。如果試玩覺得開局太弱，可以調高倍率 1.6 或提高前期數量卡的出現率，由你決定。
    - 火矢、冰矢的貫穿（WP3B.1 已實作）：往後找的直線寬 0.5、長度到射程 × 1.5；數量卡的每一發各自判定。
-   - 被動：橫掃（劍士狂怒分支）扇形內其他怪受 50%／75%／100% 傷害；貫穿魔彈（魔法師奧術分支）貫穿 +20%／35%／50%。各 3 級。天賦樹做出來之前預設關閉，除錯面板可開。主動技能「橫掃」`sw_cleave` 移除。
+   - 被動（WP3B.2 已實作機制）：橫掃（劍士狂怒分支）扇形 150°、半徑 = 揮砍射程，扇形內其他怪受 50%／75%／100% 傷害，貼身的怪不論方向都算，波及不觸發維達；貫穿魔彈（魔法師奧術分支）貫穿 +20%／35%／50%。各 3 級。天賦樹做出來之前預設關閉，除錯面板可開。主動技能「橫掃」`sw_cleave` 已移除。
    - 一般神祇的名稱與數值：摩迪 STR／物理傷害 +10～20%（劍士）、赫爾莫德 AGI／急速 +4～10、伊登 VIT／最大 HP +6～15%、密米爾 INT／魔法傷害 +10～20%（魔法師）、布拉基 DEX／詠唱速度 +6～15、諾倫 LUK／爆擊率 +1～5%；每位權重 1、品質會擲。
    - 菁英暫用數值：體型 × 1.3、HP × 8、傷害 × 1.5；0:35 第一隻、之後每 40 ± 8 秒；場上最多 6 個寶箱，滿了改掉 15 碎銀。
    - 資產：Tripo 2000 積分的分配表（`05-art-direction.md` 第 4 節，估約 1810）；UI 寫實材質的做法（第 2.1 節：鍛鐵板、羊皮紙內頁、凹槽格、品質用鑲嵌寶石表示、封蠟章）。
 
-24. 3D 資產管線的【提案】（`docs/design/08-asset-pipeline.md`、`asset-prompts-pilot.md` A 節；2026-11-15）：
-   - **需要你回答**：規格 SX-09 的裝備部位目前是「武器、頭部、護甲、盾牌、披肩、鞋子、飾品 ×2」。上衣、下衣分開之後，「護甲」欄要不要拆成上衣、下衣兩個裝備欄？預設【提案】：拆成兩欄（階段 5 做裝備時照這個做）；另一種是護甲仍是一欄、上衣和下衣只是外觀。
-   - 鞋子的外觀先併在下衣裡（下衣 = 腰到腳底）；頭盔、披肩的外觀 v1.0 先不做部件。要鞋子也能單獨換外觀的話請告訴我（同一張服裝圖可以多切一段，不多花積分）。
+24. 3D 資產管線的【提案】（`docs/design/08-asset-pipeline.md`、`asset-prompts-pilot.md` A 節；2026-11-15，同日依你的補充修訂）：
+   - **已回覆**：裝備的「披肩」欄改為「下衣」欄（SX-09）；基底身體只穿內衣褲。下面是我依這兩點補的細節，沒有回覆就照做：
+     - 「護甲」欄的名稱不改，它的外觀就是上衣部件；要改名成「上衣」請告訴我。
+     - 內衣褲的款式：男性只有三角褲（上身赤裸），女性是裹胸加三角褲；深灰色、不染色、不能脫。
+     - 服裝部件改成「只留衣服的殼、穿在基底身體外面」，被衣服蓋住的身體區域隱藏；「袖子一律到手腕」的限制取消。這個做法還沒實際跑過，WP7.0 樣品先驗證（`08-asset-pipeline.md` 第 8 節新增兩項假設）。
+     - 基底身上原本的亞麻衣褲（預設的上下衣）沒有了：第一批服裝只有板甲、法袍兩套，沒穿裝備時露出內衣褲。要一套素色平民服裝的話另外生（男女各一張圖，60 積分）。
+   - 鞋子的外觀先併在下衣裡（下衣 = 腰到腳底），沒穿下衣時赤腳；頭盔的外觀 v1.0 先不做部件。要鞋子也能單獨換外觀的話請告訴我（同一張服裝圖可以多切一段，不多花積分）。
    - 每個性別一張臉（頭不提供選擇）；髮型限制「不遮眼睛、不超過脖子根部」。
    - 八個髮型的款式、兩套起始服裝（板甲、符文法袍）的設計；法袍下襬做成前後兩片到膝蓋、裡面穿長褲（整圈長裙跑步時會被撕開）。
    - 服裝的可染色布料統一畫成藍色 `#3f6fa8`、頭髮畫成淺灰 `#b8b8b8`，之後由 shader 染色。
@@ -211,7 +222,8 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
 
 ## 未決事項
 
-- **3D 參考圖（2026-11-15）**：請先只生 `body_m`、`body_f` 兩張身體圖（`asset-prompts-pilot.md` A1），放到 `art_source/ref3d/player/` 後告訴我，我看過、你定稿之後再生頭、髮型、服裝（它們要上傳身體圖當參考）。生圖不佔工作包，隨時可以做。
+- **3D 參考圖（2026-11-15）**：請先只生 `body_m`、`body_f` 兩張身體圖（`asset-prompts-pilot.md` A1，**已改成只穿內衣褲的版本；用舊提示詞生過的請重生**），放到 `art_source/ref3d/player/` 後告訴我，我看過、你定稿之後再生頭、髮型、服裝（它們要上傳身體圖當參考）。生圖不佔工作包，隨時可以做。
+- **WP3B.2 的使用者試玩**（約 10 分鐘）：(1) 魔法師開局：1 發魔力彈的手感、打單體與清雜兵的速度；拿到數量卡後 2～4 發散開再收攏的樣子好不好看。(2) 按 F1，在「普攻被動等級」把橫掃（劍士）或貫穿魔彈（魔法師）調到 1～3，各打一分鐘：強度差別是否明顯、會不會太強；橫掃的扇形看不看得清楚。「重新開始」會重新載入場景，被動等級回到 0，要再設一次。
 - **根目錄的 `AI_3D_Modeling_Pipeline_Plan.md`**：是你放的通用版原稿，沒有進版控，我沒有改動它。內容已精簡進 `docs/design/08-asset-pipeline.md`，原稿要不要留由你決定。
 
 - **WP3.4 的使用者試玩**：升級或開寶箱時用滑鼠點卡片下方的「重抽」「專注」「放逐」與「重抽全部」，確認按鈕不會誤選到卡、`×3` 看得到、變換神祇卡的紅字看得懂。要測專注與變換神祇需先按 F1 在除錯面板把等級調高（初始是 0）；「重新開始」會重新載入場景，等級回到初始值，要再設一次。
@@ -249,13 +261,21 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
 ## 已知問題
 
 - **`horde_200` 的「從長牆右側出發的怪至少三分之一已繞到牆的左側」偶爾失敗**：WP2.2 時第一次跑是 1／7（失敗），緊接著重跑兩次都是 5／7（通過）。WP2.2 沒有改到怪物在沒有狀態時的移動，判斷是視窗模式每幀時間不同造成的模擬差異（情境本來就不是逐幀可重現）。若再出現，考慮把這項改成較寬的門檻，或改用 headless 測試驗證繞牆。 WP3A.3 改為軟碰撞後，這一項是 7／7（全部繞過來）。**WP3A.4 已移除這項檢查**，改由 `test_crowd_pressure` 的長牆通過驗證（headless）。
-- **`combat_basic` 的魔法師段常在 Lv.5～6 死亡**（WP3.1 時連續 3 次失敗：Lv.5／48 秒、Lv.5／39 秒，以及**回到 WP2.6 的 commit `4094ec1` 重跑**也是 Lv.6／64 秒），所以不是 WP3.1 造成的；劍士段每次都通過。截圖看到魔法師被逼到方塊障礙物旁邊、被怪群包住。原因：這個情境是視窗模式 2 倍速、即時跑 KiteBot，每幀時間不同，結果不可重現（WP2.6 那次通過，209 秒到 Lv.10）。headless 整合測試（固定 delta）的魔法師兩個種子都穩定通過。WP3.7 會重寫 bot（朝怪少的方向走、撿魂晶），屆時一起處理；在那之前這一項失敗不代表退步。 WP3A.1 時又失敗一次（Lv.7／98 秒，被逼到長牆邊），重跑通過；使用者看過後判定魔法師本身沒問題，是 bot 走位的問題。
+- **`combat_basic` 的魔法師段常在 Lv.5～6 死亡**（WP3.1 時連續 3 次失敗：Lv.5／48 秒、Lv.5／39 秒，以及**回到 WP2.6 的 commit `4094ec1` 重跑**也是 Lv.6／64 秒），所以不是 WP3.1 造成的；劍士段每次都通過。截圖看到魔法師被逼到方塊障礙物旁邊、被怪群包住。原因：這個情境是視窗模式 2 倍速、即時跑 KiteBot，每幀時間不同，結果不可重現（WP2.6 那次通過，209 秒到 Lv.10）。headless 整合測試（固定 delta）的魔法師兩個種子都穩定通過。WP3.7 會重寫 bot（朝怪少的方向走、撿魂晶），屆時一起處理；在那之前這一項失敗不代表退步。 WP3A.1 時又失敗一次（Lv.7／98 秒，被逼到長牆邊），重跑通過；使用者看過後判定魔法師本身沒問題，是 bot 走位的問題。WP3B.2 起這個情境的魔法師只打到 Lv.6（魔力彈改 1 發），那次重跑第一次就通過（71 秒）。
+- **英靈彈在很近的目標旁可能繞圈（推算，未驗證）**：英靈彈是固定轉向速率（每秒 6 弧度、彈速 12，轉彎半徑 2）、散開 70°，照魔力彈遇到的同一個幾何問題推算，外側的幾發打不到中心距離約 2.3 以內的目標。WP3B.2 沒有改英靈彈（範圍外）；`ProjectileManager` 現在支援隨距離加快的係數，要修的話在 `mg_einherjar_bolts.json` 加欄位、`ProjectileBehavior` 傳進去即可。先確認有沒有這個現象再決定。
 
 - **普攻格的冷卻秒數和等級文字重疊**（WP3A.5）：技能列的普攻格現在也顯示「Lv.n」，冷卻中的秒數（置中）和右下角的等級有一點重疊（`combat_basic/04b_player_hit`）。小問題，WP3.6 整理 HUD 時一起調。
 
 ## 使用者回饋紀錄
 
 （每次試玩後的回饋摘要記在這裡，並註明處理狀態。）
+
+### 2026-11-15 裝備欄與基底身體（對話中）
+
+| 內容 | 處理 |
+| --- | --- |
+| 「披肩改成下衣，因為 3D 模型有分上下衣」 | SX-09、S1.10-02 的披肩改為下衣；護甲欄 = 上衣部件、下衣欄 = 下衣部件（D-17）。回答了待審稿第 24 項的第一個問題 |
+| 「A1 基底身體男生跟女生只需要穿內衣三角褲，後續服裝可能會有露肚子或吊嘎這種」 | A1 提示詞改寫；`08-asset-pipeline.md` 4.2 改為衣服的殼 + 隱藏被蓋住的身體；袖長限制取消。細節列在待審稿第 24 項 |
 
 ### 2026-11-14 階段 3B 確認事項第 1、2 項的回覆（對話中）
 

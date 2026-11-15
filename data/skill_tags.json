@@ -62,7 +62,6 @@
 		"buff",
 		"line",
 		"chain",
-		"fire_wall",
-		"arc"
+		"fire_wall"
 	]
 }

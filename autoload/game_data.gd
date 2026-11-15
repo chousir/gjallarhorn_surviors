@@ -11,6 +11,7 @@ const SKILL_TAGS_PATH: String = "res://data/skill_tags.json"
 const AFFIXES_PATH: String = "res://data/affixes.json"
 const RUN_ITEMS_PATH: String = "res://data/run_items.json"
 const GODS_PATH: String = "res://data/gods.json"
+const PASSIVES_PATH: String = "res://data/passives.json"
 const JSON_EXTENSION: String = "json"
 
 ## data/balance.json 的內容（各區段見該檔）。
@@ -29,6 +30,8 @@ var affixes: Dictionary = {}
 var run_items: Dictionary[String, Dictionary] = {}
 ## 神祇（WP3.3）：ID → data/gods.json 的設定。
 var gods: Dictionary[String, Dictionary] = {}
+## 普攻的被動（WP3B.2：橫掃、貫穿魔彈）：ID → data/passives.json 的設定。順序與檔案相同。
+var passives: Dictionary[String, Dictionary] = {}
 ## 地圖 ID → data/maps/<ID>.json 的內容。
 var maps: Dictionary[String, Dictionary] = {}
 
@@ -60,6 +63,9 @@ func reload() -> void:
 	gods.clear()
 	for entry: Dictionary in load_json_list(GODS_PATH, "gods"):
 		gods[str(entry.get("id", ""))] = entry
+	passives.clear()
+	for entry: Dictionary in load_json_list(PASSIVES_PATH, "passives"):
+		passives[str(entry.get("id", ""))] = entry
 	maps.clear()
 	for path: String in list_json_files(MAPS_DIR):
 		var data: Dictionary = load_json_dictionary(path)

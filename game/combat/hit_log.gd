@@ -26,6 +26,9 @@ var sources: PackedStringArray = []
 var crits: PackedByteArray = []
 ## 傷害類型（TYPE_*）。
 var damage_types: PackedByteArray = []
+## 是否為「波及」（1 = 普攻被動橫掃打到的其他怪；WP3B.2）：傷害照算、照樣掉落，
+## 但不觸發神祇的命中掛點（SkillCaster.apply_gods）。
+var splash: PackedByteArray = []
 
 
 func size() -> int:
@@ -41,6 +44,7 @@ func clear() -> void:
 	sources.clear()
 	crits.clear()
 	damage_types.clear()
+	splash.clear()
 
 
 ## 對怪物 index 造成 amount 點傷害並記錄；怪物已經死了就不算，回傳 false。
@@ -63,5 +67,12 @@ func strike(
 	sources.append(source_id)
 	crits.append(1 if is_crit else 0)
 	damage_types.append(damage_type)
+	splash.append(0)
 	killed.append(1 if enemies.damage(index, amount) else 0)
 	return true
+
+
+## 把剛記下的那一下標成波及（strike 回傳 true 之後呼叫）。
+func mark_splash() -> void:
+	if not splash.is_empty():
+		splash[splash.size() - 1] = 1

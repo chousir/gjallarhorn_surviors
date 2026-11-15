@@ -3,15 +3,29 @@ extends RefCounted
 ## 普攻（S1.4-06：冷卻完成且射程內有敵人時自動施放）。傷害走正式公式（03-formulas.md 第 3 節，
 ## 由 DamageCalculator 計算，每個目標各自判定爆擊）；間隔依武器（第 5 節，Battle 每一步更新）。
 ##
-## 兩種（D-09：普攻只打單體，扇形是技能「橫掃」ArcBehavior，貫穿留給天賦與神祇）：
+## 兩種（D-09：普攻只打單體；扇形與貫穿是普攻的被動，見下面）：
 ## - melee_single（劍士）：打射程內最優先的一個目標（Targeting：階級高的優先，同階級取最近）。
 ##   數量詞條每張多打一個不同的目標（最多 +3 張，S1.5-05），依優先順序取前 1 + 數量 個。
-## - projectile（魔法師）：朝優先目標發射投射物（魔力彈一次兩發、各瞄不同目標），交給 ProjectileManager。
+## - projectile（魔法師）：朝最優先的一個目標發射投射物，交給 ProjectileManager。魔力彈（WP3B.2，D-09 修訂）：
+##   基礎 1 發，數量詞條每張 +1 發（最多 +3 張）；全部鎖定同一個目標，以「玩家 → 目標」為中線、
+##   每發間隔 spread 對稱散開（總張角超過 max_spread 時等比縮小），追蹤那個目標。
+##   偏離中線的那幾發先直飛「到目標距離 × straight_fraction」（看得出扇形）才開始轉向；
+##   轉向速率 = max(turn_rate, homing_gain × 速度 ÷ 目前離目標的距離)：越接近轉得越快，
+##   所以目標再近也不會繞著牠打轉（ProjectileManager.homing_gains）。
+##   目標先死的那幾發不再轉向，直線飛完射程。
+## 普攻的被動（WP3B.2，SX-14、SX-16；資料在 data/passives.json，預設都沒有）：
+## - 橫掃（cleave）：揮砍出手時，朝第一個目標的扇形（半徑 = 射程）內看得到的其他怪各受
+##   「普攻傷害 × 比例」，各自判定爆擊；這一刀已經打過的怪不重複。這些命中標成「波及」
+##   （HitLog.splash），不觸發神祇的命中掛點（維達只算主目標）。
+## - 貫穿魔彈（pierce）：魔力彈的貫穿機率加成（和其他來源相加，上限 75%，第 12 節）。
 ## 射程內沒有看得到的敵人（D-10：牆後的不算）時不出手，冷卻停在「就緒」，敵人一進射程就立刻出手。
 ## 攻擊方向（aim）與玩家的移動朝向分開記錄，不影響移動。不依賴場景樹。
 
 const KIND_MELEE_SINGLE: String = "melee_single"
 const KIND_PROJECTILE: String = "projectile"
+## 被動的效果種類（data/passives.json 的 effect）。
+const PASSIVE_CLEAVE: String = "cleave"
+const PASSIVE_PIERCE: String = "pierce"
 ## 目標中心幾乎與玩家重疊時，不更新攻擊方向。
 const MIN_DISTANCE: float = 0.0001
 
@@ -28,9 +42,15 @@ var multiplier: float = 0.0
 var reach: float = 0.0
 var projectile_speed: float = 0.0
 var projectile_radius: float = 0.0
-## 投射物普攻一次發射幾顆、散開的角度（魔力彈）。
+## 投射物普攻：基礎發射幾顆、相鄰兩發的夾角與總張角上限（弧度）。
 var projectile_count: int = 1
 var spread: float = 0.0
+var max_spread: float = 0.0
+## 追蹤（魔力彈）：是否追蹤、轉向速率的下限（弧度／秒）、隨距離加快的係數、先直飛的比例（見檔頭）。
+var homing: bool = false
+var turn_rate: float = 0.0
+var homing_gain: float = 0.0
+var straight_fraction: float = 0.0
 ## 距離下一次能出手的時間（秒）；0 = 就緒。
 var cooldown: float = 0.0
 ## 最近一次出手的方向（單位向量）。
@@ -47,6 +67,16 @@ var base_multiplier: float = 0.0
 var base_reach: float = 0.0
 ## 射程的外部加成（射程祝福，只給近戰；WP3.2）：和射程詞條相加。
 var reach_bonus: float = 0.0
+## 普攻的被動（WP3B.2）：被動 ID → 等級（0 級不記）。
+var passive_levels: Dictionary[String, int] = {}
+## 橫掃：扇形內其他怪受到的傷害比例（0 = 沒有這個被動）與扇形的半角（弧度）。
+var cleave_ratio: float = 0.0
+var cleave_half_arc: float = 0.0
+## 橫掃累計揮出幾次（顯示端據此畫扇形）、最近一次波及幾隻。
+var cleave_count: int = 0
+var last_cleave_hits: int = 0
+## 貫穿魔彈：貫穿機率加成。
+var pierce_bonus: float = 0.0
 
 
 ## 由技能資料（data/skills/sw_basic.json 等，behavior = basic_attack）建立。
@@ -65,7 +95,8 @@ static func from_skill(skill: Dictionary) -> BasicAttack:
 
 
 ## config：普攻的設定（id、kind、interval、scaling、multiplier、range、projectile_speed、
-## projectile_radius、projectile_count、spread_deg）。正式資料用 from_skill；測試可以直接給字典。
+## projectile_radius、projectile_count、spread_deg、max_spread_deg、homing、turn_rate_deg、
+## homing_gain、straight_fraction）。正式資料用 from_skill；測試可以直接給字典。
 func _init(config: Dictionary) -> void:
 	id = str(config.get("id", ""))
 	kind = str(config.get("kind", ""))
@@ -79,6 +110,11 @@ func _init(config: Dictionary) -> void:
 	projectile_radius = float(config.get("projectile_radius", 0.0))
 	projectile_count = maxi(1, int(config.get("projectile_count", 1)))
 	spread = deg_to_rad(float(config.get("spread_deg", 0.0)))
+	max_spread = deg_to_rad(float(config.get("max_spread_deg", 0.0)))
+	homing = bool(config.get("homing", false))
+	turn_rate = deg_to_rad(float(config.get("turn_rate_deg", 0.0)))
+	homing_gain = float(config.get("homing_gain", 0.0))
+	straight_fraction = clampf(float(config.get("straight_fraction", 0.0)), 0.0, 1.0)
 
 
 func is_melee() -> bool:
@@ -90,9 +126,30 @@ func target_count() -> int:
 	return 1 + int(affixes.get(SkillInstance.AFFIX_COUNT, 0.0))
 
 
-## 一次出手的數量（tooltip 用）：近戰是目標數，投射物是發射數。
+## 一次出手的數量：近戰是目標數，投射物是發射數（基礎 + 數量詞條）。
 func count() -> int:
-	return target_count() if is_melee() else projectile_count
+	if is_melee():
+		return target_count()
+	return projectile_count + int(affixes.get(SkillInstance.AFFIX_COUNT, 0.0))
+
+
+## 第 k 發（0 起算，共 amount 發）偏離中線的角度（弧度）：相鄰兩發間隔 spread、對稱展開；
+## 總張角超過 max_spread（> 0 時才限制）就等比縮小。
+func shot_angle(k: int, amount: int) -> float:
+	if amount <= 1:
+		return 0.0
+	var gap: float = spread
+	if max_spread > 0.0 and gap * float(amount - 1) > max_spread:
+		gap = max_spread / float(amount - 1)
+	return (float(k) - float(amount - 1) * 0.5) * gap
+
+
+## 偏離中線 angle 的那一發開始轉向前先直飛多久（秒）；distance：發射點到目標中心的距離。
+## 沿中線的那一發不必等。
+func shot_delay(angle: float, distance: float) -> float:
+	if is_zero_approx(angle) or projectile_speed <= 0.0:
+		return 0.0
+	return straight_fraction * distance / projectile_speed
 
 
 ## 取得一張強化詞條（damage、range 相加後乘上 (1 + 合計)；count 直接加，與 SkillInstance 相同）。
@@ -106,6 +163,40 @@ func add_affix(affix: String, amount: float) -> void:
 func set_reach_bonus(bonus: float) -> void:
 	reach_bonus = bonus
 	_recompute()
+
+
+## 設定一個被動的等級（data：data/passives.json 的一筆；0 = 關閉）。不是這個普攻的被動時不做事。
+## 等級超過 max_level 時以 max_level 計。
+func set_passive(data: Dictionary, level: int) -> void:
+	if str(data.get("skill", "")) != id:
+		return
+	var values: Array = data.get("values", [])
+	var capped: int = clampi(level, 0, mini(int(data.get("max_level", 0)), values.size()))
+	var value: float = float(values[capped - 1]) if capped > 0 else 0.0
+	var passive_id: String = str(data.get("id", ""))
+	if capped > 0:
+		passive_levels[passive_id] = capped
+	else:
+		passive_levels.erase(passive_id)
+	match str(data.get("effect", "")):
+		PASSIVE_CLEAVE:
+			cleave_ratio = value
+			cleave_half_arc = deg_to_rad(float(data.get("arc_deg", 0.0))) * 0.5
+		PASSIVE_PIERCE:
+			pierce_bonus = value
+
+
+## 依「被動 ID → 等級」套用一組被動（classes.json 的 pre_talent_passives；階段 5 起由天賦給）。
+func apply_passives(table: Dictionary, levels: Dictionary) -> void:
+	for passive_id: Variant in levels:
+		var data: Variant = table.get(passive_id)
+		if data is Dictionary:
+			set_passive(data, int(levels[passive_id]))
+
+
+## 貫穿機率（第 12 節：詞條與被動相加，上限 75%）。
+func pierce_chance() -> float:
+	return Formulas.pierce_chance(affixes.get(SkillInstance.AFFIX_PIERCE, 0.0) + pierce_bonus)
 
 
 func _recompute() -> void:
@@ -143,35 +234,65 @@ func step(
 	if kind == KIND_MELEE_SINGLE:
 		# 依優先順序取前 1 + 數量 個不同的目標（第一個就是上面的 target）。
 		last_targets.clear()
-		for index: int in Targeting.best_targets(enemies, player_position, reach, target_count()):
+		var struck: PackedInt32Array = Targeting.best_targets(
+			enemies, player_position, reach, target_count()
+		)
+		for index: int in struck:
 			last_targets.append(enemies.positions[index])
 			var hit: float = calculator.roll(scaling, multiplier)
 			hit_log.strike(enemies, index, hit, id, calculator.last_crit, calculator.last_type)
+		if cleave_ratio > 0.0:
+			_cleave(player_position, player_radius, calculator, enemies, hit_log, struck)
 	elif kind == KIND_PROJECTILE:
-		# 多發時每一發瞄準依優先順序的不同目標（目標不夠時輪流），避免全部打在同一隻造成浪費；
-		# 同一個目標的多發在 spread 內散開。
-		var targets: PackedInt32Array = Targeting.best_targets(
-			enemies, player_position, reach, projectile_count
-		)
-		for k: int in projectile_count:
-			var turn: float = 0.0
-			if projectile_count > targets.size() and projectile_count > 1:
-				turn = lerpf(-spread * 0.5, spread * 0.5, float(k) / float(projectile_count - 1))
-			var toward: Vector2 = enemies.positions[targets[k % targets.size()]] - player_position
-			var direction: Vector2 = toward.normalized() if toward.length_squared() > 0.0 else aim
-			var amount: float = calculator.roll(scaling, multiplier)
-			projectiles.fire(
-				player_position + direction * player_radius,
-				direction.rotated(turn),
+		# 全部打同一個目標：以 aim 為中線扇形散開，各自判定爆擊。
+		var origin: Vector2 = player_position + aim * player_radius
+		var distance: float = enemies.positions[target].distance_to(origin)
+		var amount: int = count()
+		var pierce: float = pierce_chance()
+		for k: int in amount:
+			var angle: float = shot_angle(k, amount)
+			var damage: float = calculator.roll(scaling, multiplier)
+			var fired: bool = projectiles.fire(
+				origin,
+				aim.rotated(angle),
 				projectile_speed,
 				projectile_radius,
-				amount,
+				damage,
 				reach,
 				id,
 				calculator.last_crit,
 				calculator.last_type
 			)
+			if fired and pierce > 0.0:
+				projectiles.set_last_pierce(pierce)
+			if fired and homing:
+				projectiles.set_last_homing(
+					enemies.uids[target], turn_rate, shot_delay(angle, distance), homing_gain
+				)
 	return true
+
+
+## 橫掃被動：朝 aim 的扇形內看得到、這一刀還沒打過的怪，各受普攻傷害 × cleave_ratio（標成波及）。
+func _cleave(
+	player_position: Vector2,
+	player_radius: float,
+	calculator: DamageCalculator,
+	enemies: EnemyManager,
+	hit_log: HitLog,
+	struck: PackedInt32Array
+) -> void:
+	cleave_count += 1
+	last_cleave_hits = 0
+	var inside: PackedInt32Array = ArcShape.targets(
+		enemies, player_position, player_radius, aim, reach, cleave_half_arc
+	)
+	for index: int in Targeting.visible_only(enemies, player_position, reach, inside):
+		if struck.has(index):
+			continue
+		var hit: float = calculator.roll(scaling, multiplier * cleave_ratio)
+		if hit_log.strike(enemies, index, hit, id, calculator.last_crit, calculator.last_type):
+			hit_log.mark_splash()
+			last_cleave_hits += 1
 
 
 ## 射程內（以怪物身體計）最優先的目標（Targeting：階級高的優先，同階級取最近）；沒有時回傳 NONE。

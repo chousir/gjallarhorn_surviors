@@ -75,9 +75,9 @@ var debug_panel: DebugPanel = null
 var _turn_rate: float = 0.0
 var _swing_show_time: float = 0.0
 var _swing_timer: float = 0.0
-## 目前扇形網格的半角（-1 = 還沒建立）與每個扇形技能已顯示過的發動次數。
+## 目前扇形網格的半角（-1 = 還沒建立）與已顯示過的橫掃次數。
 var _swing_half_arc: float = -1.0
-var _seen_arc_casts: Dictionary[String, int] = {}
+var _seen_cleaves: int = 0
 var _hurt_timer: float = 0.0
 var _body_material: StandardMaterial3D
 var _result_shown: bool = false
@@ -111,6 +111,10 @@ func _ready() -> void:
 	battle.loot_enabled = run_loot
 	battle.set_item_table(GameData.run_items)
 	battle.god_table = GameData.gods
+	# 普攻的被動（WP3B.2）：階段 5 的天賦樹做出來之前用職業資料的暫用值（預設空 = 單體普攻）。
+	var passives: Variant = class_data.get("pre_talent_passives", {})
+	if passives is Dictionary:
+		battle.attack.apply_passives(GameData.passives, passives)
 	motor = battle.motor
 	enemies = battle.enemies
 	spawner = battle.spawner
@@ -254,18 +258,16 @@ func _update_views(delta: float) -> void:
 	_body_material.emission_enabled = _hurt_timer > 0.0
 
 
-## 橫掃（ArcBehavior，WP3A.1）：發動的那一幀亮起扇形（朝揮出的方向、半徑 = 當時的範圍），之後淡出。
-## 單體揮砍的光束由 Battle 放進 effects，在 SkillView 顯示。
+## 橫掃（普攻的被動，WP3B.2）：有這個被動的揮砍出手的那一幀亮起扇形（朝揮出的方向、半徑 = 當時的
+## 射程），之後淡出。單體揮砍的光束由 Battle 放進 effects，在 SkillView 顯示。
 func _update_swing(delta: float) -> void:
-	for skill: SkillInstance in battle.skills.skills:
-		var arc: ArcBehavior = skill.behavior as ArcBehavior
-		if arc == null or int(_seen_arc_casts.get(skill.id, 0)) == skill.cast_count:
-			continue
-		_seen_arc_casts[skill.id] = skill.cast_count
+	var attack: BasicAttack = battle.attack
+	if attack.cleave_count != _seen_cleaves:
+		_seen_cleaves = attack.cleave_count
 		_swing_timer = _swing_show_time
-		_build_swing_mesh(ArcBehavior.half_arc(skill))
-		_swing.rotation.y = facing_to_yaw(arc.last_aim)
-		_swing.scale = Vector3(arc.last_radius, 1.0, arc.last_radius)
+		_build_swing_mesh(attack.cleave_half_arc)
+		_swing.rotation.y = facing_to_yaw(attack.aim)
+		_swing.scale = Vector3(attack.reach, 1.0, attack.reach)
 	_swing_timer = maxf(0.0, _swing_timer - delta)
 	_swing.position = Vector3(motor.position.x, SWING_HEIGHT, motor.position.y)
 	_swing.visible = _swing_timer > 0.0 and _swing_show_time > 0.0
@@ -315,7 +317,7 @@ func _build_swing_mesh(half_arc: float) -> void:
 	_swing.mesh = mesh
 
 
-## 橫掃扇形的材質（網格在第一次發動時依技能的張角建立）。
+## 橫掃扇形的材質（網格在第一次揮出時依被動的張角建立）。
 func _build_swing() -> void:
 	_swing.visible = false
 	var material: StandardMaterial3D = StandardMaterial3D.new()

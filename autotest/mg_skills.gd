@@ -3,8 +3,11 @@ extends AutoTestScenario
 ## 每個技能單獨裝備（魔力彈以外普攻停用），放一群慢而硬的怪（暈眩、位置固定），等到這個技能發動就截圖，
 ## 並檢查傷害記在自己的 ID 底下。火牆的目標不暈眩、從牆外走來，檢查被擋住；過程中檢查施法光源有亮起
 ## （S1.2-06，動態點光源）。
-## WP3B.1：最後一段是火矢的貫穿（強制 100%，繞過 75% 上限只為了截圖穩定）：一直線上的怪都受傷，
+## WP3B.1：第 12 段是火矢的貫穿（強制 100%，繞過 75% 上限只為了截圖穩定）：一直線上的怪都受傷，
 ## 不在線上的不受傷，光束畫到最後一隻。
+## WP3B.2：第 13、14 段是魔力彈 2 發與 4 發（數量卡）：全部鎖定同一隻，沿途留下白點（只存在於情境中）
+## 看得出「扇形散開後收攏」；第 15 段是被動「貫穿魔彈」（從除錯面板的欄位設 3 級，那一顆強制 100%）
+## 穿過一排怪。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261117
@@ -55,6 +58,10 @@ var _brute: int = 0
 var _grunt: int = 0
 var _basic_multiplier: float = 0.0
 var _max_lights: int = 0
+## 魔力彈的軌跡點（只存在於情境中）。
+var _trail_mesh: SphereMesh
+var _trail_material: StandardMaterial3D
+var _trail_dots: Array[MeshInstance3D] = []
 
 
 func run() -> void:
@@ -78,6 +85,9 @@ func run() -> void:
 	for index: int in SKILLS.size():
 		await _showcase(index + 1, SKILLS[index])
 	await _pierce_showcase(SKILLS.size() + 1)
+	await _fan_showcase(SKILLS.size() + 2, 2)
+	await _fan_showcase(SKILLS.size() + 3, 4)
+	await _passive_pierce_showcase(SKILLS.size() + 4)
 	check(_max_lights > 0, "施法時有動態光源亮起（同時最多 %d 盞）" % _max_lights)
 
 
@@ -197,3 +207,146 @@ func _pierce_showcase(number: int) -> void:
 			hurt += 1
 	check_equal(hurt, line.size(), "火矢貫穿：一直線上的怪都受傷")
 	check_equal(_battle.enemies.hp[off_line], full_hp, "火矢貫穿：線外的沒受傷")
+
+
+# ---- WP3B.2：魔力彈的散射與追蹤、被動貫穿 ----
+
+
+## 在每顆投射物目前的位置留一個白點。
+func _drop_trails() -> void:
+	if _trail_mesh == null:
+		_trail_mesh = SphereMesh.new()
+		_trail_mesh.radius = 0.07
+		_trail_mesh.height = 0.14
+		_trail_material = StandardMaterial3D.new()
+		_trail_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_trail_material.albedo_color = Color(0.97, 0.97, 0.97)
+	for k: int in _battle.projectiles.count:
+		var dot: MeshInstance3D = MeshInstance3D.new()
+		dot.mesh = _trail_mesh
+		dot.material_override = _trail_material
+		var point: Vector2 = _battle.projectiles.positions[k]
+		dot.position = Vector3(point.x, 0.5, point.y)
+		_arena.add_child(dot)
+		_trail_dots.append(dot)
+
+
+func _clear_trails() -> void:
+	for dot: MeshInstance3D in _trail_dots:
+		dot.queue_free()
+	_trail_dots.clear()
+
+
+## 只留魔力彈、先不出手；回傳玩家位置。
+func _prepare_basic() -> Vector2:
+	_reset_for("mg_basic")
+	_battle.attack.cooldown = NO_BASIC_COOLDOWN
+	_clear_trails()
+	await wait_seconds(PAUSE)
+	_battle.damage_numbers.clear()
+	_battle.effects.clear()
+	return _battle.motor.position
+
+
+func _stunned_brute(at: Vector2) -> int:
+	var index: int = _battle.enemies.spawn(_brute, at)
+	_battle.enemies.statuses.apply_stun(index, _brute, 30.0)
+	return index
+
+
+## 出手，沿途留下軌跡點，直到所有魔力彈都消失。回傳 [最多同時幾顆, 最外側兩顆最遠相隔多少]。
+func _fire_and_trace() -> Array:
+	_battle.attack.cooldown = 0.0
+	var most: int = 0
+	var widest: float = 0.0
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT:
+		await wait_frames(1)
+		waited += get_process_delta_time()
+		var projectiles: ProjectileManager = _battle.projectiles
+		if projectiles.count > most:
+			most = projectiles.count
+			# 一出手就停止再出手（只看這一輪）。
+			_battle.attack.cooldown = NO_BASIC_COOLDOWN
+		for a: int in projectiles.count:
+			for b: int in range(a + 1, projectiles.count):
+				widest = maxf(
+					widest, projectiles.positions[a].distance_to(projectiles.positions[b])
+				)
+		_drop_trails()
+		_track_lights()
+		if most > 0 and projectiles.count == 0:
+			break
+	return [most, widest]
+
+
+## 魔力彈 shots 發（數量卡 shots − 1 張）：全部鎖定玩家左方 11 單位的那一隻，旁邊的不受傷。
+func _fan_showcase(number: int, shots: int) -> void:
+	var center: Vector2 = await _prepare_basic()
+	var attack: BasicAttack = _battle.attack
+	while attack.count() < shots:
+		attack.add_affix(SkillInstance.AFFIX_COUNT, 1.0)
+	var target: int = _stunned_brute(center + Vector2(-11.0, 0.0))
+	var aside: int = _stunned_brute(center + Vector2(-11.5, 4.5))
+	# 4 發共 4 × MATK × 1.6，超過慢而硬的 HP：加高目標的 HP，不讓牠中途死掉。
+	var full_hp: float = _battle.enemies.hp[aside]
+	var target_hp: float = 100000.0
+	_battle.enemies.hp[target] = target_hp
+	var before: float = float(_battle.run.damage_by_source.get("mg_basic", 0.0))
+	var traced: Array = await _fire_and_trace()
+	await wait_frames(2)
+	await screenshot("%02d_mg_basic_fan%d" % [number, shots])
+	await wait_frames(SETTLE_FRAMES)
+	check_equal(traced[0], shots, "魔力彈 %d 發：一次發射的數量" % shots)
+	var per_shot: float = _battle.stats.matk() * attack.multiplier
+	var dealt: float = float(_battle.run.damage_by_source.get("mg_basic", 0.0)) - before
+	check(absf(dealt - per_shot * shots) < 0.01, "魔力彈 %d 發：全部打中（共 %.0f）" % [shots, dealt])
+	check(
+		absf(target_hp - _battle.enemies.hp[target] - per_shot * shots) < 0.01,
+		"魔力彈 %d 發：都打在同一隻上" % shots
+	)
+	check_equal(_battle.enemies.hp[aside], full_hp, "魔力彈 %d 發：旁邊的沒受傷" % shots)
+	check(float(traced[1]) > 1.5, "魔力彈 %d 發：飛行途中最遠相隔 %.1f（看得出散開）" % [shots, traced[1]])
+
+
+## 被動「貫穿魔彈」：從除錯面板的欄位設 3 級（貫穿 50%），發射的那一顆強制 100%，穿過一排四隻。
+func _passive_pierce_showcase(number: int) -> void:
+	var center: Vector2 = await _prepare_basic()
+	var attack: BasicAttack = _battle.attack
+	attack.affixes[SkillInstance.AFFIX_COUNT] = 0.0
+	var box: SpinBox = _arena.debug_panel.passive_boxes.get("passive_pierce")
+	if not check(box != null, "貫穿魔彈：除錯面板有這個被動的欄位"):
+		return
+	box.value = 3.0
+	check(absf(attack.pierce_chance() - 0.5) < 0.001, "貫穿魔彈 3 級：貫穿機率 50%")
+	var row: Array[int] = []
+	for x: float in [-4.0, -6.5, -9.0, -11.5]:
+		row.append(_stunned_brute(center + Vector2(x, 0.0)))
+	var off_line: int = _stunned_brute(center + Vector2(-6.5, 3.0))
+	var full_hp: float = _battle.enemies.hp[off_line]
+	attack.cooldown = 0.0
+	var waited: float = 0.0
+	while _battle.projectiles.count == 0 and waited < WAIT_LIMIT:
+		await wait_frames(1)
+		waited += get_process_delta_time()
+	check_equal(_battle.projectiles.count, 1, "貫穿魔彈：發射一顆")
+	check(absf(_battle.projectiles.pierce_chances[0] - 0.5) < 0.001, "貫穿魔彈：那一顆帶著 50% 的貫穿機率")
+	# 截圖要穩定：把這一顆改成必定貫穿（繞過 75% 上限）。
+	_battle.projectiles.pierce_chances[0] = 1.0
+	attack.cooldown = NO_BASIC_COOLDOWN
+	while _battle.projectiles.count > 0 and waited < WAIT_LIMIT:
+		_drop_trails()
+		await wait_frames(1)
+		waited += get_process_delta_time()
+	await wait_frames(2)
+	await screenshot("%02d_mg_basic_passive_pierce" % number)
+	await wait_frames(SETTLE_FRAMES)
+	var per_shot: float = _battle.stats.matk() * attack.multiplier
+	for index: int in row:
+		check(
+			absf(full_hp - _battle.enemies.hp[index] - per_shot) < 0.01,
+			"貫穿魔彈：一排上的第 %d 隻受一次傷害" % index
+		)
+	check_equal(_battle.enemies.hp[off_line], full_hp, "貫穿魔彈：線外的沒受傷")
+	box.value = 0.0
+	check_equal(attack.pierce_chance(), 0.0, "貫穿魔彈：欄位設回 0 後不再貫穿")

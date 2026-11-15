@@ -1,0 +1,31 @@
+{
+	"passives": [
+		{
+			"id": "passive_cleave",
+			"class": "swordsman",
+			"branch": "fury",
+			"skill": "sw_basic",
+			"effect": "cleave",
+			"max_level": 3,
+			"values": [
+				0.5,
+				0.75,
+				1.0
+			],
+			"arc_deg": 150.0
+		},
+		{
+			"id": "passive_pierce",
+			"class": "mage",
+			"branch": "arcane",
+			"skill": "mg_basic",
+			"effect": "pierce",
+			"max_level": 3,
+			"values": [
+				0.2,
+				0.35,
+				0.5
+			]
+		}
+	]
+}

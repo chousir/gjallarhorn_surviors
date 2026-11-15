@@ -71,6 +71,11 @@ static func basic_lines(battle: Battle) -> PackedStringArray:
 		cooldown_line(attack.interval, battle.basic_attack_base_interval()),
 		tr_key("UI_TOOLTIP_COUNT") % attack.count(),
 	]
+	# 普攻的被動（WP3B.2）：橫掃的波及比例、魔力彈的貫穿機率。
+	if attack.cleave_ratio > 0.0:
+		result.append(tr_key("UI_TOOLTIP_CLEAVE") % (attack.cleave_ratio * 100.0))
+	if attack.pierce_chance() > 0.0:
+		result.append(tr_key("UI_TOOLTIP_PIERCE") % (attack.pierce_chance() * 100.0))
 	result.append_array(_shared_lines(battle))
 	result.append(tr_key("UI_TOOLTIP_TALENTS") % talent_text(battle.stats))
 	result.append_array(god_lines(battle, attack.id))

@@ -18,7 +18,10 @@ const TARGET_LEVEL: int = 10
 ## 300 秒內到不了 Lv.10，改為回歸基準等級（不是平衡目標；不要為了到達而調高普攻倍率或怪物經驗）。
 ## WP3A.4 起依職業分開：回收把落後的怪搬到玩家前方後，只用單體揮砍的劍士（KiteBot 操作）8 個種子中
 ## 有 2 個在 Lv.7 被逼到障礙物旁打死（開啟三選一時 8 個種子都不會死），所以劍士的回歸基準降到 Lv.6。
-const BASIC_ONLY_TARGET_LEVEL: Dictionary[String, int] = {"swordsman": 6, "mage": 8}
+## WP3B.2 起魔法師也是 Lv.6：魔力彈改為基礎 1 發（MATK × 1.6，全部打同一個目標）後，只靠 1 發清怪的
+## 速度約為原本的一半，8 個種子都活著打到 Lv.6（93～120 秒），但 6 個到 Lv.7、只有 2 個到 Lv.8，
+## 之後都被怪群淹沒（命中率約 98%，不是追蹤或 bot 的問題；開啟三選一時照樣打到 Lv.10）。
+const BASIC_ONLY_TARGET_LEVEL: Dictionary[String, int] = {"swordsman": 6, "mage": 6}
 ## 每一本局等級的傷害加成（S1.5-02【規格】：每級 +3%）。
 const DAMAGE_PER_LEVEL: float = 0.03
 ## 生成器需要「畫面照到的範圍」：以玩家為中心、約等於 1920×1080 鏡頭照到的地面（WP1.1 實測）。
