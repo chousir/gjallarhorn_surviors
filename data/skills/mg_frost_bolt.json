@@ -16,14 +16,17 @@
 		"damage",
 		"cooldown",
 		"count",
-		"range"
+		"range",
+		"pierce"
 	],
 	"god": "",
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "9fe0ff",
 	"params": {
 		"count": 1,
-		"hits": 3
+		"hits": 3,
+		"pierce_width": 0.5,
+		"pierce_reach_factor": 1.5
 	},
 	"on_hit": [
 		{

@@ -4,7 +4,8 @@
 			"damage",
 			"cooldown",
 			"count",
-			"range"
+			"range",
+			"pierce"
 		],
 		"multi": [
 			"damage",

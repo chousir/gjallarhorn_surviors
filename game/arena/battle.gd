@@ -365,16 +365,17 @@ func _number_kind(hit: int) -> int:
 	return DamageNumberManager.KIND_NORMAL
 
 
-## 普攻間隔（03-formulas.md 第 5 節）：目前武器類別的基礎間隔 × 100 ÷ (100 + 急速 + 0.17 × DEX
-## + 普攻強化卡的冷卻縮減點數)，下限 0.2 秒。
+## 普攻間隔（03-formulas.md 第 5 節）：目前武器類別的基礎間隔 × (1 − 普攻冷卻縮減點數的縮減比例)
+## × 100 ÷ (100 + 急速 + 0.17 × DEX)，下限 0.2 秒。
 func basic_attack_interval() -> float:
+	var reduction: float = Formulas.cooldown_reduction_ratio(
+		attack.affixes.get(SkillInstance.AFFIX_COOLDOWN, 0.0),
+		stats.cooldown_points_cap,
+		stats.cooldown_points_half
+	)
 	return Formulas.attack_interval(
-		basic_attack_base_interval(),
-		Formulas.attack_haste(
-			stats.haste() + attack.affixes.get(SkillInstance.AFFIX_COOLDOWN, 0.0),
-			stats.attribute(StatIds.DEX),
-			_attack_haste_per_dex
-		),
+		basic_attack_base_interval() * (1.0 - reduction),
+		Formulas.attack_haste(stats.haste(), stats.attribute(StatIds.DEX), _attack_haste_per_dex),
 		_attack_interval_min
 	)
 

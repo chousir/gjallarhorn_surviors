@@ -11,9 +11,16 @@ func test_card_text_uses_points() -> void:
 
 
 func test_tooltip_cooldown_line() -> void:
-	# 參考影片的例子：急速 8.4 + 18 點 → 100 ÷ 126.4 = 0.791，基礎 5 秒 → 3.96 秒（−21%）。
-	var actual: float = Formulas.actual_cooldown(5.0, 8.4, 18.0)
-	assert_eq(SkillTooltip.cooldown_line(actual, 5.0), "冷卻 3.96 秒（−21%）", "縮短時寫百分比")
+	# 急速 8.4 + 18 點（WP3B.1）：100 ÷ 108.4 × (1 − 0.25 × 18 ÷ 38) → 基礎 5 秒 → 4.07 秒（−19%）。
+	var cooldown_points: Dictionary = GameData.get_balance_section("cooldown_points")
+	var actual: float = Formulas.actual_cooldown(
+		5.0,
+		8.4,
+		18.0,
+		float(cooldown_points.get("cap", 0.0)),
+		float(cooldown_points.get("half_points", 0.0))
+	)
+	assert_eq(SkillTooltip.cooldown_line(actual, 5.0), "冷卻 4.07 秒（−19%）", "縮短時寫百分比")
 	assert_eq(SkillTooltip.cooldown_line(5.0, 5.0), "冷卻 5.00 秒", "沒有縮短時只寫秒數")
 	assert_eq(SkillTooltip.cooldown_line(0.0, 0.0), "冷卻 0.00 秒", "基礎冷卻 0 不除以 0")
 

@@ -160,10 +160,23 @@ static func cooldown_multiplier(haste: float) -> float:
 	return HASTE_BASE / (HASTE_BASE + haste)
 
 
-## 實際冷卻 = 基礎冷卻 × 100 ÷ (100 + 急速 + 這個技能的冷卻縮減點數)（WP3A.5：強化卡的冷卻詞條
-## 是點數，和角色急速相加）。
-static func actual_cooldown(base_cooldown: float, haste: float, cooldown_points: float) -> float:
-	return base_cooldown * cooldown_multiplier(haste + cooldown_points)
+## 冷卻縮減點數的縮減比例（D-14，WP3B.1）= 上限 × 點數 ÷ (點數 + 半值點數)：邊際遞減、永遠小於上限。
+## 上限【使用者】0.25、半值點數【提案】20，都在 balance.json 的 cooldown_points。
+static func cooldown_reduction_ratio(points: float, cap: float, half_points: float) -> float:
+	if points <= 0.0 or cap <= 0.0:
+		return 0.0
+	return cap * points / (points + maxf(0.0, half_points))
+
+
+## 實際冷卻 = 基礎冷卻 × 100 ÷ (100 + 急速) × (1 − 縮減比例)。急速不受縮減上限限制，兩者相乘。
+static func actual_cooldown(
+	base_cooldown: float, haste: float, cooldown_points: float, cap: float, half_points: float
+) -> float:
+	return (
+		base_cooldown
+		* cooldown_multiplier(haste)
+		* (1.0 - cooldown_reduction_ratio(cooldown_points, cap, half_points))
+	)
 
 
 # ==== 第 5 節：普攻間隔【提案】 ====

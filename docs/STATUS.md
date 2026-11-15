@@ -4,10 +4,10 @@
 
 ## 目前位置
 
-- **階段**：3 局內循環完整化（4／7 完成）。階段 1、2、WP3.1、插入的階段 3A（5 個工作包）、WP3.2～WP3.4 已完成。**2026-11-14 插入階段 3B（4 個工作包，尚未開始）**，做完才接 WP3.5。
-- **下一個工作包**：WP3B.1 冷卻縮減上限、重抽規則、單體貫穿（`docs/plans/phase-03b-review-fixes.md`）。之後依序 WP3B.2 魔力彈與普攻被動、WP3B.3 一般神祇、WP3B.4 菁英掉寶箱，然後 WP3.5。
+- **階段**：3 局內循環完整化（4／7 完成）。階段 1、2、WP3.1、插入的階段 3A（5 個工作包）、WP3.2～WP3.4 已完成。**2026-11-14 插入階段 3B（4 個工作包，1／4 完成：WP3B.1）**，做完才接 WP3.5。
+- **下一個工作包**：WP3B.2 魔力彈與普攻被動、橫掃退場（`docs/plans/phase-03b-review-fixes.md`；**魔力彈改為基礎 1 發、可抽數量卡最多 3 張**，使用者 2026-11-14 確認）。之後 WP3B.3 一般神祇、WP3B.4 菁英掉寶箱，然後 WP3.5。
 - **規劃書**：`docs/plans/phase-03-run-loop.md`（已加上「3A 修訂」，見 `phase-03a-review-fixes.md` 第 4 節）。階段 3A 的總結在 `docs/reports/phase-03a-review.md`
-- 待審稿第 1～22 項都已回覆（第 11～22 項於 2026-11-14，見「使用者回饋紀錄」）；要改的部分寫成階段 3B，**程式都還沒改**。這次只改文件，沒有跑測試（沒有動到程式與資料）。
+- 待審稿第 1～22 項都已回覆（第 11～22 項於 2026-11-14，見「使用者回饋紀錄」）；要改的部分寫成階段 3B，WP3B.1 已實作。
 - 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。
 - **2026-11-14 複查**（使用者的 `respones.md`）：今日凌晨的 WP3A.4～WP3.4 已逐一檢視並修正（見「已完成」最後一列）。
 - **資產管線已定案（2026-11-14）**：使用者回覆了 8 個決定事項，`CLAUDE.md` 的授權條文、`00-master-plan.md`、`05-art-direction.md`、`phase-07`、`phase-08` 都已修改。重點：授權放寬；Tripo 預算 20 美元（2000 積分，使用者在階段 7 開工前買 API 積分）；髮型每個性別 4 個、只有玩家角色生成光頭；美術仍在階段 6 之後；Sonniss 等使用者通知才下載；展示圖 `art_source/mockups/` 不進版控（已加進 `.gitignore`），可以打開來參考版面，UI 的寫實材質方向在 `05-art-direction.md` 第 2.1 節。
@@ -43,6 +43,7 @@
 | 2026-11-14 | WP3.4 抽選特權（局內） | 五種特權：重抽全部、重抽卡片、放逐、專注、變換神祇（S1.6-08、SV-08），升級三選一與寶箱都能用。等級（= 每局次數）在 `balance.json` 的 `privileges`（上限 5／10／4／2／1，初始 1／2／1／0／0），除錯面板（F1）可以改。**做法**：狀態在 `DraftPrivileges`（`core/draft/`），操作是 `DraftActions`（`game/arena/`）的靜態函式（`Battle` 公開方法已到上限）；`DraftPool` 的道具與神祇也看放逐與專注，`draw`／`draw_items` 加 `exclude`，新增換一張卡的 `replacement_pool`／`replacement`。規則見 `03-formulas.md` 第 18.1 節：沒有次數或操作不會改變任何東西時不能用（不扣次數、不用亂數）；重抽卡片「同技能換詞條、新技能換新技能、寶箱換其他道具或神祇」；放逐的卡換成卡池的其他卡，沒得換就拿掉，最後一張不能放逐；變換神祇有次數時才出其他神祇、選了才扣。**先接線、後加操作**：只把放逐、專注、變換神祇接進 `draft_context()` 時，六局整合測試與之前完全相同。新增 `test_draft_privileges`（12 項：等級與次數、沒有次數時卡與亂數都不變、重抽全部（升級與寶箱，一個技能一張、卡池不夠時補舊卡、沒得換時不允許）、重抽卡片（同種、同技能、其他卡不變、沒得換時不允許）、放逐（換卡、同技能兩張一起換、拿掉、最後一張不允許）、**放逐後抽樣一萬次**（未學技能、已學技能、普攻、新道具、已持有道具、目前的神祇都沒出現，沒放逐的照常出現）、**專注的頻率**（只抽一張時 = 3w ÷ (W + 2w)，升級與寶箱各一萬次、誤差 2%）、變換神祇的完整流程），共 396 測試全過、`check.ps1` 全綠。**情境 `privileges_ui`** 78 項通過，5 張截圖已檢視：`00` 按 F1 的除錯面板多了「抽選特權等級」五個欄位（在欄位輸入專注 2、變換神祇 9 → 夾在 1），面板在畫面內；`01` 每張卡下方「重抽 3／專注 2／放逐 2」、下方「重抽全部 1」，版面沒有疊到技能列；`02` 點專注後介面沒關、第一張「1 ×3」、「專注 1」、那張的專注變灰；`03` 重抽第二張、放逐第三張、重抽全部之後三張都是新的卡（橫掃、旋風斬、揮砍射程 +20% 標 ×3），「重抽全部 0」變灰；`04` 寶箱裡維達的卡（情境先確認卡池真的會出維達，再把第二張指定成維達，不是抽到的）標「變換」，品質那一行是紅字「取代提爾：精煉 2 歸零」，點它之後換成維達、精煉 0。**審查後補強**：情境改為按 F1 透過除錯面板的欄位設定等級（原本直接呼叫函式，沒驗證到欄位）；「重新開始」會重建場景，等級回到初始值、欄位同步（試玩說明已註明）。**過程中修正**：變換卡的說明多一行（神祇名稱含稱號、換成兩行）時把「傳說」擠到按鈕上，改為只寫名字、放在品質那一行。其餘 12 個情境重跑通過（`levelup_ui` 50 項、`chest_ui` 62 項、`gods_showcase` 66 項、`combat_basic` 44 項等）；面板截圖重新檢視了這三張：`levelup_ui/02_upgrades` 滿欄只有強化卡、「專注 0」灰；`chest_ui/05_full` 三張「+1」卡與按鈕列；`gods_showcase/02_chest_refine` 只有一張精煉卡時「重抽」「放逐」「重抽全部」都是灰的（沒得換、最後一張）。`stress_600` 未重跑：特權只在選卡時計算，戰鬥中每幀的程式沒有改（階段收尾時一起重跑） |
 | 2026-11-14 | 凌晨工作包複查（WP3A.4、WP3A.5、WP3.2、WP3.3、WP3.4；使用者要求） | **做法**：對照規格與規劃書的完成條件逐項檢查、讀新增的主要程式（`Battle`、`DraftPool`、`DraftActions`、`DraftPrivileges`、`RunInventory`、`ChestField`、神祇）、搜尋寫死的顯示文字與沒走 `Rng` 的亂數（都沒有）、重跑 `check.ps1` 與全部 13 個情境加 `stress_600`、重看截圖。**結論**：五個工作包的完成條件都有達到，數值與規格相符（26 件道具的範圍、特權上限、寶箱價格）。找到並修正的問題：(1) **神祇只做了 13／15 位**（最低交付達標、目標沒達到，而且沒有排進任何後續工作包）→ 補上馬格尼（霸體 → 護盾，新機制 `RunState.shield`）與穆斯貝爾之子（環形火牆，8 段 `WallManager.add_segment`），設計見待審稿第 22 項；(2) **升級與寶箱面板的標題和上方計時疊在一起**（WP3.1 起每張面板截圖都有，之前沒注意到）→ 面板顯示時藏起計時；(3) **磁鐵橫幅的字句和參考作品的一模一樣** → 改寫；(4) 追溯表沒跟上：S1.4-04 數字鍵選卡、回復祝福、道具列的狀態補上，效能表補上階段 2 與 3A 兩列；(5) 道具列與碎銀的位置和 SV-02／SV-04 不同（暫放左上角）→ 寫進 WP3.6。**沒有改的**：效能比 3A 前慢 2～5%（待審稿第 18 項，等使用者決定）；`--loot=on` 與神祇的效能量測仍未做（階段收尾）。**驗證**：新增 `test_gods_defense`（4 項：護盾的精確數值與上限、有無神祇的對照戰鬥扣血比較、火圈八段的幾何與每一下傷害、有無神祇時怪能不能走到玩家身邊）、`test_god_pool` 加「不認得的效果不進卡池」；共 400 測試全過、`check.ps1` 全綠（中途 gdlint 因 `test_gods.gd` 超過 20 個公開方法失敗一次，拆檔後通過）。13 個情境全部通過（`gods_showcase` 74 項、`chest_ui` 62、`privileges_ui` 78、`levelup_ui` 50、`combat_basic` 44；`gods_showcase` 第一次失敗：馬格尼那段用的怪每下只扣 1 HP，護盾到不了我設的 1.0 門檻，改用打得較重的怪並把條件改為「有護盾」）。**截圖已檢視**：`gods_showcase/08_sw_magni` 六隻怪圍著劍士、頭上紅色 4、腳下霸體的金色閃光、「HP 116 / 120（護盾 1）」；`11_mg_muspel` 橘色八邊形火圈圍住魔法師，八隻走過來的怪全部停在圈外、各 37 與燃燒 11；`levelup_ui/01` 標題「升級！」上方不再有計時；`chest_ui/06` 橫幅「磁鐵！魂晶與碎銀全數歸來」；另外重看了 `chest_ui/04`、`privileges_ui/04`、`gods_showcase/01`。**效能**：`stress_600 --skills=on` 與改動前的 commit 交替各兩次，改動後 155.7／140.8、改動前 152.8／137.2 FPS（最低 60.3／63.9 對 49.5／52.0），沒有退步；第二輪兩邊都慢約 10%，是機器狀態。批次中有一次量到最低 37.5 FPS（單一長幀，當時同時在跑其他指令），重跑兩次為 57.1／52.2 |
 | 2026-11-14 | 第 11～22 項審稿回覆與資產決定的整理（Fable 5.2，只改文件） | 使用者在 `respones.md` 回覆待審稿第 11～22 項與資產管線的 8 個決定事項。**沒有改程式與資料，沒有跑測試。** 新增 `docs/plans/phase-03b-review-fixes.md`（4 個工作包，寫明要動的檔案、會變的數字、驗收）；`01-spec.md` 新增 D-13～D-16、SX-15、SX-16，修訂 D-06、D-08、D-09、SX-14、S1.6-01、S1.6-08；`03-formulas.md` 第 4、12、14.1、14.2、18.1 節加上「3B：已定案、待實作」的段落（程式現況的描述保留，實作時再換掉）；`02-naming.md` 加 6 位一般神祇與兩個被動；追溯表加 6 列；`phase-03`、`phase-05`、`phase-07`、`phase-08`、`00-master-plan.md`、`05-art-direction.md`、`CLAUDE.md`、`backlog-v1.1.md`、`.gitignore` 同步。看了展示圖 `02_battle_marches_horde.jpg`、`05_levelup.jpg`（深色石板底、細金結繩紋邊框、寫實手繪圖示；版面和規格 SV-02～04 一致），據此寫了 UI 材質方向 |
+| 2026-11-14 | WP3B.1 冷卻縮減上限、重抽規則、單體貫穿（Opus 5.5） | **冷卻縮減點數**（D-14）：`Formulas.cooldown_reduction_ratio` = 0.25 × 點數 ÷ (點數 + 20)，`actual_cooldown(基礎, 急速, 點數, 上限, 半值)` = 基礎 × 100 ÷ (100 + 急速) × (1 − 縮減比例)；上限與半值在 `balance.json` 的 `cooldown_points`，由 `CharacterStats.cooldown_points_cap／_half` 帶給技能；普攻間隔改為武器間隔 × (1 − 縮減比例) 再算急速。**重抽強化卡**（S1.6-08 補充）：`DraftPool.replacement_pool` 的強化卡分支改為同技能全部可抽詞條（含原本那個、只排除畫面上的其他卡），所以強化卡只要有次數就能重抽。**單體貫穿**（S1.5-04 補充）：火矢、冰矢卡池加 `pierce`（`skill_tags.json` 的 single 標籤也加），`SingleTargetBehavior` 打完目標後擲貫穿，沿玩家 → 目標方向找後方最近、看得到、還沒打過的一隻（寬 `params.pierce_width` 0.5、到射程 × `pierce_reach_factor` 1.5），同樣三發；tooltip 有貫穿時多一行「貫穿機率 n%」。測試用的 `forced_pierce` 可繞過 75% 上限。**測試**：`test_formulas_stats` 換成五組新向量 + 「0～10000 點單調、邊際遞減、永遠 > 75%」（第一版以不同步長比較邊際效益而誤判失敗，改成每點平均）；`test_draft_privileges` 新增重抽 2000 次（原詞條比例 0.255，期望 0.250，4 種詞條；只有一種詞條也能重抽並扣次數）；`test_mg_skills` 新增貫穿兩項（貫穿 0 只打主目標；強制 100% 時直線上三隻各三發、線外與牆後不受傷、貫穿到的也燃燒；上限 75% 與 tooltip）；`test_cooldown_text`、`test_damage_report`、`test_skill_framework`、`test_level_up_draft` 的期望值改成新公式。共 404 測試全過、`check.ps1` 全綠。**整合測試六局**：只用普攻 劍士 95.2／87.3、魔法師 114.3／111.9 秒（完全不變）；三選一 劍士 142.0 → 142.1、魔法師 145.5 → 146.0 秒到 Lv.10。**情境**：`mg_skills` 41 項（新增第 12 張 `12_mg_fire_bolt_pierce`：玩家左方一直線四隻都閃白、各 56，橘色光束畫到最遠那隻，線外黃色暈眩那隻沒受傷）；`hud_stats` 15 項（狂擊先給 30 點冷卻縮減再截 tooltip：「冷卻 2.48 秒（−17%）」=3 × 急速 0.97 × 0.85、「強化來源：冷卻縮減 +30」，舊算法會是 2.25 秒）；`levelup_ui` 50 項、`privileges_ui` 78 項通過，截圖 `levelup_ui/02_upgrades`、`privileges_ui/03_after_privileges` 已檢視（卡片「冷卻縮減 +7.5」、按鈕列不變）。另外記錄使用者對確認事項 1、2 的回覆（魔力彈基礎 1 發、可抽數量卡最多 3 張；S1.5-06 取消，實作在 WP3B.2）。`stress_600` 未跑：冷卻只在施放時計算一次，貫穿只在火矢／冰矢有貫穿時才多查詢，每幀的熱點沒有改（階段 3B 收尾時一起重跑） |
 
 ## 目前的檔案配置
 
@@ -90,6 +91,7 @@
 - WP3A.3：`EnemyManager` 的 `type_attack_interval`、`type_attack_range`、`step_hit_types`；`balance.json` 的 `enemies` 多了 `core_ratio`、`soft_separation_rate`、`default_attack_range`（沒寫時的預設值 = WP3A.3 之前的行為，單元測試自訂的設定檔不必補）；`monsters.json` 可選 `attack_range`、`attack_interval`。`tests/integration/test_crowd_pressure.gd`（怪群量測與驗收，約 25 秒）、`tests/unit/test_crowd_collision.gd`、`docs/reports/phase-03a-crowd.md`。
 - WP3.2：`core/items/run_inventory.gd`、`data/run_items.json`、`game/run/chest_field.gd`、`game/run/loot_view.gd`、`ui/hud/item_text.gd`、`ui/hud/item_bar_hud.gd`、`ui/hud/chest_marker.gd`、`autotest/chest_ui.gd`、`tests/unit/test_run_items.gd`、`tests/unit/test_chest_flow.gd`、`tests/integration/test_run_loot.gd`。`balance.json` 多了 `chests`、`run_items`、`silver`、`magnet`。
 - WP3.4：`core/draft/draft_privileges.gd`、`game/arena/draft_actions.gd`、`autotest/privileges_ui.gd`、`tests/unit/test_draft_privileges.gd`。`balance.json` 多了 `privileges`。`Rng` 多了唯讀的 `state`（測試確認沒用到亂數）。
+- WP3B.1：`balance.json` 的 `cooldown_points`、`CharacterStats.cooldown_points_cap`／`cooldown_points_half`；`SingleTargetBehavior.forced_pierce`（測試與情境用）；技能資料可選 `params.pierce_width`、`pierce_reach_factor`；翻譯鍵 `UI_TOOLTIP_PIERCE`。
 - WP3.3：`data/gods.json`、`game/skills/gods/`（`god_modifier.gd` + 9 個效果子類別）、`autotest/gods_showcase.gd`、`tests/unit/test_gods.gd`。`balance.json` 多了 `gods`（`card_weight`、`max_refine`）。
 - 2026-11-14 複查：`game/skills/gods/god_shield.gd`（馬格尼）、`god_ring_wall.gd`（穆斯貝爾之子）、`tests/unit/test_gods_defense.gd`；`WallManager.add_segment`、`GodModifier.on_player_damaged`、`RunState.shield`／`absorb`；翻譯鍵 `UI_HUD_HP_SHIELD`。`gods_showcase` 的截圖重新編號為 03～17（08 馬格尼、11 穆斯貝爾之子）。`docs/proposals/`（資產管線討論稿與提示詞）、`art_source/`（有 `.gdignore`，Godot 不匯入；放展示圖、參考圖等來源素材）。
 - WP3A.4：`core/map_rules.gd`（`MapRules`）、`FlowField.lengths`／`distance_at`／`target_point`／`flow_wall_cost`、`EnemySpawner.is_reachable`／回收（`recycled_total`、`pick_failures`）、`EnemyManager.relocate` 與回收紀錄陣列；`balance.json` 的 `spawner` 多了 `max_path_ratio` 與 5 個 `recycle_*`（沒寫時不檢查、不回收）。`tests/unit/test_enemy_recycle.gd`、`tests/unit/test_map_rules.gd`、`tests/integration/test_crowd_stuck.gd`（約 1 分鐘）。新增正式地圖時不要標 `rules_exempt`。
@@ -187,9 +189,10 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
 第 11～22 項已於 2026-11-14 回覆（紀錄在「使用者回饋紀錄」；原本的條文可以從 git 歷史 `1c937b7` 的 STATUS 查）。
 
 23. 階段 3B 的【提案】（`docs/plans/phase-03b-review-fixes.md`；使用者指定的是方向，下列細節是我補的，沒有回覆就照做）：
-   - **六個確認事項**（規劃書「需要使用者確認的事項」）：魔力彈基礎維持 2 發、不出數量卡（你的例子寫「變為 2 發」，如果你的意思是基礎 1 發請告訴我）；數量卡維持每個技能最多 3 張；25% 上限只管升級卡的點數、急速另計；可抽貫穿的單體技是火矢與冰矢；「特殊一般怪」就是菁英；一般神祇不佔道具欄、可和轉化神祇並存。
+   - **六個確認事項**（規劃書「需要使用者確認的事項」）：第 1、2 項已回覆（魔力彈基礎 1 發、可抽數量卡最多 3 張；見「使用者回饋紀錄」）。其餘照預設：25% 上限只管升級卡的點數、急速另計；可抽貫穿的單體技是火矢與冰矢；「特殊一般怪」就是菁英；一般神祇不佔道具欄、可和轉化神祇並存。
    - 冷卻縮減公式：縮減比例 = 25% × 點數 ÷ (點數 + 20)。6 點 −5.8%（和現在的第一張卡幾乎一樣）、30 點 −15%、120 點 −21.4%。
-   - 魔力彈：每發間隔 24°、總張角最多 90°、轉向每秒 240°；目標先死時那一發直線飛走、不重新找目標。
+   - 魔力彈：每發間隔 24°、總張角最多 90°、轉向每秒 240°；目標先死時那一發直線飛走、不重新找目標；改成 1 發後倍率 1.0 → 1.6。
+   - 火矢、冰矢的貫穿（WP3B.1 已實作）：往後找的直線寬 0.5、長度到射程 × 1.5；數量卡的每一發各自判定。
    - 被動：橫掃（劍士狂怒分支）扇形內其他怪受 50%／75%／100% 傷害；貫穿魔彈（魔法師奧術分支）貫穿 +20%／35%／50%。各 3 級。天賦樹做出來之前預設關閉，除錯面板可開。主動技能「橫掃」`sw_cleave` 移除。
    - 一般神祇的名稱與數值：摩迪 STR／物理傷害 +10～20%（劍士）、赫爾莫德 AGI／急速 +4～10、伊登 VIT／最大 HP +6～15%、密米爾 INT／魔法傷害 +10～20%（魔法師）、布拉基 DEX／詠唱速度 +6～15、諾倫 LUK／爆擊率 +1～5%；每位權重 1、品質會擲。
    - 菁英暫用數值：體型 × 1.3、HP × 8、傷害 × 1.5；0:35 第一隻、之後每 40 ± 8 秒；場上最多 6 個寶箱，滿了改掉 15 碎銀。
@@ -239,6 +242,15 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
 ## 使用者回饋紀錄
 
 （每次試玩後的回饋摘要記在這裡，並註明處理狀態。）
+
+### 2026-11-14 階段 3B 確認事項第 1、2 項的回覆（對話中）
+
+| 項 | 回覆 | 處理 |
+| --- | --- | --- |
+| 確認 1 | 魔力彈基礎 1 發，魔法師普攻出數量卡 | S1.5-06 取消；WP3B.2 改為基礎 1 發、倍率【提案】1.6、卡池加數量（`phase-03b-review-fixes.md` WP3B.2 第 1 點） |
+| 確認 2 | 數量 +1 可多張，最多 3 張 | 維持 S1.5-05（每張 +1、最多 3 張），魔力彈最多 4 發 |
+
+確認事項第 3～6 項沒有回覆，照預設（25% 上限只管點數、火矢與冰矢可抽貫穿、特殊一般怪 = 菁英、一般神祇不佔道具欄）。
 
 ### 2026-11-14 待審稿第 11～22 項的回覆（原文在使用者的 `respones.md`）
 

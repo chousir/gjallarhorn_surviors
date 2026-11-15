@@ -52,6 +52,8 @@ static func lines(battle: Battle, skill: SkillInstance) -> PackedStringArray:
 		cooldown_line(skill.cooldown(stats), skill.base_cooldown()),
 		tr_key("UI_TOOLTIP_COUNT") % skill.count(),
 	]
+	if skill.pierce_chance() > 0.0:
+		result.append(tr_key("UI_TOOLTIP_PIERCE") % (skill.pierce_chance() * 100.0))
 	result.append_array(_shared_lines(battle, skill.crit_bonus()))
 	result.append(tr_key("UI_TOOLTIP_AFFIXES") % affix_text(skill))
 	result.append(tr_key("UI_TOOLTIP_TALENTS") % talent_text(stats))

@@ -3,6 +3,9 @@ extends GutTest
 ## 【提案】的係數一律從 data/balance.json 讀取，所以這些測試同時確認資料檔與 03-formulas.md 的數值一致。
 
 const TOLERANCE: float = 0.0005
+## 冷卻縮減點數（balance.json 的 cooldown_points）。
+const CD_CAP: float = 0.25
+const CD_HALF: float = 20.0
 
 
 func _attributes() -> Dictionary:
@@ -117,11 +120,45 @@ func test_skill_damage_pipeline() -> void:
 
 
 func test_actual_cooldown() -> void:
-	assert_almost_eq(Formulas.actual_cooldown(4.0, 100.0, 0.0), 2.0, TOLERANCE, "沒有冷卻縮減點數")
-	# 第 4 節的測試向量（WP3A.5）：冷卻縮減點數和急速相加。
-	assert_almost_eq(Formulas.actual_cooldown(5.0, 8.4, 18.0), 3.956, 0.001, "急速 8.4 + 18 點")
-	assert_almost_eq(Formulas.actual_cooldown(4.0, 50.0, 50.0), 2.0, TOLERANCE, "急速 50 + 50 點")
-	assert_almost_eq(Formulas.actual_cooldown(4.0, 0.0, 60.0), 2.5, TOLERANCE, "60 點：−37.5%")
+	# 第 4 節的測試向量（WP3B.1，D-14）：縮減比例 = 0.25 × 點數 ÷ (點數 + 20)，和急速相乘。
+	var vectors: Array[Array] = [
+		[4.0, 100.0, 0.0, 2.0],
+		[4.0, 0.0, 6.0, 3.769],
+		[4.0, 0.0, 60.0, 3.25],
+		[5.0, 8.4, 18.0, 4.066],
+		[4.0, 0.0, 1000000.0, 3.0],
+	]
+	for v: Array in vectors:
+		assert_almost_eq(
+			Formulas.actual_cooldown(v[0], v[1], v[2], CD_CAP, CD_HALF),
+			float(v[3]),
+			0.001,
+			"基礎 %s、急速 %s、點數 %s" % [v[0], v[1], v[2]]
+		)
+	assert_almost_eq(
+		Formulas.cooldown_reduction_ratio(20.0, CD_CAP, CD_HALF), 0.125, TOLERANCE, "20 點 = 上限的一半"
+	)
+	assert_eq(Formulas.cooldown_reduction_ratio(0.0, CD_CAP, CD_HALF), 0.0, "0 點不縮減")
+
+
+## 點數從 0 到 10000：冷卻單調遞減、邊際遞減，而且永遠高於基礎 × 0.75（上限 25%）。
+func test_cooldown_points_never_exceed_cap() -> void:
+	var previous: float = INF
+	var previous_gain: float = INF
+	var points: float = 0.0
+	var step: float = 1.0
+	while points <= 10000.0:
+		var actual: float = Formulas.actual_cooldown(4.0, 0.0, points, CD_CAP, CD_HALF)
+		assert_gt(actual, 3.0, "%s 點仍高於 75%%" % points)
+		if previous < INF:
+			assert_lt(actual, previous, "%s 點比少一點的短" % points)
+			# 每一點的平均效益（步長不同時仍可比較）。
+			var gain: float = (previous - actual) / step
+			assert_lte(gain, previous_gain + 1e-9, "%s 點的邊際效益不增加" % points)
+			previous_gain = gain
+		previous = actual
+		step = 1.0 if points < 100.0 else 250.0
+		points += step
 
 
 # ---- 第 5 節：普攻間隔 ----

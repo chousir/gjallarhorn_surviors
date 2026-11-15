@@ -194,7 +194,7 @@ func test_reroll_all_small_pool() -> void:
 func test_reroll_card_keeps_kind_and_skill() -> void:
 	_setup()
 	_battle.learn_skill(GameData.get_skill("sw_bash"))
-	# 升級：強化卡換成同技能的其他詞條；新技能卡換成其他新技能。
+	# 升級：強化卡換成同技能的詞條（可能一樣，WP3B.1）；新技能卡換成其他新技能。
 	var checked: Dictionary = {}
 	for attempt: int in 40:
 		var cards: Array[DraftCard] = _level_up()
@@ -208,9 +208,10 @@ func test_reroll_card_keeps_kind_and_skill() -> void:
 			var after: Array[DraftCard] = DraftActions.shown(_battle)
 			var fresh: DraftCard = after[index]
 			assert_eq(fresh.kind, old.kind, "同一種卡")
-			assert_false(fresh.same_as(old), "換了")
+			if old.kind == DraftCard.Kind.NEW_SKILL:
+				assert_false(fresh.same_as(old), "新技能卡：換成其他新技能")
 			if old.kind == DraftCard.Kind.AFFIX:
-				assert_eq(fresh.skill_id, old.skill_id, "強化卡：同技能換詞條")
+				assert_eq(fresh.skill_id, old.skill_id, "強化卡：同技能的詞條")
 				assert_ne(fresh.quality, DraftCard.NO_QUALITY, "重新擲品質")
 			var rest: PackedStringArray = _keys(after)
 			rest.remove_at(index)
@@ -227,6 +228,51 @@ func test_reroll_card_keeps_kind_and_skill() -> void:
 	assert_true(DraftActions.reroll_card(_battle, 0), "寶箱重抽")
 	assert_false(DraftActions.shown(_battle)[0].same_as(first), "寶箱：換了")
 	_assert_no_duplicates(DraftActions.shown(_battle), "寶箱重抽")
+
+
+## 重抽強化卡（S1.6-08 補充，WP3B.1【使用者】）：從同技能可抽的全部詞條重抽，含原本那個。
+## 2000 次：永遠是同一個技能；原詞條的比例在 1／詞條數 ± 5%；只有一種詞條時也能重抽並扣次數。
+func test_reroll_affix_card_may_repeat() -> void:
+	_setup()
+	_battle.learn_skill(GameData.get_skill("sw_bash"))
+	var affixes: PackedStringArray = []
+	for card: DraftCard in DraftPool.candidates(_battle.draft_context()):
+		if card.kind == DraftCard.Kind.AFFIX and card.skill_id == "sw_bash":
+			affixes.append(card.affix_id)
+	assert_gt(affixes.size(), 1, "狂擊有多種詞條可抽（%s）" % ",".join(affixes))
+	var original: String = affixes[0]
+	var same: int = 0
+	var draws: int = 2000
+	for k: int in draws:
+		var card: DraftCard = DraftCard.affix("sw_bash", original, 1.0)
+		DraftPool.finish(_battle.draft_context(), _battle.draft_rng, card)
+		_battle.pending_levels = 1
+		_battle.draft_cards = [card]
+		_battle.privileges.set_level(DraftPrivileges.REROLL_CARD, 10)
+		assert_true(DraftActions.can_reroll_card(_battle, 0), "強化卡有次數就能重抽")
+		DraftActions.reroll_card(_battle, 0)
+		var fresh: DraftCard = DraftActions.shown(_battle)[0]
+		if fresh.kind != DraftCard.Kind.AFFIX or fresh.skill_id != "sw_bash":
+			fail_test("重抽後換了技能或種類（%s）" % fresh.skill_id)
+			return
+		if fresh.affix_id == original:
+			same += 1
+	var expected: float = 1.0 / float(affixes.size())
+	var ratio: float = float(same) / float(draws)
+	gut.p("重抽強化卡：原詞條 %s 出現 %.3f（期望 %.3f，%d 種詞條）" % [original, ratio, expected, affixes.size()])
+	assert_almost_eq(ratio, expected, 0.05, "原詞條的比例 = 1／詞條數")
+	# 只剩一種詞條可抽：照樣可以重抽（品質重擲）並扣一次。
+	_battle.affix_table = {original: GameData.affixes[original]}
+	var only: DraftCard = DraftCard.affix("sw_bash", original, 1.0)
+	DraftPool.finish(_battle.draft_context(), _battle.draft_rng, only)
+	_battle.draft_cards = [only]
+	_battle.privileges.set_level(DraftPrivileges.REROLL_CARD, 10)
+	var uses: int = _battle.privileges.uses(DraftPrivileges.REROLL_CARD)
+	var state: int = _battle.draft_rng.state
+	assert_true(DraftActions.reroll_card(_battle, 0), "只有一種詞條也能重抽")
+	assert_eq(DraftActions.shown(_battle)[0].affix_id, original, "還是同一個詞條")
+	assert_eq(_battle.privileges.uses(DraftPrivileges.REROLL_CARD), uses - 1, "扣一次")
+	assert_ne(_battle.draft_rng.state, state, "有擲品質（用到亂數）")
 
 
 ## 沒有同種的卡可換時不允許（不扣次數、不用亂數）。

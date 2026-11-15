@@ -62,10 +62,19 @@ func _tooltip() -> void:
 	var bash_slot: Control = bar.slots[
 		1 + _battle.skills.skills.find(_battle.skills.get_skill("sw_bash"))
 	]
+	# WP3B.1：狂擊先拿 30 點冷卻縮減（−15%，上限 25%），tooltip 的冷卻寫實際秒數與總縮短比例。
+	var bash: SkillInstance = _battle.skills.get_skill("sw_bash")
+	bash.add_affix(SkillInstance.AFFIX_COOLDOWN, 30.0)
 	await move_mouse(bash_slot.get_global_rect().get_center())
 	await wait_frames(3)
 	check(bar.tooltip.visible, "滑鼠停在狂擊上顯示 tooltip")
-	var bash: SkillInstance = _battle.skills.get_skill("sw_bash")
+	var cooldown_text: String = SkillTooltip.cooldown_line(
+		bash.cooldown(_battle.stats), bash.base_cooldown()
+	)
+	check(
+		bar.tooltip_label.text.contains(cooldown_text), "tooltip 的冷卻含 30 點冷卻縮減（%s）" % cooldown_text
+	)
+	check(bash.cooldown(_battle.stats) > bash.base_cooldown() * 0.75 * 0.9, "冷卻縮減點數不超過 25%%（急速另計）")
 	var per_hit: float = SkillTooltip.per_hit(_battle, bash.scaling(), bash.multiplier())
 	check(
 		bar.tooltip_label.text.contains(tr("UI_TOOLTIP_PER_HIT") % per_hit),

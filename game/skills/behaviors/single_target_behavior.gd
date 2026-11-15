@@ -4,7 +4,20 @@ extends SkillBehavior
 ## 或已經看不到（D-10）時，改打當下最優先的目標【提案】；沒有目標就落空（仍進入冷卻）。
 ## 資料 params 可選：hits（對每個目標連打幾下，預設 1）、lifesteal（造成傷害的這個比例回復成 HP，
 ## 技能自己的吸血，和角色的吸血數值分開）。
-## 灰盒特效：從玩家到目標的一道光。
+## 貫穿（WP3B.1，S1.5-04 補充、03-formulas.md 第 12 節；火矢、冰矢的卡池有 pierce）【提案】：
+## 打完一個目標後擲貫穿機率，成功就沿「玩家 → 目標」的方向往後找：寬 params.pierce_width、
+## 到射程 × params.pierce_reach_factor 為止的直線上，目標後方最近、從玩家看得到的一隻，受到同樣的
+## 傷害（各自判定爆擊，命中效果照常）；再擲一次，直到失敗或沒有怪。同一次施放每隻怪只被打一次；
+## 數量卡的每一發各自判定。
+## 灰盒特效：從玩家到目標（有貫穿時到最後一隻）的一道光。
+
+## 一次貫穿最多連續幾隻（防呆，不是平衡數值：75% 機率連中 64 次的機率可以忽略）。
+const MAX_PIERCE: int = 64
+
+## 測試用：≥ 0 時取代貫穿機率（可以設成 1.0 繞過 75% 上限）。正式遊戲不使用。
+var forced_pierce: float = -1.0
+
+var _dealt: float = 0.0
 
 
 func fire(battle: Battle, skill: SkillInstance, target: int, _at: Vector2) -> void:
@@ -21,11 +34,77 @@ func fire(battle: Battle, skill: SkillInstance, target: int, _at: Vector2) -> vo
 			targets.append(index)
 	var hits: int = maxi(1, int(skill.param("hits", 1.0)))
 	var lifesteal: float = skill.param("lifesteal")
-	var dealt: float = 0.0
+	var chance: float = forced_pierce if forced_pierce >= 0.0 else skill.pierce_chance()
+	# 這次施放打過的怪（貫穿不會再打到主目標或已經穿過的怪）。
+	var hit_uids: PackedInt32Array = []
+	for index: int in targets:
+		hit_uids.append(battle.enemies.uids[index])
+	_dealt = 0.0
 	for index: int in targets:
 		var position: Vector2 = battle.enemies.positions[index]
-		for k: int in hits:
-			dealt += strike_amount(battle, skill, index)
-		battle.effects.add_line(origin, position, effect_color(skill))
-	if lifesteal > 0.0 and dealt > 0.0:
-		battle.run.heal(dealt * lifesteal)
+		_strike_times(battle, skill, index, hits)
+		var end: Vector2 = position
+		if chance > 0.0:
+			end = _pierce(battle, skill, origin, position, hit_uids, hits, chance)
+		battle.effects.add_line(origin, end, effect_color(skill))
+	if lifesteal > 0.0 and _dealt > 0.0:
+		battle.run.heal(_dealt * lifesteal)
+
+
+func _strike_times(battle: Battle, skill: SkillInstance, index: int, hits: int) -> void:
+	for k: int in hits:
+		_dealt += strike_amount(battle, skill, index)
+
+
+## 從 start（剛打到的目標）往後貫穿；回傳最後一隻的位置（光束的終點）。
+func _pierce(
+	battle: Battle,
+	skill: SkillInstance,
+	origin: Vector2,
+	start: Vector2,
+	hit_uids: PackedInt32Array,
+	hits: int,
+	chance: float
+) -> Vector2:
+	var offset: Vector2 = start - origin
+	if offset.length_squared() <= 0.0:
+		return start
+	var direction: Vector2 = offset.normalized()
+	var limit: Vector2 = (
+		origin + direction * skill.reach() * skill.param("pierce_reach_factor", 1.0)
+	)
+	var radius: float = skill.param("pierce_width") * 0.5
+	var at: Vector2 = start
+	for k: int in MAX_PIERCE:
+		if (limit - at).dot(direction) <= 0.0:
+			break
+		if not battle.combat_rng.chance(chance):
+			break
+		var next: int = _next_behind(battle.enemies, origin, at, limit, radius, hit_uids)
+		if next == EnemyManager.NONE:
+			break
+		hit_uids.append(battle.enemies.uids[next])
+		at = battle.enemies.positions[next]
+		_strike_times(battle, skill, next, hits)
+	return at
+
+
+## from 到 limit 的直線上（半徑 radius）最近、從 origin 看得到、還沒打過的活怪；沒有時回傳 NONE。
+static func _next_behind(
+	enemies: EnemyManager,
+	origin: Vector2,
+	from: Vector2,
+	limit: Vector2,
+	radius: float,
+	hit_uids: PackedInt32Array
+) -> int:
+	var skip: PackedInt32Array = hit_uids.duplicate()
+	var check_sight: bool = Targeting.needs_sight(enemies, origin, origin.distance_to(limit))
+	for k: int in MAX_PIERCE:
+		var next: int = enemies.query_segment(from, limit, radius, skip, 0, skip.size())
+		if next == EnemyManager.NONE:
+			return next
+		if not check_sight or Targeting.can_see(enemies, origin, next):
+			return next
+		skip.append(enemies.uids[next])
+	return EnemyManager.NONE

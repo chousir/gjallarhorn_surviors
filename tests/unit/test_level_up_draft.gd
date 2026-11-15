@@ -13,7 +13,7 @@ const OPEN_MAP: Dictionary = {
 }
 ## 各行為（含它的管理器）實際讀取的有效值；新增行為時要補上，下面的測試才會檢查到。
 const BEHAVIOR_READS: Dictionary = {
-	"single": ["multiplier", "cooldown", "reach", "count"],
+	"single": ["multiplier", "cooldown", "reach", "count", "pierce"],
 	"multi": ["multiplier", "cooldown", "reach", "count"],
 	"projectile":
 	["multiplier", "cooldown", "reach", "count", "speed", "projectile_radius", "pierce"],
@@ -160,9 +160,9 @@ func test_basic_attack_cooldown_points() -> void:
 		_battle.apply_card(_card(_battle.attack.id, "cooldown", 12.0))
 		assert_almost_eq(
 			_battle.basic_attack_interval(),
-			base * 100.0 / (100.0 + haste + 19.5),
+			base * (1.0 - 0.25 * 19.5 / 39.5) * 100.0 / (100.0 + haste),
 			EPSILON,
-			"%s 兩張冷卻縮減 7.5 + 12" % class_id
+			"%s 兩張冷卻縮減 7.5 + 12（縮減 12.3%%，WP3B.1）" % class_id
 		)
 
 

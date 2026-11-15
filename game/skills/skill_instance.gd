@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## 詞條的套用方式【提案】（數值本身在階段 3 的 affixes.json）：
 ## - damage、range、area、duration、speed：相加後乘上 (1 + 合計)。
-## - cooldown：冷卻縮減點數，相加後和角色急速一起算（03-formulas.md 第 4 節；WP3A.5 起）。
+## - cooldown：冷卻縮減點數，相加後換成縮減比例（上限 25%、邊際遞減），和角色急速相乘
+##   （03-formulas.md 第 4 節；WP3B.1 起）。
 ## - count、targets：直接加上（取整數）。
 ## - pierce：相加，上限 75%（第 12 節；投射物每穿過一隻怪重新擲骰，ProjectileManager）。
 ## 不依賴場景樹。
@@ -100,9 +101,15 @@ func crit_damage_bonus() -> float:
 	return 0.0 if god == null else god.crit_damage_bonus()
 
 
-## 實際冷卻（第 4 節）：基礎冷卻 × 100 ÷ (100 + 急速 + 冷卻縮減點數)。
+## 實際冷卻（第 4 節）：基礎冷卻 × 100 ÷ (100 + 急速) × (1 − 冷卻縮減點數的縮減比例)。
 func cooldown(stats: CharacterStats) -> float:
-	return Formulas.actual_cooldown(base_cooldown(), stats.haste(), affix(AFFIX_COOLDOWN))
+	return Formulas.actual_cooldown(
+		base_cooldown(),
+		stats.haste(),
+		affix(AFFIX_COOLDOWN),
+		stats.cooldown_points_cap,
+		stats.cooldown_points_half
+	)
 
 
 func base_cooldown() -> float:

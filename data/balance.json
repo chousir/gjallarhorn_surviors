@@ -92,6 +92,10 @@
 		"attack_interval_min": 0.2,
 		"def_constant": 100.0
 	},
+	"cooldown_points": {
+		"cap": 0.25,
+		"half_points": 20.0
+	},
 	"weapon_classes": {
 		"one_hand_sword": {
 			"attack_interval": 1.0

@@ -25,6 +25,10 @@ var attack_type: String = ""
 ## 階段 5 有裝備後由裝備決定；之前用 classes.json 的 default_weapon／default_shield（除錯面板可切換）。
 var weapon_class: String = ""
 var has_shield: bool = false
+## 冷卻縮減點數的上限與半值點數（balance.json 的 cooldown_points；第 4 節，D-14）。
+## 技能與普攻算冷卻時讀這裡（Formulas 不讀檔）。
+var cooldown_points_cap: float = 0.0
+var cooldown_points_half: float = 0.0
 
 var _base_hp: float = 0.0
 var _hp_per_level: float = 0.0
@@ -44,6 +48,9 @@ func _init(class_data: Dictionary, attributes: Dictionary, balance: Dictionary) 
 	_crit_damage_base = float(combat.get("crit_damage_base", 1.0))
 	_evasion_cap = float(combat.get("evasion_cap", 0.0))
 	_def_constant = float(combat.get("def_constant", 1.0))
+	var cooldown_points: Dictionary = _section(balance, "cooldown_points")
+	cooldown_points_cap = float(cooldown_points.get("cap", 0.0))
+	cooldown_points_half = float(cooldown_points.get("half_points", 0.0))
 	for stat_id: StringName in StatIds.ATTRIBUTES:
 		block.add_modifier(
 			Modifier.flat(

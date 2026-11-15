@@ -3,6 +3,8 @@ extends AutoTestScenario
 ## 每個技能單獨裝備（魔力彈以外普攻停用），放一群慢而硬的怪（暈眩、位置固定），等到這個技能發動就截圖，
 ## 並檢查傷害記在自己的 ID 底下。火牆的目標不暈眩、從牆外走來，檢查被擋住；過程中檢查施法光源有亮起
 ## （S1.2-06，動態點光源）。
+## WP3B.1：最後一段是火矢的貫穿（強制 100%，繞過 75% 上限只為了截圖穩定）：一直線上的怪都受傷，
+## 不在線上的不受傷，光束畫到最後一隻。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261117
@@ -75,6 +77,7 @@ func run() -> void:
 	_basic_multiplier = _battle.attack.multiplier
 	for index: int in SKILLS.size():
 		await _showcase(index + 1, SKILLS[index])
+	await _pierce_showcase(SKILLS.size() + 1)
 	check(_max_lights > 0, "施法時有動態光源亮起（同時最多 %d 盞）" % _max_lights)
 
 
@@ -165,3 +168,32 @@ func _wall_blocks() -> void:
 func _track_lights() -> void:
 	var view: SkillView = _arena.get_node("%SkillView") as SkillView
 	_max_lights = maxi(_max_lights, view.visible_counts()["lights"])
+
+
+## 火矢貫穿（WP3B.1）：玩家左方一直線四隻、線外一隻，強制貫穿 100%。
+func _pierce_showcase(number: int) -> void:
+	_reset_for("mg_fire_bolt")
+	await wait_seconds(PAUSE)
+	_battle.damage_numbers.clear()
+	_battle.effects.clear()
+	var bolt: SkillInstance = _battle.skills.get_skill("mg_fire_bolt")
+	(bolt.behavior as SingleTargetBehavior).forced_pierce = 1.0
+	var center: Vector2 = _battle.motor.position
+	var line: Array[int] = []
+	for x: float in [-4.0, -6.0, -8.0, -10.0]:
+		var index: int = _battle.enemies.spawn(_brute, center + Vector2(x, 0.0))
+		_battle.enemies.statuses.apply_stun(index, _brute, 30.0)
+		line.append(index)
+	var off_line: int = _battle.enemies.spawn(_brute, center + Vector2(-6.0, 2.5))
+	_battle.enemies.statuses.apply_stun(off_line, _brute, 30.0)
+	var full_hp: float = _battle.enemies.hp[off_line]
+	check(await _wait_for_cast("mg_fire_bolt"), "火矢貫穿：施放")
+	await wait_frames(2)
+	await screenshot("%02d_mg_fire_bolt_pierce" % number)
+	await wait_frames(SETTLE_FRAMES)
+	var hurt: int = 0
+	for index: int in line:
+		if _battle.enemies.hp[index] < full_hp:
+			hurt += 1
+	check_equal(hurt, line.size(), "火矢貫穿：一直線上的怪都受傷")
+	check_equal(_battle.enemies.hp[off_line], full_hp, "火矢貫穿：線外的沒受傷")

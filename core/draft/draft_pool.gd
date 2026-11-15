@@ -176,18 +176,28 @@ static func finish(context: DraftContext, rng: Rng, card: DraftCard) -> void:
 		)
 
 
-## 換掉畫面上第 index 張卡時可以換成的卡（WP3.4【提案】），都不含畫面上已有的卡：
-## - 寶箱：其他道具或神祇（「同欄位換道具」）。
-## - 升級、narrow（重抽單張）：強化卡換成同技能的其他詞條，新技能卡換成其他新技能。
+## 換掉畫面上第 index 張卡時可以換成的卡（WP3.4【提案】）：
+## - 寶箱：其他道具或神祇（「同欄位換道具」），不含畫面上已有的卡。
+## - 升級、narrow（重抽單張）：強化卡換成同技能的任一個可抽詞條，**含原本那個**（WP3B.1【使用者】，
+##   品質重擲）；新技能卡換成其他新技能（不含畫面上已有的）。
 ## - 升級、放逐後補位：整個卡池，優先其他卡沒有出現的技能（一個技能一張）。
 static func replacement_pool(
 	context: DraftContext, shown: Array[DraftCard], index: int, chest: bool, narrow: bool
 ) -> Array[DraftCard]:
 	if chest:
 		return without(chest_candidates(context, context.item_weight), shown)
-	var pool: Array[DraftCard] = without(candidates(context), shown)
 	var old: DraftCard = shown[index]
 	var result: Array[DraftCard] = []
+	if narrow and old.kind == DraftCard.Kind.AFFIX:
+		# 強化卡（S1.6-08 補充，WP3B.1）：同技能目前可抽的全部詞條，含原本那個（可能抽到一樣的）；
+		# 只排除畫面上的其他卡。
+		var others: Array[DraftCard] = shown.duplicate()
+		others.remove_at(index)
+		for card: DraftCard in without(candidates(context), others):
+			if card.kind == DraftCard.Kind.AFFIX and card.skill_id == old.skill_id:
+				result.append(card)
+		return result
+	var pool: Array[DraftCard] = without(candidates(context), shown)
 	if narrow:
 		for card: DraftCard in pool:
 			if card.kind != old.kind:

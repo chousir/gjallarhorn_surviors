@@ -192,6 +192,11 @@ func test_balance_attributes_and_combat_stats() -> void:
 		_assert_positive(combat_stats, key, "balance.combat_stats")
 	assert_gte(float(combat_stats.get("crit_damage_base", 0.0)), 1.0, "爆擊傷害倍率至少 1")
 	assert_lte(float(combat_stats.get("evasion_cap", 2.0)), 1.0, "迴避上限不超過 100%")
+	# 冷卻縮減點數（第 4 節，D-14）：上限 0 < cap < 1、半值點數 > 0。
+	var cooldown_points: Dictionary = GameData.get_balance_section("cooldown_points")
+	_assert_positive(cooldown_points, "cap", "balance.cooldown_points")
+	_assert_positive(cooldown_points, "half_points", "balance.cooldown_points")
+	assert_lt(float(cooldown_points.get("cap", 1.0)), 1.0, "冷卻縮減上限小於 100%")
 	var weapons: Dictionary = GameData.get_balance_section("weapon_classes")
 	assert_gt(weapons.size(), 0, "至少一種武器類別")
 	for weapon_id: String in weapons:

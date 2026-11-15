@@ -246,3 +246,58 @@ func test_all_mage_skills_have_data() -> void:
 		PackedStringArray(["mg_einherjar_bolts", "mg_fire_bolt", "mg_frost_bolt"]),
 		"SX-03 的三個基礎技能"
 	)
+
+
+## 火矢的貫穿（WP3B.1）：貫穿 0 時只打主目標；強制 100% 時一直線上的三隻都受傷，
+## 不在線上的、牆後的（從玩家看不到）不受傷；每隻受到同樣的三發。
+func test_fire_bolt_pierce_along_line() -> void:
+	var wall_map: Dictionary = OPEN_MAP.duplicate(true)
+	wall_map["obstacles"] = [
+		{"shape": "box", "center": [9.6, 0.0], "size": [0.4, 4.0], "height": 2.0}
+	]
+	for forced: float in [-1.0, 1.0]:
+		_battle = Battle.new(
+			ArenaMap.from_layout(wall_map),
+			CLASS_DATA,
+			GameData.monsters,
+			GameData.balance,
+			Rng.new(6),
+			GameData.skills
+		)
+		_battle.spawner.enabled = false
+		_battle.player_damage_enabled = false
+		var bolt: SkillInstance = _learn("mg_fire_bolt")
+		(bolt.behavior as SingleTargetBehavior).forced_pierce = forced
+		var line: Array[int] = [
+			_dummy(Vector2(4.0, 0.0)), _dummy(Vector2(6.0, 0.0)), _dummy(Vector2(8.0, 0.0))
+		]
+		var off_line: int = _dummy(Vector2(6.0, 3.0))
+		var behind_wall: int = _dummy(Vector2(11.0, 0.0))
+		var full_hp: float = _battle.enemies.hp[off_line]
+		_run(0.7)
+		assert_eq(bolt.cast_count, 1, "發動一次")
+		var per_target: float = 3.0 * MATK * 0.75
+		if forced < 0.0:
+			assert_almost_eq(_damage_of("mg_fire_bolt"), per_target, EPSILON, "貫穿 0：只打主目標")
+			assert_eq(_battle.enemies.hp[line[1]], full_hp, "貫穿 0：後面的沒受傷")
+			continue
+		assert_almost_eq(_damage_of("mg_fire_bolt"), 3.0 * per_target, EPSILON, "直線上三隻各三發")
+		for index: int in line:
+			assert_almost_eq(_battle.enemies.hp[index], full_hp - per_target, EPSILON, "直線上的受傷")
+		assert_eq(_battle.enemies.hp[off_line], full_hp, "不在線上的不受傷")
+		assert_eq(_battle.enemies.hp[behind_wall], full_hp, "牆後的不受傷")
+		assert_ne(_battle.enemies.statuses.flags[line[2]] & EnemyStatuses.FLAG_BURN, 0, "貫穿到的也燃燒")
+
+
+## 貫穿詞條上限 75%（第 12 節）：火矢、冰矢的卡池有貫穿，tooltip 多一行貫穿機率。
+func test_bolts_offer_pierce_and_tooltip() -> void:
+	for skill_id: String in ["mg_fire_bolt", "mg_frost_bolt"]:
+		assert_has(
+			GameData.get_skill(skill_id).get("affix_pool", []), "pierce", "%s 可抽貫穿" % skill_id
+		)
+	var bolt: SkillInstance = _learn("mg_frost_bolt")
+	assert_false("\n".join(SkillTooltip.lines(_battle, bolt)).contains("貫穿機率"), "沒有貫穿時不寫")
+	for k: int in 20:
+		bolt.add_affix(SkillInstance.AFFIX_PIERCE, 0.1)
+	assert_almost_eq(bolt.pierce_chance(), 0.75, EPSILON, "上限 75%")
+	assert_string_contains("\n".join(SkillTooltip.lines(_battle, bolt)), "貫穿機率 75%", "tooltip")
