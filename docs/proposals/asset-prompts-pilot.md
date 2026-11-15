@@ -13,7 +13,7 @@
 
 - **一張圖只放一個部件的三個視角**（正面、左側面、背面）。不要把頭、頭髮、身體放進同一張圖。
 - **照順序生成，前一步定稿才做下一步**，因為後面的圖要上傳前面的圖當參考：
-  1. A1 兩張身體圖 → **先給我看**，定稿。
+  1. A1 兩張身體圖（只穿內衣褲）→ **先給我看**，定稿。
   2. A2 兩張頭的特寫（上傳該性別的身體圖）。
   3. A3 八張髮型（上傳該性別的頭的圖）、A4 四張服裝（上傳該性別的身體圖）。
 - 生出來的圖請檢查：三個視角是同一個設計、沒有多出來的東西、沒有文字。不合就重生，不用修圖。
@@ -39,40 +39,41 @@ Wide 16:9 image, highest resolution available.
 
 ### A1. 基底身體（2 張，不用上傳參考圖）
 
-身上的素色亞麻衣褲就是遊戲裡預設的上衣與下衣，兩個職業都能穿。
+基底只穿內衣褲（2026-11-15 使用者）：之後的服裝可能露肚子或無袖，露出來的皮膚都用這副身體。內衣褲是深灰色、小而貼身，不用服裝的藍色。
 
 **body_m**　檔名：`art_source/ref3d/player/body_m_sheet_v1.png`
 
 ```text
-Subject: the base body for a customizable game character. An adult man, athletic build, realistic
+Subject: the base body for a customizable game character, a neutral anatomy reference like an artist's
+figure mannequin; clothing is added later as separate pieces. An adult man, athletic build, realistic
 proportions (about 7.5 heads tall), standing in an A-pose: feet shoulder-width apart, legs straight and
 clearly separated, arms straight and held away from the body at about 45 degrees, palms facing the
 thighs, fingers relaxed and slightly apart, neutral face looking straight ahead, mouth closed.
 Completely bald, clean-shaven, no hat (hair is added later as a separate piece).
-Clothing, plain and close-fitting so the body shape stays readable:
-- a long-sleeved linen tunic in one solid mid-blue color (#3f6fa8), sleeves ending at the wrists, a plain
-  round collar; the tunic ends exactly at the belt and nothing hangs below the belt;
-- a plain brown leather belt with a small iron buckle at the natural waist;
-- plain dark-grey wool trousers;
-- simple brown leather ankle shoes.
-Bare hands. No cloak, no armor, no weapon, no bag, no jewelry. No other blue anywhere in the image.
+He wears only plain, modest underwear: simple close-fitting briefs with full coverage, in matte
+dark-grey cloth (#4a4a4a), with no pattern and no logo. Nothing else: bare chest, bare arms, bare legs,
+barefoot with both feet flat on the ground.
+One even, natural skin tone over the whole body. No tattoos, no scars, no body hair, no jewelry.
+No shirt, no trousers, no shoes, no belt, no cloak, no armor, no weapon, no bag.
+No blue anywhere in the image.
 ```
 
 **body_f**　檔名：`art_source/ref3d/player/body_f_sheet_v1.png`
 
 ```text
-Subject: the base body for a customizable game character. An adult woman, athletic build, realistic
+Subject: the base body for a customizable game character, a neutral anatomy reference like an artist's
+figure mannequin; clothing is added later as separate pieces. An adult woman, athletic build, realistic
 proportions (about 7.5 heads tall), standing in an A-pose: feet shoulder-width apart, legs straight and
 clearly separated, arms straight and held away from the body at about 45 degrees, palms facing the
 thighs, fingers relaxed and slightly apart, neutral face looking straight ahead, mouth closed.
 Completely bald, no hat (hair is added later as a separate piece).
-Clothing, plain and close-fitting so the body shape stays readable:
-- a long-sleeved linen tunic in one solid mid-blue color (#3f6fa8), sleeves ending at the wrists, a plain
-  round collar; the tunic ends exactly at the belt and nothing hangs below the belt;
-- a plain brown leather belt with a small iron buckle at the natural waist;
-- plain dark-grey wool trousers;
-- simple brown leather ankle shoes.
-Bare hands. No cloak, no armor, no weapon, no bag, no jewelry. No other blue anywhere in the image.
+She wears only plain, modest underwear: a simple close-fitting strapless breast band and simple
+close-fitting briefs with full coverage, both in matte dark-grey cloth (#4a4a4a), with no pattern, no
+lace and no logo. Nothing else: bare shoulders, bare arms, bare midriff, bare legs, barefoot with both
+feet flat on the ground.
+One even, natural skin tone over the whole body. No tattoos, no scars, no body hair, no jewelry.
+No shirt, no trousers, no shoes, no belt, no cloak, no armor, no weapon, no bag.
+No blue anywhere in the image.
 ```
 
 ### A2. 頭的特寫（2 張，上傳該性別定稿的身體圖）
@@ -122,19 +123,19 @@ Hairstyle:
 
 ### A4. 服裝（4 張，上傳該性別定稿的身體圖）
 
-一張圖是一整套，我會在腰帶的位置切成上衣和下衣兩個部件，之後可以和別套混搭。每張都先貼共用段，再貼下面的「服裝共用段」，最後貼那一套的描述。
+一張圖是一整套，我會在腰帶的位置切成上衣（裝備的護甲欄）和下衣（裝備的下衣欄）兩個部件，之後可以和別套混搭。這兩套起始服裝都是長袖、全包的；之後要做無袖或露肚子的服裝，把那一套的描述寫成那樣就好（露出的皮膚由基底身體顯示）。每張都先貼共用段，再貼下面的「服裝共用段」，最後貼那一套的描述。
 
 服裝共用段：
 
 ```text
 Use the attached image as the base: the same person, the same A-pose, the same three views, the same
-framing and the same scale. The head stays bald and unchanged and the hands stay bare. Replace only the
-clothes with the outfit described below.
+framing and the same scale. The head stays bald and unchanged and the hands stay bare. Dress this person
+in the outfit described below. The underwear from the reference is hidden under the outfit. Any skin the
+outfit leaves bare keeps exactly the same skin tone as the reference.
 Outfit rules (the outfit will be cut into a separate upper piece and lower piece at the belt):
 - There is a clearly visible belt at the natural waist. Everything above the belt is the upper piece and
   everything below it is the lower piece. Nothing from the upper piece hangs below the belt, and nothing
   from the lower piece rises above it.
-- Sleeves reach the wrists; no bare arms.
 - No cloak, no cape, no hood, no helmet, no weapon, no shield, no bags, no pouches.
 - Nothing loose or flowing that hides the outline of the arms or legs; the legs stay clearly separated.
 - All dyeable cloth is one solid mid-blue color (#3f6fa8). No other blue anywhere. Metal, leather and fur

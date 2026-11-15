@@ -275,7 +275,7 @@ Character panel window, large iron window with gilded frame, title "艾瑞克・
 Top: two thin progress bars "Base Lv 23" and "Job Lv 18" with experience numbers.
 Under them a tab row: "裝備" (active, gold underline), "背包", "卡片", "寵物", "狀態", "職業"; at the right a plaque "戰備值 412".
 Center: a realistic 3D preview of the swordsman on a pedestal with soft light.
-Left of the preview five equipment slot rows: "頭部", "護甲", "披肩", "飾品", "飾品"; right of it five rows:
+Left of the preview five equipment slot rows: "頭部", "護甲", "下衣", "飾品", "飾品"; right of it five rows:
 "武器", "盾牌", "鞋子", "臂環", "護符". Each row shows an icon with a rarity-colored border, the item name
 and "GS" value, e.g. "力量之・鍛鋼闊劍 +4　GS 96" with a blue border.
 Bottom area in three parchment boxes: "已裝備" with the selected weapon's stats;
@@ -317,8 +317,8 @@ Bottom buttons "重置配點", "確定" (gold).
 Character panel window, same frame and tab row, tab "背包" active.
 Left two-thirds: a 10 by 6 grid of square inventory cells on dark iron; about 30 cells hold equipment icons
 (swords, helms, mail, cloaks, boots, amulets) with rarity-colored borders and small tier numerals "T2", "T3";
-a filter row above the grid: "全部", "武器", "頭部", "護甲", "盾牌", "披肩", "鞋子", "飾品", "卡片".
-Right third on parchment: details of the selected item: large icon, name "迅捷之・狼皮披肩", "稀有・T3・GS 54",
+a filter row above the grid: "全部", "武器", "頭部", "護甲", "盾牌", "下衣", "鞋子", "飾品", "卡片".
+Right third on parchment: details of the selected item: large icon, name "迅捷之・鎖甲護腿", "稀有・T3・GS 54",
 stat lines "DEF 12", "AGI +4", "急速 +3", and two round card sockets, one filled with a small monster card
 "灰燼狼卡片" and one empty. Buttons "裝備", "鑲嵌卡片", "標記出售".
 ```
@@ -328,7 +328,7 @@ stat lines "DEF 12", "AGI +4", "急速 +3", and two round card sockets, one fill
 ```text
 Merchant window over the dimmed hub, iron frame, title "侏儒行商・布洛克", with a small portrait of a
 stout dwarf merchant in the header. Two top tabs: "購買", "出售" (active).
-Under them eight category tabs: "武器", "頭部", "護甲", "盾牌", "披肩", "鞋子", "飾品", "卡片".
+Under them eight category tabs: "武器", "頭部", "護甲", "盾牌", "下衣", "鞋子", "飾品", "卡片".
 Main area: a grid of the player's items; four of them are marked with a gold check and highlighted,
 one equipped item shows a small lock icon and is greyed out.
 Right parchment panel "出售清單": four rows with icon, name and price, then totals
