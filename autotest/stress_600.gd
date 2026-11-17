@@ -17,9 +17,14 @@ extends AutoTestScenario
 ##   施法光源（S1.2-06 的動態點光源）的成本。預設關閉。
 ## - --homing=on：補發的每顆投射物都追蹤一隻隨機的怪（魔力彈的追蹤設定：先直飛、越近轉得越快；WP3B.2），
 ##   量測追蹤彈每幀轉向的成本上限。預設關閉。
+## - --map=ashen（WP3.7）：改用灰燼原野與它的 8 種正式怪（衝撞、跳躍、飛行、遠程、包抄等行為），
+##   補怪時各種平均抽；生成導演的生成、菁英、頭目、事件都停掉。預設是灰盒測試地圖與三種測試怪。
+## - --loot=on（WP3.7）：開啟碎銀、磁鐵與烤肉的掉落（正式遊玩的設定；寶箱由菁英掉落，這裡沒有菁英），
+##   量測拾取物多一倍的成本。預設關閉。
 ## 結果寫進 <輸出目錄>/perf.json，供 docs/reports/phase-01-perf.md 引用。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
+const ASHEN_MAP: String = "map_ashen_marches"
 const SEED: int = 20261113
 const GATE_MIN_FPS: float = 45.0
 const GATE_AVG_FPS: float = 60.0
@@ -70,6 +75,11 @@ var _max_statused: int = 0
 var _skills_on: bool = false
 var _homing_on: bool = false
 var _max_lights: int = 0
+var _ashen: bool = false
+var _loot_on: bool = false
+## --map=ashen 時補怪用的種類（灰燼原野的一般怪）。
+var _ashen_types: PackedInt32Array = []
+var _max_silver: int = 0
 
 
 func run() -> void:
@@ -81,14 +91,17 @@ func run() -> void:
 	_statuses_on = get_arg("statuses", "off") == "on"
 	_skills_on = get_arg("skills", "off") == "on"
 	_homing_on = get_arg("homing", "off") == "on"
+	_ashen = get_arg("map", "test") == "ashen"
+	_loot_on = get_arg("loot", "off") == "on"
 	DisplayServer.window_set_vsync_mode(
 		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
 	)
 	Arena.requested_class_id = "mage"
 	# 這個情境不測升級三選一：升級不停下來選卡（WP3.1）。
 	Arena.level_up_draft = false
-	Arena.run_loot = false
-	Arena.run_meat = false
+	Arena.run_loot = _loot_on
+	Arena.run_meat = _loot_on
+	Arena.map_override = ASHEN_MAP if _ashen else Arena.TEST_MAP_ID
 	get_tree().change_scene_to_file(ARENA_SCENE)
 	await wait_frames(3)
 	_arena = get_tree().current_scene as Arena
@@ -99,6 +112,17 @@ func run() -> void:
 	_arena.battle.reseed_combat()
 	_battle.spawner.enabled = false
 	_battle.player_damage_enabled = false
+	if _battle.director != null:
+		_battle.director.spawning_enabled = false
+	if _ashen:
+		for monster: Dictionary in GameData.map_monsters(ASHEN_MAP):
+			var type_index: int = _battle.enemies.type_ids.find(str(monster.get("id", "")))
+			if (
+				type_index >= 0
+				and _battle.enemies.type_rank[type_index] == EnemyManager.RANK_NORMAL
+			):
+				_ashen_types.append(type_index)
+		check(_ashen_types.size() == 8, "灰燼原野有 8 種一般怪（%d）" % _ashen_types.size())
 	if _skills_on:
 		for skill_id: String in STRESS_SKILLS:
 			_battle.learn_skill(GameData.get_skill(skill_id))
@@ -148,8 +172,11 @@ func run() -> void:
 ## 把怪物與投射物補到目標數量。
 func _top_up() -> void:
 	var missing: int = _enemy_target - _battle.enemies.count
-	if missing > 0:
+	if missing > 0 and _ashen:
+		_spawn_ashen(missing)
+	elif missing > 0:
 		_battle.spawner.spawn_batch(missing, _arena.camera.view_bounds())
+	_max_silver = maxi(_max_silver, _battle.silver_pickups.count)
 	if _statuses_on:
 		_apply_statuses()
 	var origin: Vector2 = _battle.motor.position
@@ -171,6 +198,20 @@ func _top_up() -> void:
 			_battle.projectiles.set_last_homing(
 				_battle.enemies.uids[index], HOMING_TURN_RATE, HOMING_DELAY, HOMING_GAIN
 			)
+
+
+## 灰燼原野的一般怪各種平均抽，生在畫面外的環帶（同 spawn_batch）。
+func _spawn_ashen(amount: int) -> void:
+	var view: Rect2 = _arena.camera.view_bounds()
+	for k: int in amount:
+		var type_index: int = _ashen_types[_status_rng.randi_range(0, _ashen_types.size() - 1)]
+		var point: Vector2 = _battle.spawner.pick_position(
+			view, _battle.enemies.type_radius[type_index]
+		)
+		if not point.is_finite():
+			continue
+		if _battle.enemies.spawn(type_index, point) == EnemyManager.NONE:
+			return
 
 
 func _apply_statuses() -> void:
@@ -261,6 +302,10 @@ func _report(duration: float, vsync: bool) -> void:
 		"statuses": _statuses_on,
 		"skills": _skills_on,
 		"homing": _homing_on,
+		"map": ASHEN_MAP if _ashen else "map_test_arena",
+		"loot": _loot_on,
+		"max_silver_pickups": _max_silver,
+		"hostile_fired": _battle.hostile.total_fired,
 		"max_cast_lights": _max_lights,
 		"max_enemies_with_status": _max_statused,
 		"dot_ticks": _battle.enemies.statuses.total_dot_ticks,

@@ -113,9 +113,12 @@ func test_grace_period_rate_and_speed() -> void:
 		1e-5,
 		"緩和期後照波次表"
 	)
-	# 波次表 0～60 秒約 1.0～1.2 隻／秒：緩和期 10 秒約 2 隻，之後 25 秒（其中 20 秒在緩和期）約 4 + 5 隻。
+	# 波次表前 30 秒 2.5 隻／秒（WP3.7 校正）：緩和期 10 秒約 5 隻（成群的樹精一次 5 隻，會有出入）。
 	gut.p("緩和期前 10 秒生成 %d 隻，到 35 秒共 %d 隻" % [during, director.spawned_total])
-	assert_between(during, 1, 4, "前 10 秒只生 1～4 隻（×0.2）")
+	var expected: float = table_rate * float(config["grace_rate_multiplier"]) * 10.0
+	assert_between(
+		float(during), expected * 0.4, expected * 2.0, "前 10 秒只生約 %.0f 隻（×0.2）" % expected
+	)
 	assert_gt(director.spawned_total - during, during, "緩和期結束後明顯變多")
 
 

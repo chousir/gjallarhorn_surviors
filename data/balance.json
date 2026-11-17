@@ -51,7 +51,7 @@
 	"run_level": {
 		"xp_base": 5.0,
 		"xp_linear": 4.0,
-		"xp_quadratic": 0.6
+		"xp_quadratic": 0.38
 	},
 	"combat": {
 		"swing_show_time": 0.18

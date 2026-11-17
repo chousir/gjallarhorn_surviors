@@ -115,9 +115,10 @@ func _quadrants(battle: Battle, from: int, to: int) -> PackedInt32Array:
 
 func test_grace_period() -> void:
 	var director: SpawnDirector = _battle.director
-	# 0～30 秒的波次表約 1.0～1.1 隻／秒 × 0.2 = 約 6 隻（成群的樹精一次 5 隻，會多一些）。
+	# 0～30 秒的波次表 2.5 隻／秒（WP3.7 校正）× 0.2 = 約 15 隻（成群的樹精一次 5 隻，會有出入）；
+	# 緩和期之後是 1.1～1.2 隻／秒 × 1，所以緩和期每秒的生成量仍不到之後的一半。
 	gut.p("緩和期 30 秒生成 %d 隻" % _grace_spawned)
-	assert_between(_grace_spawned, 2, 14, "緩和期生成量極少（S1.4-11）")
+	assert_between(_grace_spawned, 8, 22, "緩和期生成量少（S1.4-11）")
 	assert_true(_grace_speed_ok, "緩和期移速 ×0.6")
 	assert_almost_eq(_battle.enemies.speed_scale, 1.0, 1e-6, "之後恢復")
 	assert_gt(director.spawned_total, 300, "一局正常生成很多怪")

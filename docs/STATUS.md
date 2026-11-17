@@ -5,6 +5,7 @@
 ## 目前位置
 
 - **階段**：3 局內循環完整化（6／7 完成）。階段 1、2、WP3.1、插入的階段 3A（5 個工作包）、WP3.2～WP3.4、插入的階段 3B（4 個工作包）、WP3.5、**WP3.6（2026-11-17）**已完成。
+- **WP3.7 進行中（2026-11-18，WIP commit）**：已完成 `RunBot`（`game/bot/run_bot.gd`）、`BotRun`（`game/bot/bot_run.gd`）、校正工具 `tools/bot_sweep.gd`（`Godot --headless --path . --script res://tools/bot_sweep.gd -- --class=mage --seeds=1,2 --count=0 --until=780`）、情境 `bot_run`（兩職業都通過，截圖已檢視）、整合測試 `test_bot_run`（通過）、`stress_600` 的 `--map=ashen`／`--loot=on`（已量：預設 138 FPS、灰燼原野 121.5、開戰利品 133，全過門檻）、影片檢查表 `docs/reports/phase-03-video-checklist.md`。校正：`balance.json` 的 `xp_quadratic` 0.6 → 0.38、灰燼原野波次表前 30 秒 2.5 隻／秒（結果：Lv.5 約 70～79 秒、災主登場時 Lv.29～30；×3 時慢約 1.4 倍，見檢查表 #38）。`test_spawn_director`、`test_run_director` 的緩和期範圍已跟著改。**還沒做**：重跑 `check.ps1` 全綠、全部情境重跑的結果確認、`03-formulas.md` 第 11／19 節改寫數值、報告 `phase-03-wp37.md`、待審稿第 29 項（×3 節奏、事件滑桿上限）、backlog（中途離開續玩、結算的頭目數與 DPS）、追溯表、階段 3 驗收清單打勾、正式 commit。
 - **下一個工作包**：WP3.7 bot 與整局驗收（`docs/plans/phase-03-run-loop.md`；階段 3 的最後一個工作包，收尾要重跑 `stress_600`（含 `--loot=on` 的決定）、對照影片寫檢查表）。
 - **WP3.6 之後直接開遊戲**：完整 HUD（左上頭像框、上方計時與統計、右上小地圖、下方道具列與技能列、腳下 HP 條）、烤肉、Esc 暫停選單（可放棄遠征）、新的結算畫面；每局隨機時段與天氣。
 - **直接開遊戲現在預設是灰燼原野**（`map_ashen_marches`，有波次表、頭目、事件）；`-- --map=map_test_arena` 換回舊的灰盒地圖。情境基底預設 `map_test_arena`，要灰燼原野的情境自己設 `Arena.map_override`（見 `boss_fight`）。

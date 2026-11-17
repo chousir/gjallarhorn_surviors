@@ -1,0 +1,352 @@
+class_name RunBot
+extends KiteBot
+## 整局 bot（WP3.7）：給 bot_run 情境與 headless 整局模擬（BotRun）用，取代只會風箏的 KiteBot。
+## 跟真人一樣只決定鍵盤方向（Battle.move_player），選卡另外由 pick_card 決定。
+##
+## 每一幀：
+## 1. 目標：在頭目的預警範圍裡 → 先離開；碎銀夠就去開最近的寶箱；HP 不滿時去吃烤肉；
+##    定點防守進行中就走進烽火圈；否則撿最近的魂晶或碎銀；都沒有時近戰走向最近的怪、遠程原地輸出。
+## 2. 16 個方向打分數：朝目標加分；朝怪群扣分（近的怪扣很多、遠的怪扣一點，所以會往「怪少的方向」走；
+##    HP 越低怪群的扣分越重，D-12：被包圍會快速掉血）；朝地圖邊緣、會踩進預警範圍的方向扣分；
+##    分數最高的方向被障礙物擋住就換下一個。
+## 3. 沒有目標、附近也沒有威脅時：遠程原地不動、近戰走向最近的怪（同 KiteBot）。
+## 參數都是 bot 的行為設定，不是遊戲平衡數值（不放 data/）。
+
+## 打分數的方向數。
+const DIRECTION_COUNT: int = 16
+## 看多遠的怪：近距離（強烈避開）與遠距離（偏好怪少的一側）。
+const NEAR_RADIUS: float = 4.5
+const FAR_RADIUS: float = 14.0
+## 近、遠距離怪群的權重。
+const NEAR_WEIGHT: float = 1.0
+const FAR_WEIGHT: float = 0.05
+## 目標的權重（HP 滿時；HP 越低越在意怪群，目標的權重相對變小）。
+const GOAL_WEIGHT: float = 1.6
+const LOW_HP_GOAL_FACTOR: float = 0.35
+## 撿東西的搜尋半徑：魂晶與碎銀、烤肉、寶箱、烽火圈。
+const LOOT_RADIUS: float = 12.0
+const MEAT_RADIUS: float = 30.0
+const CHEST_RADIUS: float = 60.0
+const BEACON_RADIUS: float = 30.0
+## HP 比例低於這個值才去吃烤肉（滿血吃浪費）。
+const MEAT_HP_RATIO: float = 0.8
+## 往前看多遠判斷「這個方向會撞牆／踩進預警範圍」。
+const PROBE_DISTANCE: float = 1.2
+const HAZARD_PROBE: PackedFloat32Array = [1.0, 2.5, 4.0]
+const HAZARD_PENALTY: float = 6.0
+## 在預警範圍裡時，朝「離開的方向」的權重（目標權重的倍數）。
+const ESCAPE_FACTOR: float = 2.5
+## 敵方投射物：往前預測的時間點、多近算會被打到（加在雙方半徑上）、扣分、看多遠的投射物。
+const PROJECTILE_TIMES: PackedFloat32Array = [0.2, 0.45, 0.7]
+const PROJECTILE_MARGIN: float = 0.3
+const PROJECTILE_PENALTY: float = 2.5
+const PROJECTILE_RADIUS: float = 9.0
+## 菁英、頭目在怪群分數裡的倍數。
+const ELITE_WEIGHT: float = 2.0
+const BOSS_WEIGHT: float = 4.0
+## 遠程職業比近戰更在意怪群（沒有近戰的回復手段、HP 也低）。
+const RANGED_CROWD_FACTOR: float = 1.8
+## 地圖邊緣：離邊緣多近開始扣分。
+const EDGE_RANGE: float = 12.0
+const EDGE_PENALTY: float = 1.5
+## 卡片分數（pick_card）：新技能、神祇、一般神祇、強化卡依詞條、道具依數值，品質每級加分。
+const SCORE_NEW_SKILL: float = 100.0
+const SCORE_GOD: float = 70.0
+const SCORE_GOD_REFINE: float = 55.0
+const SCORE_BLESSING: float = 25.0
+const SCORE_ITEM_DEFAULT: float = 15.0
+const SCORE_ITEM_UPGRADE: float = 8.0
+const SCORE_PER_QUALITY: float = 5.0
+## 普攻的強化卡打折（技能的強化比較划算）。
+const BASIC_AFFIX_FACTOR: float = 0.6
+const AFFIX_SCORES: Dictionary[String, float] = {
+	"count": 40.0,
+	"damage": 35.0,
+	"cooldown": 32.0,
+	"area": 28.0,
+	"pierce": 18.0,
+	"duration": 16.0,
+	"range": 12.0,
+	"speed": 6.0,
+}
+const ITEM_SCORES: Dictionary[String, float] = {
+	"damage_bonus": 40.0,
+	"periodic_heal": 36.0,
+	"damage_reduction": 34.0,
+	"hp_flat": 34.0,
+	"haste": 30.0,
+	"area_bonus": 26.0,
+	"xp_gain": 24.0,
+	"lifesteal": 22.0,
+	"crit_damage_bonus": 20.0,
+	"crit_bonus": 20.0,
+	"vit": 22.0,
+}
+## HP 比例低於這個值時不去撿魂晶與碎銀（只吃烤肉、躲怪）。
+const LOOT_HP_RATIO: float = 0.5
+
+## 這一局選過的卡（報告用）：「種類:技能或道具:詞條」。
+var picks: PackedStringArray = []
+
+var _directions: PackedVector2Array = []
+var _scores: PackedFloat32Array = []
+var _sectors: PackedFloat32Array = []
+
+
+func _init() -> void:
+	for k: int in DIRECTION_COUNT:
+		_directions.append(Vector2.RIGHT.rotated(TAU * float(k) / float(DIRECTION_COUNT)))
+	_scores.resize(DIRECTION_COUNT)
+	_sectors.resize(DIRECTION_COUNT)
+
+
+## 決定這一幀的鍵盤方向（長度 0 或 1）。
+func decide(battle: Battle, delta: float) -> Vector2:
+	var motor: PlayerMotor = battle.motor
+	var position: Vector2 = motor.position
+	if _detour_timer > 0.0:
+		_detour_timer -= delta
+		return _detour
+	var hp_ratio: float = clampf(battle.run.hp / maxf(battle.run.max_hp, 1.0), 0.0, 1.0)
+	# 往哪裡走、多想去（長度 = 權重）：在預警範圍裡時是離開的方向（權重放大），否則是目標的方向。
+	var pull: Vector2 = _hazard_escape(battle, position, motor.radius) * ESCAPE_FACTOR
+	var in_hazard: bool = pull != Vector2.ZERO
+	if not in_hazard:
+		var goal: Vector2 = _pick_goal(battle, position, hp_ratio)
+		if goal != Vector2.INF and goal.distance_squared_to(position) > 0.01:
+			pull = (goal - position).normalized()
+	var threat: Vector2 = _threat(battle, position)
+	var melee: bool = battle.attack.is_melee()
+	var limit: float = (
+		lerpf(ranged_threat_limit, melee_threat_limit, hp_ratio) if melee else ranged_threat_limit
+	)
+	var direction: Vector2 = Vector2.ZERO
+	var dodge: bool = _projectile_incoming(battle, position, motor.radius)
+	if pull == Vector2.ZERO and threat.length() <= limit and not dodge:
+		direction = _seek_enemy(battle, position, melee)
+	else:
+		direction = _best_direction(battle, position, pull, hp_ratio)
+	_track_stuck(motor, direction, delta)
+	return direction
+
+
+## 選一張卡（升級或寶箱，看 battle.current_draft()）；回傳索引，沒有卡時回傳 -1。
+func pick_card(battle: Battle) -> int:
+	var cards: Array[DraftCard] = battle.current_draft()
+	var best: int = -1
+	var best_score: float = -INF
+	for index: int in cards.size():
+		var score: float = card_score(battle, cards[index])
+		if score > best_score:
+			best_score = score
+			best = index
+	if best >= 0:
+		var card: DraftCard = cards[best]
+		var target: String = card.skill_id if card.item_id.is_empty() else card.item_id
+		picks.append("%d:%s:%s" % [card.kind, target, card.affix_id])
+	return best
+
+
+## 一張卡的分數（越高越想要）。
+func card_score(battle: Battle, card: DraftCard) -> float:
+	var quality: float = float(maxi(card.quality, 0)) * SCORE_PER_QUALITY
+	match card.kind:
+		DraftCard.Kind.NEW_SKILL:
+			return SCORE_NEW_SKILL
+		DraftCard.Kind.GOD:
+			return SCORE_GOD_REFINE if card.upgrade else SCORE_GOD
+		DraftCard.Kind.GOD_BLESSING:
+			return SCORE_BLESSING + quality
+		DraftCard.Kind.ITEM:
+			var stat: String = str(battle.inventory.table().get(card.item_id, {}).get("stat", ""))
+			var base: float = ITEM_SCORES.get(stat, SCORE_ITEM_DEFAULT)
+			return base + quality + (SCORE_ITEM_UPGRADE if card.upgrade else 0.0)
+	var affix: float = AFFIX_SCORES.get(card.affix_id, SCORE_ITEM_DEFAULT)
+	if card.skill_id == battle.attack.id:
+		affix *= BASIC_AFFIX_FACTOR
+	return affix + quality
+
+
+## 這一幀要去的地方；沒有時回傳 Vector2.INF。
+func _pick_goal(battle: Battle, position: Vector2, hp_ratio: float) -> Vector2:
+	if battle.loot_enabled and battle.silver >= float(battle.chests.price()):
+		var chest: Vector2 = _nearest(battle.chests.positions, position, CHEST_RADIUS)
+		if chest != Vector2.INF:
+			return chest
+	if battle.meat_enabled and hp_ratio < MEAT_HP_RATIO:
+		var meat: PickupManager = battle.meat.pickups
+		var food: Vector2 = _nearest_pickup(meat, position, MEAT_RADIUS)
+		if food != Vector2.INF:
+			return food
+	var beacon: Vector2 = _beacon(battle, position)
+	if beacon != Vector2.INF:
+		return beacon
+	if hp_ratio < LOOT_HP_RATIO:
+		return Vector2.INF
+	var shard: Vector2 = _nearest_pickup(battle.pickups, position, LOOT_RADIUS)
+	if battle.loot_enabled:
+		var coin: Vector2 = _nearest_pickup(battle.silver_pickups, position, LOOT_RADIUS)
+		if (
+			coin != Vector2.INF
+			and (
+				shard == Vector2.INF
+				or coin.distance_squared_to(position) < shard.distance_squared_to(position)
+			)
+		):
+			shard = coin
+	return shard
+
+
+## 定點防守進行中而且烽火圈不遠時，回傳圈心（站進圈裡後照樣避開怪群，被擠出去再走回來）；否則 Vector2.INF。
+func _beacon(battle: Battle, position: Vector2) -> Vector2:
+	if battle.director == null or battle.director.events == null:
+		return Vector2.INF
+	var events: EventDirector = battle.director.events
+	if not events.defense_active:
+		return Vector2.INF
+	if events.defense_center.distance_to(position) > BEACON_RADIUS:
+		return Vector2.INF
+	return events.defense_center
+
+
+## pull：想去的方向，長度是權重（目標 1、離開預警範圍 ESCAPE_FACTOR）。
+func _best_direction(battle: Battle, position: Vector2, pull: Vector2, hp_ratio: float) -> Vector2:
+	_fill_sectors(battle, position)
+	var crowd_scale: float = 1.0 / lerpf(LOW_HP_GOAL_FACTOR, 1.0, hp_ratio)
+	if not battle.attack.is_melee():
+		crowd_scale *= RANGED_CROWD_FACTOR
+	# 離地圖邊緣不到 EDGE_RANGE 時，朝外的方向扣分（越靠近邊緣扣越多）。
+	var radius: float = battle.motor.radius
+	var speed: float = battle.motor.move_speed
+	var inner: Rect2 = battle.map.bounds.grow(-EDGE_RANGE)
+	var outward: Vector2 = (
+		position
+		- Vector2(
+			clampf(position.x, inner.position.x, inner.end.x),
+			clampf(position.y, inner.position.y, inner.end.y)
+		)
+	)
+	var edge_push: float = minf(outward.length() / EDGE_RANGE, 1.0) * EDGE_PENALTY
+	var outward_direction: Vector2 = outward.normalized() if edge_push > 0.0 else Vector2.ZERO
+	for k: int in DIRECTION_COUNT:
+		var direction: Vector2 = _directions[k]
+		var crowd: float = 0.0
+		for s: int in DIRECTION_COUNT:
+			var facing: float = direction.dot(_directions[s])
+			if facing > 0.0:
+				crowd += _sectors[s] * facing * facing
+		var score: float = GOAL_WEIGHT * direction.dot(pull) - crowd * crowd_scale
+		score -= edge_push * maxf(0.0, direction.dot(outward_direction))
+		for distance: float in HAZARD_PROBE:
+			if _hazard_at(battle, position + direction * distance, radius):
+				score -= HAZARD_PENALTY
+		_scores[k] = score - _projectile_penalty(battle, position, direction * speed, radius)
+	# 分數最高、而且沒有被障礙物擋住的方向。
+	for attempt: int in DIRECTION_COUNT:
+		var best: int = 0
+		for k: int in DIRECTION_COUNT:
+			if _scores[k] > _scores[best]:
+				best = k
+		var probe: Vector2 = position + _directions[best] * PROBE_DISTANCE
+		if battle.map.segment_clear(position, probe, radius):
+			return _directions[best]
+		_scores[best] = -INF
+	return Vector2.ZERO
+
+
+## 把附近的怪依方向分到 16 格：近的怪權重 1 / 距離²、遠的怪權重 FAR_WEIGHT / 距離。
+func _fill_sectors(battle: Battle, position: Vector2) -> void:
+	_sectors.fill(0.0)
+	var enemies: EnemyManager = battle.enemies
+	var step: float = TAU / float(DIRECTION_COUNT)
+	for index: int in enemies.query_circle(position, FAR_RADIUS):
+		var offset: Vector2 = enemies.positions[index] - position
+		var type_index: int = enemies.types[index]
+		# 距離量到身體表面（頭目很大），太近時不要讓分數爆量。
+		var gap: float = offset.length() - enemies.type_radius[type_index]
+		var distance_sq: float = maxf(gap * absf(gap), MIN_DISTANCE_SQ)
+		var weight: float = FAR_WEIGHT / sqrt(distance_sq)
+		if distance_sq < NEAR_RADIUS * NEAR_RADIUS:
+			weight += NEAR_WEIGHT / distance_sq
+		var rank: int = enemies.type_rank[type_index]
+		if rank >= EnemyManager.RANK_MINIBOSS:
+			weight *= BOSS_WEIGHT
+		elif rank == EnemyManager.RANK_ELITE:
+			weight *= ELITE_WEIGHT
+		var sector: int = posmod(roundi(offset.angle() / step), DIRECTION_COUNT)
+		_sectors[sector] += weight
+
+
+## 以 velocity 移動時，PROJECTILE_TIMES 的各時間點會被幾發敵方投射物打到（× PROJECTILE_PENALTY）。
+func _projectile_penalty(
+	battle: Battle, position: Vector2, velocity: Vector2, radius: float
+) -> float:
+	var hostile: HostileProjectiles = battle.hostile
+	var penalty: float = 0.0
+	var reach_sq: float = PROJECTILE_RADIUS * PROJECTILE_RADIUS
+	for index: int in hostile.count:
+		var shot: Vector2 = hostile.positions[index]
+		if shot.distance_squared_to(position) > reach_sq:
+			continue
+		var limit: float = hostile.radii[index] + radius + PROJECTILE_MARGIN
+		for time: float in PROJECTILE_TIMES:
+			if time > hostile.remaining[index]:
+				break
+			var gap: Vector2 = shot + hostile.velocities[index] * time - position - velocity * time
+			if gap.length_squared() < limit * limit:
+				penalty += PROJECTILE_PENALTY
+				break
+	return penalty
+
+
+## 站著不動的話，接下來會不會被敵方投射物打到。
+func _projectile_incoming(battle: Battle, position: Vector2, radius: float) -> bool:
+	return (
+		battle.hostile.count > 0
+		and _projectile_penalty(battle, position, Vector2.ZERO, radius) > 0.0
+	)
+
+
+## 站在預警範圍裡時，離開的方向（圓：背離圓心；扇形與長條：往側邊）；不在範圍裡時回傳 Vector2.ZERO。
+func _hazard_escape(battle: Battle, position: Vector2, pad: float) -> Vector2:
+	var escape: Vector2 = Vector2.ZERO
+	for hazard: HazardField.Hazard in battle.hazards.hazards:
+		if hazard.resolved or hazard.damage <= 0.0 or not hazard.touches(position, pad):
+			continue
+		var offset: Vector2 = position - hazard.origin
+		if hazard.shape == HazardField.SHAPE_CIRCLE:
+			escape += offset.normalized() if offset.length_squared() > 0.0001 else Vector2.RIGHT
+		else:
+			var side: Vector2 = hazard.direction.orthogonal()
+			escape += side if offset.dot(side) >= 0.0 else -side
+	return escape.normalized()
+
+
+## 點 point（半徑 pad 的身體）是否在還沒結算的預警範圍裡（有傷害的才算）。
+func _hazard_at(battle: Battle, point: Vector2, pad: float) -> bool:
+	for hazard: HazardField.Hazard in battle.hazards.hazards:
+		if not hazard.resolved and hazard.damage > 0.0 and hazard.touches(point, pad):
+			return true
+	return false
+
+
+func _nearest_pickup(pickups: PickupManager, position: Vector2, radius: float) -> Vector2:
+	var best: Vector2 = Vector2.INF
+	var best_sq: float = radius * radius
+	for index: int in pickups.count:
+		var distance_sq: float = pickups.positions[index].distance_squared_to(position)
+		if distance_sq < best_sq:
+			best_sq = distance_sq
+			best = pickups.positions[index]
+	return best
+
+
+func _nearest(points: PackedVector2Array, position: Vector2, radius: float) -> Vector2:
+	var best: Vector2 = Vector2.INF
+	var best_sq: float = radius * radius
+	for point: Vector2 in points:
+		var distance_sq: float = point.distance_squared_to(position)
+		if distance_sq < best_sq:
+			best_sq = distance_sq
+			best = point
+	return best
