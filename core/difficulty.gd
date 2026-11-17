@@ -1,0 +1,50 @@
+class_name DifficultySettings
+extends RefCounted
+## 五項難度滑桿（S1.8-02，03-formulas.md 第 15 節；WP3.5 只做套用的介面，滑桿 UI 在階段 4）。
+## 每個滑桿的位置 t 在 0～1，倍率在 balance.json 的 difficulty 範圍內線性內插。
+## 套用的地方：敵人數量 → 生成率與同時上限、事件的數量；敵人傷害 → 怪物的接觸傷害、投射物與頭目攻擊；
+## 敵人血量 → 怪物 HP；敵人速度 → 怪物移速；事件 → 事件的數量與頻率、菁英的頻率。
+## 不依賴場景樹。
+
+const ENEMY_COUNT: String = "enemy_count"
+const ENEMY_DAMAGE: String = "enemy_damage"
+const ENEMY_HP: String = "enemy_hp"
+const ENEMY_SPEED: String = "enemy_speed"
+const EVENTS: String = "events"
+## 滑桿的順序（戰利品加成依這個順序把位置交給 Formulas.loot_bonus）。
+const KEYS: PackedStringArray = [ENEMY_COUNT, ENEMY_DAMAGE, ENEMY_HP, ENEMY_SPEED, EVENTS]
+
+## 滑桿 ID → 位置（0～1）。
+var positions: Dictionary[String, float] = {}
+var _ranges: Dictionary[String, Vector2] = {}
+
+
+## config：balance.json 的 difficulty（滑桿 ID → [最小倍率, 最大倍率]）。所有滑桿從 0 開始（預設難度）。
+func _init(config: Dictionary = {}) -> void:
+	for key: String in KEYS:
+		var range_value: Variant = config.get(key, [1.0, 1.0])
+		var values: Array = range_value if range_value is Array else [1.0, 1.0]
+		var low: float = float(values[0]) if values.size() > 0 else 1.0
+		var high: float = float(values[1]) if values.size() > 1 else low
+		_ranges[key] = Vector2(low, high)
+		positions[key] = 0.0
+
+
+## 設定一個滑桿的位置（夾在 0～1）。
+func set_position(key: String, value: float) -> void:
+	if positions.has(key):
+		positions[key] = clampf(value, 0.0, 1.0)
+
+
+## 一個滑桿目前的倍率。
+func multiplier(key: String) -> float:
+	var span: Vector2 = _ranges.get(key, Vector2.ONE)
+	return lerpf(span.x, span.y, positions.get(key, 0.0))
+
+
+## 戰利品加成（03-formulas.md 第 15 節）。
+func loot_bonus() -> float:
+	var sliders: PackedFloat32Array = []
+	for key: String in KEYS:
+		sliders.append(positions[key])
+	return Formulas.loot_bonus(sliders)

@@ -64,7 +64,7 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 - **尋路**：以玩家所在格為起點的流場（Dijkstra 距離圖），每秒更新數次；怪物沿流場方向前進，因此室內地圖的牆壁與戶外的樹石都能繞行。飛行怪直接朝玩家前進。
 - **渲染**：每種怪一個 `MultiMeshInstance3D`，動畫用頂點動畫貼圖在 shader 內播放，每個實例以 custom data 傳入動畫時間與受擊閃白。灰盒階段用膠囊體走同一條路徑。
 - **菁英**（WP3B.4 修訂）：菁英是「強化版一般怪」，行為和一般怪相同，所以**留在 EnemyManager 裡**：`EliteRoster.extend` 替每種一般怪加一個菁英版的種類（ID 加 `_elite`、階級 `elite`、體型／HP／傷害乘上 `balance.json` 的 `elites` 倍率），每幀迴圈、空間雜湊格、MultiMesh 都沿用，只多一道黃色外框的材質。範圍查詢用的 `max_radius` 在第一隻菁英生成時才調高；流場與障礙物索引照一般怪的最大半徑，菁英對障礙物的碰撞半徑夾在這個值以內。原本這裡寫的是「菁英用完整節點」，改掉的理由：菁英一場會出現十幾隻以上（D-13：寶箱的來源），又沒有自己的行為，不值得另一套系統。
-- **頭目、災主**：數量少，使用完整節點與骨架動畫，行為由各自的腳本狀態機控制，但同樣註冊到空間雜湊格供技能查詢。
+- **頭目、災主**（WP3.5 修訂）：也留在 EnemyManager 裡（階級 `miniboss`／`boss`、行為 `boss`），招式由每隻一個的 `BossController` 下指令（見 5.4）。原本這裡寫「完整節點與骨架動畫」；邏輯放進怪群管理器後，技能的範圍查詢、異常狀態、傷害數字不必另外接一套，階段 7 若需要骨架動畫只另做顯示節點。
 - **ProjectileManager、PickupManager、DamageNumberManager**：同樣以陣列 + 物件池實作。
 
 效能退路：若剖析顯示 GDScript 迴圈超出預算，只把該迴圈以 C# 或 GDExtension 改寫，介面不變。
@@ -117,9 +117,20 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 - **`DamageCalculator`**：玩家對怪物的單次傷害（第 3 節，含爆擊判定）；目標易傷在 `HitLog.strike` 乘上。
 - **兩個亂數來源**：`Battle.rng`（生成等世界事件）與 `Battle.combat_rng`（爆擊、迴避等判定，種子 = `rng.seed` + 7919）。分開的理由：判定次數改變時不會打亂生成序列。情境改了 `rng.seed` 後要呼叫 `battle.reseed_combat()`。
 - **DamageEvent**：規劃書寫的「`DamageEvent`（來源技能 ID、基礎值、是否爆擊、傷害類型、目標）」以 `HitLog` 的一列表示（`positions`、`amounts`、`sources`、`crits`、`damage_types`、`types`、`killed`），不為每一下配置物件。傷害類型：`TYPE_PHYSICAL`、`TYPE_MAGIC`、`TYPE_DOT`。
-- **玩家承傷**：`Battle._take_contact_hits`（迴避 → 護甲 → 減傷上限 60% → DEF%，最低 1）。自然回復每步 `run.heal(regen × delta)`；吸血在 `_resolve_hits` 以直接命中的總傷害計算。
+- **玩家承傷**：`Battle._take_hits`（WP3.5 起也處理敵方投射物與預警範圍；迴避 → 護甲 → 減傷上限 60% → DEF%，最低 1）。自然回復每步 `run.heal(regen × delta)`；吸血在 `_resolve_hits` 以直接命中的總傷害計算。
 - **`EnemyStatuses`（`game/enemies/enemy_statuses.gd`）**：與 `EnemyManager` 同索引的結構陣列（持續傷害 3 種 × 剩餘時間／每跳傷害／下一跳／來源，緩速、凍結、暈眩、易傷、擊退，旗標）。`EnemyManager.spawn` 重設、`_flush_removals` 搬移；`_advance_all` 只在旗標不為 0 時讀速度倍率、能否行動、擊退位移。倒數與持續傷害由 `Battle` 在 `enemies.step` 之後呼叫 `statuses.tick(delta, enemies, hits)`，持續傷害的每一跳都經過 `HitLog.strike`，所以會觸發閃白、傷害數字、擊殺、掉魂晶，並記在施加它的技能底下。規則見 `03-formulas.md` 第 9.1 節。
 - **顯示**：`EnemyView` 把旗標寫進 custom data 的第二個分量，`enemy_greybox.gdshader` 依優先順序上色（凍結冰藍 > 暈眩黃（閃爍）> 燃燒橘 > 毒綠 > 流血暗紅 > 緩速淡藍 > 易傷紫）。傷害數字分四種：一般、爆擊（金色、放大 1.4 倍）、持續傷害（橘色、縮小）、Miss（淡藍文字，翻譯鍵 `UI_COMBAT_MISS`）。
+
+### 5.4 實作現況（WP3.5：生成導演、行為、頭目、事件）
+
+- **怪物名單依地圖**：`GameData.map_monsters(地圖 ID)` 回傳地圖 `monsters` 列的一般怪加上 `bosses` 的頭目（依 `monsters.json` 的順序；沒寫 `monsters` 的地圖拿全部）。`Battle` 以它建 `EnemyManager` 的種類，所以 `map_test_arena` 仍只有三種測試怪、回歸數字不變。`Arena.map_id` 預設 `map_ashen_marches`，`--map=<ID>` 或 `Arena.map_override` 可換；情境基底 `AutoTestScenario` 預設換成 `map_test_arena`（舊情境不受影響），新情境要用灰燼原野時自己設定。
+- **行為**（`EnemyManager`）：每種怪的 `type_behavior`（`BEHAVIOR_*`，常數順序有意義：飛行與頭目排最後）與 `type_params`（每種 `PARAM_STRIDE` 格，欄位見 `BEHAVIOR_PARAM_KEYS`）；每隻怪的 `phases`、`phase_timers`、`phase_velocities`（移除時跟著搬、`relocate` 時重設）。`_advance_all` 先算出「標準」的追擊速度，標準以外的才呼叫 `_behave` 修正——標準怪的熱迴圈只多一次查表與兩次比較（`stress_600` 的逐隻移動 +0.03 ms，見 `docs/reports/phase-03-wp35.md`）。遠程怪的攻擊不進 `step_hits`，改進 `step_shots`（位置）／`step_shot_types`，由 `Battle` 用 `HostileProjectiles` 發射。`command(索引, 速度, 秒數)` 讓非標準行為的怪照指定速度走一段時間（頭目的預備、衝撞、撲擊）。`speed_scale`（緩和期 ×0.6）與 `hp_scale`（波次表的 HP 成長）是整體倍率；`scale_types` 套難度倍率。
+- **頭目與災主留在 `EnemyManager`**（取代第 5 節原本的「完整節點與骨架動畫」）：階級 `miniboss`／`boss`、行為 `boss`，所以技能的範圍查詢、受擊、異常狀態、傷害數字、HP 全部沿用；頭目不被回收、對牆用 `resolve_circle`（半徑夾在 `boss_wall_radius`），`_push_from_big` 把身邊的小怪推到核心外。招式由 `BossController`（`game/enemies/boss_controller.gd`，每隻一個，存識別碼不存索引）驅動：追擊 → 預備（在 `HazardField` 畫預警、用 `command` 停住）→ 結算 → 硬直，輪流使用 `monsters.json` 的 `attacks`。外觀到了階段 7 若需要骨架動畫，再為頭目另做顯示節點，邏輯不動。
+- **`HazardField`**（`game/enemies/hazard_field.gd`）：預警範圍（圓、扇形、長條），預備時間到才對玩家結算一次（`step_hits`），結算後留 0.25 秒再移除。**`HostileProjectiles`**（`game/combat/hostile_projectiles.gd`）：敵方投射物的結構陣列，對玩家做圓形判定，被障礙物（`line_of_sight`）擋住、飛出地圖就消失。`Battle._take_hits` 統一處理怪物接觸、敵方投射物、預警範圍三種來源的傷害（迴避 → 護甲 → 減傷 → DEF%）。
+- **`SpawnDirector`**（`game/enemies/spawn_director.gd`）與 **`EventDirector`**（`event_director.gd`）：規則見 `03-formulas.md` 第 19 節。地圖有 `waves` 時 `Arena` 建立 `SpawnDirector` 掛在 `battle.director`，它把 `spawner.auto_spawn` 關掉（`EnemySpawner` 仍做位置、「走得到」的檢查與回收）。`Battle.step` 有導演時呼叫 `director.step`，之後 `_step_hostile`（發射遠程怪的箭 → `director.step_bosses` → 敵方投射物 → 預警範圍）。`EventDirector` 以 weakref 指回導演避免循環參照。公告（頭目登場、圍攻潮預告等）寫進 `director.history`，`EventHud` 依自己讀到的位置往後讀。`spawning_enabled = false` 停掉所有生成（情境用）；`place_boss` 直接放一隻頭目（情境與測試用）。
+- **`DifficultySettings`**（`core/difficulty.gd`）：五個滑桿的位置與倍率、戰利品加成；`SpawnDirector` 建立時套用（`scale_types`、生成率、事件）。滑桿 UI 在階段 4。
+- **顯示**：`ThreatView`（`game/enemies/threat_view.gd`，Node3D）畫敵方投射物（一個 MultiMesh）、預警範圍（每個範圍一個外框 + 隨進度放大的內圈，物件池）、定點防守的烽火圈。`EventHud`（`ui/hud/event_hud.gd`）：橫幅、圍攻潮預告時畫面邊緣閃紅（shader）、頭目名稱與 HP 條（災主優先）、定點防守的進度。
+- **通關**：`RunState.cleared`；擊殺災主時由 `SpawnDirector.step_bosses` 設定，`Battle.is_over` 視為結束，結算標題換成「遠征成功」。
 
 ## 6. Stat 系統
 

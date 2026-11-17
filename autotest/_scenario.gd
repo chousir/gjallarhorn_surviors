@@ -37,6 +37,12 @@ var _screenshots: Array[Dictionary] = []
 var _check_count: int = 0
 var _mouse_position: Vector2 = Vector2.ZERO
 
+
+## 情境預設在測試地圖（長牆、測試怪）上進行；要用正式地圖的情境在 run() 開頭改 Arena.map_override。
+func _init() -> void:
+	Arena.map_override = Arena.TEST_MAP_ID
+
+
 ## 情境內容。回傳即結束；之後由 AutoTest 依有無失敗決定離開碼。
 @abstract func run() -> void
 

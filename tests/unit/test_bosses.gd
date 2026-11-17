@@ -1,0 +1,199 @@
+extends GutTest
+## 頭目與災主（WP3.5）：預警範圍的幾何與結算、每一招的效果、頭目推開小怪。
+## 頭目直接放在玩家旁邊，玩家不攻擊（只有需要時才打）。
+
+const MAP_ID: String = "map_ashen_marches"
+const DELTA: float = 1.0 / 60.0
+const VIEW: Rect2 = Rect2(-24.0, -14.0, 48.0, 28.0)
+
+var _map_data: Dictionary
+
+
+func before_all() -> void:
+	_map_data = GameData.get_map(MAP_ID)
+
+
+func _open_battle() -> Battle:
+	var map: ArenaMap = (
+		ArenaMap
+		. from_layout(
+			{
+				"bounds": {"min": [-60.0, -60.0], "max": [60.0, 60.0]},
+				"cell_size": 1.0,
+				"spawn": [0.0, 0.0],
+				"obstacles": [],
+			}
+		)
+	)
+	var battle: Battle = Battle.new(
+		map,
+		GameData.get_class_data("swordsman"),
+		GameData.map_monsters(MAP_ID),
+		GameData.balance,
+		Rng.new(11),
+		GameData.skills
+	)
+	battle.combat_enabled = false
+	battle.director = SpawnDirector.new(battle, _map_data, GameData.balance)
+	battle.director.events.next_siege_at = INF
+	battle.director.next_elite_at = INF
+	battle.director._boss_spawned.fill(true)
+	battle.director._backlog = -1.0e9
+	return battle
+
+
+## 在 at 放一隻頭目並交給控制器（不經過登場計時）。
+func _place_boss(battle: Battle, monster_id: String, at: Vector2) -> BossController:
+	var enemies: EnemyManager = battle.enemies
+	var index: int = enemies.spawn(enemies.type_index_of(monster_id), at)
+	var boss: BossController = BossController.new(
+		enemies, index, GameData.get_monster(monster_id), monster_id.begins_with("boss_")
+	)
+	battle.director.bosses.append(boss)
+	return boss
+
+
+## 跑到這個頭目出完第 attack_count 招（或 seconds 秒）。
+func _until_attacks(
+	battle: Battle, boss: BossController, attack_count: int, seconds: float
+) -> void:
+	for k: int in roundi(seconds / DELTA):
+		if boss.attacks_done >= attack_count:
+			return
+		battle.step(DELTA, VIEW)
+
+
+func test_hazard_shapes() -> void:
+	var field: HazardField = HazardField.new()
+	var circle: HazardField.Hazard = field.add_circle(Vector2.ZERO, 3.0, 1.0, 10.0)
+	assert_true(circle.touches(Vector2(3.3, 0.0), 0.45), "圓：身體擦到邊緣也算")
+	assert_false(circle.touches(Vector2(3.6, 0.0), 0.45), "圓：外面")
+	var cone: HazardField.Hazard = field.add_cone(
+		Vector2.ZERO, Vector2.RIGHT, 5.0, deg_to_rad(90.0), 1.0, 10.0
+	)
+	assert_true(cone.touches(Vector2(3.0, 2.5), 0.45), "扇形：45° 內")
+	assert_false(cone.touches(Vector2(2.0, 4.0), 0.45), "扇形：角度外")
+	assert_false(cone.touches(Vector2(-2.0, 0.0), 0.45), "扇形：背後")
+	assert_false(cone.touches(Vector2(6.0, 0.0), 0.45), "扇形：半徑外")
+	var line: HazardField.Hazard = field.add_line(Vector2.ZERO, Vector2.UP, 10.0, 2.0, 1.0, 10.0)
+	assert_true(line.touches(Vector2(1.2, -9.0), 0.45), "長條：寬度內")
+	assert_false(line.touches(Vector2(1.6, -5.0), 0.45), "長條：寬度外")
+	assert_false(line.touches(Vector2(0.0, -11.0), 0.45), "長條：太遠")
+	assert_false(line.touches(Vector2(0.0, 1.0), 0.45), "長條：起點後方")
+
+
+func test_hazard_resolves_once_after_windup() -> void:
+	var field: HazardField = HazardField.new()
+	field.add_circle(Vector2.ZERO, 2.0, 0.5, 12.0)
+	field.add_circle(Vector2(10.0, 0.0), 2.0, 0.5, 12.0)
+	var hits: PackedFloat32Array = []
+	for k: int in 60:
+		field.step(DELTA, Vector2.ZERO, 0.45)
+		hits.append_array(field.step_hits)
+		if k == 20:
+			assert_almost_eq(field.hazards[0].progress(), 21.0 * DELTA / 0.5, 1e-4, "預警進度")
+	assert_eq(hits, PackedFloat32Array([12.0]), "只有腳下那一個打中、只打一次")
+	assert_eq(field.hazards.size(), 0, "結算後閃一下就移除")
+
+
+func test_boar_king_charges_along_the_telegraph() -> void:
+	var battle: Battle = _open_battle()
+	var boss: BossController = _place_boss(battle, "mini_boar_king", Vector2(10.0, 0.0))
+	var start_hp: float = battle.run.hp
+	var line_seen: bool = false
+	var start: Vector2 = Vector2.ZERO
+	for k: int in roundi(4.0 / DELTA):
+		battle.step(DELTA, VIEW)
+		for hazard: HazardField.Hazard in battle.hazards.hazards:
+			if hazard.shape == HazardField.SHAPE_LINE and not line_seen:
+				line_seen = true
+				start = battle.enemies.positions[boss.index_in(battle.enemies)]
+		if boss.attacks_done >= 1:
+			break
+	assert_true(line_seen, "衝撞前地上有長條預警")
+	assert_lt(battle.run.hp, start_hp, "站在長條上被撞到")
+	# 衝刺：之後 0.5 秒沿長條衝出去。
+	for k: int in roundi(0.6 / DELTA):
+		battle.step(DELTA, VIEW)
+	var end: Vector2 = battle.enemies.positions[boss.index_in(battle.enemies)]
+	gut.p("野豬王從 %s 衝到 %s" % [start, end])
+	# 衝到玩家身上就被身體擋住（怪物不能走進玩家），所以停在玩家旁邊。
+	assert_gt(start.distance_to(end), 5.0, "沿長條衝了一大段")
+	assert_lt(end.length(), 2.0, "衝到玩家身邊")
+
+
+func test_dodging_the_slam() -> void:
+	var battle: Battle = _open_battle()
+	var boss: BossController = _place_boss(battle, "mini_twin_troll", Vector2(6.0, 0.0))
+	var start_hp: float = battle.run.hp
+	# 第一招是在玩家位置的兩個圓：預警一出現就走開。
+	var moved: bool = false
+	for k: int in roundi(6.0 / DELTA):
+		if not battle.hazards.hazards.is_empty() and not moved:
+			moved = true
+		battle.move_player(Vector2.LEFT if moved else Vector2.ZERO, DELTA)
+		battle.step(DELTA, Rect2(battle.motor.position - Vector2(24.0, 14.0), Vector2(48.0, 28.0)))
+		if boss.attacks_done >= 1:
+			break
+	var contact: float = battle.enemies.total_contact_damage
+	gut.p("躲開重擊：HP %.0f → %.0f（接觸 %.0f）" % [start_hp, battle.run.hp, contact])
+	assert_true(moved, "有預警")
+	assert_eq(battle.hazards.total_hits, 0, "走開就不會被範圍打到")
+
+
+func test_captain_summons_draugr() -> void:
+	var battle: Battle = _open_battle()
+	var boss: BossController = _place_boss(battle, "mini_draugr_captain", Vector2(8.0, 0.0))
+	var draugr: int = battle.enemies.type_index_of("mob_draugr")
+	_until_attacks(battle, boss, 1, 5.0)
+	var summoned: int = 0
+	for index: int in battle.enemies.count:
+		if battle.enemies.types[index] == draugr:
+			summoned += 1
+	assert_eq(summoned, 8, "召喚 8 隻屍鬼遊卒")
+
+
+func test_witch_barrage_and_volley() -> void:
+	var battle: Battle = _open_battle()
+	var boss: BossController = _place_boss(battle, "mini_raven_witch", Vector2(8.0, 0.0))
+	_until_attacks(battle, boss, 1, 5.0)
+	assert_eq(battle.hostile.total_fired, 16, "第一招：四周 16 發")
+	_until_attacks(battle, boss, 2, 5.0)
+	assert_eq(battle.hostile.total_fired, 21, "第二招：朝玩家 5 發")
+	assert_gt(battle.hostile.total_hits, 0, "朝玩家的扇形打得到")
+
+
+func test_frostmane_pounces_onto_the_player() -> void:
+	var battle: Battle = _open_battle()
+	var boss: BossController = _place_boss(battle, "boss_frostmane", Vector2(12.0, 0.0))
+	assert_true(boss.calamity, "霜鬃是災主")
+	_until_attacks(battle, boss, 1, 5.0)
+	var at: Vector2 = battle.enemies.positions[boss.index_in(battle.enemies)]
+	gut.p("撲擊後的位置 %s" % at)
+	assert_lt(at.length(), 3.5, "落在玩家身邊")
+	assert_gt(battle.hazards.total_hits, 0, "落地時打中玩家")
+
+
+func test_boss_pushes_small_monsters_out() -> void:
+	var battle: Battle = _open_battle()
+	_place_boss(battle, "mini_twin_troll", Vector2(15.0, 0.0))
+	var enemies: EnemyManager = battle.enemies
+	var draugr: int = enemies.type_index_of("mob_draugr")
+	for k: int in 6:
+		enemies.spawn(draugr, Vector2(15.0, 0.0) + Vector2.RIGHT.rotated(k) * 0.3)
+	for k: int in 3:
+		battle.step(DELTA, VIEW)
+	var boss_at: Vector2 = enemies.positions[0]
+	for index: int in range(1, enemies.count):
+		var reach: float = (enemies.radii[0] + enemies.radii[index]) * 0.75
+		assert_gte(enemies.positions[index].distance_to(boss_at), reach - 0.05, "小怪被推到頭目的核心外")
+
+
+func test_every_boss_attack_runs() -> void:
+	for entry: Variant in _map_data["bosses"]:
+		var monster_id: String = str((entry as Dictionary)["id"])
+		var battle: Battle = _open_battle()
+		var boss: BossController = _place_boss(battle, monster_id, Vector2(8.0, 0.0))
+		var attacks: int = (GameData.get_monster(monster_id)["attacks"] as Array).size()
+		_until_attacks(battle, boss, attacks, 20.0)
+		assert_eq(boss.attacks_done, attacks, "%s 每一招都放得出來" % monster_id)

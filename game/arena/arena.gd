@@ -19,8 +19,11 @@ const OBSTACLE_COLOR: Color = Color(0.25, 0.25, 0.27)
 ## 地面往地圖外多鋪的寬度：鏡頭夾限後畫面上方兩角會照到地圖外（見 FollowCamera），
 ## 外圍以較暗的地面顯示，不露出背景。
 const GROUND_PADDING: float = 30.0
-## 命令列指定職業的參數（放在 -- 之後）。
+## 命令列指定職業、地圖的參數（放在 -- 之後）。
 const CLASS_ARG_PREFIX: String = "--class="
+const MAP_ARG_PREFIX: String = "--map="
+## 測試地圖（長牆、窄縫、測試怪；情境預設用它，見 AutoTestScenario）。
+const TEST_MAP_ID: String = "map_test_arena"
 ## 橫掃扇形的顏色（半透明）。
 const SWING_COLOR: Color = Color(1.0, 0.92, 0.6, 0.4)
 const SWING_SEGMENTS: int = 24
@@ -45,14 +48,18 @@ static var level_up_draft: bool = true
 ## 寶箱與局內道具（WP3.2：碎銀、磁鐵、寶箱）。正式遊玩開啟；會打怪的情境要自己決定（多數關閉，
 ## 以免寶箱暫停戰鬥、碎銀改變拾取物的數量）。
 static var run_loot: bool = true
+## 不是空字串時，每次載入場景都用這張地圖（情境用；重新開始後仍保留）。優先於命令列 --map= 與 map_id。
+static var map_override: String = ""
 
-## 要載入的地圖 ID（data/maps/<ID>.json）。
-@export var map_id: String = "map_test_arena"
+## 要載入的地圖 ID（data/maps/<ID>.json）。決定順序：map_override → 命令列 --map=<ID> → 這個值。
+@export var map_id: String = "map_ashen_marches"
 ## 預設職業（沒有其他指定時）。
 @export var class_id: String = "swordsman"
 
 ## 碎銀、磁鐵、寶箱的顯示（WP3.2）。
 var loot_view: LootView
+## 敵方投射物、頭目的預警範圍、定點防守的烽火圈（WP3.5）。
+var threat_view: ThreatView
 ## 戰鬥邏輯。下面幾個是 battle 底下的物件，方便情境直接取用。
 var battle: Battle
 ## 地圖邏輯。
@@ -103,14 +110,20 @@ func _ready() -> void:
 	class_id = resolve_class_id(class_id)
 	print("[Arena] 職業：%s" % class_id)
 	var class_data: Dictionary = GameData.get_class_data(class_id)
+	map_id = resolve_map_id(map_id)
 	var map_data: Dictionary = GameData.get_map(map_id)
 	map = ArenaMap.from_layout(map_data.get("layout", {}))
-	battle = Battle.new(map, class_data, GameData.monsters, GameData.balance, rng, GameData.skills)
+	battle = Battle.new(
+		map, class_data, GameData.map_monsters(map_id), GameData.balance, rng, GameData.skills
+	)
 	battle.affix_table = GameData.affixes
 	battle.draft_enabled = level_up_draft
 	battle.loot_enabled = run_loot
 	battle.set_item_table(GameData.run_items)
 	battle.god_table = GameData.gods
+	# 有波次表的地圖由生成導演接手生成（WP3.5）；測試地圖沿用 EnemySpawner 的定時生成。
+	if map_data.has("waves"):
+		battle.director = SpawnDirector.new(battle, map_data, GameData.balance)
 	# 普攻的被動（WP3B.2）：階段 5 的天賦樹做出來之前用職業資料的暫用值（預設空 = 單體普攻）。
 	var passives: Variant = class_data.get("pre_talent_passives", {})
 	if passives is Dictionary:
@@ -133,6 +146,10 @@ func _ready() -> void:
 	loot_view.name = "Loot"
 	add_child(loot_view)
 	loot_view.setup(battle, map.bounds)
+	threat_view = ThreatView.new()
+	threat_view.name = "Threats"
+	add_child(threat_view)
+	threat_view.setup(battle, map.bounds)
 	_damage_number_view.setup(battle.damage_numbers)
 	_skill_view.setup(battle)
 	if OS.is_debug_build():
@@ -162,6 +179,21 @@ static func resolve_class_id(fallback: String) -> String:
 		if str(entry.get("id", "")) == chosen:
 			return chosen
 	push_error("[Arena] 沒有這個職業：%s，改用 %s" % [chosen, fallback])
+	return fallback
+
+
+## 決定這一場的地圖：map_override → 命令列 --map=<ID> → fallback。不存在的地圖回報錯誤並改用 fallback。
+static func resolve_map_id(fallback: String) -> String:
+	var chosen: String = map_override
+	if chosen.is_empty():
+		for arg: String in OS.get_cmdline_user_args():
+			if arg.begins_with(MAP_ARG_PREFIX):
+				chosen = arg.substr(MAP_ARG_PREFIX.length())
+	if chosen.is_empty():
+		return fallback
+	if GameData.maps.has(chosen):
+		return chosen
+	push_error("[Arena] 沒有這張地圖：%s，改用 %s" % [chosen, fallback])
 	return fallback
 
 
@@ -199,6 +231,7 @@ func _process(delta: float) -> void:
 	clock = _view_lap(VIEW_TIMING_PROJECTILES, clock)
 	_pickup_view.sync()
 	loot_view.sync(delta)
+	threat_view.sync()
 	clock = _view_lap(VIEW_TIMING_PICKUPS, clock)
 	_damage_number_view.sync()
 	clock = _view_lap(VIEW_TIMING_DAMAGE_NUMBERS, clock)

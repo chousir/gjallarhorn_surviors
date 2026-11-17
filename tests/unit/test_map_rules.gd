@@ -17,7 +17,7 @@ const SEED: int = 4242
 
 func _agent_radius() -> float:
 	var largest: float = 0.0
-	for monster: Dictionary in GameData.monsters:
+	for monster: Dictionary in GameData.map_monsters("map_test_arena"):
 		largest = maxf(largest, float(monster.get("radius", 0.0)))
 	return largest + float(GameData.get_balance_section("enemies").get("flow_margin", 0.0))
 

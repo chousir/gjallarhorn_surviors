@@ -41,6 +41,10 @@ var kills_label: Label
 var hp_label: Label
 var result_panel: PanelContainer
 var result_label: Label
+## 結算的標題（陣亡／遠征成功）。
+var result_title: Label
+## 公告橫幅、圍攻潮預告的邊緣閃紅、頭目血條、定點防守進度（WP3.5；有生成導演時才建立）。
+var event_hud: EventHud
 var restart_buttons: Array[Button] = []
 var skill_bar: SkillBarHud
 var stats_panel: DamageStatsPanel
@@ -93,6 +97,11 @@ func bind(battle: Battle) -> void:
 	add_child(stats_panel)
 	stats_panel.setup(battle)
 	stats_button.pressed.connect(stats_panel.toggle)
+	if battle.director != null:
+		event_hud = EventHud.new()
+		add_child(event_hud)
+		move_child(event_hud, 0)
+		event_hud.setup(battle)
 	level_up = LevelUpPanel.new()
 	add_child(level_up)
 	level_up.setup(battle)
@@ -135,6 +144,8 @@ func update_from(run: RunState) -> void:
 		time_label.visible = not level_up.visible
 	if _battle != null:
 		_update_loot(get_process_delta_time())
+	if event_hud != null:
+		event_hud.sync(get_process_delta_time())
 
 
 func _build_loot(battle: Battle) -> void:
@@ -203,6 +214,7 @@ func show_result(run: RunState, class_id: String) -> void:
 		tr("UI_RESULT_KILLS") % run.kills,
 	]
 	result_label.text = "\n".join(lines)
+	result_title.text = tr("UI_RESULT_CLEARED" if run.cleared else "UI_RESULT_TITLE")
 	result_panel.visible = true
 	var focus: int = maxi(0, RESTART_CLASSES.find(class_id))
 	restart_buttons[focus].grab_focus()
@@ -268,10 +280,10 @@ func _build_result() -> void:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", int(MARGIN))
 	margin.add_child(column)
-	var title: Label = _make_label(TITLE_FONT_SIZE)
-	title.text = tr("UI_RESULT_TITLE")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(title)
+	result_title = _make_label(TITLE_FONT_SIZE)
+	result_title.text = tr("UI_RESULT_TITLE")
+	result_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(result_title)
 	result_label = _make_label(RESULT_FONT_SIZE)
 	result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(result_label)

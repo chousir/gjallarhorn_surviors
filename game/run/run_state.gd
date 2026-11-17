@@ -24,6 +24,8 @@ var shield: float = 0.0
 ## 已進行的時間（秒）；死亡後停止。
 var elapsed: float = 0.0
 var kills: int = 0
+## 擊殺災主 = 通關（WP3.5，SV-12）；之後戰鬥停止、顯示結算。
+var cleared: bool = false
 ## 技能 ID → 本局累計造成的傷害（04-architecture.md 第 3 節「每筆傷害都帶來源技能 ID」）。
 var damage_by_source: Dictionary[String, float] = {}
 

@@ -27,12 +27,14 @@ func _make_battle(overrides: Dictionary = {}) -> Battle:
 	var class_data: Dictionary = BASE_CLASS.duplicate(true)
 	class_data.merge(overrides, true)
 	var map: ArenaMap = ArenaMap.from_layout(GameData.get_map("map_test_arena").get("layout", {}))
-	return Battle.new(map, class_data, GameData.monsters, GameData.balance, Rng.new(5))
+	return Battle.new(
+		map, class_data, GameData.map_monsters("map_test_arena"), GameData.balance, Rng.new(5)
+	)
 
 
 func _contact(battle: Battle, raws: Array[float]) -> void:
 	battle.enemies.step_hits = PackedFloat32Array(raws)
-	battle._take_contact_hits()
+	battle._take_hits(battle.enemies.step_hits)
 
 
 func test_armor_reduction_and_def_apply_in_order() -> void:

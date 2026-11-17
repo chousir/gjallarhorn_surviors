@@ -1,0 +1,119 @@
+class_name HazardField
+extends RefCounted
+## 帶預警的攻擊範圍（WP3.5：頭目與災主的攻擊）。每個範圍先在地上顯示 windup 秒（由外框往內填滿），
+## 時間到的那一步結算：玩家的身體碰到範圍就受到一下傷害（原始值，由 Battle 套用迴避、護甲與減傷）。
+## 結算後再留 LINGER 秒給顯示端閃一下，然後移除。傷害為 0 的範圍只是預告（召喚的位置、彈幕蓄力）。
+## 形狀：圓（中心、半徑）、扇形（起點、方向、半徑、半角）、長條（起點、方向、長度、半寬）。
+## 數量很少（同時十幾個以內），所以用物件陣列。不依賴場景樹。
+
+const SHAPE_CIRCLE: int = 0
+const SHAPE_CONE: int = 1
+const SHAPE_LINE: int = 2
+## 結算後留在畫面上的時間（秒）。
+const LINGER: float = 0.25
+
+
+## 一個範圍。size：圓 = (半徑, 0)、扇形 = (半徑, 半角)、長條 = (長度, 半寬)。
+class Hazard:
+	extends RefCounted
+	var shape: int = SHAPE_CIRCLE
+	var origin: Vector2 = Vector2.ZERO
+	var direction: Vector2 = Vector2.RIGHT
+	var size: Vector2 = Vector2.ZERO
+	var windup: float = 0.0
+	var elapsed: float = 0.0
+	var damage: float = 0.0
+	var resolved: bool = false
+
+	## 預警的進度（0～1）。
+	func progress() -> float:
+		return clampf(elapsed / windup, 0.0, 1.0) if windup > 0.0 else 1.0
+
+	## 半徑 pad 的圓（玩家的身體）是否碰到這個範圍。
+	func touches(point: Vector2, pad: float) -> bool:
+		var offset: Vector2 = point - origin
+		var inside: bool = false
+		match shape:
+			SHAPE_CIRCLE:
+				var reach: float = size.x + pad
+				inside = offset.length_squared() <= reach * reach
+			SHAPE_CONE:
+				var distance: float = offset.length()
+				if distance <= pad:
+					inside = true
+				elif distance <= size.x + pad:
+					# 角度放寬「身體半徑對應的角度」，邊緣擦到也算。
+					var slack: float = asin(minf(1.0, pad / distance))
+					inside = absf(direction.angle_to(offset)) <= size.y + slack
+			SHAPE_LINE:
+				var along: float = offset.dot(direction)
+				inside = (
+					along >= -pad
+					and along <= size.x + pad
+					and absf(offset.dot(direction.orthogonal())) <= size.y + pad
+				)
+		return inside
+
+
+## 目前的範圍（含結算後還在閃的）。
+var hazards: Array[Hazard] = []
+## 這一步結算時打中玩家的每一下（原始傷害）；每次 step 開頭清空。
+var step_hits: PackedFloat32Array = []
+## 累計結算數、打中玩家的次數。
+var total_resolved: int = 0
+var total_hits: int = 0
+
+
+func add_circle(center: Vector2, radius: float, windup: float, damage: float) -> Hazard:
+	return _add(SHAPE_CIRCLE, center, Vector2.RIGHT, Vector2(radius, 0.0), windup, damage)
+
+
+## 扇形：從 origin 朝 direction、半徑 radius、總張角 angle（弧度）。
+func add_cone(
+	origin: Vector2, direction: Vector2, radius: float, angle: float, windup: float, damage: float
+) -> Hazard:
+	return _add(SHAPE_CONE, origin, direction, Vector2(radius, angle * 0.5), windup, damage)
+
+
+## 長條：從 origin 朝 direction、長 length、寬 width。
+func add_line(
+	origin: Vector2, direction: Vector2, length: float, width: float, windup: float, damage: float
+) -> Hazard:
+	return _add(SHAPE_LINE, origin, direction, Vector2(length, width * 0.5), windup, damage)
+
+
+func clear() -> void:
+	hazards.clear()
+
+
+## 前進一步：時間到的範圍結算（碰到玩家就記一下傷害），閃完的移除。
+func step(delta: float, player_position: Vector2, player_radius: float) -> void:
+	step_hits.clear()
+	if delta <= 0.0:
+		return
+	var kept: Array[Hazard] = []
+	for hazard: Hazard in hazards:
+		hazard.elapsed += delta
+		if not hazard.resolved and hazard.elapsed >= hazard.windup:
+			hazard.resolved = true
+			total_resolved += 1
+			if hazard.damage > 0.0 and hazard.touches(player_position, player_radius):
+				step_hits.append(hazard.damage)
+				total_hits += 1
+		if not hazard.resolved or hazard.elapsed < hazard.windup + LINGER:
+			kept.append(hazard)
+	hazards = kept
+
+
+func _add(
+	shape: int, origin: Vector2, direction: Vector2, size: Vector2, windup: float, damage: float
+) -> Hazard:
+	var hazard: Hazard = Hazard.new()
+	hazard.shape = shape
+	hazard.origin = origin
+	hazard.direction = direction.normalized() if direction != Vector2.ZERO else Vector2.RIGHT
+	hazard.size = size
+	hazard.windup = windup
+	hazard.damage = damage
+	hazards.append(hazard)
+	return hazard

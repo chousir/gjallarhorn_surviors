@@ -33,7 +33,7 @@ func _make_battle(class_id: String, seed_value: int = SEEDS[0]) -> Battle:
 	return Battle.new(
 		map,
 		GameData.get_class_data(class_id),
-		GameData.monsters,
+		GameData.map_monsters("map_test_arena"),
 		GameData.balance,
 		Rng.new(seed_value),
 		GameData.skills

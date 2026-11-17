@@ -20,8 +20,9 @@ extends RefCounted
 ## spawn_weight 抽，生在畫面外的環帶上（和一般怪同一套位置規則）。抽不到位置或怪物已達容量時
 ## 下一步再試。菁英不受 max_alive 限制。菁英用自己的亂數（Battle 給戰利品的亂數），
 ## 所以開不開菁英，一般怪的生成序列都一樣。
-## 階段 3 會由生成導演與各地圖的波次表取代（03-formulas.md 第 19 節）；屆時回收、「走得到」的檢查
-## 與菁英的計時要搬過去。
+## WP3.5：有波次表的地圖由 SpawnDirector 接手定時生成與菁英（auto_spawn = false），這裡只剩生成位置
+## （spawn_point、spawn_offscreen）、「走得到」的檢查與回收。沒有波次表的 map_test_arena 照舊整套使用
+## （測試與回歸數字依賴它）。
 ## 不依賴場景樹。
 
 ## 抽不到合格位置時的回傳值。
@@ -30,6 +31,8 @@ const SECONDS_PER_MINUTE: float = 60.0
 
 ## 是否依時間自動生成並回收（spawn_batch 不受影響）。
 var enabled: bool = true
+## 是否依生成率與菁英計時自動生成（WP3.5：有生成導演時關掉，生成交給導演，這裡只做回收）。
+var auto_spawn: bool = true
 ## 自動生成已經進行的時間（秒）；回收紀錄的時鐘。
 var elapsed: float = 0.0
 ## 累計回收（搬到新生成點）的次數。
@@ -122,6 +125,8 @@ func step(delta: float, view: Rect2) -> int:
 		return 0
 	elapsed += delta
 	_recycle(delta, view)
+	if not auto_spawn:
+		return 0
 	if elites_enabled and elapsed >= next_elite_at and spawn_elite(view) != EnemyManager.NONE:
 		next_elite_at = (
 			elapsed + _elite_interval + _elite_rng.randf_range(-_elite_jitter, _elite_jitter)

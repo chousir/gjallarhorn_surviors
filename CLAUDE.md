@@ -76,7 +76,8 @@ gdformat <檔案或目錄>                        # 自動排版（check.ps1 只
 # 只做匯入檢查
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
 
-# 直接開啟灰盒戰鬥場景（跳過標題畫面；給使用者試玩用）。預設劍士，加 -- --class=mage 為魔法師
+# 直接開啟灰盒戰鬥場景（跳過標題畫面；給使用者試玩用）。預設劍士、灰燼原野；
+# 加 -- --class=mage 為魔法師，-- --map=map_test_arena 為舊的灰盒測試地圖（情境預設用這張）
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn -- --class=mage
 

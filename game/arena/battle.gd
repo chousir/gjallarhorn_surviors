@@ -28,6 +28,8 @@ const TIMING_LABELS: PackedStringArray = [
 	"生成", "怪物（EnemyManager）", "普攻", "投射物", "傷害結算與傷害數字", "魂晶與經驗", "技能"
 ]
 
+## 遠程怪的箭飛行的距離 = 攻擊距離 × 這個倍數。
+const HOSTILE_RANGE_SLACK: float = 1.5
 ## 戰鬥亂數的種子 = 世界亂數的種子 + 這個值。
 const COMBAT_SEED_OFFSET: int = 7919
 ## 升級三選一的亂數由 rng 的種子加上這個偏移衍生（與戰鬥亂數分開，選卡不影響戰鬥判定）。
@@ -58,6 +60,12 @@ var motor: PlayerMotor
 var run: RunState
 var enemies: EnemyManager
 var spawner: EnemySpawner
+## 生成導演（WP3.5：波次表、緩和期、菁英、頭目與災主、事件）。null = 沿用 EnemySpawner 的定時生成
+## （測試地圖與既有測試）。由呼叫端建立：battle.director = SpawnDirector.new(battle, 地圖資料, balance)。
+var director: SpawnDirector = null
+## 敵方投射物（遠程怪、頭目的彈幕）與頭目的預警範圍（WP3.5）。
+var hostile: HostileProjectiles
+var hazards: HazardField = HazardField.new()
 ## 這一場的怪物種類表：傳進來的清單 + 各種一般怪的菁英版（EliteRoster）。索引 = EnemyManager 的種類索引。
 var roster: Array[Dictionary] = []
 var projectiles: ProjectileManager
@@ -178,6 +186,9 @@ func _init(
 	spawner = EnemySpawner.new(enemies, map, rng, roster, _section(balance, "spawner"))
 	spawner.setup_elites(elite_config if elite_config is Dictionary else {}, loot_rng)
 	projectiles = ProjectileManager.new(map, _section(balance, "projectiles"))
+	hostile = HostileProjectiles.new(
+		map, int(_section(balance, "projectiles").get("hostile_capacity", 0))
+	)
 	projectiles.rng = combat_rng
 	pickups = PickupManager.new(_section(balance, "pickups"))
 	damage_numbers = DamageNumberManager.new(_section(balance, "damage_numbers"))
@@ -218,8 +229,9 @@ func _init(
 	timings.resize(TIMING_COUNT)
 
 
+## 死亡或通關（擊殺災主）。
 func is_over() -> bool:
-	return not run.is_alive()
+	return not run.is_alive() or run.cleared
 
 
 ## 正在等玩家選卡（升級或寶箱；戰鬥停止）。
@@ -256,15 +268,21 @@ func step(delta: float, view: Rect2) -> void:
 	if is_over() or delta <= 0.0 or awaiting_draft():
 		return
 	var clock: int = Time.get_ticks_usec()
-	spawner.step(delta, view)
+	if director != null:
+		director.step(self, delta, view)
+	else:
+		spawner.step(delta, view)
 	clock = _lap(TIMING_SPAWN, clock)
 	enemies.step(delta, motor.position, motor.radius)
+	_step_hostile(delta)
 	# 神祇海姆達爾：被挑釁的怪每對玩家出手一次就受到反傷（被迴避、無敵時也算）。
 	if god != null:
 		for enemy: int in enemies.step_hit_indices:
 			god.on_player_hit(self, enemy)
 	if player_damage_enabled:
-		_take_contact_hits()
+		_take_hits(enemies.step_hits)
+		_take_hits(hostile.step_hits)
+		_take_hits(hazards.step_hits)
 		if is_over():
 			return
 	# 異常狀態的倒數與持續傷害（經由 hits 結算，和普攻、投射物一樣會掉魂晶、記來源）。
@@ -325,16 +343,42 @@ func _lap(stage: int, since: int) -> int:
 	return now
 
 
-## 玩家承受這一步的接觸傷害（03-formulas.md 第 9 節，S1.7-09～10）：每一下先擲迴避
-## （成功 = Miss，傷害 0，在玩家頭上顯示 Miss），否則扣固定護甲、乘百分比減傷與裝備 DEF%，最低 1。
-func _take_contact_hits() -> void:
-	if enemies.step_hits.is_empty():
+## 遠程怪射出的箭、頭目的行為、敵方投射物與預警範圍（WP3.5）。打中玩家的傷害在 step_hits，
+## 和接觸傷害一起由 _take_hits 套用承傷。頭目、災主死亡由導演處理（災主 = 通關）。
+func _step_hostile(delta: float) -> void:
+	for k: int in enemies.step_shots.size():
+		var type_index: int = enemies.step_shot_types[k]
+		var from: Vector2 = enemies.step_shots[k]
+		var speed: float = enemies.type_param(type_index, 2)
+		if speed <= 0.0 or from == motor.position:
+			continue
+		var reach: float = (
+			enemies.type_attack_range[type_index] + enemies.type_radius[type_index] + motor.radius
+		)
+		hostile.fire(
+			from,
+			(motor.position - from).normalized() * speed,
+			enemies.type_param(type_index, 3),
+			enemies.type_damage[type_index],
+			reach * HOSTILE_RANGE_SLACK / speed
+		)
+	if director != null:
+		director.step_bosses(self, delta)
+	hostile.step(delta, motor.position, motor.radius)
+	hazards.step(delta, motor.position, motor.radius)
+
+
+## 玩家承受這一步的傷害（接觸、敵方投射物、頭目範圍；03-formulas.md 第 9 節，S1.7-09～10）：
+## 每一下先擲迴避（成功 = Miss，傷害 0，在玩家頭上顯示 Miss），否則扣固定護甲、乘百分比減傷與
+## 裝備 DEF%，最低 1。
+func _take_hits(raw_hits: PackedFloat32Array) -> void:
+	if raw_hits.is_empty() or is_over():
 		return
 	var evasion: float = stats.evasion_rate()
 	var armor: float = stats.armor()
 	var reduction: float = stats.damage_reduction()
 	var def_pct: float = stats.def_percent()
-	for raw: float in enemies.step_hits:
+	for raw: float in raw_hits:
 		if combat_rng.chance(evasion):
 			step_misses += 1
 			damage_numbers.spawn(motor.position, 0.0, DamageNumberManager.KIND_MISS)

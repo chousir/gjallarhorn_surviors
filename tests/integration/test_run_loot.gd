@@ -22,7 +22,7 @@ func _run(class_id: String, seed_value: int) -> Dictionary:
 	var battle: Battle = Battle.new(
 		map,
 		GameData.get_class_data(class_id),
-		GameData.monsters,
+		GameData.map_monsters("map_test_arena"),
 		GameData.balance,
 		Rng.new(seed_value),
 		GameData.skills

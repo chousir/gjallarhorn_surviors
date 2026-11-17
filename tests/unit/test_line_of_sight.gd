@@ -57,7 +57,7 @@ func _make(class_data: Dictionary, layout: Dictionary = WALL_MAP) -> void:
 	_battle = Battle.new(
 		ArenaMap.from_layout(layout),
 		class_data,
-		GameData.monsters,
+		GameData.map_monsters("map_test_arena"),
 		GameData.balance,
 		Rng.new(8),
 		GameData.skills

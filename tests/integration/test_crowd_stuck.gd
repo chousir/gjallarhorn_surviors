@@ -43,7 +43,7 @@ func _make_battle(balance: Dictionary) -> Battle:
 	var battle: Battle = Battle.new(
 		_map,
 		GameData.get_class_data("swordsman"),
-		GameData.monsters,
+		GameData.map_monsters("map_test_arena"),
 		balance,
 		Rng.new(SEED),
 		GameData.skills

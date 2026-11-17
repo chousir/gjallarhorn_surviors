@@ -31,7 +31,8 @@
 		"flow_interval": 0.2,
 		"flow_cells_per_frame": 300,
 		"flow_margin": 0.05,
-		"flow_wall_cost": 12
+		"flow_wall_cost": 12,
+		"boss_wall_radius": 1.2
 	},
 	"spawner": {
 		"max_alive": 200,
@@ -57,7 +58,8 @@
 	},
 	"projectiles": {
 		"capacity": 256,
-		"lifetime_slack": 1.15
+		"lifetime_slack": 1.15,
+		"hostile_capacity": 256
 	},
 	"pickups": {
 		"capacity": 800,
@@ -144,11 +146,26 @@
 		"blessing_weight": 1.0
 	},
 	"privileges": {
-		"reroll_all": {"max": 5, "initial": 1},
-		"reroll_card": {"max": 10, "initial": 2},
-		"banish": {"max": 4, "initial": 1},
-		"focus": {"max": 2, "initial": 0},
-		"swap_god": {"max": 1, "initial": 0}
+		"reroll_all": {
+			"max": 5,
+			"initial": 1
+		},
+		"reroll_card": {
+			"max": 10,
+			"initial": 2
+		},
+		"banish": {
+			"max": 4,
+			"initial": 1
+		},
+		"focus": {
+			"max": 2,
+			"initial": 0
+		},
+		"swap_god": {
+			"max": 1,
+			"initial": 0
+		}
 	},
 	"silver": {
 		"drop_chance": 1.0,
@@ -193,5 +210,69 @@
 			1.0,
 			0.5
 		]
+	},
+	"difficulty": {
+		"enemy_count": [
+			1.0,
+			3.0
+		],
+		"enemy_damage": [
+			1.0,
+			1.5
+		],
+		"enemy_hp": [
+			1.0,
+			2.0
+		],
+		"enemy_speed": [
+			1.0,
+			1.5
+		],
+		"events": [
+			1.0,
+			1.5
+		]
+	},
+	"director": {
+		"grace_time": 30.0,
+		"grace_rate_multiplier": 0.2,
+		"grace_speed_multiplier": 0.6,
+		"base_max_alive": 200,
+		"normal_share": 0.75,
+		"boss_extra_margin": 4.0,
+		"banner_duration": 3.0
+	},
+	"events": {
+		"quiet_around_boss": 20.0,
+		"siege": {
+			"first_time": 120.0,
+			"interval": 90.0,
+			"interval_jitter": 15.0,
+			"warning_time": 2.0,
+			"base_count": 20.0,
+			"count_per_minute": 6.0,
+			"ring_margin": 2.0,
+			"ring_depth": 2.5,
+			"slot_jitter": 0.3
+		},
+		"elite_squad": {
+			"first_time": 200.0,
+			"interval": 150.0,
+			"interval_jitter": 30.0,
+			"min_count": 3,
+			"max_count": 5,
+			"spread": 3.0
+		},
+		"defense": {
+			"first_time": 275.0,
+			"interval": 150.0,
+			"interval_jitter": 30.0,
+			"radius": 4.0,
+			"distance_min": 9.0,
+			"distance_max": 13.0,
+			"hold_time": 12.0,
+			"time_limit": 40.0,
+			"spawn_rate": 1.5
+		}
 	}
 }

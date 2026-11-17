@@ -93,6 +93,26 @@ func get_monster(monster_id: String) -> Dictionary:
 	return {}
 
 
+## 一張地圖會出現的怪物（WP3.5）：地圖的 monsters（一般怪）+ bosses 裡各頭目與災主的 ID，
+## 依 monsters.json 的順序。這就是 Battle 的怪物種類表（再加上菁英版），所以種類索引只看這張地圖。
+## 地圖沒有 monsters 欄位時回傳全部怪物。
+func map_monsters(map_id: String) -> Array[Dictionary]:
+	var map_data: Dictionary = get_map(map_id)
+	if not map_data.has("monsters"):
+		return monsters
+	var wanted: Dictionary[String, bool] = {}
+	for monster_id: Variant in map_data.get("monsters", []):
+		wanted[str(monster_id)] = true
+	for entry: Variant in map_data.get("bosses", []):
+		if entry is Dictionary:
+			wanted[str((entry as Dictionary).get("id", ""))] = true
+	var result: Array[Dictionary] = []
+	for monster: Dictionary in monsters:
+		if wanted.has(str(monster.get("id", ""))):
+			result.append(monster)
+	return result
+
+
 ## 取得職業資料；沒有時回報錯誤並回傳空字典。
 func get_class_data(class_id: String) -> Dictionary:
 	for entry: Dictionary in classes:

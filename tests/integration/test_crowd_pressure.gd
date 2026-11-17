@@ -65,14 +65,16 @@ func before_all() -> void:
 
 
 func _make_manager() -> EnemyManager:
-	return EnemyManager.new(_map, GameData.monsters, GameData.get_balance_section("enemies"))
+	return EnemyManager.new(
+		_map, GameData.map_monsters("map_test_arena"), GameData.get_balance_section("enemies")
+	)
 
 
 ## 種類索引 → 怪物 ID 的權重陣列（依 monsters.json 的 spawn_weight）。
 func _weights(manager: EnemyManager) -> PackedFloat32Array:
 	var weights: PackedFloat32Array = []
 	weights.resize(manager.type_ids.size())
-	for monster: Dictionary in GameData.monsters:
+	for monster: Dictionary in GameData.map_monsters("map_test_arena"):
 		weights[manager.type_index_of(str(monster.get("id", "")))] = float(
 			monster.get("spawn_weight", 0.0)
 		)
@@ -204,7 +206,7 @@ func _make_battle(class_id: String) -> Battle:
 	var battle: Battle = Battle.new(
 		_map,
 		GameData.get_class_data(class_id),
-		GameData.monsters,
+		GameData.map_monsters("map_test_arena"),
 		GameData.balance,
 		Rng.new(SEED),
 		GameData.skills

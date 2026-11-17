@@ -34,7 +34,7 @@ func _make(class_id: String) -> Battle:
 	var battle: Battle = Battle.new(
 		ArenaMap.from_layout(OPEN_MAP),
 		GameData.get_class_data(class_id),
-		GameData.monsters,
+		GameData.map_monsters("map_test_arena"),
 		GameData.balance,
 		Rng.new(11),
 		GameData.skills

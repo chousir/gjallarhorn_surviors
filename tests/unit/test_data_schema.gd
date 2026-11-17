@@ -3,7 +3,14 @@ extends GutTest
 ## 每新增一種資料檔，就在這裡補上它的驗證。
 
 const MAP_ID_PREFIX: String = "map_"
-const MONSTER_ID_PREFIX: String = "mob_"
+## 怪物 ID 的前綴依階級（02-naming.md）：一般怪 mob_、頭目 mini_、災主 boss_。
+const MONSTER_ID_PREFIX: Dictionary[String, String] = {
+	"normal": "mob_", "miniboss": "mini_", "boss": "boss_"
+}
+## 頭目與災主的攻擊種類（BossController）。
+const BOSS_ATTACK_KINDS: Array[String] = [
+	"slam", "cone", "charge", "pounce", "summon", "barrage", "volley"
+]
 ## 空間雜湊格的格寬要比「兩隻最大的怪剛好相碰」的距離再多這麼多，
 ## 推擠才能只看相鄰的格子（含讓路的判定距離與一幀內的移動量）。
 const HASH_CELL_SLACK: float = 0.1
@@ -74,9 +81,11 @@ func test_balance_enemies() -> void:
 	assert_between(
 		wall_cost, 0, FlowField.MAX_WALL_COST, "牆邊成本在 0～%d（單步成本小於分桶數）" % FlowField.MAX_WALL_COST
 	)
+	# 只看一般怪：頭目與災主比一格大，由 EnemyManager._push_from_big 另外推開（WP3.5）。
 	var max_radius: float = 0.0
 	for monster: Dictionary in GameData.monsters:
-		max_radius = maxf(max_radius, float(monster.get("radius", 0.0)))
+		if str(monster.get("rank", "normal")) == "normal":
+			max_radius = maxf(max_radius, float(monster.get("radius", 0.0)))
 	# 兩隻怪會互相影響的最遠距離：身體半徑和（推擠）與核心距離 + 讓路距離（讓路）的較大者。
 	var pair_reach: float = maxf(
 		max_radius * 2.0,
@@ -122,7 +131,10 @@ func test_balance_spawner() -> void:
 	var pitch: float = deg_to_rad(
 		float(GameData.get_balance_section("camera").get("pitch_deg", 0.0))
 	)
+	# 頭目與災主由生成導演生在更外面（spawn_director.boss_extra_margin），在 test_spawn_director 檢查。
 	for monster: Dictionary in GameData.monsters:
+		if str(monster.get("rank", "normal")) != "normal":
+			continue
 		var needed: float = (
 			float(monster.get("height", 0.0)) / tan(pitch) + float(monster.get("radius", 0.0))
 		)
@@ -469,7 +481,20 @@ func test_monsters() -> void:
 	var total_weight: float = 0.0
 	for monster: Dictionary in GameData.monsters:
 		var monster_id: String = str(monster.get("id", ""))
-		assert_true(monster_id.begins_with(MONSTER_ID_PREFIX), "怪物 ID 以 mob_ 開頭：%s" % monster_id)
+		var rank: String = str(monster.get("rank", "normal"))
+		assert_true(MONSTER_ID_PREFIX.has(rank), "%s 的階級是 normal／miniboss／boss" % monster_id)
+		assert_true(
+			monster_id.begins_with(MONSTER_ID_PREFIX.get(rank, "?")),
+			"怪物 ID 的前綴符合階級：%s" % monster_id
+		)
+		var behavior: String = str(monster.get("behavior", "standard"))
+		assert_has(EnemyManager.BEHAVIOR_IDS, behavior, "%s 的行為存在" % monster_id)
+		assert_eq(behavior == "boss", rank != "normal", "%s：只有頭目與災主用 boss 行為" % monster_id)
+		var behavior_index: int = EnemyManager.BEHAVIOR_IDS.find(behavior)
+		for key: Variant in EnemyManager.BEHAVIOR_PARAM_KEYS.get(behavior_index, []):
+			_assert_positive(monster, str(key), monster_id)
+		if rank != "normal":
+			_check_boss(monster)
 		assert_false(seen.has(monster_id), "怪物 ID 不重複：%s" % monster_id)
 		seen[monster_id] = true
 		for key: String in ["max_hp", "move_speed", "radius", "height", "contact_damage", "xp"]:
@@ -491,6 +516,28 @@ func test_monsters() -> void:
 		assert_true(color.is_valid_html_color(), "%s 的灰盒顏色是合法色碼：%s" % [monster_id, color])
 		assert_eq(GameData.get_monster(monster_id), monster, "可依 ID 查到 %s" % monster_id)
 	assert_gt(total_weight, 0.0, "至少有一種怪會被生成")
+
+
+## 頭目與災主（WP3.5）：攻擊間隔與至少兩種攻擊，召喚的怪存在。
+func _check_boss(monster: Dictionary) -> void:
+	var monster_id: String = str(monster.get("id", ""))
+	_assert_positive(monster, "attack_cooldown", monster_id)
+	var attacks: Array = monster.get("attacks", [])
+	assert_gte(attacks.size(), 2, "%s 有 2～3 種攻擊" % monster_id)
+	assert_lte(attacks.size(), 3, "%s 有 2～3 種攻擊" % monster_id)
+	for attack: Variant in attacks:
+		var data: Dictionary = attack if attack is Dictionary else {}
+		var kind: String = str(data.get("kind", ""))
+		assert_has(BOSS_ATTACK_KINDS, kind, "%s 的攻擊種類 %s 存在" % [monster_id, kind])
+		_assert_positive(data, "windup", "%s.%s" % [monster_id, kind])
+		if kind == "summon":
+			var summoned: String = str(data.get("monster", ""))
+			var found: bool = false
+			for other: Dictionary in GameData.monsters:
+				found = found or str(other.get("id", "")) == summoned
+			assert_true(found, "%s 召喚的 %s 存在" % [monster_id, summoned])
+		else:
+			_assert_positive(data, "damage", "%s.%s" % [monster_id, kind])
 
 
 func test_maps_have_ids_matching_file_names() -> void:

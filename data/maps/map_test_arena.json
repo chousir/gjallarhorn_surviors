@@ -1,6 +1,7 @@
 {
 	"id": "map_test_arena",
 	"rules_exempt": true,
+	"monsters": ["mob_test_brute", "mob_test_grunt", "mob_test_runner"],
 	"layout": {
 		"bounds": {"min": [-100.0, -100.0], "max": [100.0, 100.0]},
 		"cell_size": 1.0,

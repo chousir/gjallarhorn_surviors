@@ -36,7 +36,7 @@ func before_each() -> void:
 	_battle = Battle.new(
 		ArenaMap.from_layout(OPEN_MAP),
 		CLASS_DATA,
-		GameData.monsters,
+		GameData.map_monsters("map_test_arena"),
 		GameData.balance,
 		Rng.new(6),
 		GameData.skills
@@ -135,7 +135,7 @@ func test_fire_wall_blocks_non_boss() -> void:
 
 
 func test_fire_wall_lets_knockback_immune_pass() -> void:
-	var monsters: Array[Dictionary] = GameData.monsters.duplicate(true)
+	var monsters: Array[Dictionary] = GameData.map_monsters("map_test_arena").duplicate(true)
 	var boss: Dictionary = monsters[_grunt].duplicate(true)
 	boss["id"] = "mob_test_boss"
 	boss["knockback_immune"] = true
@@ -261,7 +261,7 @@ func test_fire_bolt_pierce_along_line() -> void:
 		_battle = Battle.new(
 			ArenaMap.from_layout(wall_map),
 			CLASS_DATA,
-			GameData.monsters,
+			GameData.map_monsters("map_test_arena"),
 			GameData.balance,
 			Rng.new(6),
 			GameData.skills

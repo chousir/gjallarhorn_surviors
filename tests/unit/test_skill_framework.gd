@@ -37,7 +37,11 @@ var _grunt: int = 0
 
 func before_each() -> void:
 	_battle = Battle.new(
-		ArenaMap.from_layout(OPEN_MAP), CLASS_DATA, GameData.monsters, GameData.balance, Rng.new(3)
+		ArenaMap.from_layout(OPEN_MAP),
+		CLASS_DATA,
+		GameData.map_monsters("map_test_arena"),
+		GameData.balance,
+		Rng.new(3)
 	)
 	_battle.spawner.enabled = false
 	# 這些測試只看技能：普攻的攻擊力歸零，玩家不受傷。

@@ -33,7 +33,7 @@ func before_each() -> void:
 	_battle = Battle.new(
 		ArenaMap.from_layout(OPEN_MAP),
 		CLASS_DATA,
-		GameData.monsters,
+		GameData.map_monsters("map_test_arena"),
 		GameData.balance,
 		Rng.new(4),
 		GameData.skills
@@ -69,7 +69,7 @@ func test_basic_attack_interval_follows_weapon() -> void:
 	var battle: Battle = Battle.new(
 		ArenaMap.from_layout(OPEN_MAP),
 		swordsman,
-		GameData.monsters,
+		GameData.map_monsters("map_test_arena"),
 		GameData.balance,
 		Rng.new(1),
 		GameData.skills

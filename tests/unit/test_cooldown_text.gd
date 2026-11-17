@@ -31,7 +31,7 @@ func test_new_skill_card_shows_cast_and_cooldown() -> void:
 	var battle: Battle = Battle.new(
 		map,
 		GameData.get_class_data("mage"),
-		GameData.monsters,
+		GameData.map_monsters("map_test_arena"),
 		GameData.balance,
 		Rng.new(3),
 		GameData.skills

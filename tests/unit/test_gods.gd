@@ -48,7 +48,7 @@ func _setup(class_data: Dictionary) -> void:
 	_battle = Battle.new(
 		ArenaMap.from_layout(OPEN_MAP),
 		class_data,
-		GameData.monsters,
+		GameData.map_monsters("map_test_arena"),
 		GameData.balance,
 		Rng.new(9),
 		GameData.skills

@@ -17,7 +17,7 @@ func _setup(class_id: String) -> void:
 	_battle = Battle.new(
 		ArenaMap.from_layout(OPEN_MAP),
 		GameData.get_class_data(class_id),
-		GameData.monsters,
+		GameData.map_monsters("map_test_arena"),
 		GameData.balance,
 		Rng.new(9),
 		GameData.skills

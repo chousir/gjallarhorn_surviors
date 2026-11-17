@@ -316,7 +316,7 @@ func test_clear_removes_everything() -> void:
 func test_horde_surrounds_player_without_stacking() -> void:
 	var map: ArenaMap = ArenaMap.from_layout(GameData.get_map("map_test_arena").get("layout", {}))
 	var manager: EnemyManager = EnemyManager.new(
-		map, GameData.monsters, GameData.get_balance_section("enemies")
+		map, GameData.map_monsters("map_test_arena"), GameData.get_balance_section("enemies")
 	)
 	var player: Vector2 = map.spawn
 	var player_radius: float = float(GameData.get_balance_section("player").get("radius", 0.0))
