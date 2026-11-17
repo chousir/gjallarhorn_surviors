@@ -36,6 +36,8 @@ const COMBAT_SEED_OFFSET: int = 7919
 const DRAFT_SEED_OFFSET: int = 15331
 ## 戰利品（碎銀、磁鐵的掉落機率、寶箱位置與寶箱卡片）的亂數偏移（WP3.2）。
 const LOOT_SEED_OFFSET: int = 27011
+## 烤肉（WP3.6）的亂數偏移。
+const MEAT_SEED_OFFSET: int = 31337
 ## current_draft() 顯示的是哪一種三選一。
 const DRAFT_LEVEL: int = 0
 const DRAFT_CHEST: int = 1
@@ -52,6 +54,8 @@ var combat_rng: Rng
 var draft_rng: Rng
 ## 戰利品用的亂數（只在 loot_enabled 時使用，所以關閉時其他亂數序列完全不變）。
 var loot_rng: Rng
+## 烤肉掉落用的亂數（只在 meat_enabled 時使用）。
+var meat_rng: Rng
 ## 角色數值（素質、裝備、衍生數值）。
 var stats: CharacterStats
 ## 玩家對怪物的傷害計算。
@@ -128,6 +132,12 @@ var last_chest_price: int = 0
 ## 本局撿到的磁鐵數、碎銀總收入。
 var magnets_collected: int = 0
 var silver_earned: float = 0.0
+## 烤肉（WP3.6，S1.7-12～13）：預設關閉；Arena 依 Arena.run_meat 開啟。
+var meat_enabled: bool = false
+var meat: MeatSupply
+## 這一步吃到幾塊烤肉、本局烤肉總回復量（顯示端與結算用）。
+var step_meat_eaten: int = 0
+var meat_healed: float = 0.0
 ## 上一次 step 各段的耗時（微秒），索引見 TIMING_*。
 var timings: PackedInt32Array = []
 
@@ -174,6 +184,7 @@ func _init(
 	combat_rng = Rng.new(rng.seed + COMBAT_SEED_OFFSET)
 	draft_rng = Rng.new(rng.seed + DRAFT_SEED_OFFSET)
 	loot_rng = Rng.new(rng.seed + LOOT_SEED_OFFSET)
+	meat_rng = Rng.new(rng.seed + MEAT_SEED_OFFSET)
 	_class_data = class_data
 	_skill_table = skill_table
 	_draft_config = _section(balance, "draft")
@@ -199,6 +210,7 @@ func _init(
 	_silver_drop_chance = float(silver_config.get("drop_chance", 0.0))
 	_silver_value = float(silver_config.get("value", 0.0))
 	_magnet_drop_chance = float(magnet_config.get("drop_chance", 0.0))
+	meat = MeatSupply.new(_section(balance, "meat"), meat_rng)
 	_chest_config = _section(balance, "chests")
 	_items_config = _section(balance, "run_items")
 	_gods_config = _section(balance, "gods")
@@ -229,9 +241,9 @@ func _init(
 	timings.resize(TIMING_COUNT)
 
 
-## 死亡或通關（擊殺災主）。
+## 死亡、通關（擊殺災主）或放棄遠征。
 func is_over() -> bool:
-	return not run.is_alive() or run.cleared
+	return not run.is_alive() or run.cleared or run.abandoned
 
 
 ## 正在等玩家選卡（升級或寶箱；戰鬥停止）。
@@ -263,6 +275,7 @@ func step(delta: float, view: Rect2) -> void:
 	step_levels_gained = 0
 	step_chest_denied = false
 	step_magnet = false
+	step_meat_eaten = 0
 	hits.clear()
 	timings.fill(0)
 	if is_over() or delta <= 0.0 or awaiting_draft():
@@ -332,6 +345,8 @@ func step(delta: float, view: Rect2) -> void:
 	_step_periodic_heal(delta)
 	if loot_enabled:
 		_step_loot(delta)
+	if meat_enabled:
+		_step_meat(delta)
 	_lap(TIMING_PICKUPS, clock)
 	run.advance(delta)
 
@@ -408,6 +423,8 @@ func _resolve_hits() -> void:
 			pickups.drop(position, _type_xp[hits.types[k]])
 			if loot_enabled:
 				_drop_loot(position, hits.types[k])
+			if meat_enabled:
+				meat.on_kill(position, enemies.type_rank[hits.types[k]])
 	var lifesteal: float = stats.lifesteal()
 	if lifesteal > 0.0 and direct_damage > 0.0:
 		run.heal(direct_damage * lifesteal)
@@ -681,6 +698,16 @@ func _step_loot(delta: float) -> void:
 		step_chest_denied = true
 
 
+## 烤肉（S1.7-12～13）：保底計時、拾取；每塊回復 max(30, 最大 HP × 15%) × (1 + 0.02 × VIT)。
+func _step_meat(delta: float) -> void:
+	meat.advance(delta)
+	step_meat_eaten = meat.collect(delta, motor.position)
+	if step_meat_eaten <= 0:
+		return
+	var each: float = Formulas.meat_heal(run.max_hp, stats.attribute(StatIds.VIT))
+	meat_healed += run.heal(each * step_meat_eaten)
+
+
 ## 回復祝福：每 periodic_heal_interval 秒回復最大 HP × 比例（沒有這項加成時不計時）。
 func _step_periodic_heal(delta: float) -> void:
 	var ratio: float = stats.bonus(StatIds.PERIODIC_HEAL)
@@ -705,6 +732,7 @@ func reseed_combat() -> void:
 	combat_rng.seed = rng.seed + COMBAT_SEED_OFFSET
 	draft_rng.seed = rng.seed + DRAFT_SEED_OFFSET
 	loot_rng.seed = rng.seed + LOOT_SEED_OFFSET
+	meat_rng.seed = rng.seed + MEAT_SEED_OFFSET
 
 
 static func _section(balance: Dictionary, key: String) -> Dictionary:

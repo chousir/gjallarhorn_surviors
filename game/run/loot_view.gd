@@ -2,11 +2,15 @@ class_name LootView
 extends Node3D
 ## 戰利品的灰盒顯示（WP3.2）：碎銀（黃色小菱形）、磁鐵（紫色大菱形）、寶箱（木色箱子 + 金色箱蓋，
 ## 上下浮動並緩慢旋轉，05-art-direction.md 的灰盒原則：形狀與顏色可辨識即可）。
-## 碎銀與磁鐵沿用 PickupView（MultiMesh）；寶箱最多幾個（balance 的 chests.max_on_field），
+## 烤肉（WP3.6）是橘褐色的大菱形。
+## 碎銀、磁鐵、烤肉沿用 PickupView（MultiMesh）；寶箱最多幾個（balance 的 chests.max_on_field），
 ## 用一般的 MeshInstance3D，需要時才建立、用不到的藏起來。
 
 const SILVER_COLOR: Color = Color(1.0, 0.82, 0.2)
 const MAGNET_COLOR: Color = Color(0.85, 0.35, 1.0)
+const MEAT_COLOR: Color = Color(0.9, 0.42, 0.18)
+const MEAT_SIZE: float = 1.0
+const MEAT_HOVER: float = 0.6
 const SILVER_SIZE: float = 0.55
 const MAGNET_SIZE: float = 1.1
 const SILVER_HOVER: float = 0.45
@@ -22,6 +26,7 @@ const CHEST_PHASE_STEP: float = 1.3
 
 var silver_view: PickupView
 var magnet_view: PickupView
+var meat_view: PickupView
 ## 寶箱的節點（索引 = ChestField.positions 的索引；多出來的是藏起來的）。
 var chest_nodes: Array[Node3D] = []
 
@@ -39,12 +44,17 @@ func setup(battle: Battle, bounds: Rect2) -> void:
 	magnet_view.name = "Magnets"
 	add_child(magnet_view)
 	magnet_view.setup(battle.magnets, bounds, [MAGNET_COLOR], MAGNET_SIZE, MAGNET_HOVER)
+	meat_view = PickupView.new()
+	meat_view.name = "Meat"
+	add_child(meat_view)
+	meat_view.setup(battle.meat.pickups, bounds, [MEAT_COLOR], MEAT_SIZE, MEAT_HOVER)
 
 
 func sync(delta: float) -> void:
 	_time += delta
 	silver_view.sync()
 	magnet_view.sync()
+	meat_view.sync()
 	var positions: PackedVector2Array = _battle.chests.positions
 	var shown: int = positions.size() if _battle.loot_enabled else 0
 	while chest_nodes.size() < shown:

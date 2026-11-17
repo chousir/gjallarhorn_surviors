@@ -2,7 +2,8 @@ class_name Arena
 extends Node3D
 ## 灰盒戰鬥場景：依地圖資料建出地面與障礙物，處理玩家移動輸入，讓鏡頭跟隨，
 ## 每幀推進戰鬥（Battle：怪群、普攻、投射物、魂晶、本局等級），並把狀態畫出來；
-## 玩家死亡時顯示結算，可選職業重新開始。
+## 玩家死亡、通關或放棄遠征時顯示結算，可選職業重新開始。Esc 暫停（暫停時不推進戰鬥）。
+## 每局隨機一個時段與天氣（RunAmbience，純視覺）。
 ##
 ## 邏輯都在 Battle 與它底下的 RefCounted（XZ 平面的 Vector2），
 ## 本腳本只負責輸入、每幀的呼叫順序，以及把邏輯狀態畫出來。
@@ -40,6 +41,8 @@ const VIEW_TIMING_HUD: int = 4
 const VIEW_TIMING_SKILLS: int = 5
 const VIEW_TIMING_COUNT: int = 6
 const VIEW_TIMING_LABELS: PackedStringArray = ["怪物顯示", "投射物顯示", "魂晶顯示", "傷害數字顯示", "HUD 與玩家", "技能顯示"]
+## 時段與天氣的亂數 = 世界亂數的種子 + 這個值（不消耗戰鬥的亂數）。
+const AMBIENCE_SEED_OFFSET: int = 40009
 
 ## 下一次載入場景時要用的職業（重新開始、情境指定）；用過即清空。
 static var requested_class_id: String = ""
@@ -48,6 +51,8 @@ static var level_up_draft: bool = true
 ## 寶箱與局內道具（WP3.2：碎銀、磁鐵、寶箱）。正式遊玩開啟；會打怪的情境要自己決定（多數關閉，
 ## 以免寶箱暫停戰鬥、碎銀改變拾取物的數量）。
 static var run_loot: bool = true
+## 烤肉（WP3.6：掉落、45 秒保底、回復）。正式遊玩開啟；既有的情境關閉（回歸數字不變），新的情境自己決定。
+static var run_meat: bool = true
 ## 不是空字串時，每次載入場景都用這張地圖（情境用；重新開始後仍保留）。優先於命令列 --map= 與 map_id。
 static var map_override: String = ""
 
@@ -78,6 +83,8 @@ var autopilot: KiteBot = null
 var view_timings: PackedInt32Array = []
 ## 除錯面板（只在開發版建立，否則為 null）。
 var debug_panel: DebugPanel = null
+## 這一局的時段與天氣。
+var ambience: RunAmbience
 
 var _turn_rate: float = 0.0
 var _swing_show_time: float = 0.0
@@ -88,6 +95,8 @@ var _seen_cleaves: int = 0
 var _hurt_timer: float = 0.0
 var _body_material: StandardMaterial3D
 var _result_shown: bool = false
+## 這張地圖的災主（結算的「已討伐」）。
+var _calamity_id: String = ""
 
 @onready var camera: FollowCamera = %Camera
 @onready var hud: BattleHud = %Hud
@@ -103,6 +112,8 @@ var _result_shown: bool = false
 @onready var _damage_number_view: DamageNumberView = %DamageNumbers
 @onready var _swing: MeshInstance3D = %Swing
 @onready var _skill_view: SkillView = %SkillView
+@onready var _environment: Environment = ($WorldEnvironment as WorldEnvironment).environment
+@onready var _sun: DirectionalLight3D = $Sun
 
 
 func _ready() -> void:
@@ -119,11 +130,15 @@ func _ready() -> void:
 	battle.affix_table = GameData.affixes
 	battle.draft_enabled = level_up_draft
 	battle.loot_enabled = run_loot
+	battle.meat_enabled = run_meat
 	battle.set_item_table(GameData.run_items)
 	battle.god_table = GameData.gods
 	# 有波次表的地圖由生成導演接手生成（WP3.5）；測試地圖沿用 EnemySpawner 的定時生成。
 	if map_data.has("waves"):
 		battle.director = SpawnDirector.new(battle, map_data, GameData.balance)
+	for entry: Variant in map_data.get("bosses", []):
+		if entry is Dictionary and bool((entry as Dictionary).get("calamity", false)):
+			_calamity_id = str((entry as Dictionary).get("id", ""))
 	# 普攻的被動（WP3B.2）：階段 5 的天賦樹做出來之前用職業資料的暫用值（預設空 = 單體普攻）。
 	var passives: Variant = class_data.get("pre_talent_passives", {})
 	if passives is Dictionary:
@@ -157,8 +172,10 @@ func _ready() -> void:
 		debug_panel.battle = battle
 		add_child(debug_panel)
 	hud.restart_requested.connect(restart)
-	hud.bind(battle)
+	hud.abandon_requested.connect(abandon)
+	hud.bind(battle, class_id, map_id)
 	hud.bind_camera(camera)
+	_apply_ambience(RunAmbience.pick(_ambience_config(), Rng.new(rng.seed + AMBIENCE_SEED_OFFSET)))
 	_player_view.rotation.y = facing_to_yaw(motor.facing)
 	_update_views(0.0)
 	hud.update_from(battle.run)
@@ -197,6 +214,27 @@ static func resolve_map_id(fallback: String) -> String:
 	return fallback
 
 
+## 指定時段與天氣（情境截圖用；ID 見 balance.json 的 ambience）。
+func set_ambience(time_id: String, weather_id: String) -> void:
+	_apply_ambience(RunAmbience.make(_ambience_config(), time_id, weather_id))
+
+
+## 放棄遠征（暫停選單確認後）：戰鬥結束，下一幀顯示結算。
+func abandon() -> void:
+	if not battle.is_over():
+		battle.run.abandoned = true
+
+
+func _apply_ambience(chosen: RunAmbience) -> void:
+	ambience = chosen
+	ambience.apply(_environment, _sun)
+	hud.set_ambience(ambience.label())
+
+
+static func _ambience_config() -> Dictionary:
+	return GameData.get_balance_section("ambience")
+
+
 ## 以 next_class_id 重新開始（重新載入場景，局內狀態全部重置）。
 func restart(next_class_id: String) -> void:
 	requested_class_id = next_class_id
@@ -215,15 +253,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _process(delta: float) -> void:
-	var input_direction: Vector2 = (
-		autopilot.decide(battle, delta)
-		if autopilot != null
-		else Input.get_vector(ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN)
-	)
-	battle.move_player(input_direction, delta)
-	camera.follow(motor.position, delta)
-	battle.step(delta, camera.view_bounds())
+func _process(frame_delta: float) -> void:
+	# 暫停選單開著時戰鬥、計時、特效都不前進（畫面照常重畫）。
+	var delta: float = 0.0 if hud.is_paused() else frame_delta
+	if delta > 0.0:
+		var input_direction: Vector2 = (
+			autopilot.decide(battle, delta)
+			if autopilot != null
+			else Input.get_vector(ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN)
+		)
+		battle.move_player(input_direction, delta)
+		camera.follow(motor.position, delta)
+		battle.step(delta, camera.view_bounds())
 	var clock: int = Time.get_ticks_usec()
 	_enemy_view.sync()
 	clock = _view_lap(VIEW_TIMING_ENEMIES, clock)
@@ -243,7 +284,7 @@ func _process(delta: float) -> void:
 	if battle.is_over() and not _result_shown:
 		_result_shown = true
 		motor.clear_destination()
-		hud.show_result(battle.run, class_id)
+		hud.show_result(battle.run, class_id, _calamity_id)
 
 
 func _view_lap(stage: int, since: int) -> int:

@@ -79,9 +79,9 @@
 | S1.4-03～04 | Esc、數字鍵選卡 | 3 | 截圖 | 部分實作：S1.4-04 滑鼠點擊與數字鍵 1／2／3（含數字鍵盤）選卡，升級（WP3.1，情境 `levelup_ui`）與寶箱（WP3.2，情境 `chest_ui`、`gods_showcase`）都已實作；S1.4-03 的 Esc 暫停在 WP3.6 |
 | S1.4-05、SV-01 | NPC 互動與主城快捷鍵 | 4 | 截圖 | 未開始 |
 | S1.4-06～09 | 自動施放、詠唱鎖定、預警、索敵優先 | 2 | 單元測試 + 截圖 | 已實作（WP2.3：`test_skill_framework` 的施放流程、鎖定、預警、索敵優先；`test_basic_attack`；情境 `skills_showcase` 的金色預警截圖）。WP3A.2：S1.4-06 改為「射程內有看得到的敵人」（D-10），`test_line_of_sight` |
-| S1.4-10 | 小地圖 | 3 | 截圖 | 未開始 |
+| S1.4-10 | 小地圖 | 3 | 截圖 | 已驗證（WP3.6：`MinimapHud`；`test_hud_logic` 座標換算、座標文字、縮放上下限、寶箱／菁英／頭目標記；情境 `hud_full` 地圖名與座標、＋／－ 放大縮小到底、DPS 按鈕，截圖三張） |
 | S1.4-11、D-03 | 30 秒緩和期 | 3 | 整合測試 | 已驗證（WP3.5：`test_spawn_director` 的緩和期生成率 ×0.2 與移速 ×0.6、整合測試 `test_run_director`：灰燼原野前 30 秒只生 8 隻、移速倍率 0.6、之後恢復） |
-| SV-02～05 | HUD 與技能 tooltip | 2、3 | 截圖 | 部分實作：SV-04 技能列（普攻 + 4 格、冷卻、等級）與 SV-05 拆解 tooltip 已在 WP2.6 完成（`test_damage_report`、情境 `hud_stats`）；道具列 5 格與碎銀已在 WP3.2 做出來（`ItemBarHud`，情境 `chest_ui`），但位置暫時在左上角：SV-04 要求道具列在技能列的正上方、SV-02 要求碎銀與下一個寶箱價格在上方，WP3.6 搬；SV-03 左上角色資訊在 WP3.6 |
+| SV-02～05 | HUD 與技能 tooltip | 2、3 | 截圖 | 已驗證（灰盒；外觀在階段 8）：SV-05 拆解 tooltip（WP2.6，`hud_stats`）；WP3.6 完整版——SV-02 上方的計時、擊殺、碎銀、下一個寶箱價格、時段與天氣（`RunAmbience`，`test_hud_logic`）；SV-03 左上頭像、角色名與職業、HP（含護盾）、本局經驗條與等級、增益圖示（`BuffBarHud`，含剩餘秒數、精煉層數、護盾量）；SV-04 下方技能列（名稱與等級移到格子下面）與正上方的道具列；情境 `hud_full` 逐區檢查文字與位置並截圖 |
 | S1.5-01 | 本局升級加成（+3% 傷害、+0.5% 最大 HP、回復 30%） | 1 | 單元測試 | 已實作（`test_formulas`、`test_run_state`、整合測試 `test_battle_level_up`；情境 `combat_basic`） |
 | S1.5-02 | 本局等級加成與其他加成相乘 | 2 | 單元測試 | 已實作（`Formulas.skill_damage`；`test_formulas` 的 Lv.30 → 1.87、`test_formulas_stats` 的「全部相乘」案例；接上實際傷害管線在 WP2.2） |
 | S1.5-03～04、SX-06 | 技能欄與標籤詞條池 | 3 | 單元測試 | 已實作（WP3.1：`test_draft_pool`、`test_level_up_draft`；技能欄上限 4、滿欄只出強化卡；每個卡池會出的（技能, 詞條）組合都檢查過確實改變技能的運作；情境 `levelup_ui`）。WP3A.1：揮砍的卡池補上單體標籤的「數量」（最多 3 張，普攻的詞條也逐一檢查會改變普攻讀到的值）；兩個普攻的「冷卻」在 WP3A.5 與點數制一起加。WP3A.5：冷卻詞條改為冷卻縮減點數（6／7.5／9／10.5／12，和急速相加），兩個普攻的卡池加上冷卻、點數加進普攻急速（`test_level_up_draft` 的點數與品質、`test_skill_framework`、`test_formulas_stats` 的測試向量、`test_cooldown_text`） |
@@ -93,7 +93,7 @@
 | S1.6-08、SV-08 | 五種抽選特權 | 3（局內）、6（局外升級） | 單元測試 + 截圖 | 局內已驗證（WP3.4：`test_draft_privileges` 每種特權、放逐後抽樣一萬次、專注的頻率；情境 `privileges_ui` 按鈕、剩餘次數、×3、變換神祇卡）；局外升級待階段 6 |
 | S1.7-01～08 | 素質、ATK／MATK、急速 | 2 | 單元測試 | 已實作（`core/formulas.gd`、`core/stats/`；`test_formulas`、`test_formulas_stats`、`test_stat_block`，WP2.1）；接上角色與技能在 WP2.2～2.3 |
 | S1.7-09～10 | 承傷公式 | 2 | 單元測試 | 已實作（公式 WP2.1；承傷流程與 Miss 為 WP2.2：`test_damage_pipeline`、情境 `status_showcase`）。WP3A.5：玩家受傷時頭上跳紅色數字，0.25 秒內合併（`test_damage_number_manager`、`test_damage_pipeline`、情境 `combat_basic` 的 `04b_player_hit`） |
-| S1.7-11～14 | 四種回復與保底 | 2、3 | 單元測試 | 部分實作：S1.7-11 自然回復（WP2.2，`test_damage_pipeline`）；S1.7-12 烤肉回復量的公式（WP2.1）；S1.7-14 升級回復 30%（WP1.3）；回復祝福（每 5 秒回復最大 HP 的比例）已在 WP3.2 實作（`test_run_items`）；掉肉與 45 秒保底在 WP3.6 |
+| S1.7-11～14 | 四種回復與保底 | 2、3 | 單元測試 | 部分實作：S1.7-11 自然回復（WP2.2，`test_damage_pipeline`）；S1.7-12 烤肉回復量的公式（WP2.1）；S1.7-14 升級回復 30%（WP1.3）；回復祝福（每 5 秒回復最大 HP 的比例）已在 WP3.2 實作（`test_run_items`）；S1.7-12 掉肉（一般 1.5%、菁英 1、災主 2）與 S1.7-13 45 秒保底在 WP3.6（`test_meat_supply`；情境 `hud_full` 吃烤肉的回復量）。四項都已實作 |
 | S1.8-01、SX-08 | GS 解鎖地圖 | 4、5 | 單元測試 | 未開始 |
 | S1.8-02～03 | 難度滑桿與戰利品加成 | 4 | 單元測試 | 部分實作：五項難度倍率的程式介面與戰利品加成（WP3.5：`DifficultySettings`、`test_spawn_director` 的範圍、套用與加成；`test_run_director` 的圍攻潮數量隨滑桿放大）；滑桿 UI 在階段 4 |
 | S1.8-04～05 | 裝備掉落上限 | 5 | 單元測試 | 未開始 |

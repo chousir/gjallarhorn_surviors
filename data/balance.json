@@ -274,5 +274,93 @@
 			"time_limit": 40.0,
 			"spawn_rate": 1.5
 		}
+	},
+	"meat": {
+		"drop_chance": 0.015,
+		"pity_time": 45.0,
+		"rank_drops": {
+			"elite": 1,
+			"miniboss": 1,
+			"boss": 2
+		},
+		"drop_spread": 0.7,
+		"capacity": 32,
+		"magnet_radius": 1.5,
+		"collect_radius": 0.7,
+		"attract_speed": 6.0,
+		"attract_acceleration": 30.0
+	},
+	"minimap": {
+		"spans": [
+			30.0,
+			60.0,
+			120.0,
+			200.0
+		],
+		"default_zoom": 1,
+		"refresh_interval": 0.05
+	},
+	"ambience": {
+		"times": [
+			{
+				"id": "dawn",
+				"sun_color": "ffd6b0",
+				"sun_energy": 0.95,
+				"sun_pitch_deg": -28.0,
+				"ambient_color": "b4a9b8",
+				"ambient_energy": 0.55,
+				"background": "2b2731"
+			},
+			{
+				"id": "noon",
+				"sun_color": "fff6e6",
+				"sun_energy": 1.15,
+				"sun_pitch_deg": -58.0,
+				"ambient_color": "9ea8bd",
+				"ambient_energy": 0.55,
+				"background": "1f2126"
+			},
+			{
+				"id": "dusk",
+				"sun_color": "ffa060",
+				"sun_energy": 0.9,
+				"sun_pitch_deg": -22.0,
+				"ambient_color": "a68c94",
+				"ambient_energy": 0.55,
+				"background": "2d2224"
+			},
+			{
+				"id": "night",
+				"sun_color": "c8d2ff",
+				"sun_energy": 0.5,
+				"sun_pitch_deg": -50.0,
+				"ambient_color": "8a93b8",
+				"ambient_energy": 0.75,
+				"background": "10131c"
+			}
+		],
+		"weathers": [
+			{
+				"id": "clear",
+				"sun_scale": 1.0,
+				"ambient_scale": 1.0,
+				"fog_density": 0.0,
+				"fog_color": "8a919c"
+			},
+			{
+				"id": "overcast",
+				"sun_scale": 0.55,
+				"ambient_scale": 1.25,
+				"fog_density": 0.0,
+				"fog_color": "8a919c"
+			},
+			{
+				"id": "mist",
+				"sun_scale": 0.8,
+				"ambient_scale": 1.1,
+				"fog_density": 0.005,
+				"fog_color": "6a7079"
+			}
+		]
 	}
 }

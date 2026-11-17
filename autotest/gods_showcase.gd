@@ -23,6 +23,7 @@ func run() -> void:
 	# 打死怪會升級；這個情境不測三選一，升級不停下來（寶箱介面不受影響）。
 	Arena.level_up_draft = false
 	Arena.run_loot = true
+	Arena.run_meat = false
 	get_tree().change_scene_to_file(ARENA_SCENE)
 	await wait_frames(3)
 	if not _load("swordsman"):

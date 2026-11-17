@@ -1,6 +1,7 @@
 class_name SkillBarHud
 extends HBoxContainer
-## 技能列（SV-04）：普攻 + 4 格主動技能，顯示圖示（灰盒佔位圖）、等級、冷卻（由下往上變暗 + 剩餘秒數）。
+## 技能列（SV-04）：普攻 + 4 格主動技能，顯示圖示（灰盒佔位圖）、冷卻（由下往上變暗 + 剩餘秒數），
+## 名稱與等級寫在格子下面（WP3.6：原本等級在格子右下角，會和置中的冷卻秒數重疊）。
 ## 滑鼠停在格子上時顯示拆解 tooltip（SV-05，內容由 SkillTooltip 產生）。tooltip 是 HUD 自己畫的面板，
 ## 不用引擎的浮動提示，截圖與情境才看得到。介面在程式中建立（灰盒），文字走翻譯表。
 ## 升級畫面（LevelUpPanel）也用同一個元件顯示技能欄（tooltip 改在格子下方）。
@@ -10,6 +11,8 @@ const SLOT_SIZE: Vector2 = Vector2(80.0, 80.0)
 const ICON: Texture2D = preload("res://assets/icons/skill_placeholder.png")
 const COOLDOWN_SHADE: Color = Color(0.0, 0.0, 0.0, 0.65)
 const FONT_SIZE: int = 18
+const CAPTION_FONT_SIZE: int = 16
+const SEPARATION: int = 14
 const TOOLTIP_FONT_SIZE: int = 22
 const TOOLTIP_WIDTH: float = 420.0
 const TOOLTIP_GAP: float = 12.0
@@ -34,7 +37,7 @@ var _name_labels: Array[Label] = []
 
 func setup(owner_battle: Battle, tooltip_parent: Node) -> void:
 	battle = owner_battle
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", SEPARATION)
 	for index: int in SLOT_COUNT:
 		_add_slot(index)
 	tooltip = PanelContainer.new()
@@ -114,11 +117,15 @@ func _fill_tooltip(index: int) -> void:
 	var rect: Rect2 = slot.get_global_rect()
 	var y: float = rect.position.y - tooltip.get_combined_minimum_size().y - TOOLTIP_GAP
 	if tooltip_below:
-		y = rect.end.y + TOOLTIP_GAP
+		# 格子下面還有名稱與等級兩行字，tooltip 排在整欄的下面。
+		y = (slot.get_parent() as Control).get_global_rect().end.y + TOOLTIP_GAP
 	tooltip.position = Vector2(rect.position.x, y)
 
 
 func _add_slot(index: int) -> void:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 0)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var slot: Panel = Panel.new()
 	slot.custom_minimum_size = SLOT_SIZE
 	slot.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -136,21 +143,34 @@ func _add_slot(index: int) -> void:
 	shade.anchor_top = 1.0
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.add_child(shade)
-	var name_label: Label = _label(Control.PRESET_TOP_WIDE)
-	slot.add_child(name_label)
-	var level_label: Label = _label(Control.PRESET_BOTTOM_WIDE)
-	level_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	slot.add_child(level_label)
 	var cooldown_label: Label = _label(Control.PRESET_CENTER)
-	cooldown_label.add_theme_font_size_override("font_size", FONT_SIZE + 6)
+	cooldown_label.add_theme_font_size_override("font_size", FONT_SIZE + 10)
 	slot.add_child(cooldown_label)
-	add_child(slot)
+	column.add_child(slot)
+	var name_label: Label = _caption()
+	column.add_child(name_label)
+	var level_label: Label = _caption()
+	column.add_child(level_label)
+	add_child(column)
 	slots.append(slot)
 	_shades.append(shade)
 	_name_labels.append(name_label)
 	_level_labels.append(level_label)
 	_cooldown_labels.append(cooldown_label)
+
+
+## 格子下面的一行字（名稱或等級）：寬度和格子相同，太長時以「…」截斷。
+func _caption() -> Label:
+	var label: Label = Label.new()
+	label.add_theme_font_size_override("font_size", CAPTION_FONT_SIZE)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 5)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.custom_minimum_size = Vector2(SLOT_SIZE.x, 0.0)
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.clip_text = true
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
 
 
 func _label(preset: Control.LayoutPreset) -> Label:

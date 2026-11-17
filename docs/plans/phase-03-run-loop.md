@@ -104,6 +104,11 @@ S1.1-01～02、S1.4-03～04、S1.4-10～11、S1.5-03～07、S1.6-01～08、S1.7-
 - 3B 修訂：小地圖要標出每一個寶箱（可同時多個）；一般神祇的圖示列排進 HUD。
 - UI 版面參考：使用者做的展示圖在 `art_source/mockups/`（不進版控；`02_battle_marches_horde.jpg`、`05_levelup.jpg` 等）。灰盒階段只對齊**資訊的位置**（左上頭像與 HP、上方中央計時下面一排擊殺／碎銀／寶箱價格、右上小地圖與 ＋／－／統計按鈕、下方技能列與其上的道具列），外觀留到階段 8。
 - 完成條件：保底機制有單元測試；情境 `hud_full`、`result_screen` 截圖。
+- **完成（2026-11-17）**：`MeatSupply`（烤肉與保底）、`MinimapHud`、`PlayerFrameHud`、`BuffBarHud`、`FootHpBar`、`PauseMenu`、`ResultPanel`、`RunAmbience`，`BattleHud` 重排；測試 `test_meat_supply`、`test_hud_logic`；情境 `hud_full`、`result_screen`。和上面寫的不同處：
+  - 暫停選單的「選項」只有說明與返回（設定選單在階段 4，`phase-04` 的「設定選單基本版」）。
+  - 結算的永久獎勵欄（Base 經驗、Job 經驗、碎銀）顯示「—」，按鈕仍是「以劍士／魔法師重新開始」（返回城鎮在階段 4）。
+  - 時段與天氣是 4 個時段 × 3 種天氣（晴朗、陰天、起霧），只改光照與霧；下雪、落灰這類要粒子的天氣在階段 8。
+  - 角色名在建立角色（階段 4）之前一律顯示「遠征者」；頭像是職業色的圓形 + 職業名的第一個字。
 
 ### WP3.7 bot 與整局驗收
 
@@ -122,8 +127,8 @@ S1.1-01～02、S1.4-03～04、S1.4-10～11、S1.5-03～07、S1.6-01～08、S1.7-
 - [ ] 階段 3A 的驗收清單全部完成（`phase-03a-review-fixes.md`）
 - [ ] 階段 3B 的驗收清單全部完成（`phase-03b-review-fixes.md`）
 - [x] 緩和期、頭目時間、災主時間、圍攻潮正確（WP3.5：`test_run_director`、`test_spawn_director`）
-- [ ] 烤肉與 45 秒保底正確
-- [ ] 小地圖可縮放，HUD 資訊齊全
+- [x] 烤肉與 45 秒保底正確（WP3.6：`test_meat_supply`）
+- [x] 小地圖可縮放，HUD 資訊齊全（WP3.6：`test_hud_logic`、情境 `hud_full`）
 - [ ] 影片檢查表完成
 - [ ] `stress_600` 效能未退步；`tools/check.ps1` 全綠
 

@@ -12,7 +12,7 @@ const BANNER_COLOR: Color = Color(1.0, 0.82, 0.45)
 const WARNING_COLOR: Color = Color(1.0, 0.35, 0.3)
 const BOSS_BAR_SIZE: Vector2 = Vector2(640.0, 18.0)
 const BOSS_BAR_COLOR: Color = Color(0.75, 0.15, 0.2)
-const BOSS_TOP: float = 120.0
+const BOSS_TOP: float = 160.0
 const BANNER_TOP: float = 250.0
 ## 邊緣閃紅：閃爍的頻率（每秒幾次）與最深的不透明度。
 const FLASH_RATE: float = 3.0

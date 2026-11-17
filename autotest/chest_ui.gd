@@ -32,6 +32,7 @@ func run() -> void:
 	Arena.requested_class_id = "swordsman"
 	Arena.level_up_draft = true
 	Arena.run_loot = true
+	Arena.run_meat = false
 	get_tree().change_scene_to_file(ARENA_SCENE)
 	await wait_frames(3)
 	_arena = get_tree().current_scene as Arena
@@ -100,10 +101,10 @@ func _field() -> void:
 	check_equal(_arena.loot_view.visible_chests(), 3, "三個寶箱都畫在地上")
 	check_equal(_arena.loot_view.silver_view.visible_count(0), 6, "畫出 6 顆碎銀")
 	check_equal(_arena.loot_view.magnet_view.visible_count(0), 1, "畫出 1 個磁鐵")
-	check(_arena.hud.silver_label.visible, "左上角顯示碎銀")
+	check(_arena.hud.silver_label.visible, "上方顯示碎銀")
 	check(
 		_arena.hud.item_bar.count_label.text.contains("0"),
-		"左上角道具列（%s）" % _arena.hud.item_bar.count_label.text
+		"下方道具列（%s）" % _arena.hud.item_bar.count_label.text
 	)
 	await screenshot("02_field")
 	_battle.chests.clear()
@@ -154,7 +155,7 @@ func _open() -> void:
 	check(not panel.visible, "介面關閉")
 	check(
 		_arena.hud.item_bar.slots[0].text.contains(ItemText.name_of(first)),
-		"左上角道具列第一格（%s）" % _arena.hud.item_bar.slots[0].text
+		"下方道具列第一格（%s）" % _arena.hud.item_bar.slots[0].text
 	)
 	check_equal(_battle.chests.price(), 57, "下一個寶箱 57")
 

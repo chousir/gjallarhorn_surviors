@@ -2,7 +2,7 @@ extends AutoTestScenario
 ## blessings_ui（WP3B.3）：一般神祇（D-15、SX-15）。
 ## 1. 正式遊玩的寶箱卡池有 5 位一般神祇（劍士沒有密米爾）；連開幾個寶箱都抽得到一般神祇卡。
 ##    為了截圖把三張固定成摩迪 STR（稀有）、伊登 最大 HP（傳說）、爆擊靈藥（截圖）。
-## 2. 按 1 選摩迪：ATK +9、道具欄仍是 0／5、左上角道具列下面出現神祇圖示；滑鼠停在圖示上顯示 tooltip（截圖）。
+## 2. 按 1 選摩迪：ATK +9、道具欄仍是 0／5、左上角頭像框下面出現神祇圖示；滑鼠停在圖示上顯示 tooltip（截圖）。
 ## 3. 再開寶箱：摩迪的卡寫「+1」與合計（截圖）；滑鼠點它下方的「重抽」：仍是摩迪、次數 −1（截圖）；
 ##    滑鼠點卡：圖示變成 ×2。
 ## 4. 第三個寶箱選伊登的最大 HP：圖示兩格、最大 HP 增加，tooltip 是伊登的（截圖）；滑鼠移開後 tooltip 消失。
@@ -23,6 +23,7 @@ func run() -> void:
 	Arena.requested_class_id = "swordsman"
 	Arena.level_up_draft = true
 	Arena.run_loot = true
+	Arena.run_meat = false
 	get_tree().change_scene_to_file(ARENA_SCENE)
 	await wait_frames(3)
 	_arena = get_tree().current_scene as Arena
@@ -127,9 +128,10 @@ func _hud_tooltip() -> void:
 	check(_battle.god == null, "不佔轉化神祇的位置")
 	check(bar.visible, "左上角出現神祇圖示列")
 	check_equal(bar.slots.size(), 1, "一格")
-	var item_bottom: float = _arena.hud.item_bar.get_global_rect().end.y
+	# WP3.6：道具列搬到下方技能列的上面，神祇圖示列留在左上角頭像框的下面。
+	var frame_bottom: float = _arena.hud.player_frame.bottom()
 	var slot: Rect2 = bar.slots[0].get_global_rect()
-	check(slot.position.y >= item_bottom, "在道具列下面（%.0f ≥ %.0f）" % [slot.position.y, item_bottom])
+	check(slot.position.y >= frame_bottom, "在頭像框下面（%.0f ≥ %.0f）" % [slot.position.y, frame_bottom])
 	await move_mouse(slot.get_center())
 	await wait_frames(2)
 	check(bar.tooltip.visible, "滑鼠停在圖示上顯示 tooltip")
