@@ -8,6 +8,9 @@ extends Node3D
 ## 再整塊交給 MultiMesh。旋轉與縮放固定不變，所以每隻怪每幀只需要改寫位置與閃白三個數字。
 
 const SHADER: Shader = preload("res://game/enemies/enemy_greybox.gdshader")
+## 菁英的黃色外框（05-art-direction.md 的灰盒色碼：同色加大 + 黃色外框光）：第二道材質，
+## 把模型沿法線放大一點、只畫背面。只有菁英的種類有這道材質。
+const OUTLINE_SHADER: Shader = preload("res://game/enemies/enemy_elite_outline.gdshader")
 ## 每個實例在緩衝區佔幾個 float，以及其中各欄位的位置。
 const STRIDE: int = 16
 const OFFSET_X: int = 3
@@ -80,6 +83,10 @@ func _add_type(monster: Dictionary, aabb: AABB) -> void:
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = SHADER
 	material.set_shader_parameter(&"base_color", Color(str(monster.get("greybox_color", ""))))
+	if EliteRoster.is_elite(monster):
+		var outline: ShaderMaterial = ShaderMaterial.new()
+		outline.shader = OUTLINE_SHADER
+		material.next_pass = outline
 	mesh.material = material
 	var multimesh: MultiMesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D

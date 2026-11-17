@@ -4,10 +4,10 @@
 
 ## 目前位置
 
-- **階段**：3 局內循環完整化（4／7 完成）。階段 1、2、WP3.1、插入的階段 3A（5 個工作包）、WP3.2～WP3.4 已完成。**2026-11-14 插入階段 3B（4 個工作包，3／4 完成：WP3B.1～WP3B.3）**，做完才接 WP3.5。
-- **下一個工作包**：WP3B.4 菁英掉寶箱、多個寶箱（`docs/plans/phase-03b-review-fixes.md`；做完要做階段 3B 的收尾：全部情境與 `stress_600` 重跑）。然後 WP3.5。
-- **規劃書**：`docs/plans/phase-03-run-loop.md`（已加上「3A 修訂」，見 `phase-03a-review-fixes.md` 第 4 節）。階段 3A 的總結在 `docs/reports/phase-03a-review.md`
-- 待審稿第 1～22 項都已回覆（第 11～22 項於 2026-11-14，見「使用者回饋紀錄」）；要改的部分寫成階段 3B，WP3B.1～WP3B.3 已實作。
+- **階段**：3 局內循環完整化（4／7 完成）。階段 1、2、WP3.1、插入的階段 3A（5 個工作包）、WP3.2～WP3.4、**插入的階段 3B（4 個工作包，2026-11-16 全部完成）**已完成。
+- **下一個工作包**：WP3.5 生成導演、波次、菁英與災主、事件（`docs/plans/phase-03-run-loop.md`；開工前讀它的「3A 修訂」與 `phase-03b-review-fixes.md` 的「對後續工作包的修訂」：菁英的暫用計時要搬進生成導演、事件要能增減菁英數量）。
+- **規劃書**：`docs/plans/phase-03-run-loop.md`（已加上「3A 修訂」，見 `phase-03a-review-fixes.md` 第 4 節）。階段 3A 的總結在 `docs/reports/phase-03a-review.md`，階段 3B 的總結在 `docs/reports/phase-03b-review.md`
+- 待審稿第 1～22 項都已回覆（第 11～22 項於 2026-11-14，見「使用者回饋紀錄」）；要改的部分寫成階段 3B，WP3B.1～WP3B.4 都已實作。階段 3B 我補的細節在待審稿第 23、26 項。
 - 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。
 - **2026-11-14 複查**（使用者的 `respones.md`）：今日凌晨的 WP3A.4～WP3.4 已逐一檢視並修正（見「已完成」最後一列）。
 - **3D 資產管線精簡與模組化部件（2026-11-15，只改文件）**：使用者提供的通用版 `AI_3D_Modeling_Pipeline_Plan.md`（放在專案根目錄、未進版控、沒有改動）精簡成 `docs/design/08-asset-pipeline.md`。玩家只做男、女兩個基底，上衣、下衣是可混搭的部件、沒有職業裝（D-17）；怪物一體成形，動物類先找免費的現成模型；NPC 用玩家部件組裝。參考圖規則改為「一張圖一個部件、三個視角，用參考圖串接」。提示詞在 `asset-prompts-pilot.md` 的 A 節（第一批 16 張，先只生兩張身體圖）。美術的實作仍在階段 7。
@@ -53,6 +53,7 @@
 | 2026-11-15 | 裝備欄與基底身體的修訂（Fable 5.2，只改文件） | 使用者：「披肩改成下衣，因為 3D 模型有分上下衣」「基底身體男生跟女生只需要穿內衣三角褲，後續服裝可能會有露肚子或吊嘎」。**沒有改程式與資料，沒有跑測試。** `01-spec.md` SX-09、S1.10-02、D-17；`02-naming.md`（部件表、裝備基底名的例子）；`08-asset-pipeline.md` 4.2 重寫（基底 = 全身皮膚 + 內衣褲；服裝只留衣服的殼、穿在基底外面；被蓋住的身體區域隱藏；袖長限制取消；亞麻衣褲不再是基底的一部分；新增兩項待驗證的假設）；`05-art-direction.md`、`phase-05`、`phase-07`；`asset-prompts-pilot.md` A1 兩段身體提示詞改寫（男：三角褲；女：裹胸與三角褲；深灰、赤腳）、A4 服裝共用段（拿掉「袖子到手腕」）；`asset-prompts-mockups.md` 的欄位文字（已生成的展示圖不會變）。細節是我補的，列在待審稿第 24 項 |
 | 2026-11-15 | WP3B.3 一般神祇（Fable 5.2） | **6 位一般神祇**（D-15、SX-15）：摩迪 STR／物理傷害（劍士）、赫爾莫德 AGI／急速、伊登 VIT／最大 HP%、密米爾 INT／魔法傷害（魔法師）、布拉基 DEX／詠唱速度、諾倫 LUK／爆擊率；資料在 `gods.json`（`kind: "blessing"`），規則在 `03-formulas.md` 新的第 14.3 節。**做法**：`RunBlessings`（`core/items/`，每位神祇是 StatBlock 的一個來源）、`DraftCard.Kind.GOD_BLESSING` 與 `DraftPool.blessing_candidates`（併進寶箱卡池，每位權重 1、平均分給兩個詞條，同一組同一位只出一張 = `DraftCard.conflicts_with`）、`CharacterStats.damage_bonus(scaling)`（物理／魔法傷害只加在對應的技能上，`DamageCalculator` 與 tooltip 都走它）、重抽卡片換同一位神祇的詞條（含原本那個）、放逐與專注以神祇為對象；介面 `LevelUpPanel.describe_blessing`（「神祇」「新！／+1」「司掌 STR」、詞條與合計、品質）與 `BlessingBarHud`（左上角道具列下面的圖示列 + 滑鼠停留的 tooltip）。**先接線、後加資料**：沒有一般神祇資料時 424 測試全過，六局與 `test_run_loot` 的數字完全不變（95.2／87.3、119.5／94.4、142.6／139.0；第一個寶箱 49.5／46.2／51.2／50.3 秒）；加資料後這些數字仍然不變（headless 測試預設沒有神祇表）。**測試**：新增 `test_god_blessings`（14 項：資料、12 個詞條 × 最低／最高品質的精確數值與「其他 11 項不變」、衍生數值照公式（STR +5 = ATK +15 等）、物理／魔法只影響對應 `scaling` 且和傷害靈藥相加、重複拿相加且不重複疊加修飾器、職業過濾與權重、只抽一張一萬次（每位 1／33 ± 1%、兩個詞條各半、品質會擲）、道具欄滿與有轉化神祇時照樣出現、同一組同一位只出一張（2000 組）、選卡生效、重抽卡片 2000 次（都是同一位、原詞條 0.5 ± 0.05）、重抽全部／專注／放逐、卡片與 HUD 文字）；`test_gods` 三項資料檢查改為只看轉化神祇、`test_data_schema` 加 `gods` 區段。**三個探針**（忽略 `scaling`／關掉同神祇重抽／關掉同一位只出一張）各自讓對應的測試失敗後移除。共 438 測試全過、`check.ps1` 全綠。**情境**：新增 `blessings_ui` 52 項通過，5 張截圖已檢視：`01` 寶箱三張卡——摩迪藍框「神祇・新！・司掌 STR・STR +3・稀有」、伊登橘框「最大 HP +15%・傳說」、爆擊靈藥綠框；`02` 選了摩迪後左上角道具列（仍是 0／5）下面出現「神祇　摩迪 ×1」，滑鼠停留的 tooltip「摩迪（勇武）／STR +3」；`03` 再開寶箱，摩迪的卡寫「+1」「STR +2（合計 STR +5）」；`04` 點「重抽」後仍是摩迪、詞條換成「物理傷害 +10%」、三張卡的重抽次數 2 → 1；`05` 兩格圖示「摩迪 ×2」「伊登 ×1」、伊登的 tooltip「最大 HP +15%」、HP 120 → 136。`gods_showcase` 第一次失敗 8 項（寶箱那段假設卡池只有轉化神祇），改為那一段只留轉化神祇後 74 項通過；其餘 13 個情境重跑通過（`privileges_ui` 78、`chest_ui` 62、`levelup_ui` 50、`hud_stats` 15、`sw_skills` 58、`mg_skills` 61、`combat_basic` 44：劍士 62 秒、魔法師 73 秒到 Lv.6 等）。**效能**（`stress_600 --skills=on`，和改動前的 commit 同時段交替各兩次）：改動前 146.6／56.1、139.1／57.5 FPS（平均／最低），改動後 152.6／59.8、137.6／46.6；技能那一段每幀 0.053、0.058 → 0.051、0.059 ms，普攻 0.029、0.033 → 0.027、0.032 ms，怪物邏輯 2.23、2.31 → 2.17、2.33 ms。第二輪兩邊都慢約 5～10%（機器狀態）；改動後第二輪的最低 46.6 是單一長幀（1% low 72.1，改動前同輪 77.8）。`damage_bonus(scaling)` 多的兩次查表量不出差別，沒有退步。階段 3B 的完整效能收尾在 WP3B.4 |
 | 2026-11-15 | 3D 部件「只畫部件本身」與避免穿模（Fable 5.2，只改文件） | 使用者的 `respones.md`：(1) 髮型不該含頭、服裝不該含身體，各部件分開生成，由我在 Blender 組裝與精修；先以女角測試；(2) 頭髮與頭飾、其他裝備之間要避免穿模。**沒有改程式與資料，沒有跑測試。**打開檢視了 `art_source/ref3d/` 的十張圖（結果在 `asset-prompts-pilot.md` A0）：身體可用（解析度偏低）；髮型與服裝已經是「只畫部件」的畫法，圖本身乾淨；問題是兩套服裝都有兜帽與短披肩、高跟靴，`set_robe_f` v1 是落地斗篷不能切，`hair_f_01` 畫了半透明的脖子，三張圖有「DeeVid AI」浮水印（屍鬼那張蓋在背面的頭上）。`08-asset-pipeline.md`：4.1 改為只畫部件（寫明原本連頭、連身體一起畫的兩個理由：對位、空心物件生成 3D 的結果未驗證，以及退路）、4.2 的做法、新增 4.4 避免穿模、第 6 節加「部件組合」檢查點、第 8 節的假設換成新做法的；`asset-prompts-pilot.md` A0 新增、A3／A4 的共用段改寫、髮型與服裝的描述配合範圍規則調整；`05-art-direction.md`、`phase-07-art-3d.md`（WP7.0 樣品改為女性）同步。**未驗證**：整條管線仍然沒有實際跑過，4.4 的規則都是提案 |
+| 2026-11-16 | WP3B.4 菁英掉寶箱、多個寶箱（階段 3B 完成；Fable 5.2） | **菁英**（D-13）：`EliteRoster.extend` 替每種一般怪加一個菁英版的種類（ID 加 `_elite`、階級 `elite`；體型 × 1.3、HP × 8、傷害 × 1.5，`balance.json` 的 `elites`），所以 `EnemyManager` 的每幀迴圈不用改，階級優先索敵、「菁英以上不回收」、每種怪一個 MultiMesh 都直接適用；灰盒外觀是同色加大 + 黃色外框（第二道材質 `enemy_elite_outline.gdshader`）。查詢用的 `max_radius` 在第一隻菁英生成時才調高；流場與障礙物索引照一般怪的最大半徑，菁英對障礙物的碰撞半徑夾在這個值以內。**出現**（暫用，WP3.5 搬進生成導演）：`EnemySpawner.setup_elites`／`spawn_elite`，0:35 第一隻、之後每 40 ± 8 秒，種類依生成權重抽、生在畫面外、不受場上怪物上限限制；用戰利品的亂數；`Battle.loot_enabled` 改成帶 setter 的屬性，關閉時不出菁英。**寶箱**：`ChestField` 改成陣列——菁英死在哪就掉在哪（`drop_at`），放不下時推出障礙物或由近到遠找放得下的點（`landing_point`），場上最多 6 個、滿了改掉一筆 15 碎銀；定時出現與隨機位置的程式和 `chests` 的五個舊欄位已刪。一步只開一個、每個寶箱各自提示一次碎銀不足。`ChestMarker` 改為最近的 3 個畫面外寶箱各一個箭頭，`LootView` 改為多個寶箱節點。除錯面板（F1）的生怪清單可以直接選菁英。**做法**：先加菁英的種類與 `EnemyManager` 的欄位，確認六局整合測試與長牆數字完全不變（95.2／87.3、119.5／94.4、142.6／139.0、30.1 秒），再接生成、寶箱與顯示。**測試**：新增 `test_elite_chests`（15 項：三個倍率與資料、沒有設定時不加種類、查詢半徑只在菁英生成時變大、計時（35 秒與 40 ± 8 秒、生在畫面外）、戰利品關閉時不出菁英、菁英不動到世界亂數、死亡處掉寶箱、一般怪不掉、落點 222 個點都放得下而且玩家的尋路器走得到、貼牆死亡只挪一點、滿 6 個改掉 1 + 15 碎銀、三個寶箱依序打開 30／57／86、疊在一起一步只開一個、多個寶箱各提示一次）；`test_chest_flow` 拿掉定時與位置的兩項、其餘保留；`test_run_loot` 改寫；`test_data_schema` 換欄位並檢查菁英的核心距離放得進雜湊格。**六個探針**（不掉寶箱／不設上限／落點不挪／不看戰利品開關／菁英用世界亂數／不調高查詢半徑）各自讓 1～2 項測試失敗後移除。共 451 測試全過、`check.ps1` 全綠。**`test_run_loot`**（兩職業 × 兩個種子）：菁英 35.0 秒出現、5～14 秒被打死，第一個寶箱 46.8／48.9／50.5／51.3 秒打開（門檻 1:10），120 秒內 2～3 隻菁英、開 2 個寶箱；菁英的 HP 倍率沒有調。**情境 `chest_ui`** 改寫，79 項通過，8 張截圖已檢視：`01` 四個寶箱都在畫面外時上、右、下緣各一個黃色箭頭（最遠的那個沒有）；`02` 三個寶箱、6 顆碎銀、1 個磁鐵都在地上（第一版第三個寶箱被我放進長牆裡看不到，已換位置）；`03` 「碎銀不足：需要 30」；`05` 滿格後三張「+1」卡與按鈕列；`07` 菁英版的大隻怪走進畫面，比兩旁同種的一般怪大一圈、有黃色外框（外框從 0.09 加粗到 0.12）；`08` 打死後（Lv.3 只用普攻約 21 秒）寶箱掉在牠死的地方，沒有錢所以沒打開。**階段 3B 收尾**：14 個情境全部重跑通過。`horde_200` 第一次失敗 3 項（假設每個種類都會被生成，改為只看一般怪）；`move_basic` 的「斜走為正 45 度」10 次中失敗 2 次、改動前 5 次全過——原因在情境（兩個方向鍵相隔一幀按下，那兩幀長短差超過 2 ms 就超過門檻；這次沒有碰玩家移動），改為同一幀按下後 4 次全過；`privileges_ui/04` 這次抽到的第一張剛好也是維達、和固定換上的第二張重複，情境已處理，截圖重新檢視。另外檢視了 `blessings_ui/03`、`horde_200/04`。**效能**（`stress_600`，和改動前的 commit 同時段交替各兩次）：預設負載改動前 124.3／56.6、132.9／64.8 FPS（平均／最低），改動後 132.0／61.0、131.6／56.5；怪物邏輯 2.598、2.450 → 2.463、2.453 ms。`--skills=on` 改動前 124.0／52.6、118.9／33.9，改動後 117.5／44.2、124.6／50.7；怪物邏輯 2.529、2.694 → 2.715、2.550 ms。沒有退步；但**今天整台機器偏慢**（同一份程式昨天是 139～153 FPS、2.2～2.3 ms），「最低 FPS ≥ 45」兩邊各失敗一次、怪物邏輯兩邊都有超過 2.5 ms 的時候。報告 `docs/reports/phase-03b-review.md` |
 
 ## 目前的檔案配置
 
@@ -103,6 +104,7 @@
 - WP3B.1：`balance.json` 的 `cooldown_points`、`CharacterStats.cooldown_points_cap`／`cooldown_points_half`；`SingleTargetBehavior.forced_pierce`（測試與情境用）；技能資料可選 `params.pierce_width`、`pierce_reach_factor`；翻譯鍵 `UI_TOOLTIP_PIERCE`。
 - WP3B.2：`data/passives.json`（`GameData.passives`）、`game/skills/arc_shape.gd`（`ArcShape.targets`，取代已刪除的 `ArcBehavior`）、`classes.json` 的 `pre_talent_passives`、`BasicAttack` 的 `set_passive`／`apply_passives`／`shot_angle`／`shot_delay`／`pierce_chance`、`HitLog.splash`／`mark_splash`、`ProjectileManager.homing_delays`／`homing_gains`、`DebugPanel.set_passive_level`／`passive_boxes`、`tests/unit/test_magic_missile.gd`、`tests/unit/test_basic_passives.gd`；翻譯鍵 `PASSIVE_*_NAME／_DESC`、`UI_TOOLTIP_CLEAVE`、`UI_DEBUG_PASSIVES`。`mg_basic.json` 的追蹤欄位：`homing`、`straight_fraction`、`turn_rate_deg`、`homing_gain`、`max_spread_deg`。`stress_600` 多了 `--homing=on`。
 - WP3B.3：`core/items/run_blessings.gd`（`Battle.blessings`）、`ui/hud/blessing_bar_hud.gd`（`BattleHud.blessing_bar`）、`autotest/blessings_ui.gd`、`tests/unit/test_god_blessings.gd`；`gods.json` 多了 6 筆 `kind: "blessing"`（欄位 `attribute`、`classes`、`affixes`）、`balance.json` 的 `gods.blessing_weight`；`StatIds.PHYSICAL_DAMAGE_BONUS`／`MAGICAL_DAMAGE_BONUS`；翻譯鍵 `UI_GOD_DOMAIN`、`UI_BLESSING_BAR`、`ITEM_STAT_PHYSICAL_DAMAGE_BONUS`／`MAGICAL_DAMAGE_BONUS`／`HP_PCT`、六位的 `GOD_GOD_*_NAME`。
+- WP3B.4：`game/enemies/elite_roster.gd`（`EliteRoster`）、`game/enemies/enemy_elite_outline.gdshader`、`tests/unit/test_elite_chests.gd`；`Battle.roster`；`EnemyManager.type_elite`；`EnemySpawner.setup_elites`／`spawn_elite`／`elites_enabled`／`next_elite_at`／`elites_spawned`；`ChestField` 改為 `positions`／`touching`／`count()`／`drop_at`／`landing_point`／`touching_index`／`take(索引)`／`clear()`（`active`、`position`、`timer`、`pick_position` 已刪）；`LootView.chest_nodes`／`visible_chests()`；`ChestMarker.tips`／`directions`／`MAX_MARKERS`；`balance.json` 新增 `elites`，`chests` 剩 `radius`、`open_radius`、`cards`、`max_on_field`、`overflow_silver`。
 - WP3.3：`data/gods.json`、`game/skills/gods/`（`god_modifier.gd` + 9 個效果子類別）、`autotest/gods_showcase.gd`、`tests/unit/test_gods.gd`。`balance.json` 多了 `gods`（`card_weight`、`max_refine`）。
 - 2026-11-14 複查：`game/skills/gods/god_shield.gd`（馬格尼）、`god_ring_wall.gd`（穆斯貝爾之子）、`tests/unit/test_gods_defense.gd`；`WallManager.add_segment`、`GodModifier.on_player_damaged`、`RunState.shield`／`absorb`；翻譯鍵 `UI_HUD_HP_SHIELD`。`gods_showcase` 的截圖重新編號為 03～17（08 馬格尼、11 穆斯貝爾之子）。`docs/proposals/`（資產管線討論稿與提示詞）、`art_source/`（有 `.gdignore`，Godot 不匯入；放展示圖、參考圖等來源素材）。
 - WP3A.4：`core/map_rules.gd`（`MapRules`）、`FlowField.lengths`／`distance_at`／`target_point`／`flow_wall_cost`、`EnemySpawner.is_reachable`／回收（`recycled_total`、`pick_failures`）、`EnemyManager.relocate` 與回收紀錄陣列；`balance.json` 的 `spawner` 多了 `max_path_ratio` 與 5 個 `recycle_*`（沒寫時不檢查、不回收）。`tests/unit/test_enemy_recycle.gd`、`tests/unit/test_map_rules.gd`、`tests/integration/test_crowd_stuck.gd`（約 1 分鐘）。新增正式地圖時不要標 `rules_exempt`。
@@ -116,6 +118,16 @@
 
 ## 給後續工作包的實測筆記
 
+- **菁英與寶箱（WP3B.4）**：
+  - `Battle.roster` 是「傳進來的怪物清單 + 各種一般怪的菁英版」，索引 = `EnemyManager` 的種類索引；`GameData.monsters` 只有一般怪。要逐一處理「每個種類」的程式（顯示、統計、情境的檢查）用 `battle.roster` 或 `enemies.type_ids`，要「每種一般怪」用 `GameData.monsters`（`horde_200` 踩到）。菁英版的種類索引 = `enemies.type_elite[一般怪的索引]`。
+  - 直接生菁英：`battle.spawner.spawn_elite(畫面範圍)`（畫面外、種類隨機），或 `enemies.spawn(enemies.type_elite[種類], 位置)`；試玩時按 F1，生怪清單選 `mob_test_*_elite`。
+  - 菁英只在 `loot_enabled` 時依計時出現，而且要 `spawner.enabled`。開戰利品又開自動生成、跑超過 35 秒的情境會出菁英與寶箱（踩到寶箱而且錢夠就會開箱、戰鬥停住）；目前開戰利品的情境都關了自動生成。
+  - `chests.place()` 現在是「多放一個」（以前是換位置）：情境重複放之前先 `chests.clear()`，否則選完卡的下一步會接著打開還踩著的另一個。場上有沒有寶箱看 `chests.count()`，位置在 `chests.positions`。
+  - 寶箱的落點不檢查流場（流場只算玩家周圍 40 單位）：規則是「半徑 0.8 的圓放得下」，連通靠地圖規範（`MapRules`：沒有封閉的區域）。新地圖若允許封閉的小空間，寶箱可能掉進去。
+  - `EnemyManager.max_radius` 會在戰鬥中變大（第一隻菁英生成時）：不要在建構時把它存成別的物件的成員。流場與障礙物索引用的是 `_base_radius`（一般怪的最大半徑）。monsters.json 之後若直接寫 `rank: elite` 的怪（不是 `EliteRoster` 產生的），牠的半徑會算進 `_base_radius`、流場會跟著變。
+  - 兩隻菁英版的大隻怪身體半徑和 1.95 超過雜湊格寬 1.6：核心距離 + 讓路距離（1.56）仍在一格內，所以硬碰撞與讓路不會漏；核心以外的弱推力偶爾漏掉，沒有處理。菁英的倍率或格寬要改時看 `test_data_schema` 的那一項。
+  - WP3.5 接手時：把 `EnemySpawner` 的 `setup_elites`／`_elite_*`／`next_elite_at` 搬進生成導演；事件「菁英小隊」可以直接連續呼叫 `spawn_elite`；「這段時間不出菁英」設 `elites_enabled = false`。菁英的經驗值目前和一般怪相同、也還沒有必掉烤肉。
+- **情境裡同時按多個方向鍵**：`press_action` 每按一個等一幀，量位移方向的檢查會受那一幀影響；照 `move_basic._send_together` 的做法在同一幀送出。
 - **一般神祇（WP3B.3）**：`GameData.gods` 現在有 21 筆（15 位轉化 + 6 位一般，`RunBlessings.is_blessing(data)` 區分）。`battle.god_table = GameData.gods` 的測試與情境，寶箱會多出一般神祇卡：只想看轉化神祇時自己過濾（`gods_showcase._transform_gods`、`test_gods._transform_gods`）；要逐一檢查「每位神祇」的迴圈也要先過濾（一般神祇沒有 `skill`、`effect`、說明文字）。新的加在傷害上的數值，照 `CharacterStats.damage_bonus(scaling)` 的做法加在既有方法的參數上（`CharacterStats` 的公開方法已滿）。寶箱的卡要換成指定的卡來截圖時：`battle.chest_cards = [...]` 之後 `panel.visible = false; panel.sync()`（`blessings_ui._open_chest_with`）。
 - **新增 `class_name` 之後直接跑 `run_tests.ps1` 會全部編譯失敗**（WP3B.3 又踩到一次）：先跑一次 `--import`（或 `check.ps1`）。
 - **`stress_600` 的 `perf.json` 用 PowerShell 5.1 的 `Get-Content` 轉存時中文鍵會變亂碼**：要彙整數字就直接讀原檔（UTF-8），或只擷取數字欄位；Bash 的 heredoc 也會把中文弄亂（WP3B.3 再踩到兩次），含中文的腳本一律用 Write 工具寫成檔案。
@@ -236,8 +248,20 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
    - 每新增一個髮型或服裝，用腳本把它和既有的全部部件、全部動作組合檢查一次穿模，通過才算完成。
    - **已回覆（2026-11-15 晚）**：兜帽、短披肩、高跟的設計保留，第一批先由我裁掉；服裝圖用你的版本、不重生，美術方向文件不改。我補的做法（沒有回覆就照做）：Tripo 生成整套之後在 Blender 把兜帽與短披肩切下來另存（之後做成獨立的一類部件再裝回去）、鞋跟切平；細節在 `08-asset-pipeline.md` 4.4 第一點。**我對「你先裁掉」的理解是「在 Blender 從模型上切掉」，不是修圖**（短披肩蓋住肩膀與胸口，從圖上裁會留下空洞）；如果你的意思是裁圖，請告訴我。
 
+26. WP3B.4 的【提案】（2026-11-16；你指定的是「寶箱由打倒特殊一般怪掉落、可同時多個」，下面是我補的，沒有回覆就照做）：
+   - 菁英的數值照規劃書：體型 × 1.3、HP × 8、傷害 × 1.5，移速與攻擊間隔不變；0:35 第一隻、之後每 40 ± 8 秒一隻（WP3.5 的生成導演與事件會接手）。實測前兩分鐘出 2～3 隻、5～14 秒打死一隻；Lv.3 只用普攻的劍士打菁英版的大隻怪（HP 1776）約 21 秒。
+   - **菁英的經驗值和一般怪一樣**（規劃書沒有寫倍率，我沒有自己加）；牠的獎勵就是寶箱。覺得應該多給經驗的話告訴我倍率。
+   - 菁英不算在場上怪物上限（200）裡，也不被回收。
+   - 場上最多 6 個寶箱，滿了的時候菁英改掉一顆值 15 的碎銀；畫面邊緣的箭頭只指向最近的 3 個畫面外寶箱。
+   - 寶箱原地放不下（貼著牆）時會被挪到最近放得下的地方，通常不到 1 單位。
+   - 菁英的外觀（灰盒）：同色、大一圈、黃色外框。外框粗細是我看截圖定的（0.12 單位）；怪群裡認不認得出來請試玩時看。
+   - **和架構文件原本的寫法不同**：`04-architecture.md` 原本寫「菁英用完整節點與骨架動畫」，我改成菁英留在怪群管理器裡（和一般怪同一套陣列與 MultiMesh，只是另一個種類）。理由：菁英一場會出現十幾隻以上，又沒有自己的行為。影響是階段 7 的菁英外觀 = 一般怪的模型放大 + 外框／發光，不會有獨立的模型與動作；頭目、災主仍是完整節點。不同意的話請告訴我。
+   - 最大的菁英（菁英版的大隻怪，半徑 0.975）對牆的碰撞半徑只算 0.75，身體會稍微吃進牆裡；換來的是流場走得過的縫牠也走得過。
+
 ## 未決事項
 
+- **WP3B.4 的使用者試玩**（約 10 分鐘，劍士與魔法師各一次）：(1) 0:35 左右第一隻菁英從畫面外走進來——在怪群裡認不認得出來（大一圈、黃色外框）；(2) 打起來要多久、痛不痛；(3) 寶箱掉在牠死的地方，錢夠的話走上去就開——位置順不順；(4) 錢不夠時把兩三個寶箱留在場上，之後回頭找：畫面邊緣的箭頭（最多 3 個）好不好用、會不會煩；(5) 想馬上看菁英：按 F1，生怪清單選 `mob_test_grunt_elite` 之類的種類。
+- **WP3B.4 未驗證**：有菁英在場時的效能（`stress_600` 不開戰利品，所以沒有菁英；一場同時在場的菁英是個位數，推測影響很小）；菁英在窄縫的行為沒有專門的測試；箭頭在正常遊玩的縮放模式下的位置（同 WP3.2）。`stress_600` 今天的絕對數字偏低（機器狀態，改動前的 commit 也一樣），階段 3 收尾時在機器冷的時候再量一次。
 - **3D 參考圖（2026-11-15 晚）**：你建好的十張我都看過了，逐張的結果在 `docs/proposals/asset-prompts-pilot.md` 的 A0。需要你做或決定的：
   1. **浮水印**（你已回覆：你會處理）：`head_f`、`hair_f_03`、`mob_draugr` 三張。換好沒有浮水印的版本、確認條款之後告訴我，我登記到 `assets/LICENSES.csv`。
   2. **服裝不必重生**（你已回覆：用你的版本，兜帽與高跟我先裁掉）。`hair_f_03` 的馬尾垂到脖子根部以下，要不要縮短由你決定；不縮短的話，它和衣領、短披肩重疊的地方要等 WP7.0 看模型再處理。`set_robe_f_sheet_v3` 整套是紅色（靴子也是），染色遮罩會把靴子一起染，這一點還在。
@@ -257,11 +281,11 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
 - **WP3.3 未驗證**：神祇在大量怪物下的效能（燃燒地面、碎裂、連鎖都是額外的範圍查詢）；`stress_600` 沒有開神祇的模式，階段收尾時與 `--loot=on` 一起決定要不要加。
 
 - **WP3.2 的使用者試玩**（正式遊玩預設開啟寶箱）：
-  1. 第一個寶箱大約幾秒買得起；碎銀與寶箱的位置、黃色方向箭頭是否看得清楚。
+  1. 第一個寶箱大約幾秒買得起；碎銀與寶箱的位置、黃色方向箭頭是否看得清楚。（WP3B.4 起寶箱改由菁英掉落，見上面 WP3B.4 的試玩。）
   2. 寶箱介面（標題、花費、道具列、三張卡）是否好讀；「+1」升級卡的合計寫法是否好懂。
   3. 撿到磁鐵時的橫幅與飛回來的感覺。
 - **WP3.2 未驗證**：(1) 正式遊玩（戰利品開啟）時碎銀讓拾取物多一倍的效能成本：`stress_600` 關閉戰利品，階段收尾前要加 `--loot=on` 量一次；(2) 寶箱方向箭頭在正常遊玩的 `canvas_items` 縮放模式下的位置（情境只驗證 `viewport` 模式，理論上同一套換算）。
-- **寶箱的小地圖標記**延到 WP3.6（小地圖在 WP3.6 才做）；WP3.2 只做了畫面邊緣的方向箭頭。
+- **寶箱的小地圖標記**延到 WP3.6（小地圖在 WP3.6 才做，要標出每一個寶箱）；目前只有畫面邊緣的方向箭頭（WP3B.4 起最多 3 個）。下方的箭頭會和 HP 文字靠得很近（`chest_ui/01_markers`），WP3.6 整理 HUD 時一起看。
 
 - **階段 3A 的使用者試玩**（約 15 分鐘，開啟方式見「試玩方式」，劍士與魔法師各一次）：
   1. 只用普攻打前 1 分鐘：怪的數量、普攻的節奏是否接近參考作品的預設難度。

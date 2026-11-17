@@ -1,32 +1,35 @@
 class_name ChestField
 extends RefCounted
-## 戰場上的寶箱（S1.6-01、SV-09；WP3.2）。不依賴場景樹。
-## - 同時最多一個寶箱【提案】。開局 first_delay 秒後出現；打開後 respawn_delay 秒再出現下一個。
-## - 位置：離玩家 min_distance～max_distance 的隨機點，在地圖範圍內、不與障礙物重疊（半徑 radius），
-##   而且走得到（與生成點相同的流場檢查 EnemySpawner.is_reachable）。試 placement_attempts 次都不合格
-##   就等下一步再試（spawn_failures 記次數）。
-## - 玩家「走進」open_radius 時回報一次接觸（待在裡面不會一直回報，離開再進來才會）；touching 表示
-##   目前在裡面。Battle：在裡面而且碎銀夠就打開，碎銀不足的提示只在走進來的那一步。
-## - 價格 = 03-formulas.md 第 14 節（balance.json 的 chest_price），n = 本局已開啟數。
+## 戰場上的寶箱（S1.6-01、SV-09、D-13；WP3.2，WP3B.4 改為多個）。不依賴場景樹。
+## - 寶箱由菁英死亡時掉在原地（Battle 呼叫 drop_at），不再定時出現。場上同時最多 max_on_field 個；
+##   滿了的時候 drop_at 回傳 false，由 Battle 改掉 overflow_silver 碎銀。沒打開的寶箱一直留著。
+## - 落點：先用死亡的位置；放不下（壓到障礙物、超出地圖）時先試著推出障礙物，再不行就由近到遠
+##   找周圍放得下的點（固定順序，不用亂數）。「放得下」= 半徑 radius 的圓在地圖內、不碰障礙物；
+##   radius 比玩家的半徑大，所以放得下的地方玩家一定站得進去。
+## - 玩家「走進」任何一個寶箱的 open_radius 時 step 回報一次（待在裡面不會一直回報，離開再進來才會）；
+##   touching_index 是目前踩著的那一個（同時踩到多個時取最早掉的）。
+##   Battle：踩著而且碎銀夠就打開，碎銀不足的提示只在走進來的那一步。
+## - 價格 = 03-formulas.md 第 14 節（balance.json 的 chest_price），n = 本局已開啟數；每個寶箱一樣。
 
-const NO_POSITION: Vector2 = Vector2(INF, INF)
+const NONE: int = -1
+## 找落點時每一圈往外多遠、最多找幾圈、每一圈試幾個方向。
+const SEARCH_STEP: float = 0.5
+const SEARCH_RINGS: int = 24
+const SEARCH_DIRECTIONS: int = 12
 
-var active: bool = false
-var position: Vector2 = NO_POSITION
-## 本局已開啟的寶箱數。
+## 場上每個寶箱的位置（依掉落順序）。
+var positions: PackedVector2Array = []
+## 與 positions 同索引：玩家目前是否在它的開啟半徑內。
+var touching: PackedByteArray = []
+## 本局已開啟的寶箱數、掉出來的寶箱總數、因為場上已滿而沒掉的次數。
 var opened: int = 0
-## 距離下一個寶箱出現的時間（秒）。
-var timer: float = 0.0
-## 玩家目前是否在開啟半徑內（只在走進來的那一步回報接觸）。
-var touching: bool = false
-var spawn_failures: int = 0
+var dropped_total: int = 0
+var overflow_total: int = 0
 
 var radius: float = 0.0
 var open_radius: float = 0.0
-var _respawn_delay: float = 0.0
-var _min_distance: float = 0.0
-var _max_distance: float = 0.0
-var _attempts: int = 0
+var max_on_field: int = 0
+var overflow_silver: float = 0.0
 var _price_base: float = 0.0
 var _price_linear: float = 0.0
 var _price_quadratic: float = 0.0
@@ -34,16 +37,22 @@ var _price_quadratic: float = 0.0
 
 ## config：balance.json 的 chests；price：chest_price。
 func _init(config: Dictionary, price: Dictionary) -> void:
-	timer = float(config.get("first_delay", 0.0))
-	_respawn_delay = float(config.get("respawn_delay", 0.0))
 	radius = float(config.get("radius", 0.0))
 	open_radius = float(config.get("open_radius", 0.0))
-	_min_distance = float(config.get("min_distance", 0.0))
-	_max_distance = float(config.get("max_distance", 0.0))
-	_attempts = int(config.get("placement_attempts", 0))
+	max_on_field = int(config.get("max_on_field", 1))
+	overflow_silver = float(config.get("overflow_silver", 0.0))
 	_price_base = float(price.get("base", 0.0))
 	_price_linear = float(price.get("linear", 0.0))
 	_price_quadratic = float(price.get("quadratic", 0.0))
+
+
+## 場上的寶箱數。
+func count() -> int:
+	return positions.size()
+
+
+func is_full() -> bool:
+	return positions.size() >= max_on_field
 
 
 ## 下一個寶箱的價格。
@@ -51,54 +60,68 @@ func price() -> int:
 	return Formulas.chest_price(opened, _price_base, _price_linear, _price_quadratic)
 
 
-## 前進一步：計時、放置寶箱、偵測玩家走進開啟半徑。回傳這一步玩家是否「剛走進」寶箱。
-func step(
-	delta: float, player_position: Vector2, map: ArenaMap, spawner: EnemySpawner, rng: Rng
-) -> bool:
-	if not active:
-		timer -= delta
-		if timer <= 0.0:
-			var point: Vector2 = pick_position(player_position, map, spawner, rng)
-			if point.is_finite():
-				place(point)
-			else:
-				spawn_failures += 1
+## 菁英死在 point：在那裡（或最近放得下的地方）掉一個寶箱。場上已滿時不掉，回傳 false。
+func drop_at(point: Vector2, map: ArenaMap) -> bool:
+	if is_full():
+		overflow_total += 1
 		return false
-	var inside: bool = player_position.distance_to(position) <= open_radius
-	var entered: bool = inside and not touching
-	touching = inside
+	place(landing_point(point, map))
+	dropped_total += 1
+	return true
+
+
+## 直接在 point 放一個寶箱（情境與測試用：不檢查位置與數量上限）。回傳它的索引。
+func place(point: Vector2) -> int:
+	positions.append(point)
+	touching.append(0)
+	return positions.size() - 1
+
+
+## 拿掉場上所有寶箱（情境用；開啟數不變）。
+func clear() -> void:
+	positions.clear()
+	touching.clear()
+
+
+## 更新每個寶箱的接觸狀態。回傳這一步玩家是否「剛走進」某個寶箱。
+func step(player_position: Vector2) -> bool:
+	var entered: bool = false
+	var reach_sq: float = open_radius * open_radius
+	for index: int in positions.size():
+		var inside: bool = player_position.distance_squared_to(positions[index]) <= reach_sq
+		if inside and touching[index] == 0:
+			entered = true
+		touching[index] = 1 if inside else 0
 	return entered
 
 
-## 把寶箱放在 point（情境也可以直接指定位置）。
-func place(point: Vector2) -> void:
-	active = true
-	position = point
-	touching = false
+## 玩家目前踩著的寶箱（沒有時回傳 NONE）。
+func touching_index() -> int:
+	return touching.find(1)
 
 
-## 寶箱被打開：開啟數 +1，計時下一個。
-func take() -> void:
+## 第 index 個寶箱被打開：從場上拿掉，開啟數 +1。
+func take(index: int) -> void:
+	if index < 0 or index >= positions.size():
+		return
+	positions.remove_at(index)
+	touching.remove_at(index)
 	opened += 1
-	active = false
-	position = NO_POSITION
-	touching = false
-	timer = _respawn_delay
 
 
-## 在玩家周圍的環帶上抽一個合格的位置；都不合格回傳 NO_POSITION。
-func pick_position(
-	player_position: Vector2, map: ArenaMap, spawner: EnemySpawner, rng: Rng
-) -> Vector2:
-	for attempt: int in _attempts:
-		var angle: float = rng.randf() * TAU
-		var distance: float = lerpf(_min_distance, _max_distance, rng.randf())
-		var point: Vector2 = player_position + Vector2.from_angle(angle) * distance
-		if not map.bounds.grow(-radius).has_point(point):
-			continue
-		if map.overlaps_circle(point, radius):
-			continue
-		if spawner != null and not spawner.is_reachable(point):
-			continue
-		return point
-	return NO_POSITION
+## point 附近放得下寶箱的位置（見檔頭）。都找不到時回傳夾進地圖內的 point。
+func landing_point(point: Vector2, map: ArenaMap) -> Vector2:
+	var start: Vector2 = map.clamp_to_bounds(point, radius)
+	if not map.overlaps_circle(start, radius):
+		return start
+	var pushed: Vector2 = map.resolve_circle(start, radius)
+	if not map.overlaps_circle(pushed, radius):
+		return pushed
+	for ring: int in range(1, SEARCH_RINGS + 1):
+		var distance: float = SEARCH_STEP * ring
+		for k: int in SEARCH_DIRECTIONS:
+			var offset: Vector2 = Vector2.from_angle(TAU * k / SEARCH_DIRECTIONS) * distance
+			var candidate: Vector2 = start + offset
+			if not map.overlaps_circle(candidate, radius):
+				return candidate
+	return start

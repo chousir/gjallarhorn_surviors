@@ -148,16 +148,24 @@ func _check_speed(distance: float, elapsed: float, label: String) -> void:
 
 
 ## 同時按住多個動作 seconds 秒（遊戲時間）再放開，回傳實際按住期間的遊戲時間。
+## 全部的鍵在同一幀按下、同一幀放開。逐一 press_action 會各隔一幀：斜走時頭尾各有一幀只走單一方向，
+## 那兩幀的長短差超過 2 ms，位移就不是正 45 度（WP3B.4 收尾時 10 次中有 2 次差 0.012～0.019）。
 func _hold_actions(actions: Array[StringName], seconds: float) -> float:
-	for action: StringName in actions:
-		await press_action(action)
+	await _send_together(actions, true)
 	var elapsed: float = 0.0
 	while elapsed < seconds:
 		await wait_frames(1)
 		elapsed += get_process_delta_time()
-	for action: StringName in actions:
-		await release_action(action)
+	await _send_together(actions, false)
 	return elapsed
+
+
+## 同一幀送出多個動作的按下（或放開）：前面幾個不等待（事件已經送出），只等最後一個的那一幀。
+func _send_together(actions: Array[StringName], pressed: bool) -> void:
+	for index: int in actions.size() - 1:
+		_send_action(actions[index], pressed)
+	if not actions.is_empty():
+		await _send_action(actions[actions.size() - 1], pressed)
 
 
 # ---- 3. 鍵盤取消點地 ----

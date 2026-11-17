@@ -82,7 +82,10 @@ var type_attack_range: PackedFloat32Array = []
 var type_rank: PackedInt32Array = []
 ## 推擠時的重量（半徑平方）：大隻的比較推不動。
 var type_mass: PackedFloat32Array = []
-## 最大的怪物半徑。
+## 各種怪的菁英版的種類索引（EliteRoster；沒有菁英版時為 NONE）。
+var type_elite: PackedInt32Array = []
+## 目前出現過的最大怪物半徑（範圍查詢與成對處理的粗篩用）。一開始是一般怪的最大半徑；
+## 菁英比較大，生成第一隻時才調高（spawn），所以沒有菁英的戰鬥查詢範圍和以前完全相同。
 var max_radius: float = 0.0
 ## 受擊閃白的總時間（秒）。
 var hit_flash_time: float = 0.0
@@ -117,6 +120,9 @@ var _soft_rate: float = 0.0
 var _yield_margin: float = 0.0
 var _contact_range: float = 0.0
 var _contact_interval: float = 0.0
+## 一般怪的最大半徑：流場的障礙物外擴、障礙物索引的餘裕都以它為準（和有沒有菁英無關）。
+## 菁英對障礙物的碰撞半徑不超過它，所以流場走得過的縫，再大隻的菁英也走得過。
+var _base_radius: float = 0.0
 ## 不必檢查攻擊視線的最大距離的平方：怪物所在的格子附近沒有障礙物（障礙物索引的餘裕是
 ## 最大半徑 + 一格）時，這個距離內的線段不可能穿過障礙物。
 var _sight_free_sq: float = 0.0
@@ -144,7 +150,14 @@ func _init(
 		type_damage.append(float(monster.get("contact_damage", 0.0)))
 		type_rank.append(maxi(0, RANK_IDS.find(str(monster.get("rank", "normal")))))
 		type_mass.append(radius * radius)
-		max_radius = maxf(max_radius, radius)
+		type_elite.append(NONE)
+		if not EliteRoster.is_elite(monster):
+			_base_radius = maxf(_base_radius, radius)
+	for index: int in monsters.size():
+		var base: int = type_ids.find(str(monsters[index].get(EliteRoster.KEY_BASE, "")))
+		if EliteRoster.is_elite(monsters[index]) and base >= 0:
+			type_elite[base] = index
+	max_radius = _base_radius
 	capacity = int(config.get("capacity", 0))
 	_stiffness = float(config.get("separation_stiffness", 0.0))
 	_yield_margin = float(config.get("yield_margin", 0.0))
@@ -202,6 +215,7 @@ func spawn(type_index: int, position: Vector2) -> int:
 	hp[index] = type_max_hp[type_index]
 	types[index] = type_index
 	radii[index] = radius
+	max_radius = maxf(max_radius, radius)
 	flash_timers[index] = 0.0
 	attack_timers[index] = 0.0
 	_next_uid += 1
@@ -234,6 +248,7 @@ func _reset_recycle(index: int) -> void:
 ## 移除所有怪物。
 func clear() -> void:
 	count = 0
+	max_radius = _base_radius
 	_dead.clear()
 	grid.rebuild(positions, 0)
 
@@ -457,6 +472,7 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 	var origin: Vector2 = flow.origin
 	var inv_cell: float = flow.inv_cell_size
 	var status_flags: PackedInt32Array = statuses.flags
+	var wall_radius: float = _base_radius
 	for i: int in count:
 		var velocity: Vector2 = _desired[i]
 		var knock: Vector2 = Vector2.ZERO
@@ -513,7 +529,7 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 			total_hits += 1
 			total_contact_damage += hit
 		if _near_obstacle[cell] != 0:
-			position = map.resolve_circle_indexed(position, radius)
+			position = map.resolve_circle_indexed(position, minf(radius, wall_radius))
 		positions[i] = position
 		var attack_timer: float = attack_timers[i]
 		if attack_timer > 0.0:

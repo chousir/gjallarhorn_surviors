@@ -58,6 +58,8 @@ var motor: PlayerMotor
 var run: RunState
 var enemies: EnemyManager
 var spawner: EnemySpawner
+## 這一場的怪物種類表：傳進來的清單 + 各種一般怪的菁英版（EliteRoster）。索引 = EnemyManager 的種類索引。
+var roster: Array[Dictionary] = []
 var projectiles: ProjectileManager
 var pickups: PickupManager
 var damage_numbers: DamageNumberManager
@@ -90,7 +92,12 @@ var affix_stacks: Dictionary = {}
 var affix_table: Dictionary = {}
 ## 寶箱與局內道具（WP3.2）：碎銀與磁鐵掉落、戰場上的寶箱。預設關閉；Arena 依 Arena.run_loot 開啟。
 ## 寶箱打開時和升級一樣整個 step 停止；同一步同時有升級與寶箱時，先處理完升級再顯示寶箱。
-var loot_enabled: bool = false
+## 寶箱由菁英掉落（D-13，WP3B.4），所以菁英也只在開啟時才會出現。
+var loot_enabled: bool = false:
+	set(value):
+		loot_enabled = value
+		if spawner != null:
+			spawner.elites_enabled = value
 var silver: float = 0.0
 var silver_pickups: PickupManager
 var magnets: PickupManager
@@ -163,10 +170,13 @@ func _init(
 	_skill_table = skill_table
 	_draft_config = _section(balance, "draft")
 	calculator = DamageCalculator.new(stats, run, combat_rng)
+	var elite_config: Variant = balance.get("elites", {})
+	roster = EliteRoster.extend(monsters, elite_config if elite_config is Dictionary else {})
 	enemies = EnemyManager.new(
-		map, monsters, _section(balance, "enemies"), _section(balance, "statuses")
+		map, roster, _section(balance, "enemies"), _section(balance, "statuses")
 	)
-	spawner = EnemySpawner.new(enemies, map, rng, monsters, _section(balance, "spawner"))
+	spawner = EnemySpawner.new(enemies, map, rng, roster, _section(balance, "spawner"))
+	spawner.setup_elites(elite_config if elite_config is Dictionary else {}, loot_rng)
 	projectiles = ProjectileManager.new(map, _section(balance, "projectiles"))
 	projectiles.rng = combat_rng
 	pickups = PickupManager.new(_section(balance, "pickups"))
@@ -203,7 +213,7 @@ func _init(
 		var weapon: Variant = weapons[weapon_id]
 		if weapon is Dictionary:
 			_weapon_intervals[weapon_id] = float((weapon as Dictionary).get("attack_interval", 0.0))
-	for monster: Dictionary in monsters:
+	for monster: Dictionary in roster:
 		_type_xp.append(float(monster.get("xp", 0.0)))
 	timings.resize(TIMING_COUNT)
 
@@ -353,7 +363,7 @@ func _resolve_hits() -> void:
 			run.kills += 1
 			pickups.drop(position, _type_xp[hits.types[k]])
 			if loot_enabled:
-				_drop_loot(position)
+				_drop_loot(position, hits.types[k])
 	var lifesteal: float = stats.lifesteal()
 	if lifesteal > 0.0 and direct_damage > 0.0:
 		run.heal(direct_damage * lifesteal)
@@ -567,10 +577,11 @@ func _refresh_item_effects() -> void:
 		run.heal(run.max_hp - before)
 
 
-## 碰到寶箱時：碎銀夠而且抽得出卡才扣錢並打開（戰鬥停止等選卡）；不夠就記下 step_chest_denied。
-## 回傳是否打開。
+## 打開玩家踩著的寶箱：碎銀夠而且抽得出卡才扣錢並打開（戰鬥停止等選卡）；不夠就記下
+## step_chest_denied。回傳是否打開。
 func try_open_chest() -> bool:
-	if not chests.active:
+	var index: int = chests.touching_index()
+	if index == ChestField.NONE:
 		return false
 	var price: int = chests.price()
 	if silver < float(price):
@@ -586,20 +597,24 @@ func try_open_chest() -> bool:
 		return false
 	silver -= float(price)
 	last_chest_price = price
-	chests.take()
+	chests.take(index)
 	chest_cards = cards
 	return true
 
 
-## 怪物死亡時：依機率掉碎銀與磁鐵。
-func _drop_loot(position: Vector2) -> void:
+## 怪物死亡時：依機率掉碎銀與磁鐵；菁英另外在原地掉一個寶箱（D-13），場上的寶箱已滿時改掉一筆碎銀。
+func _drop_loot(position: Vector2, type_index: int) -> void:
 	if _silver_drop_chance > 0.0 and loot_rng.chance(_silver_drop_chance):
 		silver_pickups.drop(position, _silver_value)
 	if _magnet_drop_chance > 0.0 and loot_rng.chance(_magnet_drop_chance):
 		magnets.drop(position, 1.0)
+	if enemies.type_rank[type_index] != EnemyManager.RANK_ELITE:
+		return
+	if not chests.drop_at(position, map):
+		silver_pickups.drop(position, chests.overflow_silver)
 
 
-## 碎銀與磁鐵的拾取、寶箱的生成與接觸。
+## 碎銀與磁鐵的拾取、寶箱的接觸。
 func _step_loot(delta: float) -> void:
 	silver_pickups.step(delta, motor.position)
 	if silver_pickups.collected_xp > 0.0:
@@ -612,8 +627,8 @@ func _step_loot(delta: float) -> void:
 		magnets_collected += roundi(magnets.collected_xp)
 		pickups.attract_all()
 		silver_pickups.attract_all()
-	var entered: bool = chests.step(delta, motor.position, map, spawner, loot_rng)
-	if not chests.active or not chests.touching:
+	var entered: bool = chests.step(motor.position)
+	if chests.touching_index() == ChestField.NONE:
 		return
 	# 站在寶箱上時，碎銀一夠就打開（不必走出去再進來）；碎銀不足的提示只在走進來的那一步。
 	if silver >= float(chests.price()):

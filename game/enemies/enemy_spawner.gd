@@ -15,8 +15,13 @@ extends RefCounted
 ##   縮短一格以上」任一項成立（參考點見 _should_recycle），就搬到新的生成點（保留 HP，清掉異常狀態）。每一步只檢查一部分怪
 ##   （每隻約每 recycle_check_interval 秒輪到一次），最多搬 recycle_per_step 隻。
 ##   菁英以上不回收；停用自動生成（enabled = false）時也不回收。沒寫 recycle_offscreen_time 時不回收。
-## 階段 3 會由生成導演與各地圖的波次表取代（03-formulas.md 第 19 節）；屆時回收與「走得到」的檢查
-## 要搬過去。
+## 菁英（WP3B.4 的暫用計時，D-13）：setup_elites 之後而且 elites_enabled 時，第一隻在 first_time 秒
+## 出現，之後每 interval ± interval_jitter 秒一隻；種類從「當時會生、而且有菁英版」的一般怪裡依
+## spawn_weight 抽，生在畫面外的環帶上（和一般怪同一套位置規則）。抽不到位置或怪物已達容量時
+## 下一步再試。菁英不受 max_alive 限制。菁英用自己的亂數（Battle 給戰利品的亂數），
+## 所以開不開菁英，一般怪的生成序列都一樣。
+## 階段 3 會由生成導演與各地圖的波次表取代（03-formulas.md 第 19 節）；屆時回收、「走得到」的檢查
+## 與菁英的計時要搬過去。
 ## 不依賴場景樹。
 
 ## 抽不到合格位置時的回傳值。
@@ -31,6 +36,11 @@ var elapsed: float = 0.0
 var recycled_total: int = 0
 ## 累計 pick_position 失敗（試了 placement_attempts 次都不合格）的次數。
 var pick_failures: int = 0
+## 是否依計時生成菁英（要先 setup_elites；Battle 依 loot_enabled 設定）。
+var elites_enabled: bool = false
+## 下一隻菁英出現的時間（生成器的時鐘 elapsed）、累計生成的菁英數。
+var next_elite_at: float = INF
+var elites_spawned: int = 0
 
 var _manager: EnemyManager
 var _map: ArenaMap
@@ -53,6 +63,11 @@ var _backlog: float = 0.0
 ## 累積的待檢查數（小數）與下一隻要檢查的索引。
 var _check_backlog: float = 0.0
 var _check_cursor: int = 0
+var _elite_rng: Rng
+var _elite_interval: float = 0.0
+var _elite_jitter: float = 0.0
+## 抽菁英種類用的權重：有菁英版的一般怪 = 它的 spawn_weight，其餘 0。
+var _elite_weights: PackedFloat32Array = []
 
 
 ## monsters：data/monsters.json 的怪物清單（順序須與 EnemyManager 相同）；
@@ -80,6 +95,21 @@ func _init(
 	_recycle_check_interval = float(config.get("recycle_check_interval", 0.0))
 
 
+## 設定菁英的計時。config：balance.json 的 elites（first_time、interval、interval_jitter）；
+## rng：菁英專用的亂數。config 是空的（沒有 interval）或沒有任何菁英種類時不會出菁英。
+func setup_elites(config: Dictionary, rng: Rng) -> void:
+	_elite_rng = rng
+	_elite_interval = float(config.get("interval", 0.0))
+	_elite_jitter = float(config.get("interval_jitter", 0.0))
+	_elite_weights.clear()
+	var any: bool = false
+	for type_index: int in _weights.size():
+		var has_elite: bool = _manager.type_elite[type_index] != EnemyManager.NONE
+		_elite_weights.append(_weights[type_index] if has_elite else 0.0)
+		any = any or (has_elite and _weights[type_index] > 0.0)
+	next_elite_at = float(config.get("first_time", 0.0)) if any and _elite_interval > 0.0 else INF
+
+
 ## 目前的生成率（隻／秒）：起始值 + 每分鐘成長量 × 已進行的分鐘數。
 func current_rate() -> float:
 	return _base_rate + _rate_growth_per_minute * elapsed / SECONDS_PER_MINUTE
@@ -92,6 +122,10 @@ func step(delta: float, view: Rect2) -> int:
 		return 0
 	elapsed += delta
 	_recycle(delta, view)
+	if elites_enabled and elapsed >= next_elite_at and spawn_elite(view) != EnemyManager.NONE:
+		next_elite_at = (
+			elapsed + _elite_interval + _elite_rng.randf_range(-_elite_jitter, _elite_jitter)
+		)
 	if _manager.count >= _max_alive:
 		_backlog = 0.0
 		return 0
@@ -107,14 +141,36 @@ func spawn_batch(amount: int, view: Rect2) -> int:
 	return _spawn(amount, view)
 
 
+## 立刻在畫面外生成一隻菁英（計時到了、情境與除錯用），回傳牠的索引；
+## 沒有菁英種類、抽不到位置或怪物已達容量時回傳 EnemyManager.NONE。
+func spawn_elite(view: Rect2) -> int:
+	if _elite_rng == null:
+		return EnemyManager.NONE
+	var base: int = _elite_rng.pick_weighted(_elite_weights)
+	if base < 0:
+		return EnemyManager.NONE
+	var type_index: int = _manager.type_elite[base]
+	var point: Vector2 = _pick(view, _manager.type_radius[type_index], _elite_rng)
+	if not point.is_finite():
+		return EnemyManager.NONE
+	var index: int = _manager.spawn(type_index, point)
+	if index != EnemyManager.NONE:
+		elites_spawned += 1
+	return index
+
+
 ## 在環帶上抽一個放得下半徑 radius、而且走得到的位置；
 ## 試了 placement_attempts 次都不合格時回傳 NO_POSITION。
 func pick_position(view: Rect2, radius: float) -> Vector2:
+	return _pick(view, radius, _rng)
+
+
+func _pick(view: Rect2, radius: float, rng: Rng) -> Vector2:
 	var inner: Rect2 = view.grow(_view_margin)
 	var perimeter: float = (inner.size.x + inner.size.y) * 2.0
 	for attempt: int in _placement_attempts:
-		var along: float = _rng.randf() * perimeter
-		var depth: float = _rng.randf() * _band_width
+		var along: float = rng.randf() * perimeter
+		var depth: float = rng.randf() * _band_width
 		var point: Vector2 = _point_on_band(inner, along, depth)
 		if not _map.overlaps_circle(point, radius) and is_reachable(point):
 			return point

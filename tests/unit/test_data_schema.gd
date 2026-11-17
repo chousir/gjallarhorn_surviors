@@ -90,6 +90,19 @@ func test_balance_enemies() -> void:
 		pair_reach + HASH_CELL_SLACK,
 		"空間雜湊格的格寬放得下兩隻最大的怪會互相影響的距離"
 	)
+	# 菁英（WP3B.4）比較大：兩隻最大的菁英的「核心距離 + 讓路距離」（硬碰撞與讓路）仍要放得進一格；
+	# 核心以外的身體重疊（只有弱推力）有一小段超出格寬、偶爾會漏掉，可以接受。
+	var elite_radius: float = (
+		max_radius * float(GameData.get_balance_section("elites").get("scale", 1.0))
+	)
+	assert_gte(
+		float(enemies.get("hash_cell_size", 0.0)),
+		(
+			elite_radius * 2.0 * float(enemies.get("core_ratio", 1.0))
+			+ float(enemies.get("yield_margin", 0.0))
+		),
+		"空間雜湊格的格寬放得下兩隻最大的菁英的核心距離 + 讓路距離"
+	)
 	for key: String in ["core_ratio", "soft_separation_rate", "default_attack_range"]:
 		_assert_positive(enemies, key, "balance.enemies")
 	assert_lte(float(enemies.get("core_ratio", 2.0)), 1.0, "核心比例不超過 1")
@@ -527,20 +540,11 @@ func _check_obstacle(label: String, obstacle: Dictionary) -> void:
 		_assert_positive(obstacle, "radius", label)
 
 
-## WP3.2：寶箱、道具、碎銀、磁鐵的參數。缺欄位會讀成 0（例如 placement_attempts 0 = 寶箱永遠不出現）。
+## WP3.2、WP3B.4：寶箱、菁英、道具、碎銀、磁鐵的參數。缺欄位會讀成 0（例如 max_on_field 0 = 永遠不掉寶箱）。
 func _check_loot_sections() -> void:
 	var positive: Dictionary = {
-		"chests":
-		[
-			"first_delay",
-			"respawn_delay",
-			"radius",
-			"open_radius",
-			"min_distance",
-			"max_distance",
-			"placement_attempts",
-			"cards",
-		],
+		"chests": ["radius", "open_radius", "cards", "max_on_field", "overflow_silver"],
+		"elites": ["scale", "hp_multiplier", "damage_multiplier", "first_time", "interval"],
 		"run_items": ["slots", "item_weight", "periodic_heal_interval"],
 		"gods": ["card_weight", "max_refine", "blessing_weight"],
 		"silver":
@@ -569,11 +573,25 @@ func _check_loot_sections() -> void:
 		for key: String in positive[section]:
 			assert_gt(float(data.get(key, 0.0)), 0.0, "balance.%s.%s > 0" % [section, key])
 	var chests: Dictionary = GameData.get_balance_section("chests")
-	assert_lt(
-		float(chests.get("min_distance", 0.0)),
-		float(chests.get("max_distance", 0.0)),
-		"寶箱距離 min < max"
+	for obsolete: String in ["first_delay", "respawn_delay", "min_distance", "max_distance"]:
+		assert_false(chests.has(obsolete), "balance.chests.%s 已作廢（寶箱改由菁英掉落）" % obsolete)
+	assert_gt(
+		float(chests.get("radius", 0.0)),
+		float(GameData.get_balance_section("player").get("radius", 0.0)),
+		"寶箱的半徑比玩家大（放得下寶箱的地方玩家一定站得進去）"
 	)
+	assert_gte(
+		float(chests.get("open_radius", 0.0)), float(chests.get("radius", 0.0)), "開啟半徑不小於寶箱半徑"
+	)
+	var elites: Dictionary = GameData.get_balance_section("elites")
+	assert_true(elites.has("interval_jitter"), "balance.elites 有欄位 interval_jitter")
+	assert_between(
+		float(elites.get("interval_jitter", -1.0)),
+		0.0,
+		float(elites.get("interval", 0.0)) - 1.0,
+		"菁英間隔的浮動不為負、小於間隔"
+	)
+	assert_gte(float(elites.get("scale", 0.0)), 1.0, "菁英不比原本的怪小")
 	assert_lte(
 		float(GameData.get_balance_section("silver").get("drop_chance", 0.0)), 1.0, "碎銀機率 ≤ 1"
 	)

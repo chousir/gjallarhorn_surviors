@@ -1,6 +1,6 @@
 extends GutTest
-## 寶箱流程（WP3.2，S1.6-01～02、SV-09～10、SV-14）：價格、寶箱位置、卡池過濾、開箱扣款與暫停、
-## 升級與寶箱同時待處理、磁鐵、碎銀掉落。
+## 寶箱流程（WP3.2，S1.6-01～02、SV-09～10、SV-14）：價格、卡池過濾、開箱扣款與暫停、
+## 升級與寶箱同時待處理、磁鐵、碎銀掉落。寶箱怎麼出現（菁英掉落、落點、數量上限）在 test_elite_chests。
 
 const SEED: int = 23
 const VIEW: Rect2 = Rect2(-10.0, -10.0, 20.0, 20.0)
@@ -22,8 +22,6 @@ func _battle(class_id: String = "swordsman") -> Battle:
 	battle.spawner.enabled = false
 	battle.loot_enabled = true
 	battle.player_damage_enabled = false
-	# 寶箱由測試自己放。
-	battle.chests.timer = 1e9
 	return battle
 
 
@@ -41,53 +39,8 @@ func test_price_sequence() -> void:
 	var prices: Array[int] = []
 	for k: int in 4:
 		prices.append(chests.price())
-		chests.place(Vector2.ZERO)
-		chests.take()
+		chests.take(chests.place(Vector2.ZERO))
 	assert_eq(prices, [30, 57, 86, 117], "30 → 57 → 86 → 117")
-
-
-# ---- 寶箱位置 ----
-
-
-func test_chest_position_rules() -> void:
-	var battle: Battle = _battle()
-	var config: Dictionary = GameData.get_balance_section("chests")
-	var rng: Rng = Rng.new(5)
-	var found: int = 0
-	# 先走幾步讓流場以玩家為目標建好，「走得到」的檢查才有作用（沒有目標時一律算走得到）。
-	for k: int in 30:
-		battle.step(0.05, VIEW)
-	assert_true(battle.enemies.flow.target_point().is_finite(), "流場已經有目標")
-	var player: Vector2 = battle.motor.position
-	for k: int in 100:
-		var point: Vector2 = battle.chests.pick_position(player, battle.map, battle.spawner, rng)
-		if not point.is_finite():
-			continue
-		found += 1
-		var distance: float = point.distance_to(player)
-		assert_between(
-			distance,
-			float(config["min_distance"]) - 1e-3,
-			float(config["max_distance"]) + 1e-3,
-			"距離在範圍內"
-		)
-		assert_false(battle.map.overlaps_circle(point, battle.chests.radius), "不與障礙物重疊")
-		assert_true(battle.map.bounds.has_point(point), "在地圖範圍內")
-		assert_true(battle.spawner.is_reachable(point), "流場走得到（%s）" % point)
-	assert_gt(found, 90, "絕大多數都放得下（%d／100）" % found)
-
-
-func test_chest_appears_after_first_delay() -> void:
-	var battle: Battle = _battle()
-	battle.chests.timer = float(GameData.get_balance_section("chests")["first_delay"])
-	var steps: int = 0
-	while not battle.chests.active and steps < 400:
-		battle.step(0.05, VIEW)
-		steps += 1
-	assert_true(battle.chests.active, "first_delay 之後出現寶箱")
-	assert_almost_eq(
-		steps * 0.05, float(GameData.get_balance_section("chests")["first_delay"]), 0.11, "出現的時間"
-	)
 
 
 # ---- 卡池（S1.6-02、SV-10、射程祝福） ----
@@ -166,7 +119,7 @@ func test_not_enough_silver_denies_without_charge() -> void:
 	_touch_chest(battle)
 	assert_true(battle.step_chest_denied, "碎銀不足提示")
 	assert_almost_eq(battle.silver, 29.0, 1e-6, "沒有扣款")
-	assert_true(battle.chests.active, "寶箱還在")
+	assert_eq(battle.chests.count(), 1, "寶箱還在")
 	assert_false(battle.awaiting_draft(), "沒有暫停")
 	battle.step(0.05, VIEW)
 	assert_false(battle.step_chest_denied, "待在寶箱上不會每一步都提示")
@@ -189,7 +142,7 @@ func test_open_charges_pauses_and_applies() -> void:
 	battle.silver = 40.0
 	_touch_chest(battle)
 	assert_almost_eq(battle.silver, 10.0, 1e-6, "扣 30")
-	assert_false(battle.chests.active, "寶箱消失")
+	assert_eq(battle.chests.count(), 0, "寶箱消失")
 	assert_eq(battle.chests.opened, 1, "開啟數 1")
 	assert_eq(battle.chests.price(), 57, "下一個 57")
 	assert_true(battle.awaiting_draft(), "等待選卡")
@@ -214,7 +167,7 @@ func test_zero_candidates_does_not_charge() -> void:
 	_touch_chest(battle)
 	assert_almost_eq(battle.silver, 100.0, 1e-6, "沒有卡可抽時不扣款")
 	assert_false(battle.awaiting_draft(), "不暫停")
-	assert_true(battle.chests.active, "寶箱還在")
+	assert_eq(battle.chests.count(), 1, "寶箱還在")
 
 
 func test_level_up_and_chest_in_same_step() -> void:
@@ -265,7 +218,7 @@ func test_loot_disabled_drops_nothing() -> void:
 			break
 	assert_eq(battle.silver_pickups.total_dropped, 0, "關閉時不掉碎銀")
 	assert_eq(battle.magnets.total_dropped, 0, "也不掉磁鐵")
-	assert_false(battle.chests.active, "也沒有寶箱")
+	assert_eq(battle.chests.count(), 0, "也沒有寶箱")
 
 
 func test_attract_all_pulls_existing_only() -> void:

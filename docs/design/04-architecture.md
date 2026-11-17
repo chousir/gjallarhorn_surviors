@@ -63,7 +63,8 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 - **空間雜湊格**：固定格寬，每幀重建；用於怪物互相推擠、技能命中查詢、接觸傷害。
 - **尋路**：以玩家所在格為起點的流場（Dijkstra 距離圖），每秒更新數次；怪物沿流場方向前進，因此室內地圖的牆壁與戶外的樹石都能繞行。飛行怪直接朝玩家前進。
 - **渲染**：每種怪一個 `MultiMeshInstance3D`，動畫用頂點動畫貼圖在 shader 內播放，每個實例以 custom data 傳入動畫時間與受擊閃白。灰盒階段用膠囊體走同一條路徑。
-- **菁英、頭目、災主**：數量少，使用完整節點與骨架動畫，行為由各自的腳本狀態機控制，但同樣註冊到空間雜湊格供技能查詢。
+- **菁英**（WP3B.4 修訂）：菁英是「強化版一般怪」，行為和一般怪相同，所以**留在 EnemyManager 裡**：`EliteRoster.extend` 替每種一般怪加一個菁英版的種類（ID 加 `_elite`、階級 `elite`、體型／HP／傷害乘上 `balance.json` 的 `elites` 倍率），每幀迴圈、空間雜湊格、MultiMesh 都沿用，只多一道黃色外框的材質。範圍查詢用的 `max_radius` 在第一隻菁英生成時才調高；流場與障礙物索引照一般怪的最大半徑，菁英對障礙物的碰撞半徑夾在這個值以內。原本這裡寫的是「菁英用完整節點」，改掉的理由：菁英一場會出現十幾隻以上（D-13：寶箱的來源），又沒有自己的行為，不值得另一套系統。
+- **頭目、災主**：數量少，使用完整節點與骨架動畫，行為由各自的腳本狀態機控制，但同樣註冊到空間雜湊格供技能查詢。
 - **ProjectileManager、PickupManager、DamageNumberManager**：同樣以陣列 + 物件池實作。
 
 效能退路：若剖析顯示 GDScript 迴圈超出預算，只把該迴圈以 C# 或 GDExtension 改寫，介面不變。
@@ -186,9 +187,9 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 - `DraftCard.Kind.ITEM`（`item_id`、`upgrade`）；`DraftPool.item_candidates`／`draw_items`（職業過濾、滿 5 格只出已持有的、品質含發現率）；`DraftContext` 加 `class_id`、`items`、`owned_items`、`item_slots_full`。`Battle.draft_context()` 起填入發現率（`CharacterStats.bonus(StatIds.DISCOVERY)`）。
 - `RunInventory`（`core/items/`）：5 格、等級、數值合計；每件道具是 `StatBlock` 裡的一個來源 `run_item:<ID>`（FLAT），升級時整個換掉。
 - 新數值（`StatIds`）：`discovery`、`dot_bonus`、`area_bonus`、`xp_gain`、`silver_gain`、`melee_range_bonus`、`periodic_heal`，都用 `CharacterStats.bonus(stat_id)` 讀。消費端：`SkillInstance.area_multiplier()`（範圍；`Battle.refresh_item_effects` 把加成發給每個技能，之後學的技能在 `learn_skill` 拿到）、`BasicAttack.set_reach_bonus`、`SkillCaster.apply_statuses`（持續傷害）、`Battle` 的拾取（經驗、碎銀）與 `_step_periodic_heal`。
-- `ChestField`（`game/run/`）：寶箱的計時、位置（`EnemySpawner.is_reachable`）、走進偵測、價格。
+- `ChestField`（`game/run/`）：場上的寶箱陣列（WP3B.4 起由菁英掉落、最多 `chests.max_on_field` 個）、落點（`landing_point`：放不下時推出障礙物或找周圍放得下的點）、走進偵測（`step`、`touching_index`）、價格。`Battle._drop_loot` 在菁英死亡時呼叫 `drop_at`，滿了改掉碎銀。菁英的計時在 `EnemySpawner`（`setup_elites`／`spawn_elite`，暫用，WP3.5 搬進生成導演）。
 - `Battle`：`loot_enabled`（預設關；`Arena.run_loot` 決定正式遊玩開啟，**會打怪的情境都關掉**，包括 `stress_600`）、`loot_rng`（種子 + 27011；只在開啟時使用，所以關閉時其他亂數序列完全不變）、`silver_pickups` 與 `magnets`（各一個 `PickupManager`）、`chest_cards`、`try_open_chest`、`add_item`、`draft_mode`（升級優先）。
-- 顯示：`LootView`（碎銀、磁鐵沿用 `PickupView` 的 MultiMesh，寶箱是一般節點）；`BattleHud` 的碎銀、道具列 `ItemBarHud`、碎銀不足提示、磁鐵橫幅、`ChestMarker`（畫面邊緣的方向箭頭）；寶箱介面共用 `LevelUpPanel`（標題、花費、道具列取代技能欄、道具卡）。道具文字在 `ItemText`。
+- 顯示：`LootView`（碎銀、磁鐵沿用 `PickupView` 的 MultiMesh，寶箱是一般節點）；`BattleHud` 的碎銀、道具列 `ItemBarHud`、碎銀不足提示、磁鐵橫幅、`ChestMarker`（畫面邊緣的方向箭頭，最近的 3 個畫面外寶箱各一個）；寶箱介面共用 `LevelUpPanel`（標題、花費、道具列取代技能欄、道具卡）。道具文字在 `ItemText`。
 
 **WP3.4 的實作（抽選特權）**：
 

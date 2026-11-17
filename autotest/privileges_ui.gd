@@ -32,7 +32,6 @@ func run() -> void:
 	_arena.rng.seed = SEED
 	_battle.reseed_combat()
 	_battle.spawner.enabled = false
-	_battle.chests.timer = 1e9
 	_arena.debug_panel.set_invincible(true)
 	check_equal(_battle.privileges.uses(DraftPrivileges.REROLL_ALL), 1, "初始：重抽全部 1 次")
 	check_equal(_battle.privileges.uses(DraftPrivileges.FOCUS), 0, "初始：專注 0 次")
@@ -155,6 +154,10 @@ func _swap_god() -> void:
 	await wait_frames(4)
 	check(_panel.visible and _battle.draft_mode() == Battle.DRAFT_CHEST, "打開寶箱")
 	# 抽到哪幾張是亂數；為了截圖固定把第二張換成維達（上面已確認卡池真的會出維達）。
+	# 另一張剛好也抽到維達時，把原本的第二張搬過去，畫面上才不會有兩張維達。
+	for k: int in _battle.chest_cards.size():
+		if k != 1 and _battle.chest_cards[k].item_id == "god_vidar":
+			_battle.chest_cards[k] = _battle.chest_cards[1]
 	_battle.chest_cards[1] = DraftCard.god("god_vidar", false, 2.0)
 	_panel.visible = false
 	_panel.sync()

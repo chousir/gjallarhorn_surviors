@@ -46,7 +46,6 @@ func _load(expected_class: String) -> bool:
 	_arena.rng.seed = SEED
 	_battle.reseed_combat()
 	_battle.spawner.enabled = false
-	_battle.chests.timer = 1e9
 	_battle.enemies.clear()
 	_arena.debug_panel.set_invincible(true)
 	check(not _battle.god_table.is_empty(), "正式遊玩載入神祇表")

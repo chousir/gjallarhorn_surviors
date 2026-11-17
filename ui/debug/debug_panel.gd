@@ -273,7 +273,7 @@ func _build_spawn(column: VBoxContainer) -> void:
 	column.add_child(_label(tr("UI_DEBUG_SPAWN")))
 	var row: HBoxContainer = HBoxContainer.new()
 	monster_picker = OptionButton.new()
-	for monster: Dictionary in GameData.monsters:
+	for monster: Dictionary in battle.roster:
 		monster_picker.add_item(str(monster.get("id", "")))
 	row.add_child(monster_picker)
 	spawn_count = _spin(1, MAX_SPAWN, 10)

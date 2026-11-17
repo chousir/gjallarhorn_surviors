@@ -185,7 +185,6 @@ func _silver_from(battle: Battle, amount: float) -> float:
 	for item_id: String in battle.inventory.order:
 		copy.add_item(item_id, battle.inventory.totals[item_id], LEGENDARY)
 	copy.loot_enabled = true
-	copy.chests.timer = 1e9
 	copy.silver_pickups.drop(copy.motor.position, amount)
 	copy.step(0.1, Rect2(-10.0, -10.0, 20.0, 20.0))
 	return copy.silver

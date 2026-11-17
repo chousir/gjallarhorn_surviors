@@ -126,7 +126,7 @@ func _ready() -> void:
 	_build_swing()
 	camera.configure(GameData.get_balance_section("camera"), map.bounds)
 	camera.snap_to(motor.position)
-	_enemy_view.setup(enemies, GameData.monsters, map.bounds)
+	_enemy_view.setup(enemies, battle.roster, map.bounds)
 	_projectile_view.setup(battle.projectiles, map.bounds)
 	_pickup_view.setup(battle.pickups, map.bounds)
 	loot_view = LootView.new()

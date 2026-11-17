@@ -119,14 +119,19 @@
 		"quadratic": 1.0
 	},
 	"chests": {
-		"first_delay": 8.0,
-		"respawn_delay": 12.0,
 		"radius": 0.8,
 		"open_radius": 1.4,
-		"min_distance": 12.0,
-		"max_distance": 24.0,
-		"placement_attempts": 24,
-		"cards": 3
+		"cards": 3,
+		"max_on_field": 6,
+		"overflow_silver": 15.0
+	},
+	"elites": {
+		"scale": 1.3,
+		"hp_multiplier": 8.0,
+		"damage_multiplier": 1.5,
+		"first_time": 35.0,
+		"interval": 40.0,
+		"interval_jitter": 8.0
 	},
 	"run_items": {
 		"slots": 5,

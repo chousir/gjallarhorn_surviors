@@ -33,7 +33,6 @@ func run() -> void:
 	_arena.rng.seed = SEED
 	_battle.reseed_combat()
 	_battle.spawner.enabled = false
-	_battle.chests.timer = 1e9
 	_arena.debug_panel.set_invincible(true)
 	check(not _arena.hud.blessing_bar.visible, "還沒有一般神祇：圖示列不顯示")
 	await _first_chest()
