@@ -118,19 +118,22 @@ S1.1-01～02、S1.4-03～04、S1.4-10～11、S1.5-03～07、S1.6-01～08、S1.7-
 - 3A 修訂：升級速度的目標用 `03-formulas.md` 第 11 節修正後的值（預設難度約 1:10 達 Lv.5；敵人數量 ×3 時約 1:10 達 Lv.10），兩種難度都要用 bot 跑。bot 的走位要把「被包圍會快速掉血」算進去（D-12）。
 - 對照影片逐項檢查，寫成 `docs/reports/phase-03-video-checklist.md`（每一項：影片行為、本作行為、是否一致、刻意不同的原因）。
 - 完成條件：兩職業的 bot 在預設難度都能進入災主戰；檢查表完成。
+- **完成（2026-11-19）**：`RunBot`、`BotRun`、`tools/bot_sweep.gd`、情境 `bot_run`、整合測試 `test_bot_run`；`stress_600` 加 `--map=ashen`、`--loot=on`。校正：`xp_quadratic` 0.6 → 0.38、灰燼原野前 30 秒的 `rate` 1.0 → 2.5。報告 `docs/reports/phase-03-wp37.md`、檢查表 `docs/reports/phase-03-video-checklist.md`。和上面寫的不同處：
+  - 敵人數量 ×3 的目標（1:10 達 Lv.10）沒有達到：bot 約 98～131 秒。每級所需擊殺數和參考相同，差在緩和期（【規格】×0.2）能打到的怪，沒有另外調（待審稿第 29 項）。
+  - bot 不用重抽、專注、放逐。
 
 ## 階段驗收清單
 
-- [ ] 可從開場玩到擊殺災主，也可中途死亡，兩者都進結算
+- [x] 可從開場玩到擊殺災主，也可中途死亡，兩者都進結算（WP3.7：bot 12 局中 8 局通關、2 局陣亡；`bot_run` 情境劍士放棄、魔法師陣亡都進結算；`result_screen` 情境驗證通關）
 - [x] 升級與寶箱的所有上限、過濾、特權規則有測試（WP3.1：`test_draft_pool`、`test_level_up_draft`；WP3.2：`test_chest_flow`；WP3.3：`test_god_pool`；WP3.4：`test_draft_privileges`）
 - [x] 26 種局內道具與至少 12 位神祇可用（WP3.2、WP3.3：26 種道具、15 位神祇）
-- [ ] 階段 3A 的驗收清單全部完成（`phase-03a-review-fixes.md`）
-- [ ] 階段 3B 的驗收清單全部完成（`phase-03b-review-fixes.md`）
+- [ ] 階段 3A 的驗收清單全部完成（`phase-03a-review-fixes.md`）——只剩「`stress_600` 未退步」一項等待審稿第 18 項（比 3A 前慢 2～5%，仍遠高於門檻）
+- [x] 階段 3B 的驗收清單全部完成（`phase-03b-review-fixes.md`）
 - [x] 緩和期、頭目時間、災主時間、圍攻潮正確（WP3.5：`test_run_director`、`test_spawn_director`）
 - [x] 烤肉與 45 秒保底正確（WP3.6：`test_meat_supply`）
 - [x] 小地圖可縮放，HUD 資訊齊全（WP3.6：`test_hud_logic`、情境 `hud_full`）
-- [ ] 影片檢查表完成
-- [ ] `stress_600` 效能未退步；`tools/check.ps1` 全綠
+- [x] 影片檢查表完成（`docs/reports/phase-03-video-checklist.md`）
+- [ ] `stress_600` 效能未退步；`tools/check.ps1` 全綠——`check.ps1` 全綠（510 測試）、全部情境通過；`stress_600` 全部模式高於門檻，但預設模式整個階段 3 從 161.6 降到約 138 FPS（每一步的原因都在各工作包量過：軟碰撞、視線、HUD、小地圖），是否接受列在待審稿第 29 項
 
 ## 使用者試玩清單（約 30 分鐘）
 

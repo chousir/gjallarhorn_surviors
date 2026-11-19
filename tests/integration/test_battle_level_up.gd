@@ -4,7 +4,7 @@ extends GutTest
 ## 驗證 WP1.3 的完成條件「兩個職業都能從 Lv.1 打到 Lv.10」（WP3A.1 起只有普攻的四局改為
 ## BASIC_ONLY_TARGET_LEVEL，見常數說明），並檢查升級加成確實生效。
 ## 每個職業跑兩個種子：bot 的走位對怪群的細節很敏感，只靠一個種子容易因為無關的調整而翻盤。
-## 這裡驗證的是「打得到」，不是升級速度；速度目標（03-formulas.md 第 11 節）由階段 3 的 bot 模擬校正。
+## 這裡驗證的是「打得到」，不是升級速度；速度目標（03-formulas.md 第 11 節）由 test_bot_run（WP3.7）驗證。
 ## 上面四局關閉升級三選一（Battle.draft_enabled = false），作為戰鬥迴圈的回歸基準；
 ## test_*_with_draft 開啟三選一、每次固定選第一張卡（WP3.1）。
 
