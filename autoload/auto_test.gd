@@ -42,6 +42,11 @@ const VIDEO_ADAPTER_TYPE_NAMES: Dictionary[int, String] = {
 	RenderingDevice.DEVICE_TYPE_CPU: "cpu",
 }
 
+## 有 --autotest 參數（情境執行中）。存檔與視窗設定用它決定要不要避開正式的存檔與視窗。
+var active: bool = false
+## 情境名稱（active 時才有）。
+var scenario_name: String = ""
+
 var _scenario: AutoTestScenario = null
 var _problem_logger: ProblemLogger = null
 var _finished: bool = false
@@ -77,6 +82,8 @@ func _ready() -> void:
 	var args: Dictionary[String, String] = parse_args(OS.get_cmdline_user_args())
 	if not args.has(KEY_SCENARIO):
 		return
+	active = true
+	scenario_name = args[KEY_SCENARIO]
 	# 情境在遊戲暫停（例如升級選卡）時也要繼續跑。
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_start(args)

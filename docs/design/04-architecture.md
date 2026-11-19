@@ -233,6 +233,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 | 檔案 | 內容 |
 | --- | --- |
 | `data/balance.json` | 全域平衡參數（所有【提案】數值） |
+| `data/appearance.json` | 創角的外觀選項（WP4.2）：`genders`（`id`、`hair_styles`：每個髮型的 `id` 與灰盒的 `parts`——`mesh`、`size`、`offset`、`rotation`）、`hair_colors`、`outfit_colors`、`skin_color`、預設顏色的索引 |
 | `data/classes.json` | 職業基礎值、可用武器、基礎技能（WP1.3 起：`id`、`max_hp`、`greybox_body_color`、`greybox_weapon_color`、`greybox_weapon_size`、`basic_attack`：普攻的技能 ID，普攻資料在 `data/skills/`（`kind` 為 `melee_single`／`projectile`，見第 7 節）） |
 | `data/skills/*.json` | 技能定義 |
 | `data/affixes.json` | 技能強化詞條與各品質數值 |
@@ -308,6 +309,8 @@ user://save/
 `characters/<uuid>.json`：名稱、職業、性別、外觀、Base／Job 等級與經驗、素質、天賦、已穿戴裝備的實例 ID。
 
 **實作現況（WP4.1）**：`core/save/` 四個類別——`SaveSchema`（欄位表與預設值，見程式內的 `ACCOUNT_FIELDS`／`CHARACTER_FIELDS`；帳號檔另有選角順序 `character_order` 與 `last_character_id`）、`SaveMigrator`（遷移鏈）、`SaveStore`（檔案讀寫）、`SaveRepository`（帳號 + 角色）。`SaveManager` 是薄包裝，第一次用到時才讀檔。讀取時的補充規則：有可用的 `.tmp`（寫到一半當掉）時先把那次寫入做完；主檔不能用時改名為 `.corrupt` 保留，再從 `.bak` 複製回來；遷移過的檔案立刻寫回（舊版留在 `.bak`）；帳號檔版本比遊戲新時不寫入。
+
+**實作現況（WP4.2）**：主場景 `ui/main/main.tscn` 是 `FrontEnd`，標題（`TitleScreen`）、選角（`CharacterSelect`）、創角（`CharacterCreate`）、設定（`SettingsPanel`）都是它的子節點，一次顯示一個；資料的讀寫都在 `FrontEnd`，畫面只發訊號。存檔的提示顯示在畫面上方的紅條。設定存在帳號檔的 `settings`，由 `GameSettings` 套用（音量 → `default_bus_layout.tres` 的 Master／Music／SFX 匯流排；視窗模式與解析度在情境與 headless 時不套用）。情境執行中（`AutoTest.active`）沒有自己 `open()` 時，`SaveManager` 用 `user://autotest_save/<情境名>`，不碰正式存檔。「進入」角色 = `Session.select_character` + `Session.start_expedition`（主城在 WP4.3 加入後改成進主城）。
 
 ## 11. 自動化驗證機制
 

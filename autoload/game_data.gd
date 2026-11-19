@@ -12,6 +12,7 @@ const AFFIXES_PATH: String = "res://data/affixes.json"
 const RUN_ITEMS_PATH: String = "res://data/run_items.json"
 const GODS_PATH: String = "res://data/gods.json"
 const PASSIVES_PATH: String = "res://data/passives.json"
+const APPEARANCE_PATH: String = "res://data/appearance.json"
 const JSON_EXTENSION: String = "json"
 
 ## data/balance.json 的內容（各區段見該檔）。
@@ -34,6 +35,8 @@ var gods: Dictionary[String, Dictionary] = {}
 var passives: Dictionary[String, Dictionary] = {}
 ## 地圖 ID → data/maps/<ID>.json 的內容。
 var maps: Dictionary[String, Dictionary] = {}
+## data/appearance.json：創角的性別、髮型（灰盒幾何體）、髮色、服裝色（WP4.2）。
+var appearance: Dictionary = {}
 
 
 func _ready() -> void:
@@ -66,6 +69,7 @@ func reload() -> void:
 	passives.clear()
 	for entry: Dictionary in load_json_list(PASSIVES_PATH, "passives"):
 		passives[str(entry.get("id", ""))] = entry
+	appearance = load_json_dictionary(APPEARANCE_PATH)
 	maps.clear()
 	for path: String in list_json_files(MAPS_DIR):
 		var data: Dictionary = load_json_dictionary(path)

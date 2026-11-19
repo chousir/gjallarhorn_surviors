@@ -9,6 +9,8 @@ signal notice_added(notice: Dictionary)
 
 ## 正式的存檔位置。
 const DEFAULT_ROOT: String = "user://save"
+## 情境執行中沒有自己 open() 時用的位置：user://autotest_save/<情境名>（不碰正式存檔）。
+const AUTOTEST_ROOT: String = "user://autotest_save"
 
 var _repository: SaveRepository = null
 
@@ -21,11 +23,23 @@ func open(root: String = DEFAULT_ROOT) -> SaveRepository:
 	return _repository
 
 
-## 目前的存檔；還沒開啟時開啟正式位置。
+## 目前的存檔；還沒開啟時開啟正式位置（情境執行中改用情境自己的目錄）。
 func repository() -> SaveRepository:
 	if _repository == null:
-		open()
+		open(default_root())
 	return _repository
+
+
+## 還沒 open() 時要用的目錄。
+func default_root() -> String:
+	if AutoTest.active:
+		return AUTOTEST_ROOT.path_join(AutoTest.scenario_name)
+	return DEFAULT_ROOT
+
+
+## 是否已經開啟過存檔。
+func is_open() -> bool:
+	return _repository != null
 
 
 ## 目前的帳號資料（跨角色共用）。

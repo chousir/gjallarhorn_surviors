@@ -4,9 +4,10 @@
 
 ## 目前位置
 
-- **階段**：4 局外基礎，進度 1／5（WP4.1 存檔系統已完成，2026-11-19）。階段 1、2、3（含插入的 3A、3B）全部工作包都已完成。規劃書 `docs/plans/phase-04-meta-foundation.md`。
+- **階段**：4 局外基礎，進度 2／5（WP4.1 存檔系統、WP4.2 標題、選角、創角已完成，2026-11-19）。階段 1、2、3（含插入的 3A、3B）全部工作包都已完成。規劃書 `docs/plans/phase-04-meta-foundation.md`。
 - **階段 3 的使用者試玩**（規劃書「使用者試玩清單」，約 30 分鐘）還沒做：這是「好不好玩」的第一個判斷點，若指出核心問題，先回頭修再繼續階段 4。使用者睡前要求連續做工作包，所以我先往階段 4 走。
-- **下一個工作包**：WP4.2 標題、選角、創角（`docs/plans/phase-04-meta-foundation.md`）。
+- **下一個工作包**：WP4.3 主城與 NPC 互動（`docs/plans/phase-04-meta-foundation.md`）。
+- **WP4.2 之後直接開遊戲（不帶場景參數）會進標題畫面**：開始 → 選角 → 建立角色 → 進入，目前「進入」直接出發遠征（以角色的職業；素質仍是階段 3 的固定範本，WP4.5 才換成角色的真實素質；HUD 的角色名仍是「遠征者」）。正式存檔在 `user://save`（`%APPDATA%\Godot\app_userdata\<專案名>\save`）。
 - **WP3.6 之後直接開遊戲**：完整 HUD（左上頭像框、上方計時與統計、右上小地圖、下方道具列與技能列、腳下 HP 條）、烤肉、Esc 暫停選單（可放棄遠征）、新的結算畫面；每局隨機時段與天氣。
 - **直接開遊戲現在預設是灰燼原野**（`map_ashen_marches`，有波次表、頭目、事件）；`-- --map=map_test_arena` 換回舊的灰盒地圖。情境基底預設 `map_test_arena`，要灰燼原野的情境自己設 `Arena.map_override`（見 `boss_fight`）。
 - **規劃書**：`docs/plans/phase-03-run-loop.md`（已加上「3A 修訂」，見 `phase-03a-review-fixes.md` 第 4 節）。階段 3A 的總結在 `docs/reports/phase-03a-review.md`，階段 3B 的總結在 `docs/reports/phase-03b-review.md`
@@ -123,6 +124,7 @@
 - WP3.6：`game/run/meat_supply.gd`（`MeatSupply`）、`game/run/run_ambience.gd`（`RunAmbience`）、`ui/hud/`（`player_frame_hud.gd`、`buff_bar_hud.gd`、`minimap_hud.gd`、`foot_hp_bar.gd`、`pause_menu.gd`、`result_panel.gd`；`battle_hud.gd` 重寫）、`autotest/hud_full.gd`、`autotest/result_screen.gd`、`tests/unit/test_meat_supply.gd`、`tests/unit/test_hud_logic.gd`。`balance.json` 多了 `meat`、`minimap`、`ambience`；翻譯表多了 HUD、暫停、結算、時段天氣、地圖名（`MAP_<地圖 ID>_NAME`）的文字。`BattleHud.bind(battle, class_id, map_id)` 的參數變了。
 - WP3.7：`game/bot/run_bot.gd`（`RunBot`）、`game/bot/bot_run.gd`（`BotRun`，headless 整局）；`tools/bot_sweep.gd`（`--script` 執行，不能直接寫 autoload 名稱，所以 `BotRun.create` 收 `GameData` 節點當參數）；`autotest/bot_run.gd`；`tests/integration/test_bot_run.gd`。
 - WP4.1：`core/save/`（`save_schema.gd`、`save_migrator.gd`、`save_store.gd`、`save_repository.gd`）、`autoload/save_manager.gd`、`tests/unit/test_save_store.gd`、`test_save_migrator.gd`、`test_save_repository.gd`。存檔在 `user://save/`（`account.json`、`characters/<UUID>.json`，各有 `.bak`）。
+- WP4.2：`ui/main/`（`main.tscn` 改用 `front_end.gd`、`title_screen.gd`、`logo_matte.gdshader`）、`ui/character/`（`character_select.gd`、`character_create.gd`、`avatar_preview.gd`、`greybox_avatar.gd`）、`ui/settings/`（`settings_panel.gd`、`game_settings.gd`）、`ui/common/front_theme.gd`、`core/stats/attribute_allocation.gd`、`core/character_profile.gd`、`data/appearance.json`、`default_bus_layout.tres`、`autotest/create_character.gd`、`tests/unit/test_attribute_allocation.gd`、`test_character_creation.gd`。`autoload/session.gd` 不再是空殼。
 
 ## 已實測的指令
 
@@ -130,6 +132,12 @@
 
 ## 給後續工作包的實測筆記
 
+- **局外介面（WP4.2）**：
+  - 深色背景上 Godot 預設主題的按鈕幾乎看不見：局外畫面一律掛 `FrontTheme.build()`（`FrontEnd` 與 `SettingsPanel` 已掛）；toggle 按鈕選中時是鎦金色。
+  - 畫面要能在 1080 高內放下：創角畫面第一版底部按鈕被切掉，是看截圖才發現的（情境的點擊仍然通過）。
+  - 角色名、格子文字這類「不是翻譯 ID」的 Label／按鈕要設 `auto_translate_mode = DISABLED`。
+  - `FrontEnd` 的 `_ready` 會開存檔：情境中預設是 `user://autotest_save/<情境名>`，會留著上一次的角色；要乾淨的狀態就先 `SaveStore.remove_tree` 再 `SaveManager.open`，然後 `front.show_title()`（見 `create_character`）。`check.ps1` 的「啟動檢查」不是情境，會在正式的 `user://save` 建立帳號檔（無害）。
+  - `AvatarPreview` 是獨立 World3D 的 SubViewport；情境截圖前用 `preview.face(角度)` 停止自轉。`Camera3D` 在進樹前不能用 `look_at`，改設 `transform`。
 - **存檔（WP4.1）**：
   - 情境要用存檔時一律 `SaveManager.open("user://autotest_save/<情境名>")`，先 `SaveStore.remove_tree` 清掉，不要碰正式的 `user://save`；headless 測試直接 `SaveRepository.new(根目錄, GameData.get_balance_section("save"))`（見 `test_save_repository`）。
   - JSON 讀回來的數字都是浮點數：新欄位要加在 `SaveSchema.ACCOUNT_FIELDS`／`CHARACTER_FIELDS`，預設值的型別決定讀回的型別；值是整數的字典欄位要加進 `INT_MAP_FIELDS`。GUT 的 `assert_eq` 比字典時 1 和 1.0 不相等。
@@ -242,6 +250,7 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
 - **效能量測**：垂直同步預設開啟，本機螢幕約 144 Hz，平均 FPS 會被卡在 140 左右；要看實際成本時關掉（`stress_600` 預設關）。編輯器的 Profiler 無法從命令列取得，改用程式內計時（`Time.get_ticks_usec`）與 `RenderingServer.viewport_get_measured_render_time_cpu/gpu`（要先 `viewport_set_measure_render_time(rid, true)`）。
 - **情境的模擬輸入會等一幀**（`press_action` 等）；量測每幀時間的迴圈裡要改用 `Input.action_press`／`action_release`，否則兩幀會被算成一幀。
 - **投射物的下一個最佳化點**：`EnemyManager.query_segment` 每次都配置新的 `PackedInt32Array`；技能讓查詢次數成倍增加時，改成重複使用緩衝區。
+| 2026-11-19 | WP4.2 標題、選角、創角（Opus 5.5） | 主場景改為 `FrontEnd`（`ui/main/`）：**標題**（Logo 以 shader 把 JPG 白底換成背景色、中文副標、開始／設定／離開）、**選角**（10 格、名稱／職業／Base／Job、3D 預覽、刪除的確認視窗顯示角色名、上次的角色預設選中）、**創角**（名稱、職業說明與推薦配點、性別、髮型男女各 4 種的灰盒幾何體、髮色 8、服裝色 8、六項素質的加點按鈕顯示「消耗 n 點」、點數不足或到上限時停用、可退回、重置、套用推薦配點；沒用完的點數存在 `unspent_points`）、**設定選單**基本版（主音量／音樂／音效、視窗模式、解析度、按鍵說明；存在帳號檔、啟動時套用；暫停選單的「選項」也開它）、**存檔提示**的紅條。邏輯：`AttributeAllocation`（`core/stats/`，WP4.5 角色面板共用：以已存檔的值為下限）、`CharacterProfile`（名稱檢查、外觀查詢、組出角色資料）、`GameSettings`。資料：`data/appearance.json`、`balance.json` 的 `attributes.max_value`、`save.name_max_length`、`settings`。`default_bus_layout.tres` 新增 Music、SFX 匯流排。`AutoTest.active`：情境中 `SaveManager` 預設用 `user://autotest_save/<情境名>`。`Session` 記住目前角色、「進入」= 出發遠征（WP4.3 改進主城）。局外介面的灰盒主題 `FrontTheme`。驗證：測試 540 → 556 全過（`test_attribute_allocation` 9、`test_character_creation` 7）；情境 `create_character` 通過（58 項、9 張截圖，逐張看過）、`hud_full`（暫停選單的設定）、`smoke` 通過；`check.ps1` 全綠。`stress_600` 未重跑（本工作包沒有改戰鬥與 HUD 的每幀邏輯，只在暫停選單多一個隱藏的節點；階段收尾時重跑） |
 
 ## 待使用者審稿
 
@@ -311,6 +320,14 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
    - **事件滑桿的上限**：本作 ×1.5，參考畫面是 200%。要不要改成 ×2？
    - **效能**：`stress_600` 預設模式從階段 2 的 161.6 降到約 138 FPS（−15%），是 3A 的軟碰撞與視線、WP3.6 的 HUD 與小地圖等新功能的成本（各工作包都量過，沒有異常的熱點）；門檻（平均 60、最低 45）仍有兩倍以上的餘裕。我的建議是接受，等階段 7 換上正式模型後再整體最佳化。這一項與第 18 項一起回覆即可。
    - bot 的選卡規則與走位是我定的「穩定玩家」，不代表好玩的玩法；魔法師的最低 HP 明顯比劍士低（陣亡的 2 局都是魔法師）——試玩時請特別注意魔法師是否太脆。
+30. WP4.2 的【提案】（2026-11-19；沒有回覆就照做）：
+   - 名稱最多 12 個字、前後空白去掉、不可空白；同名可以（角色以 ID 區分）。
+   - 素質分配的上限 99（`03-formulas.md` 第 1 節原本只隱含在表格裡）。
+   - 推薦配點直接用職業的 `default_attributes`（劍士 STR 13／AGI 4／VIT 7／DEX 3，魔法師 AGI 4／VIT 3／INT 13／DEX 7，剛好 48 點），按「套用推薦配點」才套用，不會自動套。
+   - 創角可以留點數不分配（之後在角色面板分配），不強制用完。也可以退回點數（規格只寫加點與重置）。
+   - 髮色 8 種、服裝色 8 種（`data/appearance.json`）；灰盒髮型是幾何體組合（帽型半球 + 髮髻、馬尾、雙辮等），只用來區分，不代表最終造型。
+   - 設定：視窗模式只有「視窗」「全螢幕」，解析度 1280×720／1600×900（預設）／1920×1080／2560×1440；按鍵綁定的修改不做（只顯示說明）。
+   - 標題畫面暫時用接近白色的背景接 Logo 的白底（正式背景在階段 8）。
 
 ## 未決事項
 
