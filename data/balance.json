@@ -378,5 +378,17 @@
 	"settings": {
 		"window_modes": ["windowed", "fullscreen"],
 		"resolutions": ["1280x720", "1600x900", "1920x1080", "2560x1440"]
+	},
+	"character_level": {
+		"base_max_level": 99,
+		"job_max_level": 50,
+		"base_xp": {"base": 60.0, "linear": 40.0, "quadratic": 4.0},
+		"job_xp": {"base": 100.0, "linear": 60.0, "quadratic": 4.0},
+		"reward_base_ratio": 0.35,
+		"reward_job_ratio": 0.5,
+		"clear_bonus": 0.25
+	},
+	"expedition": {
+		"slider_step": 0.1
 	}
 }

@@ -5,7 +5,7 @@ extends Node3D
 ##
 ## - 移動沿用遠征的控制（PlayerMotor：WASD／方向鍵／滑鼠點地，沿牆滑動，NPC 也擋路）。
 ## - 靠近 NPC（HubLayout.npc_in_reach）時下方顯示「與 〇〇 交談 [空白鍵]」，名牌變金色；
-##   Space 開啟功能視窗：統領 = 暫時的出發視窗（WP4.4 換成選圖介面），其他 = 「即將開放」。
+##   Space 開啟功能視窗：統領 = 選圖介面（WP4.4：地圖、難度滑桿、出發），其他 = 「即將開放」。
 ## - 快捷鍵（SV-01）：C 角色面板（WP4.5 之前是「即將開放」）、X 切換角色（回選角畫面）、Esc 選項選單。
 ## - 視窗或選單開著時不能移動、不能交談。
 ##
@@ -43,6 +43,8 @@ const ROOF_HEIGHT: float = 2.0
 const BRAZIER_LIGHT_RANGE: float = 6.0
 const BRAZIER_LIGHT_ENERGY: float = 0.9
 const MARKER_COLOR: Color = Color(0.95, 0.85, 0.35)
+## 階段 5 有裝備之前的戰備值（GS）。
+const GEAR_SCORE_BEFORE_GEAR: int = 0
 
 var layout: HubLayout
 var motor: PlayerMotor
@@ -84,7 +86,7 @@ func _ready() -> void:
 	hud.character_pressed.connect(open_character_panel)
 	hud.switch_pressed.connect(switch_character)
 	hud.options_pressed.connect(open_menu)
-	hud.dialog.primary_pressed.connect(_on_dialog_primary)
+	hud.expedition.depart_requested.connect(Session.start_expedition)
 	hud.menu.title_requested.connect(Session.return_to_title)
 	hud.menu.quit_requested.connect(_quit)
 	_update_player_view(0.0)
@@ -104,7 +106,11 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(ACTION_PAUSE):
-		if hud.dialog.visible:
+		if hud.expedition.difficulty_panel.visible:
+			hud.expedition.difficulty_panel.close()
+		elif hud.expedition.visible:
+			hud.expedition.close()
+		elif hud.dialog.visible:
 			hud.dialog.close()
 		elif hud.menu.visible:
 			hud.menu.close()
@@ -143,12 +149,23 @@ func talk() -> bool:
 	var title: String = tr(HubLayout.name_key(npc_id))
 	var body: String = tr(HubLayout.desc_key(npc_id))
 	if layout.npc_services[reach_index] == HubLayout.SERVICE_EXPEDITION:
-		var map_id: String = layout.expedition_map(reach_index)
-		var map_name: String = tr("MAP_%s_NAME" % map_id.to_upper())
-		hud.dialog.open(npc_id, title, body, tr("UI_HUB_DEPART") % map_name)
+		open_expedition()
 	else:
 		hud.dialog.open(npc_id, title, body)
 	return true
+
+
+## 統領的選圖介面（WP4.4）。戰備值在階段 5 有裝備之前一律 0（規劃書「注意事項」）。
+func open_expedition() -> void:
+	motor.clear_destination()
+	var account: Dictionary = SaveManager.account()
+	var last: Variant = account.get("last_expedition", {})
+	hud.expedition.open(
+		GEAR_SCORE_BEFORE_GEAR,
+		account.get("cleared_maps", []),
+		GameData.maps,
+		last if last is Dictionary else {}
+	)
 
 
 ## 角色面板（C）：WP4.5 之前是「即將開放」。
@@ -193,11 +210,6 @@ func ground_to_screen(point: Vector2) -> Vector2:
 ## 朝向向量 → 讓 GreyboxAvatar（面向 +Z）面向該方向的旋轉角。
 static func avatar_yaw(facing: Vector2) -> float:
 	return atan2(facing.x, facing.y)
-
-
-func _on_dialog_primary() -> void:
-	var index: int = layout.npc_index(hud.dialog.last_npc_id)
-	Session.start_expedition(layout.expedition_map(index) if index >= 0 else "")
 
 
 func _quit() -> void:

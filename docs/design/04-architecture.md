@@ -242,7 +242,8 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 | `data/run_items.json` | 靈藥、祝福、料理（WP3.2：`id`、`category`（elixir／blessing／dish）、`stat`（StatIds）、`min`、`max`、`display`（percent／percent_reduction／flat／periodic_heal）、可選 `classes`（限定職業）與 `legendary_extra`（傳說品質另加的 `{stat, value}`）） |
 | `data/gods.json` | 神祇與精煉成長 |
 | `data/monsters.json` | 怪物數值與行為參數（WP1.2 起：`id`、`max_hp`、`move_speed`、`radius`、`height`、`contact_damage`、`spawn_weight`、`greybox_color`；WP1.3 加 `xp`） |
-| `data/maps/*.json` | 地圖版面（`layout`）、波次表、頭目時間、掉落階級、解鎖條件 |
+| `data/maps/*.json` | 地圖版面（`layout`）、波次表、頭目時間 |
+| `data/expeditions.json` | 統領的地圖清單（WP4.4）：`maps` 依序列出 `id`、`level_range`（建議 Base 等級）、`calamity`、`unlock_gs`、`requires`（前置通關）、`gear_tiers`（掉落的裝備階級）；地圖本體還沒做的也可以列 |
 | `data/equipment_bases.json` | 裝備基底 |
 | `data/equipment_affixes.json` | 裝備詞綴池 |
 | `data/cards.json` | 魔物卡片 |
@@ -313,6 +314,8 @@ user://save/
 **實作現況（WP4.2）**：主場景 `ui/main/main.tscn` 是 `FrontEnd`，標題（`TitleScreen`）、選角（`CharacterSelect`）、創角（`CharacterCreate`）、設定（`SettingsPanel`）都是它的子節點，一次顯示一個；資料的讀寫都在 `FrontEnd`，畫面只發訊號。存檔的提示顯示在畫面上方的紅條。設定存在帳號檔的 `settings`，由 `GameSettings` 套用（音量 → `default_bus_layout.tres` 的 Master／Music／SFX 匯流排；視窗模式與解析度在情境與 headless 時不套用）。情境執行中（`AutoTest.active`）沒有自己 `open()` 時，`SaveManager` 用 `user://autotest_save/<情境名>`，不碰正式存檔。「進入」角色 = `Session.select_character` + `Session.start_expedition`（主城在 WP4.3 加入後改成進主城）。
 
 **實作現況（WP4.3）**：主城是 `game/hub/hub.tscn`（`Hub`），版面與 NPC 在 `data/hub.json`（`GameData.hub`；layout 的格式同遠征地圖，但不放在 `data/maps/`，所以不受遠征地圖規範 `MapRules` 檢查）。純邏輯在 `core/hub/hub_layout.gd`（`HubLayout`：地圖 + NPC 碰撞圓、互動範圍、出發地圖），介面在 `ui/hub/`（`HubHud`、`HubDialog`、`HubMenu`）。架構文件第 2 節原本把主城放在 `meta/`；目前主城只有場景與介面，先放在 `game/hub/` 與 `ui/hub/`，各 NPC 的功能（行商、鐵匠……）做出來時再放 `meta/`。場景流程：選角「進入」→ `Session.enter_hub()`；`X` → `Session.return_to_select()`（`FrontEnd` 讀 `Session.consume_front_start()` 直接顯示選角畫面）；選項選單「回到標題畫面」→ `Session.return_to_title()`；統領「出發」→ `Session.start_expedition(地圖)`，地圖經 `Arena.requested_map_id` 傳給遠征場景（讀一次就清掉；WP4.4 的選圖介面沿用）。
+
+**實作現況（WP4.4）**：統領的選圖介面 `ui/hub/expedition_panel.gd`（`ExpeditionPanel`）與難度調整 `ui/hub/difficulty_panel.gd`（`DifficultyPanel`）掛在 `HubHud` 底下；解鎖規則在 `core/expedition/map_catalog.gd`（`MapCatalog`），經驗曲線與連升在 `core/progress/character_progress.gd`（`CharacterProgress`，公式在 `Formulas` 第 21 節）。流程：`ExpeditionPanel.depart_requested(地圖, 滑桿位置)` → `Session.start_expedition`（記進帳號檔的 `last_expedition`，下次預設沿用）→ `Arena.requested_map_id`／`requested_difficulty`（讀一次就清掉）→ `Arena.difficulty` 交給 `SpawnDirector`。戰鬥結束時 `Arena.settle()` → `Session.settle_expedition(本局經驗, 是否通關, 地圖)`：加經驗、通關記進帳號檔的 `cleared_maps`、存角色檔與帳號檔（存檔時機「結算完成」）；結算畫面依有沒有摘要決定按鈕——有登入角色時「返回號角堡」（`Session.enter_hub`）與「再次遠征」（`Session.retry_expedition`，同地圖同難度），直接開遠征場景時仍是「以〇〇重新開始」。`hub.json` 的統領不再指定地圖（`HubLayout.expedition_map` 已刪）。
 
 ## 11. 自動化驗證機制
 

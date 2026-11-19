@@ -14,6 +14,7 @@ const GODS_PATH: String = "res://data/gods.json"
 const PASSIVES_PATH: String = "res://data/passives.json"
 const APPEARANCE_PATH: String = "res://data/appearance.json"
 const HUB_PATH: String = "res://data/hub.json"
+const EXPEDITIONS_PATH: String = "res://data/expeditions.json"
 const JSON_EXTENSION: String = "json"
 
 ## data/balance.json 的內容（各區段見該檔）。
@@ -40,6 +41,8 @@ var maps: Dictionary[String, Dictionary] = {}
 var appearance: Dictionary = {}
 ## data/hub.json：主城（號角堡・盟誓廣場）的版面、NPC 站位與外觀、互動半徑（WP4.3）。
 var hub: Dictionary = {}
+## data/expeditions.json：統領的地圖清單（順序、等級區間、災主、解鎖條件、掉落階級；WP4.4）。
+var expeditions: Dictionary = {}
 
 
 func _ready() -> void:
@@ -74,6 +77,7 @@ func reload() -> void:
 		passives[str(entry.get("id", ""))] = entry
 	appearance = load_json_dictionary(APPEARANCE_PATH)
 	hub = load_json_dictionary(HUB_PATH)
+	expeditions = load_json_dictionary(EXPEDITIONS_PATH)
 	maps.clear()
 	for path: String in list_json_files(MAPS_DIR):
 		var data: Dictionary = load_json_dictionary(path)

@@ -4,10 +4,10 @@
 
 ## 目前位置
 
-- **階段**：4 局外基礎，進度 3／5（WP4.1 存檔系統、WP4.2 標題、選角、創角、WP4.3 主城與 NPC 互動已完成，2026-11-19）。階段 1、2、3（含插入的 3A、3B）全部工作包都已完成。規劃書 `docs/plans/phase-04-meta-foundation.md`。
+- **階段**：4 局外基礎，進度 4／5（WP4.1 存檔系統、WP4.2 標題、選角、創角、WP4.3 主城與 NPC 互動、WP4.4 遠征選圖與結算回饋已完成，2026-11-19）。階段 1、2、3（含插入的 3A、3B）全部工作包都已完成。規劃書 `docs/plans/phase-04-meta-foundation.md`。
 - **階段 3 的使用者試玩**（規劃書「使用者試玩清單」，約 30 分鐘）還沒做：這是「好不好玩」的第一個判斷點，若指出核心問題，先回頭修再繼續階段 4。使用者睡前要求連續做工作包，所以我先往階段 4 走。
-- **下一個工作包**：WP4.4 遠征選圖與結算回饋（`docs/plans/phase-04-meta-foundation.md`）。統領的視窗目前是暫時的「出發：灰燼原野」，WP4.4 換成選圖介面；結算後回主城也在 WP4.4。
-- **WP4.3 之後直接開遊戲（不帶場景參數）會進標題畫面**：開始 → 選角 → 建立角色 → 進入 → **主城**（號角堡・盟誓廣場）→ 走到統領旁按空白鍵 →「出發：灰燼原野」（以角色的職業；素質仍是階段 3 的固定範本，WP4.5 才換成角色的真實素質；遠征 HUD 的角色名仍是「遠征者」；遠征結束後還不會回主城，WP4.4 做）。主城裡 X 回選角畫面、Esc 選項選單。正式存檔在 `user://save`（`%APPDATA%\Godot\app_userdata\<專案名>\save`）。
+- **下一個工作包**：WP4.5 角色面板（狀態與配點）（`docs/plans/phase-04-meta-foundation.md`，階段 4 的最後一個；收尾要重跑 `stress_600`）。Base 升級得到的素質點目前存在角色檔的 `unspent_points`，WP4.5 在角色面板分配；遠征仍用階段 3 的固定素質範本，HUD 的角色名仍是「遠征者」。
+- **WP4.4 之後直接開遊戲（不帶場景參數）會進標題畫面**：開始 → 選角 → 建立角色 → 進入 → **主城**（號角堡・盟誓廣場）→ 走到統領旁按空白鍵 → **選圖介面**（地圖清單、頭目時間、怪物、掉落預覽、解鎖條件；「難度調整」五項滑桿）→ 出發 → 遠征（以角色的職業；素質仍是階段 3 的固定範本，WP4.5 才換）→ 陣亡／通關／放棄 → 結算顯示 Base／Job 經驗與升級提示（已存檔）→「返回號角堡」或「再次遠征」。主城裡 X 回選角畫面、Esc 選項選單。正式存檔在 `user://save`（`%APPDATA%\Godot\app_userdata\<專案名>\save`）。
 - **WP3.6 之後直接開遊戲**：完整 HUD（左上頭像框、上方計時與統計、右上小地圖、下方道具列與技能列、腳下 HP 條）、烤肉、Esc 暫停選單（可放棄遠征）、新的結算畫面；每局隨機時段與天氣。
 - **直接開遊戲現在預設是灰燼原野**（`map_ashen_marches`，有波次表、頭目、事件）；`-- --map=map_test_arena` 換回舊的灰盒地圖。情境基底預設 `map_test_arena`，要灰燼原野的情境自己設 `Arena.map_override`（見 `boss_fight`）。
 - **規劃書**：`docs/plans/phase-03-run-loop.md`（已加上「3A 修訂」，見 `phase-03a-review-fixes.md` 第 4 節）。階段 3A 的總結在 `docs/reports/phase-03a-review.md`，階段 3B 的總結在 `docs/reports/phase-03b-review.md`
@@ -65,6 +65,7 @@
 | 2026-11-19 | WP4.1 存檔系統（Opus 5.5） | `core/save/`：`SaveSchema`（帳號檔與角色檔的欄位與預設值、JSON 讀回的數字轉回整數、基本檢查、UUID）、`SaveMigrator`（版本遷移鏈：逐步套用、版本欄位由遷移器改、沒有版本／版本太新／缺步驟三種失敗）、`SaveStore`（原子寫入 `.tmp` → 確認可解析 → 舊檔改 `.bak` → 改名；讀取時先完成上次沒做完的寫入、主檔壞掉時改名 `.corrupt` 並從 `.bak` 還原）、`SaveRepository`（帳號 + 角色、選角順序、上限 10、刪除、遷移後立刻寫回、版本太新的帳號鎖定不寫、給玩家的提示 `notices`）。`SaveManager` autoload 改成薄包裝：**啟動時不碰磁碟**，第一次用到或 `open(root)` 時才讀帳號檔。`balance.json` 新增 `save`（角色上限、預設設定）；翻譯表新增 4 條存檔提示。測試 540 項全過（新增 `test_save_store` 11、`test_save_migrator` 5、`test_save_repository` 14）；故意拿掉「從備份還原」與「整數轉回」時 7 項失敗（確認測試抓得到）。`check.ps1` 全綠。本工作包沒有畫面，未跑情境 |
 | 2026-11-19 | WP4.2 標題、選角、創角（Opus 5.5） | 主場景改為 `FrontEnd`（`ui/main/`）：**標題**（Logo 以 shader 把 JPG 白底換成背景色、中文副標、開始／設定／離開）、**選角**（10 格、名稱／職業／Base／Job、3D 預覽、刪除的確認視窗顯示角色名、上次的角色預設選中）、**創角**（名稱、職業說明與推薦配點、性別、髮型男女各 4 種的灰盒幾何體、髮色 8、服裝色 8、六項素質的加點按鈕顯示「消耗 n 點」、點數不足或到上限時停用、可退回、重置、套用推薦配點；沒用完的點數存在 `unspent_points`）、**設定選單**基本版（主音量／音樂／音效、視窗模式、解析度、按鍵說明；存在帳號檔、啟動時套用；暫停選單的「選項」也開它）、**存檔提示**的紅條。邏輯：`AttributeAllocation`（`core/stats/`，WP4.5 角色面板共用：以已存檔的值為下限）、`CharacterProfile`（名稱檢查、外觀查詢、組出角色資料）、`GameSettings`。資料：`data/appearance.json`、`balance.json` 的 `attributes.max_value`、`save.name_max_length`、`settings`。`default_bus_layout.tres` 新增 Music、SFX 匯流排。`AutoTest.active`：情境中 `SaveManager` 預設用 `user://autotest_save/<情境名>`。`Session` 記住目前角色、「進入」= 出發遠征（WP4.3 改進主城）。局外介面的灰盒主題 `FrontTheme`。驗證：測試 540 → 556 全過（`test_attribute_allocation` 9、`test_character_creation` 7）；情境 `create_character` 通過（58 項、9 張截圖，逐張看過）、`hud_full`（暫停選單的設定）、`smoke` 通過；`check.ps1` 全綠。`stress_600` 未重跑（本工作包沒有改戰鬥與 HUD 的每幀邏輯，只在暫停選單多一個隱藏的節點；階段收尾時重跑） |
 | 2026-11-19 | WP4.3 主城與 NPC 互動（Opus 5.5） | **主城** `game/hub/hub.tscn`（`Hub`）：灰盒號角堡・盟誓廣場——石板地面（44×30）、中央台座上的號角紀念碑、四個火盆（火焰 + 點光源）、兩尊雕像、北側與東西兩側的建築方塊加屋頂；版面、NPC 站位與外觀在 `data/hub.json`。**NPC**：統領、行商、鐵匠、史官、馴獸師 5 位，用玩家的灰盒外觀（`GreyboxAvatar`）組裝、頭上名牌（`Label3D`），本身是碰撞圓、玩家不能穿過。**互動**（S1.4-05）：`HubLayout.npc_in_reach`（中心距離 ≤ 2.4 的最近一位），下方提示「與 〇〇 交談 [空白鍵]」、名牌變金色；Space 開 `HubDialog`——統領是暫時的出發視窗（「出發：灰燼原野」，WP4.4 換成選圖介面），其他 4 位是功能說明 +「此功能即將開放」。**快捷鍵**（SV-01）：C 角色面板（WP4.5 之前是即將開放）、X 切換角色（登出並回選角畫面、選中剛才的角色）、Esc 選項選單（繼續、設定、回到標題畫面、離開遊戲）；右上三個按鈕可點、不拿焦點（空白鍵不會誤按）。視窗或選單開著時不能移動、不能交談；Esc 先關設定、再關視窗或選單。左上角色名、職業、Base／Job 等級、碎銀、盟約印記，上方中央地名。**流程**：選角「進入」→ 主城（原本直接遠征）；`Session.enter_hub`／`return_to_select`／`return_to_title`／`consume_front_start`；`Arena.requested_map_id`（主城指定的地圖，讀一次就清掉）。**測試**：新增 `test_hub`（7 項：資料（v1.0 的 5 位、名稱與說明有翻譯、只有統領出發、出發地圖存在、外觀合法）、站位不在障礙物裡且互動範圍互不重疊、互動範圍的最近／邊界／同距離、5 位都從出生點走得到且走到後可以交談、NPC 擋路、`consume_front_start` 只讀一次、`requested_map_id` 只用一次）；探針（拿掉 NPC 的碰撞圓）讓「NPC 擋路」失敗後還原，並補上「停在前面那一側」的斷言。共 563 測試全過、`check.ps1` 全綠。**情境 `hub_walk`**（60 項，8 張截圖已檢視）：`01` 出生點——左上「芙蕾雅測試／魔法師 Base Lv.1／Job Lv.0／碎銀 1234 盟約印記 56」、上方「號角堡・盟誓廣場」、右上「角色 C」「切換角色 X」「選項 Esc」，紀念碑、統領、史官、行商、鐵匠與名牌，紅髮紫衣的玩家拿著法杖；`02` 點地走到統領前方，名牌變金色、下方「與 女武神統領・希格倫 交談　[空白鍵]」；`03` 統領的視窗（台詞、「出發：灰燼原野」「關閉」）；`04` 鍵盤走到行商，「此功能即將開放」只有關閉按鈕；`05` C 的角色面板佔位；`06` 選項選單四個按鈕；`07` X 回到選角畫面、選中剛才的角色；`08` 再進入、統領出發 → 灰燼原野、魔法師。第一版發現的問題：按 X 換場景後節點已離開場景樹、`get_viewport()` 是空的（改為先標記輸入已處理再執行）；出生點的鏡頭把紀念碑切掉、下方露出一大塊地圖外（出生點往北、鏡頭拉遠到 34）；火盆太亮；視窗與左上資訊框半透明，名牌字會透出來（改為不透明，`FrontTheme.panel_box`）。`create_character` 改為進入後到主城（58 項通過，`08_hub` 已檢視）；`smoke`、`hud_full`、`result_screen` 重跑通過。`stress_600` 未跑：沒有改戰鬥的程式（只有 `Arena.resolve_map_id` 多讀一個靜態變數） |
+| 2026-11-19 | WP4.4 遠征選圖與結算回饋（Opus 5.5） | **選圖介面**（SV-11）`ExpeditionPanel`（`ui/hub/`，統領按空白鍵開啟，取代暫時的出發視窗）：左側「你的戰備值」與地圖清單（名稱、災主、建議 Base 等級、已通關／可挑戰／未解鎖與鎖定原因），右側「地區・地圖名」、頭目與災主的登場時間卡（災主金框）、怪物一覽（灰盒色塊 + 名稱）、掉落預覽（文字，階段 5 才真的掉）、解鎖條件逐項 ✓／✗；下方關閉、戰利品加成合計、難度調整、出發（鎖定時停用）。地圖清單在新的 `data/expeditions.json`（灰燼原野、廢棄礦坑；礦坑的地圖本體在階段 6，所以頭目與怪物顯示「？？？」）。**解鎖**（S1.8-01、SX-08）`MapCatalog`：GS ≥ 門檻、前置地圖已通關、地圖本體存在三項都要；本階段 GS 為 0，礦坑鎖定。**難度調整** `DifficultyPanel`（S1.8-02～03）：五項滑桿（每格 0.1），每一列即時顯示倍率（×1.25）與「+n% 戰利品」，下方合計，重設／確定；`DifficultySettings` 新增 `slider_loot_bonus`、`to_dict`、`load_positions`、`reset`。**流程**：出發 → `Session.start_expedition(地圖, 滑桿)`（記進帳號檔新欄位 `last_expedition`，下次預設沿用）→ `Arena.requested_difficulty` → 生成導演。**結算**（S1.1-03、SX-02）：`RunState.total_xp`（本局撿到的經驗總和）→ `Session.settle_expedition` → `CharacterProgress`（`core/progress/`）：Base 經驗 = 本局經驗 × 0.35（通關 ×1.25）、Job = Base × 0.5，連升多級、Base 每級的素質點加到 `unspent_points`、上限 Base 99／Job 50；通關記進帳號檔的 `cleared_maps`；角色檔與帳號檔存檔。結算畫面的戰利品欄顯示 +經驗、升級提示（「Base Lv.1 → Lv.3　素質點 +6」「Job Lv.0 → Lv.1」「首次通關：灰燼原野」），統計欄多一行戰利品加成；按鈕「返回號角堡」「再次遠征」（同地圖同難度）；直接開遠征場景（沒有角色）時不結算、仍是「以〇〇重新開始」。公式寫在 `03-formulas.md` 第 21 節【提案】。`hub.json` 統領的 `map` 欄位與 `HubLayout.expedition_map` 刪除；翻譯 `UI_HUB_DEPART` 刪除。**驗證**：新增 `test_expedition`（11 項：第 21 節的測試向量、連升與素質點、等級上限、地圖清單資料、解鎖規則、頭目排序、滑桿的每項與合計加成、滑桿存讀、Session 結算存檔）；探針（讓前置通關永遠成立）使 2 項斷言失敗後還原。共 574 測試全過、`check.ps1` 全綠。**情境 `expedition_flow`**（92 項，8 張截圖已檢視）：`01` 選圖介面（灰燼原野可挑戰、礦坑未解鎖與原因、5 張頭目卡、8 種怪物）；`02` 選礦坑——「？？？」、✗ 戰備值 0／150、✗ 通關灰燼原野、✗ 地圖尚未開放、出發停用；`03` 難度調整（數量 ×3.0 +20%、血量 ×1.5 +10%、用滑鼠點速度滑桿右端拉滿 ×1.5 +20%、合計 +50%）；`04` 回到選圖介面顯示 +50%；出發後檢查生成導演的倍率 = 滑桿；`05` 陣亡結算（Base +280、Job +140、Lv.1 → Lv.3 素質點 +6、Job Lv.0 → 1、戰利品加成 +50%），角色檔已存；`06` 返回號角堡，左上 Base Lv.3／Job Lv.1；第二次找統領沿用難度；`07` 通關結算（+875、Lv.3 → 6 素質點 +11、首次通關：灰燼原野）；再次遠征同地圖同難度 → 放棄也結算（+0、沒有升級提示）→ 返回；`08` 灰燼原野「已通關」、礦坑的通關條件打勾、只剩戰備值與未開放。第一版截圖發現清單按鈕放不下鎖定原因那一行（按鈕加高到 186）。`hub_walk`（61 項，統領改開選圖介面，`03_marshal_expedition` 已檢視）、`create_character`、`result_screen`（直接開場景的結算說明文字已檢視）、`hud_full`、`smoke` 重跑通過。`stress_600` 未跑：戰鬥每幀只多一個浮點加法（`total_xp`），階段收尾（WP4.5）時重跑 |
 
 ## 目前的檔案配置
 
@@ -127,6 +128,7 @@
 - WP3.7：`game/bot/run_bot.gd`（`RunBot`）、`game/bot/bot_run.gd`（`BotRun`，headless 整局）；`tools/bot_sweep.gd`（`--script` 執行，不能直接寫 autoload 名稱，所以 `BotRun.create` 收 `GameData` 節點當參數）；`autotest/bot_run.gd`；`tests/integration/test_bot_run.gd`。
 - WP4.1：`core/save/`（`save_schema.gd`、`save_migrator.gd`、`save_store.gd`、`save_repository.gd`）、`autoload/save_manager.gd`、`tests/unit/test_save_store.gd`、`test_save_migrator.gd`、`test_save_repository.gd`。存檔在 `user://save/`（`account.json`、`characters/<UUID>.json`，各有 `.bak`）。
 - WP4.3：`data/hub.json`（`GameData.hub`）、`core/hub/hub_layout.gd`（`HubLayout`）、`game/hub/`（`hub.tscn`、`hub.gd`）、`ui/hub/`（`hub_hud.gd`、`hub_dialog.gd`、`hub_menu.gd`）、`autotest/hub_walk.gd`、`tests/unit/test_hub.gd`；`FrontTheme.panel_box`；翻譯 `HUB_*`、`NPC_*_NAME／_DESC`、`UI_HUB_*`。
+- WP4.4：`data/expeditions.json`（`GameData.expeditions`）、`core/expedition/map_catalog.gd`（`MapCatalog`）、`core/progress/character_progress.gd`（`CharacterProgress`）、`ui/hub/expedition_panel.gd`、`ui/hub/difficulty_panel.gd`、`autotest/expedition_flow.gd`、`tests/unit/test_expedition.gd`；`balance.json` 的 `character_level`、`expedition`；帳號檔新欄位 `last_expedition`；`RunState.total_xp`；`Arena.requested_difficulty`／`difficulty`／`settle()`；`Session.expedition`／`retry_expedition`／`settle_expedition`；`ResultPanel` 的 `hub_button`／`retry_button`／`level_up_label`；翻譯 `UI_EXPEDITION_*`、`UI_DIFFICULTY_*`、`MAP_*_REGION`。
 - WP4.2：`ui/main/`（`main.tscn` 改用 `front_end.gd`、`title_screen.gd`、`logo_matte.gdshader`）、`ui/character/`（`character_select.gd`、`character_create.gd`、`avatar_preview.gd`、`greybox_avatar.gd`）、`ui/settings/`（`settings_panel.gd`、`game_settings.gd`）、`ui/common/front_theme.gd`、`core/stats/attribute_allocation.gd`、`core/character_profile.gd`、`data/appearance.json`、`default_bus_layout.tres`、`autotest/create_character.gd`、`tests/unit/test_attribute_allocation.gd`、`test_character_creation.gd`。`autoload/session.gd` 不再是空殼。
 
 ## 已實測的指令
@@ -135,6 +137,12 @@
 
 ## 給後續工作包的實測筆記
 
+- **遠征選圖與結算（WP4.4）**：
+  - **有登入角色（`Session.has_character()`）時，遠征一結束就會結算並寫存檔**。情境若先經過主城或選角再進遠征，存檔要用情境自己的目錄（`SaveManager.open("user://autotest_save/<情境名>")`）；直接開遠征場景的情境沒有角色，不受影響。
+  - 情境要快速結束一局：`battle.run.take_hit(hp + 1000)`（陣亡）、`battle.run.cleared = true`（通關）、`arena.abandon()`（放棄）；經驗用 `battle.run.add_xp(量)`（會算進 `total_xp`）。先 `battle.director.spawning_enabled = false`，並把 `Arena.level_up_draft` 關掉，否則升級會停在選卡畫面（見 `expedition_flow`）。
+  - 新地圖：在 `data/expeditions.json` 加一筆（順序就是清單順序）；有地圖本體時 `test_expedition` 會檢查災主和地圖檔一致。地區名的翻譯是 `MAP_<地圖 ID>_REGION`。
+  - 戰備值目前在 `Hub.GEAR_SCORE_BEFORE_GEAR`（0）；階段 5 有裝備後改成角色的 GS。
+  - 用 Bash 的 `python - <<'EOF'` 改檔時，字串裡的 `"\n"`（反斜線 n）會被當成真的換行（WP4.4 踩到，替換的斷言失敗、沒有寫入）；含反斜線或中文的改檔腳本一律用 Write 寫成檔案再執行。
 - **主城（WP4.3）**：
   - 主城的版面在 `data/hub.json`，**不放 `data/maps/`**（那裡的每張圖都要通過遠征地圖規範 `test_map_rules`）。NPC 的碰撞圓由 `HubLayout.from_data` 加進地圖，不寫在 `obstacles`；`obstacles` 的 `kind`（`landmark`／`brazier`／`statue`／`building`）只決定灰盒外觀。移動 NPC 或障礙物後跑 `test_hub`（站位、互相不重疊、從出生點走得到）。
   - 情境基底會把 `Arena.map_override` 設成測試地圖；要從主城出發到正式地圖的情境在 `run()` 開頭設回空字串（見 `hub_walk`）。
@@ -341,9 +349,19 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
    - 統領在 WP4.4 之前先用暫時的「出發：灰燼原野」視窗，讓「進入 → 主城 → 遠征」這條路可以走；其他 4 位的視窗寫一句功能說明 +「此功能即將開放」。
    - Esc 選項選單放四個按鈕：繼續、設定、回到標題畫面、離開遊戲（SV-01 只寫「選項」）。
    - C 的角色面板在 WP4.5 之前也是「即將開放」視窗；X 直接回到選角畫面，不再確認。
+32. WP4.4 的【提案】（2026-11-19；公式在 `03-formulas.md` 第 21 節，沒有回覆就照做）：
+   - **Base／Job 經驗曲線**：升級所需 Base = 60 + 40L + 4L²、Job = 100 + 60L + 4L²（Base Lv.1 → 2 要 104、Lv.10 → 11 要 860）。
+   - **結算經驗**：Base = 本局撿到的經驗 × 0.35，通關再 ×1.25；Job = Base × 0.5。陣亡、放棄也照算。新角色第一次通關約到 Base Lv.8，三次通關約 Lv.12；整局陣亡約少 20%。
+   - **局內剩下的碎銀不帶回帳號**（S1.1-03 的保留清單沒有碎銀，帳號碎銀靠販賣）；結算畫面的碎銀欄先顯示「—」。參考展示圖的結算有「碎銀 +356」——要帶回的話告訴我比例。
+   - **地圖的建議等級與門檻**：灰燼原野 Base Lv.1～15、GS 0；廢棄礦坑 Lv.15～30、**GS 150**（Tier 2 普通全身約 160）、前置通關灰燼原野。
+   - 選圖介面：鎖定的地圖也可以點選看條件，但出發停用；地圖本體還沒做的（礦坑）頭目與怪物顯示「？？？」。掉落預覽在階段 5 之前只是文字（Tier n～m 裝備、卡片、盟約印記）。
+   - 難度滑桿每格 0.1（每項 11 段）；上次的地圖與滑桿記在帳號檔、下次打開時沿用（不分角色）。
+   - 結算按鈕「返回號角堡」「再次遠征」（同地圖、同難度、不回主城）；Enter／空白鍵預設是返回。
 
 ## 未決事項
 
+- **WP4.4 的使用者試玩**（約 10 分鐘，直接開遊戲 → 進入角色 → 統領）：(1) 選圖介面的資訊夠不夠、哪裡太擠（礦坑是鎖定的，可以點來看條件）；(2) 難度調整的滑桿好不好拖、倍率與戰利品文字看不看得懂；(3) 出發打一局（可以拉高敵人數量感受差別），陣亡或通關後看結算的經驗與升級提示，「返回號角堡」後左上的等級有沒有變；(4) 「再次遠征」是否方便；(5) 經驗量感覺太多或太少（新角色第一次通關約到 Base Lv.8）。
+- **WP4.4 未驗證**：正常遊玩（`canvas_items` 縮放、1600×900 視窗）下的選圖與難度介面版面，情境只驗證 1920×1080；完整打一局真實的 12 分鐘再結算（情境用直接給經驗的方式；經驗換算由 `test_expedition` 驗證）。
 - **WP4.3 的使用者試玩**（約 5 分鐘，直接開遊戲 → 開始 → 進入角色）：在主城走一圈，(1) 鏡頭的距離與廣場大小（目前約 44 × 30 單位）會不會太空、太擠；(2) 走到 NPC 旁的提示是否明顯，互動半徑 2.4 是否太近或太遠；(3) 空白鍵開視窗、Esc 關閉、C、X、Esc 選單的手感；(4) 統領「出發」後進入灰燼原野。
 - **WP4.3 未驗證**：正常遊玩（`canvas_items` 縮放、1600×900 視窗）下的主城介面版面，情境只驗證 1920×1080；滑鼠點在 NPC 身上（不是地面）時會走到 NPC 旁邊被擋住停下，沒有做「點 NPC 直接交談」（規格沒有要求）。
 

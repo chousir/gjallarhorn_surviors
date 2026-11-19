@@ -13,6 +13,8 @@ extends RefCounted
 var level: int = 1
 ## 目前這一級已累積的經驗。
 var xp: float = 0.0
+## 本局取得的經驗總和（含加成；遠征結算的 Base／Job 經驗由它換算，WP4.4）。
+var total_xp: float = 0.0
 ## 升到下一級所需的經驗。
 var xp_to_next: float = 0.0
 ## Lv.1 的最大 HP（職業基礎值）。
@@ -61,6 +63,7 @@ func add_xp(amount: float) -> int:
 	if not is_alive() or amount <= 0.0:
 		return 0
 	xp += amount
+	total_xp += amount
 	var gained: int = 0
 	while xp >= xp_to_next:
 		xp -= xp_to_next

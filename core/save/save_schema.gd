@@ -39,6 +39,8 @@ const ACCOUNT_FIELDS: Dictionary = {
 	"character_order": [],
 	## 上次進入的角色 ID（選角畫面預設選它）。
 	"last_character_id": "",
+	## 上次出發的遠征（WP4.4）：{map_id, difficulty: 滑桿 ID → 位置 0～1}；統領介面預設沿用。
+	"last_expedition": {},
 }
 
 ## 角色檔（每個角色獨立，S1.1-04）的欄位與預設值。等級的起點是規格（SX-02：Base 1、Job 0）。

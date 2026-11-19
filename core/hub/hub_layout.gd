@@ -77,13 +77,6 @@ func npc_front(index: int, distance: float) -> Vector2:
 	return npc_positions[index] + npc_facings[index] * distance
 
 
-## 出發遠征的 NPC 要去的地圖（hub.json 的 map 欄位；WP4.4 之前的暫時做法）。沒有時空字串。
-func expedition_map(index: int) -> String:
-	if index < 0 or index >= npc_data.size():
-		return ""
-	return str(npc_data[index].get("map", ""))
-
-
 ## NPC 名稱的翻譯 ID（npc_marshal → NPC_MARSHAL_NAME）。
 static func name_key(npc_id: String) -> String:
 	return npc_id.to_upper() + "_NAME"

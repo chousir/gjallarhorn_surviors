@@ -42,6 +42,32 @@ func multiplier(key: String) -> float:
 	return lerpf(span.x, span.y, positions.get(key, 0.0))
 
 
+## 一個滑桿單獨帶來的戰利品加成（統領介面每一列旁邊的「+n% 戰利品」）。
+func slider_loot_bonus(key: String) -> float:
+	return Formulas.loot_bonus(PackedFloat32Array([positions.get(key, 0.0)]))
+
+
+## 目前的位置（滑桿 ID → 0～1），存檔與場景之間傳遞用。
+func to_dict() -> Dictionary:
+	var result: Dictionary = {}
+	for key: String in KEYS:
+		result[key] = positions[key]
+	return result
+
+
+## 套用 to_dict 的結果；沒有的滑桿回到 0、不認得的鍵忽略、值夾在 0～1。
+func load_positions(values: Dictionary) -> void:
+	for key: String in KEYS:
+		var value: Variant = values.get(key, 0.0)
+		set_position(key, float(value) if (value is float or value is int) else 0.0)
+
+
+## 全部回到 0（預設難度）。
+func reset() -> void:
+	for key: String in KEYS:
+		positions[key] = 0.0
+
+
 ## 戰利品加成（03-formulas.md 第 15 節）。
 func loot_bonus() -> float:
 	var sliders: PackedFloat32Array = []

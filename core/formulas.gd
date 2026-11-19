@@ -77,6 +77,10 @@ const LOOT_BONUS_PER_SLIDER: float = 0.2
 # ---- 第 16 節：裝備階級【規格，解讀為線性】 ----
 const TIER_GROWTH: float = 0.1
 
+# ---- 第 21 節：結算經驗 ----
+## 乘法的浮點誤差（例如 0.35 × 20 = 6.999…）不要讓 floor 少給 1 點。
+const XP_EPSILON: float = 1e-6
+
 # ==== 第 1 節：素質 ====
 
 
@@ -378,3 +382,28 @@ static func equipment_drop_cap(bonus: float, cap_base: float, cap_per_bonus: flo
 ## Tier n 基礎 = Tier 1 基礎 × (1 + 0.1 × (n − 1))【規格，解讀為線性】。
 static func tier_base_value(tier1_value: float, tier: int) -> float:
 	return tier1_value * (1.0 + TIER_GROWTH * float(tier - 1))
+
+
+# ==== 第 21 節：Base／Job 經驗與遠征結算【提案】 ====
+
+
+## Base 或 Job 從 level 升到下一級所需經驗 = round(a + b × L + c × L²)。
+## 係數在 balance.json 的 character_level（base_xp、job_xp 的 base、linear、quadratic）。
+static func character_xp_to_next(
+	level: int, xp_base: float, xp_linear: float, xp_quadratic: float
+) -> int:
+	var current: float = float(level)
+	return roundi(xp_base + xp_linear * current + xp_quadratic * current * current)
+
+
+## 結算的 Base 經驗 = floor(本局累積經驗 × 比例 × (通關時 1 + 通關加成))。死亡、放棄也照算（S1.1-03）。
+static func expedition_base_xp(
+	run_xp: float, ratio: float, cleared: bool, clear_bonus: float
+) -> int:
+	var scale: float = ratio * (1.0 + clear_bonus if cleared else 1.0)
+	return floori(maxf(0.0, run_xp) * scale + XP_EPSILON)
+
+
+## 結算的 Job 經驗 = floor(Base 經驗 × 比例)。
+static func expedition_job_xp(base_xp: int, ratio: float) -> int:
+	return floori(float(base_xp) * ratio + XP_EPSILON)

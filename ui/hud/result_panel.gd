@@ -3,10 +3,13 @@ extends PanelContainer
 ## 結算畫面（WP3.6）：標題（陣亡／遠征成功／放棄遠征）與三欄——
 ## 1. 遠征統計：存活時間、擊殺數、本局等級；通關時多一行「災主〇〇 已討伐」。
 ## 2. 技能傷害排行：每個技能一列（名稱、總傷害、佔比與比例條），依總傷害由高到低（DamageReport）。
-## 3. 戰利品（永久獎勵）：Base 經驗、Job 經驗、碎銀的欄位先留空（「—」），階段 4、5 接上。
-## 下方是兩個「以〇〇重新開始」按鈕（選職業的流程在階段 4）。
+## 3. 戰利品（永久獎勵）：WP4.4 起從主城出發的遠征顯示 Base／Job 經驗、升級提示（等級變化與素質點）、
+##    首次通關、戰利品加成；碎銀（局內碎銀不帶回，S1.1-03）與裝備欄位留到階段 5。
+## 下方按鈕：從主城出發 =「返回號角堡」「再次遠征」；直接開遠征場景（沒有登入角色）=「以〇〇重新開始」。
 
 signal restart_requested(class_id: String)
+signal hub_requested
+signal retry_requested
 
 const MARGIN: int = 40
 const TITLE_FONT_SIZE: int = 60
@@ -36,6 +39,10 @@ const TITLE_KEYS: PackedStringArray = [
 const REWARD_KEYS: PackedStringArray = [
 	"UI_RESULT_REWARD_BASE_XP", "UI_RESULT_REWARD_JOB_XP", "UI_RESULT_REWARD_SILVER"
 ]
+## 結算摘要（Session.settle_expedition）裡由 Arena 補上的鍵：戰利品加成、地圖 ID。
+const KEY_LOOT_BONUS: String = "loot_bonus"
+const KEY_MAP_ID: String = "map_id"
+const LEVEL_UP_COLOR: Color = Color(1.0, 0.85, 0.45)
 
 var title: Label
 ## 統計欄的文字（每行一項）。
@@ -46,6 +53,12 @@ var rank_bars: Array[ProgressBar] = []
 var rank_empty: Label
 var reward_labels: Array[Label] = []
 var restart_buttons: Array[Button] = []
+## 升級提示（Base／Job 的等級變化、首次通關；沒有時隱藏）。
+var level_up_label: Label
+var rewards_note: Label
+## 從主城出發的遠征才顯示（WP4.4）。
+var hub_button: Button
+var retry_button: Button
 
 
 ## 錨點要在加進場景樹之前設定：進樹之後 set_anchors_preset 會保留目前位置（把偏移改成負的），面板就不會置中。
@@ -99,12 +112,18 @@ func _ready() -> void:
 		line.text = tr(key) % tr("UI_RESULT_REWARD_PENDING")
 		rewards.add_child(line)
 		reward_labels.append(line)
-	var note: Label = _label(ROW_FONT_SIZE - 2)
-	note.text = tr("UI_RESULT_REWARDS_NOTE")
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(COLUMN_WIDTH, 0.0)
-	note.modulate = Color(1.0, 1.0, 1.0, 0.7)
-	rewards.add_child(note)
+	level_up_label = _label(FONT_SIZE)
+	level_up_label.add_theme_color_override("font_color", LEVEL_UP_COLOR)
+	level_up_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	level_up_label.custom_minimum_size = Vector2(COLUMN_WIDTH, 0.0)
+	level_up_label.visible = false
+	rewards.add_child(level_up_label)
+	rewards_note = _label(ROW_FONT_SIZE - 2)
+	rewards_note.text = tr("UI_RESULT_REWARDS_NOTE")
+	rewards_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rewards_note.custom_minimum_size = Vector2(COLUMN_WIDTH, 0.0)
+	rewards_note.modulate = Color(1.0, 1.0, 1.0, 0.7)
+	rewards.add_child(rewards_note)
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", MARGIN)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -116,6 +135,8 @@ func _ready() -> void:
 		button.pressed.connect(_on_restart.bind(class_id))
 		buttons.add_child(button)
 		restart_buttons.append(button)
+	hub_button = _button(buttons, "UI_RESULT_TO_HUB", hub_requested.emit)
+	retry_button = _button(buttons, "UI_RESULT_RETRY", retry_requested.emit)
 
 
 ## 這一局的結果（OUTCOME_*）。
@@ -127,9 +148,13 @@ static func outcome_of(run: RunState) -> int:
 	return OUTCOME_DEFEAT
 
 
-## 填入內容並顯示；讓這次職業的重新開始按鈕取得焦點（Enter／Space 即可重新開始）。
-## calamity_id：這張地圖的災主（通關時寫「已討伐」；沒有時留空）。
-func present(run: RunState, class_id: String, calamity_id: String) -> void:
+## 填入內容並顯示。calamity_id：這張地圖的災主（通關時寫「已討伐」；沒有時留空）。
+## settlement：遠征結算的摘要（CharacterProgress.apply + first_clear、loot_bonus、map_id）。
+## 有摘要時顯示獎勵與「返回號角堡」「再次遠征」（返回取得焦點）；空字典時顯示重新開始按鈕，
+## 這次職業的按鈕取得焦點（Enter／Space 即可重新開始）。
+func present(
+	run: RunState, class_id: String, calamity_id: String, settlement: Dictionary = {}
+) -> void:
 	var outcome: int = outcome_of(run)
 	title.text = tr(TITLE_KEYS[outcome])
 	title.add_theme_color_override(
@@ -143,11 +168,62 @@ func present(run: RunState, class_id: String, calamity_id: String) -> void:
 	if outcome == OUTCOME_CLEARED and not calamity_id.is_empty():
 		lines.append("")
 		lines.append(tr("UI_RESULT_CALAMITY_SLAIN") % tr(EventHud.monster_name_key(calamity_id)))
+	var expedition: bool = not settlement.is_empty()
+	if expedition and float(settlement.get(KEY_LOOT_BONUS, 0.0)) > 0.0:
+		lines.append(tr("UI_RESULT_LOOT_BONUS") % roundi(float(settlement[KEY_LOOT_BONUS]) * 100.0))
 	stats_label.text = "\n".join(lines)
 	_fill_ranking(run)
+	_fill_rewards(settlement)
+	for button: Button in restart_buttons:
+		button.visible = not expedition
+	hub_button.visible = expedition
+	retry_button.visible = expedition
 	visible = true
-	var focus: int = maxi(0, RESTART_CLASSES.find(class_id))
-	restart_buttons[focus].grab_focus()
+	if expedition:
+		hub_button.grab_focus()
+	else:
+		restart_buttons[maxi(0, RESTART_CLASSES.find(class_id))].grab_focus()
+
+
+## 升級提示的每一行：Base 升級（含素質點）、Job 升級、首次通關。
+func level_up_lines(settlement: Dictionary) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	var base_from: int = int(settlement.get(CharacterProgress.KEY_BASE_FROM, 0))
+	var base_to: int = int(settlement.get(CharacterProgress.KEY_BASE_TO, 0))
+	if base_to > base_from:
+		lines.append(
+			(
+				tr("UI_RESULT_BASE_UP")
+				% [base_from, base_to, int(settlement.get(CharacterProgress.KEY_POINTS, 0))]
+			)
+		)
+	var job_from: int = int(settlement.get(CharacterProgress.KEY_JOB_FROM, 0))
+	var job_to: int = int(settlement.get(CharacterProgress.KEY_JOB_TO, 0))
+	if job_to > job_from:
+		lines.append(tr("UI_RESULT_JOB_UP") % [job_from, job_to])
+	if bool(settlement.get(Session.KEY_FIRST_CLEAR, false)):
+		var map_key: String = "MAP_%s_NAME" % str(settlement.get(KEY_MAP_ID, "")).to_upper()
+		lines.append(tr("UI_RESULT_FIRST_CLEAR") % tr(map_key))
+	return lines
+
+
+## 獎勵欄：Base／Job 經驗與升級提示（沒有摘要時維持「—」與說明）。
+func _fill_rewards(settlement: Dictionary) -> void:
+	if settlement.is_empty():
+		level_up_label.visible = false
+		rewards_note.text = tr("UI_RESULT_REWARDS_NOTE")
+		return
+	reward_labels[0].text = (
+		tr(REWARD_KEYS[0])
+		% (tr("UI_RESULT_REWARD_GAIN") % int(settlement[CharacterProgress.KEY_BASE_XP]))
+	)
+	reward_labels[1].text = (
+		tr(REWARD_KEYS[1])
+		% (tr("UI_RESULT_REWARD_GAIN") % int(settlement[CharacterProgress.KEY_JOB_XP]))
+	)
+	level_up_label.text = "\n".join(level_up_lines(settlement))
+	level_up_label.visible = not level_up_label.text.is_empty()
+	rewards_note.text = tr("UI_RESULT_REWARDS_NOTE_EXPEDITION")
 
 
 func _fill_ranking(run: RunState) -> void:
@@ -187,6 +263,16 @@ func _column(parent: Control, heading_key: String, width: float) -> VBoxContaine
 	heading.add_theme_color_override("font_color", HEADING_COLOR)
 	column.add_child(heading)
 	return column
+
+
+func _button(parent: Control, key: String, handler: Callable) -> Button:
+	var button: Button = Button.new()
+	button.text = tr(key)
+	button.add_theme_font_size_override("font_size", FONT_SIZE + 4)
+	button.pressed.connect(handler)
+	button.visible = false
+	parent.add_child(button)
+	return button
 
 
 static func _label(font_size: int) -> Label:

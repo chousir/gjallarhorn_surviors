@@ -42,7 +42,6 @@ func test_hub_data_has_the_v1_npcs() -> void:
 		if service == HubLayout.SERVICE_EXPEDITION:
 			expedition += 1
 			assert_eq(npc_id, "npc_marshal", "出發遠征的是統領（S1.10-01）")
-			assert_true(GameData.maps.has(_hub.expedition_map(i)), "統領的出發地圖存在")
 		var data: Dictionary = _hub.npc_data[i]
 		assert_has(CharacterProfile.gender_ids(GameData.appearance), str(data.get("gender", "")))
 		var appearance: Dictionary = data.get("appearance", {})
@@ -97,8 +96,6 @@ func test_npc_in_reach_picks_the_nearest() -> void:
 	assert_eq(hub.npc_in_reach(Vector2(-5.0, 5.0)), -1, "遠處沒有")
 	assert_eq(hub.npc_services[0], HubLayout.SERVICE_COMING_SOON, "沒寫功能時是即將開放")
 	assert_eq(hub.npc_facings[0], Vector2(0.0, 1.0), "沒寫朝向時面向鏡頭")
-	assert_eq(hub.expedition_map(0), "", "沒寫地圖")
-	assert_eq(hub.expedition_map(-1), "", "索引 -1")
 
 
 func test_every_npc_can_be_reached_by_walking() -> void:

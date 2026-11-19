@@ -1,7 +1,8 @@
 extends AutoTestScenario
-## hub_walk（WP4.3；S1.4-05、SV-01）：選角「進入」→ 主城 → 點地走到統領 → 互動提示 → Space 開出發視窗 →
+## hub_walk（WP4.3；S1.4-05、SV-01）：選角「進入」→ 主城 → 點地走到統領 → 互動提示 → Space 開選圖介面 →
 ## Esc 關閉 → 鍵盤走到行商 → 「即將開放」→ 走開提示消失 → 視窗開著時不能移動 → C 角色面板（佔位）→
-## 右上的按鈕 → Esc 選項選單 → X 回選角畫面 → 再進入 → 統領「出發」→ 遠征（角色的職業、統領的地圖）。
+## 右上的按鈕 → Esc 選項選單 → X 回選角畫面 → 再進入 → 統領「出發」→ 遠征（角色的職業、預設的地圖）。
+## WP4.4：統領的視窗換成選圖介面（選圖、難度與結算的細節在 expedition_flow）。
 ## 存檔放在 user://autotest_save/hub_walk，每次先清空。
 
 const SAVE_ROOT: String = "user://autotest_save/hub_walk"
@@ -16,7 +17,7 @@ var _hub: Hub
 
 
 func run() -> void:
-	# 統領出發時用 hub.json 指定的地圖，不用情境預設的測試地圖。
+	# 統領出發時用選圖介面的地圖，不用情境預設的測試地圖。
 	Arena.map_override = ""
 	SaveStore.remove_tree(SAVE_ROOT)
 	SaveManager.open(SAVE_ROOT)
@@ -71,7 +72,7 @@ func _spawn() -> void:
 	await screenshot("01_hub_spawn")
 
 
-## 點地走到統領前方 → 提示 → Space 開出發視窗（放開空白鍵後仍開著）→ Esc 關閉。
+## 點地走到統領前方 → 提示 → Space 開選圖介面（放開空白鍵後仍開著）→ Esc 關閉。
 func _talk_to_marshal() -> void:
 	var marshal: int = _hub.layout.npc_index("npc_marshal")
 	var target: Vector2 = _hub.layout.npc_front(marshal, 1.4)
@@ -87,16 +88,16 @@ func _talk_to_marshal() -> void:
 	await screenshot("02_prompt_marshal")
 	await tap_action(&"interact")
 	await wait_frames(SETTLE_FRAMES)
-	var dialog: HubDialog = _hub.hud.dialog
-	check(dialog.visible, "Space → 開啟統領的視窗")
-	check_equal(dialog.npc_id, "npc_marshal", "視窗是統領的")
-	check(dialog.primary_button.visible, "統領的視窗有出發按鈕")
-	check(dialog.primary_button.text.contains(tr("MAP_MAP_ASHEN_MARCHES_NAME")), "出發按鈕寫灰燼原野")
+	var panel: ExpeditionPanel = _hub.hud.expedition
+	check(panel.visible, "Space → 開啟統領的選圖介面")
+	check(not _hub.hud.dialog.visible, "不是一般的功能視窗")
+	check_equal(panel.catalog.map_id(panel.selected), "map_ashen_marches", "預設選灰燼原野")
+	check(not panel.depart_button.disabled, "可以出發")
 	check(not _hub.hud.prompt_panel.visible, "視窗開著時提示隱藏")
-	await screenshot("03_marshal_dialog")
+	await screenshot("03_marshal_expedition")
 	await tap_action(&"pause")
 	await wait_frames(SETTLE_FRAMES)
-	check(not dialog.visible, "Esc 關閉視窗")
+	check(not panel.visible, "Esc 關閉選圖介面")
 	check(not _hub.hud.menu.visible, "Esc 只關視窗、沒有打開選項選單")
 	check(_hub.hud.prompt_panel.visible, "關閉後提示回來")
 
@@ -183,13 +184,14 @@ func _switch_character() -> void:
 	await wait_frames(SETTLE_FRAMES)
 	check(_hub.talk(), "統領在範圍內可以交談")
 	await wait_frames(SETTLE_FRAMES)
-	await _click(_hub.hud.dialog.primary_button)
+	check(_hub.hud.expedition.visible, "統領 → 選圖介面")
+	await _click(_hub.hud.expedition.depart_button)
 	await wait_frames(10)
 	var arena: Arena = get_tree().current_scene as Arena
 	if not check(arena != null, "出發 → 遠征場景"):
 		return
 	check_equal(arena.battle.class_id, "mage", "以角色的職業出發")
-	check_equal(arena.map_id, "map_ashen_marches", "統領的地圖")
+	check_equal(arena.map_id, "map_ashen_marches", "選圖介面的地圖")
 	check_equal(Arena.requested_map_id, "", "指定的地圖用過就清掉")
 	await wait_seconds(0.5)
 	await screenshot("08_arena_from_hub")

@@ -2,7 +2,8 @@ class_name Arena
 extends Node3D
 ## 灰盒戰鬥場景：依地圖資料建出地面與障礙物，處理玩家移動輸入，讓鏡頭跟隨，
 ## 每幀推進戰鬥（Battle：怪群、普攻、投射物、魂晶、本局等級），並把狀態畫出來；
-## 玩家死亡、通關或放棄遠征時顯示結算，可選職業重新開始。Esc 暫停（暫停時不推進戰鬥）。
+## 玩家死亡、通關或放棄遠征時顯示結算：從主城出發的遠征把經驗存進角色檔、可返回號角堡或再次遠征；
+## 直接開場景（沒有登入角色）時可選職業重新開始。Esc 暫停（暫停時不推進戰鬥）。
 ## 每局隨機一個時段與天氣（RunAmbience，純視覺）。
 ##
 ## 邏輯都在 Battle 與它底下的 RefCounted（XZ 平面的 Vector2），
@@ -57,6 +58,8 @@ static var run_meat: bool = true
 static var map_override: String = ""
 ## 下一次載入場景要用的地圖（主城出發時指定，讀一次就清掉；WP4.3）。優先於命令列 --map= 與 map_id。
 static var requested_map_id: String = ""
+## 下一次載入場景要用的難度滑桿位置（DifficultySettings.to_dict()；統領出發時指定，讀一次就清掉；WP4.4）。
+static var requested_difficulty: Dictionary = {}
 
 ## 要載入的地圖 ID（data/maps/<ID>.json）。決定順序：map_override → 命令列 --map=<ID> → 這個值。
 @export var map_id: String = "map_ashen_marches"
@@ -87,6 +90,8 @@ var view_timings: PackedInt32Array = []
 var debug_panel: DebugPanel = null
 ## 這一局的時段與天氣。
 var ambience: RunAmbience
+## 這一局的難度滑桿（WP4.4：統領介面指定；沒有指定時是預設難度）。
+var difficulty: DifficultySettings
 
 var _turn_rate: float = 0.0
 var _swing_show_time: float = 0.0
@@ -135,9 +140,12 @@ func _ready() -> void:
 	battle.meat_enabled = run_meat
 	battle.set_item_table(GameData.run_items)
 	battle.god_table = GameData.gods
+	difficulty = DifficultySettings.new(GameData.get_balance_section("difficulty"))
+	difficulty.load_positions(requested_difficulty)
+	requested_difficulty = {}
 	# 有波次表的地圖由生成導演接手生成（WP3.5）；測試地圖沿用 EnemySpawner 的定時生成。
 	if map_data.has("waves"):
-		battle.director = SpawnDirector.new(battle, map_data, GameData.balance)
+		battle.director = SpawnDirector.new(battle, map_data, GameData.balance, difficulty)
 	for entry: Variant in map_data.get("bosses", []):
 		if entry is Dictionary and bool((entry as Dictionary).get("calamity", false)):
 			_calamity_id = str((entry as Dictionary).get("id", ""))
@@ -175,6 +183,8 @@ func _ready() -> void:
 		add_child(debug_panel)
 	hud.restart_requested.connect(restart)
 	hud.abandon_requested.connect(abandon)
+	hud.hub_requested.connect(Session.enter_hub)
+	hud.retry_requested.connect(Session.retry_expedition)
 	hud.bind(battle, class_id, map_id)
 	hud.bind_camera(camera)
 	_apply_ambience(RunAmbience.pick(_ambience_config(), Rng.new(rng.seed + AMBIENCE_SEED_OFFSET)))
@@ -290,7 +300,19 @@ func _process(frame_delta: float) -> void:
 	if battle.is_over() and not _result_shown:
 		_result_shown = true
 		motor.clear_destination()
-		hud.show_result(battle.run, class_id, _calamity_id)
+		hud.show_result(battle.run, class_id, _calamity_id, settle())
+
+
+## 遠征結算（WP4.4）：有登入角色時把經驗存進角色檔（Session.settle_expedition），回傳結算摘要
+## 加上這一局的戰利品加成（loot_bonus）；沒有角色時回傳空字典（結算畫面顯示重新開始按鈕）。
+func settle() -> Dictionary:
+	var summary: Dictionary = Session.settle_expedition(
+		battle.run.total_xp, battle.run.cleared, map_id
+	)
+	if not summary.is_empty():
+		summary[ResultPanel.KEY_LOOT_BONUS] = difficulty.loot_bonus()
+		summary[ResultPanel.KEY_MAP_ID] = map_id
+	return summary
 
 
 func _view_lap(stage: int, since: int) -> int:

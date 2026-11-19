@@ -16,6 +16,9 @@ extends CanvasLayer
 signal restart_requested(class_id: String)
 ## 在暫停選單確認放棄遠征。
 signal abandon_requested
+## 結算畫面的「返回號角堡」「再次遠征」（WP4.4，從主城出發的遠征）。
+signal hub_requested
+signal retry_requested
 
 const MARGIN: float = 24.0
 const FONT_SIZE: int = 28
@@ -115,6 +118,8 @@ func bind(battle: Battle, class_id: String, map_id: String) -> void:
 	result_panel = ResultPanel.new()
 	add_child(result_panel)
 	result_panel.restart_requested.connect(restart_requested.emit)
+	result_panel.hub_requested.connect(hub_requested.emit)
+	result_panel.retry_requested.connect(retry_requested.emit)
 	result_label = result_panel.stats_label
 	result_title = result_panel.title
 	restart_buttons = result_panel.restart_buttons
@@ -176,8 +181,11 @@ func update_from(run: RunState) -> void:
 		event_hud.sync(delta)
 
 
-## 顯示結算畫面（calamity_id：這張地圖的災主，通關時寫「已討伐」）；之後 Esc 不再打開暫停選單。
-func show_result(run: RunState, class_id: String, calamity_id: String = "") -> void:
+## 顯示結算畫面（calamity_id：這張地圖的災主，通關時寫「已討伐」；settlement：遠征結算的摘要，
+## 空字典 = 沒有登入角色，見 ResultPanel.present）；之後 Esc 不再打開暫停選單。
+func show_result(
+	run: RunState, class_id: String, calamity_id: String = "", settlement: Dictionary = {}
+) -> void:
 	pause_menu.enabled = false
 	pause_menu.close()
 	stats_panel.visible = false
@@ -186,7 +194,7 @@ func show_result(run: RunState, class_id: String, calamity_id: String = "") -> v
 	if event_hud != null:
 		event_hud.visible = false
 	result_dim.visible = true
-	result_panel.present(run, class_id, calamity_id)
+	result_panel.present(run, class_id, calamity_id, settlement)
 
 
 ## 秒數 → 「分:秒」（兩位數）。

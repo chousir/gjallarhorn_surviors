@@ -1,6 +1,7 @@
 extends Node
 ## Session：目前登入的角色與場景流程（標題 → 選角 → 主城 → 遠征 → 結算）。
 ## WP4.2：選角畫面「進入」時記下角色。WP4.3：進入後到主城；主城的統領出發遠征、`X` 回到選角畫面。
+## WP4.4：統領選圖與難度後出發；結算把經驗存進角色檔，「返回號角堡」回主城、「再次遠征」同設定再出發。
 
 ## 回到主場景時要顯示哪個畫面（FrontEnd 讀一次後清掉）。
 enum FrontStart { TITLE, SELECT }
@@ -9,11 +10,18 @@ enum FrontStart { TITLE, SELECT }
 const FRONT_END_SCENE: String = "res://ui/main/main.tscn"
 const HUB_SCENE: String = "res://game/hub/hub.tscn"
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
+## expedition 的鍵。
+const KEY_MAP_ID: String = "map_id"
+const KEY_DIFFICULTY: String = "difficulty"
+## 結算摘要多加的鍵：這一局是不是第一次通關這張地圖。
+const KEY_FIRST_CLEAR: String = "first_clear"
 
 ## 目前的角色（角色檔的內容）；還沒選角時是空字典。
 var character: Dictionary = {}
 ## 下一次開啟主場景時的第一個畫面。
 var front_start: FrontStart = FrontStart.TITLE
+## 這一次的遠征（WP4.4）：{map_id, difficulty}；結算畫面的「再次遠征」沿用。
+var expedition: Dictionary = {}
 
 
 func has_character() -> bool:
@@ -58,8 +66,48 @@ func consume_front_start() -> FrontStart:
 	return result
 
 
-## 以目前的角色出發遠征（WP4.3：主城的統領；WP4.4 換成選圖後出發）。map_id 空字串 = 遠征場景的預設地圖。
-func start_expedition(map_id: String = "") -> void:
+## 以目前的角色出發遠征（WP4.4：統領的選圖介面）。map_id 空字串 = 遠征場景的預設地圖；
+## difficulty = 五項滑桿的位置（DifficultySettings.to_dict()，空字典 = 預設難度）。
+## 有登入角色時記進帳號檔的 last_expedition（統領介面下次預設沿用）。
+func start_expedition(map_id: String = "", difficulty: Dictionary = {}) -> void:
+	expedition = {KEY_MAP_ID: map_id, KEY_DIFFICULTY: difficulty.duplicate()}
+	if has_character():
+		SaveManager.account()["last_expedition"] = expedition.duplicate(true)
+		SaveManager.save_account()
 	Arena.requested_class_id = str(character.get("class_id", ""))
 	Arena.requested_map_id = map_id
+	Arena.requested_difficulty = difficulty.duplicate()
 	get_tree().change_scene_to_file(ARENA_SCENE)
+
+
+## 結算畫面的「再次遠征」：同一張地圖、同樣的難度。
+func retry_expedition() -> void:
+	start_expedition(
+		str(expedition.get(KEY_MAP_ID, "")), expedition.get(KEY_DIFFICULTY, {}) as Dictionary
+	)
+
+
+## 遠征結算（S1.1-03：死亡、放棄、通關都會結算）：把 Base／Job 經驗加到目前的角色、通關時記下
+## 已通關的地圖，存角色檔與帳號檔。回傳 CharacterProgress.apply 的摘要，另加 first_clear；
+## 沒有登入角色（直接開遠征場景、情境）時不結算、回傳空字典。
+func settle_expedition(run_xp: float, cleared: bool, map_id: String) -> Dictionary:
+	if not has_character():
+		return {}
+	var config: Dictionary = GameData.get_balance_section("character_level")
+	var gained: Dictionary = CharacterProgress.rewards(run_xp, cleared, config)
+	var summary: Dictionary = CharacterProgress.apply(
+		character,
+		int(gained[CharacterProgress.KEY_BASE_XP]),
+		int(gained[CharacterProgress.KEY_JOB_XP]),
+		config,
+		GameData.get_balance_section("attributes")
+	)
+	var account: Dictionary = SaveManager.account()
+	var cleared_maps: Array = account.get("cleared_maps", [])
+	summary[KEY_FIRST_CLEAR] = cleared and not map_id.is_empty() and not cleared_maps.has(map_id)
+	if summary[KEY_FIRST_CLEAR]:
+		cleared_maps.append(map_id)
+		account["cleared_maps"] = cleared_maps
+	SaveManager.save_character(character)
+	SaveManager.save_account()
+	return summary
