@@ -1,8 +1,9 @@
 extends AutoTestScenario
 ## hub_walk（WP4.3；S1.4-05、SV-01）：選角「進入」→ 主城 → 點地走到統領 → 互動提示 → Space 開選圖介面 →
-## Esc 關閉 → 鍵盤走到行商 → 「即將開放」→ 走開提示消失 → 視窗開著時不能移動 → C 角色面板（佔位）→
+## Esc 關閉 → 鍵盤走到行商 → 「即將開放」→ 走開提示消失 → 視窗開著時不能移動 → C 角色面板 →
 ## 右上的按鈕 → Esc 選項選單 → X 回選角畫面 → 再進入 → 統領「出發」→ 遠征（角色的職業、預設的地圖）。
 ## WP4.4：統領的視窗換成選圖介面（選圖、難度與結算的細節在 expedition_flow）。
+## WP4.5：C 開啟角色面板（配點的細節在 character_panel）。
 ## 存檔放在 user://autotest_save/hub_walk，每次先清空。
 
 const SAVE_ROOT: String = "user://autotest_save/hub_walk"
@@ -129,22 +130,25 @@ func _trader_by_keyboard() -> void:
 func _modal_blocks_movement() -> void:
 	await tap_action(&"open_character_panel")
 	await wait_frames(SETTLE_FRAMES)
-	check(_hub.hud.dialog.visible, "C → 角色面板（佔位）")
+	var panel: CharacterPanel = _hub.hud.character_panel
+	check(panel.visible, "C → 角色面板")
 	var before: Vector2 = _hub.motor.position
 	await _hold(&"move_up", 0.4)
 	check(_hub.motor.position.distance_to(before) < 0.001, "視窗開著時不能移動")
-	check_equal(_hub.hud.dialog.title_label.text, tr("UI_HUB_CHARACTER"), "角色面板的標題")
-	await screenshot("05_character_placeholder")
+	check(panel.title_label.text.contains(NAME), "角色面板的標題有角色名")
+	check_equal(panel.current_tab, CharacterPanel.TAB_STATUS, "預設在狀態頁")
+	await screenshot("05_character_panel")
 	await tap_action(&"pause")
 	await wait_frames(SETTLE_FRAMES)
-	check(not _hub.hud.dialog.visible, "Esc 關閉角色面板")
+	check(not panel.visible, "Esc 關閉角色面板")
 
 
 ## 右上的快捷按鈕與 Esc 選項選單。
 func _shortcuts() -> void:
 	await _click(_hub.hud.character_button)
-	check(_hub.hud.dialog.visible, "右上「角色」按鈕 → 角色面板")
-	await _click(_hub.hud.dialog.close_button)
+	check(_hub.hud.character_panel.visible, "右上「角色」按鈕 → 角色面板")
+	await _click(_hub.hud.character_panel.close_button)
+	check(not _hub.hud.character_panel.visible, "點關閉 → 角色面板關閉")
 	await tap_action(&"pause")
 	await wait_frames(SETTLE_FRAMES)
 	var menu: HubMenu = _hub.hud.menu

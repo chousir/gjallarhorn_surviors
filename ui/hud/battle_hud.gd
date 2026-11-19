@@ -286,7 +286,6 @@ func _build_bottom() -> void:
 	skill_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	skill_bar.offset_bottom = -10.0
 	add_child(skill_bar)
-	skill_bar.setup(_battle, self)
 	item_bar = ItemBarHud.new()
 	item_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	item_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -294,6 +293,8 @@ func _build_bottom() -> void:
 	item_bar.offset_bottom = -10.0 - SKILL_BAR_HEIGHT - 8.0
 	add_child(item_bar)
 	item_bar.setup(_battle)
+	# 技能的 tooltip 要在道具列之後加進來（畫在上面）：普攻的 tooltip 比較長，會蓋到道具列（WP4.5 修正）。
+	skill_bar.setup(_battle, self)
 	blessing_bar = BlessingBarHud.new()
 	blessing_bar.position = Vector2(MARGIN, player_frame.bottom() + 10.0)
 	add_child(blessing_bar)

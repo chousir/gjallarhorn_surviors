@@ -65,12 +65,12 @@
 | --- | --- | --- | --- | --- |
 | S1.1-01～02 | 本局從 Lv.1 開始、局內內容重置 | 3 | 整合測試 | 部分實作：S1.1-01 的「Lv.1 開局、重新開始時局內狀態重置」已在階段 1 實作（`test_run_state`；情境 `combat_basic` 重新開始後檢查等級、擊殺、計時、魂晶歸零）；技能、詞條、寶箱道具的重置與正式流程在階段 3 |
 | S1.1-03 | 結算保留永久進度 | 4、5 | 整合測試 | 部分實作（WP4.4：Base／Job 經驗，死亡、放棄、通關都結算並存檔，通關記在帳號檔——`test_expedition` 的 `test_session_settlement_saves`、情境 `expedition_flow` 的 `05`、`07`；裝備、卡片、盟約印記、成就在階段 5、6） |
-| S1.1-04～05、SX-01 | 角色獨立與帳號共用存檔 | 4 | 單元測試 | 部分實作（WP4.1 存檔層：`test_save_repository` 的欄位劃分、兩角色獨立與碎銀共用、上限 10、刪除與順序；`test_save_store` 原子寫入與備份還原；`test_save_migrator` 遷移）；選角畫面 WP4.2：情境 `create_character`（10 格、建立、刪除的二次確認、重新讀檔後角色還在、進入時記住上次的角色），存檔的提示顯示在主場景上方 |
+| S1.1-04～05、SX-01 | 角色獨立與帳號共用存檔 | 4 | 單元測試 | 已實作（WP4.1 存檔層：`test_save_repository` 的欄位劃分、兩角色獨立與碎銀共用、上限 10、刪除與順序；`test_save_store` 原子寫入與備份還原；`test_save_migrator` 遷移）；選角畫面 WP4.2：情境 `create_character`（10 格、建立、刪除的二次確認、重新讀檔後角色還在、進入時記住上次的角色），存檔的提示顯示在主場景上方；已分配素質點 WP4.5：`test_character_sheet` 的配點寫回、存檔讀回、確定後不能退回，情境 `character_panel` 從存檔重新讀出 |
 | S1.2-01、D-06 | 創角外觀與 8 髮型（男女各 4） | 4（灰盒）、7（模型） | 截圖 | 灰盒已實作（WP4.2：名稱、性別、髮型以幾何體組合表示、髮色 8、服裝色 8，資料在 `data/appearance.json`；`test_character_creation`、情境 `create_character` 的 `04`～`06` 截圖）；模型在階段 7 |
-| S1.2-02～03 | 48 點與遞增消耗顯示 | 4 | 單元測試 + 截圖 | 已實作（WP4.2：`AttributeAllocation`，`test_attribute_allocation` 含 03-formulas 第 1 節的測試向量；加點按鈕顯示「消耗 n 點」、點數不足時停用、可退回、重置、套用推薦配點，情境 `create_character` 的 `04`、`05` 截圖）；角色面板的配點在 WP4.5 |
+| S1.2-02～03 | 48 點與遞增消耗顯示 | 4 | 單元測試 + 截圖 | 已實作（WP4.2：`AttributeAllocation`，`test_attribute_allocation` 含 03-formulas 第 1 節的測試向量；加點按鈕顯示「消耗 n 點」、點數不足時停用、可退回、重置、套用推薦配點，情境 `create_character` 的 `04`、`05` 截圖）；角色面板的配點 WP4.5：`CharacterSheet.allocation_of`（下限 = 已存檔的值、點數 = Base 升級的素質點），`test_character_sheet`、情境 `character_panel` 的 `02`～`04`（「消耗 n 點」、待定的 +n、確定後存檔） |
 | S1.2-04～05 | 兩職業特性 | 2 | 單元測試 | 已實作（職業數值 WP2.1；劍士 11 個技能 WP2.4：`test_sw_skills`、`sw_skills`；魔法師 11 個技能 WP2.5：`test_mg_skills`、`mg_skills`，含火牆阻擋非災主怪物）；霸體的免疫擊退與硬直要等玩家有這些機制 |
 | S1.2-06 | 金屬反光、動態光源 | 7、8 | 截圖 | 部分實作：魔法師施法的動態點光源已在灰盒階段實作（WP2.5，`test_mg_skills`、情境 `mg_skills` 截圖可見地面被照亮；`stress_600 --skills=on` 實測同時 3 盞、GPU 時間 2.16 → 2.18 ms）；金屬反光與正式特效在階段 7、8 |
-| SX-02 | 等級上限與素質點 | 4 | 單元測試 | 已實作（WP4.4：Base 1～99、Job 0～50 的經驗曲線與上限、Base 升級的素質點，`test_expedition`；素質點的分配在 WP4.5） |
+| SX-02 | 等級上限與素質點 | 4 | 單元測試 | 已實作（WP4.4：Base 1～99、Job 0～50 的經驗曲線與上限、Base 升級的素質點，`test_expedition`；素質點的分配 WP4.5：角色面板，`test_character_sheet`、情境 `character_panel`） |
 | S1.3-01～08 | 天賦樹規則與四種節點 | 5 | 單元測試 + 截圖 | 未開始 |
 | S1.3-09～10、SX-05 | 兩職業各三分支內容 | 5 | 資料測試 + 截圖 | 未開始 |
 | SX-03 | 基礎技能 | 2、5 | 單元測試 | 部分實作：技能資料的 `is_basic_skill`；劍士為狂擊、旋風斬、挑釁（`test_sw_skills`）；卡池只出基礎技能與已解鎖的技能（WP3.1：`test_draft_pool` 以受限的解鎖清單抽樣一萬次）；天賦解鎖在階段 5，之前由 `classes.json` 的 `pre_talent_unlocked_skills` 暫代 |
@@ -109,7 +109,7 @@
 | S1.10-05 | 鐵匠介面 | 5 | 截圖 | 未開始 |
 | S1.10-06 | 史官與成就 | 6 | 單元測試 + 截圖 | 未開始 |
 | S1.10-07、SX-12 | 寵物 | 6 | 單元測試 + 截圖 | 未開始 |
-| SV-13 | 角色面板分頁與裝備比較 | 4、5 | 截圖 | 未開始 |
+| SV-13 | 角色面板分頁與裝備比較 | 4、5 | 截圖 | 部分實作（WP4.5：`CharacterPanel`，主城 C 開啟；六個分頁，狀態頁 = Base／Job 等級與經驗、六項素質配點、16 項衍生數值（`CharacterSheet.derived`）與「目前 → 配點後」，其他分頁是佔位；`test_character_sheet`、情境 `character_panel`、`hub_walk` 的 `05`；遠征用角色的真實素質與 Base 等級（`Arena.apply_character`），配點後普攻 tooltip 的每擊傷害 118 → 142（`character_panel` 的 `01`、`06`））；裝備頁（角色預覽、戰備值、裝備比較）在階段 5 |
 | SX-13 | 設定選單 | 4、9 | 截圖 | 基本版已實作（WP4.2：主音量／音樂／音效、視窗模式、解析度、按鍵說明；存在帳號檔的 settings、啟動時套用；標題畫面與暫停選單共用。情境 `create_character` 的 `02`、`hud_full` 的 `04b`）；聲音實際的大小要等階段 8 有音效才能聽 |
 | D-04 | 兩張地圖 | 3、6 | bot 模擬 | 部分實作：第一張地圖灰燼原野（`map_ashen_marches`：版面、8 種一般怪、4 頭目 + 災主、波次表；通過 `test_map_rules`，WP3.5）；第二張在階段 6。bot 模擬（WP3.7）：`RunBot` 兩職業各 6 個種子 12 局中 11 局活著進入災主戰、8 局通關，Lv.5 70～79 秒、災主登場時多為 Lv.29～30（`test_bot_run`、`tools/bot_sweep.gd`、情境 `bot_run`；`docs/reports/phase-03-wp37.md`） |
 | D-09、SX-14 | 普攻單體、橫掃改為技能 | 3A | 單元測試 + 截圖 | 已實作（WP3A.1：揮砍 `melee_single` 只打一個目標、菁英優先、數量卡多打不同目標，`test_basic_attack`；橫掃 `sw_cleave` 的扇形判定與範圍詞條，`test_sw_skills`；情境 `sw_skills` 的揮砍一個數字、橫掃扇形內四隻各 96 的截圖，`combat_basic` 的單體檢查） |

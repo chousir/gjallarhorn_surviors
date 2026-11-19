@@ -4,7 +4,8 @@ extends RefCounted
 ## 不依賴場景樹；局內與局外（角色面板）都用同一份計算。
 ##
 ## 建立時放入的基礎修正（來源種類 BASE）：
-## - 六項素質：attributes（階段 4 之前用 classes.json 的 default_attributes，之後改由角色存檔提供）。
+## - 六項素質：attributes。遠征時由 Arena.apply_character 換成角色檔的值（WP4.5，CharacterSheet）；
+##   沒有登入角色（直接開遠征場景、headless 測試）時是 classes.json 的 default_attributes。
 ## - 職業基礎護甲：classes.json 的 base_armor。
 ## - 暫用武器：classes.json 的 starter_weapon（equipment_atk／equipment_matk），來源 ID 為
 ##   STARTER_WEAPON_SOURCE；階段 5 有裝備後移除。
@@ -76,7 +77,7 @@ func _init(class_data: Dictionary, attributes: Dictionary, balance: Dictionary) 
 			)
 
 
-## 職業資料的預設素質（階段 4 之前的暫用角色）。
+## 職業資料的預設素質：創角的推薦配點，也是沒有登入角色時（直接開遠征場景、測試）的素質。
 static func default_attributes(class_data: Dictionary) -> Dictionary:
 	var attributes: Variant = class_data.get("default_attributes", {})
 	return attributes if attributes is Dictionary else {}

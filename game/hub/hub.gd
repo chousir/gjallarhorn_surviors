@@ -6,7 +6,8 @@ extends Node3D
 ## - 移動沿用遠征的控制（PlayerMotor：WASD／方向鍵／滑鼠點地，沿牆滑動，NPC 也擋路）。
 ## - 靠近 NPC（HubLayout.npc_in_reach）時下方顯示「與 〇〇 交談 [空白鍵]」，名牌變金色；
 ##   Space 開啟功能視窗：統領 = 選圖介面（WP4.4：地圖、難度滑桿、出發），其他 = 「即將開放」。
-## - 快捷鍵（SV-01）：C 角色面板（WP4.5 之前是「即將開放」）、X 切換角色（回選角畫面）、Esc 選項選單。
+## - 快捷鍵（SV-01）：C 角色面板（WP4.5：狀態頁與配點，確定配點時存角色檔）、X 切換角色（回選角畫面）、
+##   Esc 選項選單。
 ## - 視窗或選單開著時不能移動、不能交談。
 ##
 ## 直接啟動：Godot --path . res://game/hub/hub.tscn（沒有登入角色時用預設的劍士外觀）。
@@ -87,6 +88,7 @@ func _ready() -> void:
 	hud.switch_pressed.connect(switch_character)
 	hud.options_pressed.connect(open_menu)
 	hud.expedition.depart_requested.connect(Session.start_expedition)
+	hud.character_panel.committed.connect(_on_attributes_committed)
 	hud.menu.title_requested.connect(Session.return_to_title)
 	hud.menu.quit_requested.connect(_quit)
 	_update_player_view(0.0)
@@ -110,6 +112,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.expedition.difficulty_panel.close()
 		elif hud.expedition.visible:
 			hud.expedition.close()
+		elif hud.character_panel.visible:
+			hud.character_panel.close()
 		elif hud.dialog.visible:
 			hud.dialog.close()
 		elif hud.menu.visible:
@@ -168,12 +172,12 @@ func open_expedition() -> void:
 	)
 
 
-## 角色面板（C）：WP4.5 之前是「即將開放」。
+## 角色面板（C；WP4.5）：預設在狀態頁。
 func open_character_panel() -> void:
 	if hud.is_modal():
 		return
 	motor.clear_destination()
-	hud.dialog.open("", tr("UI_HUB_CHARACTER"), tr("UI_HUB_CHARACTER_DESC"))
+	hud.character_panel.open(character)
 
 
 ## 切換角色（X）：回到選角畫面。
@@ -210,6 +214,13 @@ func ground_to_screen(point: Vector2) -> Vector2:
 ## 朝向向量 → 讓 GreyboxAvatar（面向 +Z）面向該方向的旋轉角。
 static func avatar_yaw(facing: Vector2) -> float:
 	return atan2(facing.x, facing.y)
+
+
+## 確定配點：角色檔已由面板改好（CharacterSheet.commit），這裡存檔。沒有登入角色（直接開主城場景）
+## 時只改記憶體中的預設角色。
+func _on_attributes_committed() -> void:
+	if Session.has_character():
+		SaveManager.save_character(character)
 
 
 func _quit() -> void:

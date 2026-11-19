@@ -2,7 +2,8 @@ class_name PlayerFrameHud
 extends Control
 ## 左上角的頭像框（SV-03，WP3.6）：頭像（灰盒：職業色方塊 + 職業名的第一個字）、等級、角色名與職業、
 ## HP 條（護盾是 HP 條下緣的淡藍細條，長度 = 護盾 ÷ 最大 HP）、本局經驗條、增益圖示列。
-## 角色名在階段 4 的建立角色之前一律是預設名（UI_HUD_DEFAULT_NAME）。
+## 角色名：從主城出發的遠征是角色的名稱（WP4.5，Arena 呼叫 set_display_name）；直接開遠征場景
+## （沒有登入角色）時是預設名（UI_HUD_DEFAULT_NAME）。
 
 const PORTRAIT_SIZE: Vector2 = Vector2(104.0, 104.0)
 const BAR_LEFT: float = 120.0
@@ -29,6 +30,8 @@ var shield_bar: ProgressBar
 var hp_label: Label
 var xp_bar: ProgressBar
 var buff_bar: BuffBarHud
+
+var _class_name_text: String = ""
 
 
 ## class_data：classes.json 的職業（頭像顏色用 greybox_body_color）。
@@ -57,8 +60,9 @@ func setup(class_id: String, class_data: Dictionary) -> void:
 	level_label.size = Vector2(PORTRAIT_SIZE.x, LEVEL_FONT_SIZE + 8.0)
 	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(level_label)
+	_class_name_text = class_name_text
 	name_label = _label(NAME_FONT_SIZE)
-	name_label.text = tr("UI_HUD_NAME_CLASS") % [tr("UI_HUD_DEFAULT_NAME"), class_name_text]
+	set_display_name("")
 	name_label.position = Vector2(BAR_LEFT, 0.0)
 	add_child(name_label)
 	hp_bar = make_bar(HP_COLOR, BAR_BACKGROUND)
@@ -83,6 +87,12 @@ func setup(class_id: String, class_data: Dictionary) -> void:
 	buff_bar = BuffBarHud.new()
 	buff_bar.position = Vector2(BAR_LEFT, xp_bar.position.y + XP_BAR_HEIGHT + 10.0)
 	add_child(buff_bar)
+
+
+## 角色名（空字串 = 預設名「遠征者」）＋職業。
+func set_display_name(display_name: String) -> void:
+	var shown: String = display_name if not display_name.is_empty() else tr("UI_HUD_DEFAULT_NAME")
+	name_label.text = tr("UI_HUD_NAME_CLASS") % [shown, _class_name_text]
 
 
 func refresh(battle: Battle) -> void:

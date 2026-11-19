@@ -99,17 +99,7 @@ func set_level(skill_id: String, level: int) -> void:
 
 ## 把六項素質設成指定值（取代原本的素質修正），並重算最大 HP。
 func set_attributes(values: Dictionary[StringName, float]) -> void:
-	var block: StatBlock = battle.stats.block
-	block.remove_by_source(CharacterStats.ATTRIBUTE_SOURCE)
-	for stat_id: StringName in StatIds.ATTRIBUTES:
-		block.add_modifier(
-			Modifier.flat(
-				stat_id,
-				values.get(stat_id, 0.0),
-				CharacterStats.ATTRIBUTE_SOURCE,
-				Modifier.SourceKind.ATTRIBUTE
-			)
-		)
+	CharacterSheet.set_attributes(battle.stats.block, values)
 	battle.refresh_stats()
 	_refresh()
 

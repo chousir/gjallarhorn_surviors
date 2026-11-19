@@ -57,14 +57,14 @@ S1.1-03～05、S1.2-01～03、S1.4-05、S1.8-01～03、S1.10-01、SV-01、SV-11�
 
 ## 階段驗收清單
 
-- [ ] 關閉遊戲再開，角色、等級、素質、碎銀都在
-- [ ] 建立兩個角色，確認等級與素質各自獨立、碎銀共用
+- [x] 關閉遊戲再開，角色、等級、素質、碎銀都在（存檔層 `test_save_repository`；等級 `expedition_flow`、素質 `character_panel` 都從磁碟重新讀檔比對；實際關閉遊戲再開由使用者試玩確認）
+- [x] 建立兩個角色，確認等級與素質各自獨立、碎銀共用（`test_save_repository` 的兩角色獨立與碎銀共用；角色面板只改目前角色的角色檔，`test_character_sheet`）
 - [x] 損毀主存檔後能從備份還原（WP4.1：`test_save_store`、`test_save_repository`；遊戲內的提示 WP4.2：情境 `create_character` 的 `07b`）
 - [x] 創角加點顯示本次消耗且計算正確（WP4.2：`test_attribute_allocation`、情境 `create_character`）
 - [x] 主城 NPC 互動提示與 `Space` 可用（WP4.3：`test_hub`、情境 `hub_walk`）
 - [x] 選圖介面資訊齊全，滑桿影響遠征內怪物與戰利品加成（WP4.4：情境 `expedition_flow`、`test_expedition`；戰利品加成實際影響的裝備掉落在階段 5）
 - [x] 死亡與通關都能取得經驗並回主城（WP4.4：情境 `expedition_flow` 的陣亡、通關、放棄三種結算）
-- [ ] `stress_600` 效能未退步；`tools/check.ps1` 全綠
+- [x] `stress_600` 效能未退步；`tools/check.ps1` 全綠（WP4.5：`docs/reports/phase-04-perf.md`）
 
 ## 使用者試玩清單（約 30 分鐘）
 

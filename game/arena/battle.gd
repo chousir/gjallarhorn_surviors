@@ -58,6 +58,8 @@ var loot_rng: Rng
 var meat_rng: Rng
 ## 角色數值（素質、裝備、衍生數值）。
 var stats: CharacterStats
+## 角色的 Base 等級（最大 HP 的職業成長；WP4.5 起由 Arena.apply_character 從角色檔設定）。
+var base_level: int = 1
 ## 玩家對怪物的傷害計算。
 var calculator: DamageCalculator
 var motor: PlayerMotor
@@ -722,9 +724,9 @@ func _step_periodic_heal(delta: float) -> void:
 		run.heal(run.max_hp * ratio)
 
 
-## 角色數值改變（增益、除錯面板改素質）後重算最大 HP。
+## 角色數值改變（增益、除錯面板改素質、套用角色檔）後重算最大 HP。
 func refresh_stats() -> void:
-	run.refresh_max_hp(stats.max_hp(1, 1))
+	run.refresh_max_hp(stats.max_hp(base_level, 1))
 
 
 ## 世界亂數的種子改變後，讓戰鬥亂數跟著重新衍生（情境固定種子時用）。
