@@ -33,8 +33,16 @@ static func build() -> Theme:
 	theme.set_color("font_disabled_color", "Button", FONT_DISABLED_COLOR)
 	theme.set_stylebox("normal", "LineEdit", _box(INPUT_COLOR, BORDER_COLOR, 1))
 	theme.set_stylebox("focus", "LineEdit", _box(INPUT_COLOR, GOLD_COLOR, 2))
-	theme.set_stylebox("panel", "PanelContainer", _box(PANEL_COLOR, BORDER_COLOR, 1))
+	theme.set_stylebox("panel", "PanelContainer", panel_box(false))
 	return theme
+
+
+## 面板的底框；opaque 時底色完全不透明（主城的視窗：蓋在不做深度測試的 3D 名牌上面）。
+static func panel_box(opaque: bool) -> StyleBoxFlat:
+	var box: StyleBoxFlat = _box(PANEL_COLOR, BORDER_COLOR, 1)
+	if opaque:
+		box.bg_color.a = 1.0
+	return box
 
 
 static func _box(color: Color, border: Color, width: int) -> StyleBoxFlat:

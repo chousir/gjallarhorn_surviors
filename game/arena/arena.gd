@@ -55,6 +55,8 @@ static var run_loot: bool = true
 static var run_meat: bool = true
 ## 不是空字串時，每次載入場景都用這張地圖（情境用；重新開始後仍保留）。優先於命令列 --map= 與 map_id。
 static var map_override: String = ""
+## 下一次載入場景要用的地圖（主城出發時指定，讀一次就清掉；WP4.3）。優先於命令列 --map= 與 map_id。
+static var requested_map_id: String = ""
 
 ## 要載入的地圖 ID（data/maps/<ID>.json）。決定順序：map_override → 命令列 --map=<ID> → 這個值。
 @export var map_id: String = "map_ashen_marches"
@@ -199,9 +201,13 @@ static func resolve_class_id(fallback: String) -> String:
 	return fallback
 
 
-## 決定這一場的地圖：map_override → 命令列 --map=<ID> → fallback。不存在的地圖回報錯誤並改用 fallback。
+## 決定這一場的地圖：map_override → requested_map_id → 命令列 --map=<ID> → fallback。
+## 不存在的地圖回報錯誤並改用 fallback。
 static func resolve_map_id(fallback: String) -> String:
 	var chosen: String = map_override
+	if chosen.is_empty():
+		chosen = requested_map_id
+	requested_map_id = ""
 	if chosen.is_empty():
 		for arg: String in OS.get_cmdline_user_args():
 			if arg.begins_with(MAP_ARG_PREFIX):

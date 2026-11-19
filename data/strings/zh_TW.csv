@@ -385,3 +385,29 @@ UI_ATTR_VIT_EFFECT,+2% 最大 HP、+0.1 HP／秒、+2% 治療
 UI_ATTR_INT_EFFECT,+3 MATK
 UI_ATTR_DEX_EFFECT,縮短詠唱、+0.1% 二重詠唱、遠程 +3 ATK
 UI_ATTR_LUK_EFFECT,+0.3% 爆擊、+0.1% 迴避、+0.05% 二重詠唱
+HUB_GJALLARHOLD_NAME,號角堡・盟誓廣場
+NPC_MARSHAL_NAME,女武神統領・希格倫
+NPC_TRADER_NAME,侏儒行商・布洛克
+NPC_SMITH_NAME,符文鐵匠・辛德里
+NPC_SKALD_NAME,吟遊史官・布拉吉
+NPC_BEASTMASTER_NAME,馴獸師・艾拉
+NPC_MARSHAL_DESC,「號角已經響起，遠征者。」\n選擇地圖與難度的介面即將開放；目前可以直接出發前往灰燼原野。
+NPC_TRADER_DESC,販售各類裝備與精煉用的礦石，也收購你從遠征帶回來的戰利品。\n此功能即將開放。
+NPC_SMITH_DESC,以符文精煉武器與防具。\n此功能即將開放。
+NPC_SKALD_DESC,記錄同盟的事蹟；達成成就可得傳頌點數，用來提升抽選特權。\n此功能即將開放。
+NPC_BEASTMASTER_DESC,照顧與培養同行的寵物。\n此功能即將開放。
+UI_HUB_TALK,與 %s 交談
+UI_HUB_KEY_SPACE,空白鍵
+UI_HUB_CHARACTER,角色
+UI_HUB_SWITCH,切換角色
+UI_HUB_OPTIONS,選項
+UI_HUB_COMING_SOON,即將開放
+UI_HUB_CHARACTER_DESC,角色面板（裝備、背包、卡片、寵物、狀態、職業）即將開放。
+UI_HUB_CLOSE,關閉
+UI_HUB_DEPART,出發：%s
+UI_HUB_FRAME_LEVEL,%s　Base Lv.%d／Job Lv.%d
+UI_HUB_FRAME_CURRENCY,碎銀 %d　　盟約印記 %d
+UI_HUB_MENU_RESUME,繼續
+UI_HUB_MENU_SETTINGS,設定
+UI_HUB_MENU_TITLE,回到標題畫面
+UI_HUB_MENU_QUIT,離開遊戲

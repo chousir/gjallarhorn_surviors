@@ -312,6 +312,8 @@ user://save/
 
 **實作現況（WP4.2）**：主場景 `ui/main/main.tscn` 是 `FrontEnd`，標題（`TitleScreen`）、選角（`CharacterSelect`）、創角（`CharacterCreate`）、設定（`SettingsPanel`）都是它的子節點，一次顯示一個；資料的讀寫都在 `FrontEnd`，畫面只發訊號。存檔的提示顯示在畫面上方的紅條。設定存在帳號檔的 `settings`，由 `GameSettings` 套用（音量 → `default_bus_layout.tres` 的 Master／Music／SFX 匯流排；視窗模式與解析度在情境與 headless 時不套用）。情境執行中（`AutoTest.active`）沒有自己 `open()` 時，`SaveManager` 用 `user://autotest_save/<情境名>`，不碰正式存檔。「進入」角色 = `Session.select_character` + `Session.start_expedition`（主城在 WP4.3 加入後改成進主城）。
 
+**實作現況（WP4.3）**：主城是 `game/hub/hub.tscn`（`Hub`），版面與 NPC 在 `data/hub.json`（`GameData.hub`；layout 的格式同遠征地圖，但不放在 `data/maps/`，所以不受遠征地圖規範 `MapRules` 檢查）。純邏輯在 `core/hub/hub_layout.gd`（`HubLayout`：地圖 + NPC 碰撞圓、互動範圍、出發地圖），介面在 `ui/hub/`（`HubHud`、`HubDialog`、`HubMenu`）。架構文件第 2 節原本把主城放在 `meta/`；目前主城只有場景與介面，先放在 `game/hub/` 與 `ui/hub/`，各 NPC 的功能（行商、鐵匠……）做出來時再放 `meta/`。場景流程：選角「進入」→ `Session.enter_hub()`；`X` → `Session.return_to_select()`（`FrontEnd` 讀 `Session.consume_front_start()` 直接顯示選角畫面）；選項選單「回到標題畫面」→ `Session.return_to_title()`；統領「出發」→ `Session.start_expedition(地圖)`，地圖經 `Arena.requested_map_id` 傳給遠征場景（讀一次就清掉；WP4.4 的選圖介面沿用）。
+
 ## 11. 自動化驗證機制
 
 - **單元測試**：`tools/run_tests.ps1` 以 headless 執行 GUT。

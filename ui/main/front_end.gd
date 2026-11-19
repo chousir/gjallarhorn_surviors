@@ -2,7 +2,7 @@ class_name FrontEnd
 extends Control
 ## 主場景（WP4.2）：標題 → 選角 → 創角，以及設定選單。三個畫面都是這個節點的子節點，一次顯示一個。
 ## 啟動時開啟存檔（SaveManager）並套用設定；存檔的提示（從備份還原、讀不到……）顯示在畫面上方。
-## 進入角色：Session.select_character → Session.start_expedition（主城在 WP4.3 加入後改成進主城）。
+## 進入角色：Session.select_character → Session.enter_hub（WP4.3：主城）。從主城切換角色（X）回來時直接顯示選角畫面。
 
 enum Screen { TITLE, SELECT, CREATE }
 
@@ -50,7 +50,10 @@ func _ready() -> void:
 		not AutoTest.active and DisplayServer.get_name() != "headless"
 	)
 	Session.clear_character()
-	show_title()
+	if Session.consume_front_start() == Session.FrontStart.SELECT:
+		show_select()
+	else:
+		show_title()
 
 
 func show_title() -> void:
@@ -99,7 +102,7 @@ func delete_character(character_id: String) -> void:
 
 func enter_character(data: Dictionary) -> void:
 	Session.select_character(data)
-	Session.start_expedition()
+	Session.enter_hub()
 
 
 func _show(screen: Screen) -> void:

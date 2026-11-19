@@ -4,10 +4,10 @@
 
 ## 目前位置
 
-- **階段**：4 局外基礎，進度 2／5（WP4.1 存檔系統、WP4.2 標題、選角、創角已完成，2026-11-19）。階段 1、2、3（含插入的 3A、3B）全部工作包都已完成。規劃書 `docs/plans/phase-04-meta-foundation.md`。
+- **階段**：4 局外基礎，進度 3／5（WP4.1 存檔系統、WP4.2 標題、選角、創角、WP4.3 主城與 NPC 互動已完成，2026-11-19）。階段 1、2、3（含插入的 3A、3B）全部工作包都已完成。規劃書 `docs/plans/phase-04-meta-foundation.md`。
 - **階段 3 的使用者試玩**（規劃書「使用者試玩清單」，約 30 分鐘）還沒做：這是「好不好玩」的第一個判斷點，若指出核心問題，先回頭修再繼續階段 4。使用者睡前要求連續做工作包，所以我先往階段 4 走。
-- **下一個工作包**：WP4.3 主城與 NPC 互動（`docs/plans/phase-04-meta-foundation.md`）。
-- **WP4.2 之後直接開遊戲（不帶場景參數）會進標題畫面**：開始 → 選角 → 建立角色 → 進入，目前「進入」直接出發遠征（以角色的職業；素質仍是階段 3 的固定範本，WP4.5 才換成角色的真實素質；HUD 的角色名仍是「遠征者」）。正式存檔在 `user://save`（`%APPDATA%\Godot\app_userdata\<專案名>\save`）。
+- **下一個工作包**：WP4.4 遠征選圖與結算回饋（`docs/plans/phase-04-meta-foundation.md`）。統領的視窗目前是暫時的「出發：灰燼原野」，WP4.4 換成選圖介面；結算後回主城也在 WP4.4。
+- **WP4.3 之後直接開遊戲（不帶場景參數）會進標題畫面**：開始 → 選角 → 建立角色 → 進入 → **主城**（號角堡・盟誓廣場）→ 走到統領旁按空白鍵 →「出發：灰燼原野」（以角色的職業；素質仍是階段 3 的固定範本，WP4.5 才換成角色的真實素質；遠征 HUD 的角色名仍是「遠征者」；遠征結束後還不會回主城，WP4.4 做）。主城裡 X 回選角畫面、Esc 選項選單。正式存檔在 `user://save`（`%APPDATA%\Godot\app_userdata\<專案名>\save`）。
 - **WP3.6 之後直接開遊戲**：完整 HUD（左上頭像框、上方計時與統計、右上小地圖、下方道具列與技能列、腳下 HP 條）、烤肉、Esc 暫停選單（可放棄遠征）、新的結算畫面；每局隨機時段與天氣。
 - **直接開遊戲現在預設是灰燼原野**（`map_ashen_marches`，有波次表、頭目、事件）；`-- --map=map_test_arena` 換回舊的灰盒地圖。情境基底預設 `map_test_arena`，要灰燼原野的情境自己設 `Arena.map_override`（見 `boss_fight`）。
 - **規劃書**：`docs/plans/phase-03-run-loop.md`（已加上「3A 修訂」，見 `phase-03a-review-fixes.md` 第 4 節）。階段 3A 的總結在 `docs/reports/phase-03a-review.md`，階段 3B 的總結在 `docs/reports/phase-03b-review.md`
@@ -63,6 +63,8 @@
 | 2026-11-17 | WP3.6 回復、小地圖、HUD、暫停、結算（Opus 5.5） | **烤肉**（S1.7-12～13）：`MeatSupply`（`game/run/`）——一般怪 1.5%、菁英 1、頭目 1【提案】、災主 2，45 秒保底（任何掉落都歸零、只在戰鬥推進時計時、保底不打亂亂數序列），地上要走過去撿、不受磁鐵影響，每塊回復 `Formulas.meat_heal`；`Battle.meat_enabled`（預設關）／`Arena.run_meat`（正式遊玩開），所以 headless 測試與既有情境的數字完全不變（16 個情境加了 `Arena.run_meat = false`）。**HUD 重排**（`BattleHud`）：左上 `PlayerFrameHud`（頭像、等級、「遠征者・職業」、HP 條 + 下緣的護盾細條、經驗條、`BuffBarHud` 增益圖示：增益技能的剩餘秒數、神祇的精煉層數、護盾量），下面是一般神祇列；上方中央計時、擊殺／碎銀／寶箱價格、時段・天氣；右上 `MinimapHud`（北朝上、障礙物輪廓、玩家箭頭、每個寶箱、菁英、頭目、烽火圈，`balance.json` 的 `minimap.spans` 四級縮放，範圍外的寶箱與頭目夾在邊緣）+ ＋／－／DPS 按鈕 + 地圖名與座標；下方技能列（名稱與等級移到格子下面，修掉冷卻秒數重疊的已知問題）與正上方的道具列；`FootHpBar` 腳下 HP 條（綠→黃→紅）。頭目血條下移到 160。**時段與天氣** `RunAmbience`（4 時段 × 3 天氣，`balance.json` 的 `ambience`，Arena 用世界種子 + 偏移另建亂數）。**暫停** `PauseMenu`（Esc；繼續、選項〔階段 4 的說明〕、放棄遠征要按兩次）；暫停是 Arena 不推進戰鬥，不是暫停整棵樹。**結算** `ResultPanel`：陣亡／遠征成功／放棄遠征（`RunState.abandoned`，`Battle.is_over` 也算它）、遠征統計（通關時寫災主已討伐）、技能傷害排行（比例條）、戰利品欄留空。測試 508 項全過（新增 `test_meat_supply` 9 項、`test_hud_logic` 10 項）；`check.ps1` 全綠；情境 `hud_full`（37 項，5 張）、`result_screen`（40 項，4 張）截圖已檢視，其餘情境重跑結果見下。其餘 17 個情境重跑全過（含 `combat_basic`、`horde_200`）；升級畫面的技能 tooltip 原本會蓋住格子下面的名稱，改成排在整欄下面（`levelup_ui/02_upgrades`）。**`stress_600`（同一台機器、和改動前的版本交替跑）**：改動前平均 147～149 FPS、1% low 81；第一版 125.5 FPS——找到是小地圖每幀掃怪與重畫（關掉後回到 141.5），改成每秒更新 20 次後 **142 FPS、1% low 77～80、p99 11.6 ms**。剩下約 0.3 ms／幀（約 −4%）是新增的 HUD 元件本身（`HUD 與玩家` +0.03 ms、渲染 CPU +0.05 ms，其餘在引擎的介面處理），仍遠高於 60 FPS 的門檻；**這是效能退步，列在已知問題**，WP3.7 收尾時再看要不要再壓。 |
 | 2026-11-19 | WP3.7 bot 與整局驗收（階段 3 完成；Opus 5.5） | **bot**：`RunBot`（`game/bot/run_bot.gd`，16 方向評分：怪群依扇區與距離扣分、HP 越低越怕；目標順序 寶箱 → 烤肉（HP < 80%）→ 烽火圈 → 魂晶與碎銀（HP ≥ 50%）；避開頭目預警與敵方投射物、地圖邊緣；選卡依簡單分數）、`BotRun`（headless 整局與摘要）、`tools/bot_sweep.gd`（多種子掃描）。**校正**：`xp_quadratic` 0.6 → 0.38、灰燼原野前 30 秒 `rate` 1.0 → 2.5（×0.2 照規格）。預設難度兩職業各 6 局：Lv.5 70～79 秒、災主登場時 10 局 Lv.29～30、11／12 局活著進入災主戰、8 局通關。敵人數量 ×3：Lv.10 98～131 秒（參考 71 秒，待審稿第 29 項）。**驗證**：整合測試 `test_bot_run`（兩職業 Lv.5 70.8／73.5 秒、災主時 Lv.29）；情境 `bot_run` 兩職業通過（49／47 項），16 張截圖已檢視（升級、寶箱、1:00、圍攻潮、野豬王 HP 條與預警圈、6:00 碎銀不足提示、災主 HP 條、結算的技能傷害排行）；`check.ps1` 全綠（510 測試）；全部 19 個情境重跑通過；`stress_600` 四種模式（新增 `--map=ashen`、`--loot=on`）全部過門檻，預設 138 FPS。**文件**：影片對照 `docs/reports/phase-03-video-checklist.md`（38 項；差異 3：中途離開續玩、結算的頭目數與 DPS → backlog；×3 節奏 → 待審稿），報告 `docs/reports/phase-03-wp37.md`，`03-formulas.md` 第 11、19 節 |
 | 2026-11-19 | WP4.1 存檔系統（Opus 5.5） | `core/save/`：`SaveSchema`（帳號檔與角色檔的欄位與預設值、JSON 讀回的數字轉回整數、基本檢查、UUID）、`SaveMigrator`（版本遷移鏈：逐步套用、版本欄位由遷移器改、沒有版本／版本太新／缺步驟三種失敗）、`SaveStore`（原子寫入 `.tmp` → 確認可解析 → 舊檔改 `.bak` → 改名；讀取時先完成上次沒做完的寫入、主檔壞掉時改名 `.corrupt` 並從 `.bak` 還原）、`SaveRepository`（帳號 + 角色、選角順序、上限 10、刪除、遷移後立刻寫回、版本太新的帳號鎖定不寫、給玩家的提示 `notices`）。`SaveManager` autoload 改成薄包裝：**啟動時不碰磁碟**，第一次用到或 `open(root)` 時才讀帳號檔。`balance.json` 新增 `save`（角色上限、預設設定）；翻譯表新增 4 條存檔提示。測試 540 項全過（新增 `test_save_store` 11、`test_save_migrator` 5、`test_save_repository` 14）；故意拿掉「從備份還原」與「整數轉回」時 7 項失敗（確認測試抓得到）。`check.ps1` 全綠。本工作包沒有畫面，未跑情境 |
+| 2026-11-19 | WP4.2 標題、選角、創角（Opus 5.5） | 主場景改為 `FrontEnd`（`ui/main/`）：**標題**（Logo 以 shader 把 JPG 白底換成背景色、中文副標、開始／設定／離開）、**選角**（10 格、名稱／職業／Base／Job、3D 預覽、刪除的確認視窗顯示角色名、上次的角色預設選中）、**創角**（名稱、職業說明與推薦配點、性別、髮型男女各 4 種的灰盒幾何體、髮色 8、服裝色 8、六項素質的加點按鈕顯示「消耗 n 點」、點數不足或到上限時停用、可退回、重置、套用推薦配點；沒用完的點數存在 `unspent_points`）、**設定選單**基本版（主音量／音樂／音效、視窗模式、解析度、按鍵說明；存在帳號檔、啟動時套用；暫停選單的「選項」也開它）、**存檔提示**的紅條。邏輯：`AttributeAllocation`（`core/stats/`，WP4.5 角色面板共用：以已存檔的值為下限）、`CharacterProfile`（名稱檢查、外觀查詢、組出角色資料）、`GameSettings`。資料：`data/appearance.json`、`balance.json` 的 `attributes.max_value`、`save.name_max_length`、`settings`。`default_bus_layout.tres` 新增 Music、SFX 匯流排。`AutoTest.active`：情境中 `SaveManager` 預設用 `user://autotest_save/<情境名>`。`Session` 記住目前角色、「進入」= 出發遠征（WP4.3 改進主城）。局外介面的灰盒主題 `FrontTheme`。驗證：測試 540 → 556 全過（`test_attribute_allocation` 9、`test_character_creation` 7）；情境 `create_character` 通過（58 項、9 張截圖，逐張看過）、`hud_full`（暫停選單的設定）、`smoke` 通過；`check.ps1` 全綠。`stress_600` 未重跑（本工作包沒有改戰鬥與 HUD 的每幀邏輯，只在暫停選單多一個隱藏的節點；階段收尾時重跑） |
+| 2026-11-19 | WP4.3 主城與 NPC 互動（Opus 5.5） | **主城** `game/hub/hub.tscn`（`Hub`）：灰盒號角堡・盟誓廣場——石板地面（44×30）、中央台座上的號角紀念碑、四個火盆（火焰 + 點光源）、兩尊雕像、北側與東西兩側的建築方塊加屋頂；版面、NPC 站位與外觀在 `data/hub.json`。**NPC**：統領、行商、鐵匠、史官、馴獸師 5 位，用玩家的灰盒外觀（`GreyboxAvatar`）組裝、頭上名牌（`Label3D`），本身是碰撞圓、玩家不能穿過。**互動**（S1.4-05）：`HubLayout.npc_in_reach`（中心距離 ≤ 2.4 的最近一位），下方提示「與 〇〇 交談 [空白鍵]」、名牌變金色；Space 開 `HubDialog`——統領是暫時的出發視窗（「出發：灰燼原野」，WP4.4 換成選圖介面），其他 4 位是功能說明 +「此功能即將開放」。**快捷鍵**（SV-01）：C 角色面板（WP4.5 之前是即將開放）、X 切換角色（登出並回選角畫面、選中剛才的角色）、Esc 選項選單（繼續、設定、回到標題畫面、離開遊戲）；右上三個按鈕可點、不拿焦點（空白鍵不會誤按）。視窗或選單開著時不能移動、不能交談；Esc 先關設定、再關視窗或選單。左上角色名、職業、Base／Job 等級、碎銀、盟約印記，上方中央地名。**流程**：選角「進入」→ 主城（原本直接遠征）；`Session.enter_hub`／`return_to_select`／`return_to_title`／`consume_front_start`；`Arena.requested_map_id`（主城指定的地圖，讀一次就清掉）。**測試**：新增 `test_hub`（7 項：資料（v1.0 的 5 位、名稱與說明有翻譯、只有統領出發、出發地圖存在、外觀合法）、站位不在障礙物裡且互動範圍互不重疊、互動範圍的最近／邊界／同距離、5 位都從出生點走得到且走到後可以交談、NPC 擋路、`consume_front_start` 只讀一次、`requested_map_id` 只用一次）；探針（拿掉 NPC 的碰撞圓）讓「NPC 擋路」失敗後還原，並補上「停在前面那一側」的斷言。共 563 測試全過、`check.ps1` 全綠。**情境 `hub_walk`**（60 項，8 張截圖已檢視）：`01` 出生點——左上「芙蕾雅測試／魔法師 Base Lv.1／Job Lv.0／碎銀 1234 盟約印記 56」、上方「號角堡・盟誓廣場」、右上「角色 C」「切換角色 X」「選項 Esc」，紀念碑、統領、史官、行商、鐵匠與名牌，紅髮紫衣的玩家拿著法杖；`02` 點地走到統領前方，名牌變金色、下方「與 女武神統領・希格倫 交談　[空白鍵]」；`03` 統領的視窗（台詞、「出發：灰燼原野」「關閉」）；`04` 鍵盤走到行商，「此功能即將開放」只有關閉按鈕；`05` C 的角色面板佔位；`06` 選項選單四個按鈕；`07` X 回到選角畫面、選中剛才的角色；`08` 再進入、統領出發 → 灰燼原野、魔法師。第一版發現的問題：按 X 換場景後節點已離開場景樹、`get_viewport()` 是空的（改為先標記輸入已處理再執行）；出生點的鏡頭把紀念碑切掉、下方露出一大塊地圖外（出生點往北、鏡頭拉遠到 34）；火盆太亮；視窗與左上資訊框半透明，名牌字會透出來（改為不透明，`FrontTheme.panel_box`）。`create_character` 改為進入後到主城（58 項通過，`08_hub` 已檢視）；`smoke`、`hud_full`、`result_screen` 重跑通過。`stress_600` 未跑：沒有改戰鬥的程式（只有 `Arena.resolve_map_id` 多讀一個靜態變數） |
 
 ## 目前的檔案配置
 
@@ -124,6 +126,7 @@
 - WP3.6：`game/run/meat_supply.gd`（`MeatSupply`）、`game/run/run_ambience.gd`（`RunAmbience`）、`ui/hud/`（`player_frame_hud.gd`、`buff_bar_hud.gd`、`minimap_hud.gd`、`foot_hp_bar.gd`、`pause_menu.gd`、`result_panel.gd`；`battle_hud.gd` 重寫）、`autotest/hud_full.gd`、`autotest/result_screen.gd`、`tests/unit/test_meat_supply.gd`、`tests/unit/test_hud_logic.gd`。`balance.json` 多了 `meat`、`minimap`、`ambience`；翻譯表多了 HUD、暫停、結算、時段天氣、地圖名（`MAP_<地圖 ID>_NAME`）的文字。`BattleHud.bind(battle, class_id, map_id)` 的參數變了。
 - WP3.7：`game/bot/run_bot.gd`（`RunBot`）、`game/bot/bot_run.gd`（`BotRun`，headless 整局）；`tools/bot_sweep.gd`（`--script` 執行，不能直接寫 autoload 名稱，所以 `BotRun.create` 收 `GameData` 節點當參數）；`autotest/bot_run.gd`；`tests/integration/test_bot_run.gd`。
 - WP4.1：`core/save/`（`save_schema.gd`、`save_migrator.gd`、`save_store.gd`、`save_repository.gd`）、`autoload/save_manager.gd`、`tests/unit/test_save_store.gd`、`test_save_migrator.gd`、`test_save_repository.gd`。存檔在 `user://save/`（`account.json`、`characters/<UUID>.json`，各有 `.bak`）。
+- WP4.3：`data/hub.json`（`GameData.hub`）、`core/hub/hub_layout.gd`（`HubLayout`）、`game/hub/`（`hub.tscn`、`hub.gd`）、`ui/hub/`（`hub_hud.gd`、`hub_dialog.gd`、`hub_menu.gd`）、`autotest/hub_walk.gd`、`tests/unit/test_hub.gd`；`FrontTheme.panel_box`；翻譯 `HUB_*`、`NPC_*_NAME／_DESC`、`UI_HUB_*`。
 - WP4.2：`ui/main/`（`main.tscn` 改用 `front_end.gd`、`title_screen.gd`、`logo_matte.gdshader`）、`ui/character/`（`character_select.gd`、`character_create.gd`、`avatar_preview.gd`、`greybox_avatar.gd`）、`ui/settings/`（`settings_panel.gd`、`game_settings.gd`）、`ui/common/front_theme.gd`、`core/stats/attribute_allocation.gd`、`core/character_profile.gd`、`data/appearance.json`、`default_bus_layout.tres`、`autotest/create_character.gd`、`tests/unit/test_attribute_allocation.gd`、`test_character_creation.gd`。`autoload/session.gd` 不再是空殼。
 
 ## 已實測的指令
@@ -132,6 +135,12 @@
 
 ## 給後續工作包的實測筆記
 
+- **主城（WP4.3）**：
+  - 主城的版面在 `data/hub.json`，**不放 `data/maps/`**（那裡的每張圖都要通過遠征地圖規範 `test_map_rules`）。NPC 的碰撞圓由 `HubLayout.from_data` 加進地圖，不寫在 `obstacles`；`obstacles` 的 `kind`（`landmark`／`brazier`／`statue`／`building`）只決定灰盒外觀。移動 NPC 或障礙物後跑 `test_hub`（站位、互相不重疊、從出生點走得到）。
+  - 情境基底會把 `Arena.map_override` 設成測試地圖；要從主城出發到正式地圖的情境在 `run()` 開頭設回空字串（見 `hub_walk`）。
+  - 會換場景的輸入（X、選單的回到標題、出發）：先 `set_input_as_handled()` 再換場景，換完節點已不在場景樹上、`get_viewport()` 是空的。
+  - `Label3D` 名牌開了 `no_depth_test`，蓋在它上面的介面面板要不透明（`FrontTheme.panel_box(true)`），否則字會透出來。
+  - 主城的鏡頭距離在 `hub.json` 的 `camera`（覆蓋 `balance.json` 的 `camera`）。
 - **局外介面（WP4.2）**：
   - 深色背景上 Godot 預設主題的按鈕幾乎看不見：局外畫面一律掛 `FrontTheme.build()`（`FrontEnd` 與 `SettingsPanel` 已掛）；toggle 按鈕選中時是鎦金色。
   - 畫面要能在 1080 高內放下：創角畫面第一版底部按鈕被切掉，是看截圖才發現的（情境的點擊仍然通過）。
@@ -250,7 +259,6 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
 - **效能量測**：垂直同步預設開啟，本機螢幕約 144 Hz，平均 FPS 會被卡在 140 左右；要看實際成本時關掉（`stress_600` 預設關）。編輯器的 Profiler 無法從命令列取得，改用程式內計時（`Time.get_ticks_usec`）與 `RenderingServer.viewport_get_measured_render_time_cpu/gpu`（要先 `viewport_set_measure_render_time(rid, true)`）。
 - **情境的模擬輸入會等一幀**（`press_action` 等）；量測每幀時間的迴圈裡要改用 `Input.action_press`／`action_release`，否則兩幀會被算成一幀。
 - **投射物的下一個最佳化點**：`EnemyManager.query_segment` 每次都配置新的 `PackedInt32Array`；技能讓查詢次數成倍增加時，改成重複使用緩衝區。
-| 2026-11-19 | WP4.2 標題、選角、創角（Opus 5.5） | 主場景改為 `FrontEnd`（`ui/main/`）：**標題**（Logo 以 shader 把 JPG 白底換成背景色、中文副標、開始／設定／離開）、**選角**（10 格、名稱／職業／Base／Job、3D 預覽、刪除的確認視窗顯示角色名、上次的角色預設選中）、**創角**（名稱、職業說明與推薦配點、性別、髮型男女各 4 種的灰盒幾何體、髮色 8、服裝色 8、六項素質的加點按鈕顯示「消耗 n 點」、點數不足或到上限時停用、可退回、重置、套用推薦配點；沒用完的點數存在 `unspent_points`）、**設定選單**基本版（主音量／音樂／音效、視窗模式、解析度、按鍵說明；存在帳號檔、啟動時套用；暫停選單的「選項」也開它）、**存檔提示**的紅條。邏輯：`AttributeAllocation`（`core/stats/`，WP4.5 角色面板共用：以已存檔的值為下限）、`CharacterProfile`（名稱檢查、外觀查詢、組出角色資料）、`GameSettings`。資料：`data/appearance.json`、`balance.json` 的 `attributes.max_value`、`save.name_max_length`、`settings`。`default_bus_layout.tres` 新增 Music、SFX 匯流排。`AutoTest.active`：情境中 `SaveManager` 預設用 `user://autotest_save/<情境名>`。`Session` 記住目前角色、「進入」= 出發遠征（WP4.3 改進主城）。局外介面的灰盒主題 `FrontTheme`。驗證：測試 540 → 556 全過（`test_attribute_allocation` 9、`test_character_creation` 7）；情境 `create_character` 通過（58 項、9 張截圖，逐張看過）、`hud_full`（暫停選單的設定）、`smoke` 通過；`check.ps1` 全綠。`stress_600` 未重跑（本工作包沒有改戰鬥與 HUD 的每幀邏輯，只在暫停選單多一個隱藏的節點；階段收尾時重跑） |
 
 ## 待使用者審稿
 
@@ -328,8 +336,16 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
    - 髮色 8 種、服裝色 8 種（`data/appearance.json`）；灰盒髮型是幾何體組合（帽型半球 + 髮髻、馬尾、雙辮等），只用來區分，不代表最終造型。
    - 設定：視窗模式只有「視窗」「全螢幕」，解析度 1280×720／1600×900（預設）／1920×1080／2560×1440；按鍵綁定的修改不做（只顯示說明）。
    - 標題畫面暫時用接近白色的背景接 Logo 的白底（正式背景在階段 8）。
+31. WP4.3 的【提案】（2026-11-19；沒有回覆就照做）：
+   - 主城的版面（`data/hub.json`）：出生點在廣場南側，紀念碑在正北，統領站在紀念碑前右側，行商、史官在左右兩側的前方，鐵匠、馴獸師在東西兩側的建築前；互動半徑 2.4 單位（中心距離）。NPC 的灰盒外觀（性別、髮型、顏色）是我配的。
+   - 統領在 WP4.4 之前先用暫時的「出發：灰燼原野」視窗，讓「進入 → 主城 → 遠征」這條路可以走；其他 4 位的視窗寫一句功能說明 +「此功能即將開放」。
+   - Esc 選項選單放四個按鈕：繼續、設定、回到標題畫面、離開遊戲（SV-01 只寫「選項」）。
+   - C 的角色面板在 WP4.5 之前也是「即將開放」視窗；X 直接回到選角畫面，不再確認。
 
 ## 未決事項
+
+- **WP4.3 的使用者試玩**（約 5 分鐘，直接開遊戲 → 開始 → 進入角色）：在主城走一圈，(1) 鏡頭的距離與廣場大小（目前約 44 × 30 單位）會不會太空、太擠；(2) 走到 NPC 旁的提示是否明顯，互動半徑 2.4 是否太近或太遠；(3) 空白鍵開視窗、Esc 關閉、C、X、Esc 選單的手感；(4) 統領「出發」後進入灰燼原野。
+- **WP4.3 未驗證**：正常遊玩（`canvas_items` 縮放、1600×900 視窗）下的主城介面版面，情境只驗證 1920×1080；滑鼠點在 NPC 身上（不是地面）時會走到 NPC 旁邊被擋住停下，沒有做「點 NPC 直接交談」（規格沒有要求）。
 
 - **階段 3 的使用者試玩**（約 30 分鐘，直接開遊戲，預設灰燼原野）：兩職業各完整玩一局 12 分鐘；回報前 30 秒是否太無聊或太趕、升級頻率、寶箱價格、頭目威脅、12 分鐘長度、永遠不想選的卡、特別有趣的組合、和參考影片的手感落差（`phase-03-run-loop.md` 的試玩清單）。WP3.6、WP3B.4 的試玩可以一起做。
 - **WP3.7 未驗證**：手感與難度是否好玩；敵人數量以外的難度滑桿拉滿時的表現（滑桿 UI 在階段 4 後再掃）。

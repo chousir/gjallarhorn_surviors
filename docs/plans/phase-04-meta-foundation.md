@@ -61,7 +61,7 @@ S1.1-03～05、S1.2-01～03、S1.4-05、S1.8-01～03、S1.10-01、SV-01、SV-11�
 - [ ] 建立兩個角色，確認等級與素質各自獨立、碎銀共用
 - [x] 損毀主存檔後能從備份還原（WP4.1：`test_save_store`、`test_save_repository`；遊戲內的提示 WP4.2：情境 `create_character` 的 `07b`）
 - [x] 創角加點顯示本次消耗且計算正確（WP4.2：`test_attribute_allocation`、情境 `create_character`）
-- [ ] 主城 NPC 互動提示與 `Space` 可用
+- [x] 主城 NPC 互動提示與 `Space` 可用（WP4.3：`test_hub`、情境 `hub_walk`）
 - [ ] 選圖介面資訊齊全，滑桿影響遠征內怪物與戰利品加成
 - [ ] 死亡與通關都能取得經驗並回主城
 - [ ] `stress_600` 效能未退步；`tools/check.ps1` 全綠

@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/hub/hub.gd" id="1_hub"]
+[ext_resource type="Script" path="res://game/camera/follow_camera.gd" id="2_camera"]
+[ext_resource type="Shader" path="res://game/arena/ground_grid.gdshader" id="3_ground"]
+[ext_resource type="Script" path="res://ui/hub/hub_hud.gd" id="4_hud"]
+
+[sub_resource type="Environment" id="Environment_hub"]
+background_mode = 1
+background_color = Color(0.1, 0.11, 0.14, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.64, 0.74, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 2
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ground"]
+shader = ExtResource("3_ground")
+
+[node name="Hub" type="Node3D"]
+script = ExtResource("1_hub")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_hub")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.9, 0.55, 0)
+light_color = Color(1, 0.88, 0.76, 1)
+light_energy = 0.9
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+fov = 30.0
+far = 200.0
+script = ExtResource("2_camera")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+material_override = SubResource("ShaderMaterial_ground")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_hud")

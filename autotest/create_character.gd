@@ -1,6 +1,6 @@
 extends AutoTestScenario
 ## create_character（WP4.2）：標題 → 設定 → 選角（空）→ 創角（外觀、加點顯示本次消耗、點數不足時停用、
-## 重置、推薦配點）→ 建立 → 再建一個魔法師 → 刪除（二次確認）→ 重新讀檔 → 進入（開始遠征）。
+## 重置、推薦配點）→ 建立 → 再建一個魔法師 → 刪除（二次確認）→ 重新讀檔 → 進入（主城）。
 ## 存檔放在 user://autotest_save/create_character，每次先清空。
 
 const SAVE_ROOT: String = "user://autotest_save/create_character"
@@ -168,18 +168,18 @@ func _reload_and_enter() -> void:
 	check_equal(str(select.characters[0]["name"]), FIRST_NAME, "重新讀檔後名稱")
 	await _click(select.enter_button)
 	await wait_frames(10)
-	var arena: Arena = get_tree().current_scene as Arena
-	check(arena != null, "進入 → 遠征場景")
+	var hub: Hub = get_tree().current_scene as Hub
+	check(hub != null, "進入 → 主城（WP4.3）")
 	check_equal(str(Session.character.get("name", "")), FIRST_NAME, "Session 記住角色")
 	check_equal(
 		str(_read_json("account.json").get("last_character_id", "")),
 		str(Session.character.get("id", "")),
 		"帳號檔記住上次的角色"
 	)
-	if arena != null:
-		check_equal(arena.battle.class_id, "swordsman", "以角色的職業出發")
+	if hub != null:
+		check_equal(hub.hud.name_label.text, FIRST_NAME, "主城左上顯示角色名")
 	await wait_seconds(0.5)
-	await screenshot("08_arena")
+	await screenshot("08_hub")
 
 
 func _type_name(create: CharacterCreate, text: String) -> void:
