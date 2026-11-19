@@ -4,9 +4,9 @@
 
 ## 目前位置
 
-- **階段**：3 局內循環完整化**已完成（2026-11-19）**。階段 1、2、3（含插入的 3A、3B）全部工作包都已完成。下一步是階段 4 局外基礎（`docs/plans/phase-04-meta-foundation.md`）。
+- **階段**：4 局外基礎，進度 1／5（WP4.1 存檔系統已完成，2026-11-19）。階段 1、2、3（含插入的 3A、3B）全部工作包都已完成。規劃書 `docs/plans/phase-04-meta-foundation.md`。
 - **階段 3 的使用者試玩**（規劃書「使用者試玩清單」，約 30 分鐘）還沒做：這是「好不好玩」的第一個判斷點，若指出核心問題，先回頭修再繼續階段 4。使用者睡前要求連續做工作包，所以我先往階段 4 走。
-- **下一個工作包**：WP4.1 存檔系統（`docs/plans/phase-04-meta-foundation.md`）。
+- **下一個工作包**：WP4.2 標題、選角、創角（`docs/plans/phase-04-meta-foundation.md`）。
 - **WP3.6 之後直接開遊戲**：完整 HUD（左上頭像框、上方計時與統計、右上小地圖、下方道具列與技能列、腳下 HP 條）、烤肉、Esc 暫停選單（可放棄遠征）、新的結算畫面；每局隨機時段與天氣。
 - **直接開遊戲現在預設是灰燼原野**（`map_ashen_marches`，有波次表、頭目、事件）；`-- --map=map_test_arena` 換回舊的灰盒地圖。情境基底預設 `map_test_arena`，要灰燼原野的情境自己設 `Arena.map_override`（見 `boss_fight`）。
 - **規劃書**：`docs/plans/phase-03-run-loop.md`（已加上「3A 修訂」，見 `phase-03a-review-fixes.md` 第 4 節）。階段 3A 的總結在 `docs/reports/phase-03a-review.md`，階段 3B 的總結在 `docs/reports/phase-03b-review.md`
@@ -61,6 +61,7 @@
 
 | 2026-11-17 | WP3.6 回復、小地圖、HUD、暫停、結算（Opus 5.5） | **烤肉**（S1.7-12～13）：`MeatSupply`（`game/run/`）——一般怪 1.5%、菁英 1、頭目 1【提案】、災主 2，45 秒保底（任何掉落都歸零、只在戰鬥推進時計時、保底不打亂亂數序列），地上要走過去撿、不受磁鐵影響，每塊回復 `Formulas.meat_heal`；`Battle.meat_enabled`（預設關）／`Arena.run_meat`（正式遊玩開），所以 headless 測試與既有情境的數字完全不變（16 個情境加了 `Arena.run_meat = false`）。**HUD 重排**（`BattleHud`）：左上 `PlayerFrameHud`（頭像、等級、「遠征者・職業」、HP 條 + 下緣的護盾細條、經驗條、`BuffBarHud` 增益圖示：增益技能的剩餘秒數、神祇的精煉層數、護盾量），下面是一般神祇列；上方中央計時、擊殺／碎銀／寶箱價格、時段・天氣；右上 `MinimapHud`（北朝上、障礙物輪廓、玩家箭頭、每個寶箱、菁英、頭目、烽火圈，`balance.json` 的 `minimap.spans` 四級縮放，範圍外的寶箱與頭目夾在邊緣）+ ＋／－／DPS 按鈕 + 地圖名與座標；下方技能列（名稱與等級移到格子下面，修掉冷卻秒數重疊的已知問題）與正上方的道具列；`FootHpBar` 腳下 HP 條（綠→黃→紅）。頭目血條下移到 160。**時段與天氣** `RunAmbience`（4 時段 × 3 天氣，`balance.json` 的 `ambience`，Arena 用世界種子 + 偏移另建亂數）。**暫停** `PauseMenu`（Esc；繼續、選項〔階段 4 的說明〕、放棄遠征要按兩次）；暫停是 Arena 不推進戰鬥，不是暫停整棵樹。**結算** `ResultPanel`：陣亡／遠征成功／放棄遠征（`RunState.abandoned`，`Battle.is_over` 也算它）、遠征統計（通關時寫災主已討伐）、技能傷害排行（比例條）、戰利品欄留空。測試 508 項全過（新增 `test_meat_supply` 9 項、`test_hud_logic` 10 項）；`check.ps1` 全綠；情境 `hud_full`（37 項，5 張）、`result_screen`（40 項，4 張）截圖已檢視，其餘情境重跑結果見下。其餘 17 個情境重跑全過（含 `combat_basic`、`horde_200`）；升級畫面的技能 tooltip 原本會蓋住格子下面的名稱，改成排在整欄下面（`levelup_ui/02_upgrades`）。**`stress_600`（同一台機器、和改動前的版本交替跑）**：改動前平均 147～149 FPS、1% low 81；第一版 125.5 FPS——找到是小地圖每幀掃怪與重畫（關掉後回到 141.5），改成每秒更新 20 次後 **142 FPS、1% low 77～80、p99 11.6 ms**。剩下約 0.3 ms／幀（約 −4%）是新增的 HUD 元件本身（`HUD 與玩家` +0.03 ms、渲染 CPU +0.05 ms，其餘在引擎的介面處理），仍遠高於 60 FPS 的門檻；**這是效能退步，列在已知問題**，WP3.7 收尾時再看要不要再壓。 |
 | 2026-11-19 | WP3.7 bot 與整局驗收（階段 3 完成；Opus 5.5） | **bot**：`RunBot`（`game/bot/run_bot.gd`，16 方向評分：怪群依扇區與距離扣分、HP 越低越怕；目標順序 寶箱 → 烤肉（HP < 80%）→ 烽火圈 → 魂晶與碎銀（HP ≥ 50%）；避開頭目預警與敵方投射物、地圖邊緣；選卡依簡單分數）、`BotRun`（headless 整局與摘要）、`tools/bot_sweep.gd`（多種子掃描）。**校正**：`xp_quadratic` 0.6 → 0.38、灰燼原野前 30 秒 `rate` 1.0 → 2.5（×0.2 照規格）。預設難度兩職業各 6 局：Lv.5 70～79 秒、災主登場時 10 局 Lv.29～30、11／12 局活著進入災主戰、8 局通關。敵人數量 ×3：Lv.10 98～131 秒（參考 71 秒，待審稿第 29 項）。**驗證**：整合測試 `test_bot_run`（兩職業 Lv.5 70.8／73.5 秒、災主時 Lv.29）；情境 `bot_run` 兩職業通過（49／47 項），16 張截圖已檢視（升級、寶箱、1:00、圍攻潮、野豬王 HP 條與預警圈、6:00 碎銀不足提示、災主 HP 條、結算的技能傷害排行）；`check.ps1` 全綠（510 測試）；全部 19 個情境重跑通過；`stress_600` 四種模式（新增 `--map=ashen`、`--loot=on`）全部過門檻，預設 138 FPS。**文件**：影片對照 `docs/reports/phase-03-video-checklist.md`（38 項；差異 3：中途離開續玩、結算的頭目數與 DPS → backlog；×3 節奏 → 待審稿），報告 `docs/reports/phase-03-wp37.md`，`03-formulas.md` 第 11、19 節 |
+| 2026-11-19 | WP4.1 存檔系統（Opus 5.5） | `core/save/`：`SaveSchema`（帳號檔與角色檔的欄位與預設值、JSON 讀回的數字轉回整數、基本檢查、UUID）、`SaveMigrator`（版本遷移鏈：逐步套用、版本欄位由遷移器改、沒有版本／版本太新／缺步驟三種失敗）、`SaveStore`（原子寫入 `.tmp` → 確認可解析 → 舊檔改 `.bak` → 改名；讀取時先完成上次沒做完的寫入、主檔壞掉時改名 `.corrupt` 並從 `.bak` 還原）、`SaveRepository`（帳號 + 角色、選角順序、上限 10、刪除、遷移後立刻寫回、版本太新的帳號鎖定不寫、給玩家的提示 `notices`）。`SaveManager` autoload 改成薄包裝：**啟動時不碰磁碟**，第一次用到或 `open(root)` 時才讀帳號檔。`balance.json` 新增 `save`（角色上限、預設設定）；翻譯表新增 4 條存檔提示。測試 540 項全過（新增 `test_save_store` 11、`test_save_migrator` 5、`test_save_repository` 14）；故意拿掉「從備份還原」與「整數轉回」時 7 項失敗（確認測試抓得到）。`check.ps1` 全綠。本工作包沒有畫面，未跑情境 |
 
 ## 目前的檔案配置
 
@@ -121,6 +122,7 @@
 - `tests/integration/test_battle_level_up.gd`：第一個整合測試（約 60 秒，兩職業 × 兩種子打到 Lv.10，另測死亡後停止）。
 - WP3.6：`game/run/meat_supply.gd`（`MeatSupply`）、`game/run/run_ambience.gd`（`RunAmbience`）、`ui/hud/`（`player_frame_hud.gd`、`buff_bar_hud.gd`、`minimap_hud.gd`、`foot_hp_bar.gd`、`pause_menu.gd`、`result_panel.gd`；`battle_hud.gd` 重寫）、`autotest/hud_full.gd`、`autotest/result_screen.gd`、`tests/unit/test_meat_supply.gd`、`tests/unit/test_hud_logic.gd`。`balance.json` 多了 `meat`、`minimap`、`ambience`；翻譯表多了 HUD、暫停、結算、時段天氣、地圖名（`MAP_<地圖 ID>_NAME`）的文字。`BattleHud.bind(battle, class_id, map_id)` 的參數變了。
 - WP3.7：`game/bot/run_bot.gd`（`RunBot`）、`game/bot/bot_run.gd`（`BotRun`，headless 整局）；`tools/bot_sweep.gd`（`--script` 執行，不能直接寫 autoload 名稱，所以 `BotRun.create` 收 `GameData` 節點當參數）；`autotest/bot_run.gd`；`tests/integration/test_bot_run.gd`。
+- WP4.1：`core/save/`（`save_schema.gd`、`save_migrator.gd`、`save_store.gd`、`save_repository.gd`）、`autoload/save_manager.gd`、`tests/unit/test_save_store.gd`、`test_save_migrator.gd`、`test_save_repository.gd`。存檔在 `user://save/`（`account.json`、`characters/<UUID>.json`，各有 `.bak`）。
 
 ## 已實測的指令
 
@@ -128,6 +130,13 @@
 
 ## 給後續工作包的實測筆記
 
+- **存檔（WP4.1）**：
+  - 情境要用存檔時一律 `SaveManager.open("user://autotest_save/<情境名>")`，先 `SaveStore.remove_tree` 清掉，不要碰正式的 `user://save`；headless 測試直接 `SaveRepository.new(根目錄, GameData.get_balance_section("save"))`（見 `test_save_repository`）。
+  - JSON 讀回來的數字都是浮點數：新欄位要加在 `SaveSchema.ACCOUNT_FIELDS`／`CHARACTER_FIELDS`，預設值的型別決定讀回的型別；值是整數的字典欄位要加進 `INT_MAP_FIELDS`。GUT 的 `assert_eq` 比字典時 1 和 1.0 不相等。
+  - 改欄位的意義或結構：提高 `SaveSchema` 的版本常數，並在 `SaveMigrator.for_kind` 加步驟；`test_save_migrator` 的最後一項會檢查每個舊版本都能遷移。只是**新增**欄位不必升版（讀檔時自動補預設值）。
+  - 角色的 `attributes` 存「已分配值」（初始各 1，來自 `balance.json` 的 `attributes.initial_value`）；創角剩下的點數放 `unspent_points`。建立角色時 `profile` 至少要有 `name`、`class_id`，否則回傳空字典。
+  - 給玩家看的提示：`SaveRepository.notices`（`{kind, file}`）經 `SaveManager.flush_notices()` 變成 `notice_added` 訊號；翻譯 ID 是 `UI_SAVE_NOTICE_<大寫種類>`，介面在 WP4.2 接。
+  - `.gutconfig.json` 把 `push_error` 當失敗：存檔的預期失敗（檔案壞掉、找不到）不呼叫 `push_error`，讀 JSON 用 `JSON.new().parse()`（`JSON.parse_string` 失敗時會印錯誤）。
 - **整局 bot（WP3.7）**：
   - 改了戰鬥數值、經驗、波次表、頭目或 bot 之後，跑 `test_bot_run`（約 2 分鐘）；翻盤時先用 `bot_sweep` 掃 4～6 個種子（兩職業可以同時開兩個 headless 行程，一局 50～90 秒），看是整體曲線移動還是單一種子的運氣。
   - `--script` 腳本裡寫錯（例如變數先用後宣告）時，Godot 不會結束，而是每幀印「Nonexistent function ... in base 'Nil'」，幾分鐘就是幾十 MB 的 log。先 `--check-only --script res://...` 編譯過再跑。

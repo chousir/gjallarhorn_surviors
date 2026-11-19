@@ -307,6 +307,8 @@ user://save/
 `account.json`：碎銀、盟約印記、傳頌點數、特權等級、裝備倉庫、卡片、寵物、成就進度、已通關地圖、設定。
 `characters/<uuid>.json`：名稱、職業、性別、外觀、Base／Job 等級與經驗、素質、天賦、已穿戴裝備的實例 ID。
 
+**實作現況（WP4.1）**：`core/save/` 四個類別——`SaveSchema`（欄位表與預設值，見程式內的 `ACCOUNT_FIELDS`／`CHARACTER_FIELDS`；帳號檔另有選角順序 `character_order` 與 `last_character_id`）、`SaveMigrator`（遷移鏈）、`SaveStore`（檔案讀寫）、`SaveRepository`（帳號 + 角色）。`SaveManager` 是薄包裝，第一次用到時才讀檔。讀取時的補充規則：有可用的 `.tmp`（寫到一半當掉）時先把那次寫入做完；主檔不能用時改名為 `.corrupt` 保留，再從 `.bak` 複製回來；遷移過的檔案立刻寫回（舊版留在 `.bak`）；帳號檔版本比遊戲新時不寫入。
+
 ## 11. 自動化驗證機制
 
 - **單元測試**：`tools/run_tests.ps1` 以 headless 執行 GUT。

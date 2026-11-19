@@ -313,3 +313,7 @@ UI_RESULT_REWARD_PENDING,—
 UI_RESULT_REWARDS_NOTE,永久獎勵要等局外養成（階段 4、5）做好後才會結算。
 UI_RESULT_CALAMITY_SLAIN,災主 %s 已討伐
 UI_RESULT_RANK_ROW,%d. %s　%.0f（%.0f%%）
+UI_SAVE_NOTICE_RESTORED,存檔 %s 讀取失敗，已從備份還原（可能遺失最後一次存檔的進度）。
+UI_SAVE_NOTICE_UNREADABLE,存檔 %s 與備份都無法讀取，壞掉的檔案已改名保留。
+UI_SAVE_NOTICE_TOO_NEW,存檔 %s 是較新版本的遊戲建立的，這個版本不會讀寫它。
+UI_SAVE_NOTICE_WRITE_FAILED,存檔 %s 寫入失敗，進度沒有儲存。

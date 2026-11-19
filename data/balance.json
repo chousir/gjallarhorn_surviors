@@ -362,5 +362,15 @@
 				"fog_color": "6a7079"
 			}
 		]
+	},
+	"save": {
+		"max_characters": 10,
+		"default_settings": {
+			"master_volume": 1.0,
+			"music_volume": 0.8,
+			"sfx_volume": 0.8,
+			"window_mode": "windowed",
+			"resolution": "1600x900"
+		}
 	}
 }
