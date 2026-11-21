@@ -213,3 +213,17 @@ WP3.3：上表 15 位全部已實作（效果與數值在 `03-formulas.md` 第 1
 ## 裝備命名規則
 
 裝備名稱 = 〔詞綴前後綴〕+〔基底名〕，例如「力量之・鍛鋼闊劍」。基底名用通用中世紀與北歐用語（闊劍、雙手巨劍、戰矛、鳶盾、古木法杖、符文書、鎖甲、鎖甲護腿、羊毛長褲、鐵靴、護符、臂環），不沿用任何原作裝備名。
+
+WP5.1 的實作【名稱為提案】（`data/equipment_bases.json`，顯示文字 `GEAR_<基底 ID>`）：
+
+| 部位 | 劍士 | 魔法師 | 兩職業 |
+| --- | --- | --- | --- |
+| 武器 | 鍛鋼闊劍 `eq_broadsword`（單手劍）、雙手巨劍 `eq_greatsword`、戰矛 `eq_war_spear` | 古木法杖 `eq_oak_staff`、符文書 `eq_rune_book` | |
+| 頭部 | 鐵盔 `eq_iron_helm` | 亞麻兜帽 `eq_linen_hood` | |
+| 護甲（上衣） | 鎖甲 `eq_chain_mail` | 符文法袍 `eq_rune_robe` | |
+| 盾牌 | 鳶盾 `eq_kite_shield` | | |
+| 下衣 | 鎖甲護腿 `eq_chain_greaves` | 羊毛長褲 `eq_wool_trousers` | |
+| 鞋子 | 鐵靴 `eq_iron_boots` | | 皮靴 `eq_leather_boots` |
+| 飾品 | | | 護符 `eq_amulet`、臂環 `eq_arm_ring` |
+
+名稱的組法：普通 = 基底名；優良到史詩 = 第一項主要素質的前綴 +「・」+ 基底名（力量之、迅捷之、堅韌之、智慧之、靈巧之、幸運之）；傳說 = 「〈技能名〉之・基底名」，例如「狂擊之・鍛鋼闊劍」。

@@ -384,6 +384,36 @@ static func tier_base_value(tier1_value: float, tier: int) -> float:
 	return tier1_value * (1.0 + TIER_GROWTH * float(tier - 1))
 
 
+## 第 16 節【提案】：詞綴數值的階級成長 = Tier 1 數值 × (1 + growth × (n − 1))。
+## growth 在 balance.json 的 gear.affix_tier_growth。
+static func affix_tier_value(tier1_value: float, tier: int, growth: float) -> float:
+	return tier1_value * (1.0 + growth * float(tier - 1))
+
+
+## 第 16 節【提案】：單件戰備值 = (每階 × 階級 × 品質係數 + 每精煉 × 精煉等級) × 欄位倍率。
+## 欄位倍率：會佔用盾牌欄的武器（雙手武器、魔法師的武器）為 gear.blocks_shield_gs_multiplier，其餘 1。
+static func item_gear_score(
+	tier: int,
+	quality_coefficient: float,
+	refine: int,
+	per_tier: float,
+	per_refine: float,
+	slot_multiplier: float
+) -> float:
+	return (
+		(per_tier * float(tier) * quality_coefficient + per_refine * float(refine))
+		* slot_multiplier
+	)
+
+
+# ==== 第 17 節：精煉 ====
+
+
+## 第 17 節【提案】：精煉後的基礎數值 = 基礎 × (1 + 每級加成 × 精煉等級)。
+static func refined_base_value(base_value: float, refine: int, bonus_per_level: float) -> float:
+	return base_value * (1.0 + bonus_per_level * float(refine))
+
+
 # ==== 第 21 節：Base／Job 經驗與遠征結算【提案】 ====
 
 

@@ -1,0 +1,175 @@
+extends GutTest
+## 永久裝備實例（WP5.1；S1.9-04、SX-09；03-formulas.md 第 16、17 節）：戰備值的測試向量、
+## 數值修正、初始裝備、名稱、裝備欄。生成器的抽樣測試在 test_gear.gd。
+
+const SEED: int = 51
+const TOLERANCE: float = 0.0001
+const SWORDSMAN: String = "swordsman"
+const MAGE: String = "mage"
+
+var _catalog: GearCatalog
+var _generator: GearGenerator
+
+
+func before_all() -> void:
+	_catalog = GearCatalog.from_game_data()
+	_generator = GearGenerator.new(_catalog)
+
+
+# ---- 戰備值（第 16 節） ----
+
+
+func test_item_gear_score_vectors() -> void:
+	# 單件戰備值 = (10 × 階級 × 品質係數 + 2 × 精煉) × 欄位倍率。
+	assert_almost_eq(Formulas.item_gear_score(1, 1.0, 0, 10.0, 2.0, 1.0), 10.0, TOLERANCE, "T1 普通")
+	assert_almost_eq(
+		Formulas.item_gear_score(2, 1.5, 3, 10.0, 2.0, 1.0), 36.0, TOLERANCE, "T2 稀有 +3"
+	)
+	assert_almost_eq(
+		Formulas.item_gear_score(10, 2.5, 10, 10.0, 2.0, 1.0), 270.0, TOLERANCE, "T10 傳說 +10"
+	)
+	assert_almost_eq(Formulas.item_gear_score(1, 1.25, 0, 10.0, 2.0, 1.0), 12.5, TOLERANCE, "T1 優良")
+	assert_almost_eq(
+		Formulas.item_gear_score(1, 1.0, 0, 10.0, 2.0, 2.0), 20.0, TOLERANCE, "雙手 T1 普通"
+	)
+
+
+func test_gear_score_from_catalog() -> void:
+	var sword: Dictionary = _generator.generate("eq_broadsword", 2, 2, "", Rng.new(SEED))
+	sword[GearItem.KEY_REFINE] = 3
+	assert_almost_eq(GearItem.gear_score(sword, _catalog), 36.0, TOLERANCE, "單手劍 T2 稀有 +3")
+	var staff: Dictionary = _generator.generate("eq_oak_staff", 1, 0, "", Rng.new(SEED))
+	assert_almost_eq(GearItem.gear_score(staff, _catalog), 20.0, TOLERANCE, "法杖佔用盾牌欄，×2")
+	var ring: Dictionary = _generator.generate("eq_arm_ring", 1, 1, MAGE, Rng.new(SEED))
+	assert_almost_eq(
+		GearItem.total_gear_score([sword, staff, ring], _catalog), 68.5, TOLERANCE, "全身相加"
+	)
+
+
+## 初始裝備的 GS 遠低於第二張地圖的門檻；灰燼原野的掉落（Tier 1～2）能湊到門檻。
+func test_starter_gear_score_below_second_map() -> void:
+	var catalog: MapCatalog = MapCatalog.from_data(GameData.expeditions)
+	var threshold: int = catalog.unlock_gs(catalog.index_of("map_nidavellir_deeps"))
+	for class_data: Dictionary in GameData.classes:
+		var starter: Array[Dictionary] = _generator.starter_gear(class_data)
+		var score: float = GearItem.total_gear_score(starter, _catalog)
+		assert_almost_eq(score, 40.0, TOLERANCE, "%s 的初始裝備 GS" % class_data.get("id"))
+		assert_lt(score, float(threshold), "初始裝備不夠解鎖第二張地圖")
+	# 7 件（盾牌欄由雙手武器補）Tier 2 普通 = 8 × 20 = 160 ≥ 150。
+	var full: Array[Dictionary] = []
+	for base_id: String in [
+		"eq_greatsword",
+		"eq_iron_helm",
+		"eq_chain_mail",
+		"eq_chain_greaves",
+		"eq_iron_boots",
+		"eq_amulet",
+		"eq_arm_ring"
+	]:
+		full.append(_generator.generate(base_id, 2, 0, SWORDSMAN, Rng.new(SEED)))
+	assert_gte(GearItem.total_gear_score(full, _catalog), float(threshold), "Tier 2 普通一整套可以解鎖")
+
+
+# ---- 數值修正與名稱 ----
+
+
+func test_modifiers_sum_base_and_affixes() -> void:
+	var item: Dictionary = (
+		GearItem
+		. make(
+			"eq_broadsword",
+			1,
+			GearItem.QUALITY_LEGENDARY,
+			30.0,
+			[
+				{"id": "str", "stat": "str", "value": 3.0},
+				{"id": "dex", "stat": "dex", "value": 2.0},
+				{"id": "crit", "stat": "crit_bonus", "value": 0.03},
+				{"id": "hp", "stat": "hp_flat", "value": 12.0},
+			],
+			{"skill": "sw_bash", "value": 0.15},
+			2,
+			false
+		)
+	)
+	item[GearItem.KEY_UID] = 7
+	item[GearItem.KEY_REFINE] = 2
+	var block: StatBlock = StatBlock.new()
+	for modifier: Modifier in GearItem.modifiers(item, _catalog):
+		assert_eq(modifier.source_id, "gear:7", "來源 ID")
+		assert_eq(modifier.source_kind, Modifier.SourceKind.EQUIPMENT, "來源種類是裝備")
+		block.add_modifier(modifier)
+	assert_almost_eq(block.value_of(StatIds.EQUIPMENT_ATK), 33.0, TOLERANCE, "ATK 30 精煉 +2 = ×1.1")
+	assert_almost_eq(block.value_of(StatIds.STR), 3.0, TOLERANCE, "STR")
+	assert_almost_eq(block.value_of(StatIds.CRIT_BONUS), 0.03, TOLERANCE, "爆擊")
+	assert_almost_eq(block.value_of(StatIds.skill_damage("sw_bash")), 0.15, TOLERANCE, "狂擊傷害")
+	block.remove_by_source("gear:7")
+	assert_almost_eq(block.value_of(StatIds.STR), 0.0, TOLERANCE, "卸下後移除")
+
+
+func test_starter_gear() -> void:
+	var sword_class: Dictionary = GameData.get_class_data(SWORDSMAN)
+	var starter: Array[Dictionary] = _generator.starter_gear(sword_class)
+	var slots: PackedStringArray = []
+	for item: Dictionary in starter:
+		assert_true(GearItem.is_starter(item), "%s 是初始裝備" % GearItem.base_id(item))
+		assert_false(bool(item[GearItem.KEY_NEW]), "初始裝備不標記為新取得")
+		assert_eq(GearItem.tier(item), 1, "Tier 1")
+		assert_eq(GearItem.quality(item), GearItem.QUALITY_COMMON, "普通")
+		assert_true(GearItem.affixes(item).is_empty(), "沒有詞綴")
+		assert_true(_catalog.is_wearable(GearItem.base_id(item), SWORDSMAN), "劍士穿得了")
+		slots.append(_catalog.slot_of(GearItem.base_id(item)))
+	assert_eq(slots, PackedStringArray(["weapon", "shield", "armor", "bottom"]), "劍士：武器、盾牌、上衣、下衣")
+	# 初始武器的數值要等於暫用武器（WP5.3 換成裝備時平衡不變）。
+	assert_eq(float(starter[0][GearItem.KEY_VALUE]), 35.0, "初始武器 35 ATK")
+	var mage: Array[Dictionary] = _generator.starter_gear(GameData.get_class_data(MAGE))
+	assert_eq(GearItem.base_id(mage[0]), "eq_oak_staff", "魔法師的初始武器是法杖")
+	assert_eq(
+		GearItem.stat_values(mage[0], _catalog).get(StatIds.EQUIPMENT_MATK, 0.0),
+		float(GameData.get_class_data(MAGE)["starter_weapon"]["equipment_matk"]),
+		"初始法杖的 MATK 等於暫用武器"
+	)
+
+
+func test_name_keys() -> void:
+	var common: Dictionary = GearItem.make("eq_broadsword", 1, 0, 30.0, [], {}, 0, false)
+	assert_eq(GearItem.name_keys(common), PackedStringArray(["", "GEAR_EQ_BROADSWORD"]), "普通沒有前綴")
+	assert_eq(GearItem.display_name(common), "鍛鋼闊劍", "普通的名稱")
+	var affixed: Array[Dictionary] = [{"id": "str", "stat": "str", "value": 3.0}]
+	var uncommon: Dictionary = GearItem.make("eq_broadsword", 1, 1, 30.0, affixed, {}, 1, false)
+	assert_eq(GearItem.display_name(uncommon), "力量之・鍛鋼闊劍", "02-naming.md 的例子")
+	var legendary: Dictionary = GearItem.make(
+		"eq_broadsword", 1, 4, 30.0, affixed, {"skill": "sw_bash", "value": 0.1}, 2, false
+	)
+	assert_eq(GearItem.display_name(legendary), "狂擊之・鍛鋼闊劍", "傳說用技能名當前綴")
+
+
+func test_every_base_and_affix_has_text() -> void:
+	for base_id: String in _catalog.bases:
+		var key: String = GearItem.base_name_key(base_id)
+		assert_ne(TranslationServer.translate(key), key, "%s 有名稱" % base_id)
+	for affix: Dictionary in _catalog.affixes:
+		var affix_id: String = str(affix.get("id", ""))
+		var text_key: String = GearItem.affix_text_key(affix_id)
+		assert_ne(TranslationServer.translate(text_key), text_key, "%s 有說明" % affix_id)
+		if str(affix.get("group", "")) == GearCatalog.GROUP_MAIN:
+			var prefix_key: String = GearItem.affix_prefix_key(affix_id)
+			assert_ne(TranslationServer.translate(prefix_key), prefix_key, "%s 有前綴" % affix_id)
+	for slot_type: String in GearSlots.SLOT_TYPES:
+		var slot_key: String = "GEAR_SLOT_" + slot_type.to_upper()
+		assert_ne(TranslationServer.translate(slot_key), slot_key, "部位 %s 有名稱" % slot_type)
+
+
+func test_equip_slots() -> void:
+	assert_eq(GearSlots.EQUIP_SLOTS.size(), 8, "8 個裝備欄（SX-09）")
+	assert_eq(GearSlots.type_of("accessory_2"), GearSlots.ACCESSORY, "飾品第二欄")
+	assert_eq(GearSlots.type_of("shield"), GearSlots.SHIELD, "盾牌欄")
+	assert_eq(GearSlots.type_of("cape"), "", "不認得的欄位")
+	assert_eq(GearSlots.equip_slots_for(GearSlots.ACCESSORY).size(), 2, "飾品兩欄")
+	for slot_type: String in GearSlots.SLOT_TYPES:
+		assert_false(_catalog.bases_for(slot_type).is_empty(), "部位 %s 有基底" % slot_type)
+	# 盾牌只有劍士能裝；魔法師的武器全部佔用盾牌欄（雙手持握）。
+	assert_true(_catalog.bases_for(GearSlots.SHIELD, MAGE).is_empty(), "魔法師沒有盾牌")
+	for base_id: String in _catalog.bases_for(GearSlots.WEAPON, MAGE):
+		assert_true(_catalog.blocks_shield(base_id), "%s 佔用盾牌欄" % base_id)
+	assert_false(_catalog.blocks_shield("eq_broadsword"), "單手劍可以配盾")

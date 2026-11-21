@@ -15,6 +15,8 @@ const PASSIVES_PATH: String = "res://data/passives.json"
 const APPEARANCE_PATH: String = "res://data/appearance.json"
 const HUB_PATH: String = "res://data/hub.json"
 const EXPEDITIONS_PATH: String = "res://data/expeditions.json"
+const EQUIPMENT_BASES_PATH: String = "res://data/equipment_bases.json"
+const EQUIPMENT_AFFIXES_PATH: String = "res://data/equipment_affixes.json"
 const JSON_EXTENSION: String = "json"
 
 ## data/balance.json 的內容（各區段見該檔）。
@@ -43,6 +45,10 @@ var appearance: Dictionary = {}
 var hub: Dictionary = {}
 ## data/expeditions.json：統領的地圖清單（順序、等級區間、災主、解鎖條件、掉落階級；WP4.4）。
 var expeditions: Dictionary = {}
+## data/equipment_bases.json：永久裝備的基底（WP5.1；用 GearCatalog 查詢）。
+var equipment_bases: Dictionary = {}
+## data/equipment_affixes.json：永久裝備的詞綴池與品質的詞綴結構（WP5.1；用 GearCatalog 查詢）。
+var equipment_affixes: Dictionary = {}
 
 
 func _ready() -> void:
@@ -78,6 +84,8 @@ func reload() -> void:
 	appearance = load_json_dictionary(APPEARANCE_PATH)
 	hub = load_json_dictionary(HUB_PATH)
 	expeditions = load_json_dictionary(EXPEDITIONS_PATH)
+	equipment_bases = load_json_dictionary(EQUIPMENT_BASES_PATH)
+	equipment_affixes = load_json_dictionary(EQUIPMENT_AFFIXES_PATH)
 	maps.clear()
 	for path: String in list_json_files(MAPS_DIR):
 		var data: Dictionary = load_json_dictionary(path)

@@ -95,12 +95,12 @@
 | S1.7-01～08 | 素質、ATK／MATK、急速 | 2 | 單元測試 | 已實作（`core/formulas.gd`、`core/stats/`；`test_formulas`、`test_formulas_stats`、`test_stat_block`，WP2.1）；接上角色與技能在 WP2.2～2.3 |
 | S1.7-09～10 | 承傷公式 | 2 | 單元測試 | 已實作（公式 WP2.1；承傷流程與 Miss 為 WP2.2：`test_damage_pipeline`、情境 `status_showcase`）。WP3A.5：玩家受傷時頭上跳紅色數字，0.25 秒內合併（`test_damage_number_manager`、`test_damage_pipeline`、情境 `combat_basic` 的 `04b_player_hit`） |
 | S1.7-11～14 | 四種回復與保底 | 2、3 | 單元測試 | 部分實作：S1.7-11 自然回復（WP2.2，`test_damage_pipeline`）；S1.7-12 烤肉回復量的公式（WP2.1）；S1.7-14 升級回復 30%（WP1.3）；回復祝福（每 5 秒回復最大 HP 的比例）已在 WP3.2 實作（`test_run_items`）；S1.7-12 掉肉（一般 1.5%、菁英 1、災主 2）與 S1.7-13 45 秒保底在 WP3.6（`test_meat_supply`；情境 `hud_full` 吃烤肉的回復量）。四項都已實作 |
-| S1.8-01、SX-08 | GS 解鎖地圖 | 4、5 | 單元測試 | 已實作（WP4.4：`MapCatalog` 的 GS 門檻 + 前置通關 + 地圖本體存在，`test_expedition` 的 `test_unlock_rules`；情境 `expedition_flow` 的 `02`、`08` 顯示鎖定原因與逐項打勾）；GS 的來源（裝備）在階段 5 |
+| S1.8-01、SX-08 | GS 解鎖地圖 | 4、5 | 單元測試 | 已實作（WP4.4：`MapCatalog` 的 GS 門檻 + 前置通關 + 地圖本體存在，`test_expedition` 的 `test_unlock_rules`；情境 `expedition_flow` 的 `02`、`08` 顯示鎖定原因與逐項打勾）；GS 的來源（裝備）在階段 5：WP5.1 已有單件與全身戰備值（`GearItem.gear_score`／`total_gear_score`，`test_gear_item`），接到選圖介面在 WP5.3 |
 | S1.8-02～03 | 難度滑桿與戰利品加成 | 4 | 單元測試 | 已實作（WP3.5：`DifficultySettings`、`test_spawn_director`、`test_run_director`；WP4.4 滑桿 UI：每一項的倍率與戰利品加成、合計即時顯示，`test_expedition` 的 `test_slider_loot_bonus`、`test_difficulty_round_trip`，情境 `expedition_flow` 的 `03` 與「出發後怪物倍率 = 滑桿」的檢查）；戰利品加成影響的裝備掉落上限在階段 5 |
 | S1.8-04～05 | 裝備掉落上限 | 5 | 單元測試 | 未開始 |
 | SV-11 | 選圖介面 | 4 | 截圖 | 已實作（WP4.4：情境 `expedition_flow` 的 `01`、`02`、`08`——地圖清單的等級區間、災主、已通關／可挑戰／未解鎖與原因，右側頭目時間、怪物一覽、掉落預覽、解鎖條件） |
 | SV-12 | 頭目與災主時間 | 3 | 整合測試 | 已驗證（WP3.5：整合測試 `test_run_director` 頭目在 2:30／5:00／7:30／10:00、災主在 12:00 登場（誤差一步）；`test_bosses` 每隻每一招、預警的幾何與結算、躲開不受傷；`test_spawn_director` 擊殺災主 = 通關、擊殺頭目不通關；情境 `boss_fight` 五隻的預警、血條、登場橫幅與「遠征成功」結算截圖） |
-| S1.9-01～04、SX-09～10 | 裝備階級、品質、部位 | 5 | 單元測試 | 未開始 |
+| S1.9-01～04、SX-09～10 | 裝備階級、品質、部位 | 5 | 單元測試 | 已實作（WP5.1：`core/gear/`、`data/equipment_bases.json`、`equipment_affixes.json`；`test_gear`（五種品質的詞綴結構抽樣、階級成長向量、貫穿與職業的限定、同種子重現）、`test_gear_item`（戰備值向量、數值修正、初始裝備、名稱、8 個裝備欄）、`test_data_schema_gear`。S1.9-03 的教學另列；穿戴與介面在 WP5.3） |
 | S1.9-03 | 階級教學提示 | 9 | 截圖 | 未開始 |
 | S1.9-05 | 卡片生效條件 | 5 | 單元測試 | 未開始 |
 | S1.9-06、SX-11 | 精煉與碎裝 | 5 | 單元測試 + 截圖 | 未開始 |

@@ -57,5 +57,18 @@ const MELEE_RANGE_BONUS: StringName = &"melee_range_bonus"
 ## 每隔一段時間（balance.json 的 run_items.periodic_heal_interval）回復最大 HP 的比例。
 const PERIODIC_HEAL: StringName = &"periodic_heal"
 
+# 永久裝備的詞綴（WP5.1，03-formulas.md 第 16 節）。WP5.1 只定義，還沒有任何地方讀取（WP5.3 接上）。
+## 所有投射物的貫穿機率加成（和詞條、被動相加，第 12 節的上限照舊）。
+const PIERCE_BONUS: StringName = &"pierce_bonus"
+## 移動速度加成（比例：0.05 = +5%）。
+const MOVE_SPEED_BONUS: StringName = &"move_speed_bonus"
+## 單一技能的傷害加成（傳說詞綴）：數值 ID 是 SKILL_DAMAGE_PREFIX + 技能 ID，用 skill_damage() 取得。
+const SKILL_DAMAGE_PREFIX: String = "skill_damage:"
+
 ## 六項素質，依 03-formulas.md 第 1 節的順序。
 const ATTRIBUTES: Array[StringName] = [STR, AGI, VIT, INT, DEX, LUK]
+
+
+## 某個技能的傷害加成的數值 ID（傳說詞綴，WP5.1）。
+static func skill_damage(skill_id: String) -> StringName:
+	return StringName(SKILL_DAMAGE_PREFIX + skill_id)

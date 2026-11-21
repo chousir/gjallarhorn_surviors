@@ -390,5 +390,16 @@
 	},
 	"expedition": {
 		"slider_step": 0.1
+	},
+	"gear": {
+		"tier_count": 10,
+		"affix_tier_growth": 0.1,
+		"gs_per_tier": 10.0,
+		"gs_per_refine": 2.0,
+		"quality_gs_coefficients": [1.0, 1.25, 1.5, 2.0, 2.5],
+		"blocks_shield_gs_multiplier": 2.0,
+		"card_slots": [0, 1, 1, 2, 2],
+		"refine_base_bonus": 0.05,
+		"max_refine": 10
 	}
 }

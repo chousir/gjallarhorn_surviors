@@ -244,8 +244,8 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 | `data/monsters.json` | 怪物數值與行為參數（WP1.2 起：`id`、`max_hp`、`move_speed`、`radius`、`height`、`contact_damage`、`spawn_weight`、`greybox_color`；WP1.3 加 `xp`） |
 | `data/maps/*.json` | 地圖版面（`layout`）、波次表、頭目時間 |
 | `data/expeditions.json` | 統領的地圖清單（WP4.4）：`maps` 依序列出 `id`、`level_range`（建議 Base 等級）、`calamity`、`unlock_gs`、`requires`（前置通關）、`gear_tiers`（掉落的裝備階級）；地圖本體還沒做的也可以列 |
-| `data/equipment_bases.json` | 裝備基底 |
-| `data/equipment_affixes.json` | 裝備詞綴池 |
+| `data/equipment_bases.json` | 裝備基底（WP5.1）：`bases` 依序列出 `id`（前綴 `eq_`）、`slot`（`GearSlots` 的部位）、`class`（空字串 = 兩職業都能穿）、`weapon_class`（武器才有，`balance.json` 的 `weapon_classes` 的鍵）、`stat`（`equipment_atk`／`equipment_matk`／`def`）、`min`／`max`（Tier 1 整數範圍）、`blocks_shield`（佔用盾牌欄的武器） |
+| `data/equipment_affixes.json` | 裝備詞綴（WP5.1）：`quality_structure`（五種品質各有幾項 `main`／`offense`／`defense`、有沒有 `legendary`）；`affixes` 的 `id`、`group`、`stat`、`min`／`max`（Tier 1）、`step`、可選 `classes`、`slots`、`weapon_classes`（限定）、`tier_scaled`。職業的初始裝備在 `classes.json` 的 `starter_gear`（`[{base, value}]`）；戰備值、插槽、精煉加成在 `balance.json` 的 `gear` |
 | `data/cards.json` | 魔物卡片 |
 | `data/talents/*.json` | 天賦樹 |
 | `data/achievements.json` | 成就 |
@@ -308,6 +308,20 @@ user://save/
 
 `account.json`：碎銀、盟約印記、傳頌點數、特權等級、裝備倉庫、卡片、寵物、成就進度、已通關地圖、設定。
 `characters/<uuid>.json`：名稱、職業、性別、外觀、Base／Job 等級與經驗、素質、天賦、已穿戴裝備的實例 ID。
+
+**裝備實例**（WP5.1，`core/gear/gear_item.gd` 的 `GearItem`；帳號檔 `gear_storage` 的每一筆，欄位意義不可再改）：
+
+```json
+{"uid": 12, "base": "eq_broadsword", "tier": 2, "quality": 3, "value": 33, "refine": 0,
+ "affixes": [{"id": "str", "stat": "str", "value": 4}, {"id": "luk", "stat": "luk", "value": 2},
+             {"id": "crit", "stat": "crit_bonus", "value": 0.033}, {"id": "hp", "stat": "hp_flat", "value": 18}],
+ "legendary": {}, "cards": ["", ""], "starter": false, "new": true}
+```
+
+- `uid` 由帳號檔的 `next_gear_uid` 發號（生成器產生的是 0，加入倉庫時才發號）；角色檔的 `equipped` 是「裝備欄 → uid」，裝備欄的鍵是 `GearSlots.EQUIP_SLOTS`（`weapon`、`head`、`armor`、`shield`、`bottom`、`boots`、`accessory_1`、`accessory_2`）。
+- `value` 是擲出的基礎數值（已含階級成長、未含精煉），`affixes` 的 `value` 已含階級成長；數值都存在實例裡，改資料表不影響已有的裝備。`legendary` 是 `{skill, value}` 或空字典。`cards` 的長度 = 品質的插槽數，空插槽是空字串。
+- `starter`：初始裝備（不可精煉、不可販賣）；`new`：背包的「新取得」標記（WP5.3）。
+- 數值修正：`GearItem.modifiers` 產生 FLAT 修正，來源 ID `gear:<uid>`、來源種類 `EQUIPMENT`；傳說詞綴的數值 ID 是 `StatIds.skill_damage(技能)`（`skill_damage:<技能 ID>`）。**WP5.1 只產生，還沒有接到 `CharacterStats`**（WP5.3 穿戴時接上，並移除 `classes.json` 的暫用武器 `starter_weapon`）。
 
 **實作現況（WP4.1）**：`core/save/` 四個類別——`SaveSchema`（欄位表與預設值，見程式內的 `ACCOUNT_FIELDS`／`CHARACTER_FIELDS`；帳號檔另有選角順序 `character_order` 與 `last_character_id`）、`SaveMigrator`（遷移鏈）、`SaveStore`（檔案讀寫）、`SaveRepository`（帳號 + 角色）。`SaveManager` 是薄包裝，第一次用到時才讀檔。讀取時的補充規則：有可用的 `.tmp`（寫到一半當掉）時先把那次寫入做完；主檔不能用時改名為 `.corrupt` 保留，再從 `.bak` 複製回來；遷移過的檔案立刻寫回（舊版留在 `.bak`）；帳號檔版本比遊戲新時不寫入。
 

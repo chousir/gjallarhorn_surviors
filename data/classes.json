@@ -18,6 +18,12 @@
 			"starter_weapon": {
 				"equipment_atk": 35.0
 			},
+			"starter_gear": [
+				{"base": "eq_broadsword", "value": 35},
+				{"base": "eq_kite_shield", "value": 6},
+				{"base": "eq_chain_mail", "value": 8},
+				{"base": "eq_chain_greaves", "value": 5}
+			],
 			"pre_talent_unlocked_skills": [
 				"sw_flame_burst",
 				"sw_sword_wave",
@@ -57,6 +63,11 @@
 			"starter_weapon": {
 				"equipment_matk": 35.0
 			},
+			"starter_gear": [
+				{"base": "eq_oak_staff", "value": 35},
+				{"base": "eq_rune_robe", "value": 4},
+				{"base": "eq_wool_trousers", "value": 3}
+			],
 			"pre_talent_unlocked_skills": [
 				"mg_fire_ball",
 				"mg_fire_wall",
