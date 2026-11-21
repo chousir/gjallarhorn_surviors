@@ -242,12 +242,12 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 | `data/passives.json` | 普攻的被動（WP3B.2：`id`（前綴 `passive_`）、`class`、`branch`（天賦分支，階段 5 用）、`skill`（掛在哪個普攻上）、`effect`（`cleave`／`pierce`）、`max_level`、`values`（每一級的數值）、橫掃另有 `arc_deg`） |
 | `data/run_items.json` | 靈藥、祝福、料理（WP3.2：`id`、`category`（elixir／blessing／dish）、`stat`（StatIds）、`min`、`max`、`display`（percent／percent_reduction／flat／periodic_heal）、可選 `classes`（限定職業）與 `legendary_extra`（傳說品質另加的 `{stat, value}`）） |
 | `data/gods.json` | 神祇與精煉成長 |
-| `data/monsters.json` | 怪物數值與行為參數（WP1.2 起：`id`、`max_hp`、`move_speed`、`radius`、`height`、`contact_damage`、`spawn_weight`、`greybox_color`；WP1.3 加 `xp`） |
+| `data/monsters.json` | 怪物數值與行為參數（WP1.2 起：`id`、`max_hp`、`move_speed`、`radius`、`height`、`contact_damage`、`spawn_weight`、`greybox_color`；WP1.3 加 `xp`；WP5.4 加 `family`：種族，魔物卡片「對某種怪的傷害」的目標，值要在 `cards.json` 的 `families`） |
 | `data/maps/*.json` | 地圖版面（`layout`）、波次表、頭目時間 |
 | `data/expeditions.json` | 統領的地圖清單（WP4.4）：`maps` 依序列出 `id`、`level_range`（建議 Base 等級）、`calamity`、`unlock_gs`、`requires`（前置通關）、`gear_tiers`（掉落的裝備階級）；地圖本體還沒做的也可以列 |
 | `data/equipment_bases.json` | 裝備基底（WP5.1）：`bases` 依序列出 `id`（前綴 `eq_`）、`slot`（`GearSlots` 的部位）、`class`（空字串 = 兩職業都能穿）、`weapon_class`（武器才有，`balance.json` 的 `weapon_classes` 的鍵）、`stat`（`equipment_atk`／`equipment_matk`／`def`）、`min`／`max`（Tier 1 整數範圍）、`blocks_shield`（佔用盾牌欄的武器） |
 | `data/equipment_affixes.json` | 裝備詞綴（WP5.1）：`quality_structure`（五種品質各有幾項 `main`／`offense`／`defense`、有沒有 `legendary`）；`affixes` 的 `id`、`group`、`stat`、`min`／`max`（Tier 1）、`step`、可選 `classes`、`slots`、`weapon_classes`（限定）、`tier_scaled`。職業的初始裝備在 `classes.json` 的 `starter_gear`（`[{base, value}]`）；戰備值、插槽、精煉加成在 `balance.json` 的 `gear` |
-| `data/cards.json` | 魔物卡片 |
+| `data/cards.json` | 魔物卡片（WP5.4）：`families`（怪物的種族，`monsters.json` 每一筆的 `family` 要在這裡）、`rank_targets`（「對某種怪的傷害」也能指定的階級）、`cards` 的 `id`（`card_` + 怪物 ID）與 `effects`（`[{stat, value}]`，`stat` 是 StatIds 的數值 ID，含 `damage_vs:<目標>`、`kill_heal`）。用 `CardCatalog` 查詢（`GearCatalog.from_game_data()` 會一起帶上 `catalog.cards`） |
 | `data/talents/*.json` | 天賦樹 |
 | `data/achievements.json` | 成就 |
 | `data/pets.json` | 寵物、配件、進化 |
@@ -308,6 +308,8 @@ user://save/
 - 存檔時機：結算完成、主城內任何永久變更（裝備、精煉、天賦、買賣、寵物）之後。
 
 `account.json`：碎銀、盟約印記、傳頌點數、特權等級、裝備倉庫、卡片、寵物、成就進度、已通關地圖、設定。
+
+- **卡片收藏 `cards`**（WP5.2 起，WP5.4 確定意義）：卡片 ID → **沒有鑲在裝備上的**張數。鑲嵌時從這裡扣一張、寫進裝備實例 `cards` 的那一格；卸除時加回來。WP5.4 之前沒有任何卡被鑲嵌過，所以舊檔案的值就是這個意義，沒有提高版本。張數為 0 時刪掉那個鍵。資料裡沒有的卡（之後刪掉的怪）保留在檔案裡，但卡片頁不列、鑲著也沒有效果、仍可卸下。
 `characters/<uuid>.json`：名稱、職業、性別、外觀、Base／Job 等級與經驗、素質、天賦、已穿戴裝備的實例 ID。
 
 **裝備實例**（WP5.1，`core/gear/gear_item.gd` 的 `GearItem`；帳號檔 `gear_storage` 的每一筆，欄位意義不可再改）：
@@ -330,6 +332,11 @@ user://save/
 - 數值的三條路：(1) 角色面板的狀態頁與裝備頁：`CharacterSheet.stats_of(角色, 職業, balance, 帳號檔, catalog)`；(2) 有角色的遠征：`Arena.apply_character(battle, 角色, 帳號檔)`；(3) 沒有角色的遠征與 headless 測試：`Battle._init` 穿 `classes.json` 的 `starter_gear`（沒有這個欄位的測試資料不穿，自訂的武器數值寫在 `test_weapon`，由 `tests/unit/gear_fixture.gd` 加上）。
 - 詞綴的讀取端：`Battle.refresh_stats` 同步移動速度（`PlayerMotor.base_move_speed`）、普攻的 `gear_pierce`、每個技能的 `pierce_bonus` 與 `gear_damage_bonus`（學會技能時也同步）。
 - 介面：`CharacterPanel` 的裝備頁 `EquipmentPage`、背包頁 `BagPage`，共用 `GearDetailBox`（詳細資料 + 比較表）與 `GearText`（顯示文字）。面板直接改帳號檔與角色檔，發 `gear_changed`，`Hub` 存兩個檔（直接開主城場景時是只在記憶體的帳號）。別的角色穿著中的 uid 由 `Session.worn_by_others()`（讀全部角色檔）提供。主城的戰備值 `Hub.gear_score()` 給選圖介面。
+
+**實作現況（WP5.4）**：
+- 核心：`CardCatalog`（`data/cards.json`）、`CardSockets`（收藏、鑲嵌中的張數、鑲嵌與卸除的規則、修正值、卡片頁可鑲嵌的裝備）。`GearCatalog.cards` 由 `from_game_data` 填，`GearLoadout.apply` 先移除 `card:` 前綴的修正，再對穿著的每一件加上 `CardSockets.modifiers`（`catalog.cards` 是 null 時不套，直接建立的測試資料就是這樣）。`GearBag.compare` 把裝備上的卡片算進那件裝備。
+- 戰鬥的讀取端：素質與一般數值照舊從 `CharacterStats` 讀；`Battle.refresh_stats` 依每種怪的種族與階級算出「對某種怪的傷害」倍率放進 `HitLog.type_multipliers`（全部是 1.0 時清空，`strike` 不多乘）；擊殺回復在 `Battle._resolve_hits`。
+- 介面：`CharacterPanel` 的卡片頁 `CardsPage`（收藏一覽、可鑲嵌的裝備與插槽按鈕）與 `CardText`（顯示文字）；`GearDetailBox` 多一行「卡片：…」。鑲嵌與卸除直接改帳號檔，發 `cards_changed` → 面板的 `gear_changed` → `Hub` 存檔。
 
 **實作現況（WP4.1）**：`core/save/` 四個類別——`SaveSchema`（欄位表與預設值，見程式內的 `ACCOUNT_FIELDS`／`CHARACTER_FIELDS`；帳號檔另有選角順序 `character_order` 與 `last_character_id`）、`SaveMigrator`（遷移鏈）、`SaveStore`（檔案讀寫）、`SaveRepository`（帳號 + 角色）。`SaveManager` 是薄包裝，第一次用到時才讀檔。讀取時的補充規則：有可用的 `.tmp`（寫到一半當掉）時先把那次寫入做完；主檔不能用時改名為 `.corrupt` 保留，再從 `.bak` 複製回來；遷移過的檔案立刻寫回（舊版留在 `.bak`）；帳號檔版本比遊戲新時不寫入。
 

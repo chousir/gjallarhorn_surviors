@@ -242,17 +242,22 @@ static func purge_owned(account: Dictionary, character_id: String) -> int:
 	return removed
 
 
-## 把穿著的裝備套進 stats（取代之前的所有裝備修正）：數值修正、武器類別（沒有武器時用職業的
-## default_weapon）、是否持盾。class_data：classes.json 的職業。
+## 把穿著的裝備套進 stats（取代之前的所有裝備與卡片修正）：數值修正、裝備上的卡片（WP5.4；S1.9-05
+## 只有穿著中的裝備上的卡片生效 = 只有這裡的 items；catalog.cards 是 null 時不套）、武器類別（沒有武器時
+## 用職業的 default_weapon）、是否持盾。class_data：classes.json 的職業。
 static func apply(
 	stats: CharacterStats, items: Array[Dictionary], catalog: GearCatalog, class_data: Dictionary
 ) -> void:
 	stats.block.remove_by_source_prefix(GearItem.SOURCE_PREFIX)
+	stats.block.remove_by_source_prefix(CardSockets.SOURCE_PREFIX)
 	stats.weapon_class = str(class_data.get("default_weapon", ""))
 	stats.has_shield = false
 	for item: Dictionary in items:
 		for modifier: Modifier in GearItem.modifiers(item, catalog):
 			stats.block.add_modifier(modifier)
+		if catalog.cards != null:
+			for modifier: Modifier in CardSockets.modifiers(item, catalog.cards):
+				stats.block.add_modifier(modifier)
 		var base: String = GearItem.base_id(item)
 		match catalog.slot_of(base):
 			GearSlots.WEAPON:

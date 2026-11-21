@@ -123,9 +123,9 @@ func _allocate() -> void:
 	await screenshot("04_committed")
 	# 沒確定就關閉 = 取消。
 	await _click(panel.plus_buttons["luk"])
-	await _click(panel.tab_buttons[CharacterPanel.TAB_CARDS])
-	check(panel.placeholder_page.visible and not panel.status_page.visible, "卡片頁是佔位（WP5.4）")
-	check_equal(panel.placeholder_label.text, tr("UI_CHARPANEL_CARDS_SOON"), "卡片頁的說明")
+	await _click(panel.tab_buttons[CharacterPanel.TAB_PETS])
+	check(panel.placeholder_page.visible and not panel.status_page.visible, "寵物頁是佔位（階段 6）")
+	check_equal(panel.placeholder_label.text, tr("UI_CHARPANEL_PETS_SOON"), "寵物頁的說明")
 	await wait_seconds(0.2)
 	await screenshot("05_placeholder_tab")
 	await tap_action(&"pause")

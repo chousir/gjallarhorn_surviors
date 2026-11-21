@@ -17,6 +17,7 @@ const HUB_PATH: String = "res://data/hub.json"
 const EXPEDITIONS_PATH: String = "res://data/expeditions.json"
 const EQUIPMENT_BASES_PATH: String = "res://data/equipment_bases.json"
 const EQUIPMENT_AFFIXES_PATH: String = "res://data/equipment_affixes.json"
+const CARDS_PATH: String = "res://data/cards.json"
 const JSON_EXTENSION: String = "json"
 
 ## data/balance.json 的內容（各區段見該檔）。
@@ -49,6 +50,8 @@ var expeditions: Dictionary = {}
 var equipment_bases: Dictionary = {}
 ## data/equipment_affixes.json：永久裝備的詞綴池與品質的詞綴結構（WP5.1；用 GearCatalog 查詢）。
 var equipment_affixes: Dictionary = {}
+## data/cards.json：魔物卡片的效果、怪物種族與可指定的階級（WP5.4；用 CardCatalog 查詢）。
+var cards: Dictionary = {}
 
 
 func _ready() -> void:
@@ -86,6 +89,7 @@ func reload() -> void:
 	expeditions = load_json_dictionary(EXPEDITIONS_PATH)
 	equipment_bases = load_json_dictionary(EQUIPMENT_BASES_PATH)
 	equipment_affixes = load_json_dictionary(EQUIPMENT_AFFIXES_PATH)
+	cards = load_json_dictionary(CARDS_PATH)
 	maps.clear()
 	for path: String in list_json_files(MAPS_DIR):
 		var data: Dictionary = load_json_dictionary(path)

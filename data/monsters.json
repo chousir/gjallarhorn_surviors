@@ -2,6 +2,7 @@
 	"monsters": [
 		{
 			"id": "mob_test_brute",
+			"family": "humanoid",
 			"max_hp": 222.0,
 			"move_speed": 1.8,
 			"radius": 0.75,
@@ -16,6 +17,7 @@
 		},
 		{
 			"id": "mob_test_grunt",
+			"family": "humanoid",
 			"max_hp": 74.0,
 			"move_speed": 2.6,
 			"radius": 0.5,
@@ -30,6 +32,7 @@
 		},
 		{
 			"id": "mob_test_runner",
+			"family": "humanoid",
 			"max_hp": 29.6,
 			"move_speed": 3.8,
 			"radius": 0.35,
@@ -44,6 +47,7 @@
 		},
 		{
 			"id": "mob_boar",
+			"family": "beast",
 			"rank": "normal",
 			"behavior": "charge",
 			"max_hp": 60.0,
@@ -66,6 +70,7 @@
 		},
 		{
 			"id": "mob_toad",
+			"family": "beast",
 			"rank": "normal",
 			"behavior": "hop",
 			"max_hp": 45.0,
@@ -86,6 +91,7 @@
 		},
 		{
 			"id": "mob_raven",
+			"family": "beast",
 			"rank": "normal",
 			"behavior": "flying",
 			"max_hp": 22.0,
@@ -103,6 +109,7 @@
 		},
 		{
 			"id": "mob_twig",
+			"family": "plant",
 			"rank": "normal",
 			"behavior": "standard",
 			"max_hp": 15.0,
@@ -122,6 +129,7 @@
 		},
 		{
 			"id": "mob_draugr",
+			"family": "undead",
 			"rank": "normal",
 			"behavior": "standard",
 			"max_hp": 74.0,
@@ -139,6 +147,7 @@
 		},
 		{
 			"id": "mob_draugr_archer",
+			"family": "undead",
 			"rank": "normal",
 			"behavior": "ranged",
 			"max_hp": 50.0,
@@ -160,6 +169,7 @@
 		},
 		{
 			"id": "mob_ash_wolf",
+			"family": "beast",
 			"rank": "normal",
 			"behavior": "flank",
 			"max_hp": 55.0,
@@ -179,6 +189,7 @@
 		},
 		{
 			"id": "mob_troll_whelp",
+			"family": "troll",
 			"rank": "normal",
 			"behavior": "standard",
 			"max_hp": 260.0,
@@ -196,6 +207,7 @@
 		},
 		{
 			"id": "mini_boar_king",
+			"family": "beast",
 			"rank": "miniboss",
 			"behavior": "boss",
 			"max_hp": 2500.0,
@@ -231,6 +243,7 @@
 		},
 		{
 			"id": "mini_draugr_captain",
+			"family": "undead",
 			"rank": "miniboss",
 			"behavior": "boss",
 			"max_hp": 5000.0,
@@ -265,6 +278,7 @@
 		},
 		{
 			"id": "mini_twin_troll",
+			"family": "troll",
 			"rank": "miniboss",
 			"behavior": "boss",
 			"max_hp": 9000.0,
@@ -301,6 +315,7 @@
 		},
 		{
 			"id": "mini_raven_witch",
+			"family": "humanoid",
 			"rank": "miniboss",
 			"behavior": "boss",
 			"max_hp": 11000.0,
@@ -345,6 +360,7 @@
 		},
 		{
 			"id": "boss_frostmane",
+			"family": "beast",
 			"rank": "boss",
 			"behavior": "boss",
 			"max_hp": 40000.0,

@@ -24,6 +24,8 @@ var affixes: Array[Dictionary] = []
 var quality_structure: Array[Dictionary] = []
 ## balance.json 的 gear 區段。
 var config: Dictionary = {}
+## 魔物卡片的資料（WP5.4；from_game_data 會填）。null = 不套卡片的效果（直接建立的測試資料）。
+var cards: CardCatalog = null
 
 ## 職業 ID → 傳說詞綴可以指定的技能（有傷害倍率、不是普攻），依技能 ID 排序。
 var _legendary_skills: Dictionary[String, PackedStringArray] = {}
@@ -52,13 +54,15 @@ func _init(
 
 
 static func from_game_data() -> GearCatalog:
-	return GearCatalog.new(
+	var catalog: GearCatalog = GearCatalog.new(
 		GameData.equipment_bases,
 		GameData.equipment_affixes,
 		GameData.get_balance_section("gear"),
 		GameData.skills,
 		GameData.classes
 	)
+	catalog.cards = CardCatalog.from_game_data()
+	return catalog
 
 
 func has_base(base_id: String) -> bool:

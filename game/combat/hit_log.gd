@@ -29,6 +29,9 @@ var damage_types: PackedByteArray = []
 ## 是否為「波及」（1 = 普攻被動橫掃打到的其他怪；WP3B.2）：傷害照算、照樣掉落，
 ## 但不觸發神祇的命中掛點（SkillCaster.apply_gods）。
 var splash: PackedByteArray = []
+## 怪物種類索引 → 魔物卡片的「對某種怪的傷害」倍率（Formulas.target_damage_multiplier；WP5.4）。
+## 由 Battle.refresh_stats 填；空的或種類超出範圍時當作 1.0。
+var type_multipliers: PackedFloat32Array = []
 
 
 func size() -> int:
@@ -48,7 +51,8 @@ func clear() -> void:
 
 
 ## 對怪物 index 造成 amount 點傷害並記錄；怪物已經死了就不算，回傳 false。
-## 目標的易傷在這裡乘上（03-formulas.md 第 3 節的 × (1 + 目標易傷%)），記錄的是實際造成的傷害。
+## 目標的易傷在這裡乘上（03-formulas.md 第 3 節的 × (1 + 目標易傷%)），魔物卡片的「對某種怪的傷害」
+## 也在這裡乘上（第 16.1 節）；記錄的是實際造成的傷害。
 func strike(
 	enemies: EnemyManager,
 	index: int,
@@ -60,9 +64,12 @@ func strike(
 	if not enemies.is_alive(index):
 		return false
 	amount *= 1.0 + enemies.statuses.vulnerability(index)
+	var type_index: int = enemies.types[index]
+	if type_index < type_multipliers.size():
+		amount *= type_multipliers[type_index]
 	positions.append(enemies.positions[index])
 	indices.append(index)
-	types.append(enemies.types[index])
+	types.append(type_index)
 	amounts.append(amount)
 	sources.append(source_id)
 	crits.append(1 if is_crit else 0)

@@ -226,6 +226,8 @@ WP5.1 的實作【名稱為提案】（`data/equipment_bases.json`，顯示文�
 | 鞋子 | 鐵靴 `eq_iron_boots` | | 皮靴 `eq_leather_boots` |
 | 飾品 | | | 護符 `eq_amulet`、臂環 `eq_arm_ring` |
 
-魔物卡片（WP5.2）：每種怪物一張，ID = `card_` + 怪物 ID（例如 `card_mob_boar`），菁英掉原本那種一般怪的卡；顯示名稱先用「怪物名 + 卡片」（荒原野豬卡片），卡片的效果與正式名稱在 WP5.4 的 `data/cards.json`。
+魔物卡片（WP5.2）：每種怪物一張，ID = `card_` + 怪物 ID（例如 `card_mob_boar`），菁英掉原本那種一般怪的卡；顯示名稱是「怪物名 + 卡片」（荒原野豬卡片）。**WP5.4 定案【提案】**：沿用這個格式、不另取名（怪物名都是原創，卡片名跟著怪物走最好認）；效果在 `data/cards.json`（`03-formulas.md` 第 16.1 節）。
+
+怪物種族（WP5.4，`monsters.json` 的 `family`，卡片「對某種怪的傷害」的目標）：野獸 `beast`、不死 `undead`、植物 `plant`、巨魔 `troll`、人形 `humanoid`；階級目標：菁英 `elite`、頭目 `miniboss`、災主 `boss`。翻譯表 `CARD_TARGET_<大寫 ID>`。
 
 名稱的組法：普通 = 基底名；優良到史詩 = 第一項主要素質的前綴 +「・」+ 基底名（力量之、迅捷之、堅韌之、智慧之、靈巧之、幸運之）；傳說 = 「〈技能名〉之・基底名」，例如「狂擊之・鍛鋼闊劍」。

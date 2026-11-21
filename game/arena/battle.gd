@@ -155,6 +155,8 @@ var _type_xp: PackedFloat32Array = []
 ## 種類索引 → 階級 ID（monsters.json 的 rank）、卡片對應的怪物 ID（菁英 = 原本的一般怪）。
 var _type_rank_ids: PackedStringArray = []
 var _type_card_monsters: PackedStringArray = []
+## 種類索引 → 種族（monsters.json 的 family；魔物卡片的「對某種怪的傷害」，WP5.4）。
+var _type_families: PackedStringArray = []
 var _weapon_intervals: Dictionary[String, float] = {}
 ## 施法時是否產生動態光源（classes.json 的 cast_light，魔法師，S1.2-06）。
 var _cast_light: bool = false
@@ -255,6 +257,7 @@ func _init(
 		_type_xp.append(float(monster.get("xp", 0.0)))
 		_type_rank_ids.append(str(monster.get("rank", EliteRoster.RANK_NORMAL)))
 		_type_card_monsters.append(str(monster.get(EliteRoster.KEY_BASE, monster.get("id", ""))))
+		_type_families.append(str(monster.get("family", "")))
 	timings.resize(TIMING_COUNT)
 
 
@@ -425,9 +428,10 @@ func _take_hits(raw_hits: PackedFloat32Array) -> void:
 
 
 ## 結算這一步的每一下傷害：傷害數字、累計傷害、擊殺數、在死亡位置掉魂晶。
-## 吸血：這一步直接命中的總傷害 × 吸血比例【提案：持續傷害不吸血】。
+## 吸血：這一步直接命中的總傷害 × 吸血比例【提案：持續傷害不吸血】。擊殺回復：每擊殺一隻回復固定的 HP。
 func _resolve_hits() -> void:
 	var direct_damage: float = 0.0
+	var kills_this_step: int = 0
 	for k: int in hits.size():
 		var position: Vector2 = hits.positions[k]
 		var amount: float = hits.amounts[k]
@@ -437,6 +441,7 @@ func _resolve_hits() -> void:
 			direct_damage += amount
 		if hits.killed[k] != 0:
 			run.kills += 1
+			kills_this_step += 1
 			pickups.drop(position, _type_xp[hits.types[k]])
 			if loot_enabled:
 				_drop_loot(position, hits.types[k])
@@ -445,6 +450,10 @@ func _resolve_hits() -> void:
 	var lifesteal: float = stats.lifesteal()
 	if lifesteal > 0.0 and direct_damage > 0.0:
 		run.heal(direct_damage * lifesteal)
+	# 魔物卡片的擊殺回復（WP5.4）：這一步每擊殺一隻回復固定的 HP。
+	var kill_heal: float = stats.bonus(StatIds.KILL_HEAL)
+	if kill_heal > 0.0 and kills_this_step > 0:
+		run.heal(kill_heal * float(kills_this_step))
 
 
 func _number_kind(hit: int) -> int:
@@ -751,13 +760,14 @@ func _step_periodic_heal(delta: float) -> void:
 
 
 ## 角色數值改變（增益、除錯面板改素質、套用角色檔）後重算最大 HP，並把永久裝備的詞綴（移動速度、
-## 貫穿、指定技能傷害；WP5.3）同步到移動與技能。
+## 貫穿、指定技能傷害；WP5.3）同步到移動與技能、魔物卡片的「對某種怪的傷害」同步到 HitLog（WP5.4）。
 func refresh_stats() -> void:
 	run.refresh_max_hp(stats.max_hp(base_level, 1))
 	motor.move_speed = motor.base_move_speed * (1.0 + stats.bonus(StatIds.MOVE_SPEED_BONUS))
 	attack.gear_pierce = stats.bonus(StatIds.PIERCE_BONUS)
 	for skill: SkillInstance in skills.skills:
 		_sync_skill_bonuses(skill)
+	_refresh_type_multipliers()
 
 
 ## 沒有登入角色時（直接開遠征場景、headless 測試）穿職業的初始裝備（classes.json 的 starter_gear；
@@ -770,6 +780,22 @@ func _apply_starter_gear(class_data: Dictionary) -> void:
 	GearLoadout.apply(
 		stats, GearGenerator.new(catalog).starter_gear(class_data), catalog, class_data
 	)
+
+
+## 魔物卡片的「對某種怪的傷害」（WP5.4，03-formulas.md 第 16.1 節）：每種怪一個倍率給 HitLog。
+## 沒有任何這類加成時清空（HitLog 當作 1.0，不多乘）。
+func _refresh_type_multipliers() -> void:
+	var multipliers: PackedFloat32Array = []
+	multipliers.resize(_type_families.size())
+	var any: bool = false
+	for k: int in _type_families.size():
+		var value: float = Formulas.target_damage_multiplier(
+			stats.bonus(StatIds.damage_vs(_type_families[k])),
+			stats.bonus(StatIds.damage_vs(_type_rank_ids[k]))
+		)
+		multipliers[k] = value
+		any = any or value != 1.0
+	hits.type_multipliers = multipliers if any else PackedFloat32Array()
 
 
 ## 永久裝備給這個技能的貫穿與傷害加成（WP5.3）。

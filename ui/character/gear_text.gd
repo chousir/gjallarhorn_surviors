@@ -9,11 +9,19 @@ const DOWN_COLOR: Color = Color(0.95, 0.4, 0.35)
 const SAME_COLOR: Color = Color(0.65, 0.66, 0.7)
 const STARTER_COLOR: Color = Color(0.75, 0.75, 0.8)
 ## 以百分比顯示的數值 ID（值是比例）。技能傷害（skill_damage:<技能>）也是百分比。
+## 魔物卡片的對某種怪傷害（damage_vs:<目標>）也是百分比。
 const PERCENT_STATS: Array[String] = [
-	"crit_bonus", "area_bonus", "pierce_bonus", "move_speed_bonus", "evasion_bonus"
+	"crit_bonus",
+	"area_bonus",
+	"pierce_bonus",
+	"move_speed_bonus",
+	"evasion_bonus",
+	"hp_pct",
+	"dot_bonus",
+	"discovery",
 ]
 ## 顯示到小數一位的數值 ID。
-const DECIMAL_STATS: Array[String] = ["armor"]
+const DECIMAL_STATS: Array[String] = ["armor", "kill_heal"]
 ## 比較時忽略的極小差距。
 const EPSILON: float = 0.0001
 
@@ -111,12 +119,22 @@ static func stat_name(stat: String) -> String:
 			TranslationServer.translate("UI_GEAR_STATNAME_SKILL_DAMAGE")
 			% TranslationServer.translate(GearItem.skill_name_key(skill))
 		)
+	if stat.begins_with(StatIds.DAMAGE_VS_PREFIX):
+		var target: String = stat.substr(StatIds.DAMAGE_VS_PREFIX.length())
+		return (
+			TranslationServer.translate("UI_GEAR_STATNAME_DAMAGE_VS")
+			% TranslationServer.translate("CARD_TARGET_" + target.to_upper())
+		)
 	return TranslationServer.translate("UI_GEAR_STATNAME_" + stat.to_upper())
 
 
 ## 比較列的一個值（百分比類 × 100 加 %；護甲一位小數；其他整數，戰備值有小數時一位）。
 static func stat_value(stat: String, value: float) -> String:
-	if PERCENT_STATS.has(stat) or stat.begins_with(StatIds.SKILL_DAMAGE_PREFIX):
+	if (
+		PERCENT_STATS.has(stat)
+		or stat.begins_with(StatIds.SKILL_DAMAGE_PREFIX)
+		or stat.begins_with(StatIds.DAMAGE_VS_PREFIX)
+	):
 		return "%.1f%%" % (value * 100.0)
 	if DECIMAL_STATS.has(stat):
 		return "%.1f" % value

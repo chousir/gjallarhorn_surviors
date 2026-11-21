@@ -1,0 +1,68 @@
+class_name CardCatalog
+extends RefCounted
+## 魔物卡片的資料（WP5.4；S1.9-05）：每種怪物（含頭目與災主）一張卡，ID = card_ + 怪物 ID
+## （GearDrops.card_id）。不依賴場景樹；資料由呼叫端傳入（遊戲裡用 from_game_data），所以可以直接測試。
+##
+## data/cards.json：
+## - cards：[{id, effects: [{stat, value}]}]。stat 是 StatIds 的數值 ID（含 damage_vs:<目標>、kill_heal、
+##   skill_damage:<技能>），value 是加在 StatBlock 上的固定值（百分比類存小數）。依檔案順序 = 卡片頁的順序。
+## - families：怪物的種族（monsters.json 的 family）；rank_targets：「對某種怪的傷害」也能指定的階級。
+## 不在資料裡的卡（例如之後刪掉的怪）：has_card 是 false，卡片頁與數值都略過。
+
+const KEY_CARDS: String = "cards"
+const KEY_ID: String = "id"
+const KEY_EFFECTS: String = "effects"
+const KEY_STAT: String = "stat"
+const KEY_VALUE: String = "value"
+
+## 卡片 ID → 資料，依檔案順序。
+var cards: Dictionary[String, Dictionary] = {}
+## 怪物的種族與可指定的階級（「對某種怪的傷害」的目標）。
+var families: PackedStringArray = []
+var rank_targets: PackedStringArray = []
+
+
+func _init(data: Dictionary) -> void:
+	for entry: Variant in data.get(KEY_CARDS, []):
+		if entry is Dictionary:
+			cards[str((entry as Dictionary).get(KEY_ID, ""))] = entry
+	for family: Variant in data.get("families", []):
+		families.append(str(family))
+	for rank: Variant in data.get("rank_targets", []):
+		rank_targets.append(str(rank))
+
+
+static func from_game_data() -> CardCatalog:
+	return CardCatalog.new(GameData.cards)
+
+
+func has_card(card_id: String) -> bool:
+	return cards.has(card_id)
+
+
+## 全部卡片 ID（檔案順序）。
+func ids() -> PackedStringArray:
+	return PackedStringArray(cards.keys())
+
+
+## 一張卡的效果 [{stat, value}]；不在資料裡時是空的。
+func effects(card_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for entry: Variant in cards.get(card_id, {}).get(KEY_EFFECTS, []):
+		if entry is Dictionary:
+			result.append(entry)
+	return result
+
+
+## 一張卡的數值 ID → 值（同一個數值出現兩次時相加）。
+func stat_values(card_id: String) -> Dictionary[StringName, float]:
+	var result: Dictionary[StringName, float] = {}
+	for effect: Dictionary in effects(card_id):
+		var stat: StringName = StringName(str(effect.get(KEY_STAT, "")))
+		result[stat] = result.get(stat, 0.0) + float(effect.get(KEY_VALUE, 0.0))
+	return result
+
+
+## 「對某種怪的傷害」可以指定的目標（種族或階級）。
+func is_target(target: String) -> bool:
+	return families.has(target) or rank_targets.has(target)

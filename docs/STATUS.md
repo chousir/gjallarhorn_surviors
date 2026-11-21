@@ -4,9 +4,9 @@
 
 ## 目前位置
 
-- **階段**：5 局外 II 進行中（3／8：WP5.3 背包、裝備、比較介面，2026-11-21）。階段 1～4（含插入的 3A、3B）全部工作包都已完成；階段 4 的收尾效能在 `docs/reports/phase-04-perf.md`。
+- **階段**：5 局外 II 進行中（4／8：WP5.4 卡片系統，2026-11-21）。階段 1～4（含插入的 3A、3B）全部工作包都已完成；階段 4 的收尾效能在 `docs/reports/phase-04-perf.md`。
 - **階段 3、4 的使用者試玩還沒做**（見「未決事項」）。2026-11-21 開工前問過使用者，回覆「直接做 WP5.1」，試玩之後再找時間。
-- **下一個工作包**：WP5.4 卡片（`docs/plans/phase-05-gear-and-talents.md`；必讀 `01-spec.md` 的卡片章節）。裝備已能穿脫、數值已接上戰鬥；卡片插槽在裝備實例的 `cards`，見「給後續工作包的實測筆記」的「穿戴（WP5.3）」。主城按 C 的角色面板現在有「裝備」「背包」兩頁可用。
+- **下一個工作包**：WP5.5 侏儒行商（`docs/plans/phase-05-gear-and-talents.md`；必讀 `01-spec.md` 1.10 節的 S1.10-02～04）。賣裝備時鑲在上面的卡片怎麼處理要先看「給後續工作包的實測筆記」的「卡片（WP5.4）」。主城按 C 的角色面板現在有「裝備」「背包」「卡片」「狀態」四頁可用。
 - **WP4.4 之後直接開遊戲（不帶場景參數）會進標題畫面**：開始 → 選角 → 建立角色 → 進入 → **主城**（號角堡・盟誓廣場）→ 走到統領旁按空白鍵 → **選圖介面**（地圖清單、頭目時間、怪物、掉落預覽、解鎖條件；「難度調整」五項滑桿）→ 出發 → 遠征（以角色的職業、角色檔的素質與 Base 等級，WP4.5；頭像框是角色名）→ 陣亡／通關／放棄 → 結算顯示 Base／Job 經驗與升級提示（已存檔）→「返回號角堡」或「再次遠征」。主城裡 C 角色面板（狀態頁：等級與經驗、Base 升級得到的素質點配點、衍生數值；確定配點才存檔）、X 回選角畫面、Esc 選項選單。正式存檔在 `user://save`（`%APPDATA%\Godot\app_userdata\<專案名>\save`）。
 - **WP3.6 之後直接開遊戲**：完整 HUD（左上頭像框、上方計時與統計、右上小地圖、下方道具列與技能列、腳下 HP 條）、烤肉、Esc 暫停選單（可放棄遠征）、新的結算畫面；每局隨機時段與天氣。
 - **直接開遊戲現在預設是灰燼原野**（`map_ashen_marches`，有波次表、頭目、事件）；`-- --map=map_test_arena` 換回舊的灰盒地圖。情境基底預設 `map_test_arena`，要灰燼原野的情境自己設 `Arena.map_override`（見 `boss_fight`）。
@@ -69,6 +69,7 @@
 | 2026-11-21 | WP5.1 裝備資料與生成（Opus 5.5） | **資料**：`data/equipment_bases.json`（16 個基底：武器 5 種類別各一、頭部 2、護甲 2、盾牌 1、下衣 2、鞋子 2、飾品 2；限定職業或兩職業、Tier 1 整數範圍、會佔用盾牌欄的武器）、`data/equipment_affixes.json`（五種品質的詞綴結構；主要素質 6、攻擊類 4（含只在防具與遠程武器的貫穿）、防禦類 4、傳說的技能傷害）、`balance.json` 的 `gear`（10 階、詞綴階級成長 0.1、戰備值係數、佔用盾牌欄 ×2、卡片插槽 0／1／1／2／2、精煉每級 +5%、上限 +10）、`classes.json` 的 `starter_gear`（劍士：闊劍 35、鳶盾、鎖甲、鎖甲護腿；魔法師：古木法杖 35、符文法袍、羊毛長褲）。**程式**（`core/gear/`）：`GearSlots`（7 種部位、8 個裝備欄）、`GearCatalog`（資料查詢、詞綴候選的職業／部位／武器類別過濾、傳說技能清單 = 有傷害倍率且不是普攻的技能）、`GearGenerator`（基礎值與詞綴的擲骰、同組不重複、初始裝備；全走 `Rng`、不發 uid）、`GearItem`（實例格式、精煉後數值、單件與全身戰備值、`StatBlock` 修正值、名稱）。`Formulas` 新增 `affix_tier_value`、`item_gear_score`、`refined_base_value`；`StatIds` 新增 `pierce_bonus`、`move_speed_bonus`、`skill_damage:<技能>`；`GameData` 讀兩個新檔；翻譯表新增 57 條 `GEAR_*`。**沒有接到戰鬥與角色面板**（WP5.3）。**驗證**：新增 `test_gear`（12 項：五種品質各 300 件的詞綴結構抽樣、詞綴的限定與數值範圍、貫穿只在防具與遠程武器、STR／INT 跟職業、傳說技能、武器 Tier 1 在 25～45、階級成長向量、同種子同一件、實例欄位與 JSON 存讀）、`test_gear_item`（8 項：戰備值向量、從目錄算 GS、初始裝備 GS 40 < 150 且 Tier 2 普通一整套 160 ≥ 150、修正值與卸下、初始裝備、名稱、翻譯、裝備欄）、`test_data_schema_gear`（4 項，從 `test_data_schema` 分出來，gdlint 每檔最多 20 個公開函式）。共 606 測試全過、`check.ps1` 全綠。本工作包沒有畫面，**未跑情境**（不適用）；`stress_600` 未跑（沒有改戰鬥的程式） |
 | 2026-11-21 | WP5.2 掉落與結算帶回（Opus 5.5） | **掉落**：`GearDrops`（`core/gear/`）——每隻怪死亡時依階級擲裝備（一般 0.1%、菁英 8%、頭目 50%、災主 100%）與卡片（0.05%／1%／10%／20%）；一般怪、菁英、頭目共用每局上限 `floor(4 + 4 × 戰利品加成)`，災主另計最多 1 件；品質用第 13 節的權重（發現率 = 戰利品加成 + 角色發現率），頭目最低優良、災主最低稀有且最高階；階級依地圖的 `gear_tiers`（30% 最高階）；只出這個職業能穿的；卡片 ID `card_<怪物 ID>`（菁英掉原本那種怪的卡）；`deposit` 發 uid、加進倉庫與卡片張數。`balance.json` 的 `loot` 多了機率、品質、拾取參數；亂數 `Battle.gear_rng`（不動 `loot_rng`）。**地上與拾取**：`GearDropField`（`game/run/`）——2.5 以內飛過來、1.2 以內撿起、磁鐵全吸；陣亡或放棄時地上的不算，通關時自動撿起。**顯示**：`LootView` 品質色光柱 + 方塊（裝備）／薄板（卡片）、小地圖品質色菱形、撿起時「取得：…」提示、結算的「裝備與卡片」清單（品質排序、卡片合併張數、最多 10 列）；`LootText`（`ui/hud/`）。**結算**：`Arena.settle` → `Session.settle_expedition(…, drops)`；死亡、放棄、通關都寫入帳號檔。**驗證**：新增 `test_gear_drops`（17 項：強制必掉時上限剛好 4／4／6／8、災主另外最多 1 件、預設機率整局模擬 200 次 × 2 種難度不超過上限（平均 4.84／8.80 件、約 89% 的局到上限）、能穿與階級範圍、最低品質、加成提高品質、同種子重現、卡片 ID、拾取與磁鐵、溢出、deposit 與存檔往返、Battle 裡菁英掉原本那種怪的卡、不打亂其他亂數、普攻實際打死災主 → 通關、多 1 件最高階且至少稀有、自動撿起，測試地圖不掉、結算列的排序）；情境 `loot_drops`（38 項通過，截圖已檢視：01 地上五種品質的光柱與卡片、小地圖六個彩色菱形；02「取得：T2 幸運之・鎖甲」藍字；03 通關結算列出 7 件裝備與 3 種卡片、說明已存進倉庫；04 陣亡只列撿到的稀有鎖甲、小地圖還有地上那件傳說；05 最擠的情況（三行升級提示 + 9 件 + 另外 3 項）面板在 y 36～1044）。共 623 測試全過、`check.ps1` 全綠；既有情境 `result_screen`、`expedition_flow`、`boss_fight`、`chest_ui`、`hud_full` 重跑全過（`expedition_flow/07`、`result_screen/04` 的結算多了「裝備與卡片：這一局沒有撿到」）。`stress_600` 預設模式與上一個 commit 交替量：135.0／131.6 vs 136.0 平均 FPS（同機浮動內，`stress_600` 不開戰利品，新程式在那裡不執行） |
 | 2026-11-21 | WP5.3 背包、裝備、比較介面（Opus 5.5） | **穿戴**：`GearLoadout`（`core/gear/`）——穿上／卸下（武器欄只能換、雙手武器自動卸下盾牌並擋住盾牌欄、飾品兩欄先放空的否則換戰備值低的、別的角色穿著中的不能穿、職業不符不能穿）、初始裝備每個角色一套（記 `owner`、角色檔旗標 `starter_gear_granted`、選角時補發、刪角色時一起刪）、`apply` 把穿著的裝備套進 `CharacterStats`（武器類別、盾牌）、全身戰備值。**`classes.json` 的暫用 `starter_weapon` 刪除**，改穿 `starter_gear`（劍士多了 DEF 19、魔法師 DEF 7）；`Arena.apply_character` 與角色面板的衍生數值都穿角色的裝備；主城的戰備值改成實際值（地圖解鎖）。詞綴讀取端：移動速度、貫穿（技能與普攻）、傳說的指定技能傷害（加在技能傷害詞條上）。**介面**：角色面板的「裝備」頁（8 欄、角色預覽、全身戰備值、主要數值、詳細資料、卸下與更換）與「背包」頁（部位篩選、階級／品質／戰備值排序、「新」標記、職業不符與別人穿著中的標示、與目前穿著的比較：升綠降紅與 ▲▼，雙手武器連盾牌一起比；右欄可捲動）；「Tier n　品質　類別」那一行滑鼠停留顯示階級提示（S1.9-03）。`GearBag`（背包、排序、比較）、`GearText`、`GearDetailBox`；翻譯約 60 條 `UI_GEAR_*`。**驗證**：新增 `test_gear_loadout`、`test_gear_bag`（含面板的穿脫流程），舊測試的自訂職業改用 `tests/unit/gear_fixture.gd`；共 640 測試全過、`check.ps1` 全綠。分兩步確認平衡：先只穿武器跑整套測試，整合測試的 25 行數字與改動前**完全相同**；再穿上防具，劍士 bot 整局最低 HP 62% → 77%，`test_crowd_pressure` 劍士 8.0 → 8.0 秒、魔法師 2.3 → 2.4 秒（範圍內）。情境 `equip_compare`（72 項通過，9 張截圖已檢視：01 裝備頁 8 欄、全身戰備值 40、ATK 74、武器欄說明不能卸下；02 背包 6 件、「新」標記、職業不符與其他角色穿著中變暗；03 選雙手巨劍，比較表列出換下闊劍與鳶盾、戰備值 20 → 40 ▲20、DEF 6 → 0 紅色 ▼6；04 武器篩選 + 戰備值排序；05 穿上 T2 闊劍與鐵盔後狀態頁 ATK 67、DEF 減傷 21.3%（DEF 來自鐵盔）；卸下鐵盔後狀態頁的 DEF 減傷回到原值（情境檢查）；06 最長的比較表（10 列）面板在 y 43～1038；07 盾牌被雙手武器擋住的橘色說明與階級提示 tooltip；08 盾牌欄「雙手武器佔用」、全身戰備值 60；09 遠征介面「你的戰備值：60」）。既有情境 `character_panel`、`expedition_flow`、`hub_walk`、`create_character`、`smoke`、`result_screen` 重跑全過；`loot_drops` 的倉庫件數改為「撿到 + 初始裝備」後通過（39 項）。選圖介面的掉落預覽只拿掉括號裡的「（裝備與卡片的掉落在階段 5 加入）」。`stress_600` 未跑（只改了 `Battle` 的初始化與 `refresh_stats`，不在每幀路徑上；階段 5 收尾時跑） |
+| 2026-11-21 | WP5.4 卡片系統（Opus 5.5） | **資料**：`data/cards.json`（13 張卡：一般怪 8、頭目 4、災主 1；效果全部是數值修正——素質與一般數值、對某種怪的傷害、擊殺回復、持續傷害與技能範圍；種族 5 種、階級目標 3 種），`monsters.json` 每一筆加 `family`。**程式**：`CardCatalog`、`CardSockets`（`core/gear/`：收藏 = 沒鑲嵌的張數、鑲嵌扣一張、卸除免費放回、拒絕條件、修正值來源 `card:<uid>:<插槽>`、卡片頁可鑲嵌的裝備）；`GearLoadout.apply` 只對穿著的裝備套卡片（S1.9-05），`GearCatalog.cards`；`GearBag.compare` 把裝備上的卡片算進去。戰鬥：`StatIds.KILL_HEAL`／`damage_vs()`、`Formulas.target_damage_multiplier`（第 16.1 節）、`HitLog.type_multipliers`（`Battle.refresh_stats` 依種族與階級算，全部 1.0 時是空的）、擊殺回復在 `_resolve_hits`。**介面**：角色面板的「卡片」頁開放（`CardsPage`：收藏一覽的張數／鑲嵌中／效果，可鑲嵌的裝備——穿著中的在前、每個插槽一個「＋ 鑲嵌」或「卡名 ✕」按鈕）、裝備詳細資料多一行「卡片：…」、狀態頁的說明改成含卡片；翻譯 30 條。**驗證**：新增 `test_cards`（12 項：未穿著／穿著／換裝後／換回／穿著中卸卡、重套不累加、張數、拒絕條件、比較表、可鑲嵌清單、資料裡沒有的卡、遠征套用、對某種怪的傷害 ×1.25、擊殺回復、公式向量）與 `test_data_schema_gear.test_cards_data`（每種怪都有卡、效果都有讀取端、翻譯）；探針（卡片修正值全部略過）使 3 項測試、6 個斷言失敗後還原。共 653 測試全過、`check.ps1` 全綠。**情境 `card_socket`**（42 項通過，5 張截圖已檢視：01 收藏 3 種 4 張（資料裡沒有的卡不列）、穿著中的鐵盔在前、背包的護符 2 個插槽、沒選卡時鑲嵌按鈕停用；02 野豬卡鑲進鐵盔、渡鴉卡鑲進背包的護符，收藏與鑲嵌中的張數更新、用完的那列變暗；03 狀態頁 ATK 含卡片、底下說明「含鑲在上面的卡片」；04 背包選護符：「卡片：食腐渡鴉卡片、（空）」，比較表多了 LUK 與發現率；05 穿上護符後排到穿著中、三張卡都鑲上；之後卸下免費回到收藏、存檔讀回、出發後遠征的 STR +3、LUK +2、對野豬 ×1.15）。既有情境 `character_panel`（佔位頁改測寵物頁，46 項）、`equip_compare`（72 項）、`loot_drops`（39 項）重跑通過。`stress_600` 平均 132.6 FPS、1% low 74.9（WP5.2 時同機量到 131.6～136.0，在浮動範圍內；`stress_600` 沒有卡片，`strike` 多一次陣列長度比較） |
 
 ## 目前的檔案配置
 
@@ -136,6 +137,7 @@
 - WP4.5：`core/stats/character_sheet.gd`（`CharacterSheet`）、`ui/character/character_panel.gd`（`CharacterPanel`，`HubHud.character_panel`）、`autotest/character_panel.gd`、`tests/unit/test_character_sheet.gd`、`docs/reports/phase-04-perf.md`；`Battle.base_level`、`Arena.apply_character`、`PlayerFrameHud.set_display_name`。
 - WP5.2：`core/gear/gear_drops.gd`（`GearDrops`）、`game/run/gear_drop_field.gd`（`GearDropField`）、`ui/hud/loot_text.gd`（`LootText`）、`autotest/loot_drops.gd`、`tests/unit/test_gear_drops.gd`；`Battle.gear_drops`／`drop_field`／`gear_rng`、`Arena.make_gear_drops`、`Session.settle_expedition` 的第 4 個參數、`ResultPanel.fill_loot`／`loot_labels`、`LootView.drop_nodes`／`visible_drops()`、`MinimapHud.drop_points`；`balance.json` 的 `loot` 多了掉落與拾取參數；翻譯 `UI_LOOT_*`、`UI_RESULT_LOOT_*`。
 - WP5.3：`core/gear/gear_loadout.gd`（`GearLoadout`：穿戴規則、初始裝備、套進數值、GS）、`core/gear/gear_bag.gd`（`GearBag`：背包、排序、比較）、`ui/character/equipment_page.gd`、`bag_page.gd`、`gear_detail_box.gd`、`gear_text.gd`；測試 `test_gear_loadout`、`test_gear_bag` 與共用的 `tests/unit/gear_fixture.gd`；情境 `autotest/equip_compare.gd`。
+- WP5.4：`data/cards.json`、`core/gear/card_catalog.gd`（`CardCatalog`）、`core/gear/card_sockets.gd`（`CardSockets`）、`ui/character/cards_page.gd`（`CardsPage`）、`card_text.gd`（`CardText`）；`monsters.json` 每一筆加 `family`；`StatIds.KILL_HEAL`／`damage_vs()`、`Formulas.target_damage_multiplier`、`HitLog.type_multipliers`、`GearCatalog.cards`；測試 `test_cards`、`test_data_schema_gear.test_cards_data`；情境 `autotest/card_socket.gd`。
 
 ## 已實測的指令
 
@@ -155,9 +157,16 @@
   - **`classes.json` 的 `starter_weapon` 已刪除**。測試的自訂職業資料改寫 `"test_weapon": {數值 ID: 值}`，建立 `Battle`／`CharacterStats` 之後呼叫 `GearFixture.equip(stats, 職業資料)`（`tests/unit/gear_fixture.gd`，`const GearFixture: GDScript = preload(...)`）。新的測試檔若用自訂職業資料，記得加這一行，否則攻擊力是 0（WP5.3 第一次漏了 5 個檔，34 項失敗）。
   - 情境若直接指定 `Session.character`（沒有經過 `select_character`），`Hub` 與 `Arena.apply_character` 會補發初始裝備，不會沒有武器。情境要放測試裝備：`GearDrops.deposit(帳號檔, [{kind: "gear", item: …}])` 發 uid（見 `equip_compare._setup_save`）；要讓別的角色穿著某件，`GearLoadout.equip(帳號檔, 那個角色, uid, catalog)` 後存那個角色檔，`Session.worn_by_others()` 從檔案讀。
   - 詞綴的讀取端在 `Battle.refresh_stats`（移動速度、普攻的 `gear_pierce`、每個技能的 `pierce_bonus`／`gear_damage_bonus`）與 `learn_skill`。新的會改裝備數值的地方（WP5.4 卡片、天賦）改完 `stats.block` 後要呼叫 `refresh_stats`。
-  - **WP5.4 的卡片**：裝備實例的 `cards` 已是插槽陣列；卡片的數值修正請用別的來源前綴（例如 `card:<uid>:<插槽>`、種類 `CARD`），`GearLoadout.apply` 只移除 `gear:` 開頭的。只有穿著中的裝備上的卡片生效 → 在 `GearLoadout.apply` 同一處加，或另寫 `apply_cards` 在它之後呼叫。
+  - **WP5.4 的卡片**：已完成，見下面「卡片（WP5.4）」。
   - **WP5.5 的販賣鎖定**：「穿著中」要看所有角色——用 `Session.worn_by_others()` 加上目前角色的 `equipped`；初始裝備（`starter`）不能賣、而且別的角色的看不到（`GearLoadout.visible_to`）。
   - 介面：`GearDetailBox`（詳細資料 + 比較表）與 `GearText`（名稱、品質色、比較列的文字）可以給行商、鐵匠重用。背包右欄有固定高度的捲動區（`BagPage.DETAIL_HEIGHT`），比較表很長時在裡面捲動。
+- **卡片（WP5.4）**：
+  - 入口：`CardCatalog`（`data/cards.json`；`GearCatalog.from_game_data()` 會帶上 `catalog.cards`，直接 `GearCatalog.new(...)` 的是 null = 不套卡片）與 `CardSockets`（收藏、鑲嵌、卸除、修正值、`socketable_items`），都在 `core/gear/`。帳號檔由呼叫端傳入。
+  - **收藏 `account.cards` = 沒有鑲在裝備上的張數**；鑲嵌中的張數用 `CardSockets.socketed_count`（掃倉庫）。資料裡沒有的卡留在檔案裡但不列、沒效果。
+  - **WP5.5 販賣**：S1.10-03 的「卡片每多點一下多標記一張」只能賣收藏中的（`CardSockets.count`），鑲著的不算。**賣掉有卡的裝備時卡片怎麼辦，規格沒寫**：建議賣之前自動卸下放回收藏（或在確認畫面列出）——做的時候先寫進待審稿。
+  - **WP5.6 精煉**：S1.9-06 失敗時裝備與上面的卡片一起消失 → 直接從 `gear_storage` 刪掉那一件即可（卡片在實例的 `cards` 裡，不在收藏），收藏不用動；二次確認要列出 `CardSockets.slots(item)` 裡的卡名（`CardText.name_of`）。
+  - 戰鬥：素質與一般數值照舊；「對某種怪的傷害」是 `HitLog.type_multipliers`（`Battle.refresh_stats` 依 `monsters.json` 的 `family` 與 `rank` 算，全部 1.0 時是空陣列）；擊殺回復在 `Battle._resolve_hits`。新增怪物要填 `family`（`test_cards_data` 會檢查），新的地圖災主（`boss_fafnir_shade`，階段 6）要在 `cards.json` 補卡片。
+  - 介面：`CardsPage`（`ui/character/`）、`CardText`；情境點選用 `cards_page.card_buttons[卡片 ID]`、`socket_buttons["uid:插槽"]`。情境放卡片：`GearDrops.deposit(帳號檔, [{kind: "card", card: ID}])`（見 `card_socket._setup_save`）。
 - **掉落與結算（WP5.2）**：
   - `Battle.gear_drops`（`GearDrops`）只有 `Arena` 會建（`Arena.make_gear_drops`：地圖要在 `expeditions.json` 而且有 `gear_tiers`）；headless 測試與測試地圖是 null = 不掉。要在情境裡強制必掉：自己建一個 `GearDrops`，`loot` 的 `gear_chance`／`card_chance` 全設 1.0，rng 傳 `battle.gear_rng`（見 `loot_drops` 的 `_elite_kill`）。直接把東西放到地上：`battle.drop_field.drop(位置, 掉落物, null, rng)`。
   - 掉落物字典：`{kind: "gear", item: 裝備實例}` 或 `{kind: "card", card: "card_<怪物 ID>"}`（鍵是 `GearDrops.KEY_*`）。這一局撿到的在 `battle.drop_field.collected`；結算由 `Session.settle_expedition(…, drops)` → `GearDrops.deposit(帳號檔, drops)` 發 uid、加進倉庫與卡片張數，回傳的摘要多了 `gear`（存進去的裝備，已有 uid）、`cards`（這次加的張數）。
@@ -425,6 +434,15 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
    - **地圖解鎖的 GS** 有小數（優良的 12.5）時捨去。
    - **「新取得」**：在背包點選或穿上就清掉（不是打開背包就全部清掉）。
    - **初始防具的 DEF 現在生效**：劍士 DEF 19（約 16% 減傷）、魔法師 7（約 6.5%）。`test_crowd_pressure` 的「站著不動被 200 隻包圍」死亡時間：劍士 8.0 → 8.0 秒（沒變）、魔法師 2.3 → 2.4 秒（範圍沒有改）。
+37. WP5.4 的【提案】（2026-11-21；效果與規則在 `03-formulas.md` 第 16.1 節，沒有回覆就照做）：
+   - **13 張卡的效果**（每種怪一張，含頭目與災主）：一般怪是素質或一般數值（STR +3、DEX +3、AGI +2 與移動 +3%、LUK +2 與發現率 +5%、護甲 +1、最大 HP +5%、持續傷害 +10%、擊殺回復 +0.5），頭目是「對野獸／不死傷害 +15%」、VIT +2 與擊殺回復 +1、INT +3 與技能範圍 +5%，災主霜鬃是「對頭目、災主傷害各 +10%」。一張卡約等於一個裝備詞綴。
+   - **怪物的種族**（新欄位 `family`）：野獸（野豬、蟾蜍、渡鴉、灰燼狼、野豬王、霜鬃）、不死（屍鬼三種）、植物（樹精）、巨魔（巨魔幼體、雙頭沼巨魔）、人形（渡鴉女巫）。菁英跟原本的怪同種族。
+   - **「對某種怪的傷害」**是另外乘的倍率（1 + 對種族 + 對階級），所有命中都算（含持續傷害）；不是加在通用的傷害加成裡。
+   - **擊殺回復**每隻固定 HP，不乘治療加成（和吸血一樣）。
+   - **任何卡片都能鑲進任何部位**（沒有「武器卡」「防具卡」之分）。
+   - **卸下免費**、卡片回到收藏（規劃書的預設；想要有代價告訴我）。
+   - **卡片名稱沿用「怪物名 + 卡片」**，不另取名。
+   - 「指定技能傷害」類的卡片這一批先不做（只對一個職業有用）；技能相關的是持續傷害與技能範圍。
 
 ## 未決事項
 

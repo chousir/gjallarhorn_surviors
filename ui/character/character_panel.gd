@@ -1,10 +1,12 @@
 class_name CharacterPanel
 extends Control
 ## 角色面板（WP4.5；SV-13）：主城按 C 開啟。上方是分頁（裝備、背包、卡片、寵物、狀態、職業）；
-## 裝備、背包（WP5.3，EquipmentPage、BagPage）與狀態頁已開放，其他分頁顯示在哪個階段開放。
+## 裝備、背包（WP5.3，EquipmentPage、BagPage）、卡片（WP5.4，CardsPage）與狀態頁已開放，其他分頁
+## 顯示在哪個階段開放。
 ##
 ## 裝備與背包：穿上、卸下、清掉「新取得」直接改帳號檔（倉庫）與角色檔（equipped），發 gear_changed
-## （Hub 存檔）；狀態頁的衍生數值含穿著的裝備。
+## （Hub 存檔）；卡片的鑲嵌與卸除改帳號檔（收藏與裝備實例），同樣發 gear_changed。狀態頁的衍生數值含
+## 穿著的裝備與上面的卡片。
 ##
 ## 狀態頁：
 ## - 左欄：Base／Job 等級與經驗條、剩餘素質點、六項素質的配點（「＋ 消耗 n 點」、退回、重置、確定配點）。
@@ -14,7 +16,7 @@ extends Control
 ## 蓋住整個畫面（半透明黑底擋住滑鼠）；Esc 由 Hub 轉交 close()。
 
 signal committed
-## 穿脫裝備或清掉「新取得」之後（WP5.3）：Hub 存帳號檔與角色檔。
+## 穿脫裝備、清掉「新取得」（WP5.3）、鑲嵌或卸除卡片（WP5.4）之後：Hub 存帳號檔與角色檔。
 signal gear_changed
 
 const TAB_EQUIPMENT: String = "equipment"
@@ -26,7 +28,7 @@ const TAB_JOB: String = "job"
 ## 分頁順序（SV-13）。
 const TABS: Array[String] = [TAB_EQUIPMENT, TAB_BAG, TAB_CARDS, TAB_PETS, TAB_STATUS, TAB_JOB]
 ## 已開放的分頁（其他顯示 UI_CHARPANEL_<分頁>_SOON）。
-const OPEN_TABS: Array[String] = [TAB_EQUIPMENT, TAB_BAG, TAB_STATUS]
+const OPEN_TABS: Array[String] = [TAB_EQUIPMENT, TAB_BAG, TAB_CARDS, TAB_STATUS]
 ## 衍生數值中以百分比顯示的列（值是比例，顯示時 × 100）。
 const PERCENT_IDS: Array[String] = [
 	"cooldown", "cast_single", "cast_area", "crit_rate", "double_cast", "evasion", "def", "heal"
@@ -62,6 +64,7 @@ var worn_by_others: Dictionary = {}
 var catalog: GearCatalog
 var equipment_page: EquipmentPage
 var bag_page: BagPage
+var cards_page: CardsPage
 ## 目前的分頁。
 var current_tab: String = TAB_STATUS
 ## 配點中的狀態（下限 = 已存檔的值）。
@@ -144,6 +147,10 @@ func _ready() -> void:
 	bag_page.item_selected.connect(_on_bag_item_selected)
 	bag_page.equip_requested.connect(_on_equip_requested)
 	pages.add_child(bag_page)
+	cards_page = CardsPage.new()
+	cards_page.catalog = catalog
+	cards_page.cards_changed.connect(_on_cards_changed)
+	pages.add_child(cards_page)
 	placeholder_page = _build_placeholder_page()
 	pages.add_child(placeholder_page)
 
@@ -162,6 +169,10 @@ func open(target: Dictionary, gear_account: Dictionary = {}, worn: Dictionary = 
 	bag_page.selected_uid = 0
 	bag_page.filter_slot = GearBag.FILTER_ALL
 	bag_page.preferred_slot = ""
+	cards_page.account = account
+	cards_page.character = character
+	cards_page.worn_by_others = worn_by_others
+	cards_page.selected_card = ""
 	_class_data = GameData.get_class_data(str(character.get(CharacterSheet.KEY_CLASS_ID, "")))
 	equipment_page.class_data = _class_data
 	allocation = CharacterSheet.allocation_of(character, _attributes_config)
@@ -193,6 +204,7 @@ func select_tab(tab: String) -> void:
 	status_page.visible = tab == TAB_STATUS
 	equipment_page.visible = tab == TAB_EQUIPMENT
 	bag_page.visible = tab == TAB_BAG
+	cards_page.visible = tab == TAB_CARDS
 	placeholder_page.visible = not OPEN_TABS.has(tab)
 	if not OPEN_TABS.has(tab):
 		placeholder_label.text = tr("UI_CHARPANEL_%s_SOON" % tab.to_upper())
@@ -200,6 +212,8 @@ func select_tab(tab: String) -> void:
 		equipment_page.refresh()
 	elif tab == TAB_BAG:
 		bag_page.refresh()
+	elif tab == TAB_CARDS:
+		cards_page.refresh()
 	elif tab == TAB_STATUS:
 		refresh()
 
@@ -495,6 +509,11 @@ func _after_gear_change() -> void:
 		equipment_page.refresh()
 	elif current_tab == TAB_BAG:
 		bag_page.refresh()
+
+
+## 卡片頁鑲嵌或卸除之後（頁面已自己重畫）：存檔。
+func _on_cards_changed() -> void:
+	gear_changed.emit()
 
 
 func _on_unequip_requested(equip_slot: String) -> void:

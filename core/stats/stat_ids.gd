@@ -65,6 +65,12 @@ const MOVE_SPEED_BONUS: StringName = &"move_speed_bonus"
 ## 單一技能的傷害加成（傳說詞綴）：數值 ID 是 SKILL_DAMAGE_PREFIX + 技能 ID，用 skill_damage() 取得。
 const SKILL_DAMAGE_PREFIX: String = "skill_damage:"
 
+# 魔物卡片（WP5.4，03-formulas.md 第 16.1 節）。
+## 每擊殺一隻怪回復的 HP（固定值）。
+const KILL_HEAL: StringName = &"kill_heal"
+## 對某種怪的傷害加成：數值 ID 是 DAMAGE_VS_PREFIX + 目標（cards.json 的種族或階級），用 damage_vs() 取得。
+const DAMAGE_VS_PREFIX: String = "damage_vs:"
+
 ## 六項素質，依 03-formulas.md 第 1 節的順序。
 const ATTRIBUTES: Array[StringName] = [STR, AGI, VIT, INT, DEX, LUK]
 
@@ -72,3 +78,8 @@ const ATTRIBUTES: Array[StringName] = [STR, AGI, VIT, INT, DEX, LUK]
 ## 某個技能的傷害加成的數值 ID（傳說詞綴，WP5.1）。
 static func skill_damage(skill_id: String) -> StringName:
 	return StringName(SKILL_DAMAGE_PREFIX + skill_id)
+
+
+## 對某種怪（種族或階級）的傷害加成的數值 ID（魔物卡片，WP5.4）。
+static func damage_vs(target: String) -> StringName:
+	return StringName(DAMAGE_VS_PREFIX + target)

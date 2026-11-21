@@ -136,3 +136,63 @@ func test_starter_gear() -> void:
 					"%s 的初始武器是預設武器類別" % class_id
 				)
 		assert_true(has_weapon, "%s 的初始裝備有武器" % class_id)
+
+
+## data/cards.json（WP5.4）：每種怪物（含頭目與災主，不含 mob_test_*）一張卡、ID = card_ + 怪物 ID、
+## 效果的數值 ID 都有讀取端（素質、已知的數值、對某種怪的傷害的目標存在、指定技能存在）；
+## 每種怪物的種族都在 families 裡。
+func test_cards_data() -> void:
+	var cards: CardCatalog = CardCatalog.from_game_data()
+	assert_gt(cards.families.size(), 0, "有種族清單")
+	var known: Array[String] = [
+		"str",
+		"agi",
+		"vit",
+		"int",
+		"dex",
+		"luk",
+		"crit_bonus",
+		"haste",
+		"area_bonus",
+		"pierce_bonus",
+		"hp_flat",
+		"hp_pct",
+		"armor",
+		"move_speed_bonus",
+		"evasion_bonus",
+		"dot_bonus",
+		"discovery",
+		"kill_heal",
+	]
+	var monster_ids: Array[String] = []
+	for monster: Dictionary in GameData.monsters:
+		var monster_id: String = str(monster.get("id", ""))
+		monster_ids.append(monster_id)
+		assert_has(cards.families, str(monster.get("family", "")), "%s 的種族合法" % monster_id)
+		if monster_id.begins_with("mob_test_"):
+			continue
+		assert_true(cards.has_card(GearDrops.card_id(monster_id)), "%s 有對應的卡片" % monster_id)
+	for card_id: String in cards.ids():
+		assert_true(card_id.begins_with(GearDrops.CARD_PREFIX), "卡片 ID 以 card_ 開頭：%s" % card_id)
+		assert_has(monster_ids, GearDrops.card_monster(card_id), "%s 對應的怪物存在" % card_id)
+		var effects: Array[Dictionary] = cards.effects(card_id)
+		assert_gt(effects.size(), 0, "%s 有效果" % card_id)
+		for effect: Dictionary in effects:
+			var stat: String = str(effect.get("stat", ""))
+			assert_gt(float(effect.get("value", 0.0)), 0.0, "%s 的 %s 為正數" % [card_id, stat])
+			if stat.begins_with(StatIds.DAMAGE_VS_PREFIX):
+				var target: String = stat.substr(StatIds.DAMAGE_VS_PREFIX.length())
+				assert_true(cards.is_target(target), "%s 的目標存在：%s" % [card_id, target])
+			elif stat.begins_with(StatIds.SKILL_DAMAGE_PREFIX):
+				var skill: String = stat.substr(StatIds.SKILL_DAMAGE_PREFIX.length())
+				assert_true(GameData.skills.has(skill), "%s 指定的技能存在：%s" % [card_id, skill])
+			else:
+				assert_has(known, stat, "%s 的數值有讀取端：%s" % [card_id, stat])
+			var name_key: String = (
+				"UI_GEAR_STATNAME_"
+				+ ("DAMAGE_VS" if stat.begins_with(StatIds.DAMAGE_VS_PREFIX) else stat.to_upper())
+			)
+			assert_ne(TranslationServer.translate(name_key), name_key, "缺數值名稱：%s" % name_key)
+	for target: String in cards.families + cards.rank_targets:
+		var key: String = "CARD_TARGET_" + target.to_upper()
+		assert_ne(TranslationServer.translate(key), key, "缺目標名稱：%s" % key)

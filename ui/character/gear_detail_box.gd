@@ -72,6 +72,17 @@ func show_item(
 		+ tr("UI_GEAR_CARD_SLOTS") % (item.get(GearItem.KEY_CARDS, []) as Array).size()
 	)
 	score.add_theme_color_override("font_color", FrontTheme.GOLD_COLOR)
+	# 鑲著的卡片（WP5.4）：「卡片：荒原野豬卡片、（空）」；沒有插槽時不顯示。
+	var sockets: PackedStringArray = CardSockets.slots(item)
+	if not sockets.is_empty():
+		var names: PackedStringArray = []
+		for card_id: String in sockets:
+			names.append(
+				tr("UI_GEAR_CARD_EMPTY") if card_id.is_empty() else CardText.name_of(card_id)
+			)
+		var cards_line: Label = _label(lines_box, ROW_FONT_SIZE)
+		cards_line.text = tr("UI_GEAR_CARDS_LINE") % "、".join(names)
+		cards_line.add_theme_color_override("font_color", LootText.CARD_COLOR)
 	if GearItem.is_starter(item):
 		var starter: Label = _label(lines_box, NOTE_FONT_SIZE)
 		starter.text = tr("GEAR_STARTER")
