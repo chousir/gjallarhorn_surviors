@@ -6,7 +6,7 @@ extends Node3D
 ## - 移動沿用遠征的控制（PlayerMotor：WASD／方向鍵／滑鼠點地，沿牆滑動，NPC 也擋路）。
 ## - 靠近 NPC（HubLayout.npc_in_reach）時下方顯示「與 〇〇 交談 [空白鍵]」，名牌變金色；
 ##   Space 開啟功能視窗：統領 = 選圖介面（WP4.4：地圖、難度滑桿、出發），行商 = 買賣（WP5.5），
-##   其他 = 「即將開放」。
+##   鐵匠 = 精煉（WP5.6），其他 = 「即將開放」。
 ## - 快捷鍵（SV-01）：C 角色面板（WP4.5：狀態頁與配點，確定配點時存角色檔）、X 切換角色（回選角畫面）、
 ##   Esc 選項選單。
 ## - 視窗或選單開著時不能移動、不能交談。
@@ -56,6 +56,8 @@ var gear_account: Dictionary = {}
 var gear_catalog: GearCatalog
 ## 行商的規則與價格（第一次交談時建立）。
 var trader: Trader
+## 鐵匠的規則（第一次交談時建立；礦石的對應用 trader）。
+var smith: Smith
 ## 目前可以交談的 NPC 索引（-1 = 沒有）。
 var reach_index: int = -1
 var player_avatar: GreyboxAvatar
@@ -97,6 +99,7 @@ func _ready() -> void:
 	hud.character_panel.committed.connect(_on_attributes_committed)
 	hud.character_panel.gear_changed.connect(_on_gear_changed)
 	hud.trader.changed.connect(_on_trade)
+	hud.smith.changed.connect(_on_refine)
 	hud.menu.title_requested.connect(Session.return_to_title)
 	hud.menu.quit_requested.connect(_quit)
 	_update_player_view(0.0)
@@ -124,6 +127,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.character_panel.close()
 		elif hud.trader.visible:
 			hud.trader.close()
+		elif hud.smith.visible:
+			hud.smith.close()
 		elif hud.dialog.visible:
 			hud.dialog.close()
 		elif hud.menu.visible:
@@ -167,6 +172,8 @@ func talk() -> bool:
 		open_expedition()
 	elif service == HubLayout.SERVICE_TRADER:
 		open_trader()
+	elif service == HubLayout.SERVICE_SMITH:
+		open_smith()
 	else:
 		hud.dialog.open(npc_id, title, body)
 	return true
@@ -192,6 +199,18 @@ func open_trader() -> void:
 		trader = Trader.from_game_data(gear_catalog)
 	hud.trader.open(
 		trader, gear_account, character, Session.worn_by_others() if Session.has_character() else {}
+	)
+
+
+## 符文鐵匠的精煉（WP5.6）：倉庫、礦石與碎銀在 gear_account；碎掉穿著中的裝備時會改角色檔。
+func open_smith() -> void:
+	motor.clear_destination()
+	if trader == null:
+		trader = Trader.from_game_data(gear_catalog)
+	if smith == null:
+		smith = Smith.from_game_data(gear_catalog, trader)
+	hud.smith.open(
+		smith, gear_account, character, Session.worn_by_others() if Session.has_character() else {}
 	)
 
 
@@ -263,6 +282,14 @@ func _on_gear_changed() -> void:
 ## 行商成交或買礦石：存帳號檔（直接開主城場景時只改記憶體）、更新左上的碎銀與盟約印記。
 func _on_trade() -> void:
 	if Session.has_character():
+		SaveManager.save_account()
+	hud.bind_character(character, gear_account)
+
+
+## 精煉一次：存帳號檔（倉庫、礦石、碎銀）與角色檔（碎掉穿著中的裝備時會改）；直接開主城場景時只改記憶體。
+func _on_refine() -> void:
+	if Session.has_character():
+		SaveManager.save_character(character)
 		SaveManager.save_account()
 	hud.bind_character(character, gear_account)
 

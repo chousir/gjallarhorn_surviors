@@ -359,8 +359,10 @@ static func ore_stock(account: Dictionary) -> Dictionary:
 	return stock
 
 
+## 持有幾個（只讀，不會在帳號檔建立 ores）。
 static func ore_count(account: Dictionary, ore_id: String) -> int:
-	return maxi(0, int(ore_stock(account).get(ore_id, 0)))
+	var stock: Variant = account.get(KEY_ORES)
+	return maxi(0, int((stock as Dictionary).get(ore_id, 0))) if stock is Dictionary else 0
 
 
 func check_buy(account: Dictionary, ore_id: String, count: int) -> String:

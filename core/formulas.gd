@@ -430,6 +430,21 @@ static func refined_base_value(base_value: float, refine: int, bonus_per_level: 
 	return base_value * (1.0 + bonus_per_level * float(refine))
 
 
+## 第 17 節：精煉到 target_level 的成功率（+1～+4 = 100%【規格】，+5 起【提案】）。rates 是 balance.json 的
+## refine.success_rates，索引 = 目標等級 − 1；超出表的範圍（目標 < 1 或超過上限）回傳 0。
+static func refine_success_rate(target_level: int, rates: Array) -> float:
+	if target_level < 1 or target_level > rates.size():
+		return 0.0
+	return clampf(float(rates[target_level - 1]), 0.0, 1.0)
+
+
+## 第 17 節【提案】：精煉到 target_level 的費用（礦石個數或碎銀），從每級的表取值；超出範圍回傳 0。
+static func refine_cost(target_level: int, costs: Array) -> int:
+	if target_level < 1 or target_level > costs.size():
+		return 0
+	return maxi(0, int(costs[target_level - 1]))
+
+
 # ==== 第 21 節：Base／Job 經驗與遠征結算【提案】 ====
 
 

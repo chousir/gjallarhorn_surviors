@@ -393,7 +393,7 @@ NPC_SKALD_NAME,吟遊史官・布拉吉
 NPC_BEASTMASTER_NAME,馴獸師・艾拉
 NPC_MARSHAL_DESC,「號角已經響起，遠征者。」\n選擇地圖與難度的介面即將開放；目前可以直接出發前往灰燼原野。
 NPC_TRADER_DESC,販售精煉用的礦石，也收購你從遠征帶回來的裝備與卡片。
-NPC_SMITH_DESC,以符文精煉武器與防具。\n此功能即將開放。
+NPC_SMITH_DESC,以符文精煉武器與防具。精煉需要礦石（向行商購買）與碎銀；+5 起可能失敗，失敗時裝備與上面的卡片會碎裂消失。
 NPC_SKALD_DESC,記錄同盟的事蹟；達成成就可得傳頌點數，用來提升抽選特權。\n此功能即將開放。
 NPC_BEASTMASTER_DESC,照顧與培養同行的寵物。\n此功能即將開放。
 UI_HUB_TALK,與 %s 交談
@@ -694,7 +694,7 @@ UI_TRADER_BOUGHT,買了 %s ×%d（碎銀 −%d）
 UI_TRADER_DENY_SILVER,碎銀不足
 UI_TRADER_DENY_UNKNOWN,沒有這種礦石
 UI_TRADER_DENY_COUNT,數量不對
-UI_TRADER_BUY_INTRO,精煉裝備用的礦石，用碎銀購買。精煉請找廣場東側的符文鐵匠（即將開放）。
+UI_TRADER_BUY_INTRO,精煉裝備用的礦石，用碎銀購買。精煉請找廣場東側的符文鐵匠。
 UI_TRADER_BUY_BUTTON,×%d・碎銀 %d
 UI_TRADER_ORE_OWNED,持有 %d 個
 UI_TRADER_ORE_RANGE,精煉到 +%d～+%d 用
@@ -704,3 +704,44 @@ ORE_STAR_IRON_NAME,星隕鐵
 ORE_STAR_IRON_DESC,從天外墜落的隕鐵，質地堅硬，經得起更深的鍛打。
 ORE_RUNE_STEEL_NAME,符文鋼錠
 ORE_RUNE_STEEL_DESC,侏儒以符文淬煉的鋼錠，只用在最頂尖的精煉。
+UI_SMITH_TAB_WEAPON,武器
+UI_SMITH_TAB_ARMOR,防具
+UI_SMITH_TAB_ALL,全部
+UI_SMITH_REFINE,精煉
+UI_SMITH_RULE,點選要精煉的裝備（初始裝備不能精煉）。+1～+4 一定成功；+5 起可能失敗，失敗時裝備與上面的卡片會永久消失。礦石與碎銀不論成功失敗都會消耗。
+UI_SMITH_EMPTY,這一頁沒有可以精煉的裝備。遠征帶回來的裝備才能精煉。
+UI_SMITH_SELECT_HINT,請先選取要精煉的裝備
+UI_SMITH_TILE_STATUS,+%d → +%d　成功率 %s%%
+UI_SMITH_WORN,穿著中
+UI_SMITH_LOCK_WORN_BY_OTHER,【鎖定】%s 穿著中
+UI_SMITH_LOCK_MAX,【已達上限】
+UI_SMITH_LEVEL,精煉 +%d → +%d
+UI_SMITH_RATE,成功率 %s%%
+UI_SMITH_ORE,礦石：%s ×%d（持有 %d）
+UI_SMITH_SILVER,碎銀：%d（持有 %d）
+UI_SMITH_RISK,⚠ 失敗時這件裝備與上面的卡片會永久消失。
+UI_SMITH_SAFE,這一級一定成功。
+UI_SMITH_COMPARE_TITLE,成功後（+%d）的數值
+UI_SMITH_DENY_MISSING,這件裝備已經不在倉庫裡
+UI_SMITH_DENY_STARTER,初始裝備不能精煉
+UI_SMITH_DENY_LOCKED,別的角色穿著中，不能精煉
+UI_SMITH_DENY_MAX,已經精煉到上限
+UI_SMITH_DENY_NO_ORE_TYPE,沒有適用這個等級的礦石
+UI_SMITH_DENY_ORE,礦石不足（向行商購買）
+UI_SMITH_DENY_SILVER,碎銀不足
+UI_SMITH_CONFIRM_TITLE,確定要冒險精煉？
+UI_SMITH_CONFIRM_BODY,將 %s 從 +%d 精煉到 +%d，成功率 %s%%。
+UI_SMITH_CONFIRM_LOSE,失敗時會永久失去：
+UI_SMITH_CONFIRM_LOSE_ITEM,・裝備：%s +%d
+UI_SMITH_CONFIRM_LOSE_CARDS,・鑲在上面的卡片：%s
+UI_SMITH_CONFIRM_LOSE_WEAPON,・你正穿著這把武器；失敗後會改穿初始武器
+UI_SMITH_CONFIRM_LOSE_SLOT,・你正穿著它；失敗後「%s」欄會空出來
+UI_SMITH_CONFIRM_COST,消耗 %s ×%d、碎銀 %d（不論成功失敗）
+UI_SMITH_CONFIRM_CANCEL,取消
+UI_SMITH_CONFIRM_OK,確定精煉
+UI_SMITH_SUCCESS,精煉成功！ +%d
+UI_SMITH_FAIL,精煉失敗……
+UI_SMITH_SUCCESS_MESSAGE,%s 精煉到 +%d。
+UI_SMITH_FAIL_MESSAGE,精煉失敗，%s 碎裂消失了。
+UI_SMITH_FAIL_CARDS,鑲在上面的卡片（%s）也一起消失。
+UI_SMITH_FAIL_REEQUIPPED,已改穿初始武器。

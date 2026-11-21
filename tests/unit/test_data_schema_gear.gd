@@ -237,3 +237,37 @@ func test_trader_data() -> void:
 			var text_id: String = ore_id.to_upper() + suffix
 			assert_ne(TranslationServer.translate(text_id), text_id, "缺翻譯：%s" % text_id)
 	assert_eq(covered.size(), max_refine, "+1～+%d 每一級都有礦石" % max_refine)
+
+
+## 鐵匠（WP5.6）：balance.json 的 refine。+1～+4 的成功率是【規格】的 100%，資料不能改壞。
+func test_refine_data() -> void:
+	var config: Dictionary = GameData.get_balance_section("refine")
+	var max_refine: int = int(GameData.get_balance_section("gear").get("max_refine", 0))
+	var rates: Array = config.get("success_rates", [])
+	assert_eq(rates.size(), max_refine, "每一級都有成功率")
+	for level: int in range(1, rates.size() + 1):
+		var rate: float = float(rates[level - 1])
+		if level <= 4:
+			assert_eq(rate, 1.0, "+%d 成功率 100%%（S1.9-06）" % level)
+		else:
+			assert_true(rate > 0.0 and rate < 1.0, "+%d 可能失敗（S1.9-06）" % level)
+			assert_true(rate <= float(rates[level - 2]), "+%d 的成功率不高於前一級" % level)
+	for key: String in ["ores_by_level", "silver_by_level"]:
+		var costs: Array = config.get(key, [])
+		assert_eq(costs.size(), max_refine, "%s 每一級都有" % key)
+		for level: int in range(1, costs.size() + 1):
+			assert_gt(int(costs[level - 1]), 0, "%s +%d 為正數" % [key, level])
+	for reason: String in [
+		Smith.DENY_MISSING,
+		Smith.DENY_STARTER,
+		Smith.DENY_LOCKED,
+		Smith.DENY_MAX,
+		Smith.DENY_NO_ORE_TYPE,
+		Smith.DENY_ORE,
+		Smith.DENY_SILVER,
+	]:
+		var key: String = "UI_SMITH_DENY_" + reason.to_upper()
+		assert_ne(TranslationServer.translate(key), key, "缺翻譯：%s" % key)
+	for lock: String in [Smith.LOCK_WORN_BY_OTHER, Smith.LOCK_MAX]:
+		var key: String = "UI_SMITH_LOCK_" + lock.to_upper()
+		assert_ne(TranslationServer.translate(key), key, "缺翻譯：%s" % key)

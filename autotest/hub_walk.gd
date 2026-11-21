@@ -1,6 +1,8 @@
 extends AutoTestScenario
 ## hub_walk（WP4.3；S1.4-05、SV-01）：選角「進入」→ 主城 → 點地走到統領 → 互動提示 → Space 開選圖介面 →
-## Esc 關閉 → 鍵盤走到行商 → 行商視窗（WP5.5；買賣的細節在 trader_sell）→ 鐵匠「即將開放」→ 走開提示消失 → 視窗開著時不能移動 → C 角色面板 →
+## Esc 關閉 → 鍵盤走到行商 → 行商視窗（WP5.5；買賣的細節在 trader_sell）
+## → 鐵匠視窗（WP5.6；精煉的細節在 smith_refine）→ 史官「即將開放」→ 走開提示消失
+## → 視窗開著時不能移動 → C 角色面板 →
 ## 右上的按鈕 → Esc 選項選單 → X 回選角畫面 → 再進入 → 統領「出發」→ 遠征（角色的職業、預設的地圖）。
 ## WP4.4：統領的視窗換成選圖介面（選圖、難度與結算的細節在 expedition_flow）。
 ## WP4.5：C 開啟角色面板（配點的細節在 character_panel）。
@@ -103,8 +105,8 @@ func _talk_to_marshal() -> void:
 	check(_hub.hud.prompt_panel.visible, "關閉後提示回來")
 
 
-## 鍵盤走到行商（先往下、再往右）→ Space → 行商視窗 → 點關閉；鐵匠前 Space →「即將開放」→ 點關閉
-## → 走開後提示消失。
+## 鍵盤走到行商（先往下、再往右）→ Space → 行商視窗 → 點關閉；鐵匠前 Space → 鐵匠視窗 → 點關閉；
+## 史官前 Space →「即將開放」→ 點關閉 → 走開後提示消失。
 func _trader_by_keyboard() -> void:
 	var trader: int = _hub.layout.npc_index("npc_trader")
 	var goal: Vector2 = _hub.layout.npc_positions[trader]
@@ -124,17 +126,27 @@ func _trader_by_keyboard() -> void:
 	check_equal(_hub.reach_index, smith, "站到鐵匠前面")
 	await tap_action(&"interact")
 	await wait_frames(SETTLE_FRAMES)
+	var forge: SmithPanel = _hub.hud.smith
+	check(forge.visible and not _hub.hud.dialog.visible, "鐵匠 → 精煉視窗（WP5.6）")
+	await _click(forge.close_button)
+	check(not forge.visible, "點關閉 → 鐵匠視窗關閉")
+	var skald: int = _hub.layout.npc_index("npc_skald")
+	_hub.motor.position = _hub.layout.npc_front(skald, 1.4)
+	await wait_frames(SETTLE_FRAMES)
+	check_equal(_hub.reach_index, skald, "站到史官前面")
+	await tap_action(&"interact")
+	await wait_frames(SETTLE_FRAMES)
 	var dialog: HubDialog = _hub.hud.dialog
-	check(dialog.visible and dialog.npc_id == "npc_smith", "鐵匠的視窗")
+	check(dialog.visible and dialog.npc_id == "npc_skald", "史官的視窗")
 	check(not dialog.primary_button.visible, "即將開放的視窗只有關閉按鈕")
 	check(dialog.body_label.text.contains("即將開放"), "內文寫即將開放")
-	await screenshot("04_smith_coming_soon")
+	await screenshot("04_skald_coming_soon")
 	await _click(dialog.close_button)
 	check(not dialog.visible, "點關閉 → 視窗關閉")
-	await _hold(&"move_left", 1.2)
+	await _hold(&"move_down", 1.2)
 	check_equal(_hub.reach_index, -1, "走開後沒有可以交談的 NPC")
 	check(not _hub.hud.prompt_panel.visible, "走開後提示消失")
-	check_equal(_hub.nameplates[smith].modulate, Hub.NAMEPLATE_COLOR, "鐵匠的名牌變回白色")
+	check_equal(_hub.nameplates[skald].modulate, Hub.NAMEPLATE_COLOR, "史官的名牌變回白色")
 
 
 ## 視窗開著時按方向鍵不會移動。

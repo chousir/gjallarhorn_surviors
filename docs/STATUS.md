@@ -4,9 +4,9 @@
 
 ## 目前位置
 
-- **階段**：5 局外 II 進行中（5／8：WP5.5 侏儒行商，2026-11-21）。階段 1～4（含插入的 3A、3B）全部工作包都已完成；階段 4 的收尾效能在 `docs/reports/phase-04-perf.md`。
+- **階段**：5 局外 II 進行中（6／8：WP5.6 符文鐵匠，2026-11-21）。階段 1～4（含插入的 3A、3B）全部工作包都已完成；階段 4 的收尾效能在 `docs/reports/phase-04-perf.md`。
 - **階段 3、4 的使用者試玩還沒做**（見「未決事項」）。2026-11-21 開工前問過使用者，回覆「直接做 WP5.1」，試玩之後再找時間。
-- **下一個工作包**：WP5.6 符文鐵匠（`docs/plans/phase-05-gear-and-talents.md`；必讀 `01-spec.md` 1.9 節的 S1.9-06、SX-11 與 1.10 節的 S1.10-05，`03-formulas.md` 第 17 節）。礦石已能向行商購買（`Trader.ore_for_refine`、帳號檔 `ores`），每次精煉消耗幾個礦石、多少碎銀還沒定，見「給後續工作包的實測筆記」的「行商（WP5.5）」。鐵匠目前仍是「即將開放」（`hub.json` 的 `service`）。
+- **下一個工作包**：WP5.7 天賦樹設計與框架、劍士天賦（`docs/plans/phase-05-gear-and-talents.md`；必讀 `01-spec.md` 1.3 節、`03-formulas.md` 相關節、`_reference/ro_survivors_concept/` 的天賦樹 PDF 只看結構）。**這個工作包先寫 `docs/design/07-talents.md`（劍士三分支的節點表）交給使用者審稿，審稿通過前不寫程式**；規劃書的「3B 修訂」說明橫掃改成普攻被動（劍士狂怒分支，`data/passives.json` 已有機制）。
 - **WP4.4 之後直接開遊戲（不帶場景參數）會進標題畫面**：開始 → 選角 → 建立角色 → 進入 → **主城**（號角堡・盟誓廣場）→ 走到統領旁按空白鍵 → **選圖介面**（地圖清單、頭目時間、怪物、掉落預覽、解鎖條件；「難度調整」五項滑桿）→ 出發 → 遠征（以角色的職業、角色檔的素質與 Base 等級，WP4.5；頭像框是角色名）→ 陣亡／通關／放棄 → 結算顯示 Base／Job 經驗與升級提示（已存檔）→「返回號角堡」或「再次遠征」。主城裡 C 角色面板（狀態頁：等級與經驗、Base 升級得到的素質點配點、衍生數值；確定配點才存檔）、X 回選角畫面、Esc 選項選單。正式存檔在 `user://save`（`%APPDATA%\Godot\app_userdata\<專案名>\save`）。
 - **WP3.6 之後直接開遊戲**：完整 HUD（左上頭像框、上方計時與統計、右上小地圖、下方道具列與技能列、腳下 HP 條）、烤肉、Esc 暫停選單（可放棄遠征）、新的結算畫面；每局隨機時段與天氣。
 - **直接開遊戲現在預設是灰燼原野**（`map_ashen_marches`，有波次表、頭目、事件）；`-- --map=map_test_arena` 換回舊的灰盒地圖。情境基底預設 `map_test_arena`，要灰燼原野的情境自己設 `Arena.map_override`（見 `boss_fight`）。
@@ -71,6 +71,7 @@
 | 2026-11-21 | WP5.3 背包、裝備、比較介面（Opus 5.5） | **穿戴**：`GearLoadout`（`core/gear/`）——穿上／卸下（武器欄只能換、雙手武器自動卸下盾牌並擋住盾牌欄、飾品兩欄先放空的否則換戰備值低的、別的角色穿著中的不能穿、職業不符不能穿）、初始裝備每個角色一套（記 `owner`、角色檔旗標 `starter_gear_granted`、選角時補發、刪角色時一起刪）、`apply` 把穿著的裝備套進 `CharacterStats`（武器類別、盾牌）、全身戰備值。**`classes.json` 的暫用 `starter_weapon` 刪除**，改穿 `starter_gear`（劍士多了 DEF 19、魔法師 DEF 7）；`Arena.apply_character` 與角色面板的衍生數值都穿角色的裝備；主城的戰備值改成實際值（地圖解鎖）。詞綴讀取端：移動速度、貫穿（技能與普攻）、傳說的指定技能傷害（加在技能傷害詞條上）。**介面**：角色面板的「裝備」頁（8 欄、角色預覽、全身戰備值、主要數值、詳細資料、卸下與更換）與「背包」頁（部位篩選、階級／品質／戰備值排序、「新」標記、職業不符與別人穿著中的標示、與目前穿著的比較：升綠降紅與 ▲▼，雙手武器連盾牌一起比；右欄可捲動）；「Tier n　品質　類別」那一行滑鼠停留顯示階級提示（S1.9-03）。`GearBag`（背包、排序、比較）、`GearText`、`GearDetailBox`；翻譯約 60 條 `UI_GEAR_*`。**驗證**：新增 `test_gear_loadout`、`test_gear_bag`（含面板的穿脫流程），舊測試的自訂職業改用 `tests/unit/gear_fixture.gd`；共 640 測試全過、`check.ps1` 全綠。分兩步確認平衡：先只穿武器跑整套測試，整合測試的 25 行數字與改動前**完全相同**；再穿上防具，劍士 bot 整局最低 HP 62% → 77%，`test_crowd_pressure` 劍士 8.0 → 8.0 秒、魔法師 2.3 → 2.4 秒（範圍內）。情境 `equip_compare`（72 項通過，9 張截圖已檢視：01 裝備頁 8 欄、全身戰備值 40、ATK 74、武器欄說明不能卸下；02 背包 6 件、「新」標記、職業不符與其他角色穿著中變暗；03 選雙手巨劍，比較表列出換下闊劍與鳶盾、戰備值 20 → 40 ▲20、DEF 6 → 0 紅色 ▼6；04 武器篩選 + 戰備值排序；05 穿上 T2 闊劍與鐵盔後狀態頁 ATK 67、DEF 減傷 21.3%（DEF 來自鐵盔）；卸下鐵盔後狀態頁的 DEF 減傷回到原值（情境檢查）；06 最長的比較表（10 列）面板在 y 43～1038；07 盾牌被雙手武器擋住的橘色說明與階級提示 tooltip；08 盾牌欄「雙手武器佔用」、全身戰備值 60；09 遠征介面「你的戰備值：60」）。既有情境 `character_panel`、`expedition_flow`、`hub_walk`、`create_character`、`smoke`、`result_screen` 重跑全過；`loot_drops` 的倉庫件數改為「撿到 + 初始裝備」後通過（39 項）。選圖介面的掉落預覽只拿掉括號裡的「（裝備與卡片的掉落在階段 5 加入）」。`stress_600` 未跑（只改了 `Battle` 的初始化與 `refresh_stats`，不在每幀路徑上；階段 5 收尾時跑） |
 | 2026-11-21 | WP5.4 卡片系統（Opus 5.5） | **資料**：`data/cards.json`（13 張卡：一般怪 8、頭目 4、災主 1；效果全部是數值修正——素質與一般數值、對某種怪的傷害、擊殺回復、持續傷害與技能範圍；種族 5 種、階級目標 3 種），`monsters.json` 每一筆加 `family`。**程式**：`CardCatalog`、`CardSockets`（`core/gear/`：收藏 = 沒鑲嵌的張數、鑲嵌扣一張、卸除免費放回、拒絕條件、修正值來源 `card:<uid>:<插槽>`、卡片頁可鑲嵌的裝備）；`GearLoadout.apply` 只對穿著的裝備套卡片（S1.9-05），`GearCatalog.cards`；`GearBag.compare` 把裝備上的卡片算進去。戰鬥：`StatIds.KILL_HEAL`／`damage_vs()`、`Formulas.target_damage_multiplier`（第 16.1 節）、`HitLog.type_multipliers`（`Battle.refresh_stats` 依種族與階級算，全部 1.0 時是空的）、擊殺回復在 `_resolve_hits`。**介面**：角色面板的「卡片」頁開放（`CardsPage`：收藏一覽的張數／鑲嵌中／效果，可鑲嵌的裝備——穿著中的在前、每個插槽一個「＋ 鑲嵌」或「卡名 ✕」按鈕）、裝備詳細資料多一行「卡片：…」、狀態頁的說明改成含卡片；翻譯 30 條。**驗證**：新增 `test_cards`（14 項：未穿著／穿著／換裝後／換回／穿著中卸卡、重套不累加、張數、拒絕條件與說明文字、比較表、可鑲嵌清單、資料裡沒有的卡、遠征套用、對某種怪的傷害 ×1.25、持續傷害只乘一次、擊殺回復、公式向量）與 `test_data_schema_gear.test_cards_data`（每種怪都有卡、效果都有讀取端、翻譯）；探針（卡片修正值全部略過）使 3 項測試、6 個斷言失敗後還原。**收尾時找到並修正**：持續傷害、擊殺爆炸、神祇脈衝原本從已乘過倍率的傷害衍生，燃燒每跳會乘兩次（1.15² ≈ 1.32）——`HitLog` 另記乘倍率之前的 `base_amounts`，衍生傷害改用它（沒有卡片時兩值相同，既有數字不變）；探針（改回舊寫法）使新測試得到 2.645 而不是 2.3。共 655 測試全過、`check.ps1` 全綠。**情境 `card_socket`**（42 項通過，5 張截圖已檢視：01 收藏 3 種 4 張（資料裡沒有的卡不列）、穿著中的鐵盔在前、背包的護符 2 個插槽、沒選卡時鑲嵌按鈕停用；02 野豬卡鑲進鐵盔、渡鴉卡鑲進背包的護符，收藏與鑲嵌中的張數更新、用完的那列變暗；03 狀態頁 ATK 含卡片、底下說明「含鑲在上面的卡片」；04 背包選護符：「卡片：食腐渡鴉卡片、（空）」，比較表多了 LUK 與發現率；05 穿上護符後排到穿著中、三張卡都鑲上；之後卸下免費回到收藏、存檔讀回、出發後遠征的 STR +3、LUK +2、對野豬 ×1.15）。既有情境 `character_panel`（佔位頁改測寵物頁，46 項）、`equip_compare`（72 項）、`loot_drops`（39 項）重跑通過。`stress_600` 平均 132.6 FPS、1% low 74.9（WP5.2 時同機量到 131.6～136.0，在浮動範圍內；`stress_600` 沒有卡片，`strike` 多一次陣列長度比較） |
 | 2026-11-21 | WP5.5 侏儒行商（Opus 5.5） | **主城的行商開放**：站到行商前按空白鍵 → `TraderPanel`（販賣、購買兩頁）。**販賣頁**：全部 + 8 類標籤（數字是可以賣的件數）、物品格子（名稱品質色、階級品質部位、精煉、鑲卡數、售價）；點裝備標記／取消、卡片每點一下多一張（到收藏張數再點歸零，右鍵減一張）；穿著中（含別的角色，顯示是誰）與初始裝備鎖定；一鍵標記「品質低於 X」（預設稀有）、清除標記；下方是預計取得的碎銀與盟約印記；「販賣」先跳確認視窗（列出會卸下放回收藏的卡）再成交。**購買頁**：三種精煉礦石（沼鐵礦 +1～+4、星隕鐵 +5～+7、符文鋼錠 +8～+10），買 1 個或 10 個，碎銀不足時停用。**邏輯**：`meta/trader/`（`Trader`、`TraderSelection`）、`Formulas.gear_sell_silver`／`gear_sell_marks`；資料 `balance.json` 的 `trader`、新檔 `data/ores.json`；帳號檔新欄位 `ores`（不提高版本）。售價：裝備碎銀 = 2 × 單件戰備值、印記 = 品質每階 0／1／2／4／8 × 階級；卡片依怪物階級 30／100／250 碎銀（`03-formulas.md` 16.2 節）。`hub_walk` 改成行商開買賣視窗、改用鐵匠測「即將開放」。**驗證**：`check.ps1` 全綠（670 項測試；新增 `test_trader` 14 項、`test_trader_data`）；情境 `trader_sell`（62 項檢查、5 張截圖已看：鎖定的初始裝備與「洛基 穿著中」的臂環、標記中的鐵盔金框、野豬卡「已標記 2 張」、預計 +80 碎銀 +4 印記；確認視窗列出放回收藏的野豬卡；成交後碎銀 30 → 215、印記 13、左上同步；購買頁 ×10 依碎銀停用）、`hub_walk`、`card_socket`、`equip_compare`、`expedition_flow`、`character_panel`、`loot_drops` 通過；確認過帳號的碎銀沒有任何結算會寫入（`Session`、`core/expedition/` 都沒有）。`stress_600` 未重跑（戰鬥沒有改動，階段收尾時跑） |
+| 2026-11-21 | WP5.6 符文鐵匠（Opus 5.5） | **主城的鐵匠開放**：站到鐵匠前按空白鍵 → `SmithPanel`。**三個分頁**武器、防具（含飾品）、全部（S1.10-05），標籤上是件數；格子（名稱品質色、階級品質部位、精煉、鑲卡數、「+n → +n+1 成功率」、穿著中）；初始裝備不列，別的角色穿著中、已到 +10 的鎖定。**右欄**：精煉 +n → +n+1、成功率（100% 綠、會失敗紅）、礦石與碎銀（需要／持有，不足時紅）、失敗的後果、成功後會變的數值（戰備值、基礎數值）、這件裝備的詳細資料；不能精煉時寫原因。**沒有選取或不能精煉時「精煉」停用**。+1～+4 直接精煉；**+5 起跳二次確認**，列出裝備、鑲在上面的卡片、穿著中的欄位（武器會改穿初始武器）與消耗。**演出（灰盒）**：成功金色閃光 + 「精煉成功！ +n」，失敗紅色閃光 + 面板晃動 + 「精煉失敗……」，下方訊息列出消失的卡片。**邏輯**：`meta/smith/`（`Smith`）、`Formulas.refine_success_rate`／`refine_cost`、`balance.json` 的 `refine`（成功率、每級礦石個數與碎銀）；先扣費用再擲成功率；失敗 = 裝備與卡片從倉庫消失，穿著中的欄位空出、武器改穿初始武器。`Trader.ore_count` 改成只讀（原本檢查時會在帳號檔建立 `ores`，測試抓到的）。`hub_walk` 改成鐵匠開精煉視窗、改用史官測「即將開放」；行商購買頁與鐵匠的說明拿掉「即將開放」。**驗證**：`check.ps1` 全綠（684 項測試；新增 `test_smith` 13 項——含 +1～+4 透過真正的 `refine` 一萬次全成功、+5 一萬次成功率在 0.57～0.63、失敗後存檔來回一次裝備與卡片都不在、收藏不變、費用照扣、不能精煉時帳號檔與亂數都沒動——與 `test_refine_data`）；情境 `smith_refine`（71 項檢查、4 張截圖已看：武器頁只有穿著中的雙手巨劍、未選取時精煉停用；防具頁鐵盔 +0 → +1 成功、金色演出、戰備值 22 → 24 ▲2、DEF 5.3 → 5.5、護符「已達上限」、洛基的臂環鎖定；+4 → +5 的二次確認列出雙手巨劍 +4、荒原野豬卡片、改穿初始武器、星隕鐵 ×1 碎銀 50；失敗後紅色演出、武器頁 0 件、訊息寫卡片一起消失並已改穿初始武器；Esc 後帳號檔與角色檔已存）、`hub_walk`、`trader_sell`、`equip_compare`、`card_socket` 通過。第一次的截圖裡上一次的「精煉成功」大字蓋到確認視窗，已改成開確認視窗時先收掉演出。`stress_600` 未重跑（戰鬥沒有改動，階段收尾時跑） |
 
 ## 目前的檔案配置
 
@@ -140,6 +141,7 @@
 - WP5.3：`core/gear/gear_loadout.gd`（`GearLoadout`：穿戴規則、初始裝備、套進數值、GS）、`core/gear/gear_bag.gd`（`GearBag`：背包、排序、比較）、`ui/character/equipment_page.gd`、`bag_page.gd`、`gear_detail_box.gd`、`gear_text.gd`；測試 `test_gear_loadout`、`test_gear_bag` 與共用的 `tests/unit/gear_fixture.gd`；情境 `autotest/equip_compare.gd`。
 - WP5.4：`data/cards.json`、`core/gear/card_catalog.gd`（`CardCatalog`）、`core/gear/card_sockets.gd`（`CardSockets`）、`ui/character/cards_page.gd`（`CardsPage`）、`card_text.gd`（`CardText`）；`monsters.json` 每一筆加 `family`；`StatIds.KILL_HEAL`／`damage_vs()`、`Formulas.target_damage_multiplier`、`HitLog.type_multipliers`、`GearCatalog.cards`；測試 `test_cards`、`test_data_schema_gear.test_cards_data`；情境 `autotest/card_socket.gd`。
 - WP5.5：`meta/trader/trader.gd`（`Trader`）、`meta/trader/trader_selection.gd`（`TraderSelection`）、`data/ores.json`、`ui/hub/trader_panel.gd`（`TraderPanel`，`HubHud.trader`）、`autotest/trader_sell.gd`、`tests/unit/test_trader.gd`。
+- WP5.6：`meta/smith/smith.gd`（`Smith`）、`ui/hub/smith_panel.gd`（`SmithPanel`，`HubHud.smith`）、`balance.json` 的 `refine`、`Formulas.refine_success_rate`／`refine_cost`、`autotest/smith_refine.gd`、`tests/unit/test_smith.gd`。
 
 ## 已實測的指令
 
@@ -166,14 +168,20 @@
   - 入口：`CardCatalog`（`data/cards.json`；`GearCatalog.from_game_data()` 會帶上 `catalog.cards`，直接 `GearCatalog.new(...)` 的是 null = 不套卡片）與 `CardSockets`（收藏、鑲嵌、卸除、修正值、`socketable_items`），都在 `core/gear/`。帳號檔由呼叫端傳入。
   - **收藏 `account.cards` = 沒有鑲在裝備上的張數**；鑲嵌中的張數用 `CardSockets.socketed_count`（掃倉庫）。資料裡沒有的卡留在檔案裡但不列、沒效果。
   - **WP5.5 販賣**（已完成：賣之前自動卸下放回收藏）：S1.10-03 的「卡片每多點一下多標記一張」只能賣收藏中的（`CardSockets.count`），鑲著的不算。**賣掉有卡的裝備時卡片怎麼辦，規格沒寫**：建議賣之前自動卸下放回收藏（或在確認畫面列出）——做的時候先寫進待審稿。
-  - **WP5.6 精煉**：S1.9-06 失敗時裝備與上面的卡片一起消失 → 直接從 `gear_storage` 刪掉那一件即可（卡片在實例的 `cards` 裡，不在收藏），收藏不用動；二次確認要列出 `CardSockets.slots(item)` 裡的卡名（`CardText.name_of`）。
+  - **WP5.6 精煉**（已完成，見「鐵匠（WP5.6）」）：失敗時直接從 `gear_storage` 刪掉那一件，卡片跟著消失、收藏不動。
   - 戰鬥：素質與一般數值照舊；「對某種怪的傷害」是 `HitLog.type_multipliers`（`Battle.refresh_stats` 依 `monsters.json` 的 `family` 與 `rank` 算，全部 1.0 時是空陣列）；衍生的傷害（持續傷害、爆炸、脈衝）要從 `HitLog.base_amounts` 算，不要用 `amounts`，否則倍率會乘兩次；擊殺回復在 `Battle._resolve_hits`。新增怪物要填 `family`（`test_cards_data` 會檢查），新的地圖災主（`boss_fafnir_shade`，階段 6）要在 `cards.json` 補卡片。
   - 介面：`CardsPage`（`ui/character/`）、`CardText`；情境點選用 `cards_page.card_buttons[卡片 ID]`、`socket_buttons["uid:插槽"]`。情境放卡片：`GearDrops.deposit(帳號檔, [{kind: "card", card: ID}])`（見 `card_socket._setup_save`）。
 - **行商（WP5.5）**：
   - 入口：`Trader.from_game_data(catalog)`（`Hub.trader`，第一次交談時建立）與 `TraderSelection`，在 `meta/trader/`。帳號檔與角色檔由呼叫端傳入；別的角色穿著中的 uid 用 `Session.worn_by_others()`。
-  - **WP5.6 精煉**：礦石在帳號檔 `ores`（`Trader.ore_count`／`ore_stock`），精煉到 n 級用 `trader.ore_for_refine(n)`（`data/ores.json` 的 `refine_min`～`refine_max` 是「精煉到」的等級）。每次消耗幾個礦石、多少碎銀還沒定（`balance.json` 只有礦石的價格）。帳號的碎銀只有賣東西這個來源（局內碎銀不帶回來，S1.1-03），定精煉的碎銀費用時要對照售價：T1 普通 20、T2 史詩 80。
-  - 鐵匠的介面可以照 `TraderPanel` 的結構（全螢幕暗底 + 置中不透明面板、分頁、格子、確認視窗 `confirm_layer`；`Hub._unhandled_input` 的 Esc 鏈與 `HubHud.is_modal` 都要加）。
+  - 礦石在帳號檔 `ores`；`Trader.ore_count` 只讀（WP5.6 改的，以前會建立空的 `ores`），要改個數用 `Trader.ore_stock(帳號檔)`。精煉到 n 級用 `trader.ore_for_refine(n)`。
   - 情境：站到 NPC 前用 `_hub.motor.position = _hub.layout.npc_front(索引, 1.4)` 再 `tap_action(&"interact")`；點格子用 `trader.gear_tiles[uid]`、`card_tiles[卡片 ID]`，右鍵 `click(位置, MOUSE_BUTTON_RIGHT)`；購買按鈕 `buy_buttons["礦石 ID:1"]`／`["礦石 ID:bulk"]`。
+- **鐵匠（WP5.6）**：
+  - 入口：`Smith.from_game_data(catalog, trader)`（`Hub.smith`，第一次交談時建立，和行商共用 `Hub.trader`），在 `meta/smith/`。`refine(帳號檔, 角色檔, uid, rng, worn_by_others)` 改帳號檔（倉庫、礦石、碎銀）與角色檔（碎掉穿著中的裝備時），存檔由呼叫端負責（`Hub._on_refine` 兩個都存）。
+  - 費用與成功率在 `balance.json` 的 `refine`（三個每級的表）；上限沿用 `gear.max_refine`。+1～+4 的成功率由 `test_refine_data` 鎖在 1.0。
+  - 碎掉穿著中的武器時改穿這個角色的初始武器（`GearLoadout.equip`，盾牌不會自動穿回）；別的角色穿著中的裝備鎖定、不能精煉。
+  - 介面 `SmithPanel`（`HubHud.smith`）：`rng` 可以換成固定種子；`last_result` 是最近一次 `Smith.refine` 的結果；情境點選用 `smith.gear_tiles[uid]`、`tab_buttons[Smith.CATEGORY_*]`、`refine_button`、`confirm_button`；成功後的數值列在 `compare_deltas[數值 ID]`。
+  - 情境要固定成功或失敗：找一個 `Rng.new(種子).chance(成功率)` 是想要的結果的種子（`smith_refine._seed_for`）。
+  - 精煉的「+n」仍然沒有放進裝備名稱（`GearItem.display_name`），各介面自己在摘要那一行加。
 - **掉落與結算（WP5.2）**：
   - `Battle.gear_drops`（`GearDrops`）只有 `Arena` 會建（`Arena.make_gear_drops`：地圖要在 `expeditions.json` 而且有 `gear_tiers`）；headless 測試與測試地圖是 null = 不掉。要在情境裡強制必掉：自己建一個 `GearDrops`，`loot` 的 `gear_chance`／`card_chance` 全設 1.0，rng 傳 `battle.gear_rng`（見 `loot_drops` 的 `_elite_kill`）。直接把東西放到地上：`battle.drop_field.drop(位置, 掉落物, null, rng)`。
   - 掉落物字典：`{kind: "gear", item: 裝備實例}` 或 `{kind: "card", card: "card_<怪物 ID>"}`（鍵是 `GearDrops.KEY_*`）。這一局撿到的在 `battle.drop_field.collected`；結算由 `Session.settle_expedition(…, drops)` → `GearDrops.deposit(帳號檔, drops)` 發 uid、加進倉庫與卡片張數，回傳的摘要多了 `gear`（存進去的裝備，已有 uid）、`cards`（這次加的張數）。
@@ -460,8 +468,19 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
    - **初始裝備**：卸下後也列在販賣頁但鎖定（顯示「初始裝備不能賣」），讓玩家知道為什麼賣不了。
    - **一鍵標記**的品質選單是優良／稀有／史詩（預設稀有 = 標記普通與優良）。
    - 確認視窗在每次販賣都出現（不只賣高品質時）。
+39. WP5.6 的【提案】（2026-11-21；表與規則在 `03-formulas.md` 第 17 節「WP5.6 的費用與規則」，沒有回覆就照做）：
+   - **每次精煉的費用**（不論成功失敗都付）：礦石 1 個（種類照 WP5.5 的三種），碎銀 +1～+4 為 10／15／20／25，+5～+7 為 50／75／100，+8～+10 為 150／200／300。+0 → +4 總共 150 碎銀（含礦石），約賣 8 件 T1 普通；+5 一次 130。
+   - **成功率** +5～+10 照 `03-formulas.md` 原本的提案 60／50／40／30／20／10%（+1～+4 是規格的 100%）。
+   - **碎掉穿著中的武器**：武器欄不能空，自動改穿那個角色的初始武器（盾牌不會自動穿回）；其他部位就是那一欄空出來。二次確認視窗會寫出來。
+   - **別的角色穿著中的裝備**：列出但鎖定，不能精煉（要先讓那個角色換下來）。
+   - **分頁**：「防具」= 武器以外的所有部位，**飾品也算防具**（規格只寫武器、防具、全部三頁）。
+   - **二次確認**只在會失敗的（+5 起）出現；+1～+4 按下就精煉。
+   - 成功後的預覽只列會變的數值（戰備值、基礎數值）。
 
 ## 未決事項
+
+- **WP5.6 的使用者試玩**（約 5 分鐘，帶回幾件裝備、向行商買礦石後 → 走到主城東側的鐵匠按空白鍵）：(1) 三個分頁、成功率、礦石與碎銀、成功後的數值看不看得懂；(2) +5 起的二次確認與「會失去什麼」夠不夠清楚；(3) 成功（金色閃光 + 大字）與失敗（紅色閃光 + 面板晃動）的演出夠不夠；(4) 費用高低（第 39 項）。
+- **WP5.6 未驗證**：正常遊玩（`canvas_items` 縮放、1600×900 視窗）下的鐵匠版面，情境只驗證 1920×1080；物品很多時格子區的捲動只靠程式結構；右欄詳細資料很長時在固定高度（250）裡捲動，沒有截圖。
 
 - **WP5.5 的使用者試玩**（約 5 分鐘，打一兩局帶回裝備後 → 走到行商按空白鍵）：(1) 格子的資訊夠不夠、鎖定與已標記看不看得出來；(2) 卡片多點幾下與右鍵減一張順不順手；(3) 售價高低（帳號的碎銀只能靠賣東西來，精煉在 WP5.6 會用到）。
 - **WP5.5 未驗證**：正常遊玩（`canvas_items` 縮放、1600×900 視窗）下的行商版面，情境只驗證 1920×1080；物品很多（超過 3 列）時格子區的捲動只靠程式結構，沒有截圖；販賣頁與購買頁的面板高度不同（置中），切換時面板會跳動。

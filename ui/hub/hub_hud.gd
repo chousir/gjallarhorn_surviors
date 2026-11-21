@@ -6,7 +6,7 @@ extends CanvasLayer
 ## - 右上：快捷按鈕「角色 C」「切換角色 X」「選項 Esc」（按鈕不拿焦點，空白鍵不會誤按）。
 ## - 下方中央：靠近 NPC 時的互動提示「與 〇〇 交談 [空白鍵]」。
 ## - 功能視窗（HubDialog）、統領的選圖介面（ExpeditionPanel，WP4.4）、角色面板（CharacterPanel，WP4.5）、
-##   行商（TraderPanel，WP5.5）與選項選單（HubMenu）。
+##   行商（TraderPanel，WP5.5）、鐵匠（SmithPanel，WP5.6）與選項選單（HubMenu）。
 ## 資料的讀寫與按鍵都在 Hub，這裡只顯示與發訊號。
 
 signal character_pressed
@@ -38,6 +38,7 @@ var menu: HubMenu
 var expedition: ExpeditionPanel
 var character_panel: CharacterPanel
 var trader: TraderPanel
+var smith: SmithPanel
 
 
 func _ready() -> void:
@@ -58,6 +59,8 @@ func _ready() -> void:
 	root.add_child(character_panel)
 	trader = TraderPanel.new()
 	root.add_child(trader)
+	smith = SmithPanel.new()
+	root.add_child(smith)
 	menu = HubMenu.new()
 	root.add_child(menu)
 
@@ -96,6 +99,7 @@ func is_modal() -> bool:
 		or expedition.visible
 		or character_panel.visible
 		or trader.visible
+		or smith.visible
 	)
 
 

@@ -339,6 +339,11 @@ user://save/
 - 核心：`meta/trader/`（局外 NPC 的功能放這裡，第 2 節）——`Trader`（販賣頁的清單與分類、鎖定原因、售價、`totals`／`sell`、礦石的購買與 `ore_for_refine`）與 `TraderSelection`（標記）。帳號檔與角色檔由呼叫端傳入；`sell` 改帳號檔的倉庫、卡片收藏、碎銀與盟約印記。
 - 介面：`ui/hub/trader_panel.gd`（`TraderPanel`，`HubHud.trader`）。`hub.json` 的行商 `service` 是 `trader`（`HubLayout.SERVICE_TRADER`），`Hub.talk` 開 `Hub.open_trader`；成交或購買發 `changed` → `Hub._on_trade` 存帳號檔、更新左上的碎銀。左上的碎銀改讀 `Hub.gear_account`（有角色時就是 `SaveManager.account()`）。
 
+**實作現況（WP5.6）**：
+- 核心：`meta/smith/`——`Smith`（分頁與清單、鎖定原因、成功率與費用、成功後的預覽、`check_refine`／`refine`）。費用與成功率在 `balance.json` 的 `refine`，礦石種類用 `Trader.ore_for_refine`。`refine` 先扣礦石與碎銀再擲 `Rng`；失敗時把那件從 `gear_storage` 刪掉（卡片在裝備裡，一起消失），穿著中的欄位清空、武器改穿初始武器。不能精煉時不改任何東西、也不擲亂數。帳號檔沒有新欄位。
+- 介面：`ui/hub/smith_panel.gd`（`SmithPanel`，`HubHud.smith`）。`hub.json` 的鐵匠 `service` 是 `smith`（`HubLayout.SERVICE_SMITH`），`Hub.talk` 開 `Hub.open_smith`；精煉後發 `changed` → `Hub._on_refine` 存帳號檔與角色檔、更新左上的碎銀。面板的 `rng` 可以換成固定種子（情境用）。
+- `Trader.ore_count` 改成只讀（以前會在帳號檔建立空的 `ores`，檢查時會改到帳號檔）。
+
 **實作現況（WP5.4）**：
 - 核心：`CardCatalog`（`data/cards.json`）、`CardSockets`（收藏、鑲嵌中的張數、鑲嵌與卸除的規則、修正值、卡片頁可鑲嵌的裝備）。`GearCatalog.cards` 由 `from_game_data` 填，`GearLoadout.apply` 先移除 `card:` 前綴的修正，再對穿著的每一件加上 `CardSockets.modifiers`（`catalog.cards` 是 null 時不套，直接建立的測試資料就是這樣）。`GearBag.compare` 把裝備上的卡片算進那件裝備。
 - 戰鬥的讀取端：素質與一般數值照舊從 `CharacterStats` 讀；`Battle.refresh_stats` 依每種怪的種族與階級算出「對某種怪的傷害」倍率放進 `HitLog.type_multipliers`（全部是 1.0 時清空，`strike` 不多乘）；擊殺回復在 `Battle._resolve_hits`。

@@ -50,7 +50,7 @@
 		},
 		{
 			"id": "npc_smith",
-			"service": "coming_soon",
+			"service": "smith",
 			"position": [14.5, -4.0],
 			"facing": [-1.0, 0.0],
 			"gender": "male",

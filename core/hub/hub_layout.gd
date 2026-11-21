@@ -7,10 +7,11 @@ extends RefCounted
 ## - NPC 本身是碰撞體（半徑 npc_radius 的圓），玩家不能穿過。
 ## - 互動（S1.4-05）：玩家中心到 NPC 中心的距離 ≤ interact_radius 時可以交談；同時有好幾位時取最近的。
 
-## NPC 的功能：統領出發遠征（WP4.4 換成完整的選圖介面）、行商買賣（WP5.5）；其他尚未實作的開「即將開放」
-## 視窗。
+## NPC 的功能：統領出發遠征（WP4.4 換成完整的選圖介面）、行商買賣（WP5.5）、鐵匠精煉（WP5.6）；其他尚未
+## 實作的開「即將開放」視窗。
 const SERVICE_EXPEDITION: String = "expedition"
 const SERVICE_TRADER: String = "trader"
+const SERVICE_SMITH: String = "smith"
 const SERVICE_COMING_SOON: String = "coming_soon"
 ## NPC 碰撞圓柱的高度（只影響視線判定，主城沒有用到）。
 const NPC_HEIGHT: float = 1.8
