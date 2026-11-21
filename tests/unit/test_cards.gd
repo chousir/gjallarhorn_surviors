@@ -306,3 +306,40 @@ func test_kill_heal_in_battle() -> void:
 	battle._resolve_hits()
 	assert_eq(battle.run.kills, 3, "擊殺 3 隻")
 	assert_almost_eq(battle.run.hp, battle.run.max_hp - 10.0 + 1.5, EPSILON, "每隻回復 0.5")
+
+
+## 持續傷害只乘一次「對某種怪的傷害」：燃燒的每跳從乘倍率之前的傷害（HitLog.base_amounts）算，
+## 每跳經過 strike 時再乘一次（不是 1.15²）。
+func test_damage_vs_target_applies_once_to_dot() -> void:
+	var battle: Battle = _battle(MAGE)
+	battle.stats.block.add_modifier(
+		Modifier.flat(StatIds.damage_vs("humanoid"), 0.15, "card:1:0", Modifier.SourceKind.CARD)
+	)
+	battle.refresh_stats()
+	battle.learn_skill(GameData.skills["mg_fire_ball"])
+	var index: int = battle.enemies.spawn(0, Vector2(3.0, 3.0))
+	battle.hits.strike(battle.enemies, index, 10.0, "mg_fire_ball")
+	assert_almost_eq(battle.hits.base_amounts[0], 10.0, EPSILON, "乘倍率之前")
+	assert_almost_eq(battle.hits.amounts[0], 11.5, EPSILON, "實際造成")
+	battle.skills.apply_on_hit(battle, 0)
+	battle.hits.clear()
+	battle.enemies.statuses.tick(1.0, battle.enemies, battle.hits)
+	assert_gt(battle.hits.size(), 0, "燃燒跳了")
+	var burn: float = 0.0
+	for spec: Dictionary in GameData.skills["mg_fire_ball"]["on_hit"]:
+		if str(spec.get("status", "")) == "burn":
+			burn = float(spec["multiplier"])
+	var per_tick: float = 10.0 * burn * (1.0 + battle.stats.bonus(StatIds.DOT_BONUS))
+	assert_almost_eq(battle.hits.base_amounts[0], per_tick, EPSILON, "每跳的基礎 = 命中 × 燃燒倍率")
+	assert_almost_eq(battle.hits.amounts[0], per_tick * 1.15, EPSILON, "每跳只乘一次 1.15")
+
+
+func test_deny_reasons_have_text() -> void:
+	for reason: String in [
+		CardSockets.DENY_UNKNOWN,
+		CardSockets.DENY_NONE_LEFT,
+		CardSockets.DENY_NO_SLOT,
+		CardSockets.DENY_FILLED,
+	]:
+		var key: String = "UI_CARD_DENY_" + reason.to_upper()
+		assert_ne(TranslationServer.translate(key), key, "缺拒絕原因的說明：%s" % key)

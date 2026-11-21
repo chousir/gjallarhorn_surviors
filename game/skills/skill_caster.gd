@@ -189,9 +189,9 @@ func apply_on_hit(battle: Battle, first: int = 0) -> void:
 		if skill == null or skill.on_hit().is_empty():
 			continue
 		if hits.killed[k] != 0:
-			_explode(battle, skill, hits.positions[k], hits.indices[k], hits.amounts[k])
+			_explode(battle, skill, hits.positions[k], hits.indices[k], hits.base_amounts[k])
 		else:
-			apply_statuses(battle, skill, hits.indices[k], hits.amounts[k])
+			apply_statuses(battle, skill, hits.indices[k], hits.base_amounts[k])
 
 
 ## 神祇的命中掛點（WP3.3）：對 hits 的 [first, end)（這一步的直接命中：不含之前的持續傷害與反傷、

@@ -38,5 +38,5 @@ func step(battle: Battle, delta: float) -> void:
 		for h: int in range(start, battle.hits.size()):
 			if battle.hits.killed[h] == 0:
 				battle.skills.apply_statuses(
-					battle, skill, battle.hits.indices[h], battle.hits.amounts[h]
+					battle, skill, battle.hits.indices[h], battle.hits.base_amounts[h]
 				)

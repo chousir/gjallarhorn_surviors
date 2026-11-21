@@ -660,3 +660,6 @@ UI_CARD_SOCKET_EMPTY,＋ 鑲嵌
 UI_CARD_SOCKET_FILLED,%s　✕
 UI_CARD_SOCKET_REMOVE_TIP,按下卸除（免費，卡片回到收藏）
 UI_CARD_DENY_NONE_LEFT,%s 已經全部鑲在裝備上了。
+UI_CARD_DENY_UNKNOWN,這張卡片已經沒有效果，不能鑲嵌。
+UI_CARD_DENY_NO_SLOT,這件裝備沒有這個插槽。
+UI_CARD_DENY_FILLED,這個插槽已經有卡片了，先卸下。
