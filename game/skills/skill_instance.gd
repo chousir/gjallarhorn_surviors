@@ -38,6 +38,12 @@ var area_bonus: float = 0.0
 ## Battle 在學會技能與 refresh_stats 時同步。
 var pierce_bonus: float = 0.0
 var gear_damage_bonus: float = 0.0
+## 天賦給這個技能的詞條（WP5.7，TalentLoadout.skill_affixes；M3）：和強化卡的詞條相加（affix()），
+## 但不算張數（卡池的張數上限只看 Battle.affix_stacks）。學會技能與套用天賦時由 Battle 設定。
+var talent_affixes: Dictionary = {}
+## 金框「破陣」（K1）：這一次施放必定爆擊、範圍再加上 burst_area。SkillCaster 在發動前後設定與清除。
+var forced_crit: bool = false
+var burst_area: float = 0.0
 
 ## 冷卻剩餘時間（秒）；0 = 就緒。
 var cooldown_remaining: float = 0.0
@@ -71,7 +77,7 @@ func add_affix(affix: String, amount: float) -> void:
 
 
 func affix(affix_id: String) -> float:
-	return affixes.get(affix_id, 0.0)
+	return affixes.get(affix_id, 0.0) + float(talent_affixes.get(affix_id, 0.0))
 
 
 ## 資料 params 裡的數值（有神祇時乘上神祇的倍率、再加上神祇的加值）。
@@ -98,9 +104,10 @@ func multiplier() -> float:
 	return value if god == null else value * god.multiplier_scale()
 
 
-## 這個技能額外的爆擊率與爆擊傷害（神祇提爾）。
+## 這個技能額外的爆擊率與爆擊傷害（神祇提爾；破陣的這一次必定爆擊）。
 func crit_bonus() -> float:
-	return 0.0 if god == null else god.crit_bonus()
+	var bonus: float = 0.0 if god == null else god.crit_bonus()
+	return 1.0 if forced_crit else bonus
 
 
 func crit_damage_bonus() -> float:
@@ -152,9 +159,10 @@ func area() -> float:
 	return param("radius") * area_multiplier()
 
 
-## 範圍倍率 = 1 + 範圍詞條 + 角色的範圍加成（半徑、投射物判定、環繞半徑、火牆長度都用它）。
+## 範圍倍率 = 1 + 範圍詞條（含天賦）+ 角色的範圍加成 + 破陣的加成（半徑、投射物判定、環繞半徑、
+## 火牆長度都用它）。
 func area_multiplier() -> float:
-	return 1.0 + affix(AFFIX_AREA) + area_bonus
+	return 1.0 + affix(AFFIX_AREA) + area_bonus + burst_area
 
 
 func duration() -> float:

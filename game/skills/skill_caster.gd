@@ -140,6 +140,9 @@ func _continue_cast(battle: Battle, skill: SkillInstance, delta: float) -> void:
 ## 發動（含二重詠唱）並進入冷卻。
 func _release(battle: Battle, skill: SkillInstance) -> void:
 	var target: int = battle.enemies.index_of_uid(skill.locked_uid)
+	# 天賦的金框（破陣，WP5.7）：決定這一次（含二重詠唱）是否強化，發動完清除。
+	if battle.talent_runtime != null:
+		battle.talent_runtime.before_release(skill)
 	skill.behavior.fire(battle, skill, target, skill.locked_position)
 	if skill.god != null:
 		skill.god.on_cast(battle, skill)
@@ -156,6 +159,8 @@ func _release(battle: Battle, skill: SkillInstance) -> void:
 		# 二重詠唱的第二次也算一次發動（神祇的 on_cast 再觸發一次）。
 		if skill.god != null:
 			skill.god.on_cast(battle, skill)
+	skill.forced_crit = false
+	skill.burst_area = 0.0
 	skill.cooldown_remaining += skill.cooldown(battle.stats)
 
 

@@ -19,6 +19,7 @@ const EQUIPMENT_BASES_PATH: String = "res://data/equipment_bases.json"
 const EQUIPMENT_AFFIXES_PATH: String = "res://data/equipment_affixes.json"
 const CARDS_PATH: String = "res://data/cards.json"
 const ORES_PATH: String = "res://data/ores.json"
+const TALENTS_PATH: String = "res://data/talents.json"
 const JSON_EXTENSION: String = "json"
 
 ## data/balance.json 的內容（各區段見該檔）。
@@ -55,6 +56,8 @@ var equipment_affixes: Dictionary = {}
 var cards: Dictionary = {}
 ## data/ores.json：精煉礦石的價格與適用的精煉等級（WP5.5 行商販售、WP5.6 精煉消耗；用 Trader 查詢）。
 var ores: Dictionary = {}
+## 天賦樹（WP5.7，docs/design/07-talents.md）：data/talents.json 的全部內容（rules、branches、nodes）。
+var talents: Dictionary = {}
 
 
 func _ready() -> void:
@@ -94,6 +97,7 @@ func reload() -> void:
 	equipment_affixes = load_json_dictionary(EQUIPMENT_AFFIXES_PATH)
 	cards = load_json_dictionary(CARDS_PATH)
 	ores = load_json_dictionary(ORES_PATH)
+	talents = load_json_dictionary(TALENTS_PATH)
 	maps.clear()
 	for path: String in list_json_files(MAPS_DIR):
 		var data: Dictionary = load_json_dictionary(path)

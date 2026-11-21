@@ -56,7 +56,7 @@ static func lines(battle: Battle, skill: SkillInstance) -> PackedStringArray:
 		result.append(tr_key("UI_TOOLTIP_PIERCE") % (skill.pierce_chance() * 100.0))
 	result.append_array(_shared_lines(battle, skill.crit_bonus()))
 	result.append(tr_key("UI_TOOLTIP_AFFIXES") % affix_text(skill))
-	result.append(tr_key("UI_TOOLTIP_TALENTS") % talent_text(stats))
+	result.append(tr_key("UI_TOOLTIP_TALENTS") % talent_text(stats, skill.talent_affixes))
 	result.append_array(god_lines(battle, skill.id))
 	return result
 
@@ -77,7 +77,7 @@ static func basic_lines(battle: Battle) -> PackedStringArray:
 	if attack.pierce_chance() > 0.0:
 		result.append(tr_key("UI_TOOLTIP_PIERCE") % (attack.pierce_chance() * 100.0))
 	result.append_array(_shared_lines(battle))
-	result.append(tr_key("UI_TOOLTIP_TALENTS") % talent_text(battle.stats))
+	result.append(tr_key("UI_TOOLTIP_TALENTS") % talent_text(battle.stats, attack.talent_affixes))
 	result.append_array(god_lines(battle, attack.id))
 	return result
 
@@ -125,9 +125,19 @@ static func affix_text(skill: SkillInstance) -> String:
 	return "、".join(parts) if not parts.is_empty() else tr_key(NONE_KEY)
 
 
-## 天賦對傷害類數值的貢獻（階段 5 有天賦後才會有內容）。
-static func talent_text(stats: CharacterStats) -> String:
+## 天賦對傷害類數值的貢獻，加上天賦給這個技能的詞條（WP5.7，例：「持續時間 +30%」「數量 +1」）。
+static func talent_text(stats: CharacterStats, affixes: Dictionary = {}) -> String:
 	var parts: PackedStringArray = []
+	for affix_id: Variant in affixes:
+		var key: String = str(affix_id)
+		var value: float = float(affixes[affix_id])
+		var label: String = tr_key(AFFIX_KEYS.get(key, key))
+		if key == SkillInstance.AFFIX_COOLDOWN:
+			parts.append("%s +%s" % [label, points_text(value)])
+		elif key == SkillInstance.AFFIX_COUNT or key == SkillInstance.AFFIX_TARGETS:
+			parts.append("%s +%d" % [label, int(value)])
+		else:
+			parts.append("%s +%.0f%%" % [label, value * 100.0])
 	for stat_id: StringName in TALENT_STATS:
 		var contribution: Dictionary[Modifier.Kind, float] = (
 			stats.block.contribution_by_source_kind(stat_id, Modifier.SourceKind.TALENT)

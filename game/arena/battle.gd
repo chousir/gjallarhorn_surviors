@@ -149,6 +149,12 @@ var step_meat_eaten: int = 0
 var meat_healed: float = 0.0
 ## 上一次 step 各段的耗時（微秒），索引見 TIMING_*。
 var timings: PackedInt32Array = []
+## 本局卡池可以出的非基礎技能（S1.3-06、SX-03）：建立時是職業資料的 pre_talent_unlocked_skills
+## （沒有登入角色、headless 測試）；有角色時由 apply_talents 換成天賦的綠框（WP5.7）。
+var unlocked_skills: PackedStringArray = []
+## 天賦（WP5.7）：套用的效果與戰鬥中的條件式部分；沒有套用天賦時兩者都是 null。
+var talents: TalentLoadout = null
+var talent_runtime: TalentRuntime = null
 
 ## 種類索引 → 掉落的經驗值。
 var _type_xp: PackedFloat32Array = []
@@ -203,6 +209,7 @@ func _init(
 	gear_rng = Rng.new(rng.seed + GEAR_SEED_OFFSET)
 	_class_data = class_data
 	_skill_table = skill_table
+	unlocked_skills = PackedStringArray(class_data.get("pre_talent_unlocked_skills", []))
 	_draft_config = _section(balance, "draft")
 	calculator = DamageCalculator.new(stats, run, combat_rng)
 	var elite_config: Variant = balance.get("elites", {})
@@ -324,6 +331,9 @@ func step(delta: float, view: Rect2) -> void:
 	# 從這裡開始才是這一步玩家打出的直接命中（之前的是持續傷害與神祇海姆達爾的反傷，
 	# 它們不觸發技能與神祇的命中效果：反傷若記在挑釁名下又觸發挑釁的易傷，會一直延長下去）。
 	var first_direct: int = hits.size()
+	# 天賦的條件式修正（殘血、霸體期間）與金框（WP5.7）：依這一步受傷後的 HP 更新。
+	if talent_runtime != null:
+		talent_runtime.step(self)
 	if combat_enabled:
 		if attack.use_weapon_interval:
 			attack.interval = basic_attack_interval()
@@ -468,7 +478,7 @@ func _number_kind(hit: int) -> int:
 ## × 100 ÷ (100 + 急速 + 0.17 × DEX)，下限 0.2 秒。
 func basic_attack_interval() -> float:
 	var reduction: float = Formulas.cooldown_reduction_ratio(
-		attack.affixes.get(SkillInstance.AFFIX_COOLDOWN, 0.0),
+		attack.affix_total(SkillInstance.AFFIX_COOLDOWN),
 		stats.cooldown_points_cap,
 		stats.cooldown_points_half
 	)
@@ -492,8 +502,12 @@ func on_cast(skill: SkillInstance) -> void:
 
 ## 學會一個技能（資料來自 GameData.skills）；回傳技能實例，已滿或已有時回傳 null。
 func learn_skill(data: Dictionary) -> SkillInstance:
-	var skill: SkillInstance = skills.add_skill(data)
+	var skill: SkillInstance = skills.add_skill(
+		talents.patch_skill_data(data) if talents != null else data
+	)
 	if skill != null:
+		if talents != null:
+			skill.talent_affixes = talents.affixes_for(skill.id)
 		skill.area_bonus = stats.bonus(StatIds.AREA_BONUS)
 		_sync_skill_bonuses(skill)
 		if god != null and god.skill_id == skill.id:
@@ -584,7 +598,7 @@ func draft_context() -> DraftContext:
 	context.slots_used = skills.skills.size()
 	context.max_slots = SkillCaster.MAX_SLOTS
 	context.affix_stacks = affix_stacks
-	context.unlocked = PackedStringArray(_class_data.get("pre_talent_unlocked_skills", []))
+	context.unlocked = unlocked_skills
 	context.weapon_class = stats.weapon_class
 	context.has_shield = stats.has_shield
 	context.affix_table = affix_table
@@ -765,9 +779,36 @@ func refresh_stats() -> void:
 	run.refresh_max_hp(stats.max_hp(base_level, 1))
 	motor.move_speed = motor.base_move_speed * (1.0 + stats.bonus(StatIds.MOVE_SPEED_BONUS))
 	attack.gear_pierce = stats.bonus(StatIds.PIERCE_BONUS)
+	attack.set_damage_bonus(stats.bonus(StatIds.skill_damage(attack.id)))
 	for skill: SkillInstance in skills.skills:
 		_sync_skill_bonuses(skill)
 	_refresh_type_multipliers()
+
+
+## 套用天賦（WP5.7，07-talents.md）：數值修正（來源 talent:<節點>）、卡池的綠框技能、普攻的被動
+## （橫掃；迴旋刃舞把扇形改成整圈、波及再加成）、技能的天賦詞條與命中效果、條件式修正與金框。
+## 換掉之前的天賦（可以重複呼叫）。passive_table：data/passives.json（GameData.passives）。
+## 要在套用永久裝備之後呼叫（武器限制看目前的武器與盾牌，loadout 由呼叫端依此建立）。
+func apply_talents(
+	loadout: TalentLoadout, passive_table: Dictionary, low_hp_threshold: float
+) -> void:
+	stats.block.remove_by_source_prefix(TalentLoadout.SOURCE_PREFIX)
+	stats.block.remove_by_source(TalentRuntime.SOURCE)
+	for modifier: Modifier in loadout.modifiers:
+		stats.block.add_modifier(modifier)
+	talents = loadout
+	talent_runtime = TalentRuntime.new(loadout, low_hp_threshold)
+	unlocked_skills = loadout.unlocked_skills.duplicate()
+	for passive_id: Variant in passive_table:
+		attack.set_passive(passive_table[passive_id], int(loadout.passives.get(passive_id, 0)))
+	var dance: Dictionary = loadout.keystone("blade_dance")
+	if not dance.is_empty() and attack.cleave_ratio > 0.0:
+		attack.cleave_half_arc = deg_to_rad(float(dance.get("arc_deg", 0.0))) * 0.5
+		attack.cleave_ratio += float(dance.get("ratio_bonus", 0.0))
+	attack.talent_affixes = loadout.affixes_for(attack.id)
+	for skill: SkillInstance in skills.skills:
+		skill.talent_affixes = loadout.affixes_for(skill.id)
+	_refresh_item_effects()
 
 
 ## 沒有登入角色時（直接開遠征場景、headless 測試）穿職業的初始裝備（classes.json 的 starter_gear；

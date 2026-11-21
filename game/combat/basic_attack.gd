@@ -79,6 +79,10 @@ var last_cleave_hits: int = 0
 var pierce_bonus: float = 0.0
 ## 永久裝備的貫穿機率加成（WP5.3；Battle.refresh_stats 同步）。只有投射物普攻（魔力彈）用得到。
 var gear_pierce: float = 0.0
+## 天賦（WP5.7）：給普攻的詞條（迅斬的冷卻縮減點數；不算張數，Battle.basic_attack_interval 相加）
+## 與普攻的傷害加成（沉刃，數值 skill_damage:<普攻 ID>；和傷害詞條相加）。由 Battle 設定。
+var talent_affixes: Dictionary = {}
+var skill_damage_bonus: float = 0.0
 
 
 ## 由技能資料（data/skills/sw_basic.json 等，behavior = basic_attack）建立。
@@ -161,6 +165,17 @@ func add_affix(affix: String, amount: float) -> void:
 	_recompute()
 
 
+## 設定普攻的傷害加成（天賦沉刃；Battle.refresh_stats 呼叫）。
+func set_damage_bonus(bonus: float) -> void:
+	skill_damage_bonus = bonus
+	_recompute()
+
+
+## 詞條合計（強化卡 + 天賦）。
+func affix_total(affix: String) -> float:
+	return affixes.get(affix, 0.0) + float(talent_affixes.get(affix, 0.0))
+
+
 ## 設定射程的外部加成（Battle 在道具改變時呼叫）。
 func set_reach_bonus(bonus: float) -> void:
 	reach_bonus = bonus
@@ -204,7 +219,9 @@ func pierce_chance() -> float:
 
 
 func _recompute() -> void:
-	multiplier = base_multiplier * (1.0 + affixes.get(SkillInstance.AFFIX_DAMAGE, 0.0))
+	multiplier = (
+		base_multiplier * (1.0 + affixes.get(SkillInstance.AFFIX_DAMAGE, 0.0) + skill_damage_bonus)
+	)
 	reach = base_reach * (1.0 + affixes.get(SkillInstance.AFFIX_RANGE, 0.0) + reach_bonus)
 
 

@@ -140,8 +140,10 @@ func _ready() -> void:
 	battle.meat_enabled = run_meat
 	battle.set_item_table(GameData.run_items)
 	battle.god_table = GameData.gods
-	if Session.has_character():
-		apply_character(battle, Session.character, SaveManager.account())
+	var from_character: bool = (
+		Session.has_character()
+		and apply_character(battle, Session.character, SaveManager.account())
+	)
 	difficulty = DifficultySettings.new(GameData.get_balance_section("difficulty"))
 	difficulty.load_positions(requested_difficulty)
 	requested_difficulty = {}
@@ -152,9 +154,10 @@ func _ready() -> void:
 	for entry: Variant in map_data.get("bosses", []):
 		if entry is Dictionary and bool((entry as Dictionary).get("calamity", false)):
 			_calamity_id = str((entry as Dictionary).get("id", ""))
-	# 普攻的被動（WP3B.2）：階段 5 的天賦樹做出來之前用職業資料的暫用值（預設空 = 單體普攻）。
+	# 普攻的被動（WP3B.2）：有角色時由天賦給（apply_character）；沒有角色（直接開遠征場景、情境）時
+	# 照舊用職業資料的暫用值（預設空 = 單體普攻）。
 	var passives: Variant = class_data.get("pre_talent_passives", {})
-	if passives is Dictionary:
+	if not from_character and passives is Dictionary:
 		battle.attack.apply_passives(GameData.passives, passives)
 	motor = battle.motor
 	enemies = battle.enemies
@@ -258,10 +261,11 @@ static func resolve_map_id(fallback: String) -> String:
 
 ## 遠征使用角色的真實素質、Base 等級（WP4.5；取代階段 3 的固定範本）與穿著的永久裝備（WP5.3，
 ## account 是帳號檔：倉庫在那裡）。職業不同時不套用（角色檔是另一個職業的，例如情境以 --class 指定）。
-## 還沒拿過初始裝備的角色先發放（只改記憶體，結算時隨角色檔與帳號檔一起存）。套用後 HP 補滿。
-static func apply_character(target: Battle, character: Dictionary, account: Dictionary) -> void:
+## 還沒拿過初始裝備的角色先發放（只改記憶體，結算時隨角色檔與帳號檔一起存）。接著套用天賦（WP5.7）。
+## 套用後 HP 補滿。回傳是否套用（職業不同時 false，呼叫端改用職業的暫用被動）。
+static func apply_character(target: Battle, character: Dictionary, account: Dictionary) -> bool:
 	if str(character.get(CharacterSheet.KEY_CLASS_ID, "")) != target.class_id:
-		return
+		return false
 	var config: Dictionary = GameData.get_balance_section("attributes")
 	CharacterSheet.set_attributes(
 		target.stats.block, CharacterSheet.attributes_of(character, config)
@@ -271,8 +275,22 @@ static func apply_character(target: Battle, character: Dictionary, account: Dict
 	GearLoadout.grant_starter_gear(account, character, class_data, GearGenerator.new(catalog))
 	GearLoadout.apply(target.stats, GearLoadout.worn_items(account, character), catalog, class_data)
 	target.base_level = maxi(1, int(character.get(CharacterSheet.KEY_BASE_LEVEL, 1)))
+	# 天賦（WP5.7）：武器限制看剛套用的裝備；不合法的配點整個重置（07-talents.md 第 1 節）。
+	var tree: TalentTree = TalentTree.from_game_data(target.class_id)
+	tree.sanitize(character)
+	target.apply_talents(
+		TalentLoadout.build(
+			tree,
+			TalentTree.talents_of(character),
+			target.stats.weapon_class,
+			target.stats.has_shield
+		),
+		GameData.passives,
+		tree.low_hp_threshold
+	)
 	target.refresh_stats()
 	target.run.hp = target.run.max_hp
+	return true
 
 
 ## 指定時段與天氣（情境截圖用；ID 見 balance.json 的 ambience）。
