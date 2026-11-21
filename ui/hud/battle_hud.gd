@@ -183,8 +183,13 @@ func update_from(run: RunState) -> void:
 
 ## 顯示結算畫面（calamity_id：這張地圖的災主，通關時寫「已討伐」；settlement：遠征結算的摘要，
 ## 空字典 = 沒有登入角色，見 ResultPanel.present）；之後 Esc 不再打開暫停選單。
+## loot：這一局撿到的永久裝備與卡片（GearDropField.collected，WP5.2）。
 func show_result(
-	run: RunState, class_id: String, calamity_id: String = "", settlement: Dictionary = {}
+	run: RunState,
+	class_id: String,
+	calamity_id: String = "",
+	settlement: Dictionary = {},
+	loot: Array[Dictionary] = []
 ) -> void:
 	pause_menu.enabled = false
 	pause_menu.close()
@@ -194,7 +199,7 @@ func show_result(
 	if event_hud != null:
 		event_hud.visible = false
 	result_dim.visible = true
-	result_panel.present(run, class_id, calamity_id, settlement)
+	result_panel.present(run, class_id, calamity_id, settlement, loot)
 
 
 ## 秒數 → 「分:秒」（兩位數）。
@@ -338,6 +343,12 @@ func _update_loot(delta: float) -> void:
 	price_label.text = tr("UI_HUD_CHEST_PRICE") % _battle.chests.price()
 	if _battle.step_chest_denied:
 		toast_label.text = tr("UI_CHEST_DENIED") % _battle.chests.price()
+		toast_label.add_theme_color_override("font_color", TOAST_COLOR)
+		_toast_time = TOAST_DURATION
+	var picked: Array[Dictionary] = _battle.drop_field.step_collected
+	if not picked.is_empty():
+		toast_label.text = LootText.pickup_text(picked.back())
+		toast_label.add_theme_color_override("font_color", LootText.color_of(picked.back()))
 		_toast_time = TOAST_DURATION
 	if _battle.step_magnet:
 		_banner_time = _banner_duration

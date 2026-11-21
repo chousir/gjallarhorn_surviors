@@ -88,9 +88,12 @@ func retry_expedition() -> void:
 
 
 ## 遠征結算（S1.1-03：死亡、放棄、通關都會結算）：把 Base／Job 經驗加到目前的角色、通關時記下
-## 已通關的地圖，存角色檔與帳號檔。回傳 CharacterProgress.apply 的摘要，另加 first_clear；
+## 已通關的地圖、撿到的裝備與卡片寫進帳號檔（WP5.2，GearDrops.deposit），存角色檔與帳號檔。
+## 回傳 CharacterProgress.apply 的摘要，另加 first_clear 與 deposit 的 gear、cards；
 ## 沒有登入角色（直接開遠征場景、情境）時不結算、回傳空字典。
-func settle_expedition(run_xp: float, cleared: bool, map_id: String) -> Dictionary:
+func settle_expedition(
+	run_xp: float, cleared: bool, map_id: String, drops: Array[Dictionary] = []
+) -> Dictionary:
 	if not has_character():
 		return {}
 	var config: Dictionary = GameData.get_balance_section("character_level")
@@ -108,6 +111,7 @@ func settle_expedition(run_xp: float, cleared: bool, map_id: String) -> Dictiona
 	if summary[KEY_FIRST_CLEAR]:
 		cleared_maps.append(map_id)
 		account["cleared_maps"] = cleared_maps
+	summary.merge(GearDrops.deposit(account, drops))
 	SaveManager.save_character(character)
 	SaveManager.save_account()
 	return summary

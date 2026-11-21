@@ -2,7 +2,7 @@ class_name MinimapHud
 extends Control
 ## 小地圖（S1.4-10，WP3.6）：右上角的正方形，以玩家為中心、北方（−Z）朝上，和戰鬥鏡頭的方向一致。
 ## 畫出地圖範圍與地圖外（較暗）、障礙物的輪廓、玩家位置與朝向（箭頭）、寶箱（金色方塊，每一個都畫）、
-## 菁英（橘點）、頭目與災主（紅色大點）、定點防守的烽火圈。地圖名與座標、＋／－ 與統計按鈕由 BattleHud
+## 菁英（橘點）、頭目與災主（紅色大點）、定點防守的烽火圈、地上的裝備與卡片（品質色的菱形，WP5.2）。地圖名與座標、＋／－ 與統計按鈕由 BattleHud
 ## 排在旁邊。縮放：balance.json 的 minimap.spans 是各級顯示的世界寬度（單位），＋ 放大（看得較小範圍）。
 ## 座標 = 玩家位置 − 地圖範圍的左上角，取整數（所以永遠是正數，左上角是 (0, 0)）。
 ## 效能（WP3.6 實測）：每幀收集標記與重畫，600 隻怪時整幀多約 0.9 ms，所以改成每 refresh_interval 秒
@@ -27,6 +27,7 @@ const PLAYER_ARROW: float = 11.0
 const CHEST_MARK: float = 9.0
 const ELITE_MARK: float = 4.0
 const BOSS_MARK: float = 8.0
+const DROP_MARK: float = 6.0
 ## 標記離邊緣的距離：範圍外的寶箱與頭目夾在邊緣上（看得出方向）。
 const EDGE_INSET: float = 6.0
 ## 種類 → 標記（_type_marks 的值）。
@@ -42,6 +43,9 @@ var center: Vector2 = Vector2.ZERO
 var chest_points: PackedVector2Array = []
 var elite_points: PackedVector2Array = []
 var boss_points: PackedVector2Array = []
+## 地上的裝備與卡片（位置與顏色）。
+var drop_points: PackedVector2Array = []
+var drop_colors: PackedColorArray = []
 
 var _battle: Battle
 var _refresh_interval: float = 0.0
@@ -128,6 +132,12 @@ func collect_markers() -> void:
 		chest_points.append_array(_battle.chests.positions)
 	elite_points.clear()
 	boss_points.clear()
+	drop_points.clear()
+	drop_colors.clear()
+	var field: GearDropField = _battle.drop_field
+	for k: int in field.count():
+		drop_points.append(field.positions[k])
+		drop_colors.append(LootText.color_of(field.drops[k]))
 	var enemies: EnemyManager = _battle.enemies
 	var marks: PackedByteArray = _type_marks
 	var types: PackedInt32Array = enemies.types
@@ -169,6 +179,15 @@ func _draw() -> void:
 	for point: Vector2 in chest_points:
 		var at: Vector2 = _clamp_inside(_to_map(point))
 		draw_rect(Rect2(at - Vector2.ONE * CHEST_MARK * 0.5, Vector2.ONE * CHEST_MARK), CHEST_COLOR)
+	for k: int in drop_points.size():
+		var drop_at: Vector2 = _clamp_inside(_to_map(drop_points[k]))
+		var diamond: PackedVector2Array = [
+			drop_at + Vector2(0.0, -DROP_MARK),
+			drop_at + Vector2(DROP_MARK, 0.0),
+			drop_at + Vector2(0.0, DROP_MARK),
+			drop_at + Vector2(-DROP_MARK, 0.0),
+		]
+		draw_colored_polygon(diamond, drop_colors[k])
 	for point: Vector2 in boss_points:
 		draw_circle(_clamp_inside(_to_map(point)), BOSS_MARK, BOSS_COLOR)
 	_draw_player()

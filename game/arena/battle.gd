@@ -38,6 +38,8 @@ const DRAFT_SEED_OFFSET: int = 15331
 const LOOT_SEED_OFFSET: int = 27011
 ## 烤肉（WP3.6）的亂數偏移。
 const MEAT_SEED_OFFSET: int = 31337
+## 永久裝備與卡片掉落（WP5.2）的亂數偏移：和 loot_rng 分開，掉落不影響碎銀、菁英計時與寶箱。
+const GEAR_SEED_OFFSET: int = 40961
 ## current_draft() 顯示的是哪一種三選一。
 const DRAFT_LEVEL: int = 0
 const DRAFT_CHEST: int = 1
@@ -137,6 +139,11 @@ var silver_earned: float = 0.0
 ## 烤肉（WP3.6，S1.7-12～13）：預設關閉；Arena 依 Arena.run_meat 開啟。
 var meat_enabled: bool = false
 var meat: MeatSupply
+## 永久裝備與卡片（WP5.2）：gear_drops 由 Arena 依地圖與難度建立（null = 不掉，headless 測試預設）；
+## 只在 loot_enabled 時擲。地上的與撿到的在 drop_field。
+var gear_drops: GearDrops = null
+var drop_field: GearDropField
+var gear_rng: Rng
 ## 這一步吃到幾塊烤肉、本局烤肉總回復量（顯示端與結算用）。
 var step_meat_eaten: int = 0
 var meat_healed: float = 0.0
@@ -145,6 +152,9 @@ var timings: PackedInt32Array = []
 
 ## 種類索引 → 掉落的經驗值。
 var _type_xp: PackedFloat32Array = []
+## 種類索引 → 階級 ID（monsters.json 的 rank）、卡片對應的怪物 ID（菁英 = 原本的一般怪）。
+var _type_rank_ids: PackedStringArray = []
+var _type_card_monsters: PackedStringArray = []
 var _weapon_intervals: Dictionary[String, float] = {}
 ## 施法時是否產生動態光源（classes.json 的 cast_light，魔法師，S1.2-06）。
 var _cast_light: bool = false
@@ -187,6 +197,7 @@ func _init(
 	draft_rng = Rng.new(rng.seed + DRAFT_SEED_OFFSET)
 	loot_rng = Rng.new(rng.seed + LOOT_SEED_OFFSET)
 	meat_rng = Rng.new(rng.seed + MEAT_SEED_OFFSET)
+	gear_rng = Rng.new(rng.seed + GEAR_SEED_OFFSET)
 	_class_data = class_data
 	_skill_table = skill_table
 	_draft_config = _section(balance, "draft")
@@ -213,6 +224,7 @@ func _init(
 	_silver_value = float(silver_config.get("value", 0.0))
 	_magnet_drop_chance = float(magnet_config.get("drop_chance", 0.0))
 	meat = MeatSupply.new(_section(balance, "meat"), meat_rng)
+	drop_field = GearDropField.new(_section(balance, "loot"))
 	_chest_config = _section(balance, "chests")
 	_items_config = _section(balance, "run_items")
 	_gods_config = _section(balance, "gods")
@@ -240,6 +252,8 @@ func _init(
 			_weapon_intervals[weapon_id] = float((weapon as Dictionary).get("attack_interval", 0.0))
 	for monster: Dictionary in roster:
 		_type_xp.append(float(monster.get("xp", 0.0)))
+		_type_rank_ids.append(str(monster.get("rank", EliteRoster.RANK_NORMAL)))
+		_type_card_monsters.append(str(monster.get(EliteRoster.KEY_BASE, monster.get("id", ""))))
 	timings.resize(TIMING_COUNT)
 
 
@@ -666,7 +680,15 @@ func try_open_chest() -> bool:
 
 
 ## 怪物死亡時：依機率掉碎銀與磁鐵；菁英另外在原地掉一個寶箱（D-13），場上的寶箱已滿時改掉一筆碎銀。
+## 永久裝備與卡片（WP5.2）另外擲（gear_rng）。
 func _drop_loot(position: Vector2, type_index: int) -> void:
+	if gear_drops != null:
+		for drop: Dictionary in gear_drops.roll_kill(
+			_type_rank_ids[type_index],
+			_type_card_monsters[type_index],
+			stats.bonus(StatIds.DISCOVERY)
+		):
+			drop_field.drop(position, drop, map, gear_rng)
 	if _silver_drop_chance > 0.0 and loot_rng.chance(_silver_drop_chance):
 		silver_pickups.drop(position, _silver_value)
 	if _magnet_drop_chance > 0.0 and loot_rng.chance(_magnet_drop_chance):
@@ -690,6 +712,8 @@ func _step_loot(delta: float) -> void:
 		magnets_collected += roundi(magnets.collected_xp)
 		pickups.attract_all()
 		silver_pickups.attract_all()
+		drop_field.attract_all()
+	drop_field.step(delta, motor.position)
 	var entered: bool = chests.step(motor.position)
 	if chests.touching_index() == ChestField.NONE:
 		return
@@ -735,6 +759,7 @@ func reseed_combat() -> void:
 	draft_rng.seed = rng.seed + DRAFT_SEED_OFFSET
 	loot_rng.seed = rng.seed + LOOT_SEED_OFFSET
 	meat_rng.seed = rng.seed + MEAT_SEED_OFFSET
+	gear_rng.seed = rng.seed + GEAR_SEED_OFFSET
 
 
 static func _section(balance: Dictionary, key: String) -> Dictionary:

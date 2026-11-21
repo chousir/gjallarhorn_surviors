@@ -145,6 +145,7 @@ func _ready() -> void:
 	difficulty = DifficultySettings.new(GameData.get_balance_section("difficulty"))
 	difficulty.load_positions(requested_difficulty)
 	requested_difficulty = {}
+	battle.gear_drops = make_gear_drops(map_id, class_id, difficulty.loot_bonus(), battle.gear_rng)
 	# 有波次表的地圖由生成導演接手生成（WP3.5）；測試地圖沿用 EnemySpawner 的定時生成。
 	if map_data.has("waves"):
 		battle.director = SpawnDirector.new(battle, map_data, GameData.balance, difficulty)
@@ -195,6 +196,27 @@ func _ready() -> void:
 	_player_view.rotation.y = facing_to_yaw(motor.facing)
 	_update_views(0.0)
 	hud.update_from(battle.run)
+
+
+## 這一局的永久裝備與卡片掉落（WP5.2）：地圖要在 expeditions.json 而且有掉落階級（測試地圖沒有 = 不掉）。
+static func make_gear_drops(
+	target_map_id: String, target_class_id: String, loot_bonus: float, gear_rng: Rng
+) -> GearDrops:
+	var catalog: MapCatalog = MapCatalog.from_data(GameData.expeditions)
+	var index: int = catalog.index_of(target_map_id)
+	if index < 0:
+		return null
+	var tiers: Vector2i = catalog.gear_tiers(index)
+	if tiers == Vector2i.ZERO:
+		return null
+	return GearDrops.new(
+		GameData.get_balance_section("loot"),
+		GearGenerator.new(GearCatalog.from_game_data()),
+		target_class_id,
+		tiers,
+		loot_bonus,
+		gear_rng
+	)
 
 
 ## 決定這一場的職業：requested_class_id → 命令列 --class=<ID> → fallback。
@@ -318,14 +340,18 @@ func _process(frame_delta: float) -> void:
 	if battle.is_over() and not _result_shown:
 		_result_shown = true
 		motor.clear_destination()
-		hud.show_result(battle.run, class_id, _calamity_id, settle())
+		var settlement: Dictionary = settle()
+		hud.show_result(battle.run, class_id, _calamity_id, settlement, battle.drop_field.collected)
 
 
-## 遠征結算（WP4.4）：有登入角色時把經驗存進角色檔（Session.settle_expedition），回傳結算摘要
-## 加上這一局的戰利品加成（loot_bonus）；沒有角色時回傳空字典（結算畫面顯示重新開始按鈕）。
+## 遠征結算（WP4.4）：有登入角色時把經驗、撿到的裝備與卡片存進存檔（Session.settle_expedition），
+## 回傳結算摘要加上這一局的戰利品加成（loot_bonus）；沒有角色時回傳空字典（結算畫面顯示重新開始按鈕）。
+## 通關時地上剩下的裝備與卡片全部自動撿起（WP5.2【提案】；陣亡、放棄時不算）。
 func settle() -> Dictionary:
+	if battle.run.cleared:
+		battle.drop_field.collect_all()
 	var summary: Dictionary = Session.settle_expedition(
-		battle.run.total_xp, battle.run.cleared, map_id
+		battle.run.total_xp, battle.run.cleared, map_id, battle.drop_field.collected
 	)
 	if not summary.is_empty():
 		summary[ResultPanel.KEY_LOOT_BONUS] = difficulty.loot_bonus()

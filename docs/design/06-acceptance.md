@@ -64,7 +64,7 @@
 | 規格 ID | 內容摘要 | 階段 | 驗證方式 | 狀態 |
 | --- | --- | --- | --- | --- |
 | S1.1-01～02 | 本局從 Lv.1 開始、局內內容重置 | 3 | 整合測試 | 部分實作：S1.1-01 的「Lv.1 開局、重新開始時局內狀態重置」已在階段 1 實作（`test_run_state`；情境 `combat_basic` 重新開始後檢查等級、擊殺、計時、魂晶歸零）；技能、詞條、寶箱道具的重置與正式流程在階段 3 |
-| S1.1-03 | 結算保留永久進度 | 4、5 | 整合測試 | 部分實作（WP4.4：Base／Job 經驗，死亡、放棄、通關都結算並存檔，通關記在帳號檔——`test_expedition` 的 `test_session_settlement_saves`、情境 `expedition_flow` 的 `05`、`07`；裝備、卡片、盟約印記、成就在階段 5、6） |
+| S1.1-03 | 結算保留永久進度 | 4、5 | 整合測試 | 部分實作（WP4.4：Base／Job 經驗，死亡、放棄、通關都結算並存檔，通關記在帳號檔——`test_expedition` 的 `test_session_settlement_saves`、情境 `expedition_flow` 的 `05`、`07`；WP5.2：撿到的裝備與卡片在死亡、放棄、通關時寫進帳號檔，`test_gear_drops` 的 `test_deposit_*`、情境 `loot_drops` 的 `03`（通關，地上剩下的自動撿起）、`04`（陣亡只存撿到的）；盟約印記、成就在階段 5、6） |
 | S1.1-04～05、SX-01 | 角色獨立與帳號共用存檔 | 4 | 單元測試 | 已實作（WP4.1 存檔層：`test_save_repository` 的欄位劃分、兩角色獨立與碎銀共用、上限 10、刪除與順序；`test_save_store` 原子寫入與備份還原；`test_save_migrator` 遷移）；選角畫面 WP4.2：情境 `create_character`（10 格、建立、刪除的二次確認、重新讀檔後角色還在、進入時記住上次的角色），存檔的提示顯示在主場景上方；已分配素質點 WP4.5：`test_character_sheet` 的配點寫回、存檔讀回、確定後不能退回，情境 `character_panel` 從存檔重新讀出 |
 | S1.2-01、D-06 | 創角外觀與 8 髮型（男女各 4） | 4（灰盒）、7（模型） | 截圖 | 灰盒已實作（WP4.2：名稱、性別、髮型以幾何體組合表示、髮色 8、服裝色 8，資料在 `data/appearance.json`；`test_character_creation`、情境 `create_character` 的 `04`～`06` 截圖）；模型在階段 7 |
 | S1.2-02～03 | 48 點與遞增消耗顯示 | 4 | 單元測試 + 截圖 | 已實作（WP4.2：`AttributeAllocation`，`test_attribute_allocation` 含 03-formulas 第 1 節的測試向量；加點按鈕顯示「消耗 n 點」、點數不足時停用、可退回、重置、套用推薦配點，情境 `create_character` 的 `04`、`05` 截圖）；角色面板的配點 WP4.5：`CharacterSheet.allocation_of`（下限 = 已存檔的值、點數 = Base 升級的素質點），`test_character_sheet`、情境 `character_panel` 的 `02`～`04`（「消耗 n 點」、待定的 +n、確定後存檔） |
@@ -97,7 +97,7 @@
 | S1.7-11～14 | 四種回復與保底 | 2、3 | 單元測試 | 部分實作：S1.7-11 自然回復（WP2.2，`test_damage_pipeline`）；S1.7-12 烤肉回復量的公式（WP2.1）；S1.7-14 升級回復 30%（WP1.3）；回復祝福（每 5 秒回復最大 HP 的比例）已在 WP3.2 實作（`test_run_items`）；S1.7-12 掉肉（一般 1.5%、菁英 1、災主 2）與 S1.7-13 45 秒保底在 WP3.6（`test_meat_supply`；情境 `hud_full` 吃烤肉的回復量）。四項都已實作 |
 | S1.8-01、SX-08 | GS 解鎖地圖 | 4、5 | 單元測試 | 已實作（WP4.4：`MapCatalog` 的 GS 門檻 + 前置通關 + 地圖本體存在，`test_expedition` 的 `test_unlock_rules`；情境 `expedition_flow` 的 `02`、`08` 顯示鎖定原因與逐項打勾）；GS 的來源（裝備）在階段 5：WP5.1 已有單件與全身戰備值（`GearItem.gear_score`／`total_gear_score`，`test_gear_item`），接到選圖介面在 WP5.3 |
 | S1.8-02～03 | 難度滑桿與戰利品加成 | 4 | 單元測試 | 已實作（WP3.5：`DifficultySettings`、`test_spawn_director`、`test_run_director`；WP4.4 滑桿 UI：每一項的倍率與戰利品加成、合計即時顯示，`test_expedition` 的 `test_slider_loot_bonus`、`test_difficulty_round_trip`，情境 `expedition_flow` 的 `03` 與「出發後怪物倍率 = 滑桿」的檢查）；戰利品加成影響的裝備掉落上限在階段 5 |
-| S1.8-04～05 | 裝備掉落上限 | 5 | 單元測試 | 未開始 |
+| S1.8-04～05 | 裝備掉落上限 | 5 | 單元測試 | 已實作（WP5.2：`GearDrops`；`test_gear_drops` 強制必掉時上限剛好 4／4／6／8（加成 0／20／60／100%）、災主另外最多 1 件、預設機率整局模擬 200 次 × 2 種難度不超過上限；情境 `loot_drops`） |
 | SV-11 | 選圖介面 | 4 | 截圖 | 已實作（WP4.4：情境 `expedition_flow` 的 `01`、`02`、`08`——地圖清單的等級區間、災主、已通關／可挑戰／未解鎖與原因，右側頭目時間、怪物一覽、掉落預覽、解鎖條件） |
 | SV-12 | 頭目與災主時間 | 3 | 整合測試 | 已驗證（WP3.5：整合測試 `test_run_director` 頭目在 2:30／5:00／7:30／10:00、災主在 12:00 登場（誤差一步）；`test_bosses` 每隻每一招、預警的幾何與結算、躲開不受傷；`test_spawn_director` 擊殺災主 = 通關、擊殺頭目不通關；情境 `boss_fight` 五隻的預警、血條、登場橫幅與「遠征成功」結算截圖） |
 | S1.9-01～04、SX-09～10 | 裝備階級、品質、部位 | 5 | 單元測試 | 已實作（WP5.1：`core/gear/`、`data/equipment_bases.json`、`equipment_affixes.json`；`test_gear`（五種品質的詞綴結構抽樣、階級成長向量、貫穿與職業的限定、同種子重現）、`test_gear_item`（戰備值向量、數值修正、初始裝備、名稱、8 個裝備欄）、`test_data_schema_gear`。S1.9-03 的教學另列；穿戴與介面在 WP5.3） |

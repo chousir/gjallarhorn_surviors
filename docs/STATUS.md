@@ -4,9 +4,9 @@
 
 ## 目前位置
 
-- **階段**：5 局外 II 進行中（1／8：WP5.1 裝備資料與生成，2026-11-21）。階段 1～4（含插入的 3A、3B）全部工作包都已完成；階段 4 的收尾效能在 `docs/reports/phase-04-perf.md`。
+- **階段**：5 局外 II 進行中（2／8：WP5.2 掉落與結算帶回，2026-11-21）。階段 1～4（含插入的 3A、3B）全部工作包都已完成；階段 4 的收尾效能在 `docs/reports/phase-04-perf.md`。
 - **階段 3、4 的使用者試玩還沒做**（見「未決事項」）。2026-11-21 開工前問過使用者，回覆「直接做 WP5.1」，試玩之後再找時間。
-- **下一個工作包**：WP5.2 掉落與結算帶回（`docs/plans/phase-05-gear-and-talents.md`；必讀 `01-spec.md` 1.8、1.9 節與 `03-formulas.md` 第 13、15、16 節）。生成器、戰備值、裝備實例的格式在 WP5.1 已做好，見「給後續工作包的實測筆記」的「永久裝備（WP5.1）」。
+- **下一個工作包**：WP5.3 背包、裝備、比較介面（`docs/plans/phase-05-gear-and-talents.md`；必讀 `01-spec.md` 1.8、1.9 節、SV-13 與 `03-formulas.md` 第 16 節）。倉庫裡已經會有遠征撿到的裝備（WP5.2），見「給後續工作包的實測筆記」的「永久裝備（WP5.1）」與「掉落與結算（WP5.2）」。
 - **WP4.4 之後直接開遊戲（不帶場景參數）會進標題畫面**：開始 → 選角 → 建立角色 → 進入 → **主城**（號角堡・盟誓廣場）→ 走到統領旁按空白鍵 → **選圖介面**（地圖清單、頭目時間、怪物、掉落預覽、解鎖條件；「難度調整」五項滑桿）→ 出發 → 遠征（以角色的職業、角色檔的素質與 Base 等級，WP4.5；頭像框是角色名）→ 陣亡／通關／放棄 → 結算顯示 Base／Job 經驗與升級提示（已存檔）→「返回號角堡」或「再次遠征」。主城裡 C 角色面板（狀態頁：等級與經驗、Base 升級得到的素質點配點、衍生數值；確定配點才存檔）、X 回選角畫面、Esc 選項選單。正式存檔在 `user://save`（`%APPDATA%\Godot\app_userdata\<專案名>\save`）。
 - **WP3.6 之後直接開遊戲**：完整 HUD（左上頭像框、上方計時與統計、右上小地圖、下方道具列與技能列、腳下 HP 條）、烤肉、Esc 暫停選單（可放棄遠征）、新的結算畫面；每局隨機時段與天氣。
 - **直接開遊戲現在預設是灰燼原野**（`map_ashen_marches`，有波次表、頭目、事件）；`-- --map=map_test_arena` 換回舊的灰盒地圖。情境基底預設 `map_test_arena`，要灰燼原野的情境自己設 `Arena.map_override`（見 `boss_fight`）。
@@ -132,6 +132,7 @@
 - WP4.4：`data/expeditions.json`（`GameData.expeditions`）、`core/expedition/map_catalog.gd`（`MapCatalog`）、`core/progress/character_progress.gd`（`CharacterProgress`）、`ui/hub/expedition_panel.gd`、`ui/hub/difficulty_panel.gd`、`autotest/expedition_flow.gd`、`tests/unit/test_expedition.gd`；`balance.json` 的 `character_level`、`expedition`；帳號檔新欄位 `last_expedition`；`RunState.total_xp`；`Arena.requested_difficulty`／`difficulty`／`settle()`；`Session.expedition`／`retry_expedition`／`settle_expedition`；`ResultPanel` 的 `hub_button`／`retry_button`／`level_up_label`；翻譯 `UI_EXPEDITION_*`、`UI_DIFFICULTY_*`、`MAP_*_REGION`。
 - WP4.2：`ui/main/`（`main.tscn` 改用 `front_end.gd`、`title_screen.gd`、`logo_matte.gdshader`）、`ui/character/`（`character_select.gd`、`character_create.gd`、`avatar_preview.gd`、`greybox_avatar.gd`）、`ui/settings/`（`settings_panel.gd`、`game_settings.gd`）、`ui/common/front_theme.gd`、`core/stats/attribute_allocation.gd`、`core/character_profile.gd`、`data/appearance.json`、`default_bus_layout.tres`、`autotest/create_character.gd`、`tests/unit/test_attribute_allocation.gd`、`test_character_creation.gd`。`autoload/session.gd` 不再是空殼。
 - WP4.5：`core/stats/character_sheet.gd`（`CharacterSheet`）、`ui/character/character_panel.gd`（`CharacterPanel`，`HubHud.character_panel`）、`autotest/character_panel.gd`、`tests/unit/test_character_sheet.gd`、`docs/reports/phase-04-perf.md`；`Battle.base_level`、`Arena.apply_character`、`PlayerFrameHud.set_display_name`。
+- WP5.2：`core/gear/gear_drops.gd`（`GearDrops`）、`game/run/gear_drop_field.gd`（`GearDropField`）、`ui/hud/loot_text.gd`（`LootText`）、`autotest/loot_drops.gd`、`tests/unit/test_gear_drops.gd`；`Battle.gear_drops`／`drop_field`／`gear_rng`、`Arena.make_gear_drops`、`Session.settle_expedition` 的第 4 個參數、`ResultPanel.fill_loot`／`loot_labels`、`LootView.drop_nodes`／`visible_drops()`、`MinimapHud.drop_points`；`balance.json` 的 `loot` 多了掉落與拾取參數；翻譯 `UI_LOOT_*`、`UI_RESULT_LOOT_*`。
 
 ## 已實測的指令
 
@@ -140,13 +141,19 @@
 ## 給後續工作包的實測筆記
 
 - **永久裝備（WP5.1）**：
-  - 入口：`GearCatalog.from_game_data()` → `GearGenerator.new(catalog)` → `generate(基底, 階級, 品質, 職業, rng)`。品質序號 0～4 和 `Formulas.quality_weights` 同一套（WP5.2 擲品質用它，參數 `balance.json` 的 `draft`；裝備要不要另一組機率由 WP5.2 決定）。部位的基底用 `catalog.bases_for(部位, 職業)`；地圖的階級在 `expeditions.json` 的 `gear_tiers`。
+  - 入口：`GearCatalog.from_game_data()` → `GearGenerator.new(catalog)` → `generate(基底, 階級, 品質, 職業, rng)`。品質序號 0～4 和 `Formulas.quality_weights` 同一套（WP5.2 的掉落用 `balance.json` 的 `loot.quality_base` 等，數值和 `draft` 相同、分開調）。部位的基底用 `catalog.bases_for(部位, 職業)`；地圖的階級在 `expeditions.json` 的 `gear_tiers`。
   - **生成器不發 uid**：加入帳號檔 `gear_storage` 的人要用 `next_gear_uid` 發號並遞增（WP5.2 的結算、WP5.3 的初始裝備）。
   - **初始裝備還沒進存檔**：`GearGenerator.starter_gear(class_data)` 只產生實例。WP5.3 要做：新角色建立時發號、放進倉庫、填角色檔 `equipped`；**既有角色**（存檔裡 `equipped` 是空的）要補發——它同時改帳號檔與角色檔，不適合寫成單檔的遷移，建議在 `Session` 選角或進主城時檢查「這個角色還沒拿過初始裝備」（角色檔加一個旗標，不要用「equipped 是空的」判斷，否則玩家自己卸光時會再發一次）。初始裝備可以考慮記 `owner`（角色 ID），刪角色時一起刪。
   - **接上數值（WP5.3）**：`GearItem.modifiers(item, catalog)` 已產生 FLAT 修正（來源 `gear:<uid>`、種類 `EQUIPMENT`）；接上時要移除 `CharacterStats` 的暫用武器 `starter_weapon`（`classes.json` 的同名欄位也刪掉；初始武器的數值已經對齊 35）。`CharacterStats.weapon_class` 改由穿著的武器決定。初始防具的 DEF 接上後，`test_crowd_pressure` 的死亡秒數會變長，要重量。
   - **還沒有讀取端的數值**：`pierce_bonus`（所有投射物的貫穿）、`move_speed_bonus`（`PlayerMotor` 的速度目前直接讀 `balance.json` 的 `player.move_speed`，沒有經過 `StatBlock`）、`skill_damage:<技能>`（傳說詞綴）。WP5.3 接上時要在傷害管線與移動裡讀它們。
   - 名稱：`GearItem.display_name(item)`（走 `TranslationServer`，core 裡可用）；詞綴的說明文字是 `GEAR_AFFIX_<ID>`（格式字串，百分比類要先 ×100）、基礎數值 `GEAR_STAT_<STAT>`。精煉的「+n」還沒放進名稱。
 
+- **掉落與結算（WP5.2）**：
+  - `Battle.gear_drops`（`GearDrops`）只有 `Arena` 會建（`Arena.make_gear_drops`：地圖要在 `expeditions.json` 而且有 `gear_tiers`）；headless 測試與測試地圖是 null = 不掉。要在情境裡強制必掉：自己建一個 `GearDrops`，`loot` 的 `gear_chance`／`card_chance` 全設 1.0，rng 傳 `battle.gear_rng`（見 `loot_drops` 的 `_elite_kill`）。直接把東西放到地上：`battle.drop_field.drop(位置, 掉落物, null, rng)`。
+  - 掉落物字典：`{kind: "gear", item: 裝備實例}` 或 `{kind: "card", card: "card_<怪物 ID>"}`（鍵是 `GearDrops.KEY_*`）。這一局撿到的在 `battle.drop_field.collected`；結算由 `Session.settle_expedition(…, drops)` → `GearDrops.deposit(帳號檔, drops)` 發 uid、加進倉庫與卡片張數，回傳的摘要多了 `gear`（存進去的裝備，已有 uid）、`cards`（這次加的張數）。
+  - 存進倉庫的裝備 `new` = true（WP5.3 的「新取得」標記），`starter` = false。卡片 ID 的格式在 `02-naming.md`；WP5.4 的 `cards.json` 要用同一套 ID（`GearDrops.card_id`），不在資料裡的卡（例如之後刪掉的怪）讀檔時要能略過。
+  - `LootText`（`ui/hud/`）是掉落物的名稱、顏色、結算的列；品質色沿用 `LevelUpPanel.QUALITY_COLORS`，WP5.3 的背包可以直接用 `LootText.quality_color`。
+  - `ResultPanel.present` 多了第 5 個參數 `loot`；`BattleHud.show_result` 同樣。結算的裝備清單最多 10 列（多的併成「另外 N 項」），最擠的情況（三行升級提示 + 10 列）實測面板在 y 36～1044，再加東西要先看 `loot_drops/05`。
 - **角色面板（WP4.5）**：
   - 遠征的素質來源：有登入角色（`Session.has_character()`）而且職業相同時，`Arena._ready` 用 `Arena.apply_character` 換成角色檔的素質與 Base 等級；直接開遠征場景、情境沒選角色、headless 測試仍是 `classes.json` 的 `default_attributes`。所以**情境若先選了角色再出發，戰鬥數值會跟著角色檔變**（`character_panel` 用這點比對）。
   - 衍生數值的新列：`CharacterSheet.DERIVED_IDS` 加 ID、`derived` 算值、翻譯加 `UI_STAT_<ID>` 與 `UI_STAT_<ID>_VALUE`（百分比列再加進 `CharacterPanel.PERCENT_IDS`）；`test_character_sheet` 會檢查翻譯。階段 5 有裝備、天賦後，`derived` 收的 `CharacterStats` 要先套上那些來源。
@@ -283,6 +290,7 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
 - **情境的模擬輸入會等一幀**（`press_action` 等）；量測每幀時間的迴圈裡要改用 `Input.action_press`／`action_release`，否則兩幀會被算成一幀。
 - **投射物的下一個最佳化點**：`EnemyManager.query_segment` 每次都配置新的 `PackedInt32Array`；技能讓查詢次數成倍增加時，改成重複使用緩衝區。
 | 2026-11-21 | WP5.1 裝備資料與生成（Opus 5.5） | **資料**：`data/equipment_bases.json`（16 個基底：武器 5 種類別各一、頭部 2、護甲 2、盾牌 1、下衣 2、鞋子 2、飾品 2；限定職業或兩職業、Tier 1 整數範圍、會佔用盾牌欄的武器）、`data/equipment_affixes.json`（五種品質的詞綴結構；主要素質 6、攻擊類 4（含只在防具與遠程武器的貫穿）、防禦類 4、傳說的技能傷害）、`balance.json` 的 `gear`（10 階、詞綴階級成長 0.1、戰備值係數、佔用盾牌欄 ×2、卡片插槽 0／1／1／2／2、精煉每級 +5%、上限 +10）、`classes.json` 的 `starter_gear`（劍士：闊劍 35、鳶盾、鎖甲、鎖甲護腿；魔法師：古木法杖 35、符文法袍、羊毛長褲）。**程式**（`core/gear/`）：`GearSlots`（7 種部位、8 個裝備欄）、`GearCatalog`（資料查詢、詞綴候選的職業／部位／武器類別過濾、傳說技能清單 = 有傷害倍率且不是普攻的技能）、`GearGenerator`（基礎值與詞綴的擲骰、同組不重複、初始裝備；全走 `Rng`、不發 uid）、`GearItem`（實例格式、精煉後數值、單件與全身戰備值、`StatBlock` 修正值、名稱）。`Formulas` 新增 `affix_tier_value`、`item_gear_score`、`refined_base_value`；`StatIds` 新增 `pierce_bonus`、`move_speed_bonus`、`skill_damage:<技能>`；`GameData` 讀兩個新檔；翻譯表新增 57 條 `GEAR_*`。**沒有接到戰鬥與角色面板**（WP5.3）。**驗證**：新增 `test_gear`（12 項：五種品質各 300 件的詞綴結構抽樣、詞綴的限定與數值範圍、貫穿只在防具與遠程武器、STR／INT 跟職業、傳說技能、武器 Tier 1 在 25～45、階級成長向量、同種子同一件、實例欄位與 JSON 存讀）、`test_gear_item`（8 項：戰備值向量、從目錄算 GS、初始裝備 GS 40 < 150 且 Tier 2 普通一整套 160 ≥ 150、修正值與卸下、初始裝備、名稱、翻譯、裝備欄）、`test_data_schema_gear`（4 項，從 `test_data_schema` 分出來，gdlint 每檔最多 20 個公開函式）。共 606 測試全過、`check.ps1` 全綠。本工作包沒有畫面，**未跑情境**（不適用）；`stress_600` 未跑（沒有改戰鬥的程式） |
+| 2026-11-21 | WP5.2 掉落與結算帶回（Opus 5.5） | **掉落**：`GearDrops`（`core/gear/`）——每隻怪死亡時依階級擲裝備（一般 0.1%、菁英 8%、頭目 50%、災主 100%）與卡片（0.05%／1%／10%／20%）；一般怪、菁英、頭目共用每局上限 `floor(4 + 4 × 戰利品加成)`，災主另計最多 1 件；品質用第 13 節的權重（發現率 = 戰利品加成 + 角色發現率），頭目最低優良、災主最低稀有且最高階；階級依地圖的 `gear_tiers`（30% 最高階）；只出這個職業能穿的；卡片 ID `card_<怪物 ID>`（菁英掉原本那種怪的卡）；`deposit` 發 uid、加進倉庫與卡片張數。`balance.json` 的 `loot` 多了機率、品質、拾取參數；亂數 `Battle.gear_rng`（不動 `loot_rng`）。**地上與拾取**：`GearDropField`（`game/run/`）——2.5 以內飛過來、1.2 以內撿起、磁鐵全吸；陣亡或放棄時地上的不算，通關時自動撿起。**顯示**：`LootView` 品質色光柱 + 方塊（裝備）／薄板（卡片）、小地圖品質色菱形、撿起時「取得：…」提示、結算的「裝備與卡片」清單（品質排序、卡片合併張數、最多 10 列）；`LootText`（`ui/hud/`）。**結算**：`Arena.settle` → `Session.settle_expedition(…, drops)`；死亡、放棄、通關都寫入帳號檔。**驗證**：新增 `test_gear_drops`（16 項：強制必掉時上限剛好 4／4／6／8、災主另外最多 1 件、預設機率整局模擬 200 次 × 2 種難度不超過上限（平均 4.84／8.80 件、約 89% 的局到上限）、能穿與階級範圍、最低品質、加成提高品質、同種子重現、卡片 ID、拾取與磁鐵、溢出、deposit 與存檔往返、Battle 裡菁英掉原本那種怪的卡、不打亂其他亂數、測試地圖不掉、結算列的排序）；情境 `loot_drops`（38 項通過，截圖已檢視：01 地上五種品質的光柱與卡片、小地圖六個彩色菱形；02「取得：T2 幸運之・鎖甲」藍字；03 通關結算列出 7 件裝備與 3 種卡片、說明已存進倉庫；04 陣亡只列撿到的稀有鎖甲、小地圖還有地上那件傳說；05 最擠的情況（三行升級提示 + 9 件 + 另外 3 項）面板在 y 36～1044）。共 622 測試全過、`check.ps1` 全綠。`stress_600` 預設模式與上一個 commit 交替量：135.0／131.6 vs 136.0 平均 FPS（同機浮動內，`stress_600` 不開戰利品，新程式在那裡不執行） |
 
 ## 待使用者審稿
 
@@ -389,8 +397,19 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
    - **初始裝備**：劍士闊劍 35 ATK、鳶盾 DEF 6、鎖甲 8、鎖甲護腿 5；魔法師古木法杖 35 MATK、符文法袍 4、羊毛長褲 3。武器等於現在的暫用武器；防具的 DEF 是新的（WP5.3 接上後劍士約 16%、魔法師約 6.5% 減傷，會讓被包圍時活久一點）。
    - **名稱**：普通 = 基底名；優良～史詩 = 第一項主要素質的前綴（力量之、迅捷之、堅韌之、智慧之、靈巧之、幸運之）+「・」+ 基底名；傳說 = 「狂擊之・鍛鋼闊劍」這樣用技能名。新的基底名：鐵盔、亞麻兜帽、符文法袍、皮靴（其餘沿用 `02-naming.md` 原本的清單）。
 
+35. WP5.2 的【提案】（2026-11-21；規則與數字在 `03-formulas.md` 第 15 節的「WP5.2 的掉落規則」，沒有回覆就照做）：
+   - **掉落機率**：一般怪 0.1%、菁英 8%、頭目 50%、災主 100%；卡片一般怪 0.05%、菁英 1%、頭目 10%、災主 20%。整局模擬（預設難度約 2800 隻一般怪、18 隻菁英、4 頭目、1 災主）平均 4.84 件、89% 的局到達上限 4；大約第 9～10 分鐘到上限，6 分鐘陣亡約 2～3 件。卡片整局約 1.5～2 張。覺得太多或太少調 `balance.json` 的 `loot.gear_chance`／`card_chance`。
+   - **頭目也掉裝備**，算在一般怪與菁英的上限裡（規格只寫一般怪與菁英、災主另計）；頭目最低優良、災主最低稀有而且一律是地圖的最高階。
+   - **只掉這個角色的職業能穿的**（倉庫是全帳號共用，但掉給魔法師的鎖甲沒有用處）；部位先均勻抽，所以魔法師拿到武器、飾品的比例比劍士高一點（魔法師沒有盾牌）。
+   - **品質**：沿用升級卡的機率（普通 50%、優良 28%、稀有 15%、史詩 6%、傳說 1%），發現率 = 戰利品加成 + 角色的發現率加成；五項全滿時沒有普通。另開了一組參數，之後可以和升級卡分開調。
+   - **階級**：灰燼原野掉 Tier 1～2，30% 是 Tier 2。
+   - **拾取**：裝備與卡片掉在地上（品質色的光柱、小地圖的菱形），走到 2.5 以內飛過來撿起，磁鐵全部吸過來；撿起時畫面中央「取得：…」。**陣亡或放棄時還在地上的就沒了；通關時地上剩下的自動撿起**（災主一死遠征就結束，牠的掉落來不及撿）。如果你希望陣亡時也全部帶回（不用去撿），改一行就好。
+   - **卡片名稱**先用「怪物名 + 卡片」（荒原野豬卡片），正式名稱與效果在 WP5.4。
+
 ## 未決事項
 
+- **WP5.2 的使用者試玩**（約 15 分鐘，直接開遊戲 → 進入角色 → 統領 → 灰燼原野）：(1) 打一整局，看裝備掉出來時的光柱與小地圖菱形是否顯眼、「取得：…」提示夠不夠；(2) 回報掉寶頻率（預設難度一局最多 4 件 + 災主 1 件）；(3) 結算畫面的裝備清單看不看得懂。撿到的裝備現在只存進倉庫，**還看不到也穿不上**（WP5.3 的背包）。
+- **WP5.2 未驗證**：正常遊玩（`canvas_items` 縮放、1600×900 視窗）下的結算清單版面，情境只驗證 1920×1080；完整一局實際掉了幾件（只有模擬與 bot 的擊殺數推算）；有戰利品時的效能（`stress_600` 不開戰利品，地上最多十來個節點，推測影響很小）。
 - **WP4.5 的使用者試玩**（約 5 分鐘，打完一局回主城後按 C）：(1) 狀態頁的資訊夠不夠、衍生數值有沒有缺或多餘；(2) 加點按鈕的「消耗 n 點」、綠字的「→ 配點後」好不好懂；(3) 配點後再出發，傷害與 HP 的變化感不感覺得到。
 - **WP4.5 未驗證**：正常遊玩（`canvas_items` 縮放、1600×900 視窗）下的角色面板版面，情境只驗證 1920×1080；直接開主城場景（沒有角色）時面板顯示全部 1 點、0 點可分配的預設角色（只在記憶體，不存檔）。
 - **WP4.4 的使用者試玩**（約 10 分鐘，直接開遊戲 → 進入角色 → 統領）：(1) 選圖介面的資訊夠不夠、哪裡太擠（礦坑是鎖定的，可以點來看條件）；(2) 難度調整的滑桿好不好拖、倍率與戰利品文字看不看得懂；(3) 出發打一局（可以拉高敵人數量感受差別），陣亡或通關後看結算的經驗與升級提示，「返回號角堡」後左上的等級有沒有變；(4) 「再次遠征」是否方便；(5) 經驗量感覺太多或太少（新角色第一次通關約到 Base Lv.8）。

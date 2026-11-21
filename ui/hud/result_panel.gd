@@ -4,7 +4,8 @@ extends PanelContainer
 ## 1. 遠征統計：存活時間、擊殺數、本局等級；通關時多一行「災主〇〇 已討伐」。
 ## 2. 技能傷害排行：每個技能一列（名稱、總傷害、佔比與比例條），依總傷害由高到低（DamageReport）。
 ## 3. 戰利品（永久獎勵）：WP4.4 起從主城出發的遠征顯示 Base／Job 經驗、升級提示（等級變化與素質點）、
-##    首次通關、戰利品加成；碎銀（局內碎銀不帶回，S1.1-03）與裝備欄位留到階段 5。
+##    首次通關、戰利品加成；WP5.2 起列出這一局撿到的裝備與卡片（直接開遠征場景時也列，但不存）。
+##    碎銀一行留著（局內碎銀不帶回，S1.1-03；帳號的碎銀來自販賣）。
 ## 下方按鈕：從主城出發 =「返回號角堡」「再次遠征」；直接開遠征場景（沒有登入角色）=「以〇〇重新開始」。
 
 signal restart_requested(class_id: String)
@@ -43,6 +44,10 @@ const REWARD_KEYS: PackedStringArray = [
 const KEY_LOOT_BONUS: String = "loot_bonus"
 const KEY_MAP_ID: String = "map_id"
 const LEVEL_UP_COLOR: Color = Color(1.0, 0.85, 0.45)
+## 裝備與卡片清單最多幾列（多的併成最後一列「另外 N 項」）：每局裝備最多 8 + 災主 1，卡片通常 0～2。
+const MAX_LOOT_ROWS: int = 10
+const LOOT_FONT_SIZE: int = 20
+const LOOT_ROW_SEPARATION: int = 0
 
 var title: Label
 ## 統計欄的文字（每行一項）。
@@ -56,6 +61,10 @@ var restart_buttons: Array[Button] = []
 ## 升級提示（Base／Job 的等級變化、首次通關；沒有時隱藏）。
 var level_up_label: Label
 var rewards_note: Label
+## 撿到的裝備與卡片（WP5.2）：標題、每一列、沒有時的「沒有」。
+var loot_heading: Label
+var loot_labels: Array[Label] = []
+var loot_empty: Label
 ## 從主城出發的遠征才顯示（WP4.4）。
 var hub_button: Button
 var retry_button: Button
@@ -118,6 +127,24 @@ func _ready() -> void:
 	level_up_label.custom_minimum_size = Vector2(COLUMN_WIDTH, 0.0)
 	level_up_label.visible = false
 	rewards.add_child(level_up_label)
+	loot_heading = _label(FONT_SIZE)
+	loot_heading.text = tr("UI_RESULT_LOOT_HEADING")
+	loot_heading.add_theme_color_override("font_color", HEADING_COLOR)
+	rewards.add_child(loot_heading)
+	# 清單的列距比欄位的其他行緊，十列 + 三行升級提示也放得進 1080 高。
+	var loot_rows: VBoxContainer = VBoxContainer.new()
+	loot_rows.add_theme_constant_override("separation", LOOT_ROW_SEPARATION)
+	rewards.add_child(loot_rows)
+	for k: int in MAX_LOOT_ROWS:
+		var row: Label = _label(LOOT_FONT_SIZE)
+		row.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		row.visible = false
+		loot_rows.add_child(row)
+		loot_labels.append(row)
+	loot_empty = _label(LOOT_FONT_SIZE)
+	loot_empty.text = tr("UI_RESULT_LOOT_EMPTY")
+	loot_empty.modulate = Color(1.0, 1.0, 1.0, 0.7)
+	loot_rows.add_child(loot_empty)
 	rewards_note = _label(ROW_FONT_SIZE - 2)
 	rewards_note.text = tr("UI_RESULT_REWARDS_NOTE")
 	rewards_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -152,8 +179,13 @@ static func outcome_of(run: RunState) -> int:
 ## settlement：遠征結算的摘要（CharacterProgress.apply + first_clear、loot_bonus、map_id）。
 ## 有摘要時顯示獎勵與「返回號角堡」「再次遠征」（返回取得焦點）；空字典時顯示重新開始按鈕，
 ## 這次職業的按鈕取得焦點（Enter／Space 即可重新開始）。
+## loot：這一局撿到的裝備與卡片（GearDropField.collected）。
 func present(
-	run: RunState, class_id: String, calamity_id: String, settlement: Dictionary = {}
+	run: RunState,
+	class_id: String,
+	calamity_id: String,
+	settlement: Dictionary = {},
+	loot: Array[Dictionary] = []
 ) -> void:
 	var outcome: int = outcome_of(run)
 	title.text = tr(TITLE_KEYS[outcome])
@@ -174,6 +206,7 @@ func present(
 	stats_label.text = "\n".join(lines)
 	_fill_ranking(run)
 	_fill_rewards(settlement)
+	fill_loot(loot)
 	for button: Button in restart_buttons:
 		button.visible = not expedition
 	hub_button.visible = expedition
@@ -224,6 +257,23 @@ func _fill_rewards(settlement: Dictionary) -> void:
 	level_up_label.text = "\n".join(level_up_lines(settlement))
 	level_up_label.visible = not level_up_label.text.is_empty()
 	rewards_note.text = tr("UI_RESULT_REWARDS_NOTE_EXPEDITION")
+
+
+## 裝備與卡片清單（LootText.summary_rows；超過 MAX_LOOT_ROWS 時最後一列是「另外 N 項」）。
+func fill_loot(loot: Array[Dictionary]) -> void:
+	var rows: Array[Dictionary] = LootText.summary_rows(loot)
+	for k: int in MAX_LOOT_ROWS:
+		var label: Label = loot_labels[k]
+		label.visible = k < rows.size()
+		if not label.visible:
+			continue
+		if k == MAX_LOOT_ROWS - 1 and rows.size() > MAX_LOOT_ROWS:
+			label.text = tr("UI_RESULT_LOOT_MORE") % (rows.size() - k)
+			label.add_theme_color_override("font_color", Color.WHITE)
+			continue
+		label.text = str(rows[k]["text"])
+		label.add_theme_color_override("font_color", rows[k]["color"] as Color)
+	loot_empty.visible = rows.is_empty()
 
 
 func _fill_ranking(run: RunState) -> void:

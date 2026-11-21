@@ -188,7 +188,21 @@
 	},
 	"loot": {
 		"drop_cap_base": 4.0,
-		"drop_cap_per_bonus": 4.0
+		"drop_cap_per_bonus": 4.0,
+		"calamity_drop_cap": 1,
+		"gear_chance": {"normal": 0.001, "elite": 0.08, "miniboss": 0.5, "boss": 1.0},
+		"gear_min_quality": {"normal": 0, "elite": 0, "miniboss": 1, "boss": 2},
+		"card_chance": {"normal": 0.0005, "elite": 0.01, "miniboss": 0.1, "boss": 0.2},
+		"top_tier_chance": 0.3,
+		"quality_base": [50.0, 28.0, 15.0, 6.0, 1.0],
+		"quality_shift_per_10pct": 5.0,
+		"quality_shift_split": [2.0, 1.5, 1.0, 0.5],
+		"field_capacity": 24,
+		"drop_scatter": 0.8,
+		"magnet_radius": 2.5,
+		"collect_radius": 1.2,
+		"attract_speed": 6.0,
+		"attract_acceleration": 30.0
 	},
 	"statuses": {
 		"dot_tick_interval": 0.5,

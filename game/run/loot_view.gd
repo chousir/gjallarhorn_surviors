@@ -5,6 +5,8 @@ extends Node3D
 ## 烤肉（WP3.6）是橘褐色的大菱形。
 ## 碎銀、磁鐵、烤肉沿用 PickupView（MultiMesh）；寶箱最多幾個（balance 的 chests.max_on_field），
 ## 用一般的 MeshInstance3D，需要時才建立、用不到的藏起來。
+## 永久裝備與卡片（WP5.2）：品質色的光柱 + 浮動旋轉的小方塊（裝備）或薄板（卡片，米金色），
+## 一局最多約十件，同樣用一般節點。
 
 const SILVER_COLOR: Color = Color(1.0, 0.82, 0.2)
 const MAGNET_COLOR: Color = Color(0.85, 0.35, 1.0)
@@ -23,12 +25,21 @@ const CHEST_BOB_HEIGHT: float = 0.12
 const CHEST_BOB_SPEED: float = 2.5
 const CHEST_SPIN_SPEED: float = 0.6
 const CHEST_PHASE_STEP: float = 1.3
+const DROP_GEAR_SIZE: Vector3 = Vector3(0.55, 0.55, 0.55)
+const DROP_CARD_SIZE: Vector3 = Vector3(0.5, 0.7, 0.06)
+const DROP_HEIGHT: float = 0.9
+const DROP_BEAM_HEIGHT: float = 4.0
+const DROP_BEAM_RADIUS: float = 0.14
+const DROP_BEAM_ALPHA: float = 0.45
+const DROP_SPIN_SPEED: float = 1.8
 
 var silver_view: PickupView
 var magnet_view: PickupView
 var meat_view: PickupView
 ## 寶箱的節點（索引 = ChestField.positions 的索引；多出來的是藏起來的）。
 var chest_nodes: Array[Node3D] = []
+## 地上的裝備與卡片（索引 = GearDropField.positions 的索引；多出來的是藏起來的）。
+var drop_nodes: Array[Node3D] = []
 
 var _battle: Battle
 var _time: float = 0.0
@@ -70,6 +81,77 @@ func sync(delta: float) -> void:
 			positions[index].x, CHEST_BOB_HEIGHT * sin(phase * CHEST_BOB_SPEED), positions[index].y
 		)
 		chest.rotation.y = phase * CHEST_SPIN_SPEED
+	_sync_drops()
+
+
+## 地上的裝備與卡片：位置、形狀（裝備 = 方塊、卡片 = 薄板）、顏色（LootText.color_of）。
+func _sync_drops() -> void:
+	var field: GearDropField = _battle.drop_field
+	var shown: int = field.count()
+	while drop_nodes.size() < shown:
+		drop_nodes.append(_add_drop())
+	for index: int in drop_nodes.size():
+		var node: Node3D = drop_nodes[index]
+		node.visible = index < shown
+		if not node.visible:
+			continue
+		var drop: Dictionary = field.drops[index]
+		var is_card: bool = str(drop.get(GearDrops.KEY_KIND, "")) == GearDrops.KIND_CARD
+		var color: Color = LootText.color_of(drop)
+		var phase: float = _time + float(index) * CHEST_PHASE_STEP
+		node.position = Vector3(field.positions[index].x, 0.0, field.positions[index].y)
+		var gear: MeshInstance3D = node.get_child(0)
+		var card: MeshInstance3D = node.get_child(1)
+		var beam: MeshInstance3D = node.get_child(2)
+		gear.visible = not is_card
+		card.visible = is_card
+		var shape: MeshInstance3D = card if is_card else gear
+		shape.position.y = DROP_HEIGHT + CHEST_BOB_HEIGHT * sin(phase * CHEST_BOB_SPEED)
+		shape.rotation.y = phase * DROP_SPIN_SPEED
+		(shape.material_override as StandardMaterial3D).albedo_color = color
+		(shape.material_override as StandardMaterial3D).emission = color
+		(beam.material_override as StandardMaterial3D).albedo_color = Color(color, DROP_BEAM_ALPHA)
+
+
+## 目前畫出幾件裝備與卡片（情境用）。
+func visible_drops() -> int:
+	var total: int = 0
+	for node: Node3D in drop_nodes:
+		if node.visible:
+			total += 1
+	return total
+
+
+func _add_drop() -> Node3D:
+	var node: Node3D = Node3D.new()
+	node.name = "Drop%d" % drop_nodes.size()
+	add_child(node)
+	for size: Vector3 in [DROP_GEAR_SIZE, DROP_CARD_SIZE]:
+		var mesh: BoxMesh = BoxMesh.new()
+		mesh.size = size
+		var shape: MeshInstance3D = MeshInstance3D.new()
+		shape.mesh = mesh
+		var material: StandardMaterial3D = StandardMaterial3D.new()
+		material.emission_enabled = true
+		material.emission_energy_multiplier = 0.8
+		shape.material_override = material
+		if size == DROP_GEAR_SIZE:
+			shape.rotation.x = PI * 0.25
+		node.add_child(shape)
+	var beam_mesh: CylinderMesh = CylinderMesh.new()
+	beam_mesh.top_radius = DROP_BEAM_RADIUS * 0.4
+	beam_mesh.bottom_radius = DROP_BEAM_RADIUS
+	beam_mesh.height = DROP_BEAM_HEIGHT
+	var beam: MeshInstance3D = MeshInstance3D.new()
+	beam.mesh = beam_mesh
+	beam.position.y = DROP_BEAM_HEIGHT * 0.5
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var beam_material: StandardMaterial3D = StandardMaterial3D.new()
+	beam_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	beam_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	beam.material_override = beam_material
+	node.add_child(beam)
+	return node
 
 
 ## 目前畫出幾個寶箱（情境用）。
