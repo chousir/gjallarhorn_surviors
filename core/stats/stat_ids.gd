@@ -71,6 +71,15 @@ const KILL_HEAL: StringName = &"kill_heal"
 ## 對某種怪的傷害加成：數值 ID 是 DAMAGE_VS_PREFIX + 目標（cards.json 的種族或階級），用 damage_vs() 取得。
 const DAMAGE_VS_PREFIX: String = "damage_vs:"
 
+# 魔法師天賦（WP5.8，07-talents.md 7.6 的 M5）。
+## 對「目前處於某種狀態」的怪的直接命中傷害加成：數值 ID 是 DAMAGE_VS_STATUS_PREFIX + 狀態（TARGET_STATUSES）。
+const DAMAGE_VS_STATUS_PREFIX: String = "damage_vs_status:"
+## chilled = 緩速或凍結中、frozen = 凍結中、burning = 燃燒中。
+const STATUS_CHILLED: String = "chilled"
+const STATUS_FROZEN: String = "frozen"
+const STATUS_BURNING: String = "burning"
+const TARGET_STATUSES: PackedStringArray = [STATUS_CHILLED, STATUS_FROZEN, STATUS_BURNING]
+
 ## 六項素質，依 03-formulas.md 第 1 節的順序。
 const ATTRIBUTES: Array[StringName] = [STR, AGI, VIT, INT, DEX, LUK]
 
@@ -83,3 +92,8 @@ static func skill_damage(skill_id: String) -> StringName:
 ## 對某種怪（種族或階級）的傷害加成的數值 ID（魔物卡片，WP5.4）。
 static func damage_vs(target: String) -> StringName:
 	return StringName(DAMAGE_VS_PREFIX + target)
+
+
+## 對處於某種狀態的怪的傷害加成的數值 ID（M5，WP5.8）。
+static func damage_vs_status(status: String) -> StringName:
+	return StringName(DAMAGE_VS_STATUS_PREFIX + status)

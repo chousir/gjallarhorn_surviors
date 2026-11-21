@@ -44,6 +44,8 @@ var homing_gains: PackedFloat32Array = []
 var pierce_chances: PackedFloat32Array = []
 var pierced: PackedInt32Array = []
 var pierced_counts: PackedInt32Array = []
+## 天賦金框「秘法洪流」（K8，WP5.8）：每貫穿一隻，之後的命中傷害 × (1 + 這個值 × 已貫穿的隻數)。
+var pierce_ramps: PackedFloat32Array = []
 ## 貫穿擲骰用的亂數（Battle 給戰鬥亂數）；只有貫穿機率 > 0 的投射物會擲。
 var rng: Rng
 ## 累計發射數、命中數、因容量不足而放棄的發射數。
@@ -77,6 +79,7 @@ func _init(map: ArenaMap, config: Dictionary) -> void:
 	pierce_chances.resize(capacity)
 	pierced.resize(capacity * PIERCE_MEMORY)
 	pierced_counts.resize(capacity)
+	pierce_ramps.resize(capacity)
 
 
 ## 從 origin 往 direction（單位向量）發射；飛行距離約為 range（乘上 lifetime_slack）。
@@ -110,6 +113,7 @@ func fire(
 	homing_gains[count] = 0.0
 	pierce_chances[count] = 0.0
 	pierced_counts[count] = 0
+	pierce_ramps[count] = 0.0
 	count += 1
 	total_fired += 1
 	return true
@@ -126,11 +130,12 @@ func set_last_homing(uid: int, turn_rate: float, delay: float = 0.0, gain: float
 	homing_gains[count - 1] = gain
 
 
-## 讓最後發射的那一顆有貫穿機率 chance（每穿過一隻怪重新擲骰）。
-func set_last_pierce(chance: float) -> void:
+## 讓最後發射的那一顆有貫穿機率 chance（每穿過一隻怪重新擲骰）；ramp：每貫穿一隻之後的傷害加成（K8）。
+func set_last_pierce(chance: float, ramp: float = 0.0) -> void:
 	if count == 0:
 		return
 	pierce_chances[count - 1] = chance
+	pierce_ramps[count - 1] = ramp
 
 
 func clear() -> void:
@@ -161,7 +166,8 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 		var gone: bool = false
 		if target != EnemyManager.NONE:
 			var uid: int = enemies.uids[target]
-			hit_log.strike(enemies, target, damages[i], sources[i], crits[i] != 0, damage_types[i])
+			var damage: float = damages[i] * (1.0 + pierce_ramps[i] * float(pierced_counts[i]))
+			hit_log.strike(enemies, target, damage, sources[i], crits[i] != 0, damage_types[i])
 			total_hits += 1
 			gone = not (chance > 0.0 and rng != null and rng.chance(chance))
 			if not gone:
@@ -237,6 +243,7 @@ func _remove(index: int) -> void:
 		homing_gains[index] = homing_gains[last]
 		pierce_chances[index] = pierce_chances[last]
 		pierced_counts[index] = pierced_counts[last]
+		pierce_ramps[index] = pierce_ramps[last]
 		for k: int in PIERCE_MEMORY:
 			pierced[index * PIERCE_MEMORY + k] = pierced[last * PIERCE_MEMORY + k]
 	count = last

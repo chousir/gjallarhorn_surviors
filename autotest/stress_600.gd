@@ -21,6 +21,9 @@ extends AutoTestScenario
 ##   補怪時各種平均抽；生成導演的生成、菁英、頭目、事件都停掉。預設是灰盒測試地圖與三種測試怪。
 ## - --loot=on（WP3.7）：開啟碎銀、磁鐵與烤肉的掉落（正式遊玩的設定；寶箱由菁英掉落，這裡沒有菁英），
 ##   量測拾取物多一倍的成本。預設關閉。
+## - --talents=on（WP5.8）：套用一組魔法師天賦（STRESS_TALENTS：依目標狀態增傷 M5 三種、碎冰、燎原、
+##   秘法洪流、貫穿魔彈），量測每一下命中多看目標狀態、燃燒擴散的成本；搭配 --statuses=on 才有狀態可看。
+##   預設關閉。
 ## 結果寫進 <輸出目錄>/perf.json，供 docs/reports/phase-01-perf.md 引用。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -46,6 +49,16 @@ const STATUS_DURATION: float = 3.0
 const HOMING_TURN_RATE: float = PI / 3.0
 const HOMING_DELAY: float = 0.2
 const HOMING_GAIN: float = 1.5
+## --talents=on 的配點（不檢查加點規則，直接套用）。
+const STRESS_TALENTS: Dictionary = {
+	"tal_mg_chill": 5,
+	"tal_mg_crack_ice": 3,
+	"tal_mg_molten_core": 3,
+	"tal_mg_shatter": 1,
+	"tal_mg_wildfire": 1,
+	"tal_mg_pierce": 3,
+	"tal_mg_arcane_torrent": 1,
+}
 const STRESS_SKILLS: PackedStringArray = [
 	"mg_fire_bolt", "mg_frost_nova", "mg_chain_lightning", "mg_einherjar_bolts"
 ]
@@ -77,6 +90,7 @@ var _homing_on: bool = false
 var _max_lights: int = 0
 var _ashen: bool = false
 var _loot_on: bool = false
+var _talents_on: bool = false
 ## --map=ashen 時補怪用的種類（灰燼原野的一般怪）。
 var _ashen_types: PackedInt32Array = []
 var _max_silver: int = 0
@@ -93,6 +107,7 @@ func run() -> void:
 	_homing_on = get_arg("homing", "off") == "on"
 	_ashen = get_arg("map", "test") == "ashen"
 	_loot_on = get_arg("loot", "off") == "on"
+	_talents_on = get_arg("talents", "off") == "on"
 	DisplayServer.window_set_vsync_mode(
 		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
 	)
@@ -123,6 +138,16 @@ func run() -> void:
 			):
 				_ashen_types.append(type_index)
 		check(_ashen_types.size() == 8, "灰燼原野有 8 種一般怪（%d）" % _ashen_types.size())
+	if _talents_on:
+		var tree: TalentTree = TalentTree.from_game_data("mage")
+		_battle.apply_talents(
+			TalentLoadout.build(
+				tree, STRESS_TALENTS, _battle.stats.weapon_class, _battle.stats.has_shield
+			),
+			GameData.passives,
+			tree.low_hp_threshold
+		)
+		check(_battle.hits.bonus_vs_chilled > 0.0, "天賦：依目標狀態增傷")
 	if _skills_on:
 		for skill_id: String in STRESS_SKILLS:
 			_battle.learn_skill(GameData.get_skill(skill_id))
@@ -304,6 +329,7 @@ func _report(duration: float, vsync: bool) -> void:
 		"homing": _homing_on,
 		"map": ASHEN_MAP if _ashen else "map_test_arena",
 		"loot": _loot_on,
+		"talents": _talents_on,
 		"max_silver_pickups": _max_silver,
 		"hostile_fired": _battle.hostile.total_fired,
 		"max_cast_lights": _max_lights,

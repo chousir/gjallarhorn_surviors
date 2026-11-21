@@ -7,7 +7,7 @@ extends Control
 ## - 下方：關閉、難度調整（旁邊顯示目前的戰利品加成）、出發（未解鎖時停用）。
 ## 難度調整是蓋在上面的 DifficultyPanel。資料的讀寫在 Hub，這裡只顯示與發訊號。
 
-signal depart_requested(map_id: String, difficulty: Dictionary)
+signal depart_requested(map_id: String, difficulty: Dictionary, start_skill: String)
 
 const PANEL_SIZE: Vector2 = Vector2(1720.0, 940.0)
 const LIST_WIDTH: float = 560.0
@@ -28,6 +28,7 @@ const MUTED_COLOR: Color = Color(0.62, 0.62, 0.66)
 const DETAIL_COLOR: Color = Color(0.09, 0.09, 0.11, 1.0)
 const CARD_COLOR: Color = Color(0.16, 0.16, 0.19, 1.0)
 const SECONDS_PER_MINUTE: int = 60
+const START_BUTTON_SIZE: Vector2 = Vector2(150.0, 52.0)
 
 var catalog: MapCatalog
 ## 這一次出發要用的難度（難度調整直接改它）。
@@ -54,10 +55,17 @@ var close_button: Button
 var difficulty_button: Button
 var loot_bonus_label: Label
 var depart_button: Button
+## 起手技能（WP5.8，07-talents.md 第 9 節）：可選的技能 ID、目前選的、每個選項的按鈕。
+var start_options: PackedStringArray = []
+var start_skill: String = ""
+var start_buttons: Array[Button] = []
+var start_label: Label
 var difficulty_panel: DifficultyPanel
 
 var _list: VBoxContainer
 var _group: ButtonGroup = ButtonGroup.new()
+var _start_group: ButtonGroup = ButtonGroup.new()
+var _start_row: HBoxContainer
 
 
 func _ready() -> void:
@@ -94,6 +102,7 @@ func _ready() -> void:
 	outer.add_child(columns)
 	_build_list(columns)
 	_build_detail(columns)
+	_build_start_row(outer)
 	_build_buttons(outer)
 	for i: int in catalog.count():
 		_build_map_button(i)
@@ -153,7 +162,43 @@ func depart() -> void:
 	var map_id: String = catalog.map_id(selected)
 	var difficulty: Dictionary = settings.to_dict()
 	close()
-	depart_requested.emit(map_id, difficulty)
+	depart_requested.emit(map_id, difficulty, start_skill)
+
+
+## 起手技能的選項（主城依角色的天賦與裝備算好，StartSkill.options_for_character）與預選的那一個。
+## options 是空的時整列隱藏、出發時不帶。
+func set_start_skills(options: PackedStringArray, chosen: String) -> void:
+	start_options = options
+	for button: Button in start_buttons:
+		button.queue_free()
+	start_buttons.clear()
+	for skill_id: String in options:
+		var button: Button = Button.new()
+		button.toggle_mode = true
+		button.button_group = _start_group
+		button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		button.text = tr("SKILL_%s_NAME" % skill_id.to_upper())
+		button.tooltip_text = tr("SKILL_%s_DESC" % skill_id.to_upper())
+		button.custom_minimum_size = START_BUTTON_SIZE
+		button.add_theme_font_size_override("font_size", BODY_FONT_SIZE)
+		button.pressed.connect(choose_start_skill.bind(skill_id))
+		_start_row.add_child(button)
+		start_buttons.append(button)
+	_start_row.visible = not options.is_empty()
+	start_skill = ""
+	choose_start_skill(
+		chosen if options.has(chosen) else (options[0] if not options.is_empty() else "")
+	)
+
+
+## 選一個起手技能（不在選項裡時不變）。
+func choose_start_skill(skill_id: String) -> void:
+	var at: int = start_options.find(skill_id)
+	if at < 0:
+		return
+	start_skill = skill_id
+	start_buttons[at].set_pressed_no_signal(true)
+	start_label.text = tr("UI_EXPEDITION_START_SKILL") % tr("SKILL_%s_NAME" % skill_id.to_upper())
 
 
 ## 秒數 → 「2:30」。
@@ -362,6 +407,16 @@ func _unlock_lines(index: int) -> PackedStringArray:
 	if not state[MapCatalog.KEY_BUILT]:
 		lines.append("✗ " + tr("UI_EXPEDITION_NOT_BUILT"))
 	return lines
+
+
+func _build_start_row(parent: Control) -> void:
+	_start_row = HBoxContainer.new()
+	_start_row.add_theme_constant_override("separation", 12)
+	parent.add_child(_start_row)
+	start_label = _label(_start_row, HEADING_FONT_SIZE, FrontTheme.GOLD_COLOR)
+	start_label.custom_minimum_size = Vector2(300.0, 0.0)
+	start_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_start_row.visible = false
 
 
 func _build_buttons(parent: Control) -> void:

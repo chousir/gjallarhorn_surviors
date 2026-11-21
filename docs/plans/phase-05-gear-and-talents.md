@@ -94,10 +94,10 @@ S1.1-03、S1.3-01～10、S1.8-01、S1.8-04～05、S1.9-01～06、S1.10-02～05�
 - [x] 五種品質的詞綴結構正確（WP5.1，`test_gear`）
 - [x] 穿戴、比較、鑲卡、販賣、精煉全部可用並正確存檔（穿戴、比較：WP5.3，`test_gear_loadout`、`test_gear_bag`、情境 `equip_compare`；鑲卡：WP5.4，`test_cards`、情境 `card_socket`；販賣：WP5.5，`test_trader`、情境 `trader_sell`；精煉：WP5.6，`test_smith`、情境 `smith_refine`）
 - [x] 精煉 +1～+4 必成功；+5 以上失敗會摧毀裝備與卡片且有二次確認（WP5.6：`test_smith` 一萬次模擬、存檔來回；情境 `smith_refine` 的 `03`、`04`）
-- [ ] 兩職業天賦樹規則正確，介面可讀（劍士：WP5.7，`test_talent_tree`、`test_talent_data`、情境 `talent_swordsman`；魔法師在 WP5.8）
-- [ ] 天賦決定局內卡池（劍士：WP5.7，`test_talent_battle`；魔法師在 WP5.8）
-- [ ] 提升 GS 後第二張地圖的 GS 條件可被滿足（地圖本體在階段 6）
-- [ ] `stress_600` 效能未退步；`tools/check.ps1` 全綠
+- [x] 兩職業天賦樹規則正確，介面可讀（劍士：WP5.7，`test_talent_tree`、`test_talent_data`、情境 `talent_swordsman`；魔法師：WP5.8，`test_talent_data`、`test_talent_mage`、情境 `talent_mage`）
+- [x] 天賦決定局內卡池（劍士：WP5.7，`test_talent_battle`；魔法師：WP5.8，`test_talent_battle.test_mage_uses_talents`；兩職業五組配點各抽一萬次，`test_start_skill.test_draft_never_offers_unlearned_skills`）
+- [x] 提升 GS 後第二張地圖的 GS 條件可被滿足（WP5.8 補測試 `test_gear_loadout.test_second_map_gs_reachable`：初始裝備約 40 不夠 150，第一張地圖掉得到的 Tier 2 一般品質穿滿就夠；地圖本體在階段 6）
+- [x] `stress_600` 效能未退步；`tools/check.ps1` 全綠（WP5.8，`docs/reports/phase-05-perf.md`）
 
 ## 使用者試玩清單（約 45 分鐘）
 

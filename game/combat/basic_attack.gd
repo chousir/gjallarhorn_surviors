@@ -79,6 +79,8 @@ var last_cleave_hits: int = 0
 var pierce_bonus: float = 0.0
 ## 永久裝備的貫穿機率加成（WP5.3；Battle.refresh_stats 同步）。只有投射物普攻（魔力彈）用得到。
 var gear_pierce: float = 0.0
+## 天賦金框「秘法洪流」（K8，WP5.8）：每貫穿一隻，這一發之後的命中傷害加成。由 Battle.apply_talents 設定。
+var pierce_ramp: float = 0.0
 ## 天賦（WP5.7）：給普攻的詞條（迅斬的冷卻縮減點數；不算張數，Battle.basic_attack_interval 相加）
 ## 與普攻的傷害加成（沉刃，數值 skill_damage:<普攻 ID>；和傷害詞條相加）。由 Battle 設定。
 var talent_affixes: Dictionary = {}
@@ -285,7 +287,7 @@ func step(
 				calculator.last_type
 			)
 			if fired and pierce > 0.0:
-				projectiles.set_last_pierce(pierce)
+				projectiles.set_last_pierce(pierce, pierce_ramp)
 			if fired and homing:
 				projectiles.set_last_homing(
 					enemies.uids[target], turn_rate, shot_delay(angle, distance), homing_gain

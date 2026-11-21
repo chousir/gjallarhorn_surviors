@@ -69,6 +69,8 @@ const CHARACTER_FIELDS: Dictionary = {
 	"equipped": {},
 	## 已經發過初始裝備（WP5.3，GearLoadout.grant_starter_gear；舊角色讀進來是 false，進入時補發）。
 	"starter_gear_granted": false,
+	## 上次出發時選的起手技能（WP5.8，StartSkill；空字串 = 用職業的預設。新欄位，讀檔時補上，不需要遷移）。
+	"start_skill": "",
 }
 
 ## 值一律是整數的字典欄位（JSON 讀回來的數字是浮點數，要轉回整數）。

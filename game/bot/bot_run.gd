@@ -47,7 +47,8 @@ static func create(
 	class_id: String,
 	map_id: String,
 	seed_value: int,
-	settings: DifficultySettings = null
+	settings: DifficultySettings = null,
+	start_skill: String = ""
 ) -> BotRun:
 	var map_data: Dictionary = data.call("get_map", map_id)
 	var class_data: Dictionary = data.call("get_class_data", class_id)
@@ -73,6 +74,9 @@ static func create(
 	var passives: Variant = class_data.get("pre_talent_passives", {})
 	if passives is Dictionary:
 		battle.attack.apply_passives(data.get("passives"), passives)
+	# 起手技能（WP5.8）：正式遊玩一定會帶一個，校正時由呼叫端指定（空字串 = 不帶）。
+	if not start_skill.is_empty():
+		battle.learn_skill(skill_table.get(start_skill, {}))
 	return BotRun.new(battle)
 
 

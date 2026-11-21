@@ -8,8 +8,10 @@ extends Node3D
 ##
 ## 邏輯都在 Battle 與它底下的 RefCounted（XZ 平面的 Vector2），
 ## 本腳本只負責輸入、每幀的呼叫順序，以及把邏輯狀態畫出來。
-## 直接啟動：Godot --path . res://game/arena/arena.tscn [-- --class=mage]
+## 直接啟動：Godot --path . res://game/arena/arena.tscn [-- --class=mage] [--start-skill=<技能 ID>|none]
 ## 職業的決定順序：requested_class_id（重新開始與情境用）→ 命令列 --class=<ID> → class_id。
+## 起手技能（WP5.8，07-talents.md 第 9 節）：命令列 --start-skill= → 角色檔的選擇 → 沒有角色時職業的預設
+## （default_start_skill 為 false 時不帶：情境的預設）。
 
 const ACTION_LEFT: StringName = &"move_left"
 const ACTION_RIGHT: StringName = &"move_right"
@@ -24,6 +26,7 @@ const GROUND_PADDING: float = 30.0
 ## 命令列指定職業、地圖的參數（放在 -- 之後）。
 const CLASS_ARG_PREFIX: String = "--class="
 const MAP_ARG_PREFIX: String = "--map="
+const START_SKILL_ARG_PREFIX: String = "--start-skill="
 ## 測試地圖（長牆、窄縫、測試怪；情境預設用它，見 AutoTestScenario）。
 const TEST_MAP_ID: String = "map_test_arena"
 ## 橫掃扇形的顏色（半透明）。
@@ -60,6 +63,9 @@ static var map_override: String = ""
 static var requested_map_id: String = ""
 ## 下一次載入場景要用的難度滑桿位置（DifficultySettings.to_dict()；統領出發時指定，讀一次就清掉；WP4.4）。
 static var requested_difficulty: Dictionary = {}
+## 沒有登入角色時要不要帶職業預設的起手技能（WP5.8）。直接開遠征場景時 true；情境基底設為 false
+## （既有情境都假設開局技能欄是空的），要帶的情境自己打開或用 --start-skill=。
+static var default_start_skill: bool = true
 
 ## 要載入的地圖 ID（data/maps/<ID>.json）。決定順序：map_override → 命令列 --map=<ID> → 這個值。
 @export var map_id: String = "map_ashen_marches"
@@ -159,6 +165,15 @@ func _ready() -> void:
 	var passives: Variant = class_data.get("pre_talent_passives", {})
 	if not from_character and passives is Dictionary:
 		battle.attack.apply_passives(GameData.passives, passives)
+	var start_skill: String = resolve_start_skill(
+		class_data,
+		Session.character if from_character else {},
+		battle.stats.weapon_class,
+		battle.stats.has_shield
+	)
+	if not start_skill.is_empty():
+		battle.learn_skill(GameData.get_skill(start_skill))
+	print("[Arena] 起手技能：%s" % (start_skill if not start_skill.is_empty() else "（無）"))
 	motor = battle.motor
 	enemies = battle.enemies
 	spawner = battle.spawner
@@ -240,6 +255,42 @@ static func resolve_class_id(fallback: String) -> String:
 	return fallback
 
 
+## 決定這一場的起手技能（WP5.8）：命令列 --start-skill=<ID>（none = 不帶）→ 有角色（character 不是空的）時角色檔的選擇
+## （StartSkill.resolve：已經不能選時用職業預設）→ 沒有角色時職業的預設（default_start_skill 為 false 時不帶）。
+## 回傳空字串 = 不帶。指定的技能不能用（不是這個職業的、放不出來）時回報錯誤並不帶。
+static func resolve_start_skill(
+	class_data: Dictionary, character: Dictionary, weapon_class: String, has_shield: bool
+) -> String:
+	var requested: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with(START_SKILL_ARG_PREFIX):
+			requested = arg.substr(START_SKILL_ARG_PREFIX.length())
+	if requested == StartSkill.NONE:
+		return ""
+	var default_id: String = str(class_data.get(StartSkill.DEFAULT_KEY, ""))
+	if not character.is_empty():
+		var choices: PackedStringArray = StartSkill.options_for_character(
+			character, class_data, GameData.skills, weapon_class, has_shield
+		)
+		if requested.is_empty():
+			var saved: String = StartSkill.saved_of(character)
+			# 情境（default_start_skill = false）的角色沒選過時不帶，以免既有情境的數字改變。
+			if saved.is_empty() and not default_start_skill:
+				return ""
+			return StartSkill.resolve(saved, choices, default_id)
+		if choices.has(requested):
+			return requested
+		push_error("[Arena] 起手技能不能用：%s" % requested)
+		return ""
+	if requested.is_empty():
+		return default_id if default_start_skill else ""
+	var data: Dictionary = GameData.get_skill(requested)
+	if str(data.get("class", "")) != str(class_data.get("id", "")):
+		push_error("[Arena] 起手技能不是這個職業的：%s" % requested)
+		return ""
+	return requested
+
+
 ## 決定這一場的地圖：map_override → requested_map_id → 命令列 --map=<ID> → fallback。
 ## 不存在的地圖回報錯誤並改用 fallback。
 static func resolve_map_id(fallback: String) -> String:
@@ -276,7 +327,7 @@ static func apply_character(target: Battle, character: Dictionary, account: Dict
 	GearLoadout.apply(target.stats, GearLoadout.worn_items(account, character), catalog, class_data)
 	target.base_level = maxi(1, int(character.get(CharacterSheet.KEY_BASE_LEVEL, 1)))
 	# 天賦（WP5.7）：武器限制看剛套用的裝備；不合法的配點整個重置（07-talents.md 第 1 節）。
-	# 還沒有天賦資料的職業（魔法師在 WP5.8 之前）照舊用職業資料的暫用解鎖與被動。
+	# 還沒有天賦資料的職業照舊用職業資料的暫用解鎖與被動（兩個職業都有資料後只是保險）。
 	var tree: TalentTree = TalentTree.from_game_data(target.class_id)
 	if tree.nodes.is_empty():
 		var passives: Variant = class_data.get("pre_talent_passives", {})

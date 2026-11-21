@@ -39,6 +39,7 @@
 			],
 			"pre_talent_passives": {},
 			"basic_attack": "sw_basic",
+			"default_start_skill": "sw_bash",
 			"default_shield": true,
 			"cast_light": false
 		},
@@ -80,6 +81,7 @@
 			],
 			"pre_talent_passives": {},
 			"basic_attack": "mg_basic",
+			"default_start_skill": "mg_fire_bolt",
 			"default_shield": false,
 			"cast_light": true,
 			"cast_light_color": "ffcf7a"

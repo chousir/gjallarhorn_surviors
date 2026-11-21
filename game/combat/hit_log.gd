@@ -35,6 +35,14 @@ var splash: PackedByteArray = []
 ## 怪物種類索引 → 魔物卡片的「對某種怪的傷害」倍率（Formulas.target_damage_multiplier；WP5.4）。
 ## 由 Battle.refresh_stats 填；空的或種類超出範圍時當作 1.0。
 var type_multipliers: PackedFloat32Array = []
+## 天賦 M5（WP5.8）：對緩速或凍結中、凍結中、燃燒中的怪的直接命中傷害加成（0 = 沒有；持續傷害不算）。
+## 和魔物卡片的倍率一樣乘在 base_amounts 之後（由這一下衍生的傷害不重複吃）。由 Battle.refresh_stats 填。
+var bonus_vs_chilled: float = 0.0
+var bonus_vs_frozen: float = 0.0
+var bonus_vs_burning: float = 0.0
+## 天賦金框「碎冰」（K6）：> 0 時，對凍結中的怪沒有爆擊的直接命中改為爆擊、傷害乘這個倍率
+## （= 爆擊傷害倍率；爆擊是乘法，所以和當初擲中爆擊的結果相同）。0 = 沒有這個金框。
+var frozen_crit_multiplier: float = 0.0
 
 
 func size() -> int:
@@ -67,11 +75,19 @@ func strike(
 ) -> bool:
 	if not enemies.is_alive(index):
 		return false
-	amount *= 1.0 + enemies.statuses.vulnerability(index)
+	var statuses: EnemyStatuses = enemies.statuses
+	var direct: bool = damage_type != TYPE_DOT
+	if direct and frozen_crit_multiplier > 0.0 and not is_crit:
+		if statuses.freeze_remaining[index] > 0.0:
+			amount *= frozen_crit_multiplier
+			is_crit = true
+	amount *= 1.0 + statuses.vulnerability(index)
 	var type_index: int = enemies.types[index]
 	base_amounts.append(amount)
 	if type_index < type_multipliers.size():
 		amount *= type_multipliers[type_index]
+	if direct and (bonus_vs_chilled != 0.0 or bonus_vs_frozen != 0.0 or bonus_vs_burning != 0.0):
+		amount *= 1.0 + status_bonus(statuses, index)
 	positions.append(enemies.positions[index])
 	indices.append(index)
 	types.append(type_index)
@@ -88,3 +104,16 @@ func strike(
 func mark_splash() -> void:
 	if not splash.is_empty():
 		splash[splash.size() - 1] = 1
+
+
+## M5：這隻怪目前的狀態給的傷害加成（緩速或凍結 + 凍結 + 燃燒，可以同時成立、相加）。
+func status_bonus(statuses: EnemyStatuses, index: int) -> float:
+	var bonus: float = 0.0
+	var frozen: bool = statuses.freeze_remaining[index] > 0.0
+	if frozen or statuses.slow_remaining[index] > 0.0:
+		bonus += bonus_vs_chilled
+	if frozen:
+		bonus += bonus_vs_frozen
+	if statuses.dot_remaining[index * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.BURN] > 0.0:
+		bonus += bonus_vs_burning
+	return bonus

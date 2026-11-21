@@ -1,6 +1,6 @@
 # 07 天賦樹
 
-> 狀態：**劍士三分支定案**（2026-11-21，WP5.7）。使用者回覆「你先自己決定」，第 6 節的問題照我的建議定案（見 6.1），之後試玩再調。**魔法師三分支（第 7 節）與起手技能的細節（第 9 節）待使用者審稿**（2026-11-21，WP5.8）。
+> 狀態：**劍士三分支定案**（2026-11-21，WP5.7）。使用者回覆「你先自己決定」，第 6 節的問題照我的建議定案（見 6.1），之後試玩再調。**魔法師三分支（第 7 節）與起手技能的細節（第 9 節）定案並實作**（2026-11-22，WP5.8；使用者回覆「照稿實作」、冰系的生存節點保留、bot 校正超出範圍時先回報再改）。
 > 依據：`01-spec.md` 1.3 節（S1.3-01～10）、SX-03、SX-04、SX-05、SX-14；D-09（2026-11-14 修訂）。
 > 本檔所有節點的名稱、上限、數值、位置、前置都是【提案】。數值實作時放進 `data/talents.json`，程式不寫死。
 > 原創性：`_reference/` 的天賦樹 PDF 只參考了**結構**（每條分支 7 列、約 13～15 個節點、總點數約 50、前置箭頭約 5～8 條、每列 2～4 個節點、金框 1～2 個）；節點內容、名稱、說明都是本作自己的。
@@ -235,9 +235,9 @@
 | 5 新角色技能變少 | 接受（每條分支第 1 列的綠框，Job Lv.1 起就能多學） |
 | 6 節點表 | 照第 3 節 |
 
-## 7. 魔法師【提案，待使用者審稿（2026-11-21，WP5.8）】
+## 7. 魔法師（2026-11-22 定案，WP5.8 實作）
 
-規則（第 1 節 R1～R8、拒絕表）兩職業共用，寫法同第 3 節。審稿通過前不改 `data/talents.json` 與程式。
+規則（第 1 節 R1～R8、拒絕表）兩職業共用，寫法同第 3 節。使用者回覆「照稿實作」，冰系的三個生存節點保留。節點的數值仍是提案，試玩後可以再改（只改 `data/talents.json` 與說明文字）。
 
 ### 7.0 技能與節點的對應
 
@@ -420,9 +420,21 @@ M1～M4 是 WP5.7 已經做好的，魔法師大部分節點直接用。新的�
 
 沒有天賦資料的職業（魔法師在 WP5.8 之前）與沒有登入角色的遠征照舊用 `classes.json` 的 `pre_talent_unlocked_skills`、`pre_talent_passives`。
 
-## 9. 出發前選起手技能【提案，待使用者審稿（2026-11-21，WP5.8）】
+WP5.8 的對照：
 
-6.1 第 3 項定案為 B 案，下面是我補的細節。
+| 本文件 | 程式 | 測試 |
+| --- | --- | --- |
+| 第 7 節魔法師節點表 | `data/talents.json`（分支 `mg_fire`、`mg_frost`、`mg_arcane`）；翻譯 `TAL_MG_*`、`TALENT_BRANCH_MG_*`、`UI_TALENT_WEAPON_STAFF`／`RUNE_BOOK` | `test_talent_data`（兩職業）、`test_talent_mage` |
+| 7.6 M5 依目標狀態增傷 | 數值 ID `damage_vs_status:chilled`／`frozen`／`burning`（`StatIds.damage_vs_status`）；`HitLog.strike` 在魔物卡片倍率之後乘（`bonus_vs_*`，由 `Battle._refresh_type_multipliers` 填），持續傷害不算 | `test_status_damage_bonus` |
+| K6 碎冰 | `HitLog.frozen_crit_multiplier`（= 爆擊傷害倍率；凍結中的怪沒爆擊的直接命中改成爆擊） | `test_shatter` |
+| K5 燎原 | `TalentRuntime.after_hits`（`Battle.step` 在神祇之後、結算之前呼叫；死掉的怪這一步還讀得到燃燒） | `test_wildfire`、`test_wildfire_needs_burn` |
+| K7 奧能過載 | `TalentRuntime.after_release`（`SkillCaster._release` 進入冷卻後） | `test_overload`、`test_overload_on_release` |
+| K8 秘法洪流 | `ProjectileManager.pierce_ramps`（`set_last_pierce` 的第二個參數）、`BasicAttack.pierce_ramp`（`Battle.apply_talents` 設） | `test_arcane_torrent` |
+| 第 9 節起手技能 | `core/talents/start_skill.gd`（`StartSkill`：`options`、`options_for_character`、`resolve`、`castable`，卡池的 `DraftPool._castable` 也用它）；角色檔 `start_skill`；`classes.json` 的 `default_start_skill`；`ExpeditionPanel.set_start_skills`／`choose_start_skill`；`Session.start_expedition` 的第 3 個參數；`Arena.resolve_start_skill`、`Arena.default_start_skill`（情境基底設 false）、命令列 `--start-skill=`；`BotRun.create` 的 `start_skill` | `test_start_skill`、情境 `talent_mage` |
+
+## 9. 出發前選起手技能（2026-11-22 定案，WP5.8 實作）
+
+6.1 第 3 項定案為 B 案，下面是我補的細節（使用者回覆照稿；校正超出範圍時先回報再改數值）。
 
 | # | 項目 | 提案 |
 | --- | --- | --- |

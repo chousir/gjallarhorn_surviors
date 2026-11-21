@@ -359,6 +359,9 @@ func step(delta: float, view: Rect2) -> void:
 	if god != null:
 		skills.apply_gods(self, first_direct, direct_hits)
 		god.step(self, delta)
+	# 天賦金框燎原（WP5.8）：這一步燒死的怪把燃燒傳出去（死掉的怪還沒被移除）。
+	if talent_runtime != null:
+		talent_runtime.after_hits(self)
 	timings[TIMING_SKILLS] += Time.get_ticks_usec() - clock
 	clock = Time.get_ticks_usec()
 	effects.step(delta)
@@ -806,6 +809,8 @@ func apply_talents(
 		attack.cleave_half_arc = deg_to_rad(float(dance.get("arc_deg", 0.0))) * 0.5
 		attack.cleave_ratio += float(dance.get("ratio_bonus", 0.0))
 	attack.talent_affixes = loadout.affixes_for(attack.id)
+	var torrent: Dictionary = loadout.keystone(TalentRuntime.KEYSTONE_TORRENT)
+	attack.pierce_ramp = float(torrent.get("per_pierce", 0.0))
 	for skill: SkillInstance in skills.skills:
 		skill.talent_affixes = loadout.affixes_for(skill.id)
 	_refresh_item_effects()
@@ -837,6 +842,12 @@ func _refresh_type_multipliers() -> void:
 		multipliers[k] = value
 		any = any or value != 1.0
 	hits.type_multipliers = multipliers if any else PackedFloat32Array()
+	# 天賦 M5 與碎冰（WP5.8）：依目標狀態的加成、對凍結中的怪必定爆擊。
+	hits.bonus_vs_chilled = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_CHILLED))
+	hits.bonus_vs_frozen = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_FROZEN))
+	hits.bonus_vs_burning = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_BURNING))
+	var shatter: bool = talents != null and talents.has_keystone(TalentRuntime.KEYSTONE_SHATTER)
+	hits.frozen_crit_multiplier = stats.crit_damage() if shatter else 0.0
 
 
 ## 永久裝備給這個技能的貫穿與傷害加成（WP5.3）。

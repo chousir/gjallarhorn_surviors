@@ -13,6 +13,7 @@ const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 ## expedition 的鍵。
 const KEY_MAP_ID: String = "map_id"
 const KEY_DIFFICULTY: String = "difficulty"
+const KEY_START_SKILL: String = "start_skill"
 ## 結算摘要多加的鍵：這一局是不是第一次通關這張地圖。
 const KEY_FIRST_CLEAR: String = "first_clear"
 
@@ -85,11 +86,17 @@ func consume_front_start() -> FrontStart:
 ## 以目前的角色出發遠征（WP4.4：統領的選圖介面）。map_id 空字串 = 遠征場景的預設地圖；
 ## difficulty = 五項滑桿的位置（DifficultySettings.to_dict()，空字典 = 預設難度）。
 ## 有登入角色時記進帳號檔的 last_expedition（統領介面下次預設沿用）。
-func start_expedition(map_id: String = "", difficulty: Dictionary = {}) -> void:
+## start_skill：選圖介面選的起手技能（WP5.8）；不是空字串時記進角色檔（下次預選、Arena 照它開局）。
+func start_expedition(
+	map_id: String = "", difficulty: Dictionary = {}, start_skill: String = ""
+) -> void:
 	expedition = {KEY_MAP_ID: map_id, KEY_DIFFICULTY: difficulty.duplicate()}
 	if has_character():
 		SaveManager.account()["last_expedition"] = expedition.duplicate(true)
 		SaveManager.save_account()
+		if not start_skill.is_empty() and StartSkill.saved_of(character) != start_skill:
+			character[StartSkill.KEY] = start_skill
+			SaveManager.save_character(character)
 	Arena.requested_class_id = str(character.get("class_id", ""))
 	Arena.requested_map_id = map_id
 	Arena.requested_difficulty = difficulty.duplicate()

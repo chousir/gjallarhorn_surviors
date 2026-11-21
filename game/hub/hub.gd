@@ -191,6 +191,24 @@ func open_expedition() -> void:
 		GameData.maps,
 		last if last is Dictionary else {}
 	)
+	# 起手技能（WP5.8）：依角色已確定的天賦與穿著的武器；預選上次的（不能選了就用職業預設）。
+	# 沒有登入角色（直接開主城）時不顯示。
+	if character.is_empty():
+		hud.expedition.set_start_skills(PackedStringArray(), "")
+		return
+	var class_data: Dictionary = GameData.get_class_data(str(character.get("class_id", "")))
+	var worn: CharacterStats = CharacterSheet.stats_of(
+		character, class_data, GameData.balance, gear_account, gear_catalog
+	)
+	var options: PackedStringArray = StartSkill.options_for_character(
+		character, class_data, GameData.skills, worn.weapon_class, worn.has_shield
+	)
+	hud.expedition.set_start_skills(
+		options,
+		StartSkill.resolve(
+			StartSkill.saved_of(character), options, str(class_data.get(StartSkill.DEFAULT_KEY, ""))
+		)
+	)
 
 
 ## 侏儒行商的買賣（WP5.5）：倉庫與碎銀在 gear_account。

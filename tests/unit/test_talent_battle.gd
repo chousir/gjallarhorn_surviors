@@ -264,8 +264,8 @@ func test_character_applies_talents() -> void:
 	assert_eq(_battle.draft_context().unlocked.size(), 0)
 
 
-## 還沒有天賦資料的職業（魔法師在 WP5.8 之前）：有角色也照舊用暫用的解鎖與被動。
-func test_class_without_talents_keeps_pre_talent() -> void:
+## 魔法師有天賦資料之後（WP5.8）：有角色時卡池同樣由綠框決定，天賦頁不再是佔位。
+func test_mage_uses_talents() -> void:
 	var mage_data: Dictionary = GameData.get_class_data("mage")
 	var mage: Battle = Battle.new(
 		ArenaMap.from_layout(OPEN_MAP),
@@ -276,17 +276,15 @@ func test_class_without_talents_keeps_pre_talent() -> void:
 		GameData.skills
 	)
 	assert_true(Arena.apply_character(mage, _character("mage", 5, {}), {}))
-	assert_eq(Array(mage.draft_context().unlocked), mage_data["pre_talent_unlocked_skills"])
-	assert_null(mage.talent_runtime)
+	assert_eq(mage.draft_context().unlocked.size(), 0, "0 點：只剩基礎技能")
+	assert_not_null(mage.talent_runtime)
+	assert_true(Arena.apply_character(mage, _character("mage", 5, {"tal_mg_fire_ball": 1}), {}))
+	assert_eq(Array(mage.draft_context().unlocked), ["mg_fire_ball"])
 	var panel: CharacterPanel = CharacterPanel.new()
 	add_child_autofree(panel)
 	panel.open(_character("mage", 5, {}))
 	panel.select_tab(CharacterPanel.TAB_JOB)
-	assert_true(panel.placeholder_page.visible, "魔法師的天賦頁是佔位")
-	assert_false(panel.talent_page.visible)
-	panel.open(_character(SWORDSMAN, 5, {}))
-	panel.select_tab(CharacterPanel.TAB_JOB)
-	assert_true(panel.talent_page.visible and not panel.placeholder_page.visible, "劍士有天賦頁")
+	assert_true(panel.talent_page.visible and not panel.placeholder_page.visible, "魔法師有天賦頁")
 
 
 static func _character(class_id: String, job_level: int, talents: Dictionary) -> Dictionary:

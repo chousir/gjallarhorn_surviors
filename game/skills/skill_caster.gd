@@ -162,6 +162,9 @@ func _release(battle: Battle, skill: SkillInstance) -> void:
 	skill.forced_crit = false
 	skill.burst_area = 0.0
 	skill.cooldown_remaining += skill.cooldown(battle.stats)
+	# 天賦金框奧能過載（WP5.8）：其他技能的剩餘冷卻減少。
+	if battle.talent_runtime != null:
+		battle.talent_runtime.after_release(battle, skill)
 
 
 ## 詠唱中、範圍類技能的預警：回傳 [[圓心, 半徑, 已詠唱的比例], …]。

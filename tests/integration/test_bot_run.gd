@@ -15,7 +15,9 @@ const CALAMITY_LEVEL_RANGE: Vector2i = Vector2i(26, 34)
 
 
 func _play(class_id: String) -> BotRun:
-	var run: BotRun = BotRun.create(GameData, class_id, MAP_ID, SEED)
+	# 正式遊玩一定帶起手技能（WP5.8，07-talents.md 第 9 節 S7）：用職業的預設（劍士狂擊、魔法師火矢）。
+	var start_skill: String = str(GameData.get_class_data(class_id).get(StartSkill.DEFAULT_KEY, ""))
+	var run: BotRun = BotRun.create(GameData, class_id, MAP_ID, SEED, null, start_skill)
 	var limit: float = _calamity_time() + AFTER_CALAMITY
 	run.play(limit)
 	gut.p("%s：%s" % [class_id, JSON.stringify(run.summary())])

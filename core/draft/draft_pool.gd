@@ -317,10 +317,7 @@ static func _offers_new_skill(context: DraftContext, skill: Dictionary) -> bool:
 
 ## 目前的武器能不能施放（不能施放的技能不出新技能卡，否則會佔一格卻永遠不發動）。
 static func _castable(context: DraftContext, skill: Dictionary) -> bool:
-	var weapons: Array = skill.get("requires_weapon", [])
-	if not weapons.is_empty() and not weapons.has(context.weapon_class):
-		return false
-	return not (bool(skill.get("requires_shield", false)) and not context.has_shield)
+	return StartSkill.castable(skill, context.weapon_class, context.has_shield)
 
 
 static func _affix_available(context: DraftContext, skill_id: String, affix: String) -> bool:

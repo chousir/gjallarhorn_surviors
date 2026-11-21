@@ -41,6 +41,9 @@ var _mouse_position: Vector2 = Vector2.ZERO
 ## 情境預設在測試地圖（長牆、測試怪）上進行；要用正式地圖的情境在 run() 開頭改 Arena.map_override。
 func _init() -> void:
 	Arena.map_override = Arena.TEST_MAP_ID
+	# 起手技能（WP5.8）：情境預設不帶（既有情境都假設開局技能欄是空的）；要帶的情境自己打開，
+	# 有登入角色的照角色檔。
+	Arena.default_start_skill = false
 
 
 ## 情境內容。回傳即結束；之後由 AutoTest 依有無失敗決定離開碼。

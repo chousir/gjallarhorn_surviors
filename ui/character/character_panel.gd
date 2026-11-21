@@ -218,7 +218,7 @@ func select_tab(tab: String) -> void:
 	equipment_page.visible = tab == TAB_EQUIPMENT
 	bag_page.visible = tab == TAB_BAG
 	cards_page.visible = tab == TAB_CARDS
-	# 還沒有天賦資料的職業（魔法師在 WP5.8 之前）：天賦頁顯示佔位說明。
+	# 還沒有天賦資料的職業：天賦頁顯示佔位說明（兩個職業都有資料後只是保險）。
 	var page_open: bool = OPEN_TABS.has(tab) and not (tab == TAB_JOB and not talent_page.has_tree())
 	talent_page.visible = tab == TAB_JOB and page_open
 	placeholder_page.visible = not page_open
