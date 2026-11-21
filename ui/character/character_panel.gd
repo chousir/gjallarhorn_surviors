@@ -218,9 +218,11 @@ func select_tab(tab: String) -> void:
 	equipment_page.visible = tab == TAB_EQUIPMENT
 	bag_page.visible = tab == TAB_BAG
 	cards_page.visible = tab == TAB_CARDS
-	talent_page.visible = tab == TAB_JOB
-	placeholder_page.visible = not OPEN_TABS.has(tab)
-	if not OPEN_TABS.has(tab):
+	# 還沒有天賦資料的職業（魔法師在 WP5.8 之前）：天賦頁顯示佔位說明。
+	var page_open: bool = OPEN_TABS.has(tab) and not (tab == TAB_JOB and not talent_page.has_tree())
+	talent_page.visible = tab == TAB_JOB and page_open
+	placeholder_page.visible = not page_open
+	if not page_open:
 		placeholder_label.text = tr("UI_CHARPANEL_%s_SOON" % tab.to_upper())
 	if tab == TAB_EQUIPMENT:
 		equipment_page.refresh()

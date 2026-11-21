@@ -890,3 +890,4 @@ UI_TALENT_DENY_SAVED,已經確定的點不能單獨拿回，只能全部重置�
 UI_TALENT_DENY_BREAKS,拿回這一點會讓其他的點不合法，請先拿回後面的點。
 UI_TALENT_DENY_EMPTY,沒有可以重置的天賦。
 UI_TALENT_DENY_SILVER,碎銀不夠。
+UI_CHARPANEL_JOB_SOON,這個職業的天賦在 WP5.8 開放（目前照舊用暫定的技能清單）。

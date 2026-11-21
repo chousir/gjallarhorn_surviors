@@ -134,6 +134,11 @@ func tag_text(node_id: String) -> String:
 	return _tag_labels[node_id].text if _tag_labels.has(node_id) else ""
 
 
+## 這個職業有沒有天賦資料（沒有時角色面板顯示佔位說明）。
+func has_tree() -> bool:
+	return tree != null and not tree.nodes.is_empty()
+
+
 func job_level() -> int:
 	return int(character.get(TalentTree.KEY_JOB_LEVEL, 0))
 

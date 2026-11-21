@@ -238,3 +238,20 @@
 ## 7. 魔法師
 
 WP5.8 補上火系、冰系、奧術三條分支（含「貫穿魔彈」`passive_pierce`，奧術分支、3 級，SX-16）。規則（第 1 節）兩職業共用。
+
+## 8. 實作對照（WP5.7）
+
+| 本文件 | 程式 | 測試 |
+| --- | --- | --- |
+| 第 1 節規則 R1～R7、拒絕表 | `core/talents/talent_tree.gd`（`TalentTree`：`can_raise`、`can_lower`、`validate`、`sanitize`、`commit`、`can_reset`、`reset`；拒絕原因就是翻譯 ID `UI_TALENT_DENY_*`） | `test_talent_tree` |
+| R8 存檔 | 角色檔的 `talents`（WP4.1 起就有，`{節點 ID: 等級}`），不需要遷移 | `test_talent_tree.test_commit_writes_character` |
+| 第 3 節節點表 | `data/talents.json`（`rules`、`branches`、`nodes`；`effects` 的種類 `stat`、`skill`、`passive`、`skill_affix`、`on_hit`、`keystone`） | `test_talent_data` |
+| 第 4 節 M1 武器條件 | `TalentLoadout.node_active`；不生效的節點進 `inactive`，點數照算 | `test_talent_battle.test_weapon_restriction` |
+| M2 條件式修正 | `stat` 效果的 `condition`（`low_hp`、`buff:<技能 ID>`），由 `TalentRuntime.step` 依條件加減 | `test_low_hp_condition`、`test_endure_condition` |
+| M3 技能的天賦詞條 | `SkillInstance.talent_affixes`、`BasicAttack.talent_affixes`（`affix()` 相加，不算升級卡張數） | `test_skill_affixes`、`test_basic_attack_talents` |
+| M4 命中效果加成 | `TalentLoadout.patch_skill_data`（`learn_skill` 時複製技能資料再改） | `test_on_hit_bonuses` |
+| K1～K4 金框 | `game/combat/talent_runtime.gd`（破陣 `before_release`、血怒 `rage_steps_for`、堅城）；迴旋刃舞在 `Battle.apply_talents` 改橫掃的角度與倍率 | `test_break_formation*`、`test_blood_rage`、`test_citadel`、`test_cleave_and_blade_dance` |
+| 第 5 節介面 | `ui/character/talent_page.gd`（角色面板的「天賦」分頁） | 情境 `talent_swordsman` |
+| 說明文字 | 翻譯 `TAL_<ID>_NAME`／`_DESC`，`%s` 由 `TalentText.fill` 依效果順序填 | `test_talent_data.test_strings_exist` |
+
+沒有天賦資料的職業（魔法師在 WP5.8 之前）與沒有登入角色的遠征照舊用 `classes.json` 的 `pre_talent_unlocked_skills`、`pre_talent_passives`。

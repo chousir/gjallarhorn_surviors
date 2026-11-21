@@ -276,18 +276,24 @@ static func apply_character(target: Battle, character: Dictionary, account: Dict
 	GearLoadout.apply(target.stats, GearLoadout.worn_items(account, character), catalog, class_data)
 	target.base_level = maxi(1, int(character.get(CharacterSheet.KEY_BASE_LEVEL, 1)))
 	# 天賦（WP5.7）：武器限制看剛套用的裝備；不合法的配點整個重置（07-talents.md 第 1 節）。
+	# 還沒有天賦資料的職業（魔法師在 WP5.8 之前）照舊用職業資料的暫用解鎖與被動。
 	var tree: TalentTree = TalentTree.from_game_data(target.class_id)
-	tree.sanitize(character)
-	target.apply_talents(
-		TalentLoadout.build(
-			tree,
-			TalentTree.talents_of(character),
-			target.stats.weapon_class,
-			target.stats.has_shield
-		),
-		GameData.passives,
-		tree.low_hp_threshold
-	)
+	if tree.nodes.is_empty():
+		var passives: Variant = class_data.get("pre_talent_passives", {})
+		if passives is Dictionary:
+			target.attack.apply_passives(GameData.passives, passives)
+	else:
+		tree.sanitize(character)
+		target.apply_talents(
+			TalentLoadout.build(
+				tree,
+				TalentTree.talents_of(character),
+				target.stats.weapon_class,
+				target.stats.has_shield
+			),
+			GameData.passives,
+			tree.low_hp_threshold
+		)
 	target.refresh_stats()
 	target.run.hp = target.run.max_hp
 	return true

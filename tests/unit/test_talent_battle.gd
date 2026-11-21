@@ -250,3 +250,51 @@ static func _find_status(list: Variant, status: String) -> Dictionary:
 			if entry is Dictionary and str((entry as Dictionary).get("status", "")) == status:
 				return entry
 	return {}
+
+
+## 遠征套用角色（Arena.apply_character）：天賦跟著角色檔；不合法的配點整個重置。
+func test_character_applies_talents() -> void:
+	var hero: Dictionary = _character(SWORDSMAN, 3, {"tal_sw_sword_wave": 1, "tal_sw_endure": 1})
+	assert_true(Arena.apply_character(_battle, hero, {}))
+	assert_eq(Array(_battle.draft_context().unlocked), ["sw_sword_wave", "sw_endure"])
+	assert_not_null(_battle.talent_runtime)
+	var broken: Dictionary = _character(SWORDSMAN, 1, {"tal_sw_sword_wave": 1, "tal_sw_endure": 1})
+	assert_true(Arena.apply_character(_battle, broken, {}))
+	assert_eq(TalentTree.talents_of(broken), {}, "Job Lv.1 只有 1 點：整個重置")
+	assert_eq(_battle.draft_context().unlocked.size(), 0)
+
+
+## 還沒有天賦資料的職業（魔法師在 WP5.8 之前）：有角色也照舊用暫用的解鎖與被動。
+func test_class_without_talents_keeps_pre_talent() -> void:
+	var mage_data: Dictionary = GameData.get_class_data("mage")
+	var mage: Battle = Battle.new(
+		ArenaMap.from_layout(OPEN_MAP),
+		mage_data,
+		GameData.map_monsters("map_test_arena"),
+		GameData.balance,
+		Rng.new(11),
+		GameData.skills
+	)
+	assert_true(Arena.apply_character(mage, _character("mage", 5, {}), {}))
+	assert_eq(Array(mage.draft_context().unlocked), mage_data["pre_talent_unlocked_skills"])
+	assert_null(mage.talent_runtime)
+	var panel: CharacterPanel = CharacterPanel.new()
+	add_child_autofree(panel)
+	panel.open(_character("mage", 5, {}))
+	panel.select_tab(CharacterPanel.TAB_JOB)
+	assert_true(panel.placeholder_page.visible, "魔法師的天賦頁是佔位")
+	assert_false(panel.talent_page.visible)
+	panel.open(_character(SWORDSMAN, 5, {}))
+	panel.select_tab(CharacterPanel.TAB_JOB)
+	assert_true(panel.talent_page.visible and not panel.placeholder_page.visible, "劍士有天賦頁")
+
+
+static func _character(class_id: String, job_level: int, talents: Dictionary) -> Dictionary:
+	return {
+		"name": "天賦測試",
+		"class_id": class_id,
+		"base_level": 1,
+		"job_level": job_level,
+		"attributes": {},
+		"talents": talents.duplicate(),
+	}

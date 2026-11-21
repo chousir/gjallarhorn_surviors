@@ -71,10 +71,10 @@
 | S1.2-04～05 | 兩職業特性 | 2 | 單元測試 | 已實作（職業數值 WP2.1；劍士 11 個技能 WP2.4：`test_sw_skills`、`sw_skills`；魔法師 11 個技能 WP2.5：`test_mg_skills`、`mg_skills`，含火牆阻擋非災主怪物）；霸體的免疫擊退與硬直要等玩家有這些機制 |
 | S1.2-06 | 金屬反光、動態光源 | 7、8 | 截圖 | 部分實作：魔法師施法的動態點光源已在灰盒階段實作（WP2.5，`test_mg_skills`、情境 `mg_skills` 截圖可見地面被照亮；`stress_600 --skills=on` 實測同時 3 盞、GPU 時間 2.16 → 2.18 ms）；金屬反光與正式特效在階段 7、8 |
 | SX-02 | 等級上限與素質點 | 4 | 單元測試 | 已實作（WP4.4：Base 1～99、Job 0～50 的經驗曲線與上限、Base 升級的素質點，`test_expedition`；素質點的分配 WP4.5：角色面板，`test_character_sheet`、情境 `character_panel`） |
-| S1.3-01～08 | 天賦樹規則與四種節點 | 5 | 單元測試 + 截圖 | 設計待審（WP5.7：規則與補充規則 R1～R8、不合法加點的拒絕表在 `07-talents.md` 第 1 節），未實作 |
-| S1.3-09～10、SX-05 | 兩職業各三分支內容 | 5 | 資料測試 + 截圖 | 劍士設計待審（WP5.7：`07-talents.md` 第 3 節，可行性檢查 3.4）；魔法師在 WP5.8；未實作 |
-| SX-03 | 基礎技能 | 2、5 | 單元測試 | 部分實作：技能資料的 `is_basic_skill`；劍士為狂擊、旋風斬、挑釁（`test_sw_skills`）；卡池只出基礎技能與已解鎖的技能（WP3.1：`test_draft_pool` 以受限的解鎖清單抽樣一萬次）；天賦解鎖在階段 5，之前由 `classes.json` 的 `pre_talent_unlocked_skills` 暫代 |
-| SX-04 | 天賦重置 | 5 | 單元測試 | 未開始 |
+| S1.3-01～08 | 天賦樹規則與四種節點 | 5 | 單元測試 + 截圖 | 已實作（WP5.7：規則引擎 `TalentTree`，拒絕表逐條在 `test_talent_tree`；四種節點的效果在 `test_talent_battle`；介面在情境 `talent_swordsman`，截圖 01～05） |
+| S1.3-09～10、SX-05 | 兩職業各三分支內容 | 5 | 資料測試 + 截圖 | 劍士已實作（WP5.7：`data/talents.json` 三分支 53 個節點，`test_talent_data` 檢查位置、前置、列容量、綠框；情境 `talent_swordsman`）；魔法師在 WP5.8 |
+| SX-03 | 基礎技能 | 2、5 | 單元測試 | 劍士已實作：有角色時卡池只出基礎技能與綠框學會的技能（WP5.7，`test_talent_battle.test_empty_talents_lock_green_skills`、`test_character_applies_talents`，情境 `talent_swordsman` 出發後的檢查）；沒有角色與魔法師照舊用 `pre_talent_unlocked_skills`（WP5.8 補魔法師） |
+| SX-04 | 天賦重置 | 5 | 單元測試 | 已實作（WP5.7：全部重置、每點 5 碎銀，`test_talent_tree.test_reset_costs_silver`；情境 `talent_swordsman` 的 `04`，按兩次確認） |
 | S1.4-01 | 三種移動方式 | 1 | 截圖 + 手動 | 已實作（`test_player_motor`、`test_grid_path_finder`、`test_arena_map`、`test_input_map`；情境 `move_basic`；手動試玩待使用者） |
 | S1.4-02 | 傷害統計面板 | 2 | 單元測試 + 截圖 | 已實作（WP2.6：`test_damage_report`、情境 `hud_stats`；K 鍵與右上角按鈕開關；小地圖旁的按鈕位置等小地圖在階段 3 做出來再移） |
 | S1.4-03～04 | Esc、數字鍵選卡 | 3 | 截圖 | 部分實作：S1.4-04 滑鼠點擊與數字鍵 1／2／3（含數字鍵盤）選卡，升級（WP3.1，情境 `levelup_ui`）與寶箱（WP3.2，情境 `chest_ui`、`gods_showcase`）都已實作；S1.4-03 的 Esc 暫停在 WP3.6 |
@@ -120,7 +120,7 @@
 | D-13、S1.6-01（修訂） | 寶箱由菁英掉落、可同時多個 | 3B | 單元測試 + 截圖 | 已驗證（WP3B.4：`test_elite_chests`、`test_run_loot`、情境 `chest_ui`；菁英的出現是暫用計時，事件連動與正式倍率在 WP3.5，小地圖標記在 WP3.6）；WP3.5：菁英改由生成導演依波次表計時（`test_spawn_director`、`test_run_director`：750 秒照表 17 隻，在 14～21 的範圍內）；事件「菁英小隊」一次 3～5 隻、「定點防守」成功掉寶箱（`test_run_director`）；事件滑桿縮短間隔。小地圖標記仍在 WP3.6 |
 | D-14 | 冷卻縮減點數上限 25% | 3B | 單元測試（測試向量） | 已實作（WP3B.1：`test_formulas_stats` 五組測試向量與「0～10000 點單調、邊際遞減、永遠 > 75%」；普攻間隔 `test_level_up_draft`；tooltip `test_cooldown_text`、`test_damage_report`） |
 | D-15、SX-15 | 一般神祇 6 位 | 3B | 單元測試 + 抽樣 + 截圖 | 已實作（WP3B.3：`test_god_blessings` 14 項——資料（6 位、各兩個詞條、數值範圍）、12 個詞條 × 最低與最高品質的精確數值、衍生數值照公式改變、物理／魔法傷害只影響對應 `scaling`、重複拿相加、職業過濾與權重、只抽一張一萬次的比例（每位 1／33 ± 1%、兩個詞條各半）、不佔道具欄且和轉化神祇並存、同一組同一位只出一張、選卡生效、重抽卡片 2000 次、重抽全部／專注／放逐、卡片與 HUD 文字；三個探針各自讓對應的測試失敗；情境 `blessings_ui` 52 項與 5 張截圖）。HUD 圖示列的正式位置在 WP3.6 |
-| D-09（修訂）、SX-14（修訂）、SX-16 | 魔力彈同目標扇形追蹤；橫掃與貫穿魔彈為普攻被動 | 3B、5 | 單元測試 + 截圖 | 機制已實作（WP3B.2：`test_magic_missile` 10 項——基礎 1 發、兩發 ±12° 鎖定同一隻、間隔與 90° 上限、先直飛再轉向、各種距離 4 發全中、橫移目標全中、目標死後不轉向；`test_basic_passives` 10 項——預設關閉、橫掃 0～3 級的精確傷害、背後與射程外不受傷、數量卡不重複、維達只算主目標、貫穿魔彈 0～3 級與上限 75%、必定貫穿時穿過一排；牆後不受波及在 `test_line_of_sight`；資料檢查 `test_data_schema.test_passives`；情境 `sw_skills/02_passive_cleave`、`mg_skills/13～15` 的截圖）。主動技能橫掃已移除。天賦節點在 WP5.7／5.8 |
+| D-09（修訂）、SX-14（修訂）、SX-16 | 魔力彈同目標扇形追蹤；橫掃與貫穿魔彈為普攻被動 | 3B、5 | 單元測試 + 截圖 | 機制已實作（WP3B.2：`test_magic_missile` 10 項——基礎 1 發、兩發 ±12° 鎖定同一隻、間隔與 90° 上限、先直飛再轉向、各種距離 4 發全中、橫移目標全中、目標死後不轉向；`test_basic_passives` 10 項——預設關閉、橫掃 0～3 級的精確傷害、背後與射程外不受傷、數量卡不重複、維達只算主目標、貫穿魔彈 0～3 級與上限 75%、必定貫穿時穿過一排；牆後不受波及在 `test_line_of_sight`；資料檢查 `test_data_schema.test_passives`；情境 `sw_skills/02_passive_cleave`、`mg_skills/13～15` 的截圖）。主動技能橫掃已移除。橫掃的天賦節點已實作（WP5.7：狂怒第 2 列、3 級；迴旋刃舞變整圈，`test_talent_battle.test_cleave_and_blade_dance`）；貫穿魔彈的節點在 WP5.8 |
 | S1.6-08（補充）、S1.5-04（補充） | 重抽可得相同詞條；火矢、冰矢可抽貫穿 | 3B | 抽樣測試 + 截圖 | 強化卡與貫穿已實作（WP3B.1：`test_draft_privileges` 重抽 2000 次、`test_mg_skills` 貫穿直線／牆後／不在線上；截圖 `mg_skills`）；一般神祇卡的重抽已實作（WP3B.3：`test_god_blessings` 重抽 2000 次都是同一位、原詞條約一半；截圖 `blessings_ui/04_after_reroll`） |
 | 03-formulas 第 11 節 | 本局經驗曲線校正（預設約 1:10 Lv.5、災主時約 Lv.30；×3 約 1:10 Lv.10） | 3 | bot 模擬 | 預設難度已驗證（WP3.7：`test_bot_run` 兩職業 Lv.5 在 50～100 秒、災主登場時 Lv.26～34，實測 70.8／73.5 秒、Lv.29）；×3 未達標（Lv.10 約 98～131 秒，待審稿第 29 項） |
 | D-06（修訂）、D-08（修訂）、D-16 | 髮型各 4 種；資產來源與授權、預算 | 7、8 | 文件 + 授權表 | 文件已改（2026-11-14）；實作在階段 7、8 |
