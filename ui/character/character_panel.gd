@@ -1,8 +1,8 @@
 class_name CharacterPanel
 extends Control
 ## 角色面板（WP4.5；SV-13）：主城按 C 開啟。上方是分頁（裝備、背包、卡片、寵物、狀態、職業）；
-## 裝備、背包（WP5.3，EquipmentPage、BagPage）、卡片（WP5.4，CardsPage）與狀態頁已開放，其他分頁
-## 顯示在哪個階段開放。
+## 裝備、背包（WP5.3，EquipmentPage、BagPage）、卡片（WP5.4，CardsPage）、狀態頁與職業頁（天賦，
+## WP5.7，TalentPage）已開放，其他分頁顯示在哪個階段開放。
 ##
 ## 裝備與背包：穿上、卸下、清掉「新取得」直接改帳號檔（倉庫）與角色檔（equipped），發 gear_changed
 ## （Hub 存檔）；卡片的鑲嵌與卸除改帳號檔（收藏與裝備實例），同樣發 gear_changed。狀態頁的衍生數值含
@@ -18,6 +18,8 @@ extends Control
 signal committed
 ## 穿脫裝備、清掉「新取得」（WP5.3）、鑲嵌或卸除卡片（WP5.4）之後：Hub 存帳號檔與角色檔。
 signal gear_changed
+## 天賦確定或重置（WP5.7；重置會扣帳號的碎銀）：Hub 存角色檔與帳號檔。
+signal talents_changed
 
 const TAB_EQUIPMENT: String = "equipment"
 const TAB_BAG: String = "bag"
@@ -28,7 +30,7 @@ const TAB_JOB: String = "job"
 ## 分頁順序（SV-13）。
 const TABS: Array[String] = [TAB_EQUIPMENT, TAB_BAG, TAB_CARDS, TAB_PETS, TAB_STATUS, TAB_JOB]
 ## 已開放的分頁（其他顯示 UI_CHARPANEL_<分頁>_SOON）。
-const OPEN_TABS: Array[String] = [TAB_EQUIPMENT, TAB_BAG, TAB_CARDS, TAB_STATUS]
+const OPEN_TABS: Array[String] = [TAB_EQUIPMENT, TAB_BAG, TAB_CARDS, TAB_STATUS, TAB_JOB]
 ## 衍生數值中以百分比顯示的列（值是比例，顯示時 × 100）。
 const PERCENT_IDS: Array[String] = [
 	"cooldown", "cast_single", "cast_area", "crit_rate", "double_cast", "evasion", "def", "heal"
@@ -65,6 +67,7 @@ var catalog: GearCatalog
 var equipment_page: EquipmentPage
 var bag_page: BagPage
 var cards_page: CardsPage
+var talent_page: TalentPage
 ## 目前的分頁。
 var current_tab: String = TAB_STATUS
 ## 配點中的狀態（下限 = 已存檔的值）。
@@ -151,6 +154,9 @@ func _ready() -> void:
 	cards_page.catalog = catalog
 	cards_page.cards_changed.connect(_on_cards_changed)
 	pages.add_child(cards_page)
+	talent_page = TalentPage.new()
+	talent_page.talents_changed.connect(_on_talents_changed)
+	pages.add_child(talent_page)
 	placeholder_page = _build_placeholder_page()
 	pages.add_child(placeholder_page)
 
@@ -176,6 +182,8 @@ func open(target: Dictionary, gear_account: Dictionary = {}, worn: Dictionary = 
 	_class_data = GameData.get_class_data(str(character.get(CharacterSheet.KEY_CLASS_ID, "")))
 	equipment_page.class_data = _class_data
 	allocation = CharacterSheet.allocation_of(character, _attributes_config)
+	var gear_stats: CharacterStats = _worn_stats()
+	talent_page.open(character, account, gear_stats.weapon_class, gear_stats.has_shield)
 	var display_name: String = str(character.get("name", ""))
 	title_label.text = (
 		tr("UI_CHARPANEL_TITLE")
@@ -187,6 +195,11 @@ func open(target: Dictionary, gear_account: Dictionary = {}, worn: Dictionary = 
 	select_tab(TAB_STATUS)
 	refresh()
 	visible = true
+
+
+## 目前穿著的裝備算出的數值（天賦頁的武器限制用：裝備頁換了武器之後切到天賦頁要跟著變）。
+func _worn_stats() -> CharacterStats:
+	return CharacterSheet.stats_of(character, _class_data, GameData.balance, account, catalog)
 
 
 ## 關閉（沒確定的配點取消）。
@@ -205,6 +218,7 @@ func select_tab(tab: String) -> void:
 	equipment_page.visible = tab == TAB_EQUIPMENT
 	bag_page.visible = tab == TAB_BAG
 	cards_page.visible = tab == TAB_CARDS
+	talent_page.visible = tab == TAB_JOB
 	placeholder_page.visible = not OPEN_TABS.has(tab)
 	if not OPEN_TABS.has(tab):
 		placeholder_label.text = tr("UI_CHARPANEL_%s_SOON" % tab.to_upper())
@@ -214,6 +228,9 @@ func select_tab(tab: String) -> void:
 		bag_page.refresh()
 	elif tab == TAB_CARDS:
 		cards_page.refresh()
+	elif tab == TAB_JOB:
+		var gear_stats: CharacterStats = _worn_stats()
+		talent_page.set_weapon(gear_stats.weapon_class, gear_stats.has_shield)
 	elif tab == TAB_STATUS:
 		refresh()
 
@@ -509,6 +526,12 @@ func _after_gear_change() -> void:
 		equipment_page.refresh()
 	elif current_tab == TAB_BAG:
 		bag_page.refresh()
+
+
+## 天賦確定、重置、除錯加 Job 等級之後：存檔（狀態頁的 Job 等級跟著更新）。
+func _on_talents_changed() -> void:
+	_refresh_levels()
+	talents_changed.emit()
 
 
 ## 卡片頁鑲嵌或卸除之後（頁面已自己重畫）：存檔。

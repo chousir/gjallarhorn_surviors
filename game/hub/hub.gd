@@ -98,6 +98,7 @@ func _ready() -> void:
 	hud.expedition.depart_requested.connect(Session.start_expedition)
 	hud.character_panel.committed.connect(_on_attributes_committed)
 	hud.character_panel.gear_changed.connect(_on_gear_changed)
+	hud.character_panel.talents_changed.connect(_on_talents_changed)
 	hud.trader.changed.connect(_on_trade)
 	hud.smith.changed.connect(_on_refine)
 	hud.menu.title_requested.connect(Session.return_to_title)
@@ -277,6 +278,14 @@ func _on_gear_changed() -> void:
 	if Session.has_character():
 		SaveManager.save_character(character)
 		SaveManager.save_account()
+
+
+## 天賦確定或重置（WP5.7；重置扣碎銀）：存角色檔與帳號檔、更新左上的碎銀（直接開主城場景時只改記憶體）。
+func _on_talents_changed() -> void:
+	if Session.has_character():
+		SaveManager.save_character(character)
+		SaveManager.save_account()
+	hud.bind_character(character, gear_account)
 
 
 ## 行商成交或買礦石：存帳號檔（直接開主城場景時只改記憶體）、更新左上的碎銀與盟約印記。
