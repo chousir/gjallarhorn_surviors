@@ -1,7 +1,10 @@
 class_name CharacterPanel
 extends Control
-## 角色面板（WP4.5；SV-13）：主城按 C 開啟。上方是分頁（裝備、背包、卡片、寵物、狀態、職業），
-## 本階段只有「狀態」頁，其他分頁顯示在哪個階段開放。
+## 角色面板（WP4.5；SV-13）：主城按 C 開啟。上方是分頁（裝備、背包、卡片、寵物、狀態、職業）；
+## 裝備、背包（WP5.3，EquipmentPage、BagPage）與狀態頁已開放，其他分頁顯示在哪個階段開放。
+##
+## 裝備與背包：穿上、卸下、清掉「新取得」直接改帳號檔（倉庫）與角色檔（equipped），發 gear_changed
+## （Hub 存檔）；狀態頁的衍生數值含穿著的裝備。
 ##
 ## 狀態頁：
 ## - 左欄：Base／Job 等級與經驗條、剩餘素質點、六項素質的配點（「＋ 消耗 n 點」、退回、重置、確定配點）。
@@ -11,6 +14,8 @@ extends Control
 ## 蓋住整個畫面（半透明黑底擋住滑鼠）；Esc 由 Hub 轉交 close()。
 
 signal committed
+## 穿脫裝備或清掉「新取得」之後（WP5.3）：Hub 存帳號檔與角色檔。
+signal gear_changed
 
 const TAB_EQUIPMENT: String = "equipment"
 const TAB_BAG: String = "bag"
@@ -20,6 +25,8 @@ const TAB_STATUS: String = "status"
 const TAB_JOB: String = "job"
 ## 分頁順序（SV-13）。
 const TABS: Array[String] = [TAB_EQUIPMENT, TAB_BAG, TAB_CARDS, TAB_PETS, TAB_STATUS, TAB_JOB]
+## 已開放的分頁（其他顯示 UI_CHARPANEL_<分頁>_SOON）。
+const OPEN_TABS: Array[String] = [TAB_EQUIPMENT, TAB_BAG, TAB_STATUS]
 ## 衍生數值中以百分比顯示的列（值是比例，顯示時 × 100）。
 const PERCENT_IDS: Array[String] = [
 	"cooldown", "cast_single", "cast_area", "crit_rate", "double_cast", "evasion", "def", "heal"
@@ -47,8 +54,14 @@ const PENDING_COLOR: Color = Color(0.45, 0.85, 0.45)
 const XP_COLOR: Color = Color(0.95, 0.75, 0.3)
 const XP_BACKGROUND: Color = Color(0.08, 0.08, 0.1)
 
-## 目前的角色（角色檔的內容；確定配點時直接修改）。
+## 目前的角色（角色檔的內容；確定配點、穿脫裝備時直接修改）。
 var character: Dictionary = {}
+## 帳號檔（倉庫在這裡；穿脫裝備、清掉「新取得」時直接修改）與別的角色穿著中的 uid → 角色名。
+var account: Dictionary = {}
+var worn_by_others: Dictionary = {}
+var catalog: GearCatalog
+var equipment_page: EquipmentPage
+var bag_page: BagPage
 ## 目前的分頁。
 var current_tab: String = TAB_STATUS
 ## 配點中的狀態（下限 = 已存檔的值）。
@@ -120,14 +133,37 @@ func _ready() -> void:
 	column.add_child(pages)
 	status_page = _build_status_page()
 	pages.add_child(status_page)
+	catalog = GearCatalog.from_game_data()
+	equipment_page = EquipmentPage.new()
+	equipment_page.catalog = catalog
+	equipment_page.unequip_requested.connect(_on_unequip_requested)
+	equipment_page.change_requested.connect(_on_change_requested)
+	pages.add_child(equipment_page)
+	bag_page = BagPage.new()
+	bag_page.catalog = catalog
+	bag_page.item_selected.connect(_on_bag_item_selected)
+	bag_page.equip_requested.connect(_on_equip_requested)
+	pages.add_child(bag_page)
 	placeholder_page = _build_placeholder_page()
 	pages.add_child(placeholder_page)
 
 
-## 以 target（角色檔的內容）打開，預設在「狀態」頁。
-func open(target: Dictionary) -> void:
+## 以 target（角色檔的內容）打開，預設在「狀態」頁。gear_account：帳號檔（倉庫）；worn：別的角色
+## 穿著中的 uid → 角色名（Session.worn_by_others）。
+func open(target: Dictionary, gear_account: Dictionary = {}, worn: Dictionary = {}) -> void:
 	character = target
+	account = gear_account
+	worn_by_others = worn
+	equipment_page.account = account
+	equipment_page.character = character
+	bag_page.account = account
+	bag_page.character = character
+	bag_page.worn_by_others = worn_by_others
+	bag_page.selected_uid = 0
+	bag_page.filter_slot = GearBag.FILTER_ALL
+	bag_page.preferred_slot = ""
 	_class_data = GameData.get_class_data(str(character.get(CharacterSheet.KEY_CLASS_ID, "")))
+	equipment_page.class_data = _class_data
 	allocation = CharacterSheet.allocation_of(character, _attributes_config)
 	var display_name: String = str(character.get("name", ""))
 	title_label.text = (
@@ -155,9 +191,35 @@ func select_tab(tab: String) -> void:
 	for id: String in tab_buttons:
 		tab_buttons[id].set_pressed_no_signal(id == tab)
 	status_page.visible = tab == TAB_STATUS
-	placeholder_page.visible = tab != TAB_STATUS
-	if tab != TAB_STATUS:
+	equipment_page.visible = tab == TAB_EQUIPMENT
+	bag_page.visible = tab == TAB_BAG
+	placeholder_page.visible = not OPEN_TABS.has(tab)
+	if not OPEN_TABS.has(tab):
 		placeholder_label.text = tr("UI_CHARPANEL_%s_SOON" % tab.to_upper())
+	if tab == TAB_EQUIPMENT:
+		equipment_page.refresh()
+	elif tab == TAB_BAG:
+		bag_page.refresh()
+	elif tab == TAB_STATUS:
+		refresh()
+
+
+## 穿上背包裡的裝備（equip_slot：指定的裝備欄，空字串 = 依規則）。回傳 GearLoadout.OK 或 DENY_*。
+func equip_item(uid: int, equip_slot: String = "") -> String:
+	var reason: String = GearLoadout.equip(
+		account, character, uid, catalog, worn_by_others, equip_slot
+	)
+	if reason == GearLoadout.OK:
+		_after_gear_change()
+	return reason
+
+
+## 卸下一欄（回到背包）；回傳是否有改變。
+func unequip_slot(equip_slot: String) -> bool:
+	if not GearLoadout.unequip(character, equip_slot):
+		return false
+	_after_gear_change()
+	return true
 
 
 func raise_attribute(attribute: String) -> void:
@@ -270,11 +332,15 @@ func _refresh_derived() -> void:
 	var balance: Dictionary = GameData.balance
 	var base_level: int = int(character.get(CharacterSheet.KEY_BASE_LEVEL, 1))
 	var now: Array[Dictionary] = CharacterSheet.derived(
-		CharacterSheet.stats_of(character, _class_data, balance), base_level, balance
+		CharacterSheet.stats_of(character, _class_data, balance, account, catalog),
+		base_level,
+		balance
 	)
-	var after: Array[Dictionary] = CharacterSheet.derived(
-		CharacterStats.new(_class_data, allocation.to_dictionary(), balance), base_level, balance
+	var pending: CharacterStats = CharacterSheet.stats_of(
+		character, _class_data, balance, account, catalog
 	)
+	CharacterSheet.set_attributes(pending.block, allocation.to_dictionary())
+	var after: Array[Dictionary] = CharacterSheet.derived(pending, base_level, balance)
 	for i: int in now.size():
 		var id: String = str(now[i][CharacterSheet.KEY_ID])
 		var current_text: String = format_derived(id, float(now[i][CharacterSheet.KEY_VALUE]))
@@ -421,6 +487,35 @@ func _xp_bar(parent: Control) -> ProgressBar:
 
 func _on_confirm_pressed() -> void:
 	confirm()
+
+
+func _after_gear_change() -> void:
+	gear_changed.emit()
+	if current_tab == TAB_EQUIPMENT:
+		equipment_page.refresh()
+	elif current_tab == TAB_BAG:
+		bag_page.refresh()
+
+
+func _on_unequip_requested(equip_slot: String) -> void:
+	unequip_slot(equip_slot)
+
+
+## 裝備頁的「更換」：到背包、只列那一欄的部位。
+func _on_change_requested(equip_slot: String) -> void:
+	bag_page.selected_uid = 0
+	bag_page.focus_slot(equip_slot)
+	select_tab(TAB_BAG)
+
+
+func _on_equip_requested(uid: int, equip_slot: String) -> void:
+	equip_item(uid, equip_slot)
+
+
+## 背包選取一件：清掉「新取得」，有改變時存檔。
+func _on_bag_item_selected(uid: int) -> void:
+	if GearBag.mark_seen(GearLoadout.find(account, uid)):
+		gear_changed.emit()
 
 
 static func _label(parent: Control, font_size: int) -> Label:

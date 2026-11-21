@@ -2,6 +2,8 @@ extends GutTest
 ## 傷害管線（WP2.2）：玩家承傷（迴避 → 護甲 → 減傷 → DEF%）、爆擊、吸血（持續傷害不吸血）、自然回復、
 ## 易傷、Miss 數字。用實際的 balance.json，但職業資料是這裡自訂的，數值可以精確計算。
 
+const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
+
 const EPSILON: float = 0.001
 const BASE_CLASS: Dictionary = {
 	"id": "swordsman",
@@ -10,7 +12,7 @@ const BASE_CLASS: Dictionary = {
 	"hp_per_base_level": 0.0,
 	"base_armor": 5.0,
 	"default_attributes": {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0},
-	"starter_weapon": {"equipment_atk": 40.0},
+	"test_weapon": {"equipment_atk": 40.0},
 	"basic_attack":
 	{
 		"id": "sw_basic",
@@ -27,9 +29,11 @@ func _make_battle(overrides: Dictionary = {}) -> Battle:
 	var class_data: Dictionary = BASE_CLASS.duplicate(true)
 	class_data.merge(overrides, true)
 	var map: ArenaMap = ArenaMap.from_layout(GameData.get_map("map_test_arena").get("layout", {}))
-	return Battle.new(
+	var battle: Battle = Battle.new(
 		map, class_data, GameData.map_monsters("map_test_arena"), GameData.balance, Rng.new(5)
 	)
+	GearFixture.equip(battle.stats, class_data)
+	return battle
 
 
 func _contact(battle: Battle, raws: Array[float]) -> void:
@@ -160,15 +164,25 @@ func test_stats_from_class_data() -> void:
 	var stats: CharacterStats = CharacterStats.new(
 		swordsman, CharacterStats.default_attributes(swordsman), GameData.balance
 	)
-	# 預設劍士：STR 13、暫用武器 35 → ATK 74；護甲 2。
+	_wear_starter_gear(stats, swordsman)
+	# 預設劍士：STR 13、初始武器 35 → ATK 74；護甲 2。
 	assert_almost_eq(stats.atk(), 74.0, EPSILON, "近戰 ATK = 35 + 3 × 13")
 	assert_almost_eq(stats.armor(), 2.0, EPSILON, "職業基礎護甲")
 	var mage: Dictionary = GameData.get_class_data("mage")
 	var mage_stats: CharacterStats = CharacterStats.new(
 		mage, CharacterStats.default_attributes(mage), GameData.balance
 	)
+	_wear_starter_gear(mage_stats, mage)
 	assert_almost_eq(mage_stats.matk(), 74.0, EPSILON, "MATK = 35 + 3 × 13")
 	assert_almost_eq(mage_stats.armor(), 0.0, EPSILON, "魔法師護甲 0")
 	assert_almost_eq(
 		mage_stats.base_power("hybrid"), mage_stats.atk() + 74.0, EPSILON, "混合 = ATK + MATK"
+	)
+
+
+## 遊戲資料的職業：穿上初始裝備（WP5.3；取代原本的暫用武器）。
+static func _wear_starter_gear(stats: CharacterStats, class_data: Dictionary) -> void:
+	var catalog: GearCatalog = GearCatalog.from_game_data()
+	GearLoadout.apply(
+		stats, GearGenerator.new(catalog).starter_gear(class_data), catalog, class_data
 	)

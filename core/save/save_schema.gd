@@ -65,6 +65,8 @@ const CHARACTER_FIELDS: Dictionary = {
 	"talents": {},
 	## 裝備欄 → 裝備實例 ID（階段 5）。
 	"equipped": {},
+	## 已經發過初始裝備（WP5.3，GearLoadout.grant_starter_gear；舊角色讀進來是 false，進入時補發）。
+	"starter_gear_granted": false,
 }
 
 ## 值一律是整數的字典欄位（JSON 讀回來的數字是浮點數，要轉回整數）。

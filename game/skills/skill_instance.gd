@@ -34,6 +34,10 @@ var affixes: Dictionary[String, float] = {}
 var god: GodModifier = null
 ## 角色的範圍加成（範圍靈藥、範圍祝福；WP3.2）：由 Battle 設定，和範圍詞條相加。
 var area_bonus: float = 0.0
+## 永久裝備的貫穿機率加成（和詞條相加）與這個技能的傷害加成（傳說詞綴，和傷害詞條相加；WP5.3）。
+## Battle 在學會技能與 refresh_stats 時同步。
+var pierce_bonus: float = 0.0
+var gear_damage_bonus: float = 0.0
 
 ## 冷卻剩餘時間（秒）；0 = 就緒。
 var cooldown_remaining: float = 0.0
@@ -86,9 +90,11 @@ func scaling() -> String:
 	return str(data.get("scaling", CharacterStats.SCALING_ATK))
 
 
-## 技能倍率 = 基礎倍率 × (1 + 傷害詞條)（× 神祇的倍率）。
+## 技能倍率 = 基礎倍率 × (1 + 傷害詞條 + 永久裝備的這個技能傷害加成)（× 神祇的倍率）。
 func multiplier() -> float:
-	var value: float = float(data.get("base_multiplier", 0.0)) * (1.0 + affix(AFFIX_DAMAGE))
+	var value: float = (
+		float(data.get("base_multiplier", 0.0)) * (1.0 + affix(AFFIX_DAMAGE) + gear_damage_bonus)
+	)
 	return value if god == null else value * god.multiplier_scale()
 
 
@@ -159,9 +165,9 @@ func speed() -> float:
 	return param("speed") * (1.0 + affix(AFFIX_SPEED))
 
 
-## 貫穿機率（第 12 節：所有來源加總，上限 75%）。
+## 貫穿機率（第 12 節：所有來源加總，上限 75%）：詞條 + 永久裝備。
 func pierce_chance() -> float:
-	return Formulas.pierce_chance(affix(AFFIX_PIERCE))
+	return Formulas.pierce_chance(affix(AFFIX_PIERCE) + pierce_bonus)
 
 
 ## 武器限制（S1.3-08 的精神；資料的 requires_weapon、requires_shield）：不符合時技能留在欄位上但不會施放。

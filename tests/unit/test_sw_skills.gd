@@ -3,6 +3,8 @@ extends GutTest
 ## 狂擊、劍氣斬、烈焰爆斬、霸體的基本行為在 test_skill_framework；這裡補上其他技能與武器限制。
 ## 職業數值自訂（ATK 40、素質全 0），怪物用 data/monsters.json。
 
+const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
+
 const EPSILON: float = 0.001
 const DELTA: float = 1.0 / 60.0
 const ATK: float = 40.0
@@ -15,7 +17,7 @@ const CLASS_DATA: Dictionary = {
 	"hp_per_base_level": 0.0,
 	"base_armor": 0.0,
 	"default_attributes": {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0},
-	"starter_weapon": {"equipment_atk": 40.0},
+	"test_weapon": {"equipment_atk": 40.0},
 	"basic_attack": "sw_basic",
 }
 const OPEN_MAP: Dictionary = {
@@ -38,6 +40,7 @@ func before_each() -> void:
 		Rng.new(4),
 		GameData.skills
 	)
+	GearFixture.equip(_battle.stats, CLASS_DATA)
 	_battle.spawner.enabled = false
 	_battle.attack.multiplier = 0.0
 	_battle.player_damage_enabled = false

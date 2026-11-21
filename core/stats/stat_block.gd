@@ -32,6 +32,20 @@ func remove_by_source(source_id: String) -> int:
 	return removed
 
 
+## 移除來源 ID 以 prefix 開頭的全部修正（例如所有永久裝備 "gear:"），回傳移除幾筆。
+func remove_by_source_prefix(prefix: String) -> int:
+	var kept: Array[Modifier] = []
+	var removed: int = 0
+	for modifier: Modifier in _modifiers:
+		if modifier.source_id.begins_with(prefix):
+			_cache.erase(modifier.stat_id)
+			removed += 1
+		else:
+			kept.append(modifier)
+	_modifiers = kept
+	return removed
+
+
 func clear() -> void:
 	_modifiers.clear()
 	_cache.clear()

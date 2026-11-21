@@ -141,7 +141,7 @@ func _ready() -> void:
 	battle.set_item_table(GameData.run_items)
 	battle.god_table = GameData.gods
 	if Session.has_character():
-		apply_character(battle, Session.character)
+		apply_character(battle, Session.character, SaveManager.account())
 	difficulty = DifficultySettings.new(GameData.get_balance_section("difficulty"))
 	difficulty.load_positions(requested_difficulty)
 	requested_difficulty = {}
@@ -256,15 +256,20 @@ static func resolve_map_id(fallback: String) -> String:
 	return fallback
 
 
-## 遠征使用角色的真實素質與 Base 等級（WP4.5；取代階段 3 的固定範本）。職業不同時不套用
-## （角色檔是另一個職業的，例如情境以 --class 指定）。套用後 HP 補滿。
-static func apply_character(target: Battle, character: Dictionary) -> void:
+## 遠征使用角色的真實素質、Base 等級（WP4.5；取代階段 3 的固定範本）與穿著的永久裝備（WP5.3，
+## account 是帳號檔：倉庫在那裡）。職業不同時不套用（角色檔是另一個職業的，例如情境以 --class 指定）。
+## 還沒拿過初始裝備的角色先發放（只改記憶體，結算時隨角色檔與帳號檔一起存）。套用後 HP 補滿。
+static func apply_character(target: Battle, character: Dictionary, account: Dictionary) -> void:
 	if str(character.get(CharacterSheet.KEY_CLASS_ID, "")) != target.class_id:
 		return
 	var config: Dictionary = GameData.get_balance_section("attributes")
 	CharacterSheet.set_attributes(
 		target.stats.block, CharacterSheet.attributes_of(character, config)
 	)
+	var catalog: GearCatalog = GearCatalog.from_game_data()
+	var class_data: Dictionary = GameData.get_class_data(target.class_id)
+	GearLoadout.grant_starter_gear(account, character, class_data, GearGenerator.new(catalog))
+	GearLoadout.apply(target.stats, GearLoadout.worn_items(account, character), catalog, class_data)
 	target.base_level = maxi(1, int(character.get(CharacterSheet.KEY_BASE_LEVEL, 1)))
 	target.refresh_stats()
 	target.run.hp = target.run.max_hp

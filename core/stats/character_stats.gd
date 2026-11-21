@@ -7,10 +7,8 @@ extends RefCounted
 ## - 六項素質：attributes。遠征時由 Arena.apply_character 換成角色檔的值（WP4.5，CharacterSheet）；
 ##   沒有登入角色（直接開遠征場景、headless 測試）時是 classes.json 的 default_attributes。
 ## - 職業基礎護甲：classes.json 的 base_armor。
-## - 暫用武器：classes.json 的 starter_weapon（equipment_atk／equipment_matk），來源 ID 為
-##   STARTER_WEAPON_SOURCE；階段 5 有裝備後移除。
-
-const STARTER_WEAPON_SOURCE: String = "starter_weapon"
+## 永久裝備（WP5.3）不在這裡：由 GearLoadout.apply 加上（來源 gear:<uid>），並決定 weapon_class 與
+## has_shield。
 const CLASS_SOURCE: String = "class"
 const ATTRIBUTE_SOURCE: String = "attributes"
 const ATTACK_TYPE_MELEE: String = "melee"
@@ -23,7 +21,8 @@ var block: StatBlock = StatBlock.new()
 ## 近戰（melee）或遠程（ranged），決定 ATK 公式（03-formulas.md 第 2 節）。
 var attack_type: String = ""
 ## 目前的武器類別（balance.json 的 weapon_classes 的 ID）與是否持盾；決定普攻間隔與技能的武器限制。
-## 階段 5 有裝備後由裝備決定；之前用 classes.json 的 default_weapon／default_shield（除錯面板可切換）。
+## 有永久裝備時由 GearLoadout.apply 依穿著的武器與盾牌決定；建立時是 classes.json 的 default_weapon／
+## default_shield（沒有裝備的測試資料用；除錯面板可切換）。
 var weapon_class: String = ""
 var has_shield: bool = false
 ## 冷卻縮減點數的上限與半值點數（balance.json 的 cooldown_points；第 4 節，D-14）。
@@ -64,17 +63,6 @@ func _init(class_data: Dictionary, attributes: Dictionary, balance: Dictionary) 
 	block.add_modifier(
 		Modifier.flat(StatIds.ARMOR, float(class_data.get("base_armor", 0.0)), CLASS_SOURCE)
 	)
-	var weapon: Variant = class_data.get("starter_weapon", {})
-	if weapon is Dictionary:
-		for key: String in weapon as Dictionary:
-			block.add_modifier(
-				Modifier.flat(
-					StringName(key),
-					float((weapon as Dictionary)[key]),
-					STARTER_WEAPON_SOURCE,
-					Modifier.SourceKind.EQUIPMENT
-				)
-			)
 
 
 ## 職業資料的預設素質：創角的推薦配點，也是沒有登入角色時（直接開遠征場景、測試）的素質。

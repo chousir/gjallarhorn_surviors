@@ -3,6 +3,8 @@ extends GutTest
 ## 地圖只有一道牆：x 1.6～2.0、z −4～4（中心 (1.8, 0)、0.4 × 8）。玩家預設站在 (0, 0) 的牆左側。
 ## 職業數值自訂（ATK／MATK 40、素質全 0：沒有爆擊），怪物用 data/monsters.json，都暈眩不動。
 
+const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
+
 const DELTA: float = 1.0 / 60.0
 const VIEW: Rect2 = Rect2(-24.0, -14.0, 48.0, 28.0)
 const WALL_MAP: Dictionary = {
@@ -27,7 +29,7 @@ const SWORDSMAN: Dictionary = {
 	"hp_per_base_level": 0.0,
 	"base_armor": 0.0,
 	"default_attributes": ATTRIBUTES,
-	"starter_weapon": {"equipment_atk": 40.0},
+	"test_weapon": {"equipment_atk": 40.0},
 	"basic_attack": "sw_basic",
 }
 const MAGE: Dictionary = {
@@ -39,7 +41,7 @@ const MAGE: Dictionary = {
 	"hp_per_base_level": 0.0,
 	"base_armor": 0.0,
 	"default_attributes": ATTRIBUTES,
-	"starter_weapon": {"equipment_matk": 40.0},
+	"test_weapon": {"equipment_matk": 40.0},
 	"basic_attack": "mg_basic",
 }
 ## 牆後、緊貼牆的位置（慢而硬半徑 0.75：身體從 x 2.05 起，離玩家中心 2.05，在揮砍射程 2.8 內）。
@@ -62,6 +64,7 @@ func _make(class_data: Dictionary, layout: Dictionary = WALL_MAP) -> void:
 		Rng.new(8),
 		GameData.skills
 	)
+	GearFixture.equip(_battle.stats, class_data)
 	_battle.spawner.enabled = false
 	_battle.player_damage_enabled = false
 	_brute = _battle.enemies.type_index_of("mob_test_brute")

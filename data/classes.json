@@ -15,9 +15,6 @@
 				"dex": 3,
 				"luk": 1
 			},
-			"starter_weapon": {
-				"equipment_atk": 35.0
-			},
 			"starter_gear": [
 				{"base": "eq_broadsword", "value": 35},
 				{"base": "eq_kite_shield", "value": 6},
@@ -59,9 +56,6 @@
 				"int": 13,
 				"dex": 7,
 				"luk": 1
-			},
-			"starter_weapon": {
-				"equipment_matk": 35.0
 			},
 			"starter_gear": [
 				{"base": "eq_oak_staff", "value": 35},

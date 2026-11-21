@@ -120,14 +120,14 @@ func test_starter_gear() -> void:
 		assert_true(_catalog.is_wearable(GearItem.base_id(item), SWORDSMAN), "劍士穿得了")
 		slots.append(_catalog.slot_of(GearItem.base_id(item)))
 	assert_eq(slots, PackedStringArray(["weapon", "shield", "armor", "bottom"]), "劍士：武器、盾牌、上衣、下衣")
-	# 初始武器的數值要等於暫用武器（WP5.3 換成裝備時平衡不變）。
+	# 初始武器的數值等於 WP5.3 之前的暫用武器 35（換成裝備時普攻的平衡不變）。
 	assert_eq(float(starter[0][GearItem.KEY_VALUE]), 35.0, "初始武器 35 ATK")
 	var mage: Array[Dictionary] = _generator.starter_gear(GameData.get_class_data(MAGE))
 	assert_eq(GearItem.base_id(mage[0]), "eq_oak_staff", "魔法師的初始武器是法杖")
 	assert_eq(
 		GearItem.stat_values(mage[0], _catalog).get(StatIds.EQUIPMENT_MATK, 0.0),
-		float(GameData.get_class_data(MAGE)["starter_weapon"]["equipment_matk"]),
-		"初始法杖的 MATK 等於暫用武器"
+		35.0,
+		"初始法杖 35 MATK（等於原本的暫用武器）"
 	)
 
 

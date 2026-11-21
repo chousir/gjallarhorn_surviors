@@ -29,6 +29,18 @@ func _mage(attributes: Dictionary, base_level: int = 1, unspent: int = 0) -> Dic
 	}
 
 
+## 發初始裝備（account 是同一個帳號檔，讓兩個角色共用倉庫）。
+func _wearing_starter(character: Dictionary, account: Dictionary) -> Dictionary:
+	character["id"] = "test_%s_%d" % [str(character.get("class_id", "")), account.size()]
+	GearLoadout.grant_starter_gear(
+		account,
+		character,
+		GameData.get_class_data(str(character.get("class_id", ""))),
+		GearGenerator.new(GearCatalog.from_game_data())
+	)
+	return character
+
+
 func _battle(class_id: String) -> Battle:
 	var map: ArenaMap = ArenaMap.from_layout(GameData.get_map("map_test_arena").get("layout", {}))
 	return Battle.new(
@@ -49,19 +61,29 @@ func test_attributes_of_fills_missing_with_initial_value() -> void:
 	assert_eq(int(CharacterSheet.attributes_of({}, _attributes)["luk"]), 1, "沒有 attributes 欄位")
 
 
-## 角色檔的素質換成 ATK／MATK（03-formulas.md 第 2 節；暫用武器 35）。
+## 角色檔的素質與穿著的裝備換成 ATK／MATK（03-formulas.md 第 2 節；初始武器 35，WP5.3）。
 func test_stats_of_uses_saved_attributes() -> void:
+	var catalog: GearCatalog = GearCatalog.from_game_data()
+	var account: Dictionary = {}
+	var character: Dictionary = _wearing_starter(_mage({"int": 20, "dex": 10, "str": 2}), account)
 	var mage: CharacterStats = CharacterSheet.stats_of(
-		_mage({"int": 20, "dex": 10, "str": 2}), GameData.get_class_data("mage"), GameData.balance
+		character, GameData.get_class_data("mage"), GameData.balance, account, catalog
 	)
 	assert_almost_eq(mage.matk(), 35.0 + 3.0 * 20.0, 0.001, "MATK = 35 + 3 × INT")
 	assert_almost_eq(mage.atk(), 2.0 + 3.0 * 10.0, 0.001, "遠程 ATK = STR + 3 × DEX")
+	var bare: CharacterStats = CharacterSheet.stats_of(
+		character, GameData.get_class_data("mage"), GameData.balance
+	)
+	assert_almost_eq(bare.matk(), 3.0 * 20.0, 0.001, "不給裝備資料時沒有武器")
 	var swordsman: Dictionary = _mage({"str": 30})
 	swordsman["class_id"] = "swordsman"
+	swordsman = _wearing_starter(swordsman, account)
 	var stats: CharacterStats = CharacterSheet.stats_of(
-		swordsman, GameData.get_class_data("swordsman"), GameData.balance
+		swordsman, GameData.get_class_data("swordsman"), GameData.balance, account, catalog
 	)
 	assert_almost_eq(stats.atk(), 35.0 + 3.0 * 30.0, 0.001, "近戰 ATK = 35 + 3 × STR")
+	assert_true(stats.has_shield, "初始的鳶盾")
+	assert_almost_eq(stats.block.value_of(StatIds.DEF), 6.0 + 8.0 + 5.0, 0.001, "盾、鎖甲、護腿的 DEF")
 
 
 ## Base 升級的素質點（S1.2-03 的遞增消耗）：下限是已存檔的值，退回只退這次加的。
@@ -158,7 +180,7 @@ func test_derived_rows_have_translations() -> void:
 	for tab: String in CharacterPanel.TABS:
 		var key: String = "UI_CHARPANEL_TAB_%s" % tab.to_upper()
 		assert_ne(TranslationServer.translate(key), key, "缺分頁名稱：%s" % key)
-		if tab != CharacterPanel.TAB_STATUS:
+		if not CharacterPanel.OPEN_TABS.has(tab):
 			var soon: String = "UI_CHARPANEL_%s_SOON" % tab.to_upper()
 			assert_ne(TranslationServer.translate(soon), soon, "缺佔位說明：%s" % soon)
 
@@ -168,7 +190,7 @@ func test_arena_applies_character_to_battle() -> void:
 	var battle: Battle = _battle("mage")
 	var template_int: float = battle.stats.attribute(StatIds.INT)
 	var template_hit: float = SkillTooltip.per_hit(battle, CharacterStats.SCALING_MATK, 1.0)
-	Arena.apply_character(battle, _mage({"int": 40, "vit": 10}, 10))
+	Arena.apply_character(battle, _mage({"int": 40, "vit": 10}, 10), {})
 	assert_ne(template_int, 40.0, "前提：固定範本不是 40")
 	assert_almost_eq(battle.stats.attribute(StatIds.INT), 40.0, 0.001, "INT = 角色檔的值")
 	assert_almost_eq(battle.stats.attribute(StatIds.DEX), 1.0, 0.001, "沒分配的是 1，不是範本")
@@ -182,7 +204,7 @@ func test_arena_applies_character_to_battle() -> void:
 	assert_almost_eq(battle.run.max_hp, battle.stats.max_hp(10, 1), 0.001, "重算時仍用 Base 等級")
 	var other: Battle = _battle("swordsman")
 	var before: float = other.stats.attribute(StatIds.INT)
-	Arena.apply_character(other, _mage({"int": 40}, 10))
+	Arena.apply_character(other, _mage({"int": 40}, 10), {})
 	assert_eq(other.stats.attribute(StatIds.INT), before, "職業不同時不套用")
 	assert_eq(other.base_level, 1)
 

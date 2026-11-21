@@ -3,6 +3,8 @@ extends GutTest
 ## 扇形散開（相鄰 24°、總張角最多 90°），發射後追蹤；目標先死的不再轉向。
 ## 前半用 BasicAttack + EnemyManager 直接測幾何；後半用實際資料（Battle）測整個流程。
 
+const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
+
 const GRUNT: int = 0
 const RUNNER: int = 1
 const MONSTERS: Array[Dictionary] = [
@@ -66,7 +68,7 @@ const MAGE: Dictionary = {
 	"hp_per_base_level": 0.0,
 	"base_armor": 0.0,
 	"default_attributes": {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0},
-	"starter_weapon": {"equipment_matk": 40.0},
+	"test_weapon": {"equipment_matk": 40.0},
 	"basic_attack": "mg_basic",
 }
 const OPEN_MAP: Dictionary = {
@@ -90,10 +92,9 @@ func before_each() -> void:
 	_projectiles = ProjectileManager.new(_map, {"capacity": 20, "lifetime_slack": 1.15})
 	_log = HitLog.new()
 	var stats: CharacterStats = CharacterStats.new(
-		{"attack_type": "ranged", "starter_weapon": {"equipment_matk": 7.0}},
-		{},
-		{"combat_stats": {"crit_damage_base": 1.5}}
+		{"attack_type": "ranged"}, {}, {"combat_stats": {"crit_damage_base": 1.5}}
 	)
+	GearFixture.equip(stats, {GearFixture.KEY: {"equipment_matk": 7.0}})
 	var run: RunState = RunState.new(100.0, {"xp_base": 5.0, "xp_linear": 4.0, "xp_quadratic": 0.6})
 	_calculator = DamageCalculator.new(stats, run, Rng.new(1))
 
@@ -313,6 +314,7 @@ func _battle() -> Battle:
 		Rng.new(6),
 		GameData.skills
 	)
+	GearFixture.equip(battle.stats, MAGE)
 	battle.spawner.enabled = false
 	battle.player_damage_enabled = false
 	return battle

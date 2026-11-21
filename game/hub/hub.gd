@@ -44,13 +44,15 @@ const ROOF_HEIGHT: float = 2.0
 const BRAZIER_LIGHT_RANGE: float = 6.0
 const BRAZIER_LIGHT_ENERGY: float = 0.9
 const MARKER_COLOR: Color = Color(0.95, 0.85, 0.35)
-## 階段 5 有裝備之前的戰備值（GS）。
-const GEAR_SCORE_BEFORE_GEAR: int = 0
 
 var layout: HubLayout
 var motor: PlayerMotor
 ## 目前的角色（Session 的角色；直接啟動時是預設值）。
 var character: Dictionary = {}
+## 倉庫所在的帳號檔（WP5.3）：有登入角色時是 SaveManager.account()；直接開主城場景時是只在記憶體的帳號
+## （預設角色的初始裝備放在這裡，不存檔）。
+var gear_account: Dictionary = {}
+var gear_catalog: GearCatalog
 ## 目前可以交談的 NPC 索引（-1 = 沒有）。
 var reach_index: int = -1
 var player_avatar: GreyboxAvatar
@@ -75,6 +77,7 @@ func _ready() -> void:
 	)
 	_turn_rate = float(GameData.get_balance_section("player").get("turn_rate", 0.0))
 	character = Session.character if Session.has_character() else _fallback_character()
+	_prepare_gear()
 	var camera_config: Dictionary = GameData.get_balance_section("camera").duplicate()
 	camera_config.merge(GameData.hub.get("camera", {}), true)
 	camera.configure(camera_config, layout.map.bounds)
@@ -89,6 +92,7 @@ func _ready() -> void:
 	hud.options_pressed.connect(open_menu)
 	hud.expedition.depart_requested.connect(Session.start_expedition)
 	hud.character_panel.committed.connect(_on_attributes_committed)
+	hud.character_panel.gear_changed.connect(_on_gear_changed)
 	hud.menu.title_requested.connect(Session.return_to_title)
 	hud.menu.quit_requested.connect(_quit)
 	_update_player_view(0.0)
@@ -159,13 +163,13 @@ func talk() -> bool:
 	return true
 
 
-## 統領的選圖介面（WP4.4）。戰備值在階段 5 有裝備之前一律 0（規劃書「注意事項」）。
+## 統領的選圖介面（WP4.4）。戰備值是穿著的裝備的全身 GS（WP5.3；有小數時捨去）。
 func open_expedition() -> void:
 	motor.clear_destination()
 	var account: Dictionary = SaveManager.account()
 	var last: Variant = account.get("last_expedition", {})
 	hud.expedition.open(
-		GEAR_SCORE_BEFORE_GEAR,
+		gear_score(),
 		account.get("cleared_maps", []),
 		GameData.maps,
 		last if last is Dictionary else {}
@@ -177,7 +181,14 @@ func open_character_panel() -> void:
 	if hud.is_modal():
 		return
 	motor.clear_destination()
-	hud.character_panel.open(character)
+	hud.character_panel.open(
+		character, gear_account, Session.worn_by_others() if Session.has_character() else {}
+	)
+
+
+## 目前角色的全身戰備值（取整數，地圖解鎖用；S1.8-01）。
+func gear_score() -> int:
+	return floori(GearLoadout.gear_score(gear_account, character, gear_catalog) + 0.0001)
 
 
 ## 切換角色（X）：回到選角畫面。
@@ -221,6 +232,28 @@ static func avatar_yaw(facing: Vector2) -> float:
 func _on_attributes_committed() -> void:
 	if Session.has_character():
 		SaveManager.save_character(character)
+
+
+## 穿脫裝備、清掉「新取得」：存帳號檔與角色檔（直接開主城場景時只改記憶體）。
+func _on_gear_changed() -> void:
+	if Session.has_character():
+		SaveManager.save_character(character)
+		SaveManager.save_account()
+
+
+## 倉庫與初始裝備：還沒拿過初始裝備的角色在這裡補發（通常 Session.select_character 已經發過）。
+func _prepare_gear() -> void:
+	gear_catalog = GearCatalog.from_game_data()
+	gear_account = SaveManager.account() if Session.has_character() else {}
+	var granted: bool = GearLoadout.grant_starter_gear(
+		gear_account,
+		character,
+		GameData.get_class_data(str(character.get("class_id", FALLBACK_CLASS))),
+		GearGenerator.new(gear_catalog)
+	)
+	if granted and Session.has_character():
+		SaveManager.save_character(character)
+		SaveManager.save_account()
 
 
 func _quit() -> void:

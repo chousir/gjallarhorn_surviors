@@ -12,6 +12,7 @@ extends RefCounted
 ## - cards：卡片插槽，長度 = 品質的插槽數，空插槽是空字串。
 ## - starter：初始裝備（不可精煉、不可販賣）。
 ## - new：還沒在背包看過（WP5.3 的「新取得」標記）。
+## - owner：初始裝備的角色 ID（WP5.3 發放時填；只有那個角色看得到、刪角色時一起刪）；其他裝備沒有這個鍵。
 ## 擲出的數值都存在實例裡，之後調整資料表不會改到玩家已經有的裝備。
 
 const KEY_UID: String = "uid"
@@ -25,6 +26,7 @@ const KEY_LEGENDARY: String = "legendary"
 const KEY_CARDS: String = "cards"
 const KEY_STARTER: String = "starter"
 const KEY_NEW: String = "new"
+const KEY_OWNER: String = "owner"
 ## affixes 每一筆與 legendary 的鍵。
 const KEY_ID: String = "id"
 const KEY_STAT: String = "stat"

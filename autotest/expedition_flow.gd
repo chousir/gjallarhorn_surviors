@@ -1,6 +1,7 @@
 extends AutoTestScenario
 ## expedition_flow（WP4.4；SV-11、S1.8-01～03、SX-08、S1.1-03）：從主城出發到結算回城的完整流程。
-## 1. 主城 → 統領 → 選圖介面：灰燼原野可挑戰、廢棄礦坑未解鎖（GS 0、還沒通關），選礦坑看解鎖條件。
+## 1. 主城 → 統領 → 選圖介面：灰燼原野可挑戰、廢棄礦坑未解鎖（GS 40 = 初始裝備（WP5.3）、還沒通關），
+##    選礦坑看解鎖條件。
 ## 2. 難度調整：拉滑桿，倍率與戰利品加成即時更新 → 確定 → 出發；遠征的怪物倍率 = 滑桿。
 ## 3. 陣亡 → 結算顯示 Base／Job 經驗與升級提示 → 返回號角堡（等級已更新、已存檔）。
 ## 4. 再找統領：沿用上次的難度 → 出發 → 通關 → 首次通關提示 → 再次遠征（同設定）→ 放棄 → 返回號角堡。
@@ -70,7 +71,7 @@ func _open_panel() -> ExpeditionPanel:
 func _map_select() -> void:
 	var panel: ExpeditionPanel = await _open_panel()
 	check_equal(panel.map_buttons.size(), 2, "地圖清單兩張")
-	check(panel.gs_label.text.contains("0"), "你的戰備值 0")
+	check_equal(panel.gs_label.text, tr("UI_EXPEDITION_GS") % 40, "你的戰備值 40（初始裝備）")
 	check_equal(panel.catalog.map_id(panel.selected), ASHEN, "預設選灰燼原野")
 	check_equal(panel.status_labels[0].text, tr("UI_EXPEDITION_OPEN"), "灰燼原野：可挑戰")
 	check_equal(panel.status_labels[1].text, tr("UI_EXPEDITION_LOCKED"), "廢棄礦坑：未解鎖")
@@ -90,7 +91,7 @@ func _map_select() -> void:
 	check_equal(panel.selected, 1, "點礦坑 → 選中礦坑")
 	check(panel.depart_button.disabled, "鎖定的地圖不能出發")
 	check(panel.unlock_label.text.contains("✗"), "解鎖條件有未滿足")
-	check(panel.unlock_label.text.contains("0／150"), "戰備值 0／150")
+	check(panel.unlock_label.text.contains("40／150"), "戰備值 40／150")
 	check(panel.detail_title.text.contains(tr("MAP_MAP_NIDAVELLIR_DEEPS_NAME")), "右側換成礦坑")
 	check(panel.detail_info.text.contains(tr("MONSTER_BOSS_FAFNIR_SHADE_NAME")), "礦坑的災主")
 	await wait_seconds(0.2)

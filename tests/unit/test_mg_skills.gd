@@ -3,6 +3,8 @@ extends GutTest
 ## （火球爆炸、火牆阻擋、連鎖跳數與遞減、追蹤、施法光源）。冰霜新星、暴風雪、環繞火焰的基本行為在
 ## test_skill_framework。職業數值自訂（MATK 40、素質全 0），怪物用 data/monsters.json。
 
+const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
+
 const EPSILON: float = 0.001
 const DELTA: float = 1.0 / 60.0
 const MATK: float = 40.0
@@ -17,7 +19,7 @@ const CLASS_DATA: Dictionary = {
 	"hp_per_base_level": 0.0,
 	"base_armor": 0.0,
 	"default_attributes": {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0},
-	"starter_weapon": {"equipment_matk": 40.0},
+	"test_weapon": {"equipment_matk": 40.0},
 	"basic_attack": "mg_basic",
 }
 const OPEN_MAP: Dictionary = {
@@ -41,6 +43,7 @@ func before_each() -> void:
 		Rng.new(6),
 		GameData.skills
 	)
+	GearFixture.equip(_battle.stats, CLASS_DATA)
 	_battle.spawner.enabled = false
 	_battle.player_damage_enabled = false
 	_brute = _battle.enemies.type_index_of("mob_test_brute")
@@ -149,6 +152,7 @@ func test_fire_wall_lets_knockback_immune_pass() -> void:
 		Rng.new(6),
 		GameData.skills
 	)
+	GearFixture.equip(_battle.stats, CLASS_DATA)
 	_battle.spawner.enabled = false
 	_battle.player_damage_enabled = false
 	_learn("mg_fire_wall")
@@ -266,6 +270,7 @@ func test_fire_bolt_pierce_along_line() -> void:
 			Rng.new(6),
 			GameData.skills
 		)
+		GearFixture.equip(_battle.stats, CLASS_DATA)
 		_battle.spawner.enabled = false
 		_battle.player_damage_enabled = false
 		var bolt: SkillInstance = _learn("mg_fire_bolt")

@@ -2,6 +2,8 @@ extends GutTest
 ## 神祇（WP3.3 補完）：馬格尼（霸體 → 護盾）與穆斯貝爾之子（環形火牆）。做法同 test_gods：掛點直接呼叫
 ## 驗證精確數值，再各跑一段有對照組的實際戰鬥確認接線。分檔是因為 gdlint 限制一個檔 20 個公開方法。
 
+const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
+
 const EPSILON: float = 0.001
 const DELTA: float = 1.0 / 60.0
 const POWER: float = 40.0
@@ -15,7 +17,7 @@ const SWORDSMAN: Dictionary = {
 	"hp_per_base_level": 0.0,
 	"base_armor": 0.0,
 	"default_attributes": {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0},
-	"starter_weapon": {"equipment_atk": 40.0},
+	"test_weapon": {"equipment_atk": 40.0},
 	"basic_attack": "sw_basic",
 }
 const MAGE: Dictionary = {
@@ -27,7 +29,7 @@ const MAGE: Dictionary = {
 	"hp_per_base_level": 0.0,
 	"base_armor": 0.0,
 	"default_attributes": {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0},
-	"starter_weapon": {"equipment_matk": 40.0},
+	"test_weapon": {"equipment_matk": 40.0},
 	"basic_attack": "mg_basic",
 }
 const OPEN_MAP: Dictionary = {
@@ -51,6 +53,7 @@ func _setup(class_data: Dictionary) -> void:
 		Rng.new(9),
 		GameData.skills
 	)
+	GearFixture.equip(_battle.stats, class_data)
 	_battle.spawner.enabled = false
 	_battle.player_damage_enabled = false
 	_battle.affix_table = GameData.affixes

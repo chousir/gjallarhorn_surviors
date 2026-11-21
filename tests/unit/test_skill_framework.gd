@@ -3,6 +3,8 @@ extends GutTest
 ## 施放流程（冷卻、自動施放、詠唱與預警、二重詠唱），以及八種行為基底各用一個範例技能驗證。
 ## 職業數值自訂（ATK／MATK 40、素質全 0：沒有爆擊、沒有二重詠唱），怪物用 data/monsters.json。
 
+const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
+
 const EPSILON: float = 0.001
 const DELTA: float = 1.0 / 60.0
 const CLASS_DATA: Dictionary = {
@@ -12,7 +14,7 @@ const CLASS_DATA: Dictionary = {
 	"hp_per_base_level": 0.0,
 	"base_armor": 0.0,
 	"default_attributes": {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0},
-	"starter_weapon": {"equipment_atk": 40.0, "equipment_matk": 40.0},
+	"test_weapon": {"equipment_atk": 40.0, "equipment_matk": 40.0},
 	"basic_attack":
 	{
 		"id": "sw_basic",
@@ -43,6 +45,7 @@ func before_each() -> void:
 		GameData.balance,
 		Rng.new(3)
 	)
+	GearFixture.equip(_battle.stats, CLASS_DATA)
 	_battle.spawner.enabled = false
 	# 這些測試只看技能：普攻的攻擊力歸零，玩家不受傷。
 	_battle.attack.multiplier = 0.0

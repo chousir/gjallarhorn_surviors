@@ -95,13 +95,13 @@
 | S1.7-01～08 | 素質、ATK／MATK、急速 | 2 | 單元測試 | 已實作（`core/formulas.gd`、`core/stats/`；`test_formulas`、`test_formulas_stats`、`test_stat_block`，WP2.1）；接上角色與技能在 WP2.2～2.3 |
 | S1.7-09～10 | 承傷公式 | 2 | 單元測試 | 已實作（公式 WP2.1；承傷流程與 Miss 為 WP2.2：`test_damage_pipeline`、情境 `status_showcase`）。WP3A.5：玩家受傷時頭上跳紅色數字，0.25 秒內合併（`test_damage_number_manager`、`test_damage_pipeline`、情境 `combat_basic` 的 `04b_player_hit`） |
 | S1.7-11～14 | 四種回復與保底 | 2、3 | 單元測試 | 部分實作：S1.7-11 自然回復（WP2.2，`test_damage_pipeline`）；S1.7-12 烤肉回復量的公式（WP2.1）；S1.7-14 升級回復 30%（WP1.3）；回復祝福（每 5 秒回復最大 HP 的比例）已在 WP3.2 實作（`test_run_items`）；S1.7-12 掉肉（一般 1.5%、菁英 1、災主 2）與 S1.7-13 45 秒保底在 WP3.6（`test_meat_supply`；情境 `hud_full` 吃烤肉的回復量）。四項都已實作 |
-| S1.8-01、SX-08 | GS 解鎖地圖 | 4、5 | 單元測試 | 已實作（WP4.4：`MapCatalog` 的 GS 門檻 + 前置通關 + 地圖本體存在，`test_expedition` 的 `test_unlock_rules`；情境 `expedition_flow` 的 `02`、`08` 顯示鎖定原因與逐項打勾）；GS 的來源（裝備）在階段 5：WP5.1 已有單件與全身戰備值（`GearItem.gear_score`／`total_gear_score`，`test_gear_item`），接到選圖介面在 WP5.3 |
+| S1.8-01、SX-08 | GS 解鎖地圖 | 4、5 | 單元測試 | 已實作（WP4.4：`MapCatalog` 的 GS 門檻 + 前置通關 + 地圖本體存在，`test_expedition` 的 `test_unlock_rules`；情境 `expedition_flow` 的 `02`、`08` 顯示鎖定原因與逐項打勾）；GS 的來源（裝備）在階段 5：WP5.1 已有單件與全身戰備值（`GearItem.gear_score`／`total_gear_score`，`test_gear_item`）；WP5.3 接到選圖介面（`Hub.gear_score()` = 穿著的全身 GS，有小數時捨去；新角色是初始裝備的 40；情境 `equip_compare` 的 `08`、`expedition_flow` 的 40／150） |
 | S1.8-02～03 | 難度滑桿與戰利品加成 | 4 | 單元測試 | 已實作（WP3.5：`DifficultySettings`、`test_spawn_director`、`test_run_director`；WP4.4 滑桿 UI：每一項的倍率與戰利品加成、合計即時顯示，`test_expedition` 的 `test_slider_loot_bonus`、`test_difficulty_round_trip`，情境 `expedition_flow` 的 `03` 與「出發後怪物倍率 = 滑桿」的檢查）；戰利品加成影響的裝備掉落上限在階段 5 |
 | S1.8-04～05 | 裝備掉落上限 | 5 | 單元測試 | 已實作（WP5.2：`GearDrops`；`test_gear_drops` 強制必掉時上限剛好 4／4／6／8（加成 0／20／60／100%）、災主另外最多 1 件（含普攻實際打死災主的整條流程）、預設機率整局模擬 200 次 × 2 種難度不超過上限；情境 `loot_drops`） |
 | SV-11 | 選圖介面 | 4 | 截圖 | 已實作（WP4.4：情境 `expedition_flow` 的 `01`、`02`、`08`——地圖清單的等級區間、災主、已通關／可挑戰／未解鎖與原因，右側頭目時間、怪物一覽、掉落預覽、解鎖條件） |
 | SV-12 | 頭目與災主時間 | 3 | 整合測試 | 已驗證（WP3.5：整合測試 `test_run_director` 頭目在 2:30／5:00／7:30／10:00、災主在 12:00 登場（誤差一步）；`test_bosses` 每隻每一招、預警的幾何與結算、躲開不受傷；`test_spawn_director` 擊殺災主 = 通關、擊殺頭目不通關；情境 `boss_fight` 五隻的預警、血條、登場橫幅與「遠征成功」結算截圖） |
-| S1.9-01～04、SX-09～10 | 裝備階級、品質、部位 | 5 | 單元測試 | 已實作（WP5.1：`core/gear/`、`data/equipment_bases.json`、`equipment_affixes.json`；`test_gear`（五種品質的詞綴結構抽樣、階級成長向量、貫穿與職業的限定、同種子重現）、`test_gear_item`（戰備值向量、數值修正、初始裝備、名稱、8 個裝備欄）、`test_data_schema_gear`。S1.9-03 的教學另列；穿戴與介面在 WP5.3） |
-| S1.9-03 | 階級教學提示 | 9 | 截圖 | 未開始 |
+| S1.9-01～04、SX-09～10 | 裝備階級、品質、部位 | 5 | 單元測試 | 已實作（WP5.1：`core/gear/`、`data/equipment_bases.json`、`equipment_affixes.json`；`test_gear`（五種品質的詞綴結構抽樣、階級成長向量、貫穿與職業的限定、同種子重現）、`test_gear_item`（戰備值向量、數值修正、初始裝備、名稱、8 個裝備欄）、`test_data_schema_gear`。S1.9-03 的教學另列）。WP5.3：穿戴（`GearLoadout`：雙手武器與盾牌、飾品兩欄、武器欄只能換、職業限定、別的角色穿著中、初始裝備的發放與刪角色時移除）、數值接上 `CharacterStats`（武器類別與持盾跟著裝備、移除暫用武器）、詞綴的讀取端（移動速度、貫穿、指定技能傷害）；`test_gear_loadout`、`test_gear_bag` |
+| S1.9-03 | 階級教學提示 | 9 | 截圖 | 部分實作（WP5.3：裝備詳細資料的「Tier n　品質　類別」那一行，滑鼠停留顯示「看階級比看名稱重要」，情境 `equip_compare` 的 `07`；正式教學在階段 9） |
 | S1.9-05 | 卡片生效條件 | 5 | 單元測試 | 未開始 |
 | S1.9-06、SX-11 | 精煉與碎裝 | 5 | 單元測試 + 截圖 | 未開始 |
 | S1.10-01 | 統領（選圖出發） | 4 | 截圖 | 已實作（WP4.4：情境 `hub_walk` 的 `03`、`08`，`expedition_flow` 從主城出發到結算回城） |
@@ -109,7 +109,7 @@
 | S1.10-05 | 鐵匠介面 | 5 | 截圖 | 未開始 |
 | S1.10-06 | 史官與成就 | 6 | 單元測試 + 截圖 | 未開始 |
 | S1.10-07、SX-12 | 寵物 | 6 | 單元測試 + 截圖 | 未開始 |
-| SV-13 | 角色面板分頁與裝備比較 | 4、5 | 截圖 | 部分實作（WP4.5：`CharacterPanel`，主城 C 開啟；六個分頁，狀態頁 = Base／Job 等級與經驗、六項素質配點、16 項衍生數值（`CharacterSheet.derived`）與「目前 → 配點後」，其他分頁是佔位；`test_character_sheet`、情境 `character_panel`、`hub_walk` 的 `05`；遠征用角色的真實素質與 Base 等級（`Arena.apply_character`），配點後普攻 tooltip 的每擊傷害 118 → 142（`character_panel` 的 `01`、`06`））；裝備頁（角色預覽、戰備值、裝備比較）在階段 5 |
+| SV-13 | 角色面板分頁與裝備比較 | 4、5 | 截圖 | 部分實作（WP4.5：`CharacterPanel`，主城 C 開啟；六個分頁，狀態頁 = Base／Job 等級與經驗、六項素質配點、16 項衍生數值（`CharacterSheet.derived`）與「目前 → 配點後」，其他分頁是佔位；`test_character_sheet`、情境 `character_panel`、`hub_walk` 的 `05`；遠征用角色的真實素質與 Base 等級（`Arena.apply_character`），配點後普攻 tooltip 的每擊傷害 118 → 142（`character_panel` 的 `01`、`06`））。WP5.3：裝備頁（8 個裝備欄、角色預覽、全身戰備值、主要數值、詳細資料、卸下與更換）、背包頁（部位篩選、階級／品質／戰備值排序、新取得標記、職業不符與別人穿著中的標示、與目前穿著的比較：升綠降紅與箭頭，雙手武器連盾牌一起比）、狀態頁的衍生數值含裝備；`test_gear_bag`（面板的穿脫流程）、情境 `equip_compare`（72 項檢查、9 張截圖；`06` 是最長的比較表，面板在畫面內）。卡片、寵物、職業分頁在 WP5.4、階段 6、WP5.7 |
 | SX-13 | 設定選單 | 4、9 | 截圖 | 基本版已實作（WP4.2：主音量／音樂／音效、視窗模式、解析度、按鍵說明；存在帳號檔的 settings、啟動時套用；標題畫面與暫停選單共用。情境 `create_character` 的 `02`、`hud_full` 的 `04b`）；聲音實際的大小要等階段 8 有音效才能聽 |
 | D-04 | 兩張地圖 | 3、6 | bot 模擬 | 部分實作：第一張地圖灰燼原野（`map_ashen_marches`：版面、8 種一般怪、4 頭目 + 災主、波次表；通過 `test_map_rules`，WP3.5）；第二張在階段 6。bot 模擬（WP3.7）：`RunBot` 兩職業各 6 個種子 12 局中 11 局活著進入災主戰、8 局通關，Lv.5 70～79 秒、災主登場時多為 Lv.29～30（`test_bot_run`、`tools/bot_sweep.gd`、情境 `bot_run`；`docs/reports/phase-03-wp37.md`） |
 | D-09、SX-14 | 普攻單體、橫掃改為技能 | 3A | 單元測試 + 截圖 | 已實作（WP3A.1：揮砍 `melee_single` 只打一個目標、菁英優先、數量卡多打不同目標，`test_basic_attack`；橫掃 `sw_cleave` 的扇形判定與範圍詞條，`test_sw_skills`；情境 `sw_skills` 的揮砍一個數字、橫掃扇形內四隻各 96 的截圖，`combat_basic` 的單體檢查） |

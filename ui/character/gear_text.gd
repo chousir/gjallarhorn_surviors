@@ -1,0 +1,145 @@
+class_name GearText
+extends RefCounted
+## 永久裝備的顯示文字（WP5.3；裝備頁、背包、比較共用）：名稱與品質色、詳細資料的每一行、比較列的文字。
+## 文字走翻譯表；品質色沿用 LootText（WP5.2）。
+
+## 比較列的箭頭與顏色。
+const UP_COLOR: Color = Color(0.45, 0.85, 0.45)
+const DOWN_COLOR: Color = Color(0.95, 0.4, 0.35)
+const SAME_COLOR: Color = Color(0.65, 0.66, 0.7)
+const STARTER_COLOR: Color = Color(0.75, 0.75, 0.8)
+## 以百分比顯示的數值 ID（值是比例）。技能傷害（skill_damage:<技能>）也是百分比。
+const PERCENT_STATS: Array[String] = [
+	"crit_bonus", "area_bonus", "pierce_bonus", "move_speed_bonus", "evasion_bonus"
+]
+## 顯示到小數一位的數值 ID。
+const DECIMAL_STATS: Array[String] = ["armor"]
+## 比較時忽略的極小差距。
+const EPSILON: float = 0.0001
+
+
+static func name_of(item: Dictionary) -> String:
+	return GearItem.display_name(item)
+
+
+static func color_of(item: Dictionary) -> Color:
+	return LootText.quality_color(GearItem.quality(item))
+
+
+## 「Tier 2　稀有　單手劍」（武器帶武器類別、其他帶部位）。
+static func summary(item: Dictionary, catalog: GearCatalog) -> String:
+	var base: Dictionary = catalog.base(GearItem.base_id(item))
+	var kind: String = (
+		TranslationServer.translate("GEAR_WEAPON_" + str(base.get("weapon_class", "")).to_upper())
+		if base.has("weapon_class")
+		else slot_name(str(base.get("slot", "")))
+	)
+	return (
+		TranslationServer.translate("UI_GEAR_SUMMARY")
+		% [
+			GearItem.tier(item),
+			TranslationServer.translate(GearItem.QUALITY_TEXT_IDS[GearItem.quality(item)]),
+			kind
+		]
+	)
+
+
+static func slot_name(slot_type: String) -> String:
+	return TranslationServer.translate("GEAR_SLOT_" + slot_type.to_upper())
+
+
+## 裝備欄的名稱（飾品兩欄是「飾品 1」「飾品 2」）。
+static func equip_slot_name(equip_slot: String) -> String:
+	return TranslationServer.translate("UI_GEAR_EQUIP_SLOT_" + equip_slot.to_upper())
+
+
+## 戰備值（12.5 這種有小數的顯示一位）。
+static func gear_score_text(value: float) -> String:
+	return TranslationServer.translate("UI_GEAR_SCORE") % number(value)
+
+
+## 詳細資料：基礎數值、詞綴、傳說詞綴（單件戰備值與卡片插槽由 GearDetailBox 另外放一行）。
+static func detail_lines(item: Dictionary, catalog: GearCatalog) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	var base_stat: String = str(catalog.base(GearItem.base_id(item)).get("stat", ""))
+	if not base_stat.is_empty():
+		lines.append(
+			(
+				TranslationServer.translate("GEAR_STAT_" + base_stat.to_upper())
+				% roundi(GearItem.base_value(item, catalog))
+			)
+		)
+	for affix: Dictionary in GearItem.affixes(item):
+		lines.append(affix_line(affix))
+	var bonus: Dictionary = GearItem.legendary(item)
+	if not bonus.is_empty():
+		lines.append(
+			(
+				TranslationServer.translate("GEAR_AFFIX_SKILL_DAMAGE")
+				% [
+					TranslationServer.translate(
+						GearItem.skill_name_key(str(bonus.get(GearItem.KEY_SKILL, "")))
+					),
+					float(bonus.get("value", 0.0)) * 100.0
+				]
+			)
+		)
+	return lines
+
+
+## 一個詞綴的文字（GEAR_AFFIX_<ID> 的格式；百分比類 × 100）。
+static func affix_line(affix: Dictionary) -> String:
+	var stat: String = str(affix.get(GearItem.KEY_STAT, ""))
+	var value: float = float(affix.get("value", 0.0))
+	if PERCENT_STATS.has(stat):
+		value *= 100.0
+	var format: String = TranslationServer.translate(
+		GearItem.affix_text_key(str(affix.get(GearItem.KEY_ID, "")))
+	)
+	if format.contains("%d"):
+		return format % roundi(value)
+	return format % value
+
+
+## 比較列的數值名稱。
+static func stat_name(stat: String) -> String:
+	if stat == GearBag.STAT_GEAR_SCORE:
+		return TranslationServer.translate("UI_GEAR_SCORE_NAME")
+	if stat.begins_with(StatIds.SKILL_DAMAGE_PREFIX):
+		var skill: String = stat.substr(StatIds.SKILL_DAMAGE_PREFIX.length())
+		return (
+			TranslationServer.translate("UI_GEAR_STATNAME_SKILL_DAMAGE")
+			% TranslationServer.translate(GearItem.skill_name_key(skill))
+		)
+	return TranslationServer.translate("UI_GEAR_STATNAME_" + stat.to_upper())
+
+
+## 比較列的一個值（百分比類 × 100 加 %；護甲一位小數；其他整數，戰備值有小數時一位）。
+static func stat_value(stat: String, value: float) -> String:
+	if PERCENT_STATS.has(stat) or stat.begins_with(StatIds.SKILL_DAMAGE_PREFIX):
+		return "%.1f%%" % (value * 100.0)
+	if DECIMAL_STATS.has(stat):
+		return "%.1f" % value
+	return number(value)
+
+
+## 比較列的差距：「▲5」「▼2.5%」「＝」。
+static func delta_text(stat: String, before: float, after: float) -> String:
+	var delta: float = after - before
+	if absf(delta) < EPSILON:
+		return TranslationServer.translate("UI_GEAR_SAME")
+	return ("▲" if delta > 0.0 else "▼") + stat_value(stat, absf(delta))
+
+
+static func delta_color(before: float, after: float) -> Color:
+	var delta: float = after - before
+	if absf(delta) < EPSILON:
+		return SAME_COLOR
+	return UP_COLOR if delta > 0.0 else DOWN_COLOR
+
+
+## 整數就不帶小數，否則一位小數。
+static func number(value: float) -> String:
+	if absf(value - roundf(value)) < EPSILON:
+		return "%d" % roundi(value)
+	return "%.1f" % value

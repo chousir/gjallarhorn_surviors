@@ -192,6 +192,7 @@ func _init(
 	class_id = str(class_data.get("id", ""))
 	motor = PlayerMotor.new(map, _section(balance, "player"), _section(balance, "navigation"))
 	stats = CharacterStats.new(class_data, CharacterStats.default_attributes(class_data), balance)
+	_apply_starter_gear(class_data)
 	run = RunState.new(stats.max_hp(1, 1), _section(balance, "run_level"))
 	combat_rng = Rng.new(rng.seed + COMBAT_SEED_OFFSET)
 	draft_rng = Rng.new(rng.seed + DRAFT_SEED_OFFSET)
@@ -485,6 +486,7 @@ func learn_skill(data: Dictionary) -> SkillInstance:
 	var skill: SkillInstance = skills.add_skill(data)
 	if skill != null:
 		skill.area_bonus = stats.bonus(StatIds.AREA_BONUS)
+		_sync_skill_bonuses(skill)
 		if god != null and god.skill_id == skill.id:
 			skill.god = god
 	return skill
@@ -748,9 +750,32 @@ func _step_periodic_heal(delta: float) -> void:
 		run.heal(run.max_hp * ratio)
 
 
-## 角色數值改變（增益、除錯面板改素質、套用角色檔）後重算最大 HP。
+## 角色數值改變（增益、除錯面板改素質、套用角色檔）後重算最大 HP，並把永久裝備的詞綴（移動速度、
+## 貫穿、指定技能傷害；WP5.3）同步到移動與技能。
 func refresh_stats() -> void:
 	run.refresh_max_hp(stats.max_hp(base_level, 1))
+	motor.move_speed = motor.base_move_speed * (1.0 + stats.bonus(StatIds.MOVE_SPEED_BONUS))
+	attack.gear_pierce = stats.bonus(StatIds.PIERCE_BONUS)
+	for skill: SkillInstance in skills.skills:
+		_sync_skill_bonuses(skill)
+
+
+## 沒有登入角色時（直接開遠征場景、headless 測試）穿職業的初始裝備（classes.json 的 starter_gear；
+## 沒有這個欄位的測試資料不穿）。有角色時由 Arena.apply_character 換成角色穿著的裝備。
+func _apply_starter_gear(class_data: Dictionary) -> void:
+	var starter: Variant = class_data.get("starter_gear", [])
+	if not starter is Array or (starter as Array).is_empty():
+		return
+	var catalog: GearCatalog = GearCatalog.from_game_data()
+	GearLoadout.apply(
+		stats, GearGenerator.new(catalog).starter_gear(class_data), catalog, class_data
+	)
+
+
+## 永久裝備給這個技能的貫穿與傷害加成（WP5.3）。
+func _sync_skill_bonuses(skill: SkillInstance) -> void:
+	skill.pierce_bonus = stats.bonus(StatIds.PIERCE_BONUS)
+	skill.gear_damage_bonus = stats.bonus(StatIds.skill_damage(skill.id))
 
 
 ## 世界亂數的種子改變後，讓戰鬥亂數跟著重新衍生（情境固定種子時用）。

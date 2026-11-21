@@ -48,13 +48,21 @@ static func attributes_of(character: Dictionary, config: Dictionary) -> Dictiona
 	return result
 
 
-## 角色檔的戰鬥數值（職業資料 + 已分配素質 + 暫用武器）。balance：balance.json 的全部內容。
+## 角色檔的戰鬥數值（職業資料 + 已分配素質 + 穿著的永久裝備）。balance：balance.json 的全部內容；
+## account：帳號檔（倉庫）；catalog 為 null 時不套裝備（武器類別與持盾用職業的預設值）。
 static func stats_of(
-	character: Dictionary, class_data: Dictionary, balance: Dictionary
+	character: Dictionary,
+	class_data: Dictionary,
+	balance: Dictionary,
+	account: Dictionary = {},
+	catalog: GearCatalog = null
 ) -> CharacterStats:
-	return CharacterStats.new(
+	var stats: CharacterStats = CharacterStats.new(
 		class_data, attributes_of(character, _section(balance, "attributes")), balance
 	)
+	if catalog != null:
+		GearLoadout.apply(stats, GearLoadout.worn_items(account, character), catalog, class_data)
+	return stats
 
 
 ## 把六項素質換成 values（取代原本的素質修正）。values 的鍵可以是 String 或 StringName。
@@ -86,7 +94,7 @@ static func commit(character: Dictionary, allocation: AttributeAllocation) -> vo
 	character[KEY_UNSPENT] = allocation.remaining
 
 
-## 狀態頁的衍生數值（第一個本局等級；不含局內的道具、神祇與卡片）。
+## 狀態頁的衍生數值（本局等級 1、含穿著的永久裝備；不含局內的道具、神祇與卡片）。
 ## 回傳 DERIVED_IDS 順序的 [{id, value}]；百分比類是比例（0.1 = 10%）。
 static func derived(
 	stats: CharacterStats, base_level: int, balance: Dictionary

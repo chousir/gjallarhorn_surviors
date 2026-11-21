@@ -2,6 +2,8 @@ extends GutTest
 ## 傷害統計（S1.4-02）與技能 tooltip（SV-05）：DamageReport 的排序、DPS、佔比，與實際戰鬥中手算的總和一致；
 ## SkillTooltip 的每擊傷害等於公式、冷卻含急速與詞條、強化與天賦來源列出正確。
 
+const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
+
 const EPSILON: float = 0.001
 const DELTA: float = 1.0 / 60.0
 const CLASS_DATA: Dictionary = {
@@ -13,7 +15,7 @@ const CLASS_DATA: Dictionary = {
 	"hp_per_base_level": 0.0,
 	"base_armor": 0.0,
 	"default_attributes": {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0},
-	"starter_weapon": {"equipment_atk": 40.0},
+	"test_weapon": {"equipment_atk": 40.0},
 	"basic_attack": "sw_basic",
 }
 const OPEN_MAP: Dictionary = {
@@ -33,6 +35,7 @@ func _battle() -> Battle:
 		Rng.new(9),
 		GameData.skills
 	)
+	GearFixture.equip(battle.stats, CLASS_DATA)
 	battle.spawner.enabled = false
 	battle.player_damage_enabled = false
 	return battle

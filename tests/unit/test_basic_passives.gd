@@ -3,6 +3,8 @@ extends GutTest
 ## 貫穿魔彈（魔力彈的貫穿機率）。預設都關閉；資料在 data/passives.json。
 ## 職業數值自訂（ATK／MATK 40、素質全 0，沒有爆擊），怪物用 data/monsters.json。
 
+const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
+
 const EPSILON: float = 0.001
 const DELTA: float = 1.0 / 60.0
 const POWER: float = 40.0
@@ -17,7 +19,7 @@ const SWORDSMAN: Dictionary = {
 	"hp_per_base_level": 0.0,
 	"base_armor": 0.0,
 	"default_attributes": ATTRIBUTES,
-	"starter_weapon": {"equipment_atk": 40.0},
+	"test_weapon": {"equipment_atk": 40.0},
 	"basic_attack": "sw_basic",
 }
 const MAGE: Dictionary = {
@@ -29,7 +31,7 @@ const MAGE: Dictionary = {
 	"hp_per_base_level": 0.0,
 	"base_armor": 0.0,
 	"default_attributes": ATTRIBUTES,
-	"starter_weapon": {"equipment_matk": 40.0},
+	"test_weapon": {"equipment_matk": 40.0},
 	"basic_attack": "mg_basic",
 }
 const OPEN_MAP: Dictionary = {
@@ -61,6 +63,7 @@ func _make(class_data: Dictionary) -> void:
 		Rng.new(4),
 		GameData.skills
 	)
+	GearFixture.equip(_battle.stats, class_data)
 	_battle.spawner.enabled = false
 	_battle.player_damage_enabled = false
 	_brute = _battle.enemies.type_index_of("mob_test_brute")

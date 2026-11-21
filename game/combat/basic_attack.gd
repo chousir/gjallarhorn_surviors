@@ -77,6 +77,8 @@ var cleave_count: int = 0
 var last_cleave_hits: int = 0
 ## 貫穿魔彈：貫穿機率加成。
 var pierce_bonus: float = 0.0
+## 永久裝備的貫穿機率加成（WP5.3；Battle.refresh_stats 同步）。只有投射物普攻（魔力彈）用得到。
+var gear_pierce: float = 0.0
 
 
 ## 由技能資料（data/skills/sw_basic.json 等，behavior = basic_attack）建立。
@@ -194,9 +196,11 @@ func apply_passives(table: Dictionary, levels: Dictionary) -> void:
 			set_passive(data, int(levels[passive_id]))
 
 
-## 貫穿機率（第 12 節：詞條與被動相加，上限 75%）。
+## 貫穿機率（第 12 節：詞條、被動、永久裝備相加，上限 75%）。
 func pierce_chance() -> float:
-	return Formulas.pierce_chance(affixes.get(SkillInstance.AFFIX_PIERCE, 0.0) + pierce_bonus)
+	return Formulas.pierce_chance(
+		affixes.get(SkillInstance.AFFIX_PIERCE, 0.0) + pierce_bonus + gear_pierce
+	)
 
 
 func _recompute() -> void:

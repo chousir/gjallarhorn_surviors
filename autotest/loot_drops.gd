@@ -167,12 +167,19 @@ func _clear_and_settle() -> void:
 	check_equal(battle.drop_field.collected.size(), 10, "收穫 10 件")
 	var account: Dictionary = SaveManager.account()
 	var storage: Array = account.get("gear_storage", [])
-	check_equal(storage.size(), gear_total, "倉庫：%d 件裝備" % gear_total)
-	check_equal(int(account.get("next_gear_uid", 0)), gear_total + 1, "下一個 uid")
+	# 進遠征時角色先拿到初始裝備（WP5.3），也在倉庫裡、先發 uid。
+	var starters: int = 0
+	for item: Variant in storage:
+		if GearItem.is_starter(item as Dictionary):
+			starters += 1
+	check(starters > 0, "倉庫有角色的初始裝備（%d 件）" % starters)
+	var total: int = gear_total + starters
+	check_equal(storage.size(), total, "倉庫：撿到 %d 件 + 初始 %d 件" % [gear_total, starters])
+	check_equal(int(account.get("next_gear_uid", 0)), total + 1, "下一個 uid")
 	var uids: Array = []
 	for item: Variant in storage:
 		uids.append(int((item as Dictionary).get("uid", 0)))
-	check_equal(uids, range(1, gear_total + 1), "uid 依序 1～%d" % gear_total)
+	check_equal(uids, range(1, total + 1), "uid 依序 1～%d" % total)
 	var cards: Dictionary = account.get("cards", {})
 	var counted: int = 0
 	for card: String in cards:

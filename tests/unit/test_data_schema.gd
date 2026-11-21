@@ -320,15 +320,19 @@ func _check_default_character(class_id: String, entry: Dictionary) -> void:
 	assert_lte(
 		spent, Formulas.CREATION_ATTRIBUTE_POINTS, "%s 的預設素質用 48 點買得起（花 %d 點）" % [class_id, spent]
 	)
-	var weapon: Variant = entry.get("starter_weapon", {})
-	assert_true(
-		weapon is Dictionary and not (weapon as Dictionary).is_empty(), "%s 有暫用武器" % class_id
-	)
-	if weapon is Dictionary:
-		for key: String in weapon as Dictionary:
-			assert_has(["equipment_atk", "equipment_matk"], key, "%s 的暫用武器數值是攻擊力" % class_id)
-			var value: float = float((weapon as Dictionary)[key])
-			assert_between(value, 25.0, 45.0, "%s 的暫用武器在 Tier 1 的 25～45 之內" % class_id)
+	# WP5.3：暫用武器已移除，改為初始裝備（starter_gear 的第一件是武器，數值在 Tier 1 的 25～45 之內）。
+	assert_false(entry.has("starter_weapon"), "%s 沒有暫用武器了" % class_id)
+	var starter: Variant = entry.get("starter_gear", [])
+	assert_true(starter is Array and not (starter as Array).is_empty(), "%s 有初始裝備" % class_id)
+	if starter is Array and not (starter as Array).is_empty():
+		var weapon: Dictionary = (starter as Array)[0]
+		var catalog: GearCatalog = GearCatalog.from_game_data()
+		assert_eq(
+			catalog.slot_of(str(weapon.get("base", ""))), "weapon", "%s 的第一件初始裝備是武器" % class_id
+		)
+		assert_between(
+			float(weapon.get("value", 0.0)), 25.0, 45.0, "%s 的初始武器在 Tier 1 的 25～45 之內" % class_id
+		)
 
 
 func _check_basic_attack(class_id: String, attack: Dictionary) -> void:
