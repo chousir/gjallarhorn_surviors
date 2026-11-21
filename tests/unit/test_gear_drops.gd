@@ -330,6 +330,48 @@ func test_gear_drops_do_not_disturb_other_rng_or_run_without_table() -> void:
 	assert_eq(disabled.drop_field.collected.size(), 0, "戰利品關閉時不掉")
 
 
+func test_calamity_killed_in_combat_drops_one_extra_top_tier_item() -> void:
+	var map_data: Dictionary = GameData.get_map("map_ashen_marches")
+	var battle: Battle = Battle.new(
+		ArenaMap.from_layout(map_data.get("layout", {})),
+		GameData.get_class_data("swordsman"),
+		GameData.map_monsters("map_ashen_marches"),
+		GameData.balance,
+		Rng.new(SEED),
+		GameData.skills
+	)
+	battle.director = SpawnDirector.new(battle, map_data, GameData.balance, null)
+	battle.director.spawning_enabled = false
+	battle.loot_enabled = true
+	battle.player_damage_enabled = false
+	battle.gear_drops = GearDrops.new(
+		_config(), _generator, battle.class_id, ASHEN_TIERS, 0.0, battle.gear_rng
+	)
+	var offset: Vector2 = Vector2(
+		float(battle.roster[battle.enemies.type_index_of("boss_frostmane")]["radius"]) + 0.8, 0.0
+	)
+	var boss: BossController = battle.director.place_boss(
+		battle, "boss_frostmane", battle.motor.position + offset
+	)
+	assert_not_null(boss, "放下災主")
+	battle.enemies.hp[boss.index_in(battle.enemies)] = 1.0
+	for k: int in 400:
+		battle.step(STEP, VIEW)
+		if battle.run.cleared:
+			break
+	assert_true(battle.run.cleared, "普攻打死災主 = 通關")
+	assert_eq(battle.gear_drops.calamity_dropped, 1, "災主的那一件（機率 100%）")
+	assert_eq(battle.gear_drops.regular_dropped, 0, "不佔一般的上限")
+	battle.drop_field.collect_all()
+	var gear: Array[Dictionary] = []
+	for drop: Dictionary in battle.drop_field.collected:
+		if drop[GearDrops.KEY_KIND] == GearDrops.KIND_GEAR:
+			gear.append(drop[GearDrops.KEY_ITEM])
+	assert_eq(gear.size(), 1, "通關時自動撿起災主的掉落")
+	assert_eq(GearItem.tier(gear[0]), ASHEN_TIERS.y, "最高階")
+	assert_gte(GearItem.quality(gear[0]), GearItem.QUALITY_RARE, "最低稀有")
+
+
 func test_arena_builds_drop_table_only_for_expedition_maps() -> void:
 	assert_null(Arena.make_gear_drops("map_test_arena", "swordsman", 0.0, Rng.new()), "測試地圖不掉")
 	var drops: GearDrops = Arena.make_gear_drops("map_ashen_marches", "mage", 0.6, Rng.new())
