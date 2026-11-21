@@ -196,3 +196,44 @@ func test_cards_data() -> void:
 	for target: String in cards.families + cards.rank_targets:
 		var key: String = "CARD_TARGET_" + target.to_upper()
 		assert_ne(TranslationServer.translate(key), key, "缺目標名稱：%s" % key)
+
+
+## 行商（WP5.5）：balance.json 的 trader 與 data/ores.json。
+func test_trader_data() -> void:
+	var config: Dictionary = GameData.get_balance_section("trader")
+	assert_gt(float(config.get("silver_per_gear_score", 0.0)), 0.0, "每點戰備值的碎銀為正數")
+	var marks: Array = config.get("marks_per_tier_by_quality", [])
+	assert_eq(marks.size(), GearItem.QUALITY_TEXT_IDS.size(), "每種品質都有印記")
+	for k: int in marks.size():
+		assert_true(int(marks[k]) >= 0, "印記不為負")
+		if k > 0:
+			assert_true(int(marks[k]) >= int(marks[k - 1]), "品質越高印記不減")
+	var prices: Dictionary = config.get("card_prices", {})
+	for monster: Dictionary in GameData.monsters:
+		if str(monster.get("id", "")).begins_with("mob_test_"):
+			continue
+		var rank: String = str(monster.get("rank", ""))
+		assert_true(prices.has(rank), "卡片售價有 %s 階級" % rank)
+	for rank: Variant in prices:
+		var price: Dictionary = prices[rank]
+		assert_gt(int(price.get("silver", 0)), 0, "%s 卡片的碎銀為正數" % rank)
+		assert_true(int(price.get("marks", -1)) >= 0, "%s 卡片的印記不為負" % rank)
+	assert_gt(int(config.get("bulk_count", 0)), 1, "一次買多個的數量 > 1")
+	var trader: Trader = Trader.from_game_data()
+	assert_gt(trader.ores.size(), 0, "有礦石")
+	var max_refine: int = int(GameData.get_balance_section("gear").get("max_refine", 0))
+	var covered: Dictionary = {}
+	for ore: Dictionary in trader.ores:
+		var ore_id: String = str(ore.get("id", ""))
+		assert_true(ore_id.begins_with("ore_"), "礦石 ID 以 ore_ 開頭：%s" % ore_id)
+		assert_gt(int(ore.get("price", 0)), 0, "%s 有價格" % ore_id)
+		var low: int = int(ore.get("refine_min", 0))
+		var high: int = int(ore.get("refine_max", 0))
+		assert_true(low >= 1 and low <= high and high <= max_refine, "%s 的精煉範圍合法" % ore_id)
+		for level: int in range(low, high + 1):
+			assert_false(covered.has(level), "+%d 只有一種礦石" % level)
+			covered[level] = true
+		for suffix: String in ["_NAME", "_DESC"]:
+			var text_id: String = ore_id.to_upper() + suffix
+			assert_ne(TranslationServer.translate(text_id), text_id, "缺翻譯：%s" % text_id)
+	assert_eq(covered.size(), max_refine, "+1～+%d 每一級都有礦石" % max_refine)

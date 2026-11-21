@@ -42,7 +42,7 @@
 		},
 		{
 			"id": "npc_trader",
-			"service": "coming_soon",
+			"service": "trader",
 			"position": [9.0, 4.0],
 			"facing": [-0.6, 0.8],
 			"gender": "male",

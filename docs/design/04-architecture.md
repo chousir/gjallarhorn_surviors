@@ -333,6 +333,12 @@ user://save/
 - 詞綴的讀取端：`Battle.refresh_stats` 同步移動速度（`PlayerMotor.base_move_speed`）、普攻的 `gear_pierce`、每個技能的 `pierce_bonus` 與 `gear_damage_bonus`（學會技能時也同步）。
 - 介面：`CharacterPanel` 的裝備頁 `EquipmentPage`、背包頁 `BagPage`，共用 `GearDetailBox`（詳細資料 + 比較表）與 `GearText`（顯示文字）。面板直接改帳號檔與角色檔，發 `gear_changed`，`Hub` 存兩個檔（直接開主城場景時是只在記憶體的帳號）。別的角色穿著中的 uid 由 `Session.worn_by_others()`（讀全部角色檔）提供。主城的戰備值 `Hub.gear_score()` 給選圖介面。
 
+**精煉礦石 `ores`**（WP5.5 新增，預設 `{}`）：礦石 ID → 個數（`SaveSchema.INT_MAP_FIELDS`）。新增欄位、預設值就是舊檔案的正確意義，所以沒有提高版本。
+
+**實作現況（WP5.5）**：
+- 核心：`meta/trader/`（局外 NPC 的功能放這裡，第 2 節）——`Trader`（販賣頁的清單與分類、鎖定原因、售價、`totals`／`sell`、礦石的購買與 `ore_for_refine`）與 `TraderSelection`（標記）。帳號檔與角色檔由呼叫端傳入；`sell` 改帳號檔的倉庫、卡片收藏、碎銀與盟約印記。
+- 介面：`ui/hub/trader_panel.gd`（`TraderPanel`，`HubHud.trader`）。`hub.json` 的行商 `service` 是 `trader`（`HubLayout.SERVICE_TRADER`），`Hub.talk` 開 `Hub.open_trader`；成交或購買發 `changed` → `Hub._on_trade` 存帳號檔、更新左上的碎銀。左上的碎銀改讀 `Hub.gear_account`（有角色時就是 `SaveManager.account()`）。
+
 **實作現況（WP5.4）**：
 - 核心：`CardCatalog`（`data/cards.json`）、`CardSockets`（收藏、鑲嵌中的張數、鑲嵌與卸除的規則、修正值、卡片頁可鑲嵌的裝備）。`GearCatalog.cards` 由 `from_game_data` 填，`GearLoadout.apply` 先移除 `card:` 前綴的修正，再對穿著的每一件加上 `CardSockets.modifiers`（`catalog.cards` 是 null 時不套，直接建立的測試資料就是這樣）。`GearBag.compare` 把裝備上的卡片算進那件裝備。
 - 戰鬥的讀取端：素質與一般數值照舊從 `CharacterStats` 讀；`Battle.refresh_stats` 依每種怪的種族與階級算出「對某種怪的傷害」倍率放進 `HitLog.type_multipliers`（全部是 1.0 時清空，`strike` 不多乘）；擊殺回復在 `Battle._resolve_hits`。

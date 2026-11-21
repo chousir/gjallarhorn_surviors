@@ -5,7 +5,8 @@ extends Node3D
 ##
 ## - 移動沿用遠征的控制（PlayerMotor：WASD／方向鍵／滑鼠點地，沿牆滑動，NPC 也擋路）。
 ## - 靠近 NPC（HubLayout.npc_in_reach）時下方顯示「與 〇〇 交談 [空白鍵]」，名牌變金色；
-##   Space 開啟功能視窗：統領 = 選圖介面（WP4.4：地圖、難度滑桿、出發），其他 = 「即將開放」。
+##   Space 開啟功能視窗：統領 = 選圖介面（WP4.4：地圖、難度滑桿、出發），行商 = 買賣（WP5.5），
+##   其他 = 「即將開放」。
 ## - 快捷鍵（SV-01）：C 角色面板（WP4.5：狀態頁與配點，確定配點時存角色檔）、X 切換角色（回選角畫面）、
 ##   Esc 選項選單。
 ## - 視窗或選單開著時不能移動、不能交談。
@@ -53,6 +54,8 @@ var character: Dictionary = {}
 ## （預設角色的初始裝備放在這裡，不存檔）。
 var gear_account: Dictionary = {}
 var gear_catalog: GearCatalog
+## 行商的規則與價格（第一次交談時建立）。
+var trader: Trader
 ## 目前可以交談的 NPC 索引（-1 = 沒有）。
 var reach_index: int = -1
 var player_avatar: GreyboxAvatar
@@ -86,13 +89,14 @@ func _ready() -> void:
 	_build_obstacles()
 	_build_npcs()
 	_build_player()
-	hud.bind_character(character, SaveManager.account())
+	hud.bind_character(character, gear_account)
 	hud.character_pressed.connect(open_character_panel)
 	hud.switch_pressed.connect(switch_character)
 	hud.options_pressed.connect(open_menu)
 	hud.expedition.depart_requested.connect(Session.start_expedition)
 	hud.character_panel.committed.connect(_on_attributes_committed)
 	hud.character_panel.gear_changed.connect(_on_gear_changed)
+	hud.trader.changed.connect(_on_trade)
 	hud.menu.title_requested.connect(Session.return_to_title)
 	hud.menu.quit_requested.connect(_quit)
 	_update_player_view(0.0)
@@ -118,6 +122,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.expedition.close()
 		elif hud.character_panel.visible:
 			hud.character_panel.close()
+		elif hud.trader.visible:
+			hud.trader.close()
 		elif hud.dialog.visible:
 			hud.dialog.close()
 		elif hud.menu.visible:
@@ -156,8 +162,11 @@ func talk() -> bool:
 	motor.clear_destination()
 	var title: String = tr(HubLayout.name_key(npc_id))
 	var body: String = tr(HubLayout.desc_key(npc_id))
-	if layout.npc_services[reach_index] == HubLayout.SERVICE_EXPEDITION:
+	var service: String = layout.npc_services[reach_index]
+	if service == HubLayout.SERVICE_EXPEDITION:
 		open_expedition()
+	elif service == HubLayout.SERVICE_TRADER:
+		open_trader()
 	else:
 		hud.dialog.open(npc_id, title, body)
 	return true
@@ -173,6 +182,16 @@ func open_expedition() -> void:
 		account.get("cleared_maps", []),
 		GameData.maps,
 		last if last is Dictionary else {}
+	)
+
+
+## 侏儒行商的買賣（WP5.5）：倉庫與碎銀在 gear_account。
+func open_trader() -> void:
+	motor.clear_destination()
+	if trader == null:
+		trader = Trader.from_game_data(gear_catalog)
+	hud.trader.open(
+		trader, gear_account, character, Session.worn_by_others() if Session.has_character() else {}
 	)
 
 
@@ -239,6 +258,13 @@ func _on_gear_changed() -> void:
 	if Session.has_character():
 		SaveManager.save_character(character)
 		SaveManager.save_account()
+
+
+## 行商成交或買礦石：存帳號檔（直接開主城場景時只改記憶體）、更新左上的碎銀與盟約印記。
+func _on_trade() -> void:
+	if Session.has_character():
+		SaveManager.save_account()
+	hud.bind_character(character, gear_account)
 
 
 ## 倉庫與初始裝備：還沒拿過初始裝備的角色在這裡補發（通常 Session.select_character 已經發過）。

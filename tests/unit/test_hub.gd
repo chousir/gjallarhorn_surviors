@@ -35,13 +35,15 @@ func test_hub_data_has_the_v1_npcs() -> void:
 			assert_ne(tr(key), key, "有翻譯：%s" % key)
 		var service: String = _hub.npc_services[i]
 		assert_has(
-			[HubLayout.SERVICE_EXPEDITION, HubLayout.SERVICE_COMING_SOON],
+			[HubLayout.SERVICE_EXPEDITION, HubLayout.SERVICE_TRADER, HubLayout.SERVICE_COMING_SOON],
 			service,
 			"%s 的功能" % npc_id
 		)
 		if service == HubLayout.SERVICE_EXPEDITION:
 			expedition += 1
 			assert_eq(npc_id, "npc_marshal", "出發遠征的是統領（S1.10-01）")
+		if service == HubLayout.SERVICE_TRADER:
+			assert_eq(npc_id, "npc_trader", "買賣的是侏儒行商（S1.10-02）")
 		var data: Dictionary = _hub.npc_data[i]
 		assert_has(CharacterProfile.gender_ids(GameData.appearance), str(data.get("gender", "")))
 		var appearance: Dictionary = data.get("appearance", {})

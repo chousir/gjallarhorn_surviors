@@ -5,8 +5,8 @@ extends CanvasLayer
 ## - 上方中央：地名「號角堡・盟誓廣場」。
 ## - 右上：快捷按鈕「角色 C」「切換角色 X」「選項 Esc」（按鈕不拿焦點，空白鍵不會誤按）。
 ## - 下方中央：靠近 NPC 時的互動提示「與 〇〇 交談 [空白鍵]」。
-## - 功能視窗（HubDialog）、統領的選圖介面（ExpeditionPanel，WP4.4）、角色面板（CharacterPanel，WP4.5）
-##   與選項選單（HubMenu）。
+## - 功能視窗（HubDialog）、統領的選圖介面（ExpeditionPanel，WP4.4）、角色面板（CharacterPanel，WP4.5）、
+##   行商（TraderPanel，WP5.5）與選項選單（HubMenu）。
 ## 資料的讀寫與按鍵都在 Hub，這裡只顯示與發訊號。
 
 signal character_pressed
@@ -37,6 +37,7 @@ var dialog: HubDialog
 var menu: HubMenu
 var expedition: ExpeditionPanel
 var character_panel: CharacterPanel
+var trader: TraderPanel
 
 
 func _ready() -> void:
@@ -55,6 +56,8 @@ func _ready() -> void:
 	root.add_child(expedition)
 	character_panel = CharacterPanel.new()
 	root.add_child(character_panel)
+	trader = TraderPanel.new()
+	root.add_child(trader)
 	menu = HubMenu.new()
 	root.add_child(menu)
 
@@ -87,7 +90,13 @@ func set_prompt(npc_id: String) -> void:
 
 ## 有視窗或選單開著（玩家不能移動、不能交談）。
 func is_modal() -> bool:
-	return dialog.visible or menu.visible or expedition.visible or character_panel.visible
+	return (
+		dialog.visible
+		or menu.visible
+		or expedition.visible
+		or character_panel.visible
+		or trader.visible
+	)
 
 
 func _build_frame() -> void:

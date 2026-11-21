@@ -412,6 +412,16 @@ static func target_damage_multiplier(family_bonus: float, rank_bonus: float) -> 
 	return 1.0 + family_bonus + rank_bonus
 
 
+## 第 16.2 節【提案】：裝備賣給行商的碎銀 = round(每點戰備值的碎銀 × 單件戰備值)（含精煉與欄位倍率）。
+static func gear_sell_silver(gear_score: float, silver_per_gear_score: float) -> int:
+	return roundi(silver_per_gear_score * gear_score)
+
+
+## 第 16.2 節【提案】：裝備賣給行商的盟約印記 = 品質的每階印記 × 階級。
+static func gear_sell_marks(tier: int, marks_per_tier: int) -> int:
+	return marks_per_tier * maxi(0, tier)
+
+
 # ==== 第 17 節：精煉 ====
 
 

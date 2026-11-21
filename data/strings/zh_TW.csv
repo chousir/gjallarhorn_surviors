@@ -392,7 +392,7 @@ NPC_SMITH_NAME,符文鐵匠・辛德里
 NPC_SKALD_NAME,吟遊史官・布拉吉
 NPC_BEASTMASTER_NAME,馴獸師・艾拉
 NPC_MARSHAL_DESC,「號角已經響起，遠征者。」\n選擇地圖與難度的介面即將開放；目前可以直接出發前往灰燼原野。
-NPC_TRADER_DESC,販售各類裝備與精煉用的礦石，也收購你從遠征帶回來的戰利品。\n此功能即將開放。
+NPC_TRADER_DESC,販售精煉用的礦石，也收購你從遠征帶回來的裝備與卡片。
 NPC_SMITH_DESC,以符文精煉武器與防具。\n此功能即將開放。
 NPC_SKALD_DESC,記錄同盟的事蹟；達成成就可得傳頌點數，用來提升抽選特權。\n此功能即將開放。
 NPC_BEASTMASTER_DESC,照顧與培養同行的寵物。\n此功能即將開放。
@@ -663,3 +663,44 @@ UI_CARD_DENY_NONE_LEFT,%s 已經全部鑲在裝備上了。
 UI_CARD_DENY_UNKNOWN,這張卡片已經沒有效果，不能鑲嵌。
 UI_CARD_DENY_NO_SLOT,這件裝備沒有這個插槽。
 UI_CARD_DENY_FILLED,這個插槽已經有卡片了，先卸下。
+UI_TRADER_PAGE_SELL,販賣
+UI_TRADER_PAGE_BUY,購買
+UI_TRADER_SELL,販賣
+UI_TRADER_CATEGORY_ALL,全部
+UI_TRADER_CATEGORY_CARD,卡片
+UI_TRADER_MARK_BELOW_LABEL,一鍵標記品質低於
+UI_TRADER_MARK_BELOW,標記
+UI_TRADER_CLEAR_MARKS,清除標記
+UI_TRADER_SELL_RULE,點擊想賣的物品來標記，再點一次取消。卡片每點一次多標記一張（右鍵減一張）。穿著中的裝備與初始裝備不能賣；鑲在裝備上的卡片會先卸下放回收藏。
+UI_TRADER_TOTAL,已標記：裝備 %d 件、卡片 %d 張　→　碎銀 +%d　盟約印記 +%d
+UI_TRADER_EMPTY,這一類沒有可以賣的物品。
+UI_TRADER_MARKED,【已標記】
+UI_TRADER_PRICE,碎銀 %d／印記 %d
+UI_TRADER_PRICE_EACH,每張 碎銀 %d／印記 %d
+UI_TRADER_CARD_COUNT,收藏 ×%d　已標記 %d 張
+UI_TRADER_CARD_TIP,左鍵多標記一張（到收藏的張數後再點歸零），右鍵減一張。
+UI_TRADER_TILE_SOCKETED,　鑲卡 %d
+UI_TRADER_TILE_CARDS,鑲嵌：%s（賣出時卸下放回收藏）
+UI_TRADER_LOCK_WORN,【鎖定】穿著中
+UI_TRADER_LOCK_WORN_BY_OTHER,【鎖定】%s 穿著中
+UI_TRADER_LOCK_STARTER,【鎖定】初始裝備不能賣
+UI_TRADER_CONFIRM_TITLE,確定賣出？
+UI_TRADER_CONFIRM_BODY,賣出裝備 %d 件、卡片 %d 張，取得碎銀 %d、盟約印記 %d。賣出後無法買回。
+UI_TRADER_CONFIRM_CARDS,鑲在這些裝備上的卡片會先卸下放回收藏：%s
+UI_TRADER_CONFIRM_CANCEL,取消
+UI_TRADER_CONFIRM_OK,確定賣出
+UI_TRADER_SOLD,成交：碎銀 +%d、盟約印記 +%d
+UI_TRADER_BOUGHT,買了 %s ×%d（碎銀 −%d）
+UI_TRADER_DENY_SILVER,碎銀不足
+UI_TRADER_DENY_UNKNOWN,沒有這種礦石
+UI_TRADER_DENY_COUNT,數量不對
+UI_TRADER_BUY_INTRO,精煉裝備用的礦石，用碎銀購買。精煉請找廣場東側的符文鐵匠（即將開放）。
+UI_TRADER_BUY_BUTTON,×%d・碎銀 %d
+UI_TRADER_ORE_OWNED,持有 %d 個
+UI_TRADER_ORE_RANGE,精煉到 +%d～+%d 用
+ORE_BOG_IRON_NAME,沼鐵礦
+ORE_BOG_IRON_DESC,從沼澤淤泥裡淘洗出的鐵砂，鐵匠用來做最初幾道鍛打。
+ORE_STAR_IRON_NAME,星隕鐵
+ORE_STAR_IRON_DESC,從天外墜落的隕鐵，質地堅硬，經得起更深的鍛打。
+ORE_RUNE_STEEL_NAME,符文鋼錠
+ORE_RUNE_STEEL_DESC,侏儒以符文淬煉的鋼錠，只用在最頂尖的精煉。

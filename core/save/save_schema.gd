@@ -25,6 +25,8 @@ const ACCOUNT_FIELDS: Dictionary = {
 	"next_gear_uid": 1,
 	## 卡片收藏（階段 5）：卡片 ID → 張數。
 	"cards": {},
+	## 精煉礦石（WP5.5，向行商購買、WP5.6 精煉時消耗）：礦石 ID → 個數。
+	"ores": {},
 	## 寵物與配件（階段 6）。
 	"pets": [],
 	"pet_accessories": [],
@@ -71,7 +73,7 @@ const CHARACTER_FIELDS: Dictionary = {
 
 ## 值一律是整數的字典欄位（JSON 讀回來的數字是浮點數，要轉回整數）。
 const INT_MAP_FIELDS: PackedStringArray = [
-	"privilege_levels", "cards", "achievements", "attributes", "talents", "equipped"
+	"privilege_levels", "cards", "ores", "achievements", "attributes", "talents", "equipped"
 ]
 
 

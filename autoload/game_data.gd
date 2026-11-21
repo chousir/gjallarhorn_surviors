@@ -18,6 +18,7 @@ const EXPEDITIONS_PATH: String = "res://data/expeditions.json"
 const EQUIPMENT_BASES_PATH: String = "res://data/equipment_bases.json"
 const EQUIPMENT_AFFIXES_PATH: String = "res://data/equipment_affixes.json"
 const CARDS_PATH: String = "res://data/cards.json"
+const ORES_PATH: String = "res://data/ores.json"
 const JSON_EXTENSION: String = "json"
 
 ## data/balance.json 的內容（各區段見該檔）。
@@ -52,6 +53,8 @@ var equipment_bases: Dictionary = {}
 var equipment_affixes: Dictionary = {}
 ## data/cards.json：魔物卡片的效果、怪物種族與可指定的階級（WP5.4；用 CardCatalog 查詢）。
 var cards: Dictionary = {}
+## data/ores.json：精煉礦石的價格與適用的精煉等級（WP5.5 行商販售、WP5.6 精煉消耗；用 Trader 查詢）。
+var ores: Dictionary = {}
 
 
 func _ready() -> void:
@@ -90,6 +93,7 @@ func reload() -> void:
 	equipment_bases = load_json_dictionary(EQUIPMENT_BASES_PATH)
 	equipment_affixes = load_json_dictionary(EQUIPMENT_AFFIXES_PATH)
 	cards = load_json_dictionary(CARDS_PATH)
+	ores = load_json_dictionary(ORES_PATH)
 	maps.clear()
 	for path: String in list_json_files(MAPS_DIR):
 		var data: Dictionary = load_json_dictionary(path)
