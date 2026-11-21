@@ -71,8 +71,8 @@
 | S1.2-04～05 | 兩職業特性 | 2 | 單元測試 | 已實作（職業數值 WP2.1；劍士 11 個技能 WP2.4：`test_sw_skills`、`sw_skills`；魔法師 11 個技能 WP2.5：`test_mg_skills`、`mg_skills`，含火牆阻擋非災主怪物）；霸體的免疫擊退與硬直要等玩家有這些機制 |
 | S1.2-06 | 金屬反光、動態光源 | 7、8 | 截圖 | 部分實作：魔法師施法的動態點光源已在灰盒階段實作（WP2.5，`test_mg_skills`、情境 `mg_skills` 截圖可見地面被照亮；`stress_600 --skills=on` 實測同時 3 盞、GPU 時間 2.16 → 2.18 ms）；金屬反光與正式特效在階段 7、8 |
 | SX-02 | 等級上限與素質點 | 4 | 單元測試 | 已實作（WP4.4：Base 1～99、Job 0～50 的經驗曲線與上限、Base 升級的素質點，`test_expedition`；素質點的分配 WP4.5：角色面板，`test_character_sheet`、情境 `character_panel`） |
-| S1.3-01～08 | 天賦樹規則與四種節點 | 5 | 單元測試 + 截圖 | 未開始 |
-| S1.3-09～10、SX-05 | 兩職業各三分支內容 | 5 | 資料測試 + 截圖 | 未開始 |
+| S1.3-01～08 | 天賦樹規則與四種節點 | 5 | 單元測試 + 截圖 | 設計待審（WP5.7：規則與補充規則 R1～R8、不合法加點的拒絕表在 `07-talents.md` 第 1 節），未實作 |
+| S1.3-09～10、SX-05 | 兩職業各三分支內容 | 5 | 資料測試 + 截圖 | 劍士設計待審（WP5.7：`07-talents.md` 第 3 節，可行性檢查 3.4）；魔法師在 WP5.8；未實作 |
 | SX-03 | 基礎技能 | 2、5 | 單元測試 | 部分實作：技能資料的 `is_basic_skill`；劍士為狂擊、旋風斬、挑釁（`test_sw_skills`）；卡池只出基礎技能與已解鎖的技能（WP3.1：`test_draft_pool` 以受限的解鎖清單抽樣一萬次）；天賦解鎖在階段 5，之前由 `classes.json` 的 `pre_talent_unlocked_skills` 暫代 |
 | SX-04 | 天賦重置 | 5 | 單元測試 | 未開始 |
 | S1.4-01 | 三種移動方式 | 1 | 截圖 + 手動 | 已實作（`test_player_motor`、`test_grid_path_finder`、`test_arena_map`、`test_input_map`；情境 `move_basic`；手動試玩待使用者） |
