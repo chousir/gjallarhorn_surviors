@@ -58,7 +58,8 @@ func test_quality_structure_by_sampling() -> void:
 	for quality: int in 5:
 		for i: int in SAMPLES:
 			var base_id: String = bases[i % bases.size()]
-			var owner: String = SWORDSMAN if i % 2 == 0 else MAGE
+			# 每輪基底換一次職業，兩職業都能穿的基底兩種職業都會抽到。
+			var owner: String = SWORDSMAN if floori(float(i) / bases.size()) % 2 == 0 else MAGE
 			var tier: int = 1 + i % _catalog.tier_count()
 			var item: Dictionary = _generator.generate(base_id, tier, quality, owner, rng)
 			_check_structure(item, quality, owner)
