@@ -9,6 +9,8 @@ extends AutoTestScenario
 ##    - 最後一張時，從通道兩端與礦室的門走過來的怪都有（玩家左右兩側各 ≥ 3 隻）。
 ## 3. 遮擋：玩家貼著北平巷的南牆站（鏡頭從南邊斜看，牆會擋住牆後一小段地面），截圖 04_against_wall，
 ##    確認玩家與身邊的怪沒有被牆蓋住（灰盒岩壁高 1.2）。
+## 4. 施法光源：回到北平巷、打開戰鬥（魔法師的魔力彈普攻會點起動態光源），等到畫面上有施法光源時
+##    截圖 05_cast_light，確認暗處的怪被照亮（室內光照「較暗，凸顯動態光源」）。
 ## 卡住比例與轉角的數字在 headless 的 tests/integration/test_deeps_flow.gd。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -22,6 +24,8 @@ const FLOW_INTERVAL: float = 3.0
 const SIDE_MIN: int = 3
 ## 北平巷的南牆（格子第 9 列）的北緣 z = −72 + 9 × 2。
 const DRIFT_SOUTH_WALL_Z: float = -54.0
+## 等施法光源最多幾秒。
+const LIGHT_WAIT: float = 6.0
 
 var _arena: Arena
 var _battle: Battle
@@ -29,7 +33,7 @@ var _battle: Battle
 
 func run() -> void:
 	Arena.map_override = MAP_ID
-	Arena.requested_class_id = "swordsman"
+	Arena.requested_class_id = "mage"
 	Arena.level_up_draft = false
 	Arena.run_loot = false
 	Arena.run_meat = false
@@ -50,6 +54,22 @@ func run() -> void:
 	await _check_hall()
 	await _check_flow()
 	await _check_against_wall()
+	await _check_cast_light()
+
+
+func _check_cast_light() -> void:
+	_battle.motor.position = DRIFT_POINT
+	_arena.camera.snap_to(DRIFT_POINT)
+	_battle.combat_enabled = true
+	var view: SkillView = _arena.get_node("%SkillView") as SkillView
+	var waited: float = 0.0
+	while waited < LIGHT_WAIT and view.visible_counts()["lights"] == 0:
+		await wait_frames(1)
+		waited += get_process_delta_time()
+	var lights: int = view.visible_counts()["lights"]
+	print("[deeps_layout] 施法光源 %d 盞（等了 %.2f 秒）" % [lights, waited])
+	check(lights > 0, "魔力彈點起施法光源（%d 盞）" % lights)
+	await screenshot("05_cast_light")
 
 
 func _check_against_wall() -> void:
