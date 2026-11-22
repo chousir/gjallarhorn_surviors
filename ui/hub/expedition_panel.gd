@@ -111,7 +111,7 @@ func _ready() -> void:
 	difficulty_panel.confirmed.connect(_on_difficulty_confirmed)
 
 
-## 打開介面。cleared：帳號已通關的地圖；built：有地圖本體的 ID（GameData.maps）；
+## 打開介面。cleared：帳號已通關的地圖；built：已完成的地圖本體（MapCatalog.built_maps）；
 ## last：上次的遠征（帳號檔的 last_expedition：map_id、difficulty），用來預選地圖與難度。
 func open(gs: int, cleared: Array, built: Dictionary, last: Dictionary = {}) -> void:
 	gear_score = gs

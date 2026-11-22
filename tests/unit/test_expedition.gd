@@ -126,7 +126,8 @@ func test_catalog_data() -> void:
 		assert_true(tiers.x >= 1 and tiers.y >= tiers.x, "%s 的裝備階級" % id)
 		if i > 0:
 			assert_lt(catalog.index_of(catalog.requires(i)), i, "%s 的前置地圖排在前面" % id)
-		if GameData.maps.has(id):
+		# 還在製作中的地圖（work_in_progress）可以還沒有頭目（WP6.3 的礦坑）。
+		if MapCatalog.built_maps(GameData.maps).has(id):
 			var calamities: Array[String] = []
 			for boss: Dictionary in MapCatalog.bosses(GameData.get_map(id)):
 				if bool(boss["calamity"]):
@@ -156,6 +157,20 @@ func test_unlock_rules() -> void:
 	assert_eq(catalog.default_index(gs, [ASHEN], built, ASHEN), 0, "上次的地圖仍解鎖")
 	assert_eq(catalog.default_index(0, [], {}), 0, "全部鎖住時選第一張")
 	assert_eq(MapCatalog.from_data({}).default_index(0, [], {}), -1, "空清單")
+
+
+## WP6.3：地圖檔標了 work_in_progress 的不算完成（礦坑的版面先做，怪物與頭目在 WP6.4）。
+func test_work_in_progress_maps_are_not_built() -> void:
+	var maps: Dictionary = {ASHEN: {"id": ASHEN}, DEEPS: {"id": DEEPS, "work_in_progress": true}}
+	var built: Dictionary = MapCatalog.built_maps(maps)
+	assert_eq(built.keys(), [ASHEN], "製作中的地圖被濾掉")
+	var catalog: MapCatalog = MapCatalog.from_data(GameData.expeditions)
+	var gs: int = catalog.unlock_gs(1)
+	assert_false(catalog.is_unlocked(1, gs, [ASHEN], built), "條件都滿足也不能去製作中的地圖")
+	assert_true(GameData.maps.has(DEEPS), "礦坑的地圖檔存在（直接開場景、情境用）")
+	var deeps_built: bool = MapCatalog.built_maps(GameData.maps).has(DEEPS)
+	var deeps_wip: bool = bool(GameData.get_map(DEEPS).get("work_in_progress", false))
+	assert_ne(deeps_built, deeps_wip, "礦坑：標了製作中就不算完成")
 
 
 func test_bosses_are_sorted_by_time() -> void:

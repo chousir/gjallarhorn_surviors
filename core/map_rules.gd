@@ -6,6 +6,7 @@ extends RefCounted
 ## 2. 隨機取相距 10～40 單位的可行走點，路徑距離 ÷ 直線距離的第 95 百分位 ≤ 2.0、最大值 ≤ 3.0。
 ##    路徑是八方向格子路徑（流場），所以開闊地上也會比直線多最多約 8%。
 ## 3. 任兩個障礙物之間的縫隙不是 0（相接或重疊）就是至少 3.0 單位（最大怪物直徑的兩倍）。
+##    相接的方塊與圓柱算同一個障礙物（見 narrow_gaps）。
 ## 門檻由呼叫端傳入（規範的數字寫在測試與架構文件）。不依賴場景樹。
 
 
@@ -113,6 +114,8 @@ static func _random_open_point(
 
 
 ## 規則 3：縫隙大於 0 而且小於 min_gap 的障礙物組合，每一組是 "名稱 A／名稱 B：縫隙"。
+## 相接或重疊（縫隙 ≤ 0）的形狀先併成同一個障礙物（WP6.3：一面不規則的岩壁拆成好幾個相接的方塊，
+## 同一面牆裡兩個不相鄰的方塊之間「縫隙」其實被第三個方塊填滿，不算窄縫），只比較不同障礙物之間的形狀。
 static func narrow_gaps(map: ArenaMap, min_gap: float) -> PackedStringArray:
 	var shapes: Array[Dictionary] = []
 	for k: int in map.boxes.size():
@@ -125,13 +128,38 @@ static func narrow_gaps(map: ArenaMap, min_gap: float) -> PackedStringArray:
 				"radius": map.circle_radii[k]
 			}
 		)
-	var result: PackedStringArray = []
-	for a: int in shapes.size():
-		for b: int in range(a + 1, shapes.size()):
+	var count: int = shapes.size()
+	var gaps: PackedFloat32Array = []
+	gaps.resize(count * count)
+	var groups: PackedInt32Array = []
+	groups.resize(count)
+	for a: int in count:
+		groups[a] = a
+	for a: int in count:
+		for b: int in range(a + 1, count):
 			var gap: float = shape_gap(shapes[a], shapes[b])
-			if gap > 0.0 and gap < min_gap:
+			gaps[a * count + b] = gap
+			if gap <= 0.0:
+				groups[_root(groups, a)] = _root(groups, b)
+	var result: PackedStringArray = []
+	for a: int in count:
+		for b: int in range(a + 1, count):
+			var gap: float = gaps[a * count + b]
+			if gap > 0.0 and gap < min_gap and _root(groups, a) != _root(groups, b):
 				result.append("%s／%s：%.2f" % [shapes[a]["name"], shapes[b]["name"], gap])
 	return result
+
+
+## 併查集找代表（順便壓縮路徑）。
+static func _root(groups: PackedInt32Array, index: int) -> int:
+	var root: int = index
+	while groups[root] != root:
+		root = groups[root]
+	while groups[index] != root:
+		var next: int = groups[index]
+		groups[index] = root
+		index = next
+	return root
 
 
 ## 兩個形狀之間的最短距離（相接或重疊時 ≤ 0）。形狀是 {"rect"} 或 {"center", "radius"}。

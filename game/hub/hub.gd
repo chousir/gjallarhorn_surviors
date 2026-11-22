@@ -198,7 +198,7 @@ func open_expedition() -> void:
 	hud.expedition.open(
 		gear_score(),
 		account.get("cleared_maps", []),
-		GameData.maps,
+		MapCatalog.built_maps(GameData.maps),
 		last if last is Dictionary else {}
 	)
 	# 起手技能（WP5.8）：依角色已確定的天賦與穿著的武器；預選上次的（不能選了就用職業預設）。

@@ -5,11 +5,15 @@ extends RefCounted
 ## - 時段：太陽的顏色、強度、俯角（度），環境光的顏色與強度，背景色。
 ## - 天氣：太陽強度與環境光強度的倍率、霧的濃度（0 = 沒有霧）與顏色。
 ## 亂數由 Arena 另外建立（世界種子 + 偏移），不消耗戰鬥的任何亂數序列。
+## 室內地圖（WP6.3）：地圖檔有 lighting 時不抽時段與天氣，改用 lighting 的固定光照（見 from_lighting），
+## 上方標示的文字是 lighting.label 的翻譯（例如「地底」）。
 
 var time_id: String = ""
 var weather_id: String = ""
 var time_data: Dictionary = {}
 var weather_data: Dictionary = {}
+## 固定光照的標示文字 ID（室內地圖；空字串 = 用時段・天氣）。
+var label_key: String = ""
 
 
 ## 依 rng 均勻抽一個時段與一種天氣。資料是空的時候回傳兩個欄位都空的物件。
@@ -40,8 +44,25 @@ static func make(config: Dictionary, time: String, weather: String) -> RunAmbien
 	return ambience
 
 
-## 上方的標示文字：「黃昏・起霧」。
+## 室內地圖的固定光照：lighting 的太陽、環境光、背景、霧，欄位與 balance.json 的時段、天氣相同
+## （太陽與環境光不再乘天氣倍率）。
+static func from_lighting(lighting: Dictionary) -> RunAmbience:
+	var ambience: RunAmbience = RunAmbience.new()
+	ambience.time_data = lighting.duplicate()
+	ambience.weather_data = {
+		"sun_scale": 1.0,
+		"ambient_scale": 1.0,
+		"fog_density": float(lighting.get("fog_density", 0.0)),
+		"fog_color": str(lighting.get("fog_color", "808080")),
+	}
+	ambience.label_key = str(lighting.get("label", ""))
+	return ambience
+
+
+## 上方的標示文字：「黃昏・起霧」；室內地圖是 lighting.label（「地底」）。
 func label() -> String:
+	if not label_key.is_empty():
+		return TranslationServer.translate(label_key)
 	if time_id.is_empty() or weather_id.is_empty():
 		return ""
 	return (

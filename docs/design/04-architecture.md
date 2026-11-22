@@ -270,7 +270,9 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 ```
 
 - 障礙物只有軸對齊方塊與圓柱；`height` 只影響顯示。
-- **地圖規範**（WP3A.4，`core/map_rules.gd`、`tests/unit/test_map_rules.gd`）：沒有標 `"rules_exempt": true` 的地圖必須（1）沒有與主要區域不連通的可行走格；（2）隨機 500 組相距 10～40 單位的可行走點，路徑 ÷ 直線的第 95 百分位 ≤ 2.0、最大 ≤ 3.0；（3）任兩個障礙物的縫隙不是 0 就是 ≥ 3.0（最大怪物直徑的兩倍）。`map_test_arena` 豁免（長牆與窄縫是測試用的）。
+- **地圖規範**（WP3A.4，`core/map_rules.gd`、`tests/unit/test_map_rules.gd`）：沒有標 `"rules_exempt": true` 的地圖必須（1）沒有與主要區域不連通的可行走格；（2）隨機 500 組相距 10～40 單位的可行走點，路徑 ÷ 直線的第 95 百分位 ≤ 2.0、最大 ≤ 3.0；（3）任兩個障礙物的縫隙不是 0 就是 ≥ 3.0（最大怪物直徑的兩倍；WP6.3 起相接的方塊與圓柱先併成同一個障礙物再比較）。`map_test_arena` 豁免（長牆與窄縫是測試用的）。
+- **室內地圖與格子版面**（WP6.3，`core/tile_layout.gd`、`map_nidavellir_deeps`）：`layout.tiles` 用字元格子描述牆體 —— `origin`（第 0 列第 0 欄的最小角）、`size`（格寬）、`rows`（第 0 列在最北 −Z）、`solid`（擋路的字元 → `{kind, height}`，相鄰同字元貪婪合併成矩形）、`decor`（不擋路的字元 → 種類，例如 `rail`、`lamp`）。`ArenaMap.from_layout` 把合併後的方塊加在 `obstacles` 之後；`box_kinds` 給顯示選顏色（地圖檔的 `greybox_colors`），`map.tiles` 留給 `MapDressing`（軌道、礦燈）。`tiles` 的範圍要等於 `bounds`（`test_tile_layout`）。其他地圖層級的欄位：`layout.spawn_attempts`（生成點最少抽幾次，室內牆多時提高；0 = 照 `balance.json`）、`lighting`（固定光照：太陽、環境光、背景、霧、礦燈與玩家光源，取代每局隨機的時段天氣；`label` 是上方標示的翻譯 ID）、`work_in_progress`（`true` = 地圖本體還沒完成，`MapCatalog.built_maps` 濾掉、主城不能出發，直接開場景與情境可以用）。
+- **障礙物索引的查詢**（WP6.3）：`ArenaMap.build_obstacle_index(reach)` 之後，`resolve_circle_indexed`、`overlaps_circle_indexed`、`segment_clear_indexed` 只看所在格附近的障礙物；半徑（加線段長度）超過 reach 時退回逐一檢查，結果與逐一檢查完全相同。投射物撞牆與生成點檢查用索引版；視線（`line_of_sight`）的線段很長，仍是逐一檢查。
 - 可行走格不存檔，由 `ArenaMap.build_blocked_cells(單位半徑)` 依障礙物外擴算出，所以不同體型的單位可以各自建一份。`cell_size` 不得假設為 1。
 - `core/arena_map.gd`（`ArenaMap`）：解析、圓形碰撞（沿法線推出 → 沿牆滑動、不卡角）、線段檢查。`core/grid_path_finder.gd`（`GridPathFinder`）：點地移動的格狀尋路（`AStarGrid2D`，禁止斜切障礙物角）+ 拉直；直線走得到就不走格子。
 

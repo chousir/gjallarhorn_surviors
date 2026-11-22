@@ -4,9 +4,9 @@
 
 ## 目前位置
 
-- **階段**：6 成就、特權、寵物、第二張地圖 進行中（2／5 已完成，2026-11-22）。階段 1～5（含插入的 3A、3B）全部工作包都已完成；階段 5 的收尾效能在 `docs/reports/phase-05-perf.md`。
+- **階段**：6 成就、特權、寵物、第二張地圖 進行中（3／5 已完成，2026-11-22）。階段 1～5（含插入的 3A、3B）全部工作包都已完成；階段 5 的收尾效能在 `docs/reports/phase-05-perf.md`。
 - **階段 3、4 的使用者試玩還沒做**（見「未決事項」）。2026-11-21 開工前問過使用者，回覆「直接做 WP5.1」，試玩之後再找時間。
-- **目前的工作包**：**WP6.3 廢棄礦坑地圖**（室內地圖：通道、房間、死路、礦車軌道的牆體配置，以資料描述；流場尋路在狹窄通道不卡牆、不堆在轉角；室內光照較暗；小地圖呈現牆體輪廓；情境 `deeps_layout` 截圖與怪群在通道流動的截圖序列）。必讀：`docs/plans/phase-06-achievements-pets-map2.md` 的 WP6.3、`01-spec.md` 的地圖章節、`05-art-direction.md` 的光照、`data/maps/map_ashen_marches.json`（地圖資料的寫法）。**階段 5 的使用者試玩還沒做**（見「未決事項」的 WP5.2～WP5.8）。
+- **目前的工作包**：**WP6.4 廢棄礦坑的怪物、頭目、災主**（8 種一般怪的行為、4 隻頭目與災主「法夫尼爾之影」14:00 登場、波次表、Tier 3～4 掉落與卡片、解鎖條件 GS + 通關灰燼原野；整合測試驗證登場時間、情境 `deeps_boss`）。必讀：`docs/plans/phase-06-achievements-pets-map2.md` 的 WP6.4、`02-naming.md` 廢棄礦坑的怪物表、`data/maps/map_nidavellir_deeps.json`（WP6.3 的版面；**要拿掉 `work_in_progress`、換掉暫用的怪物清單與波次表、加 `bosses`**）、`docs/reports/phase-06-deeps.md`（礦坑的流動與效能數字）、下方「實測筆記」的「廢棄礦坑（WP6.3）」。**階段 3～5 的使用者試玩還沒做**（見「未決事項」）。
 - **WP4.4 之後直接開遊戲（不帶場景參數）會進標題畫面**：開始 → 選角 → 建立角色 → 進入 → **主城**（號角堡・盟誓廣場）→ 走到統領旁按空白鍵 → **選圖介面**（地圖清單、頭目時間、怪物、掉落預覽、解鎖條件；「難度調整」五項滑桿）→ 出發 → 遠征（以角色的職業、角色檔的素質與 Base 等級，WP4.5；頭像框是角色名）→ 陣亡／通關／放棄 → 結算顯示 Base／Job 經驗與升級提示（已存檔）→「返回號角堡」或「再次遠征」。主城裡 C 角色面板（狀態頁：等級與經驗、Base 升級得到的素質點配點、衍生數值；確定配點才存檔）、X 回選角畫面、Esc 選項選單。正式存檔在 `user://save`（`%APPDATA%\Godot\app_userdata\<專案名>\save`）。
 - **WP3.6 之後直接開遊戲**：完整 HUD（左上頭像框、上方計時與統計、右上小地圖、下方道具列與技能列、腳下 HP 條）、烤肉、Esc 暫停選單（可放棄遠征）、新的結算畫面；每局隨機時段與天氣。
 - **直接開遊戲現在預設是灰燼原野**（`map_ashen_marches`，有波次表、頭目、事件）；`-- --map=map_test_arena` 換回舊的灰盒地圖。情境基底預設 `map_test_arena`，要灰燼原野的情境自己設 `Arena.map_override`（見 `boss_fight`）。
@@ -76,6 +76,7 @@
 | 2026-11-22 | WP5.8 魔法師天賦、起手技能、階段 5 收尾（Opus 5.5） | **設計**：`07-talents.md` 第 7 節魔法師三分支（火 17、冰 18、奧術 18 個節點，共 53）與第 9 節起手技能；使用者回覆「照稿實作」、冰系生存節點保留、校正超出範圍先回報。**資料**：`data/talents.json` 加 `mg_fire`／`mg_frost`／`mg_arcane`；翻譯 `TAL_MG_*`、`TALENT_BRANCH_MG_*`、限法杖／符文書。**新機制**：M5 依目標狀態增傷（`damage_vs_status:chilled|frozen|burning`，`HitLog.strike` 在卡片倍率之後乘，持續傷害不算）；K5 燎原（`TalentRuntime.after_hits`：燃燒中的怪死亡時，燃燒跳到 2.5 公尺內最近的 2 隻）、K6 碎冰（凍結中的怪沒爆擊的直接命中改成爆擊）、K7 奧能過載（`after_release`：其他技能冷卻 −0.5 秒）、K8 秘法洪流（`ProjectileManager.pierce_ramps`：每貫穿一隻 +25% 累加）。**起手技能**：`core/talents/start_skill.gd`（`StartSkill`）、角色檔 `start_skill`（不需遷移）、`classes.json` 的 `default_start_skill`（劍士狂擊、魔法師火矢）、選圖介面的「起手技能」列、`Session.start_expedition` 第 3 個參數、`Arena.resolve_start_skill`（命令列 `--start-skill=`）、`BotRun.create` 的 `start_skill`。**校正**：`test_bot_run` 改帶職業預設的起手技能——Lv.5 劍士 68.8 秒（不帶 70.8）、魔法師 75.0 秒（不帶 73.5），災主登場 Lv.29（兩者相同），都在範圍內，不改數值。**測試**：`test_talent_mage` 13 項、`test_start_skill` 8 項（含兩職業五組配點各抽一萬次，未學會的技能沒有出現）、`test_talent_data` 改成依職業、`test_gear_loadout.test_second_map_gs_reachable`（第一張圖最高階一般品質穿滿就夠第二張圖的 150）；情境 `talent_mage`（70 項）；`stress_600` 加 `--talents=on`。**階段收尾**：`docs/reports/phase-05-perf.md`、階段驗收清單。 |
 | 2026-11-22 | WP6.1 成就與吟遊史官（Opus 5.5） | **成就**：`data/achievements.json` 21 個（首次通關、首殺 4 頭目與災主、Job 10～50、累積擊殺、累積精煉成功、收集卡片種類；共 50 點【提案】）；`Achievements`（`meta/skald/`）——進度從帳號檔算（通關看 `cleared_maps`，其他看新欄位 `records`：只增不減的累積紀錄），達成後到史官領取（`achievements[ID] = 1`、加 `saga_points`），選角與打開史官時補登舊存檔（各角色最高 Job、持有與鑲嵌中的卡片）。**紀錄的寫入點**：`RunState.slain`（`Battle._resolve_hits` 記頭目與災主）→ `Arena.settle` → `Session.settle_expedition` 多兩個參數（擊殺數、擊敗的頭目），回傳剛達成的成就（`Session.KEY_ACHIEVEMENTS`）；精煉成功在 `Hub._on_refine`。**特權**：`PrivilegeShop`——升級花費 `cost_base + floor(cost_step × 已升級數)`（`Formulas.privilege_upgrade_cost`，全部升滿 60 點【提案】）、等級存帳號檔 `privilege_levels`，有角色的遠征開局 `PrivilegeShop.apply`。**介面**：主城的史官開放（`HubLayout.SERVICE_SKALD`）；`SkaldPanel` 強化（圓點、每局次數、升級按鈕）與成就（進度條、點數、領取、全部領取）兩個分頁；`AchievementToast`：主城精煉後在上方、遠征結算時在結算面板下方一塊列出名稱與點數，結算的戰利品欄多一行「成就達成 n 項」。**測試**：`test_achievements` 11 項（資料、點數預算、公式向量、紀錄、補登、領取、存檔欄位、升級、套進戰鬥、戰鬥記首殺、結算）；情境 `skald_ui`（40 項）。 |
 | 2026-11-22 | WP6.2 寵物（Opus 5.5） | **設計**：`docs/design/09-pets.md`，使用者審稿——取得方式改成「怪物掉寵物蛋」，其他照提案；蛋的來源與掉率是審稿後補的【提案】。**資料與規則**：`data/pets.json` 4 隻（各 1 件配件、1 種進化；`rules` 是門檻、花費、親密度、進化倍率）；`PetKeeper`（`meta/beastmaster/`）——帳號檔 `pets`（每隻 `{id, intimacy, accessory, equipped, evolved}`，讀取時整理型別）、角色檔新欄位 `pet`（出戰）、孵化、餵食、配件、進化、遠征後的親密度、數值類效果的修正（FLAT，來源 `pet:<ID>`）；`Formulas` 第 22 節 `pet_stage`、`pet_intimacy_after`、`pet_effect_value`。**寵物蛋**：`PetEggs`（獨立亂數 `Battle.PET_SEED_OFFSET`，已經有的不掉、同一局同一種最多一顆）→ `GearDropField` 的掉落物 `pet_egg` → `Session.settle_expedition` 孵化（`KEY_PETS_HATCHED`）、出戰寵物加親密度（`KEY_PET_GAIN`），結算畫面各一行；撿起時中央提示「取得：〇〇之蛋」。**遠征**：`Arena.apply_pet`（只在有角色時：建立寵物蛋、加數值、`PetCompanion` 跟隨與撲咬、雷擊、飛一圈，`PetView` 灰盒）；新接的 `pickup_radius`（`PickupManager.radius_scale`）。**介面**：馴獸師開放（`HubLayout.SERVICE_BEASTMASTER`、`BeastmasterPanel`：四隻的清單、親密度條、目前與下一階段的效果、配件、蛋的來源、餵食／配件／進化（按兩次確認））；角色面板寵物頁 `PetsPage`（點一下出戰）。**測試**：`test_pets` 15 項；情境 `pet_ui`（41 項）、`pet_follow`（19 項）；`hub_walk` 改測馴獸師視窗，`character_panel` 的 `05` 改成寵物頁。 |
+| 2026-11-22 | WP6.3 廢棄礦坑地圖（Opus 5.5） | **版面**：`data/maps/map_nidavellir_deeps.json`，144 × 144 單位、字元格子描述（`layout.tiles`，新的 `core/tile_layout.gd` 合併成 83 個方塊）：中央大廳、東西兩廳、四間礦室、平巷與橫坑（寬 6，三段窄道寬 4）、六條死路、礦車軌道與廢棄礦車、28 盞礦燈。通過地圖規範（規則 3 改為相接的方塊算同一個障礙物；灰燼原野不變）。**室內光照**：地圖檔的 `lighting` 取代每局隨機的時段天氣（太陽 0.12、環境光 0.32），上方標示「地底・礦燈」，礦燈與玩家身上的光源（`game/arena/map_dressing.gd`）。**小地圖**：室內地圖改成通道亮、岩壁暗。**流動**（`test_deeps_flow`）：固定路線 180 秒，卡住平均 0.8%、堆在轉角 0.2%（門檻 5%／2.5%）；生成量是灰燼原野的 95%（地圖的 `spawn_attempts` 16）。**效能**：投射物撞牆與生成點檢查改用障礙物索引（與逐一檢查完全一致）；`stress_600` 測試地圖 147.9、灰燼原野 128.3（都比階段 5 快），新的 `--map=deeps` 109.2／最低 50.2。**未完成標記**：地圖檔 `work_in_progress`，主城顯示「地圖尚未開放」，怪物與波次暫用灰燼原野的、沒有頭目（WP6.4）。驗證：測試 780 個全過、`check.ps1` 全綠；情境 `deeps_layout`（7 張截圖）、`stress_600` 三種地圖、`smoke`、`expedition_flow`、`hub_walk`、`hud_full`、`wave_surround` 通過。報告 `docs/reports/phase-06-deeps.md` |
 
 ## 目前的檔案配置
 
@@ -150,6 +151,7 @@
 - WP5.8：`core/talents/start_skill.gd`（`StartSkill`）、`autotest/talent_mage.gd`、`tests/unit/test_talent_mage.gd`、`test_start_skill.gd`、`docs/reports/phase-05-perf.md`；`StatIds.damage_vs_status`、`HitLog.bonus_vs_*`／`frozen_crit_multiplier`／`status_bonus`、`TalentRuntime.after_hits`／`after_release`／`nearest`、`ProjectileManager.pierce_ramps`、`BasicAttack.pierce_ramp`、`ExpeditionPanel.set_start_skills`／`choose_start_skill`、`Arena.resolve_start_skill`／`default_start_skill`。
 - WP6.1：`data/achievements.json`（`GameData.achievements`）、`meta/skald/achievements.gd`（`Achievements`）、`meta/skald/privilege_shop.gd`（`PrivilegeShop`）、`ui/hub/skald_panel.gd`（`SkaldPanel`，`HubHud.skald`）、`ui/hud/achievement_toast.gd`（`AchievementToast`，`HubHud`／`BattleHud.achievement_toast`）、`autotest/skald_ui.gd`、`tests/unit/test_achievements.gd`；帳號檔 `records`、`RunState.slain`、`Formulas.privilege_upgrade_cost`、`balance.json` 的 `privileges.*.cost_base`／`cost_step`。
 - WP6.2：`data/pets.json`（`GameData.pets`）、`meta/beastmaster/pet_keeper.gd`（`PetKeeper`）、`game/run/pet_eggs.gd`（`PetEggs`）、`game/run/pet_companion.gd`（`PetCompanion`，`Battle.pet`）、`game/run/pet_view.gd`（`PetView`，`Arena.pet_view`）、`ui/hub/beastmaster_panel.gd`（`BeastmasterPanel`，`HubHud.beastmaster`）、`ui/character/pets_page.gd`（`PetsPage`，`CharacterPanel.pets_page`）、`ui/character/pet_text.gd`（`PetText`：效果文字）、`autotest/pet_ui.gd`、`autotest/pet_follow.gd`、`tests/unit/test_pets.gd`；角色檔 `pet`、`Battle.pet_eggs`、`PickupManager.radius_scale`、`Session.KEY_PETS_HATCHED`／`KEY_PET_GAIN`、`LootText.is_egg`／`egg_name`。
+- WP6.3：`data/maps/map_nidavellir_deeps.json`、`core/tile_layout.gd`（`TileLayout`，`ArenaMap.tiles`）、`game/arena/map_dressing.gd`（`MapDressing`，`Arena.dressing`）、`autotest/deeps_layout.gd`、`tests/unit/test_tile_layout.gd`、`tests/integration/test_deeps_flow.gd`、`docs/reports/phase-06-deeps.md`；`ArenaMap.box_kinds`／`spawn_attempts`／`overlaps_circle_indexed`／`segment_clear_indexed`、`MapCatalog.built_maps`、`RunAmbience.from_lighting`、`stress_600 --map=deeps`。
 
 ## 已實測的指令
 
@@ -212,6 +214,13 @@
   - 「剛達成」= 事件前後 `reached_ids` 的差集（`Achievements.newly_reached`）；已領取的仍算達成，不會重複通知。
   - 特權等級：沒有角色的遠征（直接開場景、情境）仍是 `balance.json` 的初始值；有角色時 `Arena._ready` 用帳號的等級。除錯面板改的只影響這一局。
   - `Battle._resolve_hits` 在擊殺時記 `run.slain`（頭目、災主）；headless 測試要記首殺就照 `test_achievements.test_battle_records_slain` 直接呼叫 `_resolve_hits()`。
+- **廢棄礦坑（WP6.3）**：
+  - 版面改 `layout.tiles.rows` 就好（格寬 2、原點 −72，格子 (x, y) 的中心 = (−72 + 2x + 1, −72 + 2y + 1)）。改完先跑 `test_map_rules`：薄牆（2 格）兩側、夾在兩條通道之間的死路最容易讓「路徑 ÷ 直線」爆表；兩面不相連的岩壁至少隔 2 格（4 單位），斜對角隔 1 格也算窄縫。礦車要貼牆，離其他岩壁至少 2 格。`test_tile_layout` 鎖定了「tiles 範圍 = bounds」「方塊 < 100 個」「spawn_attempts = 16」。
+  - `test_deeps_flow` 的路線是格子座標寫死的（`ROUTE_TILES`），`deeps_layout` 的北平巷位置也是（`DRIFT_POINT`、`DRIFT_SOUTH_WALL_Z`）；改版面時一起改。
+  - **WP6.4**：拿掉 `work_in_progress`（`test_expedition` 會開始要求 bosses 裡的災主 = `boss_fafnir_shade`）、`monsters` 與 `waves` 換成礦坑的、加 `bosses`。頭目與災主生在畫面外更遠（`boss_extra_margin`），室內可能抽不到位置：先用 headless 量登場時間是否準。攻城事件在窄通道裡會少生一些（找不到點的那隻直接放棄），定點防守需要半徑 0.5 倍的空地，大廳與礦室都夠。
+  - 回收次數是灰燼原野的 6.8 倍（落在移動中的玩家後面的怪被搬到前面，只在畫面外）；改流場半徑或停滯時間影響不大，見報告第 2 節。
+  - 灰盒岩壁高 1.2：再高會擋住貼牆的玩家（鏡頭俯角 55°，牆擋住牆後約 0.7 × 高度 的地面）。階段 7 的正式牆要處理遮擋。
+  - `stress_600 --map=deeps` 補不回 600 隻（畫面外走得到的生成點有限），負載檢查看平均；情境自己補怪的耗時另外列在 `harness_top_up_*`，不算遊戲成本。
 - **寵物（WP6.2）**：
   - 帳號檔的 `pets` 一律經過 `PetKeeper.entries`／`entry` 讀寫（整理 JSON 的浮點數與布林）；角色檔 `pet` 指向帳號的寵物，`PetKeeper.active_of` 會擋掉帳號沒有的。
   - 寵物蛋與出戰寵物都只在有登入角色的遠征（`Arena.apply_pet`）；直接開場景、情境、headless 測試的亂數序列不變。情境要測真正的掉蛋，照 `pet_follow` 把 `battle.pet_eggs` 換成機率 1 的表。
@@ -536,8 +545,12 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
    - 花費：餵食 4（+100）、配件 20、進化 60 盟約印記（原本的「買一隻 30」取消）。
    - **已實作**（2026-11-22）：數值都在 `data/pets.json`，試玩後可以只改資料。
 
+44. **WP6.3 廢棄礦坑的版面與光照（2026-11-22，【提案】）**：版面是我設計的（中央大廳、兩廳、四礦室、六條死路，見 `docs/reports/phase-06-deeps.md` 第 1 節與情境 `deeps_layout` 的截圖）；室內光照的數值（太陽 0.12、環境光 0.32、礦燈 28 盞）；上方標示「地底・礦燈」（SV-02 沒寫室內地圖顯示什麼）；灰盒岩壁高 1.2（為了不擋住玩家）。數值都在地圖檔，可以只改資料。
+
 ## 未決事項
 
+- **WP6.3 的使用者試玩**（約 5 分鐘，`D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn -- --map=map_nidavellir_deeps`；怪物與波次暫用灰燼原野的、沒有頭目）：(1) 亮度：暗處的怪看不看得清楚、礦燈與施法光源夠不夠明顯；(2) 在窄道（寬 4）與平巷（寬 6）裡被追的感覺，會不會太擠或太容易被堵死；(3) 小地圖看不看得出通道走向；(4) 貼著牆走時角色有沒有被牆擋住。
+- **WP6.3 未驗證**：正常遊玩（`canvas_items` 縮放、1600×900）下的礦坑畫面；從主城出發進礦坑（WP6.4 拿掉 `work_in_progress` 後才走得到）；魔法師在礦坑的視線與施法光源（情境只用劍士，`stress_600 --map=deeps` 是魔法師但只看效能）。
 - **WP6.2 的使用者試玩**（約 10 分鐘）：(1) 打灰燼原野幾局，寵物蛋的掉率（頭目 25%）是否太高或太低；(2) 馴獸師的版面、餵食／配件／進化的流程；(3) 角色面板寵物頁選出戰；(4) 遠征中寵物的灰盒是否看得到、跟隨是否自然、撲咬與雷擊的手感與強度（劍士的雷擊用 MATK，很弱）；(5) 盟約印記的步調。
 - **WP6.2 未驗證**：正常遊玩中頭目真的掉蛋（情境把機率換成 1，單元測試走同一條路徑）；1600×900 下的馴獸師版面；幼渡鴉的拾取範圍、松鼠的碎銀與發現率只有單元測試看數值，沒有在畫面上驗證；霜牙狼的凍結只有程式路徑（機率 10%，測試只驗證緩速）。
 

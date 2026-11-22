@@ -80,6 +80,8 @@ func test_data_maps_follow_rules() -> void:
 		checked += 1
 		var map: ArenaMap = ArenaMap.from_layout(data.get("layout", {}))
 		var problems: PackedStringArray = _violations(map)
+		var stats: Vector2 = _ratio_stats(map)
+		gut.p("%s：路徑 ÷ 直線 第 95 百分位 %.2f、最大 %.2f" % [map_id, stats.x, stats.y])
 		assert_eq(problems.size(), 0, "%s 符合地圖規範：%s" % [map_id, "; ".join(problems)])
 	assert_true(
 		bool(GameData.get_map("map_test_arena").get("rules_exempt", false)), "測試地圖（長牆是測試用的）標為豁免"
@@ -134,6 +136,26 @@ func test_long_wall_breaks_detour_rule() -> void:
 	var stats: Vector2 = _ratio_stats(map)
 	gut.p("長牆地圖：路徑 ÷ 直線 第 95 百分位 %.2f、最大 %.2f" % [stats.x, stats.y])
 	assert_gt(stats.y, MAX_RATIO, "長牆造成的繞路超過上限（最大 %.2f）" % stats.y)
+
+
+## WP6.3：相接的方塊算同一個障礙物。L 形的牆拆成三塊時，同一面牆裡不相鄰的兩塊之間的「縫隙」
+## 被第三塊填滿，不算窄縫；兩面不同的牆之間的窄縫照樣抓得到。
+func test_touching_boxes_form_one_obstacle() -> void:
+	var map: ArenaMap = _map(
+		[
+			_box(Vector2(0.0, 0.0), Vector2(6.0, 2.0)),  # 上橫：x −3～3、z −1～1
+			_box(Vector2(-2.0, 2.0), Vector2(2.0, 2.0)),  # 左下：x −3～−1、z 1～3（接上橫）
+			_box(Vector2(2.0, 2.0), Vector2(2.0, 2.0)),  # 右下：x 1～3、z 1～3（接上橫，與左下相隔 2）
+		]
+	)
+	assert_eq(MapRules.narrow_gaps(map, MIN_GAP).size(), 0, "同一面牆裡的凹口不算窄縫")
+	var apart: ArenaMap = _map(
+		[
+			_box(Vector2(-2.0, 2.0), Vector2(2.0, 2.0)),
+			_box(Vector2(2.0, 2.0), Vector2(2.0, 2.0)),
+		]
+	)
+	assert_eq(MapRules.narrow_gaps(apart, MIN_GAP).size(), 1, "沒有相連時，相隔 2 的兩塊是窄縫")
 
 
 func test_shape_gap() -> void:

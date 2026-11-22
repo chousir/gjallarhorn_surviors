@@ -4,6 +4,7 @@ extends RefCounted
 ##
 ## 座標一律是 XZ 平面的 Vector2(x, z)。障礙物只有兩種：軸對齊方塊與圓柱。
 ## 由 data/maps/<id>.json 的 layout 建立（見 from_layout），邏輯與顯示共用同一份資料。
+## layout 可以同時有 obstacles（逐一寫的方塊與圓柱）與 tiles（字元格子，見 TileLayout；室內地圖的牆體）。
 ## 不依賴場景樹，可在 headless 測試中直接使用。
 
 const SHAPE_BOX: String = "box"
@@ -19,9 +20,16 @@ var bounds: Rect2 = Rect2()
 var cell_size: float = 1.0
 ## 玩家出生點。
 var spawn: Vector2 = Vector2.ZERO
+## 生成點最少抽幾次（layout.spawn_attempts；0 = 照 balance.json 的 spawner.placement_attempts）。
+## 室內地圖牆多，畫面外環帶上的點常壓到岩壁或路徑太遠，要多抽幾次（WP6.3）。
+var spawn_attempts: int = 0
 ## 方塊障礙物（XZ 平面的矩形）與高度。
 var boxes: Array[Rect2] = []
 var box_heights: PackedFloat32Array = []
+## 方塊的種類（只給顯示選外觀：obstacles 的 kind，或 tiles 的 solid 裡的 kind；沒寫時是空字串）。
+var box_kinds: PackedStringArray = []
+## tiles 的解析結果（沒有 tiles 時是 null）；裝飾（礦車軌道、礦燈）給顯示用。
+var tiles: TileLayout
 ## 圓柱障礙物的圓心、半徑、高度。
 var circle_centers: PackedVector2Array = []
 var circle_radii: PackedFloat32Array = []
@@ -34,6 +42,8 @@ var _index_start: PackedInt32Array = []
 var _index_items: PackedInt32Array = []
 var _index_near: PackedByteArray = []
 var _index_size: Vector2i = Vector2i.ZERO
+## 建立索引時的 reach（查詢的半徑加上線段長度不超過它，才能只看一格的清單）。
+var _index_reach: float = 0.0
 
 
 ## 由地圖檔的 layout 物件建立。欄位不齊時回報錯誤並盡量沿用預設值。
@@ -45,6 +55,7 @@ static func from_layout(layout: Dictionary) -> ArenaMap:
 	map.bounds = Rect2(min_corner, max_corner - min_corner)
 	map.cell_size = float(layout.get("cell_size", 1.0))
 	map.spawn = _to_vector2(layout.get("spawn", []))
+	map.spawn_attempts = int(layout.get("spawn_attempts", 0))
 	var obstacles: Array = layout.get("obstacles", [])
 	for entry: Variant in obstacles:
 		var obstacle: Dictionary = entry
@@ -53,17 +64,22 @@ static func from_layout(layout: Dictionary) -> ArenaMap:
 		match str(obstacle.get("shape", "")):
 			SHAPE_BOX:
 				var size: Vector2 = _to_vector2(obstacle.get("size", []))
-				map.add_box(Rect2(center - size * 0.5, size), height)
+				map.add_box(Rect2(center - size * 0.5, size), height, str(obstacle.get("kind", "")))
 			SHAPE_CYLINDER:
 				map.add_circle(center, float(obstacle.get("radius", 0.0)), height)
 			_:
 				push_error("[ArenaMap] 不認得的障礙物形狀：%s" % obstacle.get("shape"))
+	if layout.has("tiles"):
+		map.tiles = TileLayout.from_data(layout["tiles"])
+		for k: int in map.tiles.rects.size():
+			map.add_box(map.tiles.rects[k], map.tiles.heights[k], map.tiles.kinds[k])
 	return map
 
 
-func add_box(rect: Rect2, height: float = 1.0) -> void:
+func add_box(rect: Rect2, height: float = 1.0, kind: String = "") -> void:
 	boxes.append(rect)
 	box_heights.append(height)
+	box_kinds.append(kind)
 
 
 func add_circle(center: Vector2, radius: float, height: float = 1.0) -> void:
@@ -238,6 +254,7 @@ func obstacle_within(center: Vector2, radius: float) -> bool:
 func build_obstacle_index(reach: float) -> void:
 	var size: Vector2i = grid_size()
 	_index_size = size
+	_index_reach = reach
 	var cell_count: int = size.x * size.y
 	var areas: Array[Rect2] = []
 	for rect: Rect2 in boxes:
@@ -321,7 +338,69 @@ func resolve_circle_indexed(point: Vector2, radius: float) -> Vector2:
 	return result
 
 
+## 與 overlaps_circle 相同，但只檢查 point 所在格附近的障礙物（WP6.3：室內地圖有上百個方塊，
+## 生成點每次要抽好幾個位置）。沒有索引、或 radius 超過建立索引時的 reach，就照舊逐一檢查。
+## 正確性：與圓重疊的障礙物，外擴 reach 後一定蓋住 point，所以一定在 point 那一格的清單裡。
+func overlaps_circle_indexed(point: Vector2, radius: float) -> bool:
+	if _index_start.is_empty() or radius > _index_reach:
+		return overlaps_circle(point, radius)
+	if not _within(point, bounds.grow(-radius + CONTACT_EPSILON)):
+		return true
+	var index: int = _index_cell(point)
+	var box_count: int = boxes.size()
+	for k: int in range(_index_start[index], _index_start[index + 1]):
+		var obstacle: int = _index_items[k]
+		if obstacle < box_count:
+			if _distance_to_rect(point, boxes[obstacle]) < radius - CONTACT_EPSILON:
+				return true
+		else:
+			var circle: int = obstacle - box_count
+			if (
+				point.distance_to(circle_centers[circle])
+				< circle_radii[circle] + radius - CONTACT_EPSILON
+			):
+				return true
+	return false
+
+
+## 與 segment_clear 相同，但只檢查 b 所在格附近的障礙物（投射物每一步的移動很短，WP6.3）。
+## 沒有索引、或線段長度 + radius 超過建立索引時的 reach，就照舊逐一檢查。
+## 正確性：離線段不到 radius 的障礙物，離 b 不到「線段長度 + radius」≤ reach，所以在 b 那一格的清單裡。
+func segment_clear_indexed(a: Vector2, b: Vector2, radius: float) -> bool:
+	if _index_start.is_empty() or a.distance_to(b) + radius > _index_reach:
+		return segment_clear(a, b, radius)
+	var inner: Rect2 = bounds.grow(-radius + CONTACT_EPSILON)
+	if not _within(a, inner) or not _within(b, inner):
+		return false
+	var limit: float = radius - CONTACT_EPSILON
+	var swept: Rect2 = Rect2(a, Vector2.ZERO).expand(b).grow(radius)
+	var index: int = _index_cell(b)
+	var box_count: int = boxes.size()
+	for k: int in range(_index_start[index], _index_start[index + 1]):
+		var obstacle: int = _index_items[k]
+		if obstacle < box_count:
+			var rect: Rect2 = boxes[obstacle]
+			if swept.intersects(rect) and _segment_rect_distance(a, b, rect) < limit:
+				return false
+		else:
+			var circle: int = obstacle - box_count
+			var center: Vector2 = circle_centers[circle]
+			var closest: Vector2 = Geometry2D.get_closest_point_to_segment(center, a, b)
+			if closest.distance_to(center) < circle_radii[circle] + limit:
+				return false
+	return true
+
+
 # ---- 內部 ----
+
+
+## 索引裡 point 所在格的編號（超出地圖時夾到邊緣格；與 resolve_circle_indexed 相同）。
+func _index_cell(point: Vector2) -> int:
+	var local: Vector2 = (point - bounds.position) / cell_size
+	return (
+		clampi(int(local.y), 0, _index_size.y - 1) * _index_size.x
+		+ clampi(int(local.x), 0, _index_size.x - 1)
+	)
 
 
 static func _to_vector2(value: Variant) -> Vector2:

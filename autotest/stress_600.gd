@@ -19,6 +19,10 @@ extends AutoTestScenario
 ##   量測追蹤彈每幀轉向的成本上限。預設關閉。
 ## - --map=ashen（WP3.7）：改用灰燼原野與它的 8 種正式怪（衝撞、跳躍、飛行、遠程、包抄等行為），
 ##   補怪時各種平均抽；生成導演的生成、菁英、頭目、事件都停掉。預設是灰盒測試地圖與三種測試怪。
+##   --map=deeps（WP6.3）：同上，改用廢棄礦坑（室內、83 個岩壁方塊、礦燈 28 盞；怪物清單是 WP6.4 之前暫用的
+##   灰燼原野 8 種）。大部分格子都「附近有牆」，視線與碰撞的捷徑幾乎都失效，量的是室內地圖的成本。
+##   礦坑裡畫面外走得到的生成點有限，一口氣死很多隻時補不回 600（實測最少約 520 隻），所以這個模式的
+##   負載檢查改看平均（≥ 目標的 95%），最少與平均都寫進 perf.json。
 ## - --loot=on（WP3.7）：開啟碎銀、磁鐵與烤肉的掉落（正式遊玩的設定；寶箱由菁英掉落，這裡沒有菁英），
 ##   量測拾取物多一倍的成本。預設關閉。
 ## - --talents=on（WP5.8）：套用一組魔法師天賦（STRESS_TALENTS：依目標狀態增傷 M5 三種、碎冰、燎原、
@@ -28,6 +32,7 @@ extends AutoTestScenario
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const ASHEN_MAP: String = "map_ashen_marches"
+const DEEPS_MAP: String = "map_nidavellir_deeps"
 const SEED: int = 20261113
 const GATE_MIN_FPS: float = 45.0
 const GATE_AVG_FPS: float = 60.0
@@ -76,10 +81,15 @@ var _enemy_max: PackedInt32Array = []
 var _view_sums: PackedFloat64Array = []
 var _view_max: PackedInt32Array = []
 var _logic_max: int = 0
+## 情境自己補怪與補投射物的耗時（微秒；不是遊戲的成本，WP6.3 起分開報告）。
+var _top_up_total: int = 0
+var _top_up_max: int = 0
 var _render_cpu_sum: float = 0.0
 var _render_gpu_sum: float = 0.0
 var _render_gpu_max: float = 0.0
 var _min_enemies: int = 1 << 30
+## 取樣到的怪物數總和（算平均用）。
+var _enemy_samples: int = 0
 var _min_projectiles: int = 1 << 30
 var _max_numbers: int = 0
 var _statuses_on: bool = false
@@ -89,6 +99,8 @@ var _skills_on: bool = false
 var _homing_on: bool = false
 var _max_lights: int = 0
 var _ashen: bool = false
+## --map=ashen／deeps 時的正式地圖 ID。
+var _formal_map: String = ASHEN_MAP
 var _loot_on: bool = false
 var _talents_on: bool = false
 ## --map=ashen 時補怪用的種類（灰燼原野的一般怪）。
@@ -105,7 +117,9 @@ func run() -> void:
 	_statuses_on = get_arg("statuses", "off") == "on"
 	_skills_on = get_arg("skills", "off") == "on"
 	_homing_on = get_arg("homing", "off") == "on"
-	_ashen = get_arg("map", "test") == "ashen"
+	var map_arg: String = get_arg("map", "test")
+	_ashen = map_arg == "ashen" or map_arg == "deeps"
+	_formal_map = DEEPS_MAP if map_arg == "deeps" else ASHEN_MAP
 	_loot_on = get_arg("loot", "off") == "on"
 	_talents_on = get_arg("talents", "off") == "on"
 	DisplayServer.window_set_vsync_mode(
@@ -116,7 +130,7 @@ func run() -> void:
 	Arena.level_up_draft = false
 	Arena.run_loot = _loot_on
 	Arena.run_meat = _loot_on
-	Arena.map_override = ASHEN_MAP if _ashen else Arena.TEST_MAP_ID
+	Arena.map_override = _formal_map if _ashen else Arena.TEST_MAP_ID
 	get_tree().change_scene_to_file(ARENA_SCENE)
 	await wait_frames(3)
 	_arena = get_tree().current_scene as Arena
@@ -130,14 +144,14 @@ func run() -> void:
 	if _battle.director != null:
 		_battle.director.spawning_enabled = false
 	if _ashen:
-		for monster: Dictionary in GameData.map_monsters(ASHEN_MAP):
+		for monster: Dictionary in GameData.map_monsters(_formal_map):
 			var type_index: int = _battle.enemies.type_ids.find(str(monster.get("id", "")))
 			if (
 				type_index >= 0
 				and _battle.enemies.type_rank[type_index] == EnemyManager.RANK_NORMAL
 			):
 				_ashen_types.append(type_index)
-		check(_ashen_types.size() == 8, "灰燼原野有 8 種一般怪（%d）" % _ashen_types.size())
+		check(_ashen_types.size() == 8, "%s 有 8 種一般怪（%d）" % [_formal_map, _ashen_types.size()])
 	if _talents_on:
 		var tree: TalentTree = TalentTree.from_game_data("mage")
 		_battle.apply_talents(
@@ -183,7 +197,11 @@ func run() -> void:
 			route_step = (route_step + 1) % ROUTE.size()
 			Input.action_press(ROUTE[route_step])
 		# 先補滿再取樣：取樣到的數量就是下一步開始時的負載。
+		var top_up_start: int = Time.get_ticks_usec()
 		_top_up()
+		var top_up_cost: int = Time.get_ticks_usec() - top_up_start
+		_top_up_total += top_up_cost
+		_top_up_max = maxi(_top_up_max, top_up_cost)
 		_sample(frame, viewport_rid)
 	Input.action_release(ROUTE[route_step])
 	await screenshot("02_load_end")
@@ -288,6 +306,7 @@ func _sample(frame: float, viewport_rid: RID) -> void:
 	_render_gpu_sum += gpu
 	_render_gpu_max = maxf(_render_gpu_max, gpu)
 	_min_enemies = mini(_min_enemies, _battle.enemies.count)
+	_enemy_samples += _battle.enemies.count
 	_min_projectiles = mini(_min_projectiles, _battle.projectiles.count)
 	_max_numbers = maxi(_max_numbers, _battle.damage_numbers.active_count())
 	var view: SkillView = _arena.get_node("%SkillView") as SkillView
@@ -327,7 +346,7 @@ func _report(duration: float, vsync: bool) -> void:
 		"statuses": _statuses_on,
 		"skills": _skills_on,
 		"homing": _homing_on,
-		"map": ASHEN_MAP if _ashen else "map_test_arena",
+		"map": _formal_map if _ashen else "map_test_arena",
 		"loot": _loot_on,
 		"talents": _talents_on,
 		"max_silver_pickups": _max_silver,
@@ -342,6 +361,7 @@ func _report(duration: float, vsync: bool) -> void:
 		"one_percent_low_fps": low_fps,
 		"p99_frame_ms": p99_ms,
 		"min_enemies": _min_enemies,
+		"avg_enemies": float(_enemy_samples) / maxi(1, _frame_times.size()),
 		"min_projectiles": _min_projectiles,
 		"max_damage_numbers": _max_numbers,
 		"kills": _battle.run.kills,
@@ -350,6 +370,9 @@ func _report(duration: float, vsync: bool) -> void:
 		"pickups_merged": _battle.pickups.total_merged,
 		"flow_builds": _battle.enemies.flow.build_count,
 		"logic_max_ms": _logic_max / 1000.0,
+		"harness_top_up_avg_ms": _top_up_total / 1000.0 / maxi(1, _frame_times.size()),
+		"harness_top_up_max_ms": _top_up_max / 1000.0,
+		"harness_pick_failures": _battle.spawner.pick_failures,
 		"render_cpu_avg_ms": _render_cpu_sum / frames,
 		"render_gpu_avg_ms": _render_gpu_sum / frames,
 		"render_gpu_max_ms": _render_gpu_max,
@@ -381,7 +404,14 @@ func _report(duration: float, vsync: bool) -> void:
 		)
 	)
 	check(not _battle.is_over(), "量測期間玩家沒有死亡（戰鬥一直在推進）")
-	check(_min_enemies >= _enemy_target - 10, "怪物數一直維持在目標附近（最少 %d 隻）" % _min_enemies)
+	if _formal_map == DEEPS_MAP and _ashen:
+		var average: float = float(_enemy_samples) / maxi(1, _frame_times.size())
+		check(
+			average >= _enemy_target * 0.95,
+			"礦坑：怪物數平均 %.0f 隻 ≥ 目標的 95%%（最少 %d 隻）" % [average, _min_enemies]
+		)
+	else:
+		check(_min_enemies >= _enemy_target - 10, "怪物數一直維持在目標附近（最少 %d 隻）" % _min_enemies)
 	check(_min_projectiles >= _projectile_target - 10, "投射物數一直維持在目標附近（最少 %d 顆）" % _min_projectiles)
 	check(_max_numbers > 0, "有傷害數字（同時最多 %d 個）" % _max_numbers)
 	check(avg_fps >= GATE_AVG_FPS, "關卡：平均 FPS ≥ %.0f（%.1f）" % [GATE_AVG_FPS, avg_fps])

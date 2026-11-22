@@ -177,7 +177,7 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 				if uid == homing_uids[i]:
 					homing_uids[i] = 0
 		if not gone:
-			if _maybe_blocked(near, size, to) and not _map.segment_clear(from, to, radius):
+			if _maybe_blocked(near, size, to) and not _map.segment_clear_indexed(from, to, radius):
 				gone = true
 			else:
 				lifetimes[i] -= delta

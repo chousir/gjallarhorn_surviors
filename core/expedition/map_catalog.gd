@@ -4,7 +4,8 @@ extends RefCounted
 ## 解鎖條件（戰備值門檻 + 前置地圖已通關）、掉落階級。不依賴場景樹。
 ##
 ## 地圖本體（data/maps/<ID>.json）還沒做的地圖也可以列在清單裡（例如階段 6 的廢棄礦坑），
-## 這時視為「尚未開放」：條件都滿足也不能出發。
+## 這時視為「尚未開放」：條件都滿足也不能出發。地圖檔標了 "work_in_progress": true 的也一樣
+## （WP6.3：礦坑的版面先做好、怪物與頭目在 WP6.4；用 built_maps 過濾）。
 
 ## 解鎖狀態的鍵。
 const KEY_UNLOCKED: String = "unlocked"
@@ -71,7 +72,7 @@ func gear_tiers(index: int) -> Vector2i:
 
 
 ## 解鎖狀態（SX-08：戰備值門檻與前置通關都要滿足；地圖本體要存在）。
-## gs：角色的戰備值；cleared：帳號已通關的地圖 ID；built：有地圖本體的 ID（GameData.maps）。
+## gs：角色的戰備值；cleared：帳號已通關的地圖 ID；built：已完成的地圖本體（MapCatalog.built_maps(GameData.maps)）。
 func status(index: int, gs: int, cleared: Array, built: Dictionary) -> Dictionary:
 	var gs_ok: bool = gs >= unlock_gs(index)
 	var prerequisite: String = requires(index)
@@ -98,6 +99,18 @@ func default_index(gs: int, cleared: Array, built: Dictionary, preferred_id: Str
 		if is_unlocked(i, gs, cleared, built):
 			return i
 	return 0 if not entries.is_empty() else -1
+
+
+## 已完成、可以出發的地圖本體：從 maps（地圖 ID → 地圖檔，即 GameData.maps）去掉標了
+## "work_in_progress": true 的。傳給 status 等函式的 built 用這個。
+static func built_maps(maps: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	for id: Variant in maps:
+		var data: Variant = maps[id]
+		if data is Dictionary and bool((data as Dictionary).get("work_in_progress", false)):
+			continue
+		result[id] = data
+	return result
 
 
 ## 地圖本體的頭目與災主，依登場時間排序：[{id, time, calamity}]。

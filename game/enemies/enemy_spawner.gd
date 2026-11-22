@@ -88,7 +88,8 @@ func _init(
 	_rate_growth_per_minute = float(config.get("rate_growth_per_minute", 0.0))
 	_view_margin = float(config.get("view_margin", 0.0))
 	_band_width = float(config.get("band_width", 0.0))
-	_placement_attempts = int(config.get("placement_attempts", 1))
+	# 室內地圖（WP6.3）的牆多、環帶上能生的點少：地圖的 layout.spawn_attempts 可以把次數提高。
+	_placement_attempts = maxi(int(config.get("placement_attempts", 1)), map.spawn_attempts)
 	_max_path_ratio = float(config.get("max_path_ratio", 0.0))
 	_recycle_offscreen_time = float(config.get("recycle_offscreen_time", 0.0))
 	var recycle_distance: float = float(config.get("recycle_distance", INF))
@@ -177,7 +178,7 @@ func _pick(view: Rect2, radius: float, rng: Rng) -> Vector2:
 		var along: float = rng.randf() * perimeter
 		var depth: float = rng.randf() * _band_width
 		var point: Vector2 = _point_on_band(inner, along, depth)
-		if not _map.overlaps_circle(point, radius) and is_reachable(point):
+		if not _map.overlaps_circle_indexed(point, radius) and is_reachable(point):
 			return point
 	pick_failures += 1
 	return NO_POSITION

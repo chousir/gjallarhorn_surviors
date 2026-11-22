@@ -4,7 +4,8 @@ extends Node3D
 ## 每幀推進戰鬥（Battle：怪群、普攻、投射物、魂晶、本局等級），並把狀態畫出來；
 ## 玩家死亡、通關或放棄遠征時顯示結算：從主城出發的遠征把經驗存進角色檔、可返回號角堡或再次遠征；
 ## 直接開場景（沒有登入角色）時可選職業重新開始。Esc 暫停（暫停時不推進戰鬥）。
-## 每局隨機一個時段與天氣（RunAmbience，純視覺）。
+## 每局隨機一個時段與天氣（RunAmbience，純視覺）；室內地圖（地圖檔有 lighting，WP6.3）用固定的光照，
+## 另外有礦燈與跟著玩家的光源（MapDressing）。
 ##
 ## 邏輯都在 Battle 與它底下的 RefCounted（XZ 平面的 Vector2），
 ## 本腳本只負責輸入、每幀的呼叫順序，以及把邏輯狀態畫出來。
@@ -98,6 +99,8 @@ var view_timings: PackedInt32Array = []
 var debug_panel: DebugPanel = null
 ## 這一局的時段與天氣。
 var ambience: RunAmbience
+## 格子版面的軌道、礦燈與室內的玩家光源（WP6.3）。
+var dressing: MapDressing
 ## 這一局的難度滑桿（WP4.4：統領介面指定；沒有指定時是預設難度）。
 var difficulty: DifficultySettings
 
@@ -189,8 +192,12 @@ func _ready() -> void:
 	_turn_rate = float(GameData.get_balance_section("player").get("turn_rate", 0.0))
 	_swing_show_time = float(GameData.get_balance_section("combat").get("swing_show_time", 0.0))
 	_build_ground()
-	_build_obstacles()
+	_build_obstacles(map_data.get("greybox_colors", {}))
 	_build_player(class_data)
+	dressing = MapDressing.new()
+	dressing.name = "Dressing"
+	add_child(dressing)
+	dressing.setup(map, map_data, _player_view)
 	_build_swing()
 	camera.configure(GameData.get_balance_section("camera"), map.bounds)
 	camera.snap_to(motor.position)
@@ -224,7 +231,13 @@ func _ready() -> void:
 	if Session.has_character():
 		hud.player_frame.set_display_name(str(Session.character.get("name", "")))
 	hud.bind_camera(camera)
-	_apply_ambience(RunAmbience.pick(_ambience_config(), Rng.new(rng.seed + AMBIENCE_SEED_OFFSET)))
+	var lighting: Dictionary = map_data.get("lighting", {})
+	if lighting.is_empty():
+		_apply_ambience(
+			RunAmbience.pick(_ambience_config(), Rng.new(rng.seed + AMBIENCE_SEED_OFFSET))
+		)
+	else:
+		_apply_ambience(RunAmbience.from_lighting(lighting))
 	_player_view.rotation.y = facing_to_yaw(motor.facing)
 	_update_views(0.0)
 	hud.update_from(battle.run)
@@ -605,17 +618,23 @@ func _build_ground() -> void:
 	material.set_shader_parameter(&"bounds_max", map.bounds.end)
 
 
-func _build_obstacles() -> void:
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = OBSTACLE_COLOR
-	material.roughness = 0.9
+## kind_colors：地圖檔的 greybox_colors（方塊種類 → 色碼，例如礦坑的岩壁與礦車）；沒寫的用深灰。
+func _build_obstacles(kind_colors: Dictionary) -> void:
+	var material: StandardMaterial3D = _obstacle_material(OBSTACLE_COLOR)
+	var kind_materials: Dictionary[String, StandardMaterial3D] = {}
+	for kind: Variant in kind_colors:
+		kind_materials[str(kind)] = _obstacle_material(Color(str(kind_colors[kind])))
 	for i: int in map.boxes.size():
 		var rect: Rect2 = map.boxes[i]
 		var height: float = map.box_heights[i]
 		var box: BoxMesh = BoxMesh.new()
 		box.size = Vector3(rect.size.x, height, rect.size.y)
 		var center: Vector2 = rect.get_center()
-		_add_obstacle_mesh(box, Vector3(center.x, height * 0.5, center.y), material)
+		_add_obstacle_mesh(
+			box,
+			Vector3(center.x, height * 0.5, center.y),
+			kind_materials.get(map.box_kinds[i], material)
+		)
 	for i: int in map.circle_centers.size():
 		var height: float = map.circle_heights[i]
 		var cylinder: CylinderMesh = CylinderMesh.new()
@@ -624,6 +643,13 @@ func _build_obstacles() -> void:
 		cylinder.height = height
 		var center: Vector2 = map.circle_centers[i]
 		_add_obstacle_mesh(cylinder, Vector3(center.x, height * 0.5, center.y), material)
+
+
+static func _obstacle_material(color: Color) -> StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.9
+	return material
 
 
 func _add_obstacle_mesh(mesh: Mesh, at: Vector3, material: Material) -> void:

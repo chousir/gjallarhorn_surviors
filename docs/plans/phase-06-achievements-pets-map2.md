@@ -64,7 +64,7 @@ S1.6-08（局外升級）、S1.10-06～07、SX-12、D-04。
 
 - [x] 成就會觸發、發點數；特權可升級並影響局內次數（WP6.1，`test_achievements`、情境 `skald_ui`）
 - [x] 寵物可取得（使用者審稿改成怪物掉寵物蛋）、培養、解鎖配件、進化、出戰跟隨（WP6.2，`test_pets`、情境 `pet_ui`、`pet_follow`）
-- [ ] 第二張地圖可解鎖、可通關
+- [ ] 第二張地圖可解鎖、可通關（WP6.3 已完成版面、室內光照、小地圖與流動驗證：`test_map_rules`、`test_deeps_flow`、情境 `deeps_layout`，報告 `docs/reports/phase-06-deeps.md`；怪物、頭目、解鎖在 WP6.4）
 - [ ] 平衡報告完成，六個流派都能通關第二張地圖
 - [ ] 追溯表中所有非 `[v1.1]`、非美術類的規格 ID 皆為「已驗證」
 - [ ] `stress_600` 效能未退步；`tools/check.ps1` 全綠

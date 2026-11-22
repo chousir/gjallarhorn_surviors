@@ -1,7 +1,7 @@
 class_name MinimapHud
 extends Control
 ## 小地圖（S1.4-10，WP3.6）：右上角的正方形，以玩家為中心、北方（−Z）朝上，和戰鬥鏡頭的方向一致。
-## 畫出地圖範圍與地圖外（較暗）、障礙物的輪廓、玩家位置與朝向（箭頭）、寶箱（金色方塊，每一個都畫）、
+## 畫出地圖範圍與地圖外（較暗）、障礙物的輪廓（室內地圖反過來：通道亮、岩壁暗）、玩家位置與朝向（箭頭）、寶箱（金色方塊，每一個都畫）、
 ## 菁英（橘點）、頭目與災主（紅色大點）、定點防守的烽火圈、地上的裝備與卡片（品質色的菱形，WP5.2）。地圖名與座標、＋／－ 與統計按鈕由 BattleHud
 ## 排在旁邊。縮放：balance.json 的 minimap.spans 是各級顯示的世界寬度（單位），＋ 放大（看得較小範圍）。
 ## 座標 = 玩家位置 − 地圖範圍的左上角，取整數（所以永遠是正數，左上角是 (0, 0)）。
@@ -16,6 +16,9 @@ const MAP_SIZE: Vector2 = Vector2(260.0, 260.0)
 const BACKGROUND: Color = Color(0.04, 0.04, 0.05, 0.92)
 const GROUND: Color = Color(0.22, 0.23, 0.25, 0.95)
 const OBSTACLE: Color = Color(0.5, 0.5, 0.54)
+## 室內地圖（有格子版面，WP6.3）：岩壁佔大半，改成「通道亮、岩壁暗」，通道的走向才看得出來。
+const INDOOR_GROUND: Color = Color(0.46, 0.43, 0.38, 0.95)
+const INDOOR_OBSTACLE: Color = Color(0.1, 0.09, 0.08)
 const BORDER: Color = Color(0.75, 0.65, 0.45)
 const BOUNDS_LINE: Color = Color(1.0, 0.55, 0.2, 0.8)
 const PLAYER_COLOR: Color = Color(0.45, 0.85, 1.0)
@@ -157,12 +160,14 @@ func _draw() -> void:
 	var scale_factor: float = MAP_SIZE.x / span()
 	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), BACKGROUND)
 	var bounds: Rect2 = Rect2(_to_map(map.bounds.position), map.bounds.size * scale_factor)
-	draw_rect(bounds, GROUND)
+	var indoor: bool = map.tiles != null
+	var obstacle: Color = INDOOR_OBSTACLE if indoor else OBSTACLE
+	draw_rect(bounds, INDOOR_GROUND if indoor else GROUND)
 	draw_rect(bounds, BOUNDS_LINE, false, 2.0)
 	for rect: Rect2 in map.boxes:
-		draw_rect(Rect2(_to_map(rect.position), rect.size * scale_factor), OBSTACLE)
+		draw_rect(Rect2(_to_map(rect.position), rect.size * scale_factor), obstacle)
 	for k: int in map.circle_centers.size():
-		draw_circle(_to_map(map.circle_centers[k]), map.circle_radii[k] * scale_factor, OBSTACLE)
+		draw_circle(_to_map(map.circle_centers[k]), map.circle_radii[k] * scale_factor, obstacle)
 	var events: EventDirector = _battle.director.events if _battle.director != null else null
 	if events != null and events.defense_active:
 		draw_arc(

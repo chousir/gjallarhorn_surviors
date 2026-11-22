@@ -74,6 +74,7 @@ gdformat <檔案或目錄>                        # 自動排版（check.ps1 只
 .\tools\run_scenario.ps1 selfcheck --mode=hang --autotest-timeout=3   # 情境參數直接接在後面
 .\tools\run_scenario.ps1 horde_200 --count=600                        # 怪群情境；log 會印出怪物邏輯各段耗時
 .\tools\run_scenario.ps1 combat_basic --autotest-timeout=420          # 兩職業戰鬥迴圈（約 3.5 分鐘，需放寬逾時）
+.\tools\run_scenario.ps1 stress_600 --map=deeps                       # 600 隻怪壓力測試（預設測試地圖；--map=ashen 灰燼原野、--map=deeps 廢棄礦坑）
 
 # 只做匯入檢查
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
@@ -82,6 +83,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
 # 加 -- --class=mage 為魔法師，-- --map=map_test_arena 為舊的灰盒測試地圖（情境預設用這張）
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn -- --class=mage
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn -- --map=map_nidavellir_deeps   # 廢棄礦坑（WP6.4 前怪物暫用灰燼原野的）
 
 # 直接開啟灰盒主城（號角堡・盟誓廣場；跳過標題與選角，沒有登入角色時用預設劍士外觀）
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/hub/hub.tscn
