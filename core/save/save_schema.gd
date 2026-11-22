@@ -32,8 +32,11 @@ const ACCOUNT_FIELDS: Dictionary = {
 	"pet_accessories": [],
 	## 已解鎖染料（階段 6）。
 	"dyes": [],
-	## 成就 ID → 進度（階段 6）。
+	## 成就 ID → 1 = 已在吟遊史官領取傳頌點數（WP6.1，Achievements；進度由 records 與 cleared_maps 算）。
 	"achievements": {},
+	## 成就用的累積紀錄（WP6.1，Achievements.RECORD_*）：kills、refines、job_level（各角色最高的 Job 等級）、
+	## slain:<頭目或災主 ID>、card:<卡片 ID>（收集過的種類）→ 整數。新欄位，讀檔時補上，不需要遷移。
+	"records": {},
 	## 已通關的地圖 ID。
 	"cleared_maps": [],
 	"settings": {},
@@ -75,7 +78,14 @@ const CHARACTER_FIELDS: Dictionary = {
 
 ## 值一律是整數的字典欄位（JSON 讀回來的數字是浮點數，要轉回整數）。
 const INT_MAP_FIELDS: PackedStringArray = [
-	"privilege_levels", "cards", "ores", "achievements", "attributes", "talents", "equipped"
+	"privilege_levels",
+	"cards",
+	"ores",
+	"achievements",
+	"records",
+	"attributes",
+	"talents",
+	"equipped",
 ]
 
 

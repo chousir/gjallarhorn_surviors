@@ -214,6 +214,11 @@ PRIVILEGE_REROLL_CARD_NAME,重抽卡片
 PRIVILEGE_BANISH_NAME,放逐
 PRIVILEGE_FOCUS_NAME,專注
 PRIVILEGE_SWAP_GOD_NAME,變換神祇
+PRIVILEGE_REROLL_ALL_DESC,升級或寶箱的三選一：整組卡全部換掉。
+PRIVILEGE_REROLL_CARD_DESC,只換一張卡：同技能換詞條、同欄位換道具。
+PRIVILEGE_BANISH_DESC,這一局永久移除某個技能、道具或神祇。
+PRIVILEGE_FOCUS_DESC,指定的技能、道具或神祇之後更容易出現（×3）。
+PRIVILEGE_SWAP_GOD_DESC,拿了第一位神祇後仍會遇到其他神祇；交換時原神祇的精煉歸零。
 GOD_GOD_TYR_NAME,提爾（處刑之神）
 GOD_GOD_TYR_DESC,狂擊爆擊率 +%s%%、爆擊傷害 +%s%%。
 GOD_GOD_SURTR_NAME,蘇爾特（焚世者）
@@ -394,7 +399,7 @@ NPC_BEASTMASTER_NAME,馴獸師・艾拉
 NPC_MARSHAL_DESC,「號角已經響起，遠征者。」\n選擇地圖與難度的介面即將開放；目前可以直接出發前往灰燼原野。
 NPC_TRADER_DESC,販售精煉用的礦石，也收購你從遠征帶回來的裝備與卡片。
 NPC_SMITH_DESC,以符文精煉武器與防具。精煉需要礦石（向行商購買）與碎銀；+5 起可能失敗，失敗時裝備與上面的卡片會碎裂消失。
-NPC_SKALD_DESC,記錄同盟的事蹟；達成成就可得傳頌點數，用來提升抽選特權。\n此功能即將開放。
+NPC_SKALD_DESC,記錄同盟的事蹟；達成成就可得傳頌點數，用來提升抽選特權。
 NPC_BEASTMASTER_DESC,照顧與培養同行的寵物。\n此功能即將開放。
 UI_HUB_TALK,與 %s 交談
 UI_HUB_KEY_SPACE,空白鍵
@@ -450,6 +455,7 @@ UI_RESULT_REWARD_GAIN,+%d
 UI_RESULT_BASE_UP,Base Lv.%d → Lv.%d　素質點 +%d
 UI_RESULT_JOB_UP,Job Lv.%d → Lv.%d
 UI_RESULT_FIRST_CLEAR,首次通關：%s
+UI_RESULT_ACHIEVEMENTS,成就達成 %d 項（到史官領取）
 UI_RESULT_LOOT_BONUS,戰利品加成　+%d%%
 UI_RESULT_REWARDS_NOTE_EXPEDITION,撿到的裝備與卡片已存進倉庫（陣亡也保留）；剩下的局內碎銀不帶回。
 UI_RESULT_TO_HUB,返回號角堡
@@ -1006,3 +1012,54 @@ TAL_MG_OVERLOAD_NAME,奧能過載
 TAL_MG_OVERLOAD_DESC,每施放一次主動技能（不含魔力彈），其他主動技能的剩餘冷卻各 −0.5 秒
 TAL_MG_ARCANE_TORRENT_NAME,秘法洪流
 TAL_MG_ARCANE_TORRENT_DESC,魔力彈每貫穿一隻敵人，這一發之後的命中傷害 +25%（累加）
+UI_SKALD_POINTS,傳頌點數 %d
+UI_SKALD_TAB_UPGRADE,強化
+UI_SKALD_TAB_ACHIEVEMENTS,成就
+UI_SKALD_TAB_ACHIEVEMENTS_CLAIMABLE,成就（%d 可領取）
+UI_SKALD_UPGRADE_NOTE,抽選特權的等級 = 每局可用的次數，所有角色共用。傳頌點數由成就取得。
+UI_SKALD_USES,每局 %d／%d 次
+UI_SKALD_UPGRADE,升級（%d 點）
+UI_SKALD_MAXED,已達上限
+UI_SKALD_UPGRADED,%s 升到 %d 級（花費 %d 點）。
+UI_SKALD_DENY_MAX,已經是最高等級。
+UI_SKALD_DENY_POINTS,傳頌點數不夠。
+UI_SKALD_DENY_UNKNOWN,沒有這個特權。
+UI_SKALD_REWARD,+%d 點
+UI_SKALD_CLAIM,領取
+UI_SKALD_CLAIM_ALL,全部領取
+UI_SKALD_CLAIMED,領取「%s」：傳頌點數 +%d。
+UI_SKALD_CLAIMED_ALL,領取 %d 個成就：傳頌點數 +%d。
+UI_SKALD_STATE_LOCKED,未達成
+UI_SKALD_STATE_CLAIMED,已領取
+UI_SKALD_SUMMARY,已領取 %d／%d 點
+UI_ACH_TOAST,成就達成：%s　+%d 傳頌點數
+UI_ACH_TOAST_MORE,另外還有 %d 個成就達成
+UI_ACH_TOAST_LIST_MORE,%s 等 %d 項
+UI_ACH_TOAST_NOTE,到號角堡的吟遊史官領取
+UI_ACH_KIND_CLEAR_MAP,首次通關%s
+UI_ACH_KIND_SLAY,首次擊敗%s
+UI_ACH_KIND_JOB_LEVEL,任一角色的 Job 等級達到 %d
+UI_ACH_KIND_KILLS,累積擊殺 %d 隻怪物
+UI_ACH_KIND_REFINES,累積精煉成功 %d 次
+UI_ACH_KIND_CARD_KINDS,收集過 %d 種魔物卡片
+ACH_CLEAR_ASHEN_MARCHES_NAME,灰燼的盡頭
+ACH_SLAY_MINI_BOAR_KING_NAME,折斷巨牙
+ACH_SLAY_MINI_DRAUGR_CAPTAIN_NAME,百夫長倒下
+ACH_SLAY_MINI_TWIN_TROLL_NAME,雙頭落地
+ACH_SLAY_MINI_RAVEN_WITCH_NAME,渡鴉噤聲
+ACH_SLAY_BOSS_FROSTMANE_NAME,霜鬃殞落
+ACH_JOB_10_NAME,學徒出師
+ACH_JOB_20_NAME,老練的遠征者
+ACH_JOB_30_NAME,技藝精通
+ACH_JOB_40_NAME,一方大師
+ACH_JOB_50_NAME,傳頌之名
+ACH_KILLS_1000_NAME,初試鋒芒
+ACH_KILLS_10000_NAME,獵群者
+ACH_KILLS_50000_NAME,屠戮之潮
+ACH_KILLS_100000_NAME,終末之鐮
+ACH_REFINES_10_NAME,爐火初燃
+ACH_REFINES_50_NAME,千錘百鍊
+ACH_REFINES_100_NAME,符文匠心
+ACH_CARDS_5_NAME,收藏的開端
+ACH_CARDS_10_NAME,魔物圖譜
+ACH_CARDS_13_NAME,九界見聞

@@ -39,6 +39,7 @@ func test_hub_data_has_the_v1_npcs() -> void:
 				HubLayout.SERVICE_EXPEDITION,
 				HubLayout.SERVICE_TRADER,
 				HubLayout.SERVICE_SMITH,
+				HubLayout.SERVICE_SKALD,
 				HubLayout.SERVICE_COMING_SOON,
 			],
 			service,
@@ -51,6 +52,8 @@ func test_hub_data_has_the_v1_npcs() -> void:
 			assert_eq(npc_id, "npc_trader", "買賣的是侏儒行商（S1.10-02）")
 		if service == HubLayout.SERVICE_SMITH:
 			assert_eq(npc_id, "npc_smith", "精煉的是符文鐵匠（S1.10-05）")
+		if service == HubLayout.SERVICE_SKALD:
+			assert_eq(npc_id, "npc_skald", "成就與特權的是吟遊史官（S1.10-06）")
 		var data: Dictionary = _hub.npc_data[i]
 		assert_has(CharacterProfile.gender_ids(GameData.appearance), str(data.get("gender", "")))
 		var appearance: Dictionary = data.get("appearance", {})

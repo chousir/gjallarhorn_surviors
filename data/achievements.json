@@ -1,0 +1,26 @@
+{
+	"_doc": "成就（WP6.1；S1.10-06、03-formulas.md 第 18.2 節【提案】）。帳號共用；達成後到吟遊史官領取傳頌點數（每個成就一次）。kind：clear_map（target = 地圖 ID，首次通關）、slay（target = 頭目或災主 ID，首殺）、job_level（任一角色 Job 等級達到 goal）、kills（累積擊殺）、refines（累積精煉成功）、card_kinds（收集過的魔物卡片種類）。順序就是史官介面的順序。第二張地圖的成就在 WP6.4 加。",
+	"achievements": [
+		{"id": "ach_clear_ashen_marches", "kind": "clear_map", "target": "map_ashen_marches", "goal": 1, "points": 5},
+		{"id": "ach_slay_mini_boar_king", "kind": "slay", "target": "mini_boar_king", "goal": 1, "points": 1},
+		{"id": "ach_slay_mini_draugr_captain", "kind": "slay", "target": "mini_draugr_captain", "goal": 1, "points": 1},
+		{"id": "ach_slay_mini_twin_troll", "kind": "slay", "target": "mini_twin_troll", "goal": 1, "points": 1},
+		{"id": "ach_slay_mini_raven_witch", "kind": "slay", "target": "mini_raven_witch", "goal": 1, "points": 1},
+		{"id": "ach_slay_boss_frostmane", "kind": "slay", "target": "boss_frostmane", "goal": 1, "points": 3},
+		{"id": "ach_job_10", "kind": "job_level", "goal": 10, "points": 2},
+		{"id": "ach_job_20", "kind": "job_level", "goal": 20, "points": 2},
+		{"id": "ach_job_30", "kind": "job_level", "goal": 30, "points": 3},
+		{"id": "ach_job_40", "kind": "job_level", "goal": 40, "points": 3},
+		{"id": "ach_job_50", "kind": "job_level", "goal": 50, "points": 5},
+		{"id": "ach_kills_1000", "kind": "kills", "goal": 1000, "points": 1},
+		{"id": "ach_kills_10000", "kind": "kills", "goal": 10000, "points": 2},
+		{"id": "ach_kills_50000", "kind": "kills", "goal": 50000, "points": 3},
+		{"id": "ach_kills_100000", "kind": "kills", "goal": 100000, "points": 5},
+		{"id": "ach_refines_10", "kind": "refines", "goal": 10, "points": 1},
+		{"id": "ach_refines_50", "kind": "refines", "goal": 50, "points": 2},
+		{"id": "ach_refines_100", "kind": "refines", "goal": 100, "points": 3},
+		{"id": "ach_cards_5", "kind": "card_kinds", "goal": 5, "points": 1},
+		{"id": "ach_cards_10", "kind": "card_kinds", "goal": 10, "points": 2},
+		{"id": "ach_cards_13", "kind": "card_kinds", "goal": 13, "points": 3}
+	]
+}

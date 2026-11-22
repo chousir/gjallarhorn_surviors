@@ -40,6 +40,8 @@ const MAP_BUTTON_SIZE: Vector2 = Vector2(60.0, 60.0)
 ## 技能列的高度（格子 + 兩行字），道具列排在它上面。
 const SKILL_BAR_HEIGHT: float = 128.0
 const RESULT_DIM: Color = Color(0.0, 0.0, 0.0, 0.6)
+## 結算時成就通知的位置（結算面板下方，WP6.1）。
+const RESULT_TOAST_TOP: float = 925.0
 
 var player_frame: PlayerFrameHud
 ## 下面幾個是頭像框裡的元件（情境沿用舊的名稱）。
@@ -62,6 +64,8 @@ var map_label: Label
 ## 結算時蓋住戰場與 HUD 的半透明黑底。
 var result_dim: ColorRect
 var result_panel: ResultPanel
+## 成就達成的通知（WP6.1）：結算時顯示這一局剛達成的。
+var achievement_toast: AchievementToast
 ## 結算統計欄的文字與標題（ResultPanel 的元件）。
 var result_label: Label
 var result_title: Label
@@ -120,6 +124,9 @@ func bind(battle: Battle, class_id: String, map_id: String) -> void:
 	result_panel.restart_requested.connect(restart_requested.emit)
 	result_panel.hub_requested.connect(hub_requested.emit)
 	result_panel.retry_requested.connect(retry_requested.emit)
+	achievement_toast = AchievementToast.new()
+	achievement_toast.top = RESULT_TOAST_TOP
+	add_child(achievement_toast)
 	result_label = result_panel.stats_label
 	result_title = result_panel.title
 	restart_buttons = result_panel.restart_buttons
@@ -200,6 +207,9 @@ func show_result(
 		event_hud.visible = false
 	result_dim.visible = true
 	result_panel.present(run, class_id, calamity_id, settlement, loot)
+	var reached: Variant = settlement.get(Session.KEY_ACHIEVEMENTS, PackedStringArray())
+	if reached is PackedStringArray:
+		achievement_toast.notify_compact(reached)
 
 
 ## 秒數 → 「分:秒」（兩位數）。

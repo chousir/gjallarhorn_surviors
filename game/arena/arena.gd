@@ -150,6 +150,11 @@ func _ready() -> void:
 		Session.has_character()
 		and apply_character(battle, Session.character, SaveManager.account())
 	)
+	# 抽選特權的每局次數（WP6.1）：有角色時用帳號在吟遊史官升級的等級；沒有角色時是 balance.json 的初始值。
+	if from_character:
+		PrivilegeShop.apply(
+			battle.privileges, SaveManager.account(), GameData.get_balance_section("privileges")
+		)
 	difficulty = DifficultySettings.new(GameData.get_balance_section("difficulty"))
 	difficulty.load_positions(requested_difficulty)
 	requested_difficulty = {}
@@ -431,7 +436,12 @@ func settle() -> Dictionary:
 	if battle.run.cleared:
 		battle.drop_field.collect_all()
 	var summary: Dictionary = Session.settle_expedition(
-		battle.run.total_xp, battle.run.cleared, map_id, battle.drop_field.collected
+		battle.run.total_xp,
+		battle.run.cleared,
+		map_id,
+		battle.drop_field.collected,
+		battle.run.kills,
+		battle.run.slain
 	)
 	if not summary.is_empty():
 		summary[ResultPanel.KEY_LOOT_BONUS] = difficulty.loot_bonus()

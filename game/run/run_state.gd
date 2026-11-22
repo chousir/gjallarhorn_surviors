@@ -26,6 +26,8 @@ var shield: float = 0.0
 ## 已進行的時間（秒）；死亡後停止。
 var elapsed: float = 0.0
 var kills: int = 0
+## 這一局擊敗的頭目與災主 ID（依擊殺順序，可重複；WP6.1 成就的首殺）。
+var slain: PackedStringArray = []
 ## 擊殺災主 = 通關（WP3.5，SV-12）；之後戰鬥停止、顯示結算。
 var cleared: bool = false
 ## 從暫停選單放棄遠征（WP3.6）；之後戰鬥停止、顯示結算。

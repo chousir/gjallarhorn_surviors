@@ -39,6 +39,9 @@ var expedition: ExpeditionPanel
 var character_panel: CharacterPanel
 var trader: TraderPanel
 var smith: SmithPanel
+var skald: SkaldPanel
+## 成就達成的通知（WP6.1）。
+var achievement_toast: AchievementToast
 
 
 func _ready() -> void:
@@ -61,8 +64,12 @@ func _ready() -> void:
 	root.add_child(trader)
 	smith = SmithPanel.new()
 	root.add_child(smith)
+	skald = SkaldPanel.new()
+	root.add_child(skald)
 	menu = HubMenu.new()
 	root.add_child(menu)
+	achievement_toast = AchievementToast.new()
+	root.add_child(achievement_toast)
 
 
 ## 左上的角色資訊（角色檔與帳號檔的內容）。
@@ -91,6 +98,11 @@ func set_prompt(npc_id: String) -> void:
 		)
 
 
+## 成就達成的通知（WP6.1；Achievements.newly_reached 的結果，空的時什麼都不做）。
+func notify_achievements(ids: PackedStringArray) -> void:
+	achievement_toast.notify(ids)
+
+
 ## 有視窗或選單開著（玩家不能移動、不能交談）。
 func is_modal() -> bool:
 	return (
@@ -100,6 +112,7 @@ func is_modal() -> bool:
 		or character_panel.visible
 		or trader.visible
 		or smith.visible
+		or skald.visible
 	)
 
 

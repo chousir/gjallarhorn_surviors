@@ -20,6 +20,7 @@ const EQUIPMENT_AFFIXES_PATH: String = "res://data/equipment_affixes.json"
 const CARDS_PATH: String = "res://data/cards.json"
 const ORES_PATH: String = "res://data/ores.json"
 const TALENTS_PATH: String = "res://data/talents.json"
+const ACHIEVEMENTS_PATH: String = "res://data/achievements.json"
 const JSON_EXTENSION: String = "json"
 
 ## data/balance.json 的內容（各區段見該檔）。
@@ -58,6 +59,8 @@ var cards: Dictionary = {}
 var ores: Dictionary = {}
 ## 天賦樹（WP5.7，docs/design/07-talents.md）：data/talents.json 的全部內容（rules、branches、nodes）。
 var talents: Dictionary = {}
+## 成就（WP6.1，S1.10-06）：data/achievements.json 的清單（依檔案順序；用 Achievements 查詢）。
+var achievements: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -98,6 +101,7 @@ func reload() -> void:
 	cards = load_json_dictionary(CARDS_PATH)
 	ores = load_json_dictionary(ORES_PATH)
 	talents = load_json_dictionary(TALENTS_PATH)
+	achievements = load_json_list(ACHIEVEMENTS_PATH, "achievements")
 	maps.clear()
 	for path: String in list_json_files(MAPS_DIR):
 		var data: Dictionary = load_json_dictionary(path)

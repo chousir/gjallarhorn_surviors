@@ -101,6 +101,7 @@ func _ready() -> void:
 	hud.character_panel.talents_changed.connect(_on_talents_changed)
 	hud.trader.changed.connect(_on_trade)
 	hud.smith.changed.connect(_on_refine)
+	hud.skald.changed.connect(_on_skald_changed)
 	hud.menu.title_requested.connect(Session.return_to_title)
 	hud.menu.quit_requested.connect(_quit)
 	_update_player_view(0.0)
@@ -130,6 +131,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.trader.close()
 		elif hud.smith.visible:
 			hud.smith.close()
+		elif hud.skald.visible:
+			hud.skald.close()
 		elif hud.dialog.visible:
 			hud.dialog.close()
 		elif hud.menu.visible:
@@ -175,6 +178,8 @@ func talk() -> bool:
 		open_trader()
 	elif service == HubLayout.SERVICE_SMITH:
 		open_smith()
+	elif service == HubLayout.SERVICE_SKALD:
+		open_skald()
 	else:
 		hud.dialog.open(npc_id, title, body)
 	return true
@@ -231,6 +236,20 @@ func open_smith() -> void:
 	hud.smith.open(
 		smith, gear_account, character, Session.worn_by_others() if Session.has_character() else {}
 	)
+
+
+## 吟遊史官（WP6.1）：成就與抽選特權都是帳號共用（gear_account；直接開主城場景時是空的帳號，只改記憶體）。
+func open_skald() -> void:
+	motor.clear_destination()
+	if Session.has_character():
+		Achievements.sync(gear_account, SaveManager.repository().list_characters())
+	hud.skald.open(gear_account, GameData.get_balance_section("privileges"))
+
+
+## 史官的領取或升級：存帳號檔（直接開主城場景時只改記憶體）。
+func _on_skald_changed() -> void:
+	if Session.has_character():
+		SaveManager.save_account()
 
 
 ## 角色面板（C；WP4.5）：預設在狀態頁。
@@ -315,6 +334,14 @@ func _on_trade() -> void:
 
 ## 精煉一次：存帳號檔（倉庫、礦石、碎銀）與角色檔（碎掉穿著中的裝備時會改）；直接開主城場景時只改記憶體。
 func _on_refine() -> void:
+	# 成就的精煉紀錄（WP6.1）：成功才算；剛達成的成就在畫面上方通知。
+	if bool(hud.smith.last_result.get(Smith.KEY_SUCCESS, false)):
+		var achievements: Achievements = Achievements.from_game_data()
+		var before: PackedStringArray = achievements.reached_ids(gear_account)
+		Achievements.record_refine(gear_account)
+		hud.notify_achievements(
+			Achievements.newly_reached(before, achievements.reached_ids(gear_account))
+		)
 	if Session.has_character():
 		SaveManager.save_character(character)
 		SaveManager.save_account()

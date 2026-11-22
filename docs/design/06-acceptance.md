@@ -92,7 +92,7 @@
 | S1.6-01～02、SV-09～10 | 寶箱、5 格、價格遞增、重複升級 | 3 | 單元測試 + 截圖 | 已驗證（WP3.2：`test_chest_flow`、`test_run_items`、情境 `chest_ui`；WP3B.4 改為菁英掉落、可同時多個，見 D-13；小地圖標記待 WP3.6） |
 | S1.6-03～04 | 靈藥、祝福、料理 | 3 | 資料測試 | 已驗證（WP3.2：`test_run_items` 的資料、範圍與 26 件效果測試） |
 | S1.6-05～07、SX-07 | 神祇 | 3 | 單元測試 | 已驗證（WP3.3：`test_gods`、`test_gods_defense` 每位神祇的行為與精煉、`test_god_pool` 卡池規則與抽樣；情境 `gods_showcase` 15 位各一張截圖與寶箱的神祇卡、精煉卡；15 位全部已實作，馬格尼與穆斯貝爾之子於 2026-11-14 的複查補上，見 03-formulas 第 14.2 節） |
-| S1.6-08、SV-08 | 五種抽選特權 | 3（局內）、6（局外升級） | 單元測試 + 截圖 | 局內已驗證（WP3.4：`test_draft_privileges` 每種特權、放逐後抽樣一萬次、專注的頻率；情境 `privileges_ui` 按鈕、剩餘次數、×3、變換神祇卡）；局外升級待階段 6 |
+| S1.6-08、SV-08 | 五種抽選特權 | 3（局內）、6（局外升級） | 單元測試 + 截圖 | 局內已驗證（WP3.4：`test_draft_privileges` 每種特權、放逐後抽樣一萬次、專注的頻率；情境 `privileges_ui` 按鈕、剩餘次數、×3、變換神祇卡）；局外升級已實作（WP6.1：`PrivilegeShop` 用傳頌點數升級、存在帳號檔，有角色的遠征開局套用；`test_achievements.test_privilege_upgrade`、`test_apply_to_battle`；情境 `skald_ui` 的 `04` 與出發後的次數） |
 | S1.7-01～08 | 素質、ATK／MATK、急速 | 2 | 單元測試 | 已實作（`core/formulas.gd`、`core/stats/`；`test_formulas`、`test_formulas_stats`、`test_stat_block`，WP2.1）；接上角色與技能在 WP2.2～2.3 |
 | S1.7-09～10 | 承傷公式 | 2 | 單元測試 | 已實作（公式 WP2.1；承傷流程與 Miss 為 WP2.2：`test_damage_pipeline`、情境 `status_showcase`）。WP3A.5：玩家受傷時頭上跳紅色數字，0.25 秒內合併（`test_damage_number_manager`、`test_damage_pipeline`、情境 `combat_basic` 的 `04b_player_hit`） |
 | S1.7-11～14 | 四種回復與保底 | 2、3 | 單元測試 | 部分實作：S1.7-11 自然回復（WP2.2，`test_damage_pipeline`）；S1.7-12 烤肉回復量的公式（WP2.1）；S1.7-14 升級回復 30%（WP1.3）；回復祝福（每 5 秒回復最大 HP 的比例）已在 WP3.2 實作（`test_run_items`）；S1.7-12 掉肉（一般 1.5%、菁英 1、災主 2）與 S1.7-13 45 秒保底在 WP3.6（`test_meat_supply`；情境 `hud_full` 吃烤肉的回復量）。四項都已實作 |
@@ -108,7 +108,7 @@
 | S1.10-01 | 統領（選圖出發） | 4 | 截圖 | 已實作（WP4.4：情境 `hub_walk` 的 `03`、`08`，`expedition_flow` 從主城出發到結算回城） |
 | S1.10-02～04 | 行商買賣 | 5 | 單元測試 + 截圖 | 已實作（WP5.5：販賣頁 8 類 + 全部、點擊標記、卡片每點一下多一張、穿著中（含別的角色）與初始裝備鎖定、預計取得的碎銀與盟約印記、確認後成交、一鍵標記低於某品質——`test_trader`、`test_data_schema_gear` 的 `test_trader_data`、情境 `trader_sell`） |
 | S1.10-05 | 鐵匠介面 | 5 | 截圖 | 已實作（WP5.6：`SmithPanel`——武器、防具、全部三個分頁，初始裝備不列，沒有選取時精煉停用，顯示目前與目標等級、成功率、礦石與碎銀（持有）、成功後的戰備值與基礎數值，成功／失敗的灰盒演出；情境 `smith_refine` 的 `01`～`04`、`hub_walk`） |
-| S1.10-06 | 史官與成就 | 6 | 單元測試 + 截圖 | 未開始 |
+| S1.10-06 | 史官與成就 | 6 | 單元測試 + 截圖 | 已實作（WP6.1：`data/achievements.json` 21 個成就、`Achievements`（`meta/skald/`：帳號的累積紀錄 `records`、進度、領取、舊存檔補登）、`SkaldPanel` 強化與成就兩個分頁、成就達成的通知 `AchievementToast`；`test_achievements` 11 項；情境 `skald_ui` 01～06） |
 | S1.10-07、SX-12 | 寵物 | 6 | 單元測試 + 截圖 | 未開始 |
 | SV-13 | 角色面板分頁與裝備比較 | 4、5 | 截圖 | 部分實作（WP4.5：`CharacterPanel`，主城 C 開啟；六個分頁，狀態頁 = Base／Job 等級與經驗、六項素質配點、16 項衍生數值（`CharacterSheet.derived`）與「目前 → 配點後」，其他分頁是佔位；`test_character_sheet`、情境 `character_panel`、`hub_walk` 的 `05`；遠征用角色的真實素質與 Base 等級（`Arena.apply_character`），配點後普攻 tooltip 的每擊傷害 118 → 142（`character_panel` 的 `01`、`06`））。WP5.3：裝備頁（8 個裝備欄、角色預覽、全身戰備值、主要數值、詳細資料、卸下與更換）、背包頁（部位篩選、階級／品質／戰備值排序、新取得標記、職業不符與別人穿著中的標示、與目前穿著的比較：升綠降紅與箭頭，雙手武器連盾牌一起比）、狀態頁的衍生數值含裝備；`test_gear_bag`（面板的穿脫流程）、情境 `equip_compare`（72 項檢查、9 張截圖；`06` 是最長的比較表，面板在畫面內）。WP5.4：卡片頁（收藏一覽：張數、鑲嵌中、效果；可鑲嵌的裝備：穿著中的在前、每個插槽一個按鈕，鑲嵌與免費卸除），裝備詳細資料多一行「卡片：…」，比較表算進裝備上的卡片；情境 `card_socket` 的 `01`～`05`。寵物、職業分頁在階段 6、WP5.7 |
 | SX-13 | 設定選單 | 4、9 | 截圖 | 基本版已實作（WP4.2：主音量／音樂／音效、視窗模式、解析度、按鍵說明；存在帳號檔的 settings、啟動時套用；標題畫面與暫停選單共用。情境 `create_character` 的 `02`、`hud_full` 的 `04b`）；聲音實際的大小要等階段 8 有音效才能聽 |

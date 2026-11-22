@@ -16,6 +16,8 @@ const KEY_DIFFICULTY: String = "difficulty"
 const KEY_START_SKILL: String = "start_skill"
 ## 結算摘要多加的鍵：這一局是不是第一次通關這張地圖。
 const KEY_FIRST_CLEAR: String = "first_clear"
+## 結算摘要裡這一局剛達成的成就 ID（WP6.1；PackedStringArray）。
+const KEY_ACHIEVEMENTS: String = "achievements"
 
 ## 目前的角色（角色檔的內容）；還沒選角時是空字典。
 var character: Dictionary = {}
@@ -42,6 +44,8 @@ func select_character(data: Dictionary) -> void:
 		GearGenerator.new(GearCatalog.from_game_data())
 	):
 		SaveManager.save_character(character)
+	# 成就（WP6.1）：舊存檔補登各角色最高的 Job 等級與收集過的卡片（可以重複呼叫）。
+	Achievements.sync(account, SaveManager.repository().list_characters())
 	SaveManager.save_account()
 
 
@@ -112,10 +116,16 @@ func retry_expedition() -> void:
 
 ## 遠征結算（S1.1-03：死亡、放棄、通關都會結算）：把 Base／Job 經驗加到目前的角色、通關時記下
 ## 已通關的地圖、撿到的裝備與卡片寫進帳號檔（WP5.2，GearDrops.deposit），存角色檔與帳號檔。
-## 回傳 CharacterProgress.apply 的摘要，另加 first_clear 與 deposit 的 gear、cards；
+## 回傳 CharacterProgress.apply 的摘要，另加 first_clear、deposit 的 gear、cards 與剛達成的成就（achievements）；
+## kills、slain 是這一局的擊殺數與擊敗的頭目、災主（WP6.1 成就的紀錄）。
 ## 沒有登入角色（直接開遠征場景、情境）時不結算、回傳空字典。
 func settle_expedition(
-	run_xp: float, cleared: bool, map_id: String, drops: Array[Dictionary] = []
+	run_xp: float,
+	cleared: bool,
+	map_id: String,
+	drops: Array[Dictionary] = [],
+	kills: int = 0,
+	slain: PackedStringArray = []
 ) -> Dictionary:
 	if not has_character():
 		return {}
@@ -129,12 +139,25 @@ func settle_expedition(
 		GameData.get_balance_section("attributes")
 	)
 	var account: Dictionary = SaveManager.account()
+	var achievements: Achievements = Achievements.from_game_data()
+	var reached_before: PackedStringArray = achievements.reached_ids(account)
 	var cleared_maps: Array = account.get("cleared_maps", [])
 	summary[KEY_FIRST_CLEAR] = cleared and not map_id.is_empty() and not cleared_maps.has(map_id)
 	if summary[KEY_FIRST_CLEAR]:
 		cleared_maps.append(map_id)
 		account["cleared_maps"] = cleared_maps
 	summary.merge(GearDrops.deposit(account, drops))
+	# 成就的累積紀錄（WP6.1）：擊殺、首殺、Job 等級、拿到的卡片；剛達成的列在結算畫面。
+	Achievements.record_expedition(
+		account,
+		kills,
+		slain,
+		int(character.get("job_level", 0)),
+		(summary.get(GearDrops.KEY_CARD_COUNTS, {}) as Dictionary).keys()
+	)
+	summary[KEY_ACHIEVEMENTS] = Achievements.newly_reached(
+		reached_before, achievements.reached_ids(account)
+	)
 	SaveManager.save_character(character)
 	SaveManager.save_account()
 	return summary

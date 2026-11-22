@@ -4,9 +4,9 @@
 
 ## 目前位置
 
-- **階段**：5 局外 II **完成**（8／8，2026-11-22）。階段 1～5（含插入的 3A、3B）全部工作包都已完成；階段 5 的收尾效能在 `docs/reports/phase-05-perf.md`。
+- **階段**：6 成就、特權、寵物、第二張地圖 進行中（1／5 已完成，2026-11-22）。階段 1～5（含插入的 3A、3B）全部工作包都已完成；階段 5 的收尾效能在 `docs/reports/phase-05-perf.md`。
 - **階段 3、4 的使用者試玩還沒做**（見「未決事項」）。2026-11-21 開工前問過使用者，回覆「直接做 WP5.1」，試玩之後再找時間。
-- **目前的工作包**：**WP6.1 成就與吟遊史官**（階段 6 第一個）。必讀：`docs/plans/phase-06-achievements-pets-map2.md` 的 WP6.1、`01-spec.md` 1.6（局外升級 S1.6-08）與 1.10（S1.10-06 吟遊史官）節、`03-formulas.md` 第 18 節（特權的初始值、上限、花費）、`02-naming.md` 的成就與史官相關名稱。成就帳號共用、首次達成發傳頌點數；史官介面兩個分頁（強化、成就）；特權等級決定每局的重抽、放逐、專注等次數（目前在 `balance.json` 的局內次數，要改成讀特權等級）。完成條件：成就觸發與點數發放的單元測試、升級特權後進遠征次數正確、情境 `skald_ui`。**階段 5 的使用者試玩還沒做**（見「未決事項」的 WP5.2～WP5.8）。
+- **目前的工作包**：**WP6.2 寵物系統**。**先設計**：在 `docs/design/08-pets.md` 寫寵物效果、親密度階段、用品與花費、進化條件與效果，**交給使用者審稿，通過後才實作**（`pets.json` 4 種寵物、各 1 件配件與 1 種進化；馴獸師介面；角色面板「寵物」頁；遠征中跟隨與輔助效果）。注意 `docs/design/08-asset-pipeline.md` 已經佔用 08 的編號，寵物設計稿用 `09-pets.md` 並在 CLAUDE.md 的文件地圖補一列（或先問使用者）。必讀：`docs/plans/phase-06-achievements-pets-map2.md` 的 WP6.2、`01-spec.md` 1.10 節（S1.10-07、SX-12）、`02-naming.md` 的寵物表、本檔「給後續工作包的實測筆記」的「成就與史官（WP6.1）」。**階段 5 的使用者試玩還沒做**（見「未決事項」的 WP5.2～WP5.8）。
 - **WP4.4 之後直接開遊戲（不帶場景參數）會進標題畫面**：開始 → 選角 → 建立角色 → 進入 → **主城**（號角堡・盟誓廣場）→ 走到統領旁按空白鍵 → **選圖介面**（地圖清單、頭目時間、怪物、掉落預覽、解鎖條件；「難度調整」五項滑桿）→ 出發 → 遠征（以角色的職業、角色檔的素質與 Base 等級，WP4.5；頭像框是角色名）→ 陣亡／通關／放棄 → 結算顯示 Base／Job 經驗與升級提示（已存檔）→「返回號角堡」或「再次遠征」。主城裡 C 角色面板（狀態頁：等級與經驗、Base 升級得到的素質點配點、衍生數值；確定配點才存檔）、X 回選角畫面、Esc 選項選單。正式存檔在 `user://save`（`%APPDATA%\Godot\app_userdata\<專案名>\save`）。
 - **WP3.6 之後直接開遊戲**：完整 HUD（左上頭像框、上方計時與統計、右上小地圖、下方道具列與技能列、腳下 HP 條）、烤肉、Esc 暫停選單（可放棄遠征）、新的結算畫面；每局隨機時段與天氣。
 - **直接開遊戲現在預設是灰燼原野**（`map_ashen_marches`，有波次表、頭目、事件）；`-- --map=map_test_arena` 換回舊的灰盒地圖。情境基底預設 `map_test_arena`，要灰燼原野的情境自己設 `Arena.map_override`（見 `boss_fight`）。
@@ -74,6 +74,7 @@
 | 2026-11-21 | WP5.6 符文鐵匠（Opus 5.5） | **主城的鐵匠開放**：站到鐵匠前按空白鍵 → `SmithPanel`。**三個分頁**武器、防具（含飾品）、全部（S1.10-05），標籤上是件數；格子（名稱品質色、階級品質部位、精煉、鑲卡數、「+n → +n+1 成功率」、穿著中）；初始裝備不列，別的角色穿著中、已到 +10 的鎖定。**右欄**：精煉 +n → +n+1、成功率（100% 綠、會失敗紅）、礦石與碎銀（需要／持有，不足時紅）、失敗的後果、成功後會變的數值（戰備值、基礎數值）、這件裝備的詳細資料；不能精煉時寫原因。**沒有選取或不能精煉時「精煉」停用**。+1～+4 直接精煉；**+5 起跳二次確認**，列出裝備、鑲在上面的卡片、穿著中的欄位（武器會改穿初始武器）與消耗。**演出（灰盒）**：成功金色閃光 + 「精煉成功！ +n」，失敗紅色閃光 + 面板晃動 + 「精煉失敗……」，下方訊息列出消失的卡片。**邏輯**：`meta/smith/`（`Smith`）、`Formulas.refine_success_rate`／`refine_cost`、`balance.json` 的 `refine`（成功率、每級礦石個數與碎銀）；先扣費用再擲成功率；失敗 = 裝備與卡片從倉庫消失，穿著中的欄位空出、武器改穿初始武器。`Trader.ore_count` 改成只讀（原本檢查時會在帳號檔建立 `ores`，測試抓到的）。`hub_walk` 改成鐵匠開精煉視窗、改用史官測「即將開放」；行商購買頁與鐵匠的說明拿掉「即將開放」。**驗證**：`check.ps1` 全綠（684 項測試；新增 `test_smith` 13 項——含 +1～+4 透過真正的 `refine` 一萬次全成功、+5 一萬次成功率在 0.57～0.63、失敗後存檔來回一次裝備與卡片都不在、收藏不變、費用照扣、不能精煉時帳號檔與亂數都沒動——與 `test_refine_data`）；情境 `smith_refine`（71 項檢查、4 張截圖已看：武器頁只有穿著中的雙手巨劍、未選取時精煉停用；防具頁鐵盔 +0 → +1 成功、金色演出、戰備值 22 → 24 ▲2、DEF 5.3 → 5.5、護符「已達上限」、洛基的臂環鎖定；+4 → +5 的二次確認列出雙手巨劍 +4、荒原野豬卡片、改穿初始武器、星隕鐵 ×1 碎銀 50；失敗後紅色演出、武器頁 0 件、訊息寫卡片一起消失並已改穿初始武器；Esc 後帳號檔與角色檔已存）、`hub_walk`、`trader_sell`、`equip_compare`、`card_socket` 通過。第一次的截圖裡上一次的「精煉成功」大字蓋到確認視窗，已改成開確認視窗時先收掉演出。`stress_600` 未重跑（戰鬥沒有改動，階段收尾時跑） |
 | 2026-11-21 | WP5.7 天賦樹設計與框架、劍士天賦（Opus 5.5） | **設計**：`docs/design/07-talents.md`（規則 R1～R8、拒絕表、劍士三分支 53 個節點、新機制 M1～M4 與金框 K1～K4、介面）；使用者回覆「你先自己決定」，定案在第 6.1 節（前置要點滿、全部重置每點 5 碎銀、出發前選起手技能在 WP5.8、Job 經驗留到階段 6）。**資料與規則**：`data/talents.json`；`core/talents/`——`TalentTree`（點數 = Job 等級、上限 50，每 5 點開一列，前置點滿，加點暫存再確定，右鍵只拿回暫存而且不能讓其他點不合法，讀檔不合法整個重置，全部重置扣碎銀）、`TalentLoadout`（配點 → 數值修正、解鎖、被動、技能詞條、命中效果加成、條件式修正、金框；武器不符的列進 `inactive`）、`TalentText`（說明文字）。**戰鬥**：有角色時卡池改由綠框解鎖、橫掃由狂怒的一般框給；`TalentRuntime` 每步更新殘血（背水、飲血…）與霸體期間（堅壁）的修正、血怒（每少 10% HP 一份）、堅城（護甲 × 1.5%）、破陣（每 4 次施放，第 5 次必爆擊、範圍 +50%）；迴旋刃舞把橫掃變整圈；技能的天賦詞條和升級卡相加但不算張數；沒有角色時（情境、直接開遠征）照舊用 `pre_talent_*`，整合測試的時間不變。**介面**：角色面板原本的「職業」佔位頁改為「天賦」頁 `TalentPage`（三分支並列、列門檻與橫線、一般灰／綠框／金框、前置箭頭點滿時亮金、「目前／上限」、武器限制與紅字「未生效」、說明區的目前與下一級效果和條件、拒絕原因、取消／確定／重置按兩次、除錯版的「Job +5」）。Hub 在確定或重置後存角色檔與帳號檔。**收尾時發現並修正**：魔法師還沒有天賦資料，有角色的魔法師出發時卡池會只剩基礎技能、貫穿魔彈消失 → 沒有天賦資料的職業照舊用 `pre_talent_*`，天賦分頁顯示佔位說明。**驗證**：新增 `test_talent_tree`（16 項，拒絕表逐條）、`test_talent_data`（6 項：位置、前置方向、每條分支的列容量 50／49／49、綠框 = 非基礎技能、引用存在、翻譯）、`test_talent_battle`（16 項：無角色照舊、0 點鎖綠框、數值、武器限制、橫掃與迴旋刃舞、普攻、技能詞條、命中效果、殘血、霸體、血怒、堅城、破陣含實際施放後清除、`apply_character` 套用與重置、魔法師照舊與佔位）；共 722 測試全過、`check.ps1` 全綠。情境 `talent_swordsman` 38 項通過，6 張截圖已檢視（`01` 空樹：第 1 列亮、其他暗，說明區是橫掃的下一級與「需要 5 點、前置迅斬點滿」；`02` 武器分支 12 點、狂擊鑽研下的箭頭亮金、巨劍之道左上紅字「未生效」、說明區「限 雙手劍（目前的裝備不符，未生效）」；`04` 紅字「已經確定的點不能單獨拿回」與「再按一次重置（60 碎銀）」；`05` 狂怒 12 點、迅斬 → 橫掃的箭頭亮金、迴旋刃舞的條件；`06` 出發後的遠征畫面正常）。第一次跑有 4 項失敗：情境寫錯（狂擊鑽研在第 1 列，右鍵鋒刃淬鍊時前兩列有 11 點，引擎允許是對的），改順序後通過；訊息列出現時面板高度會變，改成固定高度。`character_panel`、`card_socket` 重跑通過。`stress_600` 平均 162.1、最低 79.0 FPS、1% low 92.1（WP1.4：167.4／76.9／90.4），沒有退步 |
 | 2026-11-22 | WP5.8 魔法師天賦、起手技能、階段 5 收尾（Opus 5.5） | **設計**：`07-talents.md` 第 7 節魔法師三分支（火 17、冰 18、奧術 18 個節點，共 53）與第 9 節起手技能；使用者回覆「照稿實作」、冰系生存節點保留、校正超出範圍先回報。**資料**：`data/talents.json` 加 `mg_fire`／`mg_frost`／`mg_arcane`；翻譯 `TAL_MG_*`、`TALENT_BRANCH_MG_*`、限法杖／符文書。**新機制**：M5 依目標狀態增傷（`damage_vs_status:chilled|frozen|burning`，`HitLog.strike` 在卡片倍率之後乘，持續傷害不算）；K5 燎原（`TalentRuntime.after_hits`：燃燒中的怪死亡時，燃燒跳到 2.5 公尺內最近的 2 隻）、K6 碎冰（凍結中的怪沒爆擊的直接命中改成爆擊）、K7 奧能過載（`after_release`：其他技能冷卻 −0.5 秒）、K8 秘法洪流（`ProjectileManager.pierce_ramps`：每貫穿一隻 +25% 累加）。**起手技能**：`core/talents/start_skill.gd`（`StartSkill`）、角色檔 `start_skill`（不需遷移）、`classes.json` 的 `default_start_skill`（劍士狂擊、魔法師火矢）、選圖介面的「起手技能」列、`Session.start_expedition` 第 3 個參數、`Arena.resolve_start_skill`（命令列 `--start-skill=`）、`BotRun.create` 的 `start_skill`。**校正**：`test_bot_run` 改帶職業預設的起手技能——Lv.5 劍士 68.8 秒（不帶 70.8）、魔法師 75.0 秒（不帶 73.5），災主登場 Lv.29（兩者相同），都在範圍內，不改數值。**測試**：`test_talent_mage` 13 項、`test_start_skill` 8 項（含兩職業五組配點各抽一萬次，未學會的技能沒有出現）、`test_talent_data` 改成依職業、`test_gear_loadout.test_second_map_gs_reachable`（第一張圖最高階一般品質穿滿就夠第二張圖的 150）；情境 `talent_mage`（70 項）；`stress_600` 加 `--talents=on`。**階段收尾**：`docs/reports/phase-05-perf.md`、階段驗收清單。 |
+| 2026-11-22 | WP6.1 成就與吟遊史官（Opus 5.5） | **成就**：`data/achievements.json` 21 個（首次通關、首殺 4 頭目與災主、Job 10～50、累積擊殺、累積精煉成功、收集卡片種類；共 50 點【提案】）；`Achievements`（`meta/skald/`）——進度從帳號檔算（通關看 `cleared_maps`，其他看新欄位 `records`：只增不減的累積紀錄），達成後到史官領取（`achievements[ID] = 1`、加 `saga_points`），選角與打開史官時補登舊存檔（各角色最高 Job、持有與鑲嵌中的卡片）。**紀錄的寫入點**：`RunState.slain`（`Battle._resolve_hits` 記頭目與災主）→ `Arena.settle` → `Session.settle_expedition` 多兩個參數（擊殺數、擊敗的頭目），回傳剛達成的成就（`Session.KEY_ACHIEVEMENTS`）；精煉成功在 `Hub._on_refine`。**特權**：`PrivilegeShop`——升級花費 `cost_base + floor(cost_step × 已升級數)`（`Formulas.privilege_upgrade_cost`，全部升滿 60 點【提案】）、等級存帳號檔 `privilege_levels`，有角色的遠征開局 `PrivilegeShop.apply`。**介面**：主城的史官開放（`HubLayout.SERVICE_SKALD`）；`SkaldPanel` 強化（圓點、每局次數、升級按鈕）與成就（進度條、點數、領取、全部領取）兩個分頁；`AchievementToast`：主城精煉後在上方、遠征結算時在結算面板下方一塊列出名稱與點數，結算的戰利品欄多一行「成就達成 n 項」。**測試**：`test_achievements` 11 項（資料、點數預算、公式向量、紀錄、補登、領取、存檔欄位、升級、套進戰鬥、戰鬥記首殺、結算）；情境 `skald_ui`（40 項）。 |
 
 ## 目前的檔案配置
 
@@ -146,6 +147,7 @@
 - WP5.6：`meta/smith/smith.gd`（`Smith`）、`ui/hub/smith_panel.gd`（`SmithPanel`，`HubHud.smith`）、`balance.json` 的 `refine`、`Formulas.refine_success_rate`／`refine_cost`、`autotest/smith_refine.gd`、`tests/unit/test_smith.gd`。
 - WP5.7：`data/talents.json`、`core/talents/`（`talent_tree.gd`、`talent_loadout.gd`、`talent_text.gd`）、`game/combat/talent_runtime.gd`（`TalentRuntime`）、`ui/character/talent_page.gd`（`TalentPage`，`CharacterPanel.talent_page`）、`autotest/talent_swordsman.gd`、`tests/unit/test_talent_tree.gd`、`test_talent_data.gd`、`test_talent_battle.gd`；設計在 `docs/design/07-talents.md`。
 - WP5.8：`core/talents/start_skill.gd`（`StartSkill`）、`autotest/talent_mage.gd`、`tests/unit/test_talent_mage.gd`、`test_start_skill.gd`、`docs/reports/phase-05-perf.md`；`StatIds.damage_vs_status`、`HitLog.bonus_vs_*`／`frozen_crit_multiplier`／`status_bonus`、`TalentRuntime.after_hits`／`after_release`／`nearest`、`ProjectileManager.pierce_ramps`、`BasicAttack.pierce_ramp`、`ExpeditionPanel.set_start_skills`／`choose_start_skill`、`Arena.resolve_start_skill`／`default_start_skill`。
+- WP6.1：`data/achievements.json`（`GameData.achievements`）、`meta/skald/achievements.gd`（`Achievements`）、`meta/skald/privilege_shop.gd`（`PrivilegeShop`）、`ui/hub/skald_panel.gd`（`SkaldPanel`，`HubHud.skald`）、`ui/hud/achievement_toast.gd`（`AchievementToast`，`HubHud`／`BattleHud.achievement_toast`）、`autotest/skald_ui.gd`、`tests/unit/test_achievements.gd`；帳號檔 `records`、`RunState.slain`、`Formulas.privilege_upgrade_cost`、`balance.json` 的 `privileges.*.cost_base`／`cost_step`。
 
 ## 已實測的指令
 
@@ -201,6 +203,13 @@
   - 起手技能：`Arena._ready` 用 `Arena.resolve_start_skill` 決定，再 `battle.learn_skill`。情境基底把 `Arena.default_start_skill` 設成 false（不帶），要帶就在情境裡設回 true 或用 `--start-skill=<ID>`；`none` 是明確不帶。有角色時以角色檔 `start_skill` 為準，記住的不能選了（綠框被重置、武器不符）就用職業預設。
   - `Battle` 的公開方法已經到 gdlint 上限（20）：要加新的公開方法，先把功能放在別的類別（例如 `StartSkill`、`TalentRuntime`），或在既有方法裡擴充。
   - `stress_600 --statuses=on --talents=on` 量依目標狀態增傷與燎原的成本（配點在 `STRESS_TALENTS`）。
+- **成就與史官（WP6.1）**：
+  - 新成就：在 `data/achievements.json` 加一筆（`kind` 六種之一，`clear_map`／`slay` 要 `target`）、翻譯 `ACH_<ID 去掉 ach_ 的大寫>_NAME`；`test_achievements.test_data` 會檢查目標存在、翻譯、條件文字。新種類要改 `Achievements.KINDS`、`progress` 與翻譯 `UI_ACH_KIND_<種類>`。
+  - **WP6.4 要做**：加廢棄礦坑的通關、4 隻頭目、災主法夫尼爾之影的成就（各 5／1／3 點，合計 62 > 升滿的 60），把 `ach_cards_13` 改成新的卡片數（`test_data` 檢查目標 = 卡片數），並改 `test_point_budget` 的 50。
+  - 新的累積紀錄寫在帳號檔 `records`（整數字典，`SaveSchema.INT_MAP_FIELDS`）；鍵用 `Achievements.RECORD_*` 或前綴 `slain:`、`card:`。紀錄只增不減，「目前持有」類的進度不要直接看會減少的欄位。
+  - 「剛達成」= 事件前後 `reached_ids` 的差集（`Achievements.newly_reached`）；已領取的仍算達成，不會重複通知。
+  - 特權等級：沒有角色的遠征（直接開場景、情境）仍是 `balance.json` 的初始值；有角色時 `Arena._ready` 用帳號的等級。除錯面板改的只影響這一局。
+  - `Battle._resolve_hits` 在擊殺時記 `run.slain`（頭目、災主）；headless 測試要記首殺就照 `test_achievements.test_battle_records_slain` 直接呼叫 `_resolve_hits()`。
 - **掉落與結算（WP5.2）**：
   - `Battle.gear_drops`（`GearDrops`）只有 `Arena` 會建（`Arena.make_gear_drops`：地圖要在 `expeditions.json` 而且有 `gear_tiers`）；headless 測試與測試地圖是 null = 不掉。要在情境裡強制必掉：自己建一個 `GearDrops`，`loot` 的 `gear_chance`／`card_chance` 全設 1.0，rng 傳 `battle.gear_rng`（見 `loot_drops` 的 `_elite_kill`）。直接把東西放到地上：`battle.drop_field.drop(位置, 掉落物, null, rng)`。
   - 掉落物字典：`{kind: "gear", item: 裝備實例}` 或 `{kind: "card", card: "card_<怪物 ID>"}`（鍵是 `GearDrops.KEY_*`）。這一局撿到的在 `battle.drop_field.collected`；結算由 `Session.settle_expedition(…, drops)` → `GearDrops.deposit(帳號檔, drops)` 發 uid、加進倉庫與卡片張數，回傳的摘要多了 `gear`（存進去的裝備，已有 uid）、`cards`（這次加的張數）。
@@ -508,7 +517,16 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
    - 新機制（7.6）：M5 依目標狀態增傷（緩速／凍結、凍結、燃燒），K5～K8 四個金框。
    - 起手技能（第 9 節 S1～S8）：選圖介面選、記在角色檔 `start_skill`（不需遷移）、預設劍士狂擊／魔法師火矢；沒有角色直接開遠征也帶預設，情境與 headless 測試預設不帶；`test_bot_run` 改成帶預設起手技能重新量，超出 Lv.5 50～100 秒的範圍先回報再改數值。
 
+42. **WP6.1 成就清單、傳頌點數、特權升級花費（2026-11-22，`03-formulas.md` 18.2 節）**：已照提案實作，數值可以再改（只改 `data/achievements.json`、`balance.json` 的 `privileges`）。
+   - 21 個成就共 50 點；全部特權升滿 60 點，只靠第一張地圖升不滿，第二張地圖的成就（WP6.4）加 12 點。
+   - 達成後要到史官「領取」才發點數（規劃書寫「可領取標記」），不是自動發放。
+   - 升級花費：重抽全部 2～5、重抽卡片 1～4（每兩級 +1）、放逐 2／4／6、專注 3／6、變換神祇 5。
+   - 成就的名稱（灰燼的盡頭、折斷巨牙、千錘百鍊、九界見聞……）是我取的，可以改翻譯表。
+
 ## 未決事項
+
+- **WP6.1 的使用者試玩**（約 5 分鐘，直接開遊戲 → 進入角色 → 走到主城西側的史官按空白鍵）：(1) 強化頁的圓點、每局次數、升級花費看不看得懂；(2) 成就頁的進度、領取順不順手；(3) 打一局或精煉成功後的「成就達成」通知夠不夠明顯；(4) 點數與花費的步調（第一張地圖全拿 50 點、全部升滿 60 點）。
+- **WP6.1 未驗證**：正常遊玩（`canvas_items` 縮放、1600×900 視窗）下的史官版面，情境只驗證 1920×1080；成就清單捲動到底只靠程式結構（21 列，截圖只看到前 6 列）；真正打死頭目後的首殺紀錄只有單元測試（情境是直接寫 `run.slain`）；精煉成功的通知在情境是直接發 `changed`，沒有走一次真正的精煉。
 
 - **WP5.8 的使用者試玩**（約 10 分鐘，直接開遊戲 → 進入魔法師角色 → C → 天賦；Job 等級不夠時按「（除錯）Job +5」）：(1) 魔法師三條分支的名稱與說明看不看得懂；(2) 選圖介面的「起手技能」列——預設火矢、點了會記住、只列得出已學會的綠框；(3) 點冰系或火系到金框，出發後碎冰（凍結的怪跳爆擊數字）、燎原（燃燒的怪死時旁邊的怪起火）看不看得出來；(4) 起手技能讓開局前 1 分鐘有沒有比較有事做（劍士也帶狂擊）。
 - **WP5.8 未驗證**：四個魔法師金框只有單元測試，沒有在完整一局裡看過演出（燎原的擴散、碎冰的爆擊沒有專屬特效，沿用一般的燃燒與爆擊數字）；正常遊玩（`canvas_items` 縮放、1600×900 視窗）下的選圖介面多了一列，情境只驗證 1920×1080；天賦對魔法師平衡的影響（整合測試走沒有角色的路，只帶起手技能），留給 WP6.5 的 bot 矩陣。

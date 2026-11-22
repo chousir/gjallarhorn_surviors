@@ -454,6 +454,8 @@ func _resolve_hits() -> void:
 			direct_damage += amount
 		if hits.killed[k] != 0:
 			run.kills += 1
+			if enemies.type_rank[hits.types[k]] >= EnemyManager.RANK_MINIBOSS:
+				run.slain.append(enemies.type_ids[hits.types[k]])
 			kills_this_step += 1
 			pickups.drop(position, _type_xp[hits.types[k]])
 			if loot_enabled:

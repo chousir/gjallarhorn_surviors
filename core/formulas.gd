@@ -445,6 +445,15 @@ static func refine_cost(target_level: int, costs: Array) -> int:
 	return maxi(0, int(costs[target_level - 1]))
 
 
+# ==== 第 18 節：抽選特權的局外升級【提案】（WP6.1） ====
+
+
+## 特權已經升了 bought 級（= 目前等級 − 初始等級）時，再升一級的傳頌點數 = base + floor(step × bought)。
+## base、step 在 balance.json 的 privileges.<特權>.cost_base／cost_step。
+static func privilege_upgrade_cost(bought: int, base: int, step: float) -> int:
+	return maxi(0, base + floori(step * float(maxi(0, bought)) + XP_EPSILON))
+
+
 # ==== 第 21 節：Base／Job 經驗與遠征結算【提案】 ====
 
 

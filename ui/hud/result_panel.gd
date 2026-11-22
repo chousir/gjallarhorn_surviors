@@ -237,6 +237,10 @@ func level_up_lines(settlement: Dictionary) -> PackedStringArray:
 	if bool(settlement.get(Session.KEY_FIRST_CLEAR, false)):
 		var map_key: String = "MAP_%s_NAME" % str(settlement.get(KEY_MAP_ID, "")).to_upper()
 		lines.append(tr("UI_RESULT_FIRST_CLEAR") % tr(map_key))
+	# 剛達成的成就（WP6.1）：只寫一行「成就達成 n 項」，名稱在畫面上方的通知。
+	var reached: Variant = settlement.get(Session.KEY_ACHIEVEMENTS, PackedStringArray())
+	if reached is PackedStringArray and not (reached as PackedStringArray).is_empty():
+		lines.append(tr("UI_RESULT_ACHIEVEMENTS") % (reached as PackedStringArray).size())
 	return lines
 
 
