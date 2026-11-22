@@ -21,6 +21,7 @@ const CARDS_PATH: String = "res://data/cards.json"
 const ORES_PATH: String = "res://data/ores.json"
 const TALENTS_PATH: String = "res://data/talents.json"
 const ACHIEVEMENTS_PATH: String = "res://data/achievements.json"
+const PETS_PATH: String = "res://data/pets.json"
 const JSON_EXTENSION: String = "json"
 
 ## data/balance.json 的內容（各區段見該檔）。
@@ -61,6 +62,8 @@ var ores: Dictionary = {}
 var talents: Dictionary = {}
 ## 成就（WP6.1，S1.10-06）：data/achievements.json 的清單（依檔案順序；用 Achievements 查詢）。
 var achievements: Array[Dictionary] = []
+## 寵物（WP6.2，docs/design/09-pets.md）：data/pets.json 的全部內容（rules、pets；用 PetKeeper 查詢）。
+var pets: Dictionary = {}
 
 
 func _ready() -> void:
@@ -102,6 +105,7 @@ func reload() -> void:
 	ores = load_json_dictionary(ORES_PATH)
 	talents = load_json_dictionary(TALENTS_PATH)
 	achievements = load_json_list(ACHIEVEMENTS_PATH, "achievements")
+	pets = load_json_dictionary(PETS_PATH)
 	maps.clear()
 	for path: String in list_json_files(MAPS_DIR):
 		var data: Dictionary = load_json_dictionary(path)

@@ -1,8 +1,8 @@
 class_name CharacterPanel
 extends Control
 ## 角色面板（WP4.5；SV-13）：主城按 C 開啟。上方是分頁（裝備、背包、卡片、寵物、狀態、職業）；
-## 裝備、背包（WP5.3，EquipmentPage、BagPage）、卡片（WP5.4，CardsPage）、狀態頁與職業頁（天賦，
-## WP5.7，TalentPage）已開放，其他分頁顯示在哪個階段開放。
+## 裝備、背包（WP5.3，EquipmentPage、BagPage）、卡片（WP5.4，CardsPage）、寵物（WP6.2，PetsPage）、
+## 狀態頁與職業頁（天賦，WP5.7，TalentPage）都已開放。
 ##
 ## 裝備與背包：穿上、卸下、清掉「新取得」直接改帳號檔（倉庫）與角色檔（equipped），發 gear_changed
 ## （Hub 存檔）；卡片的鑲嵌與卸除改帳號檔（收藏與裝備實例），同樣發 gear_changed。狀態頁的衍生數值含
@@ -30,7 +30,7 @@ const TAB_JOB: String = "job"
 ## 分頁順序（SV-13）。
 const TABS: Array[String] = [TAB_EQUIPMENT, TAB_BAG, TAB_CARDS, TAB_PETS, TAB_STATUS, TAB_JOB]
 ## 已開放的分頁（其他顯示 UI_CHARPANEL_<分頁>_SOON）。
-const OPEN_TABS: Array[String] = [TAB_EQUIPMENT, TAB_BAG, TAB_CARDS, TAB_STATUS, TAB_JOB]
+const OPEN_TABS: Array[String] = [TAB_EQUIPMENT, TAB_BAG, TAB_CARDS, TAB_PETS, TAB_STATUS, TAB_JOB]
 ## 衍生數值中以百分比顯示的列（值是比例，顯示時 × 100）。
 const PERCENT_IDS: Array[String] = [
 	"cooldown", "cast_single", "cast_area", "crit_rate", "double_cast", "evasion", "def", "heal"
@@ -67,6 +67,7 @@ var catalog: GearCatalog
 var equipment_page: EquipmentPage
 var bag_page: BagPage
 var cards_page: CardsPage
+var pets_page: PetsPage
 var talent_page: TalentPage
 ## 目前的分頁。
 var current_tab: String = TAB_STATUS
@@ -154,6 +155,9 @@ func _ready() -> void:
 	cards_page.catalog = catalog
 	cards_page.cards_changed.connect(_on_cards_changed)
 	pages.add_child(cards_page)
+	pets_page = PetsPage.new()
+	pets_page.pet_changed.connect(_on_cards_changed)
+	pages.add_child(pets_page)
 	talent_page = TalentPage.new()
 	talent_page.talents_changed.connect(_on_talents_changed)
 	pages.add_child(talent_page)
@@ -179,6 +183,8 @@ func open(target: Dictionary, gear_account: Dictionary = {}, worn: Dictionary = 
 	cards_page.character = character
 	cards_page.worn_by_others = worn_by_others
 	cards_page.selected_card = ""
+	pets_page.account = account
+	pets_page.character = character
 	_class_data = GameData.get_class_data(str(character.get(CharacterSheet.KEY_CLASS_ID, "")))
 	equipment_page.class_data = _class_data
 	allocation = CharacterSheet.allocation_of(character, _attributes_config)
@@ -218,6 +224,7 @@ func select_tab(tab: String) -> void:
 	equipment_page.visible = tab == TAB_EQUIPMENT
 	bag_page.visible = tab == TAB_BAG
 	cards_page.visible = tab == TAB_CARDS
+	pets_page.visible = tab == TAB_PETS
 	# 還沒有天賦資料的職業：天賦頁顯示佔位說明（兩個職業都有資料後只是保險）。
 	var page_open: bool = OPEN_TABS.has(tab) and not (tab == TAB_JOB and not talent_page.has_tree())
 	talent_page.visible = tab == TAB_JOB and page_open
@@ -230,6 +237,8 @@ func select_tab(tab: String) -> void:
 		bag_page.refresh()
 	elif tab == TAB_CARDS:
 		cards_page.refresh()
+	elif tab == TAB_PETS:
+		pets_page.refresh()
 	elif tab == TAB_JOB:
 		var gear_stats: CharacterStats = _worn_stats()
 		talent_page.set_weapon(gear_stats.weapon_class, gear_stats.has_shield)
@@ -536,7 +545,7 @@ func _on_talents_changed() -> void:
 	talents_changed.emit()
 
 
-## 卡片頁鑲嵌或卸除之後（頁面已自己重畫）：存檔。
+## 卡片頁鑲嵌或卸除、寵物頁換出戰的寵物（WP6.2）之後（頁面已自己重畫）：存檔。
 func _on_cards_changed() -> void:
 	gear_changed.emit()
 

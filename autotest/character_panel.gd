@@ -124,10 +124,10 @@ func _allocate() -> void:
 	# 沒確定就關閉 = 取消。
 	await _click(panel.plus_buttons["luk"])
 	await _click(panel.tab_buttons[CharacterPanel.TAB_PETS])
-	check(panel.placeholder_page.visible and not panel.status_page.visible, "寵物頁是佔位（階段 6）")
-	check_equal(panel.placeholder_label.text, tr("UI_CHARPANEL_PETS_SOON"), "寵物頁的說明")
+	check(panel.pets_page.visible and not panel.status_page.visible, "寵物頁（WP6.2）")
+	check(panel.pets_page.empty_label.visible, "還沒有寵物：寫怎麼取得")
 	await wait_seconds(0.2)
-	await screenshot("05_placeholder_tab")
+	await screenshot("05_pets_tab")
 	await tap_action(&"pause")
 	await wait_frames(SETTLE_FRAMES)
 	check(not panel.visible, "Esc 關閉角色面板")

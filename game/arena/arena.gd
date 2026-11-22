@@ -74,6 +74,8 @@ static var default_start_skill: bool = true
 
 ## 碎銀、磁鐵、寶箱的顯示（WP3.2）。
 var loot_view: LootView
+## 出戰寵物的灰盒（WP6.2；沒帶寵物時 null）。
+var pet_view: PetView = null
 ## 敵方投射物、頭目的預警範圍、定點防守的烽火圈（WP3.5）。
 var threat_view: ThreatView
 ## 戰鬥邏輯。下面幾個是 battle 底下的物件，方便情境直接取用。
@@ -155,6 +157,8 @@ func _ready() -> void:
 		PrivilegeShop.apply(
 			battle.privileges, SaveManager.account(), GameData.get_balance_section("privileges")
 		)
+		# 寵物（WP6.2）：寵物蛋的掉落與出戰的寵物（沒有角色時都沒有，情境與測試的序列不變）。
+		apply_pet(battle, Session.character, SaveManager.account())
 	difficulty = DifficultySettings.new(GameData.get_balance_section("difficulty"))
 	difficulty.load_positions(requested_difficulty)
 	requested_difficulty = {}
@@ -197,6 +201,11 @@ func _ready() -> void:
 	loot_view.name = "Loot"
 	add_child(loot_view)
 	loot_view.setup(battle, map.bounds)
+	if battle.pet != null:
+		pet_view = PetView.new()
+		pet_view.name = "Pet"
+		add_child(pet_view)
+		pet_view.setup(battle.pet, PetKeeper.from_game_data())
 	threat_view = ThreatView.new()
 	threat_view.name = "Threats"
 	add_child(threat_view)
@@ -355,6 +364,24 @@ static func apply_character(target: Battle, character: Dictionary, account: Dict
 	return true
 
 
+## 寵物（WP6.2）：建立寵物蛋的掉落（帳號還沒有的寵物）；角色有出戰的寵物時把數值類效果加進角色
+## （來源 pet:<ID>，HP 補滿）並讓牠跟著出征。
+static func apply_pet(target: Battle, character: Dictionary, account: Dictionary) -> void:
+	var keeper: PetKeeper = PetKeeper.from_game_data()
+	target.pet_eggs = PetEggs.new(
+		keeper, PetKeeper.owned_ids(account), Rng.new(target.rng.seed + Battle.PET_SEED_OFFSET)
+	)
+	var id: String = PetKeeper.active_of(character, account)
+	if id.is_empty():
+		return
+	var pet: Dictionary = PetKeeper.entry(account, id)
+	for modifier: Modifier in keeper.stat_modifiers(pet):
+		target.stats.block.add_modifier(modifier)
+	target.refresh_stats()
+	target.run.hp = target.run.max_hp
+	target.pet = PetCompanion.new(keeper, pet, target.motor.position)
+
+
 ## 指定時段與天氣（情境截圖用；ID 見 balance.json 的 ambience）。
 func set_ambience(time_id: String, weather_id: String) -> void:
 	_apply_ambience(RunAmbience.make(_ambience_config(), time_id, weather_id))
@@ -413,6 +440,8 @@ func _process(frame_delta: float) -> void:
 	clock = _view_lap(VIEW_TIMING_PROJECTILES, clock)
 	_pickup_view.sync()
 	loot_view.sync(delta)
+	if pet_view != null:
+		pet_view.sync(delta)
 	threat_view.sync()
 	clock = _view_lap(VIEW_TIMING_PICKUPS, clock)
 	_damage_number_view.sync()

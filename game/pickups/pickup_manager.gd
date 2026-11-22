@@ -28,6 +28,8 @@ var collected_xp: float = 0.0
 var total_dropped: int = 0
 var total_collected: int = 0
 var total_merged: int = 0
+## 吸取範圍的倍率（拾取範圍加成，WP6.2；1 = 原本的 magnet_radius）。
+var radius_scale: float = 1.0
 
 var _magnet_radius: float = 0.0
 var _collect_radius: float = 0.0
@@ -100,7 +102,8 @@ func step(delta: float, player_position: Vector2) -> void:
 	collected_xp = 0.0
 	if delta <= 0.0:
 		return
-	var magnet_sq: float = _magnet_radius * _magnet_radius
+	var magnet: float = _magnet_radius * radius_scale
+	var magnet_sq: float = magnet * magnet
 	var collect_sq: float = _collect_radius * _collect_radius
 	var i: int = 0
 	while i < count:

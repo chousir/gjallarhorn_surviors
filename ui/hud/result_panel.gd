@@ -241,6 +241,32 @@ func level_up_lines(settlement: Dictionary) -> PackedStringArray:
 	var reached: Variant = settlement.get(Session.KEY_ACHIEVEMENTS, PackedStringArray())
 	if reached is PackedStringArray and not (reached as PackedStringArray).is_empty():
 		lines.append(tr("UI_RESULT_ACHIEVEMENTS") % (reached as PackedStringArray).size())
+	# 寵物（WP6.2）：孵化的寵物、出戰寵物的親密度。
+	var hatched: Variant = settlement.get(Session.KEY_PETS_HATCHED, PackedStringArray())
+	if hatched is PackedStringArray:
+		for pet_id: String in hatched:
+			lines.append(tr("UI_RESULT_PET_HATCHED") % tr(PetKeeper.id_name_key(pet_id)))
+	var pet_gain: Dictionary = settlement.get(Session.KEY_PET_GAIN, {})
+	if not pet_gain.is_empty():
+		var keeper: PetKeeper = PetKeeper.from_game_data()
+		var pet_id: String = str(pet_gain.get(PetKeeper.KEY_ID, ""))
+		(
+			lines
+			. append(
+				(
+					tr("UI_RESULT_PET_INTIMACY")
+					% [
+						tr(
+							keeper.name_key(
+								pet_id, bool(pet_gain.get(PetKeeper.KEY_EVOLVED, false))
+							)
+						),
+						int(pet_gain.get("gain", 0)),
+						tr("UI_PET_STAGE_%d" % int(pet_gain.get("stage", 0))),
+					]
+				)
+			)
+		)
 	return lines
 
 

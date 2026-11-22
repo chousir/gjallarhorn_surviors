@@ -40,6 +40,8 @@ const LOOT_SEED_OFFSET: int = 27011
 const MEAT_SEED_OFFSET: int = 31337
 ## 永久裝備與卡片掉落（WP5.2）的亂數偏移：和 loot_rng 分開，掉落不影響碎銀、菁英計時與寶箱。
 const GEAR_SEED_OFFSET: int = 40961
+## 寵物蛋（WP6.2）的亂數偏移：和裝備、卡片分開，加了寵物蛋不改變其他掉落的序列。
+const PET_SEED_OFFSET: int = 52517
 ## current_draft() 顯示的是哪一種三選一。
 const DRAFT_LEVEL: int = 0
 const DRAFT_CHEST: int = 1
@@ -144,6 +146,9 @@ var meat: MeatSupply
 var gear_drops: GearDrops = null
 var drop_field: GearDropField
 var gear_rng: Rng
+## 寵物（WP6.2）：寵物蛋的掉落（null = 不掉；Arena 只在有登入角色時建立）與出戰的寵物（null = 沒帶）。
+var pet_eggs: PetEggs = null
+var pet: PetCompanion = null
 ## 這一步吃到幾塊烤肉、本局烤肉總回復量（顯示端與結算用）。
 var step_meat_eaten: int = 0
 var meat_healed: float = 0.0
@@ -362,6 +367,9 @@ func step(delta: float, view: Rect2) -> void:
 	# 天賦金框燎原（WP5.8）：這一步燒死的怪把燃燒傳出去（死掉的怪還沒被移除）。
 	if talent_runtime != null:
 		talent_runtime.after_hits(self)
+	# 出戰寵物的跟隨與動作（WP6.2）：撲咬、雷擊經過 hits，擊殺照常結算；不觸發技能與神祇的命中效果。
+	if pet != null:
+		pet.step(self, delta)
 	timings[TIMING_SKILLS] += Time.get_ticks_usec() - clock
 	clock = Time.get_ticks_usec()
 	effects.step(delta)
@@ -719,6 +727,10 @@ func _drop_loot(position: Vector2, type_index: int) -> void:
 			stats.bonus(StatIds.DISCOVERY)
 		):
 			drop_field.drop(position, drop, map, gear_rng)
+	if pet_eggs != null:
+		var egg: String = pet_eggs.roll(_type_card_monsters[type_index])
+		if not egg.is_empty():
+			drop_field.drop(position, PetEggs.drop_data(egg), map, pet_eggs.rng)
 	if _silver_drop_chance > 0.0 and loot_rng.chance(_silver_drop_chance):
 		silver_pickups.drop(position, _silver_value)
 	if _magnet_drop_chance > 0.0 and loot_rng.chance(_magnet_drop_chance):
@@ -782,6 +794,10 @@ func _step_periodic_heal(delta: float) -> void:
 ## 貫穿、指定技能傷害；WP5.3）同步到移動與技能、魔物卡片的「對某種怪的傷害」同步到 HitLog（WP5.4）。
 func refresh_stats() -> void:
 	run.refresh_max_hp(stats.max_hp(base_level, 1))
+	# 拾取範圍加成（寵物幼渡鴉，WP6.2）：魂晶與碎銀的吸取範圍。
+	var pickup_scale: float = 1.0 + stats.bonus(StatIds.PICKUP_RADIUS)
+	pickups.radius_scale = pickup_scale
+	silver_pickups.radius_scale = pickup_scale
 	motor.move_speed = motor.base_move_speed * (1.0 + stats.bonus(StatIds.MOVE_SPEED_BONUS))
 	attack.gear_pierce = stats.bonus(StatIds.PIERCE_BONUS)
 	attack.set_damage_bonus(stats.bonus(StatIds.skill_damage(attack.id)))
@@ -865,6 +881,8 @@ func reseed_combat() -> void:
 	loot_rng.seed = rng.seed + LOOT_SEED_OFFSET
 	meat_rng.seed = rng.seed + MEAT_SEED_OFFSET
 	gear_rng.seed = rng.seed + GEAR_SEED_OFFSET
+	if pet_eggs != null:
+		pet_eggs.rng.seed = rng.seed + PET_SEED_OFFSET
 
 
 static func _section(balance: Dictionary, key: String) -> Dictionary:

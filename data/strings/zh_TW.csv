@@ -400,7 +400,7 @@ NPC_MARSHAL_DESC,「號角已經響起，遠征者。」\n選擇地圖與難度�
 NPC_TRADER_DESC,販售精煉用的礦石，也收購你從遠征帶回來的裝備與卡片。
 NPC_SMITH_DESC,以符文精煉武器與防具。精煉需要礦石（向行商購買）與碎銀；+5 起可能失敗，失敗時裝備與上面的卡片會碎裂消失。
 NPC_SKALD_DESC,記錄同盟的事蹟；達成成就可得傳頌點數，用來提升抽選特權。
-NPC_BEASTMASTER_DESC,照顧與培養同行的寵物。\n此功能即將開放。
+NPC_BEASTMASTER_DESC,照顧與培養同行的寵物：餵食、配件、進化。
 UI_HUB_TALK,與 %s 交談
 UI_HUB_KEY_SPACE,空白鍵
 UI_HUB_CHARACTER,角色
@@ -467,7 +467,6 @@ UI_CHARPANEL_TAB_CARDS,卡片
 UI_CHARPANEL_TAB_PETS,寵物
 UI_CHARPANEL_TAB_STATUS,狀態
 UI_CHARPANEL_TAB_JOB,天賦
-UI_CHARPANEL_PETS_SOON,寵物在階段 6 開放。
 UI_CHARPANEL_CLOSE,關閉
 UI_CHARPANEL_BASE,Base Lv.%d
 UI_CHARPANEL_JOB,Job Lv.%d
@@ -1063,3 +1062,70 @@ ACH_REFINES_100_NAME,符文匠心
 ACH_CARDS_5_NAME,收藏的開端
 ACH_CARDS_10_NAME,魔物圖譜
 ACH_CARDS_13_NAME,九界見聞
+PET_RAVEN_NAME,幼渡鴉
+PET_WOLF_NAME,幼狼
+PET_GOAT_NAME,小山羊
+PET_SQUIRREL_NAME,松鼠信使
+PET_STORM_RAVEN_NAME,風暴渡鴉
+PET_FROST_FANG_NAME,霜牙狼
+PET_THUNDER_HOOF_NAME,雷蹄山羊
+PET_WORLD_TREE_COURIER_NAME,世界樹信使
+ACC_RUNE_ANKLET_NAME,符文腳環
+ACC_BONE_COLLAR_NAME,獸骨項圈
+ACC_THUNDER_SADDLEBAG_NAME,雷紋鞍袋
+ACC_ACORN_PACK_NAME,橡實背包
+SKILL_PET_WOLF_NAME,寵物撲咬
+SKILL_PET_GOAT_NAME,寵物雷擊
+UI_PET_STAGE_0,生疏
+UI_PET_STAGE_1,熟悉
+UI_PET_STAGE_2,親密
+UI_PET_STAGE_3,摯愛
+UI_LOOT_EGG_NAME,%s之蛋
+UI_RESULT_PET_HATCHED,孵化寵物：%s
+UI_RESULT_PET_INTIMACY,%s 親密度 +%d（%s）
+UI_PET_MARKS,盟約印記 %d
+UI_PET_NOT_OWNED,未取得
+UI_PET_EGG_SOURCE,擊敗 %s 有機率掉寵物蛋（撿起後在結算時孵化）
+UI_PET_EFFECT,效果：%s
+UI_PET_NEXT_STAGE,下一階段（%s）：%s
+UI_PET_STAGE_LINE,%s　親密度 %d／%d
+UI_PET_ACCESSORY_LINE,配件「%s」（%s）：%s
+UI_PET_ACCESSORY_LOCKED,未解鎖：需要親密
+UI_PET_ACCESSORY_WORN,穿著中
+UI_PET_ACCESSORY_OFF,已卸下
+UI_PET_FEED,餵食（%d 印記）+%d
+UI_PET_BUY_ACCESSORY,購買配件（%d 印記）
+UI_PET_EQUIP,穿上配件
+UI_PET_UNEQUIP,卸下配件
+UI_PET_EVOLVE,進化（%d 印記）
+UI_PET_EVOLVE_CONFIRM,確認進化（不可逆）
+UI_PET_EVOLVE_CONFIRM_NOTE,進化後不能復原；再按一次「確認進化」。
+UI_PET_EVOLVED_DONE,已進化
+UI_PET_FED,%s 吃得很開心。
+UI_PET_ACCESSORY_BOUGHT,%s 戴上了新配件。
+UI_PET_EQUIPPED,%s 穿上了配件。
+UI_PET_UNEQUIPPED,%s 卸下了配件。
+UI_PET_EVOLVED,進化成功：%s！
+UI_PET_DENY_UNKNOWN,沒有這隻寵物。
+UI_PET_DENY_NOT_OWNED,還沒有這隻寵物。
+UI_PET_DENY_MAX,親密度已經滿了。
+UI_PET_DENY_MARKS,盟約印記不夠。
+UI_PET_DENY_STAGE,親密度還不夠。
+UI_PET_DENY_HAS_ACCESSORY,已經有配件了。
+UI_PET_DENY_NO_ACCESSORY,要先穿著配件。
+UI_PET_DENY_EVOLVED,已經進化過了。
+UI_PET_RULES_NOTE,寵物屬於帳號，所有角色都能帶；在角色面板的寵物頁選出戰的寵物。帶去遠征每局親密度 +25（通關 +50）。
+UI_PETS_PAGE_NOTE,寵物屬於帳號；每個角色帶一隻出戰（點一下選擇、再點一次取消）。餵食、配件、進化在號角堡的馴獸師。
+UI_PETS_PAGE_EMPTY,還沒有寵物。擊敗特定的怪物有機率掉寵物蛋（到馴獸師看各寵物蛋的來源）。
+UI_PETS_PAGE_ACTIVE,出戰中
+UI_PETS_PAGE_STATE_ACTIVE,出戰中：跟著這個角色遠征。
+UI_PETS_PAGE_STATE_IDLE,休息中（點左邊的寵物出戰）。
+PET_RAVEN_EFFECT,魂晶與碎銀的拾取範圍 +{value}%
+PET_WOLF_EFFECT,每 {interval} 秒撲咬 {range} 公尺內最近的一隻敵人（攻擊力 × {value}%）
+PET_GOAT_EFFECT,最大 HP +{value}%
+PET_SQUIRREL_EFFECT,局內碎銀獲取 +{value}%
+PET_RAVEN_ACCESSORY,每 {interval} 秒飛一圈，把全場的魂晶吸向你
+PET_WOLF_ACCESSORY,撲咬附帶緩速 {slow}%（{duration} 秒）
+PET_WOLF_ACCESSORY_EVOLVED,撲咬有 {chance}% 機率凍結敵人 {freeze} 秒
+PET_GOAT_ACCESSORY,每 {interval} 秒對身邊 {radius} 公尺的敵人雷擊（MATK × {ratio}%）
+PET_SQUIRREL_ACCESSORY,發現率 +{value}%

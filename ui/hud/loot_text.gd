@@ -3,10 +3,14 @@ extends RefCounted
 ## 永久裝備與卡片掉落物（GearDrops 的掉落物字典）的顯示文字與顏色（WP5.2）：撿起時的提示、結算的清單。
 
 const CARD_COLOR: Color = Color(0.95, 0.85, 0.6)
+## 寵物蛋（WP6.2）。
+const EGG_COLOR: Color = Color(0.55, 0.95, 0.85)
 
 
 ## 名稱：裝備 =「T階級 名稱」，卡片 =「〇〇卡片」。
 static func name_of(drop: Dictionary) -> String:
+	if is_egg(drop):
+		return egg_name(str(drop.get(PetKeeper.KEY_PET, "")))
 	if str(drop.get(GearDrops.KEY_KIND, "")) == GearDrops.KIND_CARD:
 		return card_name(str(drop.get(GearDrops.KEY_CARD, "")))
 	var item: Dictionary = drop.get(GearDrops.KEY_ITEM, {})
@@ -24,8 +28,22 @@ static func card_name(card: String) -> String:
 	)
 
 
-## 顏色：裝備依品質，卡片固定。
+static func is_egg(drop: Dictionary) -> bool:
+	return str(drop.get(GearDrops.KEY_KIND, "")) == PetKeeper.KIND_EGG
+
+
+## 寵物蛋的名稱：「〇〇之蛋」。
+static func egg_name(pet_id: String) -> String:
+	return (
+		TranslationServer.translate("UI_LOOT_EGG_NAME")
+		% TranslationServer.translate(PetKeeper.id_name_key(pet_id))
+	)
+
+
+## 顏色：裝備依品質，卡片、寵物蛋固定。
 static func color_of(drop: Dictionary) -> Color:
+	if is_egg(drop):
+		return EGG_COLOR
 	if str(drop.get(GearDrops.KEY_KIND, "")) == GearDrops.KIND_CARD:
 		return CARD_COLOR
 	return quality_color(GearItem.quality(drop.get(GearDrops.KEY_ITEM, {})))
@@ -46,9 +64,13 @@ static func summary_rows(drops: Array[Dictionary]) -> Array[Dictionary]:
 	var gear: Array[Dictionary] = []
 	var card_counts: Dictionary[String, int] = {}
 	var card_order: Array[String] = []
+	var eggs: Array[Dictionary] = []
 	for drop: Dictionary in drops:
 		if str(drop.get(GearDrops.KEY_KIND, "")) == GearDrops.KIND_GEAR:
 			gear.append(drop)
+			continue
+		if is_egg(drop):
+			eggs.append(drop)
 			continue
 		var card: String = str(drop.get(GearDrops.KEY_CARD, ""))
 		if not card_counts.has(card):
@@ -56,6 +78,8 @@ static func summary_rows(drops: Array[Dictionary]) -> Array[Dictionary]:
 		card_counts[card] = card_counts.get(card, 0) + 1
 	gear.sort_custom(_better_first)
 	var rows: Array[Dictionary] = []
+	for drop: Dictionary in eggs:
+		rows.append({"text": name_of(drop), "color": EGG_COLOR})
 	for drop: Dictionary in gear:
 		rows.append({"text": name_of(drop), "color": color_of(drop)})
 	for card: String in card_order:

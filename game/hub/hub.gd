@@ -6,7 +6,7 @@ extends Node3D
 ## - 移動沿用遠征的控制（PlayerMotor：WASD／方向鍵／滑鼠點地，沿牆滑動，NPC 也擋路）。
 ## - 靠近 NPC（HubLayout.npc_in_reach）時下方顯示「與 〇〇 交談 [空白鍵]」，名牌變金色；
 ##   Space 開啟功能視窗：統領 = 選圖介面（WP4.4：地圖、難度滑桿、出發），行商 = 買賣（WP5.5），
-##   鐵匠 = 精煉（WP5.6），其他 = 「即將開放」。
+##   鐵匠 = 精煉（WP5.6），史官 = 成就與特權（WP6.1），馴獸師 = 寵物（WP6.2），其他 = 「即將開放」。
 ## - 快捷鍵（SV-01）：C 角色面板（WP4.5：狀態頁與配點，確定配點時存角色檔）、X 切換角色（回選角畫面）、
 ##   Esc 選項選單。
 ## - 視窗或選單開著時不能移動、不能交談。
@@ -102,6 +102,7 @@ func _ready() -> void:
 	hud.trader.changed.connect(_on_trade)
 	hud.smith.changed.connect(_on_refine)
 	hud.skald.changed.connect(_on_skald_changed)
+	hud.beastmaster.changed.connect(_on_beastmaster_changed)
 	hud.menu.title_requested.connect(Session.return_to_title)
 	hud.menu.quit_requested.connect(_quit)
 	_update_player_view(0.0)
@@ -133,6 +134,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.smith.close()
 		elif hud.skald.visible:
 			hud.skald.close()
+		elif hud.beastmaster.visible:
+			hud.beastmaster.close()
 		elif hud.dialog.visible:
 			hud.dialog.close()
 		elif hud.menu.visible:
@@ -180,6 +183,8 @@ func talk() -> bool:
 		open_smith()
 	elif service == HubLayout.SERVICE_SKALD:
 		open_skald()
+	elif service == HubLayout.SERVICE_BEASTMASTER:
+		open_beastmaster()
 	else:
 		hud.dialog.open(npc_id, title, body)
 	return true
@@ -244,6 +249,18 @@ func open_skald() -> void:
 	if Session.has_character():
 		Achievements.sync(gear_account, SaveManager.repository().list_characters())
 	hud.skald.open(gear_account, GameData.get_balance_section("privileges"))
+
+
+## 馴獸師（WP6.2）：寵物是帳號共用（gear_account）。
+func open_beastmaster() -> void:
+	motor.clear_destination()
+	hud.beastmaster.open(gear_account)
+
+
+## 馴獸師的餵食、配件、進化（花盟約印記）：存帳號檔、更新左上的盟約印記。
+func _on_beastmaster_changed() -> void:
+	_on_skald_changed()
+	hud.bind_character(character, gear_account)
 
 
 ## 史官的領取或升級：存帳號檔（直接開主城場景時只改記憶體）。

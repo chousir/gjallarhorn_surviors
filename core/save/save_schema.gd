@@ -27,8 +27,10 @@ const ACCOUNT_FIELDS: Dictionary = {
 	"cards": {},
 	## 精煉礦石（WP5.5，向行商購買、WP5.6 精煉時消耗）：礦石 ID → 個數。
 	"ores": {},
-	## 寵物與配件（階段 6）。
+	## 寵物（WP6.2，PetKeeper）：每隻 {id, intimacy, accessory（已買配件）, equipped（穿著配件）, evolved}。
+	## 用 PetKeeper 讀寫（會整理型別）。
 	"pets": [],
+	## 沒有使用（WP6.2 把配件記在 pets 的每一筆）；保留欄位不刪。
 	"pet_accessories": [],
 	## 已解鎖染料（階段 6）。
 	"dyes": [],
@@ -74,6 +76,8 @@ const CHARACTER_FIELDS: Dictionary = {
 	"starter_gear_granted": false,
 	## 上次出發時選的起手技能（WP5.8，StartSkill；空字串 = 用職業的預設。新欄位，讀檔時補上，不需要遷移）。
 	"start_skill": "",
+	## 出戰的寵物 ID（WP6.2，PetKeeper；空字串 = 不帶。新欄位，讀檔時補上，不需要遷移）。
+	"pet": "",
 }
 
 ## 值一律是整數的字典欄位（JSON 讀回來的數字是浮點數，要轉回整數）。

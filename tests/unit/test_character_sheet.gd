@@ -227,7 +227,7 @@ func test_panel_confirm_writes_character() -> void:
 	assert_true(panel.pending_labels["armor"].text.is_empty(), "沒變的列不顯示")
 	panel.select_tab(CharacterPanel.TAB_PETS)
 	assert_false(panel.status_page.visible, "切到寵物頁")
-	assert_true(panel.placeholder_page.visible)
+	assert_true(panel.pets_page.visible, "寵物頁已開放（WP6.2）")
 	panel.select_tab(CharacterPanel.TAB_STATUS)
 	assert_true(panel.confirm())
 	assert_signal_emitted(panel, "committed")

@@ -18,6 +18,10 @@ const KEY_START_SKILL: String = "start_skill"
 const KEY_FIRST_CLEAR: String = "first_clear"
 ## 結算摘要裡這一局剛達成的成就 ID（WP6.1；PackedStringArray）。
 const KEY_ACHIEVEMENTS: String = "achievements"
+## 結算摘要（WP6.2）：這一局孵化的寵物（PackedStringArray）、出戰寵物加的親密度（{id, gain, stage, evolved}；
+## 沒帶寵物時空字典）。
+const KEY_PETS_HATCHED: String = "pets_hatched"
+const KEY_PET_GAIN: String = "pet_gain"
 
 ## 目前的角色（角色檔的內容）；還沒選角時是空字典。
 var character: Dictionary = {}
@@ -147,6 +151,20 @@ func settle_expedition(
 		cleared_maps.append(map_id)
 		account["cleared_maps"] = cleared_maps
 	summary.merge(GearDrops.deposit(account, drops))
+	# 寵物（WP6.2）：出戰的寵物加親密度（先算，剛孵化的不會是出戰的）、撿到的寵物蛋孵化。
+	var keeper: PetKeeper = PetKeeper.from_game_data()
+	var active_pet: String = PetKeeper.active_of(character, account)
+	summary[KEY_PET_GAIN] = {}
+	if not active_pet.is_empty():
+		var gain: int = keeper.grant_expedition(account, active_pet, cleared)
+		var pet: Dictionary = PetKeeper.entry(account, active_pet)
+		summary[KEY_PET_GAIN] = {
+			PetKeeper.KEY_ID: active_pet,
+			"gain": gain,
+			"stage": keeper.stage_of(pet),
+			PetKeeper.KEY_EVOLVED: bool(pet[PetKeeper.KEY_EVOLVED]),
+		}
+	summary[KEY_PETS_HATCHED] = keeper.hatch_drops(account, drops)
 	# 成就的累積紀錄（WP6.1）：擊殺、首殺、Job 等級、拿到的卡片；剛達成的列在結算畫面。
 	Achievements.record_expedition(
 		account,

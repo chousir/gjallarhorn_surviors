@@ -1,0 +1,379 @@
+extends GutTest
+## 寵物（WP6.2；S1.10-07、SX-12、docs/design/09-pets.md、03-formulas.md 第 22 節）：資料、親密度階段與花費、
+## 配件與進化的條件、存檔、寵物蛋的掉落、遠征中的效果、結算的孵化與親密度。
+
+const ROOT: String = "user://test_saves/pets"
+const ASHEN: String = "map_ashen_marches"
+const OPEN_MAP: Dictionary = {
+	"bounds": {"min": [-40.0, -40.0], "max": [40.0, 40.0]},
+	"cell_size": 1.0,
+	"spawn": [0.0, 0.0],
+	"obstacles": [],
+}
+
+var _keeper: PetKeeper
+
+
+func before_all() -> void:
+	_keeper = PetKeeper.from_game_data()
+
+
+func after_all() -> void:
+	SaveStore.remove_tree(ROOT)
+	SaveManager.open(SaveManager.default_root())
+	Session.clear_character()
+
+
+func _pet(id: String, intimacy: int, accessory: bool = false, evolved: bool = false) -> Dictionary:
+	return {
+		"id": id,
+		"intimacy": intimacy,
+		"accessory": accessory,
+		"equipped": accessory,
+		"evolved": evolved,
+	}
+
+
+# ---- 資料 ----
+
+
+func test_data() -> void:
+	assert_eq(Array(_keeper.ids()), ["pet_raven", "pet_wolf", "pet_goat", "pet_squirrel"])
+	assert_eq(Array(_keeper.thresholds), [0, 200, 500, 900])
+	var monsters: PackedStringArray = []
+	for monster: Dictionary in GameData.map_monsters(ASHEN):
+		monsters.append(str(monster.get("id", "")))
+	for id: String in _keeper.ids():
+		for key: String in [
+			_keeper.name_key(id), _keeper.name_key(id, true), _keeper.accessory_key(id)
+		]:
+			assert_ne(tr(key), key, "%s 有翻譯 %s" % [id, key])
+		var sources: Dictionary = _keeper.egg_sources(id)
+		assert_eq(sources.size(), 2, "%s 一個頭目、一個一般怪來源" % id)
+		var has_boss: bool = false
+		for monster_id: String in sources:
+			assert_has(monsters, monster_id, "%s 的蛋來源 %s 在灰燼原野" % [id, monster_id])
+			has_boss = has_boss or not monster_id.begins_with("mob_")
+		assert_true(has_boss, "%s 有頭目來源" % id)
+		var effect: Dictionary = _keeper.definition(id).get("effect", {})
+		if str(effect.get("kind", "")) == PetKeeper.EFFECT_STAT:
+			var known: Array[StringName] = [
+				StatIds.PICKUP_RADIUS, StatIds.HP_PCT, StatIds.SILVER_GAIN, StatIds.DISCOVERY
+			]
+			assert_has(known, StringName(str(effect["stat"])), "%s 的數值 ID 有人讀" % id)
+		assert_eq((effect.get("values", []) as Array).size(), PetKeeper.STAGE_COUNT, "%s 四個階段" % id)
+
+
+func test_formula_vectors() -> void:
+	var thresholds: PackedInt32Array = [0, 200, 500, 900]
+	for pair: Array in [
+		[0, 0], [199, 0], [200, 1], [499, 1], [500, 2], [899, 2], [900, 3], [1000, 3]
+	]:
+		assert_eq(Formulas.pet_stage(pair[0], thresholds), pair[1], "親密度 %d" % pair[0])
+	assert_eq(Formulas.pet_intimacy_after(950, 100, 1000), 1000, "上限")
+	assert_eq(Formulas.pet_intimacy_after(100, -50, 1000), 100, "只升不降")
+	assert_eq(Formulas.pet_intimacy_after(0, 25, 1000), 25)
+	var values: PackedFloat32Array = [0.3, 0.4, 0.5, 0.6]
+	assert_almost_eq(Formulas.pet_effect_value(values, 1, false, 1.5), 0.4, 1e-6)
+	assert_almost_eq(Formulas.pet_effect_value(values, 3, true, 1.5), 0.9, 1e-6, "進化 × 1.5")
+	assert_almost_eq(Formulas.pet_effect_value(values, 9, false, 1.5), 0.6, 1e-6, "超出用最後一個")
+	assert_eq(Formulas.pet_effect_value(PackedFloat32Array(), 0, false, 1.5), 0.0)
+
+
+# ---- 規則 ----
+
+
+func test_hatch_and_normalize() -> void:
+	var account: Dictionary = {"pets": [{"id": "pet_wolf", "intimacy": 250.0, "accessory": 0}]}
+	var wolf: Dictionary = PetKeeper.entry(account, "pet_wolf")
+	assert_typeof(wolf["intimacy"], TYPE_INT, "JSON 的浮點數轉回整數")
+	assert_eq(wolf["intimacy"], 250)
+	assert_false(wolf["equipped"])
+	assert_eq(_keeper.stage_of(wolf), 1, "熟悉")
+	assert_true(_keeper.hatch(account, "pet_raven"))
+	assert_false(_keeper.hatch(account, "pet_raven"), "已經有")
+	assert_false(_keeper.hatch(account, "pet_unknown"), "不認識")
+	assert_eq(Array(PetKeeper.owned_ids(account)), ["pet_wolf", "pet_raven"])
+	var drops: Array[Dictionary] = [
+		PetEggs.drop_data("pet_goat"), {"kind": "card", "card": "card_mob_boar"}
+	]
+	assert_eq(Array(_keeper.hatch_drops(account, drops)), ["pet_goat"])
+	var character: Dictionary = {}
+	assert_eq(PetKeeper.active_of(character, account), "")
+	PetKeeper.set_active(character, "pet_squirrel")
+	assert_eq(PetKeeper.active_of(character, account), "", "沒有的寵物不算出戰")
+	PetKeeper.set_active(character, "pet_goat")
+	assert_eq(PetKeeper.active_of(character, account), "pet_goat")
+
+
+func test_feed() -> void:
+	var account: Dictionary = {"marks": 10, "pets": [_pet("pet_wolf", 850)]}
+	assert_eq(_keeper.feed(account, "pet_raven"), PetKeeper.DENY_NOT_OWNED)
+	assert_eq(_keeper.feed(account, "pet_wolf"), PetKeeper.OK)
+	assert_eq(int(account["marks"]), 6, "餵食 4 枚")
+	assert_eq(PetKeeper.entry(account, "pet_wolf")["intimacy"], 950)
+	assert_eq(_keeper.stage_of(PetKeeper.entry(account, "pet_wolf")), 3, "摯愛")
+	assert_eq(_keeper.feed(account, "pet_wolf"), PetKeeper.OK)
+	assert_eq(PetKeeper.entry(account, "pet_wolf")["intimacy"], 1000, "夾在上限")
+	assert_eq(_keeper.feed(account, "pet_wolf"), PetKeeper.DENY_MAX)
+	account["pets"] = [_pet("pet_wolf", 0)]
+	account["marks"] = 3
+	assert_eq(_keeper.feed(account, "pet_wolf"), PetKeeper.DENY_MARKS)
+	assert_eq(int(account["marks"]), 3, "失敗不扣")
+
+
+func test_accessory() -> void:
+	var account: Dictionary = {"marks": 100, "pets": [_pet("pet_goat", 499)]}
+	assert_eq(_keeper.buy_accessory(account, "pet_goat"), PetKeeper.DENY_STAGE, "熟悉還不能買")
+	assert_eq(PetKeeper.set_equipped(account, "pet_goat", true), PetKeeper.DENY_NO_ACCESSORY)
+	PetKeeper.entry(account, "pet_goat")["intimacy"] = 500
+	assert_eq(_keeper.buy_accessory(account, "pet_goat"), PetKeeper.OK, "親密可以買")
+	assert_eq(int(account["marks"]), 80, "配件 20 枚")
+	var goat: Dictionary = PetKeeper.entry(account, "pet_goat")
+	assert_true(PetKeeper.accessory_active(goat), "買了直接穿上")
+	assert_eq(_keeper.buy_accessory(account, "pet_goat"), PetKeeper.DENY_HAS_ACCESSORY)
+	assert_eq(PetKeeper.set_equipped(account, "pet_goat", false), PetKeeper.OK)
+	assert_false(PetKeeper.accessory_active(goat), "卸下")
+	account["marks"] = 19
+	account["pets"].append(_pet("pet_raven", 600))
+	assert_eq(_keeper.buy_accessory(account, "pet_raven"), PetKeeper.DENY_MARKS)
+
+
+func test_evolve() -> void:
+	var account: Dictionary = {"marks": 200, "pets": [_pet("pet_wolf", 899, true)]}
+	assert_eq(_keeper.evolve(account, "pet_wolf"), PetKeeper.DENY_STAGE, "親密還不能進化")
+	var wolf: Dictionary = PetKeeper.entry(account, "pet_wolf")
+	wolf["intimacy"] = 900
+	PetKeeper.set_equipped(account, "pet_wolf", false)
+	assert_eq(_keeper.evolve(account, "pet_wolf"), PetKeeper.DENY_NO_ACCESSORY, "要穿著配件")
+	PetKeeper.set_equipped(account, "pet_wolf", true)
+	account["marks"] = 59
+	assert_eq(_keeper.evolve(account, "pet_wolf"), PetKeeper.DENY_MARKS)
+	account["marks"] = 60
+	assert_eq(_keeper.evolve(account, "pet_wolf"), PetKeeper.OK)
+	assert_eq(int(account["marks"]), 0, "進化 60 枚")
+	assert_true(wolf["evolved"])
+	assert_eq(_keeper.evolve(account, "pet_wolf"), PetKeeper.DENY_EVOLVED, "不能再進化")
+	assert_eq(_keeper.name_key("pet_wolf", true), "PET_FROST_FANG_NAME")
+	assert_almost_eq(_keeper.effect_value(wolf), 0.9, 1e-6, "摯愛 60% × 1.5")
+
+
+func test_grant_expedition() -> void:
+	var account: Dictionary = {"pets": [_pet("pet_raven", 980)]}
+	assert_eq(_keeper.grant_expedition(account, "pet_raven", false), 20, "夾在上限，只加 20")
+	account["pets"] = [_pet("pet_raven", 0)]
+	assert_eq(_keeper.grant_expedition(account, "pet_raven", false), 25, "陣亡、放棄 +25")
+	assert_eq(_keeper.grant_expedition(account, "pet_raven", true), 50, "通關 +50")
+	assert_eq(_keeper.grant_expedition(account, "pet_wolf", true), 0, "沒有這隻")
+
+
+func test_save_fields() -> void:
+	var account: Dictionary = SaveSchema.normalize_account({"version": 1}, {})
+	assert_eq(account["pets"], [])
+	var character: Dictionary = SaveSchema.normalize_character({"version": 1, "id": "c"})
+	assert_eq(character["pet"], "", "舊角色補上 pet")
+	SaveStore.remove_tree(ROOT)
+	var repo: SaveRepository = SaveManager.open(ROOT)
+	var loaded: Dictionary = SaveManager.account()
+	_keeper.hatch(loaded, "pet_squirrel")
+	PetKeeper.entry(loaded, "pet_squirrel")["intimacy"] = 640
+	SaveManager.save_account()
+	var again: Dictionary = (
+		SaveRepository.new(ROOT, GameData.get_balance_section("save")).load_account()
+	)
+	var squirrel: Dictionary = PetKeeper.entry(again, "pet_squirrel")
+	assert_eq(squirrel["intimacy"], 640, "存檔來回")
+	assert_eq(_keeper.stage_of(squirrel), 2)
+	assert_not_null(repo)
+
+
+# ---- 寵物蛋 ----
+
+
+func test_eggs() -> void:
+	var keeper: PetKeeper = (
+		PetKeeper
+		. new(
+			{
+				"rules": {},
+				"pets":
+				[
+					{"id": "pet_a", "egg_sources": {"mob_x": 1.0}},
+					{"id": "pet_b", "egg_sources": {"mob_x": 1.0, "mini_y": 0.0}},
+					{"id": "pet_c", "egg_sources": {"mob_z": 1.0}},
+				],
+			}
+		)
+	)
+	var eggs: PetEggs = PetEggs.new(keeper, PackedStringArray(["pet_c"]), Rng.new(1))
+	assert_eq(eggs.roll("mob_q"), "", "不是來源")
+	assert_eq(eggs.roll("mob_z"), "", "已經有的不掉")
+	assert_eq(eggs.roll("mob_x"), "pet_a")
+	assert_eq(eggs.roll("mob_x"), "pet_b", "同一局同一種只掉一顆，換下一種")
+	assert_eq(eggs.roll("mob_x"), "")
+	assert_eq(eggs.roll("mini_y"), "", "機率 0")
+	var all_owned: PetEggs = PetEggs.new(
+		keeper, PackedStringArray(["pet_a", "pet_b", "pet_c"]), Rng.new(1)
+	)
+	assert_false(all_owned.has_sources())
+
+
+## 戰鬥：擊殺頭目來源時掉寵物蛋到地上；撿起後在 collected。沒有 pet_eggs（沒有角色）時不掉。
+func test_battle_egg_drop() -> void:
+	var battle: Battle = _battle("swordsman")
+	battle.loot_enabled = true
+	_kill(battle, "mini_boar_king")
+	assert_eq(battle.drop_field.count(), 0, "沒有角色：不掉蛋")
+	battle.pet_eggs = PetEggs.new(
+		PetKeeper.new({"pets": [{"id": "pet_goat", "egg_sources": {"mini_boar_king": 1.0}}]}),
+		PackedStringArray(),
+		Rng.new(3)
+	)
+	_kill(battle, "mini_boar_king")
+	var eggs: int = 0
+	for drop: Dictionary in battle.drop_field.drops:
+		if LootText.is_egg(drop):
+			eggs += 1
+			assert_eq(drop[PetKeeper.KEY_PET], "pet_goat")
+	assert_eq(eggs, 1, "掉一顆蛋")
+	battle.drop_field.collect_all()
+	assert_eq(LootText.name_of(battle.drop_field.collected[0]).is_empty(), false)
+
+
+# ---- 遠征中的效果 ----
+
+
+func test_stat_effects() -> void:
+	var battle: Battle = _battle("swordsman")
+	var before_hp: float = battle.run.max_hp
+	var account: Dictionary = {"pets": [_pet("pet_goat", 950), _pet("pet_squirrel", 500, true)]}
+	var character: Dictionary = {"pet": "pet_goat"}
+	Arena.apply_pet(battle, character, account)
+	assert_not_null(battle.pet_eggs, "有角色：會掉蛋")
+	assert_almost_eq(battle.stats.bonus(StatIds.HP_PCT), 0.06, 1e-6, "小山羊摯愛 +6%")
+	assert_gt(battle.run.max_hp, before_hp, "最大 HP 變高")
+	assert_eq(battle.run.hp, battle.run.max_hp, "HP 補滿")
+	var squirrel_battle: Battle = _battle("mage")
+	Arena.apply_pet(squirrel_battle, {"pet": "pet_squirrel"}, account)
+	assert_almost_eq(squirrel_battle.stats.bonus(StatIds.SILVER_GAIN), 0.11, 1e-6, "親密 +11%")
+	assert_almost_eq(squirrel_battle.stats.bonus(StatIds.DISCOVERY), 0.05, 1e-6, "橡實背包 +5%")
+	var raven_battle: Battle = _battle("mage")
+	Arena.apply_pet(raven_battle, {"pet": "pet_raven"}, {"pets": [_pet("pet_raven", 0)]})
+	assert_almost_eq(raven_battle.pickups.radius_scale, 1.1, 1e-6, "幼渡鴉拾取範圍 +10%")
+	assert_almost_eq(raven_battle.silver_pickups.radius_scale, 1.1, 1e-6)
+	var none: Battle = _battle("mage")
+	Arena.apply_pet(none, {}, account)
+	assert_null(none.pet, "沒選出戰：沒有寵物")
+	assert_eq(none.pickups.radius_scale, 1.0)
+
+
+func test_wolf_bite() -> void:
+	var battle: Battle = _battle("swordsman")
+	var wolf: PetCompanion = PetCompanion.new(_keeper, _pet("pet_wolf", 0, true), Vector2.ZERO)
+	battle.pet = wolf
+	var type_index: int = battle.enemies.type_index_of("mob_troll_whelp")
+	var target: int = battle.enemies.spawn(type_index, wolf.position + Vector2(2.0, 0.0))
+	battle.enemies.spawn(type_index, wolf.position + Vector2(10.0, 0.0))
+	battle.enemies.grid.rebuild(battle.enemies.positions, battle.enemies.count)
+	battle.hits.clear()
+	wolf.step(battle, 0.05)
+	assert_eq(wolf.bites, 1, "4 公尺內有敵人：咬")
+	assert_eq(battle.hits.size(), 1, "只咬最近的一隻")
+	assert_eq(battle.hits.sources[0], "pet_wolf", "傷害記在寵物名下")
+	assert_eq(battle.hits.indices[0], target)
+	assert_gt(battle.enemies.statuses.slow_remaining[target], 0.0, "獸骨項圈：緩速")
+	battle.hits.clear()
+	wolf.step(battle, 1.0)
+	assert_eq(wolf.bites, 1, "2 秒一次")
+	wolf.step(battle, 1.1)
+	assert_eq(wolf.bites, 2)
+
+
+func test_goat_thunder_and_raven_sweep() -> void:
+	var battle: Battle = _battle("mage")
+	var goat: PetCompanion = PetCompanion.new(_keeper, _pet("pet_goat", 500, true), Vector2.ZERO)
+	var type_index: int = battle.enemies.type_index_of("mob_troll_whelp")
+	for offset: Vector2 in [Vector2(1.0, 0.0), Vector2(0.0, 2.0), Vector2(8.0, 0.0)]:
+		battle.enemies.spawn(type_index, goat.position + offset)
+	battle.enemies.grid.rebuild(battle.enemies.positions, battle.enemies.count)
+	battle.hits.clear()
+	goat.step(battle, 7.9)
+	assert_eq(goat.thunders, 0, "8 秒一次")
+	goat.step(battle, 0.2)
+	assert_eq(goat.thunders, 1)
+	assert_eq(battle.hits.size(), 2, "半徑 3 公尺內的兩隻")
+	var no_accessory: PetCompanion = PetCompanion.new(_keeper, _pet("pet_goat", 950), Vector2.ZERO)
+	no_accessory.step(battle, 20.0)
+	assert_eq(no_accessory.thunders, 0, "沒穿雷紋鞍袋不雷擊")
+	var raven: PetCompanion = PetCompanion.new(_keeper, _pet("pet_raven", 600, true), Vector2.ZERO)
+	battle.pickups.drop(Vector2(30.0, 30.0), 1.0)
+	raven.step(battle, 45.0)
+	assert_eq(raven.sweeps, 1, "45 秒飛一圈")
+	assert_gt(battle.pickups.speeds[0], 0.0, "全場魂晶開始飛向玩家")
+
+
+func test_follow() -> void:
+	var battle: Battle = _battle("mage")
+	var raven: PetCompanion = PetCompanion.new(_keeper, _pet("pet_raven", 0), Vector2.ZERO)
+	battle.motor.position = Vector2(10.0, 0.0)
+	for k: int in 60:
+		raven.step(battle, 0.05)
+	assert_almost_eq(
+		raven.position.distance_to(battle.motor.position),
+		_keeper.rule("follow_distance"),
+		0.05,
+		"跟在玩家身後"
+	)
+
+
+# ---- 結算 ----
+
+
+func test_settlement() -> void:
+	SaveStore.remove_tree(ROOT)
+	var repo: SaveRepository = SaveManager.open(ROOT)
+	var created: Dictionary = repo.create_character({"name": "馴獸測試", "class_id": "mage"})
+	var account: Dictionary = SaveManager.account()
+	_keeper.hatch(account, "pet_wolf")
+	PetKeeper.set_active(created, "pet_wolf")
+	Session.character = created
+	var drops: Array[Dictionary] = [PetEggs.drop_data("pet_raven")]
+	var summary: Dictionary = Session.settle_expedition(100.0, true, ASHEN, drops, 10)
+	assert_eq(Array(summary[Session.KEY_PETS_HATCHED]), ["pet_raven"], "孵化")
+	var gain: Dictionary = summary[Session.KEY_PET_GAIN]
+	assert_eq(gain[PetKeeper.KEY_ID], "pet_wolf")
+	assert_eq(int(gain["gain"]), 50, "通關 +50")
+	var saved: Dictionary = (
+		SaveRepository.new(ROOT, GameData.get_balance_section("save")).load_account()
+	)
+	assert_eq(Array(PetKeeper.owned_ids(saved)), ["pet_wolf", "pet_raven"], "存進帳號檔")
+	assert_eq(PetKeeper.entry(saved, "pet_raven")["intimacy"], 0, "剛孵化的不加親密度")
+	assert_eq(PetKeeper.entry(saved, "pet_wolf")["intimacy"], 50)
+	var panel: ResultPanel = autofree(ResultPanel.new())
+	var lines: PackedStringArray = panel.level_up_lines(summary)
+	var text: String = "\n".join(lines)
+	assert_true(text.contains(tr("PET_RAVEN_NAME")), "結算寫孵化")
+	assert_true(text.contains("+50"), "結算寫親密度")
+	Session.clear_character()
+
+
+func _battle(class_id: String) -> Battle:
+	var battle: Battle = Battle.new(
+		ArenaMap.from_layout(OPEN_MAP),
+		GameData.get_class_data(class_id),
+		GameData.map_monsters(ASHEN),
+		GameData.balance,
+		Rng.new(5),
+		GameData.skills
+	)
+	battle.spawner.enabled = false
+	return battle
+
+
+func _kill(battle: Battle, monster_id: String) -> void:
+	var index: int = battle.enemies.spawn(
+		battle.enemies.type_index_of(monster_id), Vector2(3.0, 3.0)
+	)
+	battle.hits.clear()
+	battle.hits.strike(battle.enemies, index, 1.0e9, "sw_basic")
+	battle._resolve_hits()

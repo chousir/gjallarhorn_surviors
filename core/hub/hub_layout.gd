@@ -8,12 +8,12 @@ extends RefCounted
 ## - 互動（S1.4-05）：玩家中心到 NPC 中心的距離 ≤ interact_radius 時可以交談；同時有好幾位時取最近的。
 
 ## NPC 的功能：統領出發遠征（WP4.4 換成完整的選圖介面）、行商買賣（WP5.5）、鐵匠精煉（WP5.6）、
-## 史官的成就與特權（WP6.1）；其他尚未
-## 實作的開「即將開放」視窗。
+## 史官的成就與特權（WP6.1）、馴獸師的寵物（WP6.2）；其他尚未實作的開「即將開放」視窗。
 const SERVICE_EXPEDITION: String = "expedition"
 const SERVICE_TRADER: String = "trader"
 const SERVICE_SMITH: String = "smith"
 const SERVICE_SKALD: String = "skald"
+const SERVICE_BEASTMASTER: String = "beastmaster"
 const SERVICE_COMING_SOON: String = "coming_soon"
 ## NPC 碰撞圓柱的高度（只影響視線判定，主城沒有用到）。
 const NPC_HEIGHT: float = 1.8

@@ -250,7 +250,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 | `data/cards.json` | 魔物卡片（WP5.4）：`families`（怪物的種族，`monsters.json` 每一筆的 `family` 要在這裡）、`rank_targets`（「對某種怪的傷害」也能指定的階級）、`cards` 的 `id`（`card_` + 怪物 ID）與 `effects`（`[{stat, value}]`，`stat` 是 StatIds 的數值 ID，含 `damage_vs:<目標>`、`kill_heal`）。用 `CardCatalog` 查詢（`GearCatalog.from_game_data()` 會一起帶上 `catalog.cards`） |
 | `data/talents/*.json` | 天賦樹 |
 | `data/achievements.json` | 成就 |
-| `data/pets.json` | 寵物、配件、進化 |
+| `data/pets.json` | 寵物、配件、進化、寵物蛋的來源（WP6.2；規則與親密度門檻在 `rules`） |
 | `data/strings/zh_TW.csv` | 顯示文字 |
 
 每份資料在 `tests/unit/test_data_schema.gd` 驗證必要欄位、ID 唯一、交叉引用存在。

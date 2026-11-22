@@ -199,6 +199,8 @@ WP3.3：上表 15 位全部已實作（效果與數值在 `03-formulas.md` 第 1
 | 小山羊 | `pet_goat` | 雷紋鞍袋 | 雷蹄山羊 |
 | 松鼠信使 | `pet_squirrel` | 橡實背包 | 世界樹信使 |
 
+WP6.2 補的 ID（`data/pets.json`）：進化形態 `pet_storm_raven`、`pet_frost_fang`、`pet_thunder_hoof`、`pet_world_tree_courier`；配件 `acc_rune_anklet`、`acc_bone_collar`、`acc_thunder_saddlebag`、`acc_acorn_pack`。翻譯 `PET_<去掉 pet_ 的大寫>_NAME`、`ACC_<去掉 acc_ 的大寫>_NAME`。
+
 ## 玩家外觀部件（D-17，2026-11-15）
 
 模型與參考圖的 ID；性別以 `_m`、`_f` 結尾。做法在 `08-asset-pipeline.md` 第 4 節。服裝與髮型的名稱是【提案】。

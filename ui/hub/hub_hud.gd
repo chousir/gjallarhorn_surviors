@@ -40,6 +40,7 @@ var character_panel: CharacterPanel
 var trader: TraderPanel
 var smith: SmithPanel
 var skald: SkaldPanel
+var beastmaster: BeastmasterPanel
 ## 成就達成的通知（WP6.1）。
 var achievement_toast: AchievementToast
 
@@ -66,6 +67,8 @@ func _ready() -> void:
 	root.add_child(smith)
 	skald = SkaldPanel.new()
 	root.add_child(skald)
+	beastmaster = BeastmasterPanel.new()
+	root.add_child(beastmaster)
 	menu = HubMenu.new()
 	root.add_child(menu)
 	achievement_toast = AchievementToast.new()
@@ -113,6 +116,7 @@ func is_modal() -> bool:
 		or trader.visible
 		or smith.visible
 		or skald.visible
+		or beastmaster.visible
 	)
 
 

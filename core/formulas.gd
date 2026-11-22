@@ -454,6 +454,33 @@ static func privilege_upgrade_cost(bought: int, base: int, step: float) -> int:
 	return maxi(0, base + floori(step * float(maxi(0, bought)) + XP_EPSILON))
 
 
+# ==== 第 22 節：寵物【提案】（WP6.2，docs/design/09-pets.md） ====
+
+
+## 親密度的階段（0 = 生疏、1 = 熟悉、2 = 親密、3 = 摯愛）：thresholds 是各階段的起點（遞增）。
+static func pet_stage(intimacy: int, thresholds: PackedInt32Array) -> int:
+	var stage: int = 0
+	for index: int in thresholds.size():
+		if intimacy >= thresholds[index]:
+			stage = index
+	return stage
+
+
+## 加親密度：只升不降，夾在 0～上限。
+static func pet_intimacy_after(current: int, gain: int, max_intimacy: int) -> int:
+	return clampi(current + maxi(0, gain), 0, max_intimacy)
+
+
+## 寵物效果的數值 = 這個階段的值 × (進化時 evolved_multiplier)。階段超出清單時用最後一個。
+static func pet_effect_value(
+	values: PackedFloat32Array, stage: int, evolved: bool, evolved_multiplier: float
+) -> float:
+	if values.is_empty():
+		return 0.0
+	var value: float = values[clampi(stage, 0, values.size() - 1)]
+	return value * evolved_multiplier if evolved else value
+
+
 # ==== 第 21 節：Base／Job 經驗與遠征結算【提案】 ====
 
 
