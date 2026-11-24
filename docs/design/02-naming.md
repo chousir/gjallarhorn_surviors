@@ -110,7 +110,7 @@
 | 劍士 | 挑釁 Provoke | 挑釁 | `sw_provoke` |
 | 劍士 | 霸體 Endure | 霸體 | `sw_endure` |
 | 劍士 | （補充） | 盾牌猛擊 | `sw_shield_slam` |
-| 劍士 | （補充，被動） | 橫掃 | `passive_cleave`（WP3B.2 之前是主動技能 `sw_cleave`，已移除；資料在 `data/passives.json`） |
+| 劍士 | （補充，被動） | 橫掃 | `passive_cleave`（WP3B.2 之前是主動技能 `sw_cleave`，已移除；資料在 `data/classes/ 的 passives`） |
 | 魔法師 | （補充，被動） | 貫穿魔彈 | `passive_pierce` |
 | 魔法師 | 普通攻擊 | 魔力彈 | `mg_basic` |
 | 魔法師 | 火箭術 Fire Bolt | 火矢 | `mg_fire_bolt` |
@@ -214,7 +214,7 @@ WP6.2 補的 ID（`data/pets.json`）：進化形態 `pet_storm_raven`、`pet_fr
 
 裝備名稱 = 〔詞綴前後綴〕+〔基底名〕，例如「力量之・鍛鋼闊劍」。基底名用通用中世紀與北歐用語（闊劍、雙手巨劍、戰矛、鳶盾、古木法杖、符文書、鎖甲、鎖甲護腿、羊毛長褲、鐵靴、護符、臂環），不沿用任何原作裝備名。
 
-WP5.1 的實作【名稱為提案】（`data/equipment_bases.json`，顯示文字 `GEAR_<基底 ID>`）：
+WP5.1 的實作【名稱為提案】（`data/equipment/ 的 bases`，顯示文字 `GEAR_<基底 ID>`）：
 
 | 部位 | 劍士 | 魔法師 | 兩職業 |
 | --- | --- | --- | --- |
@@ -226,8 +226,8 @@ WP5.1 的實作【名稱為提案】（`data/equipment_bases.json`，顯示文�
 | 鞋子 | 鐵靴 `eq_iron_boots` | | 皮靴 `eq_leather_boots` |
 | 飾品 | | | 護符 `eq_amulet`、臂環 `eq_arm_ring` |
 
-魔物卡片（WP5.2）：每種怪物一張，ID = `card_` + 怪物 ID（例如 `card_mob_boar`），菁英掉原本那種一般怪的卡；顯示名稱是「怪物名 + 卡片」（荒原野豬卡片）。**WP5.4 定案【提案】**：沿用這個格式、不另取名（怪物名都是原創，卡片名跟著怪物走最好認）；效果在 `data/cards.json`（`03-formulas.md` 第 16.1 節）。
+魔物卡片（WP5.2）：每種怪物一張，ID = `card_` + 怪物 ID（例如 `card_mob_boar`），菁英掉原本那種一般怪的卡；顯示名稱是「怪物名 + 卡片」（荒原野豬卡片）。**WP5.4 定案【提案】**：沿用這個格式、不另取名（怪物名都是原創，卡片名跟著怪物走最好認）；效果在 `data/cards/`（`03-formulas.md` 第 16.1 節）。
 
-怪物種族（WP5.4，`monsters.json` 的 `family`，卡片「對某種怪的傷害」的目標）：野獸 `beast`、不死 `undead`、植物 `plant`、巨魔 `troll`、人形 `humanoid`；階級目標：菁英 `elite`、頭目 `miniboss`、災主 `boss`。翻譯表 `CARD_TARGET_<大寫 ID>`。
+怪物種族（WP5.4，`data/monsters/` 的 `family`，卡片「對某種怪的傷害」的目標）：野獸 `beast`、不死 `undead`、植物 `plant`、巨魔 `troll`、人形 `humanoid`；階級目標：菁英 `elite`、頭目 `miniboss`、災主 `boss`。翻譯表 `CARD_TARGET_<大寫 ID>`。
 
 名稱的組法：普通 = 基底名；優良到史詩 = 第一項主要素質的前綴 +「・」+ 基底名（力量之、迅捷之、堅韌之、智慧之、靈巧之、幸運之）；傳說 = 「〈技能名〉之・基底名」，例如「狂擊之・鍛鋼闊劍」。

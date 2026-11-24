@@ -26,7 +26,7 @@ var banished: PackedStringArray = []
 var focused: PackedStringArray = []
 ## 發現率（0.1 = 10%）。
 var discovery: float = 0.0
-## 寶箱：職業 ID、全部道具的資料（run_items.json 的順序）、已持有的道具、道具欄是否已滿。
+## 寶箱：職業 ID、全部道具的資料（data/draft/run_items.json 的順序）、已持有的道具、道具欄是否已滿。
 var class_id: String = ""
 var items: Array[Dictionary] = []
 var owned_items: PackedStringArray = []
@@ -41,11 +41,11 @@ var god_refine: int = 0
 var god_max_refine: int = 0
 var god_weight: float = 1.0
 var god_swap: bool = false
-## 一般神祇（SX-15）：資料（gods.json 裡 kind = blessing 的）、已經拿過的神祇、每位的權重。
+## 一般神祇（SX-15）：資料（data/draft/gods.json 裡 kind = blessing 的）、已經拿過的神祇、每位的權重。
 var blessings: Array[Dictionary] = []
 var owned_blessings: PackedStringArray = []
 var blessing_weight: float = 1.0
-## affixes.json：詞條 ID → {min, max, max_stacks}。
+## data/draft/level_up.json 的 affixes：詞條 ID → {min, max, max_stacks}。
 var affix_table: Dictionary = {}
-## balance.json 的 draft 區段。
+## 平衡區段 draft 區段。
 var config: Dictionary = {}

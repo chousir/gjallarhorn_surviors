@@ -28,9 +28,11 @@ func after_all() -> void:
 	SaveStore.remove_tree(SAVE_ROOT)
 
 
-## balance.json 的 loot；forced 時每一階都必掉裝備與卡片。
+## 平衡區段 loot；forced 時每一階都必掉裝備與卡片。
 func _config(forced: bool = false) -> Dictionary:
-	var config: Dictionary = GameData.get_balance_section("loot").duplicate(true)
+	var config: Dictionary = GameData.get_balance_section("loot").merged(
+		GameData.get_balance_section("quality")
+	)
 	if forced:
 		var always: Dictionary = {}
 		for rank: String in RANKS:

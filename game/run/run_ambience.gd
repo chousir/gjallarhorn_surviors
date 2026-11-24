@@ -1,7 +1,7 @@
 class_name RunAmbience
 extends RefCounted
 ## 時段與天氣（SV-02）：每局隨機一個時段（清晨、正午、黃昏、夜晚）與一種天氣（晴朗、陰天、起霧），
-## 只影響光照與上方的標示文字（純視覺，不影響戰鬥）。資料在 balance.json 的 ambience：
+## 只影響光照與上方的標示文字（純視覺，不影響戰鬥）。資料在 平衡區段 ambience：
 ## - 時段：太陽的顏色、強度、俯角（度），環境光的顏色與強度，背景色。
 ## - 天氣：太陽強度與環境光強度的倍率、霧的濃度（0 = 沒有霧）與顏色。
 ## 亂數由 Arena 另外建立（世界種子 + 偏移），不消耗戰鬥的任何亂數序列。
@@ -44,7 +44,7 @@ static func make(config: Dictionary, time: String, weather: String) -> RunAmbien
 	return ambience
 
 
-## 室內地圖的固定光照：lighting 的太陽、環境光、背景、霧，欄位與 balance.json 的時段、天氣相同
+## 室內地圖的固定光照：lighting 的太陽、環境光、背景、霧，欄位與 平衡區段 的時段、天氣相同
 ## （太陽與環境光不再乘天氣倍率）。
 static func from_lighting(lighting: Dictionary) -> RunAmbience:
 	var ambience: RunAmbience = RunAmbience.new()

@@ -63,7 +63,7 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 - **空間雜湊格**：固定格寬，每幀重建；用於怪物互相推擠、技能命中查詢、接觸傷害。
 - **尋路**：以玩家所在格為起點的流場（Dijkstra 距離圖），每秒更新數次；怪物沿流場方向前進，因此室內地圖的牆壁與戶外的樹石都能繞行。飛行怪直接朝玩家前進。
 - **渲染**：每種怪一個 `MultiMeshInstance3D`，動畫用頂點動畫貼圖在 shader 內播放，每個實例以 custom data 傳入動畫時間與受擊閃白。灰盒階段用膠囊體走同一條路徑。
-- **菁英**（WP3B.4 修訂）：菁英是「強化版一般怪」，行為和一般怪相同，所以**留在 EnemyManager 裡**：`EliteRoster.extend` 替每種一般怪加一個菁英版的種類（ID 加 `_elite`、階級 `elite`、體型／HP／傷害乘上 `balance.json` 的 `elites` 倍率），每幀迴圈、空間雜湊格、MultiMesh 都沿用，只多一道黃色外框的材質。範圍查詢用的 `max_radius` 在第一隻菁英生成時才調高；流場與障礙物索引照一般怪的最大半徑，菁英對障礙物的碰撞半徑夾在這個值以內。原本這裡寫的是「菁英用完整節點」，改掉的理由：菁英一場會出現十幾隻以上（D-13：寶箱的來源），又沒有自己的行為，不值得另一套系統。
+- **菁英**（WP3B.4 修訂）：菁英是「強化版一般怪」，行為和一般怪相同，所以**留在 EnemyManager 裡**：`EliteRoster.extend` 替每種一般怪加一個菁英版的種類（ID 加 `_elite`、階級 `elite`、體型／HP／傷害乘上 `平衡區段` 的 `elites` 倍率），每幀迴圈、空間雜湊格、MultiMesh 都沿用，只多一道黃色外框的材質。範圍查詢用的 `max_radius` 在第一隻菁英生成時才調高；流場與障礙物索引照一般怪的最大半徑，菁英對障礙物的碰撞半徑夾在這個值以內。原本這裡寫的是「菁英用完整節點」，改掉的理由：菁英一場會出現十幾隻以上（D-13：寶箱的來源），又沒有自己的行為，不值得另一套系統。
 - **頭目、災主**（WP3.5 修訂）：也留在 EnemyManager 裡（階級 `miniboss`／`boss`、行為 `boss`），招式由每隻一個的 `BossController` 下指令（見 5.4）。原本這裡寫「完整節點與骨架動畫」；邏輯放進怪群管理器後，技能的範圍查詢、異常狀態、傷害數字不必另外接一套，階段 7 若需要骨架動畫只另做顯示節點。
 - **ProjectileManager、PickupManager、DamageNumberManager**：同樣以陣列 + 物件池實作。
 
@@ -91,7 +91,7 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
   - 只靠推擠而沒有讓路時，200 隻怪會被後排擠壓到重疊 90% 以上（WP1.2 實測）；WP1.2～3A.2 的硬碰撞（讓路在整個身體）最深約 5%，但貼身那一圈站得下的怪太少，被包圍反而安全（`docs/reports/phase-03a-crowd.md`）。
   - 成對處理的範圍是「身體半徑和」與「核心距離 + 讓路距離」的較大者；空間雜湊格的格寬 `hash_cell_size`（1.6）要大於兩隻最大的怪的這個距離（`test_data_schema` 檢查）。成對迴圈只用區域變數（Packed 陣列寫入時複製一次，結束時放回成員）。
 - **障礙物碰撞**：`ArenaMap.build_obstacle_index` 記下每格附近有哪些障礙物，`resolve_circle_indexed` 只檢查那幾個；空曠處的怪完全不必呼叫。
-- **接觸傷害**（WP3A.3 起看攻擊距離，D-12）：移動仍然走到貼著玩家（距離 ≤ 兩者半徑和 + `contact_range`）才停。攻擊看距離：身體表面到玩家身體表面不超過該種怪的 `attack_range`（`monsters.json`，沒寫時用 `enemies.default_attack_range` 1.0）、攻擊間隔到了（`attack_interval`，沒寫時用 `enemies.contact_interval`）、沒被凍結或暈眩、看得到玩家，就打一下，所以第二排也打得到。視線用 `ArenaMap.line_of_sight`，只在怪所在的格子靠近障礙物、或距離超過「最大半徑 + 一格」時才檢查。`EnemyManager.step_hits` 是這一步每一下的原始傷害清單（`step_hit_types` 是同索引的怪物種類），由玩家端（WP1.3 起）套用承傷公式。量測與驗收在 `tests/integration/test_crowd_pressure.gd`。
+- **接觸傷害**（WP3A.3 起看攻擊距離，D-12）：移動仍然走到貼著玩家（距離 ≤ 兩者半徑和 + `contact_range`）才停。攻擊看距離：身體表面到玩家身體表面不超過該種怪的 `attack_range`（`data/monsters/`，沒寫時用 `enemies.default_attack_range` 1.0）、攻擊間隔到了（`attack_interval`，沒寫時用 `enemies.contact_interval`）、沒被凍結或暈眩、看得到玩家，就打一下，所以第二排也打得到。視線用 `ArenaMap.line_of_sight`，只在怪所在的格子靠近障礙物、或距離超過「最大半徑 + 一格」時才檢查。`EnemyManager.step_hits` 是這一步每一下的原始傷害清單（`step_hit_types` 是同索引的怪物種類），由玩家端（WP1.3 起）套用承傷公式。量測與驗收在 `tests/integration/test_crowd_pressure.gd`。
 - **顯示（`EnemyView`）**：每種怪一個 `MultiMeshInstance3D`，實例數固定為容量、以 `visible_instance_count` 控制畫出幾個。每幀把位置與閃白寫進各種類的 `PackedFloat32Array` 再整塊指定給 `MultiMesh.buffer`。Godot 4.7.2 實測的格式：每個實例 16 個 float，前 12 個是 3×4 變換矩陣（逐列排列，位移在第 3、7、11 個），後 4 個是 custom data；`custom.x` = 閃白程度。`custom_aabb` 設為整張地圖，引擎不必每幀重算包圍盒。headless 下 `buffer` 讀回來是空的，但設定不會出錯。
 - **生成器（`EnemySpawner`，階段 1 用）**：在「畫面照到的地面範圍（`FollowCamera.view_bounds`）往外 `view_margin`」之後、寬 `band_width` 的矩形環帶上生成；生成率 = `base_rate + rate_growth_per_minute × 分鐘`，場上達 `max_alive` 就停。`spawn_batch` 不看生成率與上限，供情境直接指定數量。階段 3 由生成導演與波次表取代。
   - **生成點要走得到**（WP3A.4）：`is_reachable` = 流場算得到這一點，而且路徑距離 ≤ 直線距離 × `max_path_ratio`；流場還沒有結果時不檢查。
@@ -113,7 +113,7 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 
 ### 5.3 實作現況（WP2.2：傷害管線與異常狀態）
 
-- **`CharacterStats`（`core/stats/character_stats.gd`）**：`StatBlock` + 依 `Formulas` 換算的衍生數值（ATK、MATK、基礎攻擊力、急速、爆擊、二重詠唱、迴避、最大 HP、護甲、減傷、DEF%、自然回復、吸血）。建立時放入素質（階段 4 之前用 `classes.json` 的 `default_attributes`）、職業基礎護甲、暫用武器（`starter_weapon`，來源 `starter_weapon`，階段 5 移除）。
+- **`CharacterStats`（`core/stats/character_stats.gd`）**：`StatBlock` + 依 `Formulas` 換算的衍生數值（ATK、MATK、基礎攻擊力、急速、爆擊、二重詠唱、迴避、最大 HP、護甲、減傷、DEF%、自然回復、吸血）。建立時放入素質（階段 4 之前用 `data/classes/` 的 `default_attributes`）、職業基礎護甲、暫用武器（`starter_weapon`，來源 `starter_weapon`，階段 5 移除）。
 - **`DamageCalculator`**：玩家對怪物的單次傷害（第 3 節，含爆擊判定）；目標易傷在 `HitLog.strike` 乘上。
 - **兩個亂數來源**：`Battle.rng`（生成等世界事件）與 `Battle.combat_rng`（爆擊、迴避等判定，種子 = `rng.seed` + 7919）。分開的理由：判定次數改變時不會打亂生成序列。情境改了 `rng.seed` 後要呼叫 `battle.reseed_combat()`。
 - **DamageEvent**：規劃書寫的「`DamageEvent`（來源技能 ID、基礎值、是否爆擊、傷害類型、目標）」以 `HitLog` 的一列表示（`positions`、`amounts`、`sources`、`crits`、`damage_types`、`types`、`killed`），不為每一下配置物件。傷害類型：`TYPE_PHYSICAL`、`TYPE_MAGIC`、`TYPE_DOT`。
@@ -123,9 +123,9 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 
 ### 5.4 實作現況（WP3.5：生成導演、行為、頭目、事件）
 
-- **怪物名單依地圖**：`GameData.map_monsters(地圖 ID)` 回傳地圖 `monsters` 列的一般怪加上 `bosses` 的頭目（依 `monsters.json` 的順序；沒寫 `monsters` 的地圖拿全部）。`Battle` 以它建 `EnemyManager` 的種類，所以 `map_test_arena` 仍只有三種測試怪、回歸數字不變。`Arena.map_id` 預設 `map_ashen_marches`，`--map=<ID>` 或 `Arena.map_override` 可換；情境基底 `AutoTestScenario` 預設換成 `map_test_arena`（舊情境不受影響），新情境要用灰燼原野時自己設定。
+- **怪物名單依地圖**：`GameData.map_monsters(地圖 ID)` 回傳地圖 `monsters` 列的一般怪加上 `bosses` 的頭目（依 `data/monsters/` 的順序；沒寫 `monsters` 的地圖拿全部）。`Battle` 以它建 `EnemyManager` 的種類，所以 `map_test_arena` 仍只有三種測試怪、回歸數字不變。`Arena.map_id` 預設 `map_ashen_marches`，`--map=<ID>` 或 `Arena.map_override` 可換；情境基底 `AutoTestScenario` 預設換成 `map_test_arena`（舊情境不受影響），新情境要用灰燼原野時自己設定。
 - **行為**（`EnemyManager`）：每種怪的 `type_behavior`（`BEHAVIOR_*`，常數順序有意義：飛行與頭目排最後）與 `type_params`（每種 `PARAM_STRIDE` 格，欄位見 `BEHAVIOR_PARAM_KEYS`）；每隻怪的 `phases`、`phase_timers`、`phase_velocities`（移除時跟著搬、`relocate` 時重設）。`_advance_all` 先算出「標準」的追擊速度，標準以外的才呼叫 `_behave` 修正——標準怪的熱迴圈只多一次查表與兩次比較（`stress_600` 的逐隻移動 +0.03 ms，見 `docs/reports/phase-03-wp35.md`）。遠程怪的攻擊不進 `step_hits`，改進 `step_shots`（位置）／`step_shot_types`，由 `Battle` 用 `HostileProjectiles` 發射。`command(索引, 速度, 秒數)` 讓非標準行為的怪照指定速度走一段時間（頭目的預備、衝撞、撲擊）。`speed_scale`（緩和期 ×0.6）與 `hp_scale`（波次表的 HP 成長）是整體倍率；`scale_types` 套難度倍率。
-- **頭目與災主留在 `EnemyManager`**（取代第 5 節原本的「完整節點與骨架動畫」）：階級 `miniboss`／`boss`、行為 `boss`，所以技能的範圍查詢、受擊、異常狀態、傷害數字、HP 全部沿用；頭目不被回收、對牆用 `resolve_circle`（半徑夾在 `boss_wall_radius`），`_push_from_big` 把身邊的小怪推到核心外。招式由 `BossController`（`game/enemies/boss_controller.gd`，每隻一個，存識別碼不存索引）驅動：追擊 → 預備（在 `HazardField` 畫預警、用 `command` 停住）→ 結算 → 硬直，輪流使用 `monsters.json` 的 `attacks`。外觀到了階段 7 若需要骨架動畫，再為頭目另做顯示節點，邏輯不動。
+- **頭目與災主留在 `EnemyManager`**（取代第 5 節原本的「完整節點與骨架動畫」）：階級 `miniboss`／`boss`、行為 `boss`，所以技能的範圍查詢、受擊、異常狀態、傷害數字、HP 全部沿用；頭目不被回收、對牆用 `resolve_circle`（半徑夾在 `boss_wall_radius`），`_push_from_big` 把身邊的小怪推到核心外。招式由 `BossController`（`game/enemies/boss_controller.gd`，每隻一個，存識別碼不存索引）驅動：追擊 → 預備（在 `HazardField` 畫預警、用 `command` 停住）→ 結算 → 硬直，輪流使用 `data/monsters/` 的 `attacks`。外觀到了階段 7 若需要骨架動畫，再為頭目另做顯示節點，邏輯不動。
 - **`HazardField`**（`game/enemies/hazard_field.gd`）：預警範圍（圓、扇形、長條），預備時間到才對玩家結算一次（`step_hits`），結算後留 0.25 秒再移除。**`HostileProjectiles`**（`game/combat/hostile_projectiles.gd`）：敵方投射物的結構陣列，對玩家做圓形判定，被障礙物（`line_of_sight`）擋住、飛出地圖就消失。`Battle._take_hits` 統一處理怪物接觸、敵方投射物、預警範圍三種來源的傷害（迴避 → 護甲 → 減傷 → DEF%）。
 - **`SpawnDirector`**（`game/enemies/spawn_director.gd`）與 **`EventDirector`**（`event_director.gd`）：規則見 `03-formulas.md` 第 19 節。地圖有 `waves` 時 `Arena` 建立 `SpawnDirector` 掛在 `battle.director`，它把 `spawner.auto_spawn` 關掉（`EnemySpawner` 仍做位置、「走得到」的檢查與回收）。`Battle.step` 有導演時呼叫 `director.step`，之後 `_step_hostile`（發射遠程怪的箭 → `director.step_bosses` → 敵方投射物 → 預警範圍）。`EventDirector` 以 weakref 指回導演避免循環參照。公告（頭目登場、圍攻潮預告等）寫進 `director.history`，`EventHud` 依自己讀到的位置往後讀。`spawning_enabled = false` 停掉所有生成（情境用）；`place_boss` 直接放一隻頭目（情境與測試用）。
 - **`DifficultySettings`**（`core/difficulty.gd`）：五個滑桿的位置與倍率、戰利品加成；`SpawnDirector` 建立時套用（`scale_types`、生成率、事件）。滑桿 UI 在階段 4。
@@ -150,7 +150,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 
 ## 7. 技能框架
 
-- `data/skills/*.json` 定義：ID、職業、標籤、基礎倍率、基礎冷卻、基礎詠唱、射程、數量、可用詞條、是否基礎技能、對應神祇。
+- `data/skills/<職業>/*.json` 定義：ID、職業、標籤、基礎倍率、基礎冷卻、基礎詠唱、射程、數量、可用詞條、是否基礎技能、對應神祇。
 - `game/skills/skill_instance.gd`：本局持有的技能實例，保存等級、已取得詞條、冷卻計時、累計傷害。
 - `game/skills/behaviors/`：每個標籤一個行為基底（單體、多目標、投射物、範圍、控制、區域、環繞、增益），個別技能繼承並覆寫。
 - 施放流程：冷卻完成 → 索敵（菁英／頭目／災主優先）→ 有詠唱則鎖定目標並顯示預警 → 發動 → 判定二重詠唱 → 進入冷卻。
@@ -158,7 +158,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 
 實作現況（WP2.3）：
 
-- **資料**：`data/skills/<id>.json`（`GameData.skills`）：`id`、`class`、`tags`、`behavior`（行為基底）、`scaling`、`base_multiplier`、`base_cooldown`、`base_cast`、`cast_threshold`（`single`／`area`，決定 DEX 100 或 150 瞬發）、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`（行為需要的數量、半徑、持續時間、速度……）、`on_hit`（命中時的異常狀態：`status`、`multiplier`／`factor`／`amount`／`distance`、`duration`、可選的 `chance`）。`data/skill_tags.json`：S1.5-04 的「標籤 → 可抽詞條」表與行為基底清單，資料測試據此檢查 `affix_pool`。
+- **資料**：`data/skills/<職業>/<id>.json`（`GameData.skills`）：`id`、`class`、`tags`、`behavior`（行為基底）、`scaling`、`base_multiplier`、`base_cooldown`、`base_cast`、`cast_threshold`（`single`／`area`，決定 DEX 100 或 150 瞬發）、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`（行為需要的數量、半徑、持續時間、速度……）、`on_hit`（命中時的異常狀態：`status`、`multiplier`／`factor`／`amount`／`distance`、`duration`、可選的 `chance`）。`data/draft/level_up.json 的 tags`：S1.5-04 的「標籤 → 可抽詞條」表與行為基底清單，資料測試據此檢查 `affix_pool`。
 - **`SkillInstance`**（`game/skills/skill_instance.gd`）：等級、詞條合計、冷卻、詠唱與鎖定（怪物的唯一識別碼 `EnemyManager.uids` + 最後已知位置）、持續效果的剩餘時間；有效數值（倍率、冷卻、詠唱、射程、數量、範圍、持續時間、速度）都在這裡依詞條算出，行為不必知道詞條。
 - **`SkillCaster`**（`Battle.skills`）：最多 4 格（S1.5-03）；施放流程如上；二重詠唱用 `combat_rng`；`apply_on_hit` 在投射物結算之後，對這一步所有帶技能 ID 的直接命中統一套用資料的 `on_hit`。`Battle.step` 的順序：普攻 → 技能（含區域、環繞）→ 投射物 → 技能命中的異常狀態 → 結算。
 - **行為基底**（`game/skills/behaviors/`）：`SkillBehavior`（`find_target`、`warning_radius`／`warning_center`、`fire`、`allows_double_cast`、`step`、共用的 `strike`）與八個子類別：`SingleTargetBehavior`、`MultiTargetBehavior`、`ProjectileBehavior`、`AreaBehavior`、`ControlBehavior`（繼承範圍）、`ZoneBehavior`（交給 `ZoneManager`）、`OrbitBehavior`（交給 `OrbitManager`）、`BuffBehavior`（以來源 `skill:<id>` 的 `Modifier` 加到 `CharacterStats`，到期移除並 `Battle.refresh_stats()`）。
@@ -166,9 +166,9 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 - **視線**（WP3A.2，D-10，規則見 `03-formulas.md` 第 9.2 節）：`ArenaMap.line_of_sight(a, b)`（線段穿過障礙物就看不到，不看地圖邊界）、`sight_end`（第一個擋住的位置，長矛貫刺截斷用）、`obstacle_within(圓心, 半徑)`。`Targeting` 透過 `EnemyManager.map` 取得地圖，所以呼叫端不必改：先用 `needs_sight`（索敵範圍 + 最大怪物半徑內有沒有障礙物）決定要不要檢查，空地上完全不做視線檢查；`best_target` 只在候選「比目前最好的更優先」時才檢查，`best_targets` 排序後由前往後檢查、取夠就停。範圍類行為用 `visible_only(中心, 半徑, 命中清單)` 過濾。**不要用 `segment_clear(a, b, 0)` 當視線**：半徑 0 時「穿過方塊」的距離 0 不小於 −`CONTACT_EPSILON`，偵測不到方塊（半徑 > 0 的移動檢查不受影響）。也不要用流場的直視旗標（分幀更新，玩家剛繞過牆角時會過時）。`stress_600 --skills=on`（玩家一開場就沿著長牆走）的技能段每幀 0.05 ms，與加上視線前相同。
 - **顯示**：`SkillView`（金色詠唱預警、光束與圓的一次性特效 `SkillEffects`、區域圓盤、環繞球，皆為固定數量的節點）。
 - **WP2.4 的擴充**：`LineBehavior`（直線貫穿，長矛貫刺）；`SingleTargetBehavior` 的 `params.hits`（連打）與 `params.lifesteal`（技能自己的吸血）；`ZoneManager` 的 `params.follow_player`（跟著玩家的區域，旋風斬）；`on_hit` 的 `pull`（拉向玩家，挑釁）；技能的武器限制 `requires_weapon`（武器類別清單）與 `requires_shield`，不符合時技能留在欄位上但不施放。
-- **WP2.5 的擴充**：`ChainBehavior`（連鎖，跳數 = 數量、每跳傷害 × `falloff`）；`FireWallBehavior` + `WallManager`（`Battle.walls`：線段狀的牆，碰到的怪若沒在燃燒就立刻挨一下，另外每 `tick_interval` 跳一次；碰到牆的怪被沿法線推回牠所在的那一側，免疫擊退的怪照樣穿過）；`on_hit` 的 `explode`（以命中點為圓心對其他怪造成「命中傷害 × multiplier」，命中目標被打死也照樣爆炸；爆炸造成的命中不再觸發 on_hit）；追蹤投射物（`ProjectileManager.set_last_homing`，以唯一識別碼追目標，索引有快取）；魔力彈一次兩發、每發瞄準不同的優先目標；魔法師施法時的動態點光源（`classes.json` 的 `cast_light`，`SkillEffects.add_light` → `SkillView` 的 `OmniLight3D` 池，最多 6 盞、0.4 秒淡出，不投影）。
+- **WP2.5 的擴充**：`ChainBehavior`（連鎖，跳數 = 數量、每跳傷害 × `falloff`）；`FireWallBehavior` + `WallManager`（`Battle.walls`：線段狀的牆，碰到的怪若沒在燃燒就立刻挨一下，另外每 `tick_interval` 跳一次；碰到牆的怪被沿法線推回牠所在的那一側，免疫擊退的怪照樣穿過）；`on_hit` 的 `explode`（以命中點為圓心對其他怪造成「命中傷害 × multiplier」，命中目標被打死也照樣爆炸；爆炸造成的命中不再觸發 on_hit）；追蹤投射物（`ProjectileManager.set_last_homing`，以唯一識別碼追目標，索引有快取）；魔力彈一次兩發、每發瞄準不同的優先目標；魔法師施法時的動態點光源（`data/classes/` 的 `cast_light`，`SkillEffects.add_light` → `SkillView` 的 `OmniLight3D` 池，最多 6 盞、0.4 秒淡出，不投影）。
 - **WP3A.1 的擴充（WP3B.2 已移除）**：主動技能橫掃與它的行為 `ArcBehavior`（`behavior` = `arc`）在 WP3B.2 退場，扇形判定搬到 `ArcShape.targets`，由普攻的被動使用（見第 5.2 節 `BasicAttack`）。
-- **普攻**也放在 `data/skills/`（`sw_basic`、`mg_basic`，`behavior` = `basic_attack`，不佔技能欄；`kind` 為 `melee_single` 或 `projectile`）；`classes.json` 的 `basic_attack` 是技能 ID。`use_weapon_interval` 為 true 時（揮砍），間隔每一步依第 5 節由目前武器類別計算（`Battle.basic_attack_interval`）。武器類別與持盾在 `CharacterStats.weapon_class`／`has_shield`（階段 5 前用 `classes.json` 的 `default_weapon`／`default_shield`，除錯面板可切換）。
+- **普攻**也放在 `data/skills/`（`sw_basic`、`mg_basic`，`behavior` = `basic_attack`，不佔技能欄；`kind` 為 `melee_single` 或 `projectile`）；`data/classes/` 的 `basic_attack` 是技能 ID。`use_weapon_interval` 為 true 時（揮砍），間隔每一步依第 5 節由目前武器類別計算（`Battle.basic_attack_interval`）。武器類別與持盾在 `CharacterStats.weapon_class`／`has_shield`（階段 5 前用 `data/classes/` 的 `default_weapon`／`default_shield`，除錯面板可切換）。
 - **傷害統計與 tooltip**（WP2.6）：`DamageReport`（`game/run/`，由 `RunState.damage_by_source` 算出總傷害、DPS、佔比）、`SkillTooltip`（`game/skills/`，每擊傷害、總傷害、冷卻、數量、爆擊、二重詠唱、強化來源、天賦來源，全部依目前數值即時計算）；介面 `SkillBarHud`、`DamageStatsPanel`（`ui/hud/`，由 `BattleHud.bind(battle)` 建立）。tooltip 是 HUD 自己畫的面板，不用引擎的浮動提示，情境截圖才看得到。
 - **除錯面板**（`ui/debug/debug_panel.gd`，`OS.is_debug_build()` 時由 `Arena` 建立，F1 開關）：學會／移除技能、設定等級、調整素質、在玩家周圍生成指定的怪、無敵、時間倍率（離開場景時恢復 1）。情境直接呼叫它的公開方法。
 
@@ -199,13 +199,13 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 - `RunInventory`（`core/items/`）：5 格、等級、數值合計；每件道具是 `StatBlock` 裡的一個來源 `run_item:<ID>`（FLAT），升級時整個換掉。
 - 新數值（`StatIds`）：`discovery`、`dot_bonus`、`area_bonus`、`xp_gain`、`silver_gain`、`melee_range_bonus`、`periodic_heal`，都用 `CharacterStats.bonus(stat_id)` 讀。消費端：`SkillInstance.area_multiplier()`（範圍；`Battle.refresh_item_effects` 把加成發給每個技能，之後學的技能在 `learn_skill` 拿到）、`BasicAttack.set_reach_bonus`、`SkillCaster.apply_statuses`（持續傷害）、`Battle` 的拾取（經驗、碎銀）與 `_step_periodic_heal`。
 - `ChestField`（`game/run/`）：場上的寶箱陣列（WP3B.4 起由菁英掉落、最多 `chests.max_on_field` 個）、落點（`landing_point`：放不下時推出障礙物或找周圍放得下的點）、走進偵測（`step`、`touching_index`）、價格。`Battle._drop_loot` 在菁英死亡時呼叫 `drop_at`，滿了改掉碎銀。菁英的計時在 `EnemySpawner`（`setup_elites`／`spawn_elite`，暫用，WP3.5 搬進生成導演）。
-- 永久裝備與卡片的掉落（WP5.2）：`GearDrops`（`core/gear/`，純邏輯：每隻怪死亡時依階級擲裝備與卡片、每局上限與災主另計、品質／階級／基底、`deposit` 寫進帳號檔）由 `Arena.make_gear_drops` 依地圖（`expeditions.json` 的 `gear_tiers`；測試地圖沒有 = 不掉）與難度建立，掛在 `Battle.gear_drops`（null = 不掉）；`GearDropField`（`game/run/`）是地上的掉落物與這一局的收穫（`collected`）；亂數 `Battle.gear_rng`（種子 + 40961），不動 `loot_rng`。結算：`Arena.settle` → `Session.settle_expedition(…, drops)`。顯示：`LootView` 的光柱、`MinimapHud.drop_points`、`BattleHud` 的「取得：…」提示、`ResultPanel.fill_loot`；文字與顏色在 `LootText`。
+- 永久裝備與卡片的掉落（WP5.2）：`GearDrops`（`core/gear/`，純邏輯：每隻怪死亡時依階級擲裝備與卡片、每局上限與災主另計、品質／階級／基底、`deposit` 寫進帳號檔）由 `Arena.make_gear_drops` 依地圖（`data/world/expeditions.json` 的 `gear_tiers`；測試地圖沒有 = 不掉）與難度建立，掛在 `Battle.gear_drops`（null = 不掉）；`GearDropField`（`game/run/`）是地上的掉落物與這一局的收穫（`collected`）；亂數 `Battle.gear_rng`（種子 + 40961），不動 `loot_rng`。結算：`Arena.settle` → `Session.settle_expedition(…, drops)`。顯示：`LootView` 的光柱、`MinimapHud.drop_points`、`BattleHud` 的「取得：…」提示、`ResultPanel.fill_loot`；文字與顏色在 `LootText`。
 - `Battle`：`loot_enabled`（預設關；`Arena.run_loot` 決定正式遊玩開啟，**會打怪的情境都關掉**，包括 `stress_600`）、`loot_rng`（種子 + 27011；只在開啟時使用，所以關閉時其他亂數序列完全不變）、`silver_pickups` 與 `magnets`（各一個 `PickupManager`）、`chest_cards`、`try_open_chest`、`add_item`、`draft_mode`（升級優先）。
 - 顯示：`LootView`（碎銀、磁鐵沿用 `PickupView` 的 MultiMesh，寶箱是一般節點）；`BattleHud` 的碎銀、道具列 `ItemBarHud`、碎銀不足提示、磁鐵橫幅、`ChestMarker`（畫面邊緣的方向箭頭，最近的 3 個畫面外寶箱各一個）；寶箱介面共用 `LevelUpPanel`（標題、花費、道具列取代技能欄、道具卡）。道具文字在 `ItemText`。
 
 **WP3.4 的實作（抽選特權）**：
 
-- `DraftPrivileges`（`core/draft/`）：每種特權的 `levels`、`max_levels`、本局 `remaining`，放逐與專注的對象 ID（技能、道具、神祇共用一個清單，前綴不同）。`Battle.privileges` 由 `balance.json` 的 `privileges` 建立；`draft_context()` 把 `banished`、`focused` 複製進去，`god_swap` = 變換神祇還有次數。
+- `DraftPrivileges`（`core/draft/`）：每種特權的 `levels`、`max_levels`、本局 `remaining`，放逐與專注的對象 ID（技能、道具、神祇共用一個清單，前綴不同）。`Battle.privileges` 由 `平衡區段` 的 `privileges` 建立；`draft_context()` 把 `banished`、`focused` 複製進去，`god_swap` = 變換神祇還有次數。
 - `DraftActions`（`game/arena/`）：全部是靜態函式（`reroll_all`、`reroll_card`、`banish`、`focus` 與對應的 `can_*`），參數是 `Battle`、不持有它；直接換掉 `Battle.draft_cards` 或 `chest_cards`。`Battle` 的公開方法已到 gdlint 上限，所以操作不放在 `Battle`。
 - `DraftPool`：`draw`／`draw_items` 多了 `exclude`；`chest_candidates`（道具 + 神祇）、`finish`（擲品質與數值）、`replacement_pool`／`replacement`（換一張卡）、`without`。道具與神祇也看 `banished`、`focused`。
 - 變換神祇在 `Battle.apply_card`：換成其他神祇時扣一次。
@@ -223,7 +223,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 
 **WP3B.3 的實作（一般神祇）**：
 
-- 資料和轉化神祇同在 `gods.json`，以 `kind: "blessing"` 區分（`RunBlessings.is_blessing`）；`GodModifier.create` 對它回傳 null，所以不會進轉化神祇的卡池、也不能 `add_god`。
+- 資料和轉化神祇同在 `data/draft/gods.json`，以 `kind: "blessing"` 區分（`RunBlessings.is_blessing`）；`GodModifier.create` 對它回傳 null，所以不會進轉化神祇的卡池、也不能 `add_god`。
 - `RunBlessings`（`core/items/`，`Battle.blessings`）：取得順序、每位的張數、每個詞條的合計。每位神祇是 `StatBlock` 裡的一個來源 `god_blessing:<ID>`（每個拿過的詞條一筆 FLAT），再拿到時整個換掉。不需要道具表：`add(神祇資料, 詞條, 數值)` 由 `Battle.apply_card` 從 `god_table` 取資料。
 - 卡池：`DraftCard.Kind.GOD_BLESSING`（`item_id` = 神祇、`affix_id` = 詞條的數值 ID、`upgrade` = 拿過）、`DraftPool.blessing_candidates`（併進 `chest_candidates`）、`DraftContext` 的 `blessings`、`owned_blessings`、`blessing_weight`。「同一組同一位只出一張」由 `DraftCard.conflicts_with`（同一張卡，或同一位一般神祇）負責，`DraftPool.without` 與 `draw_items` 都用它。
 - 物理／魔法傷害：`StatIds.PHYSICAL_DAMAGE_BONUS`／`MAGICAL_DAMAGE_BONUS`，`CharacterStats.damage_bonus(scaling)` 依技能的 `scaling` 加上對應的那一項（`DamageCalculator.roll` 與 `SkillTooltip.per_hit` 都傳 `scaling`；不傳時只有通用的傷害加成）。
@@ -231,27 +231,9 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 
 ## 9. 資料表一覽
 
-| 檔案 | 內容 |
-| --- | --- |
-| `data/balance.json` | 全域平衡參數（所有【提案】數值） |
-| `data/appearance.json` | 創角的外觀選項（WP4.2）：`genders`（`id`、`hair_styles`：每個髮型的 `id` 與灰盒的 `parts`——`mesh`、`size`、`offset`、`rotation`）、`hair_colors`、`outfit_colors`、`skin_color`、預設顏色的索引 |
-| `data/classes.json` | 職業基礎值、可用武器、基礎技能（WP1.3 起：`id`、`max_hp`、`greybox_body_color`、`greybox_weapon_color`、`greybox_weapon_size`、`basic_attack`：普攻的技能 ID，普攻資料在 `data/skills/`（`kind` 為 `melee_single`／`projectile`，見第 7 節）） |
-| `data/skills/*.json` | 技能定義 |
-| `data/affixes.json` | 技能強化詞條與各品質數值 |
-| `data/gods.json` | 神祇（WP3.3：`id`、`skill`、`class`、`effect`、`values`（`{鍵: [基礎, 每層增加]}`）、`text`（卡片說明要填的 `[鍵, 格式]`）、可選 `param_scale`／`param_add`（技能參數 → 數值鍵）與 `multiplier_value`） |
-| `data/passives.json` | 普攻的被動（WP3B.2：`id`（前綴 `passive_`）、`class`、`branch`（天賦分支，階段 5 用）、`skill`（掛在哪個普攻上）、`effect`（`cleave`／`pierce`）、`max_level`、`values`（每一級的數值）、橫掃另有 `arc_deg`） |
-| `data/run_items.json` | 靈藥、祝福、料理（WP3.2：`id`、`category`（elixir／blessing／dish）、`stat`（StatIds）、`min`、`max`、`display`（percent／percent_reduction／flat／periodic_heal）、可選 `classes`（限定職業）與 `legendary_extra`（傳說品質另加的 `{stat, value}`）） |
-| `data/gods.json` | 神祇與精煉成長 |
-| `data/monsters.json` | 怪物數值與行為參數（WP1.2 起：`id`、`max_hp`、`move_speed`、`radius`、`height`、`contact_damage`、`spawn_weight`、`greybox_color`；WP1.3 加 `xp`；WP5.4 加 `family`：種族，魔物卡片「對某種怪的傷害」的目標，值要在 `cards.json` 的 `families`） |
-| `data/maps/*.json` | 地圖版面（`layout`）、波次表、頭目時間 |
-| `data/expeditions.json` | 統領的地圖清單（WP4.4）：`maps` 依序列出 `id`、`level_range`（建議 Base 等級）、`calamity`、`unlock_gs`、`requires`（前置通關）、`gear_tiers`（掉落的裝備階級）；地圖本體還沒做的也可以列 |
-| `data/equipment_bases.json` | 裝備基底（WP5.1）：`bases` 依序列出 `id`（前綴 `eq_`）、`slot`（`GearSlots` 的部位）、`class`（空字串 = 兩職業都能穿）、`weapon_class`（武器才有，`balance.json` 的 `weapon_classes` 的鍵）、`stat`（`equipment_atk`／`equipment_matk`／`def`）、`min`／`max`（Tier 1 整數範圍）、`blocks_shield`（佔用盾牌欄的武器） |
-| `data/equipment_affixes.json` | 裝備詞綴（WP5.1）：`quality_structure`（五種品質各有幾項 `main`／`offense`／`defense`、有沒有 `legendary`）；`affixes` 的 `id`、`group`、`stat`、`min`／`max`（Tier 1）、`step`、可選 `classes`、`slots`、`weapon_classes`（限定）、`tier_scaled`。職業的初始裝備在 `classes.json` 的 `starter_gear`（`[{base, value}]`）；戰備值、插槽、精煉加成在 `balance.json` 的 `gear` |
-| `data/cards.json` | 魔物卡片（WP5.4）：`families`（怪物的種族，`monsters.json` 每一筆的 `family` 要在這裡）、`rank_targets`（「對某種怪的傷害」也能指定的階級）、`cards` 的 `id`（`card_` + 怪物 ID）與 `effects`（`[{stat, value}]`，`stat` 是 StatIds 的數值 ID，含 `damage_vs:<目標>`、`kill_heal`）。用 `CardCatalog` 查詢（`GearCatalog.from_game_data()` 會一起帶上 `catalog.cards`） |
-| `data/talents/*.json` | 天賦樹 |
-| `data/achievements.json` | 成就 |
-| `data/pets.json` | 寵物、配件、進化、寵物蛋的來源（WP6.2；規則與親密度門檻在 `rules`） |
-| `data/strings/zh_TW.csv` | 顯示文字 |
+每個資料檔管什麼、欄位、合併規則（同目錄的檔合併、`balance` 物件合成平衡區段、ID 與區段名不可重複）都寫在 [`data/README.md`](../../data/README.md)；給使用者的總覽在根目錄 `README.md`。載入程式是 `core/data/data_loader.gd`（`DataLoader`），`GameData.load_from(根目錄)` 可以改讀別的資料目錄。
+
+名稱以資料檔的 `name`、`desc` 為準，`tools/sync_strings.gd` 同步到 `data/strings/zh_TW.csv`（對應規則在 `tools/data_strings.gd`，`test_gate_strings` 檢查兩邊一致）。
 
 每份資料在 `tests/unit/test_data_schema.gd` 驗證必要欄位、ID 唯一、交叉引用存在。
 
@@ -271,7 +253,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 
 - 障礙物只有軸對齊方塊與圓柱；`height` 只影響顯示。
 - **地圖規範**（WP3A.4，`core/map_rules.gd`、`tests/unit/test_map_rules.gd`）：沒有標 `"rules_exempt": true` 的地圖必須（1）沒有與主要區域不連通的可行走格；（2）隨機 500 組相距 10～40 單位的可行走點，路徑 ÷ 直線的第 95 百分位 ≤ 2.0、最大 ≤ 3.0；（3）任兩個障礙物的縫隙不是 0 就是 ≥ 3.0（最大怪物直徑的兩倍；WP6.3 起相接的方塊與圓柱先併成同一個障礙物再比較）。`map_test_arena` 豁免（長牆與窄縫是測試用的）。
-- **室內地圖與格子版面**（WP6.3，`core/tile_layout.gd`、`map_nidavellir_deeps`）：`layout.tiles` 用字元格子描述牆體 —— `origin`（第 0 列第 0 欄的最小角）、`size`（格寬）、`rows`（第 0 列在最北 −Z）、`solid`（擋路的字元 → `{kind, height}`，相鄰同字元貪婪合併成矩形）、`decor`（不擋路的字元 → 種類，例如 `rail`、`lamp`）。`ArenaMap.from_layout` 把合併後的方塊加在 `obstacles` 之後；`box_kinds` 給顯示選顏色（地圖檔的 `greybox_colors`），`map.tiles` 留給 `MapDressing`（軌道、礦燈）。`tiles` 的範圍要等於 `bounds`（`test_tile_layout`）。其他地圖層級的欄位：`layout.spawn_attempts`（生成點最少抽幾次，室內牆多時提高；0 = 照 `balance.json`）、`lighting`（固定光照：太陽、環境光、背景、霧、礦燈與玩家光源，取代每局隨機的時段天氣；`label` 是上方標示的翻譯 ID）、`work_in_progress`（`true` = 地圖本體還沒完成，`MapCatalog.built_maps` 濾掉、主城不能出發，直接開場景與情境可以用）。
+- **室內地圖與格子版面**（WP6.3，`core/tile_layout.gd`、`map_nidavellir_deeps`）：`layout.tiles` 用字元格子描述牆體 —— `origin`（第 0 列第 0 欄的最小角）、`size`（格寬）、`rows`（第 0 列在最北 −Z）、`solid`（擋路的字元 → `{kind, height}`，相鄰同字元貪婪合併成矩形）、`decor`（不擋路的字元 → 種類，例如 `rail`、`lamp`）。`ArenaMap.from_layout` 把合併後的方塊加在 `obstacles` 之後；`box_kinds` 給顯示選顏色（地圖檔的 `greybox_colors`），`map.tiles` 留給 `MapDressing`（軌道、礦燈）。`tiles` 的範圍要等於 `bounds`（`test_tile_layout`）。其他地圖層級的欄位：`layout.spawn_attempts`（生成點最少抽幾次，室內牆多時提高；0 = 照 `平衡區段`）、`lighting`（固定光照：太陽、環境光、背景、霧、礦燈與玩家光源，取代每局隨機的時段天氣；`label` 是上方標示的翻譯 ID）、`work_in_progress`（`true` = 地圖本體還沒完成，`MapCatalog.built_maps` 濾掉、主城不能出發，直接開場景與情境可以用）。
 - **障礙物索引的查詢**（WP6.3）：`ArenaMap.build_obstacle_index(reach)` 之後，`resolve_circle_indexed`、`overlaps_circle_indexed`、`segment_clear_indexed` 只看所在格附近的障礙物；半徑（加線段長度）超過 reach 時退回逐一檢查，結果與逐一檢查完全相同。投射物撞牆與生成點檢查用索引版；視線（`line_of_sight`）的線段很長，仍是逐一檢查。
 - 可行走格不存檔，由 `ArenaMap.build_blocked_cells(單位半徑)` 依障礙物外擴算出，所以不同體型的單位可以各自建一份。`cell_size` 不得假設為 1。
 - `core/arena_map.gd`（`ArenaMap`）：解析、圓形碰撞（沿法線推出 → 沿牆滑動、不卡角）、線段檢查。`core/grid_path_finder.gd`（`GridPathFinder`）：點地移動的格狀尋路（`AStarGrid2D`，禁止斜切障礙物角）+ 拉直；直線走得到就不走格子。
@@ -327,11 +309,11 @@ user://save/
 - `value` 是擲出的基礎數值（已含階級成長、未含精煉），`affixes` 的 `value` 已含階級成長；數值都存在實例裡，改資料表不影響已有的裝備。`legendary` 是 `{skill, value}` 或空字典。`cards` 的長度 = 品質的插槽數，空插槽是空字串。
 - `starter`：初始裝備（不可精煉、不可販賣）；`new`：背包的「新取得」標記（掉落時 true，在背包選取或穿上時清掉）；`owner`（只有初始裝備有）：發給哪個角色（WP5.3：只有那個角色看得到，`SaveRepository.delete_character` 一起刪）。
 - 角色檔的 `starter_gear_granted`（WP5.3 新增，預設 false）：發過初始裝備了。WP5.3 之前建立的角色讀進來是 false，`Session.select_character`（以及 `Hub`、`Arena.apply_character` 的保險）會補發並存檔；不用「`equipped` 是空的」判斷，玩家卸光時不會再發。這是新增欄位、預設值就是舊檔案的正確意義，所以沒有提高版本。
-- 數值修正：`GearItem.modifiers` 產生 FLAT 修正，來源 ID `gear:<uid>`、來源種類 `EQUIPMENT`；傳說詞綴的數值 ID 是 `StatIds.skill_damage(技能)`（`skill_damage:<技能 ID>`）。**WP5.3 起由 `GearLoadout.apply(stats, 穿著的裝備, catalog, 職業)` 套進 `CharacterStats`**：先以前綴 `gear:` 移除舊的（`StatBlock.remove_by_source_prefix`），再加上新的，同時決定 `weapon_class`（武器基底的 `weapon_class`；沒有武器時是職業的 `default_weapon`）與 `has_shield`。`classes.json` 的暫用武器 `starter_weapon` 已刪除。
+- 數值修正：`GearItem.modifiers` 產生 FLAT 修正，來源 ID `gear:<uid>`、來源種類 `EQUIPMENT`；傳說詞綴的數值 ID 是 `StatIds.skill_damage(技能)`（`skill_damage:<技能 ID>`）。**WP5.3 起由 `GearLoadout.apply(stats, 穿著的裝備, catalog, 職業)` 套進 `CharacterStats`**：先以前綴 `gear:` 移除舊的（`StatBlock.remove_by_source_prefix`），再加上新的，同時決定 `weapon_class`（武器基底的 `weapon_class`；沒有武器時是職業的 `default_weapon`）與 `has_shield`。`data/classes/` 的暫用武器 `starter_weapon` 已刪除。
 
 **實作現況（WP5.3）**：
 - 核心：`GearLoadout`（穿著的裝備、穿戴與卸下的規則、初始裝備的發放與移除、套進 `CharacterStats`、全身 GS）、`GearBag`（背包清單、篩選、排序、新取得、比較、別的角色穿著中的 uid）。帳號檔與角色檔都由呼叫端傳入，存檔也由呼叫端負責。
-- 數值的三條路：(1) 角色面板的狀態頁與裝備頁：`CharacterSheet.stats_of(角色, 職業, balance, 帳號檔, catalog)`；(2) 有角色的遠征：`Arena.apply_character(battle, 角色, 帳號檔)`；(3) 沒有角色的遠征與 headless 測試：`Battle._init` 穿 `classes.json` 的 `starter_gear`（沒有這個欄位的測試資料不穿，自訂的武器數值寫在 `test_weapon`，由 `tests/unit/gear_fixture.gd` 加上）。
+- 數值的三條路：(1) 角色面板的狀態頁與裝備頁：`CharacterSheet.stats_of(角色, 職業, balance, 帳號檔, catalog)`；(2) 有角色的遠征：`Arena.apply_character(battle, 角色, 帳號檔)`；(3) 沒有角色的遠征與 headless 測試：`Battle._init` 穿 `data/classes/` 的 `starter_gear`（沒有這個欄位的測試資料不穿，自訂的武器數值寫在 `test_weapon`，由 `tests/unit/gear_fixture.gd` 加上）。
 - 詞綴的讀取端：`Battle.refresh_stats` 同步移動速度（`PlayerMotor.base_move_speed`）、普攻的 `gear_pierce`、每個技能的 `pierce_bonus` 與 `gear_damage_bonus`（學會技能時也同步）。
 - 介面：`CharacterPanel` 的裝備頁 `EquipmentPage`、背包頁 `BagPage`，共用 `GearDetailBox`（詳細資料 + 比較表）與 `GearText`（顯示文字）。面板直接改帳號檔與角色檔，發 `gear_changed`，`Hub` 存兩個檔（直接開主城場景時是只在記憶體的帳號）。別的角色穿著中的 uid 由 `Session.worn_by_others()`（讀全部角色檔）提供。主城的戰備值 `Hub.gear_score()` 給選圖介面。
 
@@ -339,15 +321,15 @@ user://save/
 
 **實作現況（WP5.5）**：
 - 核心：`meta/trader/`（局外 NPC 的功能放這裡，第 2 節）——`Trader`（販賣頁的清單與分類、鎖定原因、售價、`totals`／`sell`、礦石的購買與 `ore_for_refine`）與 `TraderSelection`（標記）。帳號檔與角色檔由呼叫端傳入；`sell` 改帳號檔的倉庫、卡片收藏、碎銀與盟約印記。
-- 介面：`ui/hub/trader_panel.gd`（`TraderPanel`，`HubHud.trader`）。`hub.json` 的行商 `service` 是 `trader`（`HubLayout.SERVICE_TRADER`），`Hub.talk` 開 `Hub.open_trader`；成交或購買發 `changed` → `Hub._on_trade` 存帳號檔、更新左上的碎銀。左上的碎銀改讀 `Hub.gear_account`（有角色時就是 `SaveManager.account()`）。
+- 介面：`ui/hub/trader_panel.gd`（`TraderPanel`，`HubHud.trader`）。`data/world/hub.json` 的行商 `service` 是 `trader`（`HubLayout.SERVICE_TRADER`），`Hub.talk` 開 `Hub.open_trader`；成交或購買發 `changed` → `Hub._on_trade` 存帳號檔、更新左上的碎銀。左上的碎銀改讀 `Hub.gear_account`（有角色時就是 `SaveManager.account()`）。
 
 **實作現況（WP5.6）**：
-- 核心：`meta/smith/`——`Smith`（分頁與清單、鎖定原因、成功率與費用、成功後的預覽、`check_refine`／`refine`）。費用與成功率在 `balance.json` 的 `refine`，礦石種類用 `Trader.ore_for_refine`。`refine` 先扣礦石與碎銀再擲 `Rng`；失敗時把那件從 `gear_storage` 刪掉（卡片在裝備裡，一起消失），穿著中的欄位清空、武器改穿初始武器。不能精煉時不改任何東西、也不擲亂數。帳號檔沒有新欄位。
-- 介面：`ui/hub/smith_panel.gd`（`SmithPanel`，`HubHud.smith`）。`hub.json` 的鐵匠 `service` 是 `smith`（`HubLayout.SERVICE_SMITH`），`Hub.talk` 開 `Hub.open_smith`；精煉後發 `changed` → `Hub._on_refine` 存帳號檔與角色檔、更新左上的碎銀。面板的 `rng` 可以換成固定種子（情境用）。
+- 核心：`meta/smith/`——`Smith`（分頁與清單、鎖定原因、成功率與費用、成功後的預覽、`check_refine`／`refine`）。費用與成功率在 `平衡區段` 的 `refine`，礦石種類用 `Trader.ore_for_refine`。`refine` 先扣礦石與碎銀再擲 `Rng`；失敗時把那件從 `gear_storage` 刪掉（卡片在裝備裡，一起消失），穿著中的欄位清空、武器改穿初始武器。不能精煉時不改任何東西、也不擲亂數。帳號檔沒有新欄位。
+- 介面：`ui/hub/smith_panel.gd`（`SmithPanel`，`HubHud.smith`）。`data/world/hub.json` 的鐵匠 `service` 是 `smith`（`HubLayout.SERVICE_SMITH`），`Hub.talk` 開 `Hub.open_smith`；精煉後發 `changed` → `Hub._on_refine` 存帳號檔與角色檔、更新左上的碎銀。面板的 `rng` 可以換成固定種子（情境用）。
 - `Trader.ore_count` 改成只讀（以前會在帳號檔建立空的 `ores`，檢查時會改到帳號檔）。
 
 **實作現況（WP5.4）**：
-- 核心：`CardCatalog`（`data/cards.json`）、`CardSockets`（收藏、鑲嵌中的張數、鑲嵌與卸除的規則、修正值、卡片頁可鑲嵌的裝備）。`GearCatalog.cards` 由 `from_game_data` 填，`GearLoadout.apply` 先移除 `card:` 前綴的修正，再對穿著的每一件加上 `CardSockets.modifiers`（`catalog.cards` 是 null 時不套，直接建立的測試資料就是這樣）。`GearBag.compare` 把裝備上的卡片算進那件裝備。
+- 核心：`CardCatalog`（`data/cards/`）、`CardSockets`（收藏、鑲嵌中的張數、鑲嵌與卸除的規則、修正值、卡片頁可鑲嵌的裝備）。`GearCatalog.cards` 由 `from_game_data` 填，`GearLoadout.apply` 先移除 `card:` 前綴的修正，再對穿著的每一件加上 `CardSockets.modifiers`（`catalog.cards` 是 null 時不套，直接建立的測試資料就是這樣）。`GearBag.compare` 把裝備上的卡片算進那件裝備。
 - 戰鬥的讀取端：素質與一般數值照舊從 `CharacterStats` 讀；`Battle.refresh_stats` 依每種怪的種族與階級算出「對某種怪的傷害」倍率放進 `HitLog.type_multipliers`（全部是 1.0 時清空，`strike` 不多乘）；擊殺回復在 `Battle._resolve_hits`。
 - 介面：`CharacterPanel` 的卡片頁 `CardsPage`（收藏一覽、可鑲嵌的裝備與插槽按鈕）與 `CardText`（顯示文字）；`GearDetailBox` 多一行「卡片：…」。鑲嵌與卸除直接改帳號檔，發 `cards_changed` → 面板的 `gear_changed` → `Hub` 存檔。
 
@@ -355,9 +337,9 @@ user://save/
 
 **實作現況（WP4.2）**：主場景 `ui/main/main.tscn` 是 `FrontEnd`，標題（`TitleScreen`）、選角（`CharacterSelect`）、創角（`CharacterCreate`）、設定（`SettingsPanel`）都是它的子節點，一次顯示一個；資料的讀寫都在 `FrontEnd`，畫面只發訊號。存檔的提示顯示在畫面上方的紅條。設定存在帳號檔的 `settings`，由 `GameSettings` 套用（音量 → `default_bus_layout.tres` 的 Master／Music／SFX 匯流排；視窗模式與解析度在情境與 headless 時不套用）。情境執行中（`AutoTest.active`）沒有自己 `open()` 時，`SaveManager` 用 `user://autotest_save/<情境名>`，不碰正式存檔。「進入」角色 = `Session.select_character` + `Session.start_expedition`（主城在 WP4.3 加入後改成進主城）。
 
-**實作現況（WP4.3）**：主城是 `game/hub/hub.tscn`（`Hub`），版面與 NPC 在 `data/hub.json`（`GameData.hub`；layout 的格式同遠征地圖，但不放在 `data/maps/`，所以不受遠征地圖規範 `MapRules` 檢查）。純邏輯在 `core/hub/hub_layout.gd`（`HubLayout`：地圖 + NPC 碰撞圓、互動範圍、出發地圖），介面在 `ui/hub/`（`HubHud`、`HubDialog`、`HubMenu`）。架構文件第 2 節原本把主城放在 `meta/`；目前主城只有場景與介面，先放在 `game/hub/` 與 `ui/hub/`，各 NPC 的功能（行商、鐵匠……）做出來時再放 `meta/`。場景流程：選角「進入」→ `Session.enter_hub()`；`X` → `Session.return_to_select()`（`FrontEnd` 讀 `Session.consume_front_start()` 直接顯示選角畫面）；選項選單「回到標題畫面」→ `Session.return_to_title()`；統領「出發」→ `Session.start_expedition(地圖)`，地圖經 `Arena.requested_map_id` 傳給遠征場景（讀一次就清掉；WP4.4 的選圖介面沿用）。
+**實作現況（WP4.3）**：主城是 `game/hub/hub.tscn`（`Hub`），版面與 NPC 在 `data/world/hub.json`（`GameData.hub`；layout 的格式同遠征地圖，但不放在 `data/world/maps/`，所以不受遠征地圖規範 `MapRules` 檢查）。純邏輯在 `core/hub/hub_layout.gd`（`HubLayout`：地圖 + NPC 碰撞圓、互動範圍、出發地圖），介面在 `ui/hub/`（`HubHud`、`HubDialog`、`HubMenu`）。架構文件第 2 節原本把主城放在 `meta/`；目前主城只有場景與介面，先放在 `game/hub/` 與 `ui/hub/`，各 NPC 的功能（行商、鐵匠……）做出來時再放 `meta/`。場景流程：選角「進入」→ `Session.enter_hub()`；`X` → `Session.return_to_select()`（`FrontEnd` 讀 `Session.consume_front_start()` 直接顯示選角畫面）；選項選單「回到標題畫面」→ `Session.return_to_title()`；統領「出發」→ `Session.start_expedition(地圖)`，地圖經 `Arena.requested_map_id` 傳給遠征場景（讀一次就清掉；WP4.4 的選圖介面沿用）。
 
-**實作現況（WP4.4）**：統領的選圖介面 `ui/hub/expedition_panel.gd`（`ExpeditionPanel`）與難度調整 `ui/hub/difficulty_panel.gd`（`DifficultyPanel`）掛在 `HubHud` 底下；解鎖規則在 `core/expedition/map_catalog.gd`（`MapCatalog`），經驗曲線與連升在 `core/progress/character_progress.gd`（`CharacterProgress`，公式在 `Formulas` 第 21 節）。流程：`ExpeditionPanel.depart_requested(地圖, 滑桿位置)` → `Session.start_expedition`（記進帳號檔的 `last_expedition`，下次預設沿用）→ `Arena.requested_map_id`／`requested_difficulty`（讀一次就清掉）→ `Arena.difficulty` 交給 `SpawnDirector`。戰鬥結束時 `Arena.settle()` → `Session.settle_expedition(本局經驗, 是否通關, 地圖)`：加經驗、通關記進帳號檔的 `cleared_maps`、存角色檔與帳號檔（存檔時機「結算完成」）；結算畫面依有沒有摘要決定按鈕——有登入角色時「返回號角堡」（`Session.enter_hub`）與「再次遠征」（`Session.retry_expedition`，同地圖同難度），直接開遠征場景時仍是「以〇〇重新開始」。`hub.json` 的統領不再指定地圖（`HubLayout.expedition_map` 已刪）。
+**實作現況（WP4.4）**：統領的選圖介面 `ui/hub/expedition_panel.gd`（`ExpeditionPanel`）與難度調整 `ui/hub/difficulty_panel.gd`（`DifficultyPanel`）掛在 `HubHud` 底下；解鎖規則在 `core/expedition/map_catalog.gd`（`MapCatalog`），經驗曲線與連升在 `core/progress/character_progress.gd`（`CharacterProgress`，公式在 `Formulas` 第 21 節）。流程：`ExpeditionPanel.depart_requested(地圖, 滑桿位置)` → `Session.start_expedition`（記進帳號檔的 `last_expedition`，下次預設沿用）→ `Arena.requested_map_id`／`requested_difficulty`（讀一次就清掉）→ `Arena.difficulty` 交給 `SpawnDirector`。戰鬥結束時 `Arena.settle()` → `Session.settle_expedition(本局經驗, 是否通關, 地圖)`：加經驗、通關記進帳號檔的 `cleared_maps`、存角色檔與帳號檔（存檔時機「結算完成」）；結算畫面依有沒有摘要決定按鈕——有登入角色時「返回號角堡」（`Session.enter_hub`）與「再次遠征」（`Session.retry_expedition`，同地圖同難度），直接開遠征場景時仍是「以〇〇重新開始」。`data/world/hub.json` 的統領不再指定地圖（`HubLayout.expedition_map` 已刪）。
 
 ## 11. 自動化驗證機制
 

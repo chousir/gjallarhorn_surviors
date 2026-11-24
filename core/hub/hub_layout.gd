@@ -1,7 +1,7 @@
 class_name HubLayout
 extends RefCounted
 ## 主城（號角堡・盟誓廣場）的版面與 NPC：純邏輯，不依賴場景樹，可以 headless 測試。
-## 資料來自 data/hub.json（GameData.hub）：layout 的格式和遠征地圖相同（04-architecture.md 第 9 節），
+## 資料來自 data/world/hub.json（GameData.hub）：layout 的格式和遠征地圖相同（04-architecture.md 第 9 節），
 ## 另有 NPC 清單（ID、功能、站位、朝向、灰盒外觀）與互動半徑。
 ##
 ## - NPC 本身是碰撞體（半徑 npc_radius 的圓），玩家不能穿過。
@@ -32,7 +32,7 @@ var npc_radius: float = 0.5
 var interact_radius: float = 2.0
 
 
-## 由 data/hub.json 的內容建立。
+## 由 data/world/hub.json 的內容建立。
 static func from_data(data: Dictionary) -> HubLayout:
 	var hub: HubLayout = HubLayout.new()
 	hub.id = str(data.get("id", ""))

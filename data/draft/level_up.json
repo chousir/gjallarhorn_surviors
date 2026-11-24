@@ -1,0 +1,40 @@
+{
+	"tags": {
+		"single": ["damage", "cooldown", "count", "range", "pierce"],
+		"multi": ["damage", "cooldown", "count"],
+		"projectile": ["damage", "cooldown", "count", "pierce", "speed", "area"],
+		"area": ["damage", "cooldown", "area", "count"],
+		"control": ["cooldown", "area"],
+		"zone": ["damage", "cooldown", "count", "area", "duration"],
+		"orbit": ["damage", "cooldown", "count", "area", "duration", "speed"],
+		"buff": ["cooldown", "duration"]
+	},
+	"behaviors": [
+		"single",
+		"multi",
+		"projectile",
+		"area",
+		"control",
+		"zone",
+		"orbit",
+		"buff",
+		"line",
+		"chain",
+		"fire_wall"
+	],
+	"affixes": [
+		{"id": "damage", "min": 0.1, "max": 0.3, "max_stacks": 0},
+		{"id": "cooldown", "min": 6.0, "max": 12.0, "max_stacks": 0},
+		{"id": "count", "min": 1.0, "max": 1.0, "max_stacks": 3},
+		{"id": "range", "min": 0.1, "max": 0.3, "max_stacks": 0},
+		{"id": "area", "min": 0.1, "max": 0.3, "max_stacks": 0},
+		{"id": "duration", "min": 0.15, "max": 0.4, "max_stacks": 0},
+		{"id": "speed", "min": 0.1, "max": 0.3, "max_stacks": 0},
+		{"id": "pierce", "min": 0.02, "max": 0.1, "max_stacks": 0}
+	],
+	"balance": {
+		"draft": {
+			"cards": 3
+		}
+	}
+}

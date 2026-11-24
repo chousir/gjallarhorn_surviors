@@ -1,7 +1,7 @@
 class_name DifficultySettings
 extends RefCounted
 ## 五項難度滑桿（S1.8-02，03-formulas.md 第 15 節）。
-## 每個滑桿的位置 t 在 0～1，倍率在 balance.json 的 difficulty 範圍內線性內插。
+## 每個滑桿的位置 t 在 0～1，倍率在 平衡區段 difficulty 範圍內線性內插。
 ## 套用的地方：敵人數量 → 生成率與同時上限、事件的數量；敵人傷害 → 怪物的接觸傷害、投射物與頭目攻擊；
 ## 敵人血量 → 怪物 HP；敵人速度 → 怪物移速；事件 → 事件的數量與頻率、菁英的頻率。
 ## 不依賴場景樹。
@@ -19,7 +19,7 @@ var positions: Dictionary[String, float] = {}
 var _ranges: Dictionary[String, Vector2] = {}
 
 
-## config：balance.json 的 difficulty（滑桿 ID → [最小倍率, 最大倍率]）。所有滑桿從 0 開始（預設難度）。
+## config：平衡區段 difficulty（滑桿 ID → [最小倍率, 最大倍率]）。所有滑桿從 0 開始（預設難度）。
 func _init(config: Dictionary = {}) -> void:
 	for key: String in KEYS:
 		var range_value: Variant = config.get(key, [1.0, 1.0])

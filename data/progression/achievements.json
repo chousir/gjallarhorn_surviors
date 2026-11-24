@@ -1,0 +1,68 @@
+{
+	"_doc": "成就（WP6.1；S1.10-06、03-formulas.md 第 18.2 節【提案】）。帳號共用；達成後到吟遊史官領取傳頌點數（每個成就一次）。kind：clear_map（target = 地圖 ID，首次通關）、slay（target = 頭目或災主 ID，首殺）、job_level（任一角色 Job 等級達到 goal）、kills（累積擊殺）、refines（累積精煉成功）、card_kinds（收集過的魔物卡片種類）。順序就是史官介面的順序。第二張地圖的成就在 WP6.4 加。",
+	"achievements": [
+		{
+			"id": "ach_clear_ashen_marches",
+			"name": "灰燼的盡頭",
+			"kind": "clear_map",
+			"target": "map_ashen_marches",
+			"goal": 1,
+			"points": 5
+		},
+		{
+			"id": "ach_slay_mini_boar_king",
+			"name": "折斷巨牙",
+			"kind": "slay",
+			"target": "mini_boar_king",
+			"goal": 1,
+			"points": 1
+		},
+		{
+			"id": "ach_slay_mini_draugr_captain",
+			"name": "百夫長倒下",
+			"kind": "slay",
+			"target": "mini_draugr_captain",
+			"goal": 1,
+			"points": 1
+		},
+		{
+			"id": "ach_slay_mini_twin_troll",
+			"name": "雙頭落地",
+			"kind": "slay",
+			"target": "mini_twin_troll",
+			"goal": 1,
+			"points": 1
+		},
+		{
+			"id": "ach_slay_mini_raven_witch",
+			"name": "渡鴉噤聲",
+			"kind": "slay",
+			"target": "mini_raven_witch",
+			"goal": 1,
+			"points": 1
+		},
+		{
+			"id": "ach_slay_boss_frostmane",
+			"name": "霜鬃殞落",
+			"kind": "slay",
+			"target": "boss_frostmane",
+			"goal": 1,
+			"points": 3
+		},
+		{"id": "ach_job_10", "name": "學徒出師", "kind": "job_level", "goal": 10, "points": 2},
+		{"id": "ach_job_20", "name": "老練的遠征者", "kind": "job_level", "goal": 20, "points": 2},
+		{"id": "ach_job_30", "name": "技藝精通", "kind": "job_level", "goal": 30, "points": 3},
+		{"id": "ach_job_40", "name": "一方大師", "kind": "job_level", "goal": 40, "points": 3},
+		{"id": "ach_job_50", "name": "傳頌之名", "kind": "job_level", "goal": 50, "points": 5},
+		{"id": "ach_kills_1000", "name": "初試鋒芒", "kind": "kills", "goal": 1000, "points": 1},
+		{"id": "ach_kills_10000", "name": "獵群者", "kind": "kills", "goal": 10000, "points": 2},
+		{"id": "ach_kills_50000", "name": "屠戮之潮", "kind": "kills", "goal": 50000, "points": 3},
+		{"id": "ach_kills_100000", "name": "終末之鐮", "kind": "kills", "goal": 100000, "points": 5},
+		{"id": "ach_refines_10", "name": "爐火初燃", "kind": "refines", "goal": 10, "points": 1},
+		{"id": "ach_refines_50", "name": "千錘百鍊", "kind": "refines", "goal": 50, "points": 2},
+		{"id": "ach_refines_100", "name": "符文匠心", "kind": "refines", "goal": 100, "points": 3},
+		{"id": "ach_cards_5", "name": "收藏的開端", "kind": "card_kinds", "goal": 5, "points": 1},
+		{"id": "ach_cards_10", "name": "魔物圖譜", "kind": "card_kinds", "goal": 10, "points": 2},
+		{"id": "ach_cards_13", "name": "九界見聞", "kind": "card_kinds", "goal": 13, "points": 3}
+	]
+}

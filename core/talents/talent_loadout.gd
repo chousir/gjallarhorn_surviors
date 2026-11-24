@@ -3,7 +3,7 @@ extends RefCounted
 ## 一份配點換成的效果（07-talents.md 第 3、4 節）：遠征時由 Battle.apply_talents 套用，角色面板用來顯示
 ## 「未生效」。不依賴場景樹。
 ##
-## 節點效果的種類（data/talents.json 的 effects[].type；數值 = per_level × 等級）：
+## 節點效果的種類（data/talents/ 的 effects[].type；數值 = per_level × 等級）：
 ## - stat：數值修正（Modifier，來源 talent:<節點>、種類 TALENT）。有 condition 的另外列在 conditional，
 ##   由戰鬥中的 TalentRuntime 在條件成立時才加上（M2：low_hp = HP 低於門檻、buff:<技能> = 那個增益生效中）。
 ## - skill：學會一個主動技能（綠框；進入本局卡池，S1.3-06）。

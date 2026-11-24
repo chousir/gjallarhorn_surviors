@@ -38,7 +38,7 @@ var _attract_acceleration: float = 0.0
 var _merge_cursor: int = 0
 
 
-## config：balance.json 的 "pickups" 區段。
+## config：平衡區段 的 "pickups" 區段。
 func _init(config: Dictionary) -> void:
 	capacity = int(config.get("capacity", 0))
 	_magnet_radius = float(config.get("magnet_radius", 0.0))

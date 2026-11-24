@@ -17,7 +17,7 @@ static func node_name(node_id: String) -> String:
 	return TranslationServer.translate(node_id.to_upper() + "_NAME")
 
 
-## 依效果順序的數值文字。被動（橫掃）用 data/passives.json 的 values[等級 − 1]（百分比）。
+## 依效果順序的數值文字。被動（橫掃）用 data/classes/ 的 passives 的 values[等級 − 1]（百分比）。
 static func values(node: Dictionary, level: int, passives: Dictionary) -> PackedStringArray:
 	var result: PackedStringArray = []
 	for effect: Variant in node.get("effects", []):

@@ -25,6 +25,8 @@ const SOURCE_DIRS: PackedStringArray = [
 const GATES_DIRS: PackedStringArray = ["res://tests/gates"]
 ## 檔名不查 snake_case 的目錄：翻譯表依語系命名（zh_TW）。
 const SNAKE_SKIP_DIRS: PackedStringArray = ["res://data/strings"]
+## 檔名不查 snake_case 的檔：慣例上大寫的說明檔。
+const SNAKE_SKIP_FILES: PackedStringArray = ["README.md"]
 const ASSETS_DIR: String = "res://assets"
 const LICENSES_PATH: String = "res://assets/LICENSES.csv"
 ## assets/ 裡不必登記的：Godot 產生的匯入與 UID 檔。
@@ -126,6 +128,7 @@ func test_source_file_names_are_snake_case() -> void:
 	var paths: PackedStringArray = []
 	for dir: String in SOURCE_DIRS:
 		for path: String in Checks.list_files(dir, PackedStringArray(), SNAKE_SKIP_DIRS):
-			paths.append(Checks.relative(path))
+			if not SNAKE_SKIP_FILES.has(path.get_file()):
+				paths.append(Checks.relative(path))
 	var problems: PackedStringArray = Checks.non_snake_paths(paths)
 	assert_true(problems.is_empty(), "檔名不是 snake_case：\n" + "\n".join(problems))

@@ -1,0 +1,28 @@
+{
+	"id": "sw_whirlwind",
+	"name": "旋風斬",
+	"desc": "原地旋轉斬擊，持續傷害周圍的敵人，可以邊轉邊移動。",
+	"class": "swordsman",
+	"tags": ["area"],
+	"behavior": "zone",
+	"scaling": "atk",
+	"base_multiplier": 0.5,
+	"base_cooldown": 6.0,
+	"base_cast": 0.0,
+	"cast_threshold": "area",
+	"range": 3.0,
+	"is_basic_skill": true,
+	"affix_pool": ["damage", "cooldown", "area"],
+	"god": "god_fenrir_blood",
+	"icon": "res://assets/icons/skill_placeholder.png",
+	"greybox_color": "e0e0e0",
+	"params": {
+		"radius": 2.8,
+		"duration": 1.5,
+		"tick_interval": 0.25,
+		"center": "self",
+		"follow_player": true,
+		"count": 1
+	},
+	"on_hit": []
+}

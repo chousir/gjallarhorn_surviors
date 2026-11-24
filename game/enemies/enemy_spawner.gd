@@ -5,7 +5,7 @@ extends RefCounted
 ## 環帶 = 畫面照到的地面範圍（矩形）往外 view_margin 之後，再往外 band_width 的那一圈。
 ## 生成點必須在地圖內且不能壓到障礙物；玩家靠近地圖邊緣時，環帶有一部分在地圖外，
 ## 抽不到合格位置的那一隻就放棄，不會卡住。
-## 種類依 monsters.json 的 spawn_weight 加權抽選。所有亂數都來自傳入的 Rng，同種子可重現。
+## 種類依 data/monsters/ 的 spawn_weight 加權抽選。所有亂數都來自傳入的 Rng，同種子可重現。
 ##
 ## 走得到與回收（docs/plans/phase-03a-review-fixes.md 第 2.2 節）：
 ## - 生成點要走得到：流場算得到這一點，而且路徑距離不超過直線距離的 max_path_ratio 倍
@@ -73,8 +73,8 @@ var _elite_jitter: float = 0.0
 var _elite_weights: PackedFloat32Array = []
 
 
-## monsters：data/monsters.json 的怪物清單（順序須與 EnemyManager 相同）；
-## config：balance.json 的 "spawner" 區段。
+## monsters：data/monsters/ 的怪物清單（順序須與 EnemyManager 相同）；
+## config：平衡區段 的 "spawner" 區段。
 func _init(
 	manager: EnemyManager, map: ArenaMap, rng: Rng, monsters: Array[Dictionary], config: Dictionary
 ) -> void:
@@ -99,7 +99,7 @@ func _init(
 	_recycle_check_interval = float(config.get("recycle_check_interval", 0.0))
 
 
-## 設定菁英的計時。config：balance.json 的 elites（first_time、interval、interval_jitter）；
+## 設定菁英的計時。config：平衡區段 elites（first_time、interval、interval_jitter）；
 ## rng：菁英專用的亂數。config 是空的（沒有 interval）或沒有任何菁英種類時不會出菁英。
 func setup_elites(config: Dictionary, rng: Rng) -> void:
 	_elite_rng = rng

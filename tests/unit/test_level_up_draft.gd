@@ -73,7 +73,8 @@ func test_every_pool_affix_exists_in_table() -> void:
 	for skill_id: String in GameData.skills:
 		for affix: Variant in GameData.skills[skill_id].get("affix_pool", []):
 			assert_true(
-				GameData.affixes.has(str(affix)), "%s 的詞條 %s 在 affixes.json" % [skill_id, affix]
+				GameData.affixes.has(str(affix)),
+				"%s 的詞條 %s 在 draft/level_up.json" % [skill_id, affix]
 			)
 
 

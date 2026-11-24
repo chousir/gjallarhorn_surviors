@@ -1,0 +1,11 @@
+{
+	"balance": {
+		"camera": {
+			"pitch_deg": 55.0,
+			"fov_deg": 30.0,
+			"distance": 40.0,
+			"follow_rate": 8.0,
+			"edge_margin": 3.0
+		}
+	}
+}

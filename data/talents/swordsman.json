@@ -1,0 +1,1040 @@
+{
+	"branches": [
+		{"id": "sw_weapon", "name": "武器", "desc": "技能爆發與範圍斬擊", "class": "swordsman"},
+		{"id": "sw_fury", "name": "狂怒", "desc": "普攻連斬、爆擊、殘血狂暴", "class": "swordsman"},
+		{"id": "sw_guard", "name": "守護", "desc": "重裝、聚怪、回復", "class": "swordsman"}
+	],
+	"nodes": [
+		{
+			"id": "tal_sw_edge",
+			"name": "鋒刃淬鍊",
+			"desc": "武器攻擊力 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 1,
+			"col": 1,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "equipment_atk",
+					"kind": "add_pct",
+					"per_level": 0.04,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_bash_study",
+			"name": "狂擊鑽研",
+			"desc": "狂擊傷害 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 1,
+			"col": 2,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:sw_bash",
+					"kind": "flat",
+					"per_level": 0.1,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_sword_wave",
+			"name": "劍氣斬",
+			"desc": "學會劍氣斬（進入本局的升級卡池）",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 1,
+			"col": 3,
+			"max": 1,
+			"frame": "skill",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "skill", "skill": "sw_sword_wave"}]
+		},
+		{
+			"id": "tal_sw_light_blade",
+			"name": "輕刃之道",
+			"desc": "物理傷害 +%s、急速 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 2,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "one_hand_sword",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "physical_damage_bonus",
+					"kind": "flat",
+					"per_level": 0.03,
+					"percent": true
+				},
+				{"type": "stat", "stat": "haste", "kind": "flat", "per_level": 3.0}
+			]
+		},
+		{
+			"id": "tal_sw_bone_shaker",
+			"name": "震骨",
+			"desc": "狂擊命中時暈眩 %s 秒",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 2,
+			"col": 2,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_sw_bash_study",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "on_hit",
+					"skill": "sw_bash",
+					"status": "stun",
+					"field": "duration",
+					"per_level": 0.3
+				}
+			]
+		},
+		{
+			"id": "tal_sw_wave_split",
+			"name": "劍氣分流",
+			"desc": "劍氣斬傷害 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 2,
+			"col": 3,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_sw_sword_wave",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:sw_sword_wave",
+					"kind": "flat",
+					"per_level": 0.1,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_flame_burst",
+			"name": "烈焰爆斬",
+			"desc": "學會烈焰爆斬（進入本局的升級卡池）",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 2,
+			"col": 4,
+			"max": 1,
+			"frame": "skill",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "skill", "skill": "sw_flame_burst"}]
+		},
+		{
+			"id": "tal_sw_great_blade",
+			"name": "巨劍之道",
+			"desc": "物理傷害 +%s、爆擊傷害 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 3,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "two_hand_sword",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "physical_damage_bonus",
+					"kind": "flat",
+					"per_level": 0.05,
+					"percent": true
+				},
+				{
+					"type": "stat",
+					"stat": "crit_damage_bonus",
+					"kind": "flat",
+					"per_level": 0.05,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_wide_arc",
+			"name": "斬界",
+			"desc": "技能範圍 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 3,
+			"col": 2,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "area_bonus",
+					"kind": "flat",
+					"per_level": 0.04,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_burst_study",
+			"name": "爆焰鑽研",
+			"desc": "烈焰爆斬傷害 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 3,
+			"col": 4,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_sw_flame_burst",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:sw_flame_burst",
+					"kind": "flat",
+					"per_level": 0.12,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_long_haft",
+			"name": "長柄之道",
+			"desc": "物理傷害 +%s、揮砍射程 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 4,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "spear",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "physical_damage_bonus",
+					"kind": "flat",
+					"per_level": 0.03,
+					"percent": true
+				},
+				{
+					"type": "stat",
+					"stat": "melee_range_bonus",
+					"kind": "flat",
+					"per_level": 0.05,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_thousand_edges",
+			"name": "千刃",
+			"desc": "劍氣斬數量 +%s（不佔升級卡的張數）",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 4,
+			"col": 3,
+			"max": 1,
+			"frame": "normal",
+			"requires": "tal_sw_wave_split",
+			"weapon": "",
+			"effects": [{"type": "skill_affix", "skill": "sw_sword_wave", "affix": "count", "per_level": 1.0}]
+		},
+		{
+			"id": "tal_sw_ember_spread",
+			"name": "餘燼擴散",
+			"desc": "烈焰爆斬範圍 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 4,
+			"col": 4,
+			"max": 2,
+			"frame": "normal",
+			"requires": "tal_sw_burst_study",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "skill_affix",
+					"skill": "sw_flame_burst",
+					"affix": "area",
+					"per_level": 0.1,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_spear_thrust",
+			"name": "長矛貫刺",
+			"desc": "學會長矛貫刺（進入本局的升級卡池）",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 5,
+			"col": 1,
+			"max": 1,
+			"frame": "skill",
+			"requires": "tal_sw_long_haft",
+			"weapon": "spear",
+			"effects": [{"type": "skill", "skill": "sw_spear_thrust"}]
+		},
+		{
+			"id": "tal_sw_battle_tempo",
+			"name": "戰技節奏",
+			"desc": "急速 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 5,
+			"col": 3,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "stat", "stat": "haste", "kind": "flat", "per_level": 3.0}]
+		},
+		{
+			"id": "tal_sw_thrust_study",
+			"name": "貫刺鑽研",
+			"desc": "長矛貫刺傷害 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 6,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_sw_spear_thrust",
+			"weapon": "spear",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:sw_spear_thrust",
+					"kind": "flat",
+					"per_level": 0.12,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_steel_resonance",
+			"name": "兵刃共鳴",
+			"desc": "武器攻擊力 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 6,
+			"col": 3,
+			"max": 2,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "equipment_atk",
+					"kind": "add_pct",
+					"per_level": 0.05,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_break_formation",
+			"name": "破陣",
+			"desc": "每施放 4 次主動技能（不含揮砍），第 5 次必定爆擊、範圍 +50%",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 7,
+			"col": 2,
+			"max": 1,
+			"frame": "core",
+			"requires": "tal_sw_wide_arc",
+			"weapon": "",
+			"effects": [{"type": "keystone", "keystone": "break_formation", "every": 4, "area_bonus": 0.5}]
+		},
+		{
+			"id": "tal_sw_hawk_eye",
+			"name": "鷹眼",
+			"desc": "爆擊率 +%s",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 1,
+			"col": 1,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "crit_bonus",
+					"kind": "flat",
+					"per_level": 0.02,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_berserk_roar",
+			"name": "狂戰怒吼",
+			"desc": "學會狂戰怒吼（進入本局的升級卡池）",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 1,
+			"col": 2,
+			"max": 1,
+			"frame": "skill",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "skill", "skill": "sw_berserk_roar"}]
+		},
+		{
+			"id": "tal_sw_swift_cut",
+			"name": "迅斬",
+			"desc": "揮砍的冷卻縮減點數 +%s（和升級卡相加，最多縮短 25%）",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 1,
+			"col": 4,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "skill_affix", "skill": "sw_basic", "affix": "cooldown", "per_level": 4.0}]
+		},
+		{
+			"id": "tal_sw_rend",
+			"name": "裂創",
+			"desc": "爆擊傷害 +%s",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 2,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_sw_hawk_eye",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "crit_damage_bonus",
+					"kind": "flat",
+					"per_level": 0.1,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_roar_echo",
+			"name": "戰吼回響",
+			"desc": "狂戰怒吼持續時間 +%s",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 2,
+			"col": 2,
+			"max": 2,
+			"frame": "normal",
+			"requires": "tal_sw_berserk_roar",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "skill_affix",
+					"skill": "sw_berserk_roar",
+					"affix": "duration",
+					"per_level": 0.15,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_heavy_edge",
+			"name": "沉刃",
+			"desc": "揮砍傷害 +%s",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 2,
+			"col": 3,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:sw_basic",
+					"kind": "flat",
+					"per_level": 0.06,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_cleave",
+			"name": "橫掃",
+			"desc": "揮砍同時打中前方扇形內的其他敵人，各受普攻傷害 × %s",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 2,
+			"col": 4,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_sw_swift_cut",
+			"weapon": "",
+			"effects": [{"type": "passive", "passive": "passive_cleave"}]
+		},
+		{
+			"id": "tal_sw_blood_harvest",
+			"name": "嗜殺",
+			"desc": "每擊殺一隻怪回復 %s HP",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 3,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "stat", "stat": "kill_heal", "kind": "flat", "per_level": 1.0}]
+		},
+		{
+			"id": "tal_sw_blood_flurry",
+			"name": "嗜血連斬",
+			"desc": "學會嗜血連斬（進入本局的升級卡池）",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 3,
+			"col": 2,
+			"max": 1,
+			"frame": "skill",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "skill", "skill": "sw_blood_flurry"}]
+		},
+		{
+			"id": "tal_sw_whirl_study",
+			"name": "旋風鑽研",
+			"desc": "旋風斬傷害 +%s",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 3,
+			"col": 3,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:sw_whirlwind",
+					"kind": "flat",
+					"per_level": 0.1,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_back_to_wall",
+			"name": "背水",
+			"desc": "HP 低於 50% 時：傷害 +%s、急速 +%s",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 4,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "damage_bonus",
+					"kind": "flat",
+					"per_level": 0.05,
+					"percent": true,
+					"condition": "low_hp"
+				},
+				{
+					"type": "stat",
+					"stat": "haste",
+					"kind": "flat",
+					"per_level": 6.0,
+					"condition": "low_hp"
+				}
+			]
+		},
+		{
+			"id": "tal_sw_flurry_study",
+			"name": "連斬鑽研",
+			"desc": "嗜血連斬傷害 +%s",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 4,
+			"col": 2,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_sw_blood_flurry",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:sw_blood_flurry",
+					"kind": "flat",
+					"per_level": 0.12,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_gale",
+			"name": "颶風",
+			"desc": "旋風斬持續時間 +%s、範圍 +%s",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 4,
+			"col": 3,
+			"max": 2,
+			"frame": "normal",
+			"requires": "tal_sw_whirl_study",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "skill_affix",
+					"skill": "sw_whirlwind",
+					"affix": "duration",
+					"per_level": 0.1,
+					"percent": true
+				},
+				{
+					"type": "skill_affix",
+					"skill": "sw_whirlwind",
+					"affix": "area",
+					"per_level": 0.1,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_drink_blood",
+			"name": "飲血",
+			"desc": "HP 低於 50% 時：吸血 +%s",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 5,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_sw_back_to_wall",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "lifesteal",
+					"kind": "flat",
+					"per_level": 0.02,
+					"percent": true,
+					"condition": "low_hp"
+				}
+			]
+		},
+		{
+			"id": "tal_sw_fleet_step",
+			"name": "疾風步",
+			"desc": "移動速度 +%s",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 5,
+			"col": 2,
+			"max": 2,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "move_speed_bonus",
+					"kind": "flat",
+					"per_level": 0.03,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_frenzy",
+			"name": "狂熱",
+			"desc": "爆擊率 +%s、爆擊傷害 +%s",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 6,
+			"col": 2,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "crit_bonus",
+					"kind": "flat",
+					"per_level": 0.02,
+					"percent": true
+				},
+				{
+					"type": "stat",
+					"stat": "crit_damage_bonus",
+					"kind": "flat",
+					"per_level": 0.05,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_blood_rage",
+			"name": "血怒",
+			"desc": "HP 每少最大 HP 的 10%：傷害 +3%、急速 +3（HP 10% 以下時最多 +27%、+27）",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 7,
+			"col": 1,
+			"max": 1,
+			"frame": "core",
+			"requires": "tal_sw_drink_blood",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "keystone",
+					"keystone": "blood_rage",
+					"step": 0.1,
+					"max_steps": 9,
+					"damage_per_step": 0.03,
+					"haste_per_step": 3.0
+				}
+			]
+		},
+		{
+			"id": "tal_sw_blade_dance",
+			"name": "迴旋刃舞",
+			"desc": "橫掃的扇形變成整圈，波及傷害再 +25%",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 7,
+			"col": 4,
+			"max": 1,
+			"frame": "core",
+			"requires": "tal_sw_cleave",
+			"weapon": "",
+			"effects": [{"type": "keystone", "keystone": "blade_dance", "arc_deg": 360.0, "ratio_bonus": 0.25}]
+		},
+		{
+			"id": "tal_sw_sturdy",
+			"name": "強健體魄",
+			"desc": "最大 HP +%s",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 1,
+			"col": 1,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "stat", "stat": "hp_pct", "kind": "flat", "per_level": 0.03, "percent": true}]
+		},
+		{
+			"id": "tal_sw_endure",
+			"name": "霸體",
+			"desc": "學會霸體（進入本局的升級卡池）",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 1,
+			"col": 2,
+			"max": 1,
+			"frame": "skill",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "skill", "skill": "sw_endure"}]
+		},
+		{
+			"id": "tal_sw_provoke_call",
+			"name": "挑釁號令",
+			"desc": "挑釁造成的易傷再 +%s",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 1,
+			"col": 3,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "on_hit",
+					"skill": "sw_provoke",
+					"status": "vulnerable",
+					"field": "amount",
+					"per_level": 0.05,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_iron_skin",
+			"name": "鐵膚",
+			"desc": "固定護甲 +%s",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 1,
+			"col": 4,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "stat", "stat": "armor", "kind": "flat", "per_level": 0.5}]
+		},
+		{
+			"id": "tal_sw_mending",
+			"name": "復原",
+			"desc": "每秒回復 +%s HP",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 2,
+			"col": 1,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "stat", "stat": "regen_bonus", "kind": "flat", "per_level": 0.3}]
+		},
+		{
+			"id": "tal_sw_unmoving",
+			"name": "不動如山",
+			"desc": "霸體持續時間 +%s",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 2,
+			"col": 2,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_sw_endure",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "skill_affix",
+					"skill": "sw_endure",
+					"affix": "duration",
+					"per_level": 0.15,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_shield_wall",
+			"name": "盾牆",
+			"desc": "百分比減傷 +%s",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 2,
+			"col": 4,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "shield",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "damage_reduction",
+					"kind": "flat",
+					"per_level": 0.02,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_giant_blood",
+			"name": "巨人之血",
+			"desc": "最大 HP +%s",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 3,
+			"col": 1,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "stat", "stat": "hp_flat", "kind": "flat", "per_level": 10.0}]
+		},
+		{
+			"id": "tal_sw_daunt",
+			"name": "威懾",
+			"desc": "挑釁範圍 +%s",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 3,
+			"col": 3,
+			"max": 2,
+			"frame": "normal",
+			"requires": "tal_sw_provoke_call",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "skill_affix",
+					"skill": "sw_provoke",
+					"affix": "area",
+					"per_level": 0.15,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_shield_slam",
+			"name": "盾牌猛擊",
+			"desc": "學會盾牌猛擊（進入本局的升級卡池）",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 3,
+			"col": 4,
+			"max": 1,
+			"frame": "skill",
+			"requires": "tal_sw_shield_wall",
+			"weapon": "shield",
+			"effects": [{"type": "skill", "skill": "sw_shield_slam"}]
+		},
+		{
+			"id": "tal_sw_gathered_wrath",
+			"name": "聚怒",
+			"desc": "挑釁的冷卻縮減點數 +%s",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 4,
+			"col": 3,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_sw_daunt",
+			"weapon": "",
+			"effects": [{"type": "skill_affix", "skill": "sw_provoke", "affix": "cooldown", "per_level": 5.0}]
+		},
+		{
+			"id": "tal_sw_slam_study",
+			"name": "盾擊鑽研",
+			"desc": "盾牌猛擊傷害 +%s",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 4,
+			"col": 4,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_sw_shield_slam",
+			"weapon": "shield",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:sw_shield_slam",
+					"kind": "flat",
+					"per_level": 0.12,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_fortitude",
+			"name": "堅忍",
+			"desc": "百分比減傷 +%s",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 5,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "damage_reduction",
+					"kind": "flat",
+					"per_level": 0.02,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_bulwark",
+			"name": "盾衛",
+			"desc": "固定護甲 +%s",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 5,
+			"col": 4,
+			"max": 2,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "shield",
+			"effects": [{"type": "stat", "stat": "armor", "kind": "flat", "per_level": 1.0}]
+		},
+		{
+			"id": "tal_sw_unbroken",
+			"name": "不屈",
+			"desc": "最大 HP +%s",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 6,
+			"col": 1,
+			"max": 2,
+			"frame": "normal",
+			"requires": "tal_sw_fortitude",
+			"weapon": "",
+			"effects": [{"type": "stat", "stat": "hp_pct", "kind": "flat", "per_level": 0.05, "percent": true}]
+		},
+		{
+			"id": "tal_sw_stone_wall",
+			"name": "堅壁",
+			"desc": "霸體期間百分比減傷再 +%s",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 6,
+			"col": 2,
+			"max": 2,
+			"frame": "normal",
+			"requires": "tal_sw_unmoving",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "damage_reduction",
+					"kind": "flat",
+					"per_level": 0.05,
+					"percent": true,
+					"condition": "buff:sw_endure"
+				}
+			]
+		},
+		{
+			"id": "tal_sw_citadel",
+			"name": "堅城",
+			"desc": "每 1 點固定護甲使傷害 +1.5%（含霸體的暫時護甲）",
+			"class": "swordsman",
+			"branch": "sw_guard",
+			"row": 7,
+			"col": 1,
+			"max": 1,
+			"frame": "core",
+			"requires": "tal_sw_unbroken",
+			"weapon": "",
+			"effects": [{"type": "keystone", "keystone": "citadel", "damage_per_armor": 0.015}]
+		}
+	]
+}

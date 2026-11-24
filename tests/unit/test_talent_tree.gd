@@ -1,6 +1,6 @@
 extends GutTest
 ## 天賦樹的規則引擎（S1.3-01～08、SX-04；docs/design/07-talents.md 第 1 節的拒絕表逐條）：
-## 可用點數、加點、拿回暫存的點、整份檢查、讀檔整理、確定、重置費用。用正式資料 data/talents.json
+## 可用點數、加點、拿回暫存的點、整份檢查、讀檔整理、確定、重置費用。用正式資料 data/talents/
 ## （劍士），「別的職業的節點」另外加一筆假的魔法師節點。資料本身的檢查在 test_talent_data。
 
 const SWORDSMAN: String = "swordsman"

@@ -1,7 +1,7 @@
 class_name GameSettings
 extends RefCounted
 ## 套用設定（SX-13 基本版）：音量與視窗模式、解析度。設定值存在帳號檔的 settings
-## （預設值見 balance.json 的 save.default_settings，可選的值見 balance.json 的 settings）。
+## （預設值見 平衡區段 save.default_settings，可選的值見 平衡區段 settings）。
 ## 情境執行中與 headless 時不改視窗（AutoTest 自己把視窗設成固定的基準解析度）。
 
 const KEY_MASTER_VOLUME: String = "master_volume"

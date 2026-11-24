@@ -1,0 +1,21 @@
+{
+	"id": "sw_sword_wave",
+	"name": "劍氣斬",
+	"desc": "朝前方扇形揮出數道劍氣。",
+	"class": "swordsman",
+	"tags": ["projectile"],
+	"behavior": "projectile",
+	"scaling": "atk",
+	"base_multiplier": 1.4,
+	"base_cooldown": 2.5,
+	"base_cast": 0.0,
+	"cast_threshold": "single",
+	"range": 12.0,
+	"is_basic_skill": false,
+	"affix_pool": ["damage", "cooldown", "count", "speed", "area", "pierce"],
+	"god": "god_ullr",
+	"icon": "res://assets/icons/skill_placeholder.png",
+	"greybox_color": "e8f0ff",
+	"params": {"count": 3, "spread_deg": 20.0, "speed": 16.0, "radius": 0.45},
+	"on_hit": []
+}

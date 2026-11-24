@@ -2,7 +2,7 @@ class_name GearSlots
 extends RefCounted
 ## 永久裝備的部位與角色的裝備欄（SX-09）。
 ##
-## - 部位（slot type）：裝備基底的 slot 欄位（data/equipment_bases.json），共 7 種。
+## - 部位（slot type）：裝備基底的 slot 欄位（data/equipment/ 的 bases），共 7 種。
 ## - 裝備欄（equip slot）：角色檔 equipped 的鍵，共 8 欄；飾品有兩欄。
 ## - 會佔用盾牌欄的武器（基底的 blocks_shield）穿著時，盾牌欄不能裝備（穿戴規則）。
 ## 這些 ID 一旦有存檔就不能改（角色檔的 equipped 用它們當鍵）。

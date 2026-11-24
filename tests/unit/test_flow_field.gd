@@ -45,7 +45,7 @@ func _make_open_map() -> ArenaMap:
 	)
 
 
-## 正式設定的牆邊成本（balance.json 的 enemies.flow_wall_cost）。
+## 正式設定的牆邊成本（平衡區段 enemies.flow_wall_cost）。
 func _wall_cost_config() -> Dictionary:
 	var config: Dictionary = CONFIG.duplicate()
 	config["flow_wall_cost"] = int(GameData.get_balance_section("enemies").get("flow_wall_cost", 0))

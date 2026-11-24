@@ -1,7 +1,7 @@
 class_name MapRules
 extends RefCounted
 ## 地圖規範（04-architecture.md 第 9 節）：正式地圖不放會讓怪群長距離繞路或卡住的障礙物。
-## 三條規則，tests/unit/test_map_rules.gd 對 data/maps/ 中沒有標 "rules_exempt": true 的地圖檢查：
+## 三條規則，tests/unit/test_map_rules.gd 對 data/world/maps/ 中沒有標 "rules_exempt": true 的地圖檢查：
 ## 1. 沒有與主要區域不連通的可行走格（以怪物的外擴半徑算）。
 ## 2. 隨機取相距 10～40 單位的可行走點，路徑距離 ÷ 直線距離的第 95 百分位 ≤ 2.0、最大值 ≤ 3.0。
 ##    路徑是八方向格子路徑（流場），所以開闊地上也會比直線多最多 8.3%（方向在 22.5° 時）。

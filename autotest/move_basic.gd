@@ -7,7 +7,7 @@ extends AutoTestScenario
 ## 情境會在地圖上加入定點標記（黃色柱子與編號）與足跡（白點），方便從截圖看出繞行路線。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
-## 四個定點；每段直線上都有一個障礙物（data/maps/map_test_arena.json 的前四個障礙物）。
+## 四個定點；每段直線上都有一個障礙物（data/world/maps/map_test_arena.json 的前四個障礙物）。
 const WAYPOINTS: Array[Vector2] = [
 	Vector2(14.0, 0.0), Vector2(14.0, -12.0), Vector2(-2.0, -12.0), Vector2(-12.0, -2.0)
 ]

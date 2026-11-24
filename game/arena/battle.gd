@@ -106,7 +106,7 @@ var pending_levels: int = 0
 var draft_cards: Array[DraftCard] = []
 ## 每個技能（含普攻）已取得各詞條的張數（卡池的張數上限用）。
 var affix_stacks: Dictionary = {}
-## 詞條表（data/affixes.json）；建立後由呼叫端給（Arena 給 GameData.affixes）。
+## 詞條表（data/draft/level_up.json 的 affixes）；建立後由呼叫端給（Arena 給 GameData.affixes）。
 var affix_table: Dictionary = {}
 ## 寶箱與局內道具：碎銀與磁鐵掉落、戰場上的寶箱。預設關閉；Arena 依 Arena.run_loot 開啟。
 ## 寶箱打開時和升級一樣整個 step 停止；同一步同時有升級與寶箱時，先處理完升級再顯示寶箱。
@@ -121,7 +121,7 @@ var silver_pickups: PickupManager
 var magnets: PickupManager
 var chests: ChestField
 var inventory: RunInventory
-## 神祇：神祇表（data/gods.json；空 = 寶箱不出神祇；Arena 直接指定 GameData.gods）與本局的神祇（沒有時為 null）。
+## 神祇：神祇表（data/draft/gods.json；空 = 寶箱不出神祇；Arena 直接指定 GameData.gods）與本局的神祇（沒有時為 null）。
 ## 抽選特權：等級、本局次數、放逐與專注的對象。操作在 DraftActions。
 var privileges: DraftPrivileges
 var god_table: Dictionary[String, Dictionary] = {}
@@ -163,13 +163,13 @@ var talent_runtime: TalentRuntime = null
 
 ## 種類索引 → 掉落的經驗值。
 var _type_xp: PackedFloat32Array = []
-## 種類索引 → 階級 ID（monsters.json 的 rank）、卡片對應的怪物 ID（菁英 = 原本的一般怪）。
+## 種類索引 → 階級 ID（data/monsters/ 的 rank）、卡片對應的怪物 ID（菁英 = 原本的一般怪）。
 var _type_rank_ids: PackedStringArray = []
 var _type_card_monsters: PackedStringArray = []
-## 種類索引 → 種族（monsters.json 的 family；魔物卡片的「對某種怪的傷害」）。
+## 種類索引 → 種族（data/monsters/ 的 family；魔物卡片的「對某種怪的傷害」）。
 var _type_families: PackedStringArray = []
 var _weapon_intervals: Dictionary[String, float] = {}
-## 施法時是否產生動態光源（classes.json 的 cast_light，魔法師，S1.2-06）。
+## 施法時是否產生動態光源（data/classes/ 的 cast_light，魔法師，S1.2-06）。
 var _cast_light: bool = false
 var _cast_light_color: Color = Color.WHITE
 ## 普攻的灰盒顏色（技能資料的 greybox_color）。
@@ -190,8 +190,8 @@ var _magnet_drop_chance: float = 0.0
 var _periodic_heal_timer: float = 0.0
 
 
-## class_data：classes.json 的一個職業（basic_attack 是技能 ID，或測試用的設定字典）；
-## monsters：monsters.json 的清單；balance：balance.json 的全部內容；skills：技能 ID → 技能資料。
+## class_data：data/classes/ 的一個職業（basic_attack 是技能 ID，或測試用的設定字典）；
+## monsters：data/monsters/ 的清單；balance：平衡區段 的全部內容；skills：技能 ID → 技能資料。
 func _init(
 	arena_map: ArenaMap,
 	class_data: Dictionary,
@@ -215,7 +215,7 @@ func _init(
 	_class_data = class_data
 	_skill_table = skill_table
 	unlocked_skills = PackedStringArray(class_data.get("pre_talent_unlocked_skills", []))
-	_draft_config = _section(balance, "draft")
+	_draft_config = _section(balance, "draft").merged(_section(balance, "quality"))
 	calculator = DamageCalculator.new(stats, run, combat_rng)
 	var elite_config: Variant = balance.get("elites", {})
 	roster = EliteRoster.extend(monsters, elite_config if elite_config is Dictionary else {})
@@ -288,7 +288,7 @@ func draft_mode() -> int:
 	return DRAFT_LEVEL if pending_levels > 0 else DRAFT_CHEST
 
 
-## 設定道具表（data/run_items.json；Arena 給 GameData.run_items，測試可以給自己的表）。
+## 設定道具表（data/draft/run_items.json；Arena 給 GameData.run_items，測試可以給自己的表）。
 func set_item_table(table: Dictionary[String, Dictionary]) -> void:
 	inventory = RunInventory.new(table, int(_items_config.get("slots", 0)))
 
@@ -808,7 +808,7 @@ func refresh_stats() -> void:
 
 ## 套用天賦（07-talents.md）：數值修正（來源 talent:<節點>）、卡池的綠框技能、普攻的被動
 ## （橫掃；迴旋刃舞把扇形改成整圈、波及再加成）、技能的天賦詞條與命中效果、條件式修正與金框。
-## 換掉之前的天賦（可以重複呼叫）。passive_table：data/passives.json（GameData.passives）。
+## 換掉之前的天賦（可以重複呼叫）。passive_table：data/classes/ 的 passives（GameData.passives）。
 ## 要在套用永久裝備之後呼叫（武器限制看目前的武器與盾牌，loadout 由呼叫端依此建立）。
 func apply_talents(
 	loadout: TalentLoadout, passive_table: Dictionary, low_hp_threshold: float
@@ -834,7 +834,7 @@ func apply_talents(
 	_refresh_item_effects()
 
 
-## 沒有登入角色時（直接開遠征場景、headless 測試）穿職業的初始裝備（classes.json 的 starter_gear；
+## 沒有登入角色時（直接開遠征場景、headless 測試）穿職業的初始裝備（data/classes/ 的 starter_gear；
 ## 沒有這個欄位的測試資料不穿）。有角色時由 Arena.apply_character 換成角色穿著的裝備。
 func _apply_starter_gear(class_data: Dictionary) -> void:
 	var starter: Variant = class_data.get("starter_gear", [])
@@ -889,5 +889,5 @@ static func _section(balance: Dictionary, key: String) -> Dictionary:
 	var section: Variant = balance.get(key, {})
 	if section is Dictionary:
 		return section
-	push_error("[Battle] balance.json 缺少區段：%s" % key)
+	push_error("[Battle] 缺少平衡區段：%s" % key)
 	return {}

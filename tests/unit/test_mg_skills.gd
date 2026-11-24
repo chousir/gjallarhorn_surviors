@@ -1,7 +1,7 @@
 extends GutTest
 ## 魔法師技能：每個技能至少一個測試，傷害落在公式預期值（MATK × 倍率），特殊規則各一個測試
 ## （火球爆炸、火牆阻擋、連鎖跳數與遞減、追蹤、施法光源）。冰霜新星、暴風雪、環繞火焰的基本行為在
-## test_skill_framework。職業數值自訂（MATK 40、素質全 0），怪物用 data/monsters.json。
+## test_skill_framework。職業數值自訂（MATK 40、素質全 0），怪物用 data/monsters/。
 
 const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
 
@@ -78,7 +78,7 @@ func _damage_of(skill_id: String) -> float:
 
 ## 魔力彈（基礎 1 發、MATK × 1.6；散射與追蹤在 test_magic_missile）。
 func test_magic_bolt_fires_one_with_staff_interval() -> void:
-	assert_eq(_battle.attack.id, "mg_basic", "魔力彈來自 data/skills/mg_basic.json")
+	assert_eq(_battle.attack.id, "mg_basic", "魔力彈來自 data/skills/mage/mg_basic.json")
 	assert_almost_eq(_battle.basic_attack_interval(), 1.2, EPSILON, "法杖 1.2 秒（急速 0）")
 	_dummy(Vector2(6.0, 0.0))
 	_run(DELTA * 2.0)

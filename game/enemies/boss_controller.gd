@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## 狀態：追擊（照流場走向玩家、接觸攻擊照常）→ 冷卻 attack_cooldown 秒到了就依序換下一招 →
 ## 預備（原地不動，地上顯示預警範圍 windup 秒）→ 出招（範圍結算、衝撞、撲擊、召喚、彈幕）→
-## 收招 RECOVER_TIME 秒 → 追擊。招式（monsters.json 的 attacks）：
+## 收招 RECOVER_TIME 秒 → 追擊。招式（data/monsters/ 的 attacks）：
 ## - slam：圓形重擊。target = self（以自己為中心）或 player（玩家當下的位置）；count > 1 時每隔
 ##   spacing 秒在玩家當下的位置再補一個。
 ## - cone：朝玩家的扇形（radius、angle_deg）。
@@ -64,7 +64,7 @@ var _marks: PackedVector2Array = []
 var _summons: PackedInt32Array = []
 
 
-## data：monsters.json 的頭目資料；index：它在 EnemyManager 的索引（剛生成）。
+## data：data/monsters/ 的頭目資料；index：它在 EnemyManager 的索引（剛生成）。
 func _init(enemies: EnemyManager, index: int, data: Dictionary, is_calamity: bool) -> void:
 	uid = enemies.uids[index]
 	type_index = enemies.types[index]

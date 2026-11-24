@@ -3,10 +3,10 @@ extends RefCounted
 ## 魔物卡片的資料（S1.9-05）：每種怪物（含頭目與災主）一張卡，ID = card_ + 怪物 ID
 ## （GearDrops.card_id）。不依賴場景樹；資料由呼叫端傳入（遊戲裡用 from_game_data），所以可以直接測試。
 ##
-## data/cards.json：
+## data/cards/：
 ## - cards：[{id, effects: [{stat, value}]}]。stat 是 StatIds 的數值 ID（含 damage_vs:<目標>、kill_heal、
 ##   skill_damage:<技能>），value 是加在 StatBlock 上的固定值（百分比類存小數）。依檔案順序 = 卡片頁的順序。
-## - families：怪物的種族（monsters.json 的 family）；rank_targets：「對某種怪的傷害」也能指定的階級。
+## - families：怪物的種族（data/monsters/ 的 family）；rank_targets：「對某種怪的傷害」也能指定的階級。
 ## 不在資料裡的卡（例如之後刪掉的怪）：has_card 是 false，卡片頁與數值都略過。
 
 const KEY_CARDS: String = "cards"

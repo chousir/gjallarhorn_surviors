@@ -370,7 +370,7 @@ func _refresh_info() -> void:
 	var ore_need: int = smith.ore_cost(item)
 	ore_label.text = (
 		tr("UI_SMITH_ORE")
-		% [tr(TraderPanel._ore_name_key(ore)) if not ore.is_empty() else "—", ore_need, ore_have]
+		% [tr(TraderPanel.ore_name_key(ore)) if not ore.is_empty() else "—", ore_need, ore_have]
 	)
 	ore_label.add_theme_color_override(
 		"font_color", DANGER_COLOR if ore_have < ore_need else Color.WHITE
@@ -486,7 +486,7 @@ func _confirm_text(item: Dictionary) -> String:
 	lines.append(
 		(
 			tr("UI_SMITH_CONFIRM_COST")
-			% [tr(TraderPanel._ore_name_key(ore)), smith.ore_cost(item), smith.silver_cost(item)]
+			% [tr(TraderPanel.ore_name_key(ore)), smith.ore_cost(item), smith.silver_cost(item)]
 		)
 	)
 	return "\n".join(lines)

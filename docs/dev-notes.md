@@ -11,7 +11,7 @@
 - **`tools/*.ps1`**：輸出走 Write-Host，要過濾用 `*>&1 | Select-String`；從 Bash 以 `powershell -File` 執行會被執行原則擋下，用 PowerShell 工具。
 - **PowerShell 5.1 的 `Get-Content`** 讀 UTF-8 會把中文變亂碼：彙整 `perf.json` 直接讀原檔或只取數字欄位。
 - **新增 `class_name`** 之後要先跑一次匯入（`check.ps1` 或 `--import`），否則其他腳本找不到該類別、`run_tests.ps1` 全部編譯失敗。
-- **`--script` 腳本寫錯**時 Godot 不會結束，而是每幀印錯誤、log 暴增。先 `--check-only --script res://...` 編譯過（它不載入 autoload，`GameData` 的「Identifier not found」可以忽略）。放在專案外的 `--script` 找不到 autoload。
+- **`--script` 腳本寫錯**時 Godot 不會結束，而是每幀印錯誤、log 暴增。先 `--check-only --script res://...` 編譯過（它不載入 autoload，`GameData` 的「Identifier not found」可以忽略）。放在專案外的 `--script` 找不到 autoload。`--script` 工具本身也是在 autoload 註冊前編譯的：它 preload 的腳本若引用 `GameData`（或用到引用它的類別）會編譯失敗，改成執行時 `load()`，`GameData` 用 `root.get_node("GameData")` 傳進去（見 `tools/sync_strings.gd`）。
 - **查 Godot API**：`Godot --headless --doctool <暫存目錄>` 輸出所有類別的 XML（只有簽名）。
 - **Blender 背景批次**：`--background --factory-startup --python <檔案> -- <參數>`，腳本以 `sys.argv[sys.argv.index('--')+1:]` 取參數。
 - **Claude 不能改 `.claude/settings.json`**（auto mode 擋下）：把內容寫到暫存目錄，請使用者自己複製。允許清單要重新啟動 Claude Code 才生效。
@@ -65,14 +65,15 @@
 ## 5. 子系統的接點
 
 - **存檔**：新欄位加在 `SaveSchema.ACCOUNT_FIELDS`／`CHARACTER_FIELDS`（只新增不必升版）；改意義或結構要升版並在 `SaveMigrator.for_kind` 加步驟。給玩家的提示走 `SaveRepository.notices`。
-- **戰鬥數值的三條路**都要穿裝備：角色面板 `CharacterSheet.stats_of(...)`；有角色的遠征 `Arena.apply_character(battle, 角色, 帳號檔)`（素質、裝備、天賦、補滿 HP）；沒有角色時 `Battle._init` 穿 `classes.json` 的 `starter_gear`。測試用自訂職業資料時寫 `"test_weapon"` 並呼叫 `GearFixture.equip(stats, 職業資料)`，否則攻擊力是 0。改了 `stats.block` 要呼叫 `refresh_stats`。
+- **戰鬥數值的三條路**都要穿裝備：角色面板 `CharacterSheet.stats_of(...)`；有角色的遠征 `Arena.apply_character(battle, 角色, 帳號檔)`（素質、裝備、天賦、補滿 HP）；沒有角色時 `Battle._init` 穿 `data/classes/` 的 `starter_gear`。測試用自訂職業資料時寫 `"test_weapon"` 並呼叫 `GearFixture.equip(stats, 職業資料)`，否則攻擊力是 0。改了 `stats.block` 要呼叫 `refresh_stats`。
 - **裝備**：`GearCatalog.from_game_data()` → `GearGenerator`；生成器不發 uid，存進倉庫要用 `next_gear_uid`（`GearDrops.deposit` 會做）。穿戴 `GearLoadout`、背包 `GearBag`；「穿著中」要看所有角色（`Session.worn_by_others()`）。精煉的「+n」不在 `GearItem.display_name` 裡，各介面自己加。
 - **卡片**：`account.cards` = 沒鑲的張數，鑲著的用 `CardSockets.socketed_count`。衍生傷害（持續傷害、爆炸、脈衝）要從 `HitLog.base_amounts` 算，否則「對某種怪的傷害」倍率乘兩次。
 - **天賦**：`TalentTree.from_game_data` → `TalentLoadout.build` → `Battle.apply_talents`。條件式的來源是 `TalentRuntime.SOURCE`，只在條件簽章變了才重建。燎原在 `Battle.step` 的神祇之後、`effects.step` 之前（換順序會失效）。新增目標狀態種類要同時改 `StatIds.TARGET_STATUSES`、`HitLog` 的 `bonus_vs_*` 與 `Battle._refresh_type_multipliers`。說明文字用 `TalentText.fill`（不用 `%`，說明裡有「50%」）。
-- **成就**：新成就加 `data/achievements.json` 與翻譯；累積紀錄寫在帳號檔 `records`，只增不減。
+- **成就**：新成就加 `data/progression/achievements.json` 與翻譯；累積紀錄寫在帳號檔 `records`，只增不減。
 - **寵物**：帳號檔 `pets` 一律經過 `PetKeeper` 讀寫；寵物蛋與出戰寵物只在有登入角色的遠征。
-- **主城**：版面在 `data/hub.json`，不放 `data/maps/`（那裡每張圖都要過 `test_map_rules`）；移動 NPC 或障礙物後跑 `test_hub`。
+- **主城**：版面在 `data/world/hub.json`，不放 `data/world/maps/`（那裡每張圖都要過 `test_map_rules`）；移動 NPC 或障礙物後跑 `test_hub`。
 - **菁英**：`Battle.roster` = 怪物清單 + 菁英版，索引 = `EnemyManager` 的種類索引；`GameData.monsters` 只有一般怪。`EnemyManager.max_radius` 會在戰鬥中變大，不要存成別的物件的成員。
+- **資料檔**：載入在 `core/data/data_loader.gd`，規則寫在 `data/README.md`。新增一類資料要在 `DataLoader` 加欄位、`GameData.load_from` 複製、`tools/dump_game_data.gd` 的 `FIELDS` 加名稱；有 `name` 的話在 `tools/data_strings.gd` 加鍵的對應。改資料結構前後用 `dump_game_data.gd` 傾印比對，證明數字沒變。
 - **寶箱落點**只檢查「半徑 0.8 放得下」，連通靠 `MapRules`（沒有封閉區域）。
 - **追蹤彈**：`set_last_homing` 的係數 > 0 時要大於 1 + 目標速度 ÷ 彈速才收得攏；加寬張角或直飛比例時一起調 `lifetime_slack`。
 - **護盾**：`GodShield.step` 在霸體不生效時把護盾清成 0；之後若有別的護盾來源要決定怎麼並存。

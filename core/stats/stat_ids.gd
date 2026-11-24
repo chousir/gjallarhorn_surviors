@@ -54,7 +54,7 @@ const XP_GAIN: StringName = &"xp_gain"
 const SILVER_GAIN: StringName = &"silver_gain"
 ## 近戰普攻的射程加成。
 const MELEE_RANGE_BONUS: StringName = &"melee_range_bonus"
-## 每隔一段時間（balance.json 的 run_items.periodic_heal_interval）回復最大 HP 的比例。
+## 每隔一段時間（平衡區段 run_items.periodic_heal_interval）回復最大 HP 的比例。
 const PERIODIC_HEAL: StringName = &"periodic_heal"
 
 # 永久裝備的詞綴（03-formulas.md 第 16 節）。
@@ -68,7 +68,7 @@ const SKILL_DAMAGE_PREFIX: String = "skill_damage:"
 # 魔物卡片（03-formulas.md 第 16.1 節）。
 ## 每擊殺一隻怪回復的 HP（固定值）。
 const KILL_HEAL: StringName = &"kill_heal"
-## 對某種怪的傷害加成：數值 ID 是 DAMAGE_VS_PREFIX + 目標（cards.json 的種族或階級），用 damage_vs() 取得。
+## 對某種怪的傷害加成：數值 ID 是 DAMAGE_VS_PREFIX + 目標（data/cards/ 的種族或階級），用 damage_vs() 取得。
 const DAMAGE_VS_PREFIX: String = "damage_vs:"
 
 # 魔法師天賦（07-talents.md 7.6 的 M5）。

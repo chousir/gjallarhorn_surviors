@@ -37,7 +37,7 @@ const STATE_LOCKED: int = 0
 const STATE_CLAIMABLE: int = 1
 const STATE_CLAIMED: int = 2
 
-## data/achievements.json 的清單（順序就是介面的順序）。
+## data/progression/achievements.json 的清單（順序就是介面的順序）。
 var entries: Array[Dictionary] = []
 var _index_of: Dictionary[String, int] = {}
 

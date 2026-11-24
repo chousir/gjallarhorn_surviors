@@ -2,7 +2,7 @@
 
 > 狀態：**劍士三分支定案**（2026-11-21，WP5.7）。使用者回覆「你先自己決定」，第 6 節的問題照我的建議定案（見 6.1），之後試玩再調。**魔法師三分支（第 7 節）與起手技能的細節（第 9 節）定案並實作**（2026-11-22，WP5.8；使用者回覆「照稿實作」、冰系的生存節點保留、bot 校正超出範圍時先回報再改）。
 > 依據：`01-spec.md` 1.3 節（S1.3-01～10）、SX-03、SX-04、SX-05、SX-14；D-09（2026-11-14 修訂）。
-> 本檔所有節點的名稱、上限、數值、位置、前置都是【提案】。數值實作時放進 `data/talents.json`，程式不寫死。
+> 本檔所有節點的名稱、上限、數值、位置、前置都是【提案】。數值實作時放進 `data/talents/`，程式不寫死。
 > 原創性：`_reference/` 的天賦樹 PDF 只參考了**結構**（每條分支 7 列、約 13～15 個節點、總點數約 50、前置箭頭約 5～8 條、每列 2～4 個節點、金框 1～2 個）；節點內容、名稱、說明都是本作自己的。
 
 ## 1. 規則
@@ -24,7 +24,7 @@
 | R4 | **武器限制的節點**：沒穿對應武器時照樣可以加點；效果不生效，介面寫「未生效」並把節點變暗，點數照樣算已投入（也照樣算進開列門檻）。 | S1.3-08 只寫「穿戴對應類別武器才生效」 |
 | R5 | **「持盾」也用武器限制的圖示**（盾牌圖示）。只有單手劍能配盾（WP5.1），所以盾牌節點等於「單手劍 + 有穿盾」。 | 規格的武器圖示沒有提到盾；盾牌猛擊本來就限持盾 |
 | R6 | **綠框學會的技能**進入本局升級卡池（S1.3-06）。武器限制的綠框（長矛貫刺）沒穿長矛時不進卡池——這一條現在的卡池已經做到了（`draft_pool.gd` 依 `requires_weapon`、`requires_shield` 過濾）。 | 免得抽到放不出來的技能 |
-| R7 | **普攻的被動（橫掃）**的等級從天賦來，取代 `classes.json` 的 `pre_talent_passives`；除錯面板（F1）照樣可以覆寫。 | 3B 修訂（D-09、SX-14） |
+| R7 | **普攻的被動（橫掃）**的等級從天賦來，取代 `data/classes/` 的 `pre_talent_passives`；除錯面板（F1）照樣可以覆寫。 | 3B 修訂（D-09、SX-14） |
 | R8 | **既有角色**：角色檔從第 1 版就有 `talents`（節點 ID → 等級，`SaveSchema.CHARACTER_FIELDS`），意思不變，所以**不需要遷移**、版本不變；舊角色讀進來是空的，可用點數 = 目前的 Job 等級。 | 架構規則：存檔靠遷移演進（這次欄位本來就有） |
 
 **一律拒絕的加點**（規則引擎的單元測試照這張表寫）：
@@ -44,12 +44,12 @@
 ## 2. 劍士技能與節點的對應
 
 - **基礎技能**（SX-03，不需天賦）：狂擊、旋風斬、挑釁，各分支一個。它們沒有綠框，但有強化它們的一般框。
-- **綠框**（7 個 = 現在 `classes.json` 的 `pre_talent_unlocked_skills`）：
+- **綠框**（7 個 = 現在 `data/classes/` 的 `pre_talent_unlocked_skills`）：
   - 武器：劍氣斬（第 1 列）、烈焰爆斬（第 2 列）、長矛貫刺（第 5 列，限長矛）
   - 狂怒：狂戰怒吼（第 1 列）、嗜血連斬（第 3 列）
   - 守護：霸體（第 1 列）、盾牌猛擊（第 3 列，限持盾）
 - **每條分支的第 1 列都有一個綠框**：天賦取代 `pre_talent_unlocked_skills` 之後，Job Lv.0 的新角色卡池只剩 3 個基礎技能（技能欄 4 格填不滿）；第 1 列放綠框，Job Lv.1 起就能多一個，Job Lv.3 起最多 6 個。
-- **橫掃**（SX-14）：狂怒分支第 2 列的一般框，3 級，沿用 `data/passives.json` 的 `passive_cleave`（扇形 150°、波及 50／75／100%），數值不另訂。
+- **橫掃**（SX-14）：狂怒分支第 2 列的一般框，3 級，沿用 `data/classes/ 的 passives` 的 `passive_cleave`（扇形 150°、波及 50／75／100%），數值不另訂。
 
 ## 3. 劍士節點表
 
@@ -202,7 +202,7 @@
 | M4 | 技能命中效果的加成 | 震骨（狂擊加暈眩）、挑釁號令（易傷加深） | 技能資料的 `on_hit` 依天賦追加或提高數值 |
 | K1～K4 | 四個金框各自的效果 | 破陣、血怒、迴旋刃舞、堅城 | 各寫一小段；迴旋刃舞只是讓 `passive_cleave` 的張角與倍率可以被覆寫 |
 
-另外兩個小改：普攻（揮砍）要讀 `skill_damage:sw_basic`（沉刃）；`classes.json` 的 `pre_talent_unlocked_skills`、`pre_talent_passives` 改成由天賦產生，只對有登入角色的遠征。**沒有登入角色的遠征（直接開遠征場景）與 headless 測試、情境照舊用 `pre_talent_unlocked_skills`、`pre_talent_passives`**，否則 `test_bot_run`（Lv.5 在 50～100 秒）、`combat_basic`、`stress_600 --skills`、卡池測試的數字會因為和天賦無關的原因改變。
+另外兩個小改：普攻（揮砍）要讀 `skill_damage:sw_basic`（沉刃）；`data/classes/` 的 `pre_talent_unlocked_skills`、`pre_talent_passives` 改成由天賦產生，只對有登入角色的遠征。**沒有登入角色的遠征（直接開遠征場景）與 headless 測試、情境照舊用 `pre_talent_unlocked_skills`、`pre_talent_passives`**，否則 `test_bot_run`（Lv.5 在 50～100 秒）、`combat_basic`、`stress_600 --skills`、卡池測試的數字會因為和天賦無關的原因改變。
 
 ## 5. 介面（WP5.7 實作）
 
@@ -237,7 +237,7 @@
 
 ## 7. 魔法師（2026-11-22 定案，WP5.8 實作）
 
-規則（第 1 節 R1～R8、拒絕表）兩職業共用，寫法同第 3 節。使用者回覆「照稿實作」，冰系的三個生存節點保留。節點的數值仍是提案，試玩後可以再改（只改 `data/talents.json` 與說明文字）。
+規則（第 1 節 R1～R8、拒絕表）兩職業共用，寫法同第 3 節。使用者回覆「照稿實作」，冰系的三個生存節點保留。節點的數值仍是提案，試玩後可以再改（只改 `data/talents/` 與說明文字）。
 
 ### 7.0 技能與節點的對應
 
@@ -247,7 +247,7 @@
   - 冰系：冰霜新星（第 1 列）、暴風雪（第 3 列）
   - 奧術：連鎖閃電（第 1 列）、雷霆風暴（第 3 列）
 - 每條分支第 1 列都有綠框（同劍士的定案第 5 項）：Job Lv.1 起多一個技能，Job Lv.3 起最多 6 個。
-- **貫穿魔彈**（SX-16）：奧術第 2 列的一般框，3 級，沿用 `data/passives.json` 的 `passive_pierce`（+20／35／50%），前置是「魔力共鳴」（魔力彈的冷卻）。這和劍士的「迅斬 → 橫掃 → 迴旋刃舞」是同一個形狀。
+- **貫穿魔彈**（SX-16）：奧術第 2 列的一般框，3 級，沿用 `data/classes/ 的 passives` 的 `passive_pierce`（+20／35／50%），前置是「魔力共鳴」（魔力彈的冷卻）。這和劍士的「迅斬 → 橫掃 → 迴旋刃舞」是同一個形狀。
 - **武器限制**：魔法師只有法杖（`staff`）、符文書（`rune_book`）兩種武器，沒有盾。火系放一個「法杖之道」，奧術放一個「符文書之道」，冰系不放。起手的武器是橡木杖，所以符文書之道點了會顯示「未生效」（WP5.8 驗收要截的圖）。
 - **沒有和神祇重疊的金框**：絲卡蒂（暴風雪擊殺碎裂）、巴德爾（火球二次爆炸）、索爾（落雷連鎖）、伊米爾（新星脈動）、奧丁（英靈彈加發）、洛基、穆斯貝爾、芙蕾雅的效果都沒有拿來當金框。
 
@@ -409,7 +409,7 @@ M1～M4 是 WP5.7 已經做好的，魔法師大部分節點直接用。新的�
 | --- | --- | --- |
 | 第 1 節規則 R1～R7、拒絕表 | `core/talents/talent_tree.gd`（`TalentTree`：`can_raise`、`can_lower`、`validate`、`sanitize`、`commit`、`can_reset`、`reset`；拒絕原因就是翻譯 ID `UI_TALENT_DENY_*`） | `test_talent_tree` |
 | R8 存檔 | 角色檔的 `talents`（WP4.1 起就有，`{節點 ID: 等級}`），不需要遷移 | `test_talent_tree.test_commit_writes_character` |
-| 第 3 節節點表 | `data/talents.json`（`rules`、`branches`、`nodes`；`effects` 的種類 `stat`、`skill`、`passive`、`skill_affix`、`on_hit`、`keystone`） | `test_talent_data` |
+| 第 3 節節點表 | `data/talents/`（`rules`、`branches`、`nodes`；`effects` 的種類 `stat`、`skill`、`passive`、`skill_affix`、`on_hit`、`keystone`） | `test_talent_data` |
 | 第 4 節 M1 武器條件 | `TalentLoadout.node_active`；不生效的節點進 `inactive`，點數照算 | `test_talent_battle.test_weapon_restriction` |
 | M2 條件式修正 | `stat` 效果的 `condition`（`low_hp`、`buff:<技能 ID>`），由 `TalentRuntime.step` 依條件加減 | `test_low_hp_condition`、`test_endure_condition` |
 | M3 技能的天賦詞條 | `SkillInstance.talent_affixes`、`BasicAttack.talent_affixes`（`affix()` 相加，不算升級卡張數） | `test_skill_affixes`、`test_basic_attack_talents` |
@@ -418,19 +418,19 @@ M1～M4 是 WP5.7 已經做好的，魔法師大部分節點直接用。新的�
 | 第 5 節介面 | `ui/character/talent_page.gd`（角色面板的「天賦」分頁） | 情境 `talent_swordsman` |
 | 說明文字 | 翻譯 `TAL_<ID>_NAME`／`_DESC`，`%s` 由 `TalentText.fill` 依效果順序填 | `test_talent_data.test_strings_exist` |
 
-沒有天賦資料的職業（魔法師在 WP5.8 之前）與沒有登入角色的遠征照舊用 `classes.json` 的 `pre_talent_unlocked_skills`、`pre_talent_passives`。
+沒有天賦資料的職業（魔法師在 WP5.8 之前）與沒有登入角色的遠征照舊用 `data/classes/` 的 `pre_talent_unlocked_skills`、`pre_talent_passives`。
 
 WP5.8 的對照：
 
 | 本文件 | 程式 | 測試 |
 | --- | --- | --- |
-| 第 7 節魔法師節點表 | `data/talents.json`（分支 `mg_fire`、`mg_frost`、`mg_arcane`）；翻譯 `TAL_MG_*`、`TALENT_BRANCH_MG_*`、`UI_TALENT_WEAPON_STAFF`／`RUNE_BOOK` | `test_talent_data`（兩職業）、`test_talent_mage` |
+| 第 7 節魔法師節點表 | `data/talents/`（分支 `mg_fire`、`mg_frost`、`mg_arcane`）；翻譯 `TAL_MG_*`、`TALENT_BRANCH_MG_*`、`UI_TALENT_WEAPON_STAFF`／`RUNE_BOOK` | `test_talent_data`（兩職業）、`test_talent_mage` |
 | 7.6 M5 依目標狀態增傷 | 數值 ID `damage_vs_status:chilled`／`frozen`／`burning`（`StatIds.damage_vs_status`）；`HitLog.strike` 在魔物卡片倍率之後乘（`bonus_vs_*`，由 `Battle._refresh_type_multipliers` 填），持續傷害不算 | `test_status_damage_bonus` |
 | K6 碎冰 | `HitLog.frozen_crit_multiplier`（= 爆擊傷害倍率；凍結中的怪沒爆擊的直接命中改成爆擊） | `test_shatter` |
 | K5 燎原 | `TalentRuntime.after_hits`（`Battle.step` 在神祇之後、結算之前呼叫；死掉的怪這一步還讀得到燃燒） | `test_wildfire`、`test_wildfire_needs_burn` |
 | K7 奧能過載 | `TalentRuntime.after_release`（`SkillCaster._release` 進入冷卻後） | `test_overload`、`test_overload_on_release` |
 | K8 秘法洪流 | `ProjectileManager.pierce_ramps`（`set_last_pierce` 的第二個參數）、`BasicAttack.pierce_ramp`（`Battle.apply_talents` 設） | `test_arcane_torrent` |
-| 第 9 節起手技能 | `core/talents/start_skill.gd`（`StartSkill`：`options`、`options_for_character`、`resolve`、`castable`，卡池的 `DraftPool._castable` 也用它）；角色檔 `start_skill`；`classes.json` 的 `default_start_skill`；`ExpeditionPanel.set_start_skills`／`choose_start_skill`；`Session.start_expedition` 的第 3 個參數；`Arena.resolve_start_skill`、`Arena.default_start_skill`（情境基底設 false）、命令列 `--start-skill=`；`BotRun.create` 的 `start_skill` | `test_start_skill`、情境 `talent_mage` |
+| 第 9 節起手技能 | `core/talents/start_skill.gd`（`StartSkill`：`options`、`options_for_character`、`resolve`、`castable`，卡池的 `DraftPool._castable` 也用它）；角色檔 `start_skill`；`data/classes/` 的 `default_start_skill`；`ExpeditionPanel.set_start_skills`／`choose_start_skill`；`Session.start_expedition` 的第 3 個參數；`Arena.resolve_start_skill`、`Arena.default_start_skill`（情境基底設 false）、命令列 `--start-skill=`；`BotRun.create` 的 `start_skill` | `test_start_skill`、情境 `talent_mage` |
 
 ## 9. 出發前選起手技能（2026-11-22 定案，WP5.8 實作）
 
@@ -440,7 +440,7 @@ WP5.8 的對照：
 | --- | --- | --- |
 | S1 | 位置 | 選圖介面（`ExpeditionPanel`）「出發」按鈕上方一排「起手技能」圖示，滑鼠停留顯示技能說明（同技能 tooltip 的簡短版）。 |
 | S2 | 可選的技能 | 那個職業的 3 個基礎技能，加上**已確定**學會的綠框技能（暫存的點不算）。照 R6 去掉目前放不出來的：沒穿長矛時的長矛貫刺、沒持盾時的盾牌猛擊（魔法師沒有這種技能）。 |
-| S3 | 預設與記憶 | 記住上次選的，存在角色檔的新欄位 `start_skill`（技能 ID 字串，預設空字串）。空的、或那個技能現在不能選（重置了天賦、換了武器），就用職業的預設：`classes.json` 新增 `default_start_skill`，劍士狂擊、魔法師火矢。在選圖介面點一下就算選定，出發時寫進角色檔。 |
+| S3 | 預設與記憶 | 記住上次選的，存在角色檔的新欄位 `start_skill`（技能 ID 字串，預設空字串）。空的、或那個技能現在不能選（重置了天賦、換了武器），就用職業的預設：`data/classes/` 新增 `default_start_skill`，劍士狂擊、魔法師火矢。在選圖介面點一下就算選定，出發時寫進角色檔。 |
 | S4 | 存檔 | `SaveSchema.CHARACTER_FIELDS` 加 `start_skill: ""`。讀檔時 `normalize_character` 會補上缺少的欄位，所以舊角色讀進來是空字串 = 用預設；既有欄位的意思沒有變，**不需要遷移、版本不變**（同 R8）。 |
 | S5 | 開局 | 起手技能在技能欄第 1 格、等級 1，佔 4 格中的一格；之後照常出現它的升級卡。不提供「不帶」的選項。 |
 | S6 | 沒有登入角色的遠征 | 直接開遠征場景（給你試玩的指令）也帶職業預設的起手技能，可用 `-- --start-skill=<技能 ID>` 換、`--start-skill=none` 不帶。**情境與 headless 測試預設不帶**（現有幾十個情境與測試都假設開局技能欄是空的）；要帶的自己指定。 |

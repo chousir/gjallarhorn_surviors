@@ -4,7 +4,7 @@ extends Control
 ## - 上方：標題、右上的傳頌點數；分頁「強化」「成就」（成就分頁的標籤上有可領取的數量）。
 ## - 強化：五種抽選特權一列一種——名稱與說明、圓點（實心 = 目前等級、空心 = 還能升的）、每局次數、
 ##   「升級（n 點）」按鈕（點數不夠時停用並寫原因、到上限時寫「已達上限」）。
-## - 成就：清單（依 achievements.json 的順序）——名稱、條件、進度（數字 + 進度條）、點數、狀態
+## - 成就：清單（依 data/progression/achievements.json 的順序）——名稱、條件、進度（數字 + 進度條）、點數、狀態
 ##   （未達成／「領取」按鈕／已領取）；下方「全部領取」。
 ## 規則與帳號檔的修改在 Achievements、PrivilegeShop；這裡只顯示。領取或升級後發 changed（Hub 存帳號檔）。
 ## Esc 由 Hub 轉交 close()。
@@ -38,7 +38,7 @@ const DOTS_WIDTH: float = 310.0
 const USES_WIDTH: float = 180.0
 
 var account: Dictionary = {}
-## balance.json 的 privileges 區段。
+## 平衡區段 privileges 區段。
 var config: Dictionary = {}
 var achievements: Achievements
 var current_tab: String = TAB_UPGRADE

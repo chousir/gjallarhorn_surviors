@@ -32,13 +32,13 @@ const TIMING_COUNT: int = 4
 const FORWARD_CELLS: int = 4
 ## 沒有這種怪／生成失敗。
 const NONE: int = -1
-## 怪物階級：一般、菁英、頭目、災主（monsters.json 的 rank；沒寫時為一般）。
+## 怪物階級：一般、菁英、頭目、災主（data/monsters/ 的 rank；沒寫時為一般）。
 const RANK_NORMAL: int = 0
 const RANK_ELITE: int = 1
 const RANK_MINIBOSS: int = 2
 const RANK_BOSS: int = 3
 const RANK_IDS: PackedStringArray = ["normal", "elite", "miniboss", "boss"]
-## 行為（monsters.json 的 behavior，沒寫時為 standard）：
+## 行為（data/monsters/ 的 behavior，沒寫時為 standard）：
 ## 標準（沿流場追玩家）、衝撞（靠近時停頓再直線衝刺）、跳躍（走一下停一下）、飛行（無視地形直線飛）、
 ## 遠程（保持距離、射投射物）、包抄（遠處從側面繞過來）、頭目（由 BossController 下指令）。
 ## 順序有意義：飛行與頭目排最後，碰撞時「behavior < BEHAVIOR_FLYING」= 照一般方式撞障礙物（熱迴圈只比一次）。
@@ -108,9 +108,9 @@ var type_speed: PackedFloat32Array = []
 var type_radius: PackedFloat32Array = []
 var type_max_hp: PackedFloat32Array = []
 var type_damage: PackedFloat32Array = []
-## 每一下之間的攻擊間隔（秒）；monsters.json 的 attack_interval，沒寫時用 enemies.contact_interval。
+## 每一下之間的攻擊間隔（秒）；data/monsters/ 的 attack_interval，沒寫時用 enemies.contact_interval。
 var type_attack_interval: PackedFloat32Array = []
-## 攻擊距離：身體表面到玩家身體表面（D-12）；monsters.json 的 attack_range，
+## 攻擊距離：身體表面到玩家身體表面（D-12）；data/monsters/ 的 attack_range，
 ## 沒寫時用 enemies.default_attack_range（再沒有就用 contact_range）。
 var type_attack_range: PackedFloat32Array = []
 ## 怪物階級（RANK_*，索敵優先順序用，S1.4-09）。
@@ -182,8 +182,8 @@ var _next_uid: int = 0
 var _has_big: bool = false
 
 
-## monsters：data/monsters.json 的怪物清單；config：balance.json 的 "enemies" 區段；
-## status_config：balance.json 的 "statuses" 區段（沒給時持續傷害與擊退不生效）。
+## monsters：data/monsters/ 的怪物清單；config：平衡區段 的 "enemies" 區段；
+## status_config：平衡區段 的 "statuses" 區段（沒給時持續傷害與擊退不生效）。
 func _init(
 	arena_map: ArenaMap,
 	monsters: Array[Dictionary],

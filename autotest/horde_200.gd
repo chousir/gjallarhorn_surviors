@@ -328,7 +328,7 @@ func _check_auto_spawner() -> void:
 			on_screen_at_spawn += _count_on_screen(seen, _enemies.count)
 			seen = _enemies.count
 	spawner.enabled = false
-	# 期望數量跟著 balance.json 的生成率，容許一半的誤差。
+	# 期望數量跟著 平衡區段 的生成率，容許一半的誤差。
 	var expected: float = spawner.current_rate() * SPAWNER_SECONDS
 	check(
 		seen >= maxi(1, floori(expected * 0.5)),

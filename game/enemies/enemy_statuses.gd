@@ -63,7 +63,7 @@ var _type_resistance: PackedFloat32Array = []
 var _type_knock_immune: PackedByteArray = []
 
 
-## monsters：monsters.json 的清單（順序同 EnemyManager）；config：balance.json 的 "statuses" 區段；
+## monsters：data/monsters/ 的清單（順序同 EnemyManager）；config：平衡區段 的 "statuses" 區段；
 ## cell_size：地圖格寬（擊退每一步的位移上限 = max_knock_step_ratio × cell_size）。
 func _init(size: int, monsters: Array[Dictionary], config: Dictionary, cell_size: float) -> void:
 	capacity = size

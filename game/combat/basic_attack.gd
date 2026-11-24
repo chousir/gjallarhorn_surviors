@@ -13,7 +13,7 @@ extends RefCounted
 ##   轉向速率 = max(turn_rate, homing_gain × 速度 ÷ 目前離目標的距離)：越接近轉得越快，
 ##   所以目標再近也不會繞著牠打轉（ProjectileManager.homing_gains）。
 ##   目標先死的那幾發不再轉向，直線飛完射程。
-## 普攻的被動（SX-14、SX-16；資料在 data/passives.json，預設都沒有）：
+## 普攻的被動（SX-14、SX-16；資料在 data/classes/ 的 passives，預設都沒有）：
 ## - 橫掃（cleave）：揮砍出手時，朝第一個目標的扇形（半徑 = 射程）內看得到的其他怪各受
 ##   「普攻傷害 × 比例」，各自判定爆擊；這一刀已經打過的怪不重複。這些命中標成「波及」
 ##   （HitLog.splash），不觸發神祇的命中掛點（維達只算主目標）。
@@ -23,7 +23,7 @@ extends RefCounted
 
 const KIND_MELEE_SINGLE: String = "melee_single"
 const KIND_PROJECTILE: String = "projectile"
-## 被動的效果種類（data/passives.json 的 effect）。
+## 被動的效果種類（data/classes/ 的 passives 的 effect）。
 const PASSIVE_CLEAVE: String = "cleave"
 const PASSIVE_PIERCE: String = "pierce"
 ## 目標中心幾乎與玩家重疊時，不更新攻擊方向。
@@ -87,7 +87,7 @@ var talent_affixes: Dictionary = {}
 var skill_damage_bonus: float = 0.0
 
 
-## 由技能資料（data/skills/sw_basic.json 等，behavior = basic_attack）建立。
+## 由技能資料（data/skills/swordsman/sw_basic.json 等，behavior = basic_attack）建立。
 static func from_skill(skill: Dictionary) -> BasicAttack:
 	var params: Variant = skill.get("params", {})
 	var config: Dictionary = (params as Dictionary).duplicate() if params is Dictionary else {}
@@ -184,7 +184,7 @@ func set_reach_bonus(bonus: float) -> void:
 	_recompute()
 
 
-## 設定一個被動的等級（data：data/passives.json 的一筆；0 = 關閉）。不是這個普攻的被動時不做事。
+## 設定一個被動的等級（data：data/classes/ 的 passives 的一筆；0 = 關閉）。不是這個普攻的被動時不做事。
 ## 等級超過 max_level 時以 max_level 計。
 func set_passive(data: Dictionary, level: int) -> void:
 	if str(data.get("skill", "")) != id:
@@ -205,7 +205,7 @@ func set_passive(data: Dictionary, level: int) -> void:
 			pierce_bonus = value
 
 
-## 依「被動 ID → 等級」套用一組被動（classes.json 的 pre_talent_passives；階段 5 起由天賦給）。
+## 依「被動 ID → 等級」套用一組被動（data/classes/ 的 pre_talent_passives；階段 5 起由天賦給）。
 func apply_passives(table: Dictionary, levels: Dictionary) -> void:
 	for passive_id: Variant in levels:
 		var data: Variant = table.get(passive_id)

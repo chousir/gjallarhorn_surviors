@@ -7,7 +7,7 @@ extends Camera3D
 ## 這樣走到地圖邊緣時，畫面最下方那一列也還照得到邊界，玩家不會跑出畫面；
 ## 另外再放寬 edge_margin，玩家走到角落時離畫面邊框還有一點距離。
 ## 地圖外的部分由 Arena 鋪較暗的地面補上。
-## 參數來自 balance.json 的 "camera" 區段（見 configure）。
+## 參數來自 平衡區段 的 "camera" 區段（見 configure）。
 
 ## 地面高度（Y）。
 const GROUND_HEIGHT: float = 0.0
@@ -26,7 +26,7 @@ var bounds: Rect2 = Rect2()
 var focus: Vector2 = Vector2.ZERO
 
 
-## camera：balance.json 的 "camera" 區段。
+## camera：平衡區段 的 "camera" 區段。
 func configure(camera: Dictionary, map_bounds: Rect2) -> void:
 	pitch_deg = float(camera.get("pitch_deg", pitch_deg))
 	distance = float(camera.get("distance", distance))

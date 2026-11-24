@@ -22,7 +22,7 @@ static func effect_line(stat: String, value: float) -> String:
 	return "%s +%s" % [GearText.stat_name(stat), shown]
 
 
-## 一張卡的全部效果（依 cards.json 的順序）。
+## 一張卡的全部效果（依 data/cards/ 的順序）。
 static func effect_lines(card_id: String, catalog: CardCatalog) -> PackedStringArray:
 	var lines: PackedStringArray = []
 	for effect: Dictionary in catalog.effects(card_id):

@@ -97,7 +97,7 @@ var _since_build_started: float = 0.0
 
 
 ## agent_radius：可行走格外擴的半徑（通常是最大的怪物半徑加一點邊距）。
-## config：balance.json 的 "enemies" 區段，使用 flow_radius（算到離目標多遠，世界單位）、
+## config：平衡區段 的 "enemies" 區段，使用 flow_radius（算到離目標多遠，世界單位）、
 ## flow_interval（兩次計算開始之間至少隔幾秒）、flow_cells_per_frame（每次 advance 展開幾格）、
 ## flow_wall_cost（牆邊成本，沒寫 = 0）。
 func _init(map: ArenaMap, agent_radius: float, config: Dictionary) -> void:

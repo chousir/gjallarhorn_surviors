@@ -41,9 +41,9 @@ func test_formula_vectors() -> void:
 	assert_eq(Formulas.expedition_base_xp(0.0, 0.35, true, 0.25), 0, "沒撿到經驗")
 	assert_eq(Formulas.expedition_base_xp(-5.0, 0.35, false, 0.25), 0, "負數當 0")
 	assert_eq(Formulas.expedition_job_xp(2247, 0.5), 1123, "Job = Base × 0.5")
-	# 用 balance.json 的值：讀到的係數就是第 21 節寫的。
-	assert_eq(CharacterProgress.base_xp_to_next(1, _config), 104, "balance.json 的 Base 曲線")
-	assert_eq(CharacterProgress.job_xp_to_next(0, _config), 100, "balance.json 的 Job 曲線")
+	# 用 平衡區段 的值：讀到的係數就是第 21 節寫的。
+	assert_eq(CharacterProgress.base_xp_to_next(1, _config), 104, "平衡區段的 Base 曲線")
+	assert_eq(CharacterProgress.job_xp_to_next(0, _config), 100, "平衡區段的 Job 曲線")
 	var gained: Dictionary = CharacterProgress.rewards(5136.0, true, _config)
 	assert_eq(int(gained[CharacterProgress.KEY_BASE_XP]), 2247, "結算 Base 經驗")
 	assert_eq(int(gained[CharacterProgress.KEY_JOB_XP]), 1123, "結算 Job 經驗")
@@ -103,7 +103,7 @@ func test_level_caps() -> void:
 	assert_eq(int(character["base_xp"]), 0, "已在上限時經驗仍是 0")
 
 
-## data/expeditions.json：順序、翻譯、災主和地圖本體一致、前置地圖在前面、等級區間遞增。
+## data/world/expeditions.json：順序、翻譯、災主和地圖本體一致、前置地圖在前面、等級區間遞增。
 func test_catalog_data() -> void:
 	var catalog: MapCatalog = MapCatalog.from_data(GameData.expeditions)
 	assert_eq(catalog.count(), 2, "v1.0 兩張地圖（D-04）")

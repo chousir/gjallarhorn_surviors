@@ -33,7 +33,7 @@ const KEY_JOB_LEVEL: String = "job_level"
 const KEY_SILVER: String = "silver"
 
 var class_id: String = ""
-## 這個職業的節點：ID → 節點資料（data/talents.json 的 nodes 一筆）。順序同檔案。
+## 這個職業的節點：ID → 節點資料（data/talents/ 的 nodes 一筆）。順序同檔案。
 var nodes: Dictionary[String, Dictionary] = {}
 ## 這個職業的分支 ID（順序 = 介面由左到右）。
 var branches: PackedStringArray = []
@@ -49,7 +49,7 @@ var low_hp_threshold: float = 0.0
 var _all_classes: Dictionary[String, String] = {}
 
 
-## data：data/talents.json 的全部內容。
+## data：data/talents/ 的全部內容。
 static func from_data(data: Dictionary, for_class: String) -> TalentTree:
 	var tree: TalentTree = TalentTree.new()
 	tree.class_id = for_class

@@ -37,7 +37,7 @@ const DERIVED_IDS: Array[String] = [
 
 
 ## 角色檔的已分配素質（StatIds.ATTRIBUTES 的字串 → 值）；缺的項目用 config.initial_value。
-## config：balance.json 的 attributes 區段。
+## config：平衡區段 attributes 區段。
 static func attributes_of(character: Dictionary, config: Dictionary) -> Dictionary:
 	var saved: Variant = character.get(KEY_ATTRIBUTES, {})
 	var source: Dictionary = saved if saved is Dictionary else {}
@@ -48,7 +48,7 @@ static func attributes_of(character: Dictionary, config: Dictionary) -> Dictiona
 	return result
 
 
-## 角色檔的戰鬥數值（職業資料 + 已分配素質 + 穿著的永久裝備）。balance：balance.json 的全部內容；
+## 角色檔的戰鬥數值（職業資料 + 已分配素質 + 穿著的永久裝備）。balance：平衡區段 的全部內容；
 ## account：帳號檔（倉庫）；catalog 為 null 時不套裝備（武器類別與持盾用職業的預設值）。
 static func stats_of(
 	character: Dictionary,

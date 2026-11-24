@@ -1,7 +1,7 @@
 class_name SkillBehavior
 extends RefCounted
 ## 技能行為的基底（04-architecture.md 第 7 節）。每個行為基底對應一種標籤（單體、多目標、投射物、範圍、控制、
-## 區域、環繞、增益）；個別技能只靠資料（data/skills/<id>.json）調整，需要特殊規則時再繼承覆寫。
+## 區域、環繞、增益）；個別技能只靠資料（data/skills/<職業>/<id>.json）調整，需要特殊規則時再繼承覆寫。
 ##
 ## 施放流程由 SkillCaster 負責（冷卻 → 索敵 → 詠唱與鎖定 → 發動 → 二重詠唱 → 冷卻），行為只回答：
 ## - find_target：要不要出手、打誰（預設：以玩家為中心、射程內最優先的目標，S1.4-06、S1.4-09）。

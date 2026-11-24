@@ -1,7 +1,7 @@
 extends GutTest
 ## 普攻的被動（D-09 修訂、SX-14、SX-16）：橫掃（揮砍波及前方扇形內的其他怪）與
-## 貫穿魔彈（魔力彈的貫穿機率）。預設都關閉；資料在 data/passives.json。
-## 職業數值自訂（ATK／MATK 40、素質全 0，沒有爆擊），怪物用 data/monsters.json。
+## 貫穿魔彈（魔力彈的貫穿機率）。預設都關閉；資料在 data/classes/ 的 passives。
+## 職業數值自訂（ATK／MATK 40、素質全 0，沒有爆擊），怪物用 data/monsters/。
 
 const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
 
@@ -120,7 +120,7 @@ func test_set_passive_levels_and_wrong_class() -> void:
 	attack.set_passive(_passive("passive_cleave"), 0)
 	assert_eq(attack.cleave_ratio, 0.0, "0 級 = 關閉")
 	assert_false(attack.passive_levels.has("passive_cleave"), "不再記等級")
-	# 一次套用一組（classes.json 的 pre_talent_passives 的格式）。
+	# 一次套用一組（data/classes/ 的 pre_talent_passives 的格式）。
 	attack.apply_passives(GameData.passives, {"passive_cleave": 2, "passive_pierce": 1})
 	assert_almost_eq(attack.cleave_ratio, 0.75, EPSILON, "套用一組：橫掃 2 級")
 	assert_eq(attack.pierce_bonus, 0.0, "別的職業的被動略過")

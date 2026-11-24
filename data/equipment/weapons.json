@@ -1,0 +1,67 @@
+{
+	"bases": [
+		{
+			"id": "eq_broadsword",
+			"name": "鍛鋼闊劍",
+			"slot": "weapon",
+			"class": "swordsman",
+			"weapon_class": "one_hand_sword",
+			"stat": "equipment_atk",
+			"min": 25,
+			"max": 35
+		},
+		{
+			"id": "eq_greatsword",
+			"name": "雙手巨劍",
+			"slot": "weapon",
+			"class": "swordsman",
+			"weapon_class": "two_hand_sword",
+			"stat": "equipment_atk",
+			"min": 35,
+			"max": 45,
+			"blocks_shield": true
+		},
+		{
+			"id": "eq_war_spear",
+			"name": "戰矛",
+			"slot": "weapon",
+			"class": "swordsman",
+			"weapon_class": "spear",
+			"stat": "equipment_atk",
+			"min": 30,
+			"max": 40,
+			"blocks_shield": true
+		},
+		{
+			"id": "eq_oak_staff",
+			"name": "古木法杖",
+			"slot": "weapon",
+			"class": "mage",
+			"weapon_class": "staff",
+			"stat": "equipment_matk",
+			"min": 30,
+			"max": 40,
+			"blocks_shield": true
+		},
+		{
+			"id": "eq_rune_book",
+			"name": "符文書",
+			"slot": "weapon",
+			"class": "mage",
+			"weapon_class": "rune_book",
+			"stat": "equipment_matk",
+			"min": 25,
+			"max": 35,
+			"blocks_shield": true
+		}
+	],
+	"balance": {
+		"weapon_classes": {
+			"one_hand_sword": {"attack_interval": 1.0},
+			"two_hand_sword": {"attack_interval": 1.25},
+			"spear": {"attack_interval": 1.15},
+			"staff": {"attack_interval": 1.2},
+			"rune_book": {"attack_interval": 1.0}
+		}
+	}
+}

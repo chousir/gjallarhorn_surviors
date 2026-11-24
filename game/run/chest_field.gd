@@ -9,7 +9,7 @@ extends RefCounted
 ## - 玩家「走進」任何一個寶箱的 open_radius 時 step 回報一次（待在裡面不會一直回報，離開再進來才會）；
 ##   touching_index 是目前踩著的那一個（同時踩到多個時取最早掉的）。
 ##   Battle：踩著而且碎銀夠就打開，碎銀不足的提示只在走進來的那一步。
-## - 價格 = 03-formulas.md 第 14 節（balance.json 的 chest_price），n = 本局已開啟數；每個寶箱一樣。
+## - 價格 = 03-formulas.md 第 14 節（平衡區段 chest_price），n = 本局已開啟數；每個寶箱一樣。
 
 const NONE: int = -1
 ## 找落點時每一圈往外多遠、最多找幾圈、每一圈試幾個方向。
@@ -35,7 +35,7 @@ var _price_linear: float = 0.0
 var _price_quadratic: float = 0.0
 
 
-## config：balance.json 的 chests；price：chest_price。
+## config：平衡區段 chests；price：chest_price。
 func _init(config: Dictionary, price: Dictionary) -> void:
 	radius = float(config.get("radius", 0.0))
 	open_radius = float(config.get("open_radius", 0.0))

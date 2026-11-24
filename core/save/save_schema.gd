@@ -11,13 +11,13 @@ const ACCOUNT_VERSION: int = 1
 const CHARACTER_VERSION: int = 1
 const VERSION_KEY: String = "version"
 
-## 帳號檔（跨角色共用，S1.1-05）的欄位與預設值。settings 的預設值另外由 balance.json 的
+## 帳號檔（跨角色共用，S1.1-05）的欄位與預設值。settings 的預設值另外由 平衡區段 的
 ## save.default_settings 提供（見 normalize_account）。
 const ACCOUNT_FIELDS: Dictionary = {
 	"silver": 0,
 	"marks": 0,
 	"saga_points": 0,
-	## 抽選特權 ID → 等級；沒有列出的用 balance.json privileges 的初始等級。
+	## 抽選特權 ID → 等級；沒有列出的用 平衡區段 privileges 的初始等級。
 	"privilege_levels": {},
 	## 裝備倉庫（階段 5）：裝備實例的清單。
 	"gear_storage": [],
@@ -64,7 +64,7 @@ const CHARACTER_FIELDS: Dictionary = {
 	"base_xp": 0,
 	"job_level": 0,
 	"job_xp": 0,
-	## 六項素質的已分配值（StatIds.ATTRIBUTES 的字串 → 值；初始值見 balance.json attributes）。
+	## 六項素質的已分配值（StatIds.ATTRIBUTES 的字串 → 值；初始值見 平衡區段 attributes）。
 	"attributes": {},
 	## 還沒分配的素質點（創角剩下的與 Base 升級取得的）。
 	"unspent_points": 0,
@@ -93,7 +93,7 @@ const INT_MAP_FIELDS: PackedStringArray = [
 ]
 
 
-## 新帳號。settings_defaults 來自 balance.json 的 save.default_settings。
+## 新帳號。settings_defaults 來自 平衡區段 save.default_settings。
 static func new_account(settings_defaults: Dictionary) -> Dictionary:
 	return normalize_account({VERSION_KEY: ACCOUNT_VERSION}, settings_defaults)
 

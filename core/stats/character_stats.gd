@@ -5,8 +5,8 @@ extends RefCounted
 ##
 ## 建立時放入的基礎修正（來源種類 BASE）：
 ## - 六項素質：attributes。遠征時由 Arena.apply_character 換成角色檔的值（CharacterSheet）；
-##   沒有登入角色（直接開遠征場景、headless 測試）時是 classes.json 的 default_attributes。
-## - 職業基礎護甲：classes.json 的 base_armor。
+##   沒有登入角色（直接開遠征場景、headless 測試）時是 data/classes/ 的 default_attributes。
+## - 職業基礎護甲：data/classes/ 的 base_armor。
 ## 永久裝備不在這裡：由 GearLoadout.apply 加上（來源 gear:<uid>），並決定 weapon_class 與
 ## has_shield。
 const CLASS_SOURCE: String = "class"
@@ -20,12 +20,12 @@ const SCALING_HYBRID: String = "hybrid"
 var block: StatBlock = StatBlock.new()
 ## 近戰（melee）或遠程（ranged），決定 ATK 公式（03-formulas.md 第 2 節）。
 var attack_type: String = ""
-## 目前的武器類別（balance.json 的 weapon_classes 的 ID）與是否持盾；決定普攻間隔與技能的武器限制。
-## 有永久裝備時由 GearLoadout.apply 依穿著的武器與盾牌決定；建立時是 classes.json 的 default_weapon／
+## 目前的武器類別（平衡區段 weapon_classes 的 ID）與是否持盾；決定普攻間隔與技能的武器限制。
+## 有永久裝備時由 GearLoadout.apply 依穿著的武器與盾牌決定；建立時是 data/classes/ 的 default_weapon／
 ## default_shield（沒有裝備的測試資料用；除錯面板可切換）。
 var weapon_class: String = ""
 var has_shield: bool = false
-## 冷卻縮減點數的上限與半值點數（balance.json 的 cooldown_points；第 4 節，D-14）。
+## 冷卻縮減點數的上限與半值點數（平衡區段 cooldown_points；第 4 節，D-14）。
 ## 技能與普攻算冷卻時讀這裡（Formulas 不讀檔）。
 var cooldown_points_cap: float = 0.0
 var cooldown_points_half: float = 0.0
@@ -37,7 +37,7 @@ var _evasion_cap: float = 0.0
 var _def_constant: float = 0.0
 
 
-## class_data：classes.json 的一個職業；attributes：素質 ID → 值；balance：balance.json 的全部內容。
+## class_data：data/classes/ 的一個職業；attributes：素質 ID → 值；balance：平衡區段 的全部內容。
 func _init(class_data: Dictionary, attributes: Dictionary, balance: Dictionary) -> void:
 	attack_type = str(class_data.get("attack_type", ATTACK_TYPE_MELEE))
 	weapon_class = str(class_data.get("default_weapon", ""))
@@ -126,7 +126,7 @@ func crit_rate() -> float:
 	return Formulas.crit_rate(attribute(StatIds.LUK), block.value_of(StatIds.CRIT_BONUS))
 
 
-## 爆擊傷害倍率 = 基礎（balance.json）+ 各來源加成。
+## 爆擊傷害倍率 = 基礎（平衡區段）+ 各來源加成。
 func crit_damage() -> float:
 	return _crit_damage_base + block.value_of(StatIds.CRIT_DAMAGE_BONUS)
 

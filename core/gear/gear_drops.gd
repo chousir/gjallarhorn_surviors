@@ -2,7 +2,7 @@ class_name GearDrops
 extends RefCounted
 ## 遠征中的永久裝備與卡片掉落（S1.8-04～05、S1.1-03；03-formulas.md 第 15 節）。不依賴場景樹。
 ##
-## - 每隻怪死亡時依階級擲裝備（gear_chance）與卡片（card_chance）；參數在 balance.json 的 loot。
+## - 每隻怪死亡時依階級擲裝備（gear_chance）與卡片（card_chance）；參數在 平衡區段 loot。
 ## - 一般怪、菁英、頭目共用每局上限 floor(4 + 4 × 戰利品加成)；災主（rank = boss）另計，
 ##   每局最多 calamity_drop_cap 件（S1.8-05）。上限算的是「掉出來」的件數，不是撿到的件數。
 ## - 品質：Formulas.quality_weights，發現率 = 戰利品加成 + 角色的發現率加成；再套階級的最低品質。
@@ -20,7 +20,7 @@ const KEY_KIND: String = "kind"
 const KEY_ITEM: String = "item"
 const KEY_CARD: String = "card"
 const CARD_PREFIX: String = "card_"
-## 災主的階級 ID（monsters.json 的 rank）。
+## 災主的階級 ID（data/monsters/ 的 rank）。
 const RANK_CALAMITY: String = "boss"
 ## deposit() 回傳的鍵：存進倉庫的裝備（已發 uid）、卡片 ID → 這次加的張數。
 const KEY_GEAR_LIST: String = "gear"
@@ -44,7 +44,7 @@ var _bases_by_slot: Dictionary[String, PackedStringArray] = {}
 var _slots: Array[String] = []
 
 
-## config：balance.json 的 loot；tiers：地圖的 gear_tiers（最低, 最高）；bonus：戰利品加成（0～1）。
+## config：平衡區段 loot；tiers：地圖的 gear_tiers（最低, 最高）；bonus：戰利品加成（0～1）。
 func _init(
 	config: Dictionary,
 	generator: GearGenerator,
@@ -81,7 +81,7 @@ static func card_monster(card: String) -> String:
 	return card.substr(CARD_PREFIX.length()) if card.begins_with(CARD_PREFIX) else ""
 
 
-## 一隻怪死亡時的掉落（0～2 筆）。rank_id：monsters.json 的 rank；card_monster_id：卡片對應的怪物
+## 一隻怪死亡時的掉落（0～2 筆）。rank_id：data/monsters/ 的 rank；card_monster_id：卡片對應的怪物
 ## （菁英用原本的一般怪）；discovery：角色的發現率加成（另外加上戰利品加成）。
 func roll_kill(
 	rank_id: String, card_monster_id: String, discovery: float = 0.0

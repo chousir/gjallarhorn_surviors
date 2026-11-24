@@ -1,6 +1,6 @@
 class_name GreyboxAvatar
 extends Node3D
-## 灰盒的角色外觀：膠囊身體（服裝色）+ 球形頭（膚色）+ 髮型（data/appearance.json 的幾何體，髮色）。
+## 灰盒的角色外觀：膠囊身體（服裝色）+ 球形頭（膚色）+ 髮型（data/engine/appearance.json 的幾何體，髮色）。
 ## 創角與選角的預覽用；之後主城的角色也可以用它。階段 7 換成模組化的 3D 部件（08-asset-pipeline.md）。
 ## 原點在腳底，面向 +Z。
 
@@ -73,7 +73,7 @@ static func parse_color(hex: String, fallback: Color) -> Color:
 	return Color.from_string(hex, fallback) if Color.html_is_valid(hex) else fallback
 
 
-## 一個髮型幾何體：mesh 的種類、size、offset、rotation（角度）見 data/appearance.json。
+## 一個髮型幾何體：mesh 的種類、size、offset、rotation（角度）見 data/engine/appearance.json。
 static func build_part(part: Dictionary) -> MeshInstance3D:
 	var instance: MeshInstance3D = MeshInstance3D.new()
 	var size: Array = part.get("size", [0.2])

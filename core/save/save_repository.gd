@@ -30,7 +30,7 @@ var _settings_defaults: Dictionary = {}
 var _migrators: Dictionary[String, SaveMigrator] = {}
 
 
-## config 是 balance.json 的 save 區段（max_characters、default_settings）。
+## config 是 平衡區段 save 區段（max_characters、default_settings）。
 func _init(root: String, config: Dictionary) -> void:
 	store = SaveStore.new(root)
 	max_characters = int(config.get("max_characters", max_characters))

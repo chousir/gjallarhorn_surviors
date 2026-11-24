@@ -450,7 +450,7 @@ func _build_ground() -> void:
 		material.set_shader_parameter(&"grid_step", float(ground["grid_step"]))
 
 
-## 依 hub.json 的障礙物畫出灰盒：kind 決定顏色與附加的裝飾（屋頂、號角、火焰與光源、雕像的頭）。
+## 依 data/world/hub.json 的障礙物畫出灰盒：kind 決定顏色與附加的裝飾（屋頂、號角、火焰與光源、雕像的頭）。
 func _build_obstacles() -> void:
 	var root: Node3D = Node3D.new()
 	root.name = "Obstacles"

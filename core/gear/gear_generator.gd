@@ -51,7 +51,7 @@ func generate(base_id: String, tier: int, quality: int, class_id: String, rng: R
 	)
 
 
-## 職業的初始裝備（classes.json 的 starter_gear：[{base, value}]）：Tier 1、普通、數值固定、
+## 職業的初始裝備（data/classes/ 的 starter_gear：[{base, value}]）：Tier 1、普通、數值固定、
 ## 不可精煉、不可販賣。不用亂數；uid 由呼叫端發號。
 func starter_gear(class_data: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []

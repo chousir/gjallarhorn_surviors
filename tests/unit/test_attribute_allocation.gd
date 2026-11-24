@@ -74,7 +74,7 @@ func test_reset_returns_everything() -> void:
 
 
 func test_recommended_allocations_fit_in_48_points() -> void:
-	# 職業的推薦配點（classes.json 的 default_attributes）一定要買得起。
+	# 職業的推薦配點（data/classes/ 的 default_attributes）一定要買得起。
 	for entry: Dictionary in GameData.classes:
 		var allocation: AttributeAllocation = _fresh()
 		var target: Dictionary = entry["default_attributes"]

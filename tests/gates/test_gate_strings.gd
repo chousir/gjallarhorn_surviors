@@ -4,6 +4,7 @@ extends GutTest
 ## (4) 玩家看得到的中文不寫死在程式（log 與錯誤訊息除外）。
 
 const Checks = preload("res://tests/gates/gate_checks.gd")
+const DataStrings = preload("res://tools/data_strings.gd")
 const CSV_PATH: String = "res://data/strings/zh_TW.csv"
 ## 查翻譯鍵字面值的目錄。
 const KEY_DIRS: PackedStringArray = [
@@ -131,6 +132,27 @@ func test_no_hardcoded_text_in_code() -> void:
 			for problem: String in Checks.hardcoded_text(literals, allowed):
 				problems.append("%s %s" % [Checks.relative(path), problem])
 	assert_true(problems.is_empty(), "寫死在程式的中文（改用翻譯表）：\n" + "\n".join(problems))
+
+
+## 資料檔的 name、desc 是名稱的來源，翻譯表要和它一致（tools/data_strings.gd 的對應）。
+func test_data_names_match_csv() -> void:
+	var csv: Dictionary[String, String] = {}
+	var file: FileAccess = FileAccess.open(CSV_PATH, FileAccess.READ)
+	file.get_csv_line()
+	while not file.eof_reached():
+		var row: PackedStringArray = file.get_csv_line()
+		if row.size() >= 2:
+			csv[row[0]] = row[1]
+	var problems: PackedStringArray = []
+	for entry: Dictionary in DataStrings.entries(GameData):
+		var key: String = entry["key"]
+		if str(entry["text"]).is_empty():
+			problems.append("%s 沒有 name" % entry["where"])
+		elif csv.get(key, "") != entry["text"]:
+			problems.append("%s：%s" % [entry["where"], key])
+	assert_true(
+		problems.is_empty(), "資料的名稱和翻譯表不一致（執行 tools/sync_strings.gd）：\n" + "\n".join(problems)
+	)
 
 
 ## 依各系統組鍵的規則（盡量呼叫遊戲本身組鍵的函式）。

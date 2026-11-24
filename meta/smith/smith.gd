@@ -5,8 +5,8 @@ extends RefCounted
 ##
 ## - 分頁（S1.10-05）：武器、防具（武器以外的部位，含飾品）、全部。
 ## - 列出的裝備 = 這個角色看得到的、不是初始裝備的（初始裝備不可精煉）。別的角色穿著中的照樣列出但鎖定
-##   （碎掉時要改那個角色的檔案）；已到上限（balance.json 的 gear.max_refine）的也鎖定。
-## - 精煉到 n 級：成功率、礦石（Trader.ore_for_refine(n) 那一種）的個數、碎銀都看 balance.json 的 refine
+##   （碎掉時要改那個角色的檔案）；已到上限（平衡區段 gear.max_refine）的也鎖定。
+## - 精煉到 n 級：成功率、礦石（Trader.ore_for_refine(n) 那一種）的個數、碎銀都看 平衡區段 refine
 ##   （03-formulas.md 第 17 節）。先扣礦石與碎銀，再擲成功率（成功失敗都要付）。
 ## - 成功：精煉等級 +1。失敗（只有成功率 < 100% 的 +5 起會失敗）：裝備連同上面的卡片從倉庫永久消失
 ##   （S1.9-06；卡片在裝備的 cards 裡，不放回收藏）。這個角色穿著時那一欄空出來；如果是武器（武器欄不能空），
@@ -51,7 +51,7 @@ const KEY_ITEM: String = "item"
 
 var catalog: GearCatalog
 var trader: Trader
-## balance.json 的 refine 區段。
+## 平衡區段 refine 區段。
 var config: Dictionary = {}
 
 
@@ -70,7 +70,7 @@ static func from_game_data(gear_catalog: GearCatalog = null, ore_trader: Trader 
 	)
 
 
-## 精煉等級的上限（balance.json 的 gear.max_refine）。
+## 精煉等級的上限（平衡區段 gear.max_refine）。
 func max_level() -> int:
 	return int(catalog.config.get("max_refine", 0))
 

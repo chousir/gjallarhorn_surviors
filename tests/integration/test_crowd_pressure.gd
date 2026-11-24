@@ -1,6 +1,6 @@
 extends GutTest
 ## 怪群壓力的量測（D-12；設計見 docs/plans/phase-03a-review-fixes.md 第 1.3、2.1 節）。
-## 用正式資料（monsters.json、balance.json、map_test_arena），headless、固定種子、固定 delta。
+## 用正式資料（data/monsters/、平衡區段、map_test_arena），headless、固定種子、固定 delta。
 ##
 ## 1. 被包圍時每秒挨打幾下：玩家站在測試地圖右下的空地 (85, 85) 不動，在周圍 3～12 單位的環帶
 ##    均勻抽角度與距離放 N 隻怪，跑 30 秒，統計最後 12 秒。「同時攻擊的怪數」= 每秒被打的下數
@@ -24,7 +24,7 @@ const MEASURE_SECONDS: float = 12.0
 ## 混合怪群的種類；-1 = 依 spawn_weight 抽。
 const MIXED: int = -1
 const COUNTS: Array[int] = [10, 50, 200]
-## 預設劍士的固定護甲（只用在「扣護甲後的 HP／秒」這一欄，與 classes.json 一致即可）。
+## 預設劍士的固定護甲（只用在「扣護甲後的 HP／秒」這一欄，與 data/classes/ 一致即可）。
 const SWORDSMAN_ARMOR: float = 2.0
 
 ## 驗收門檻（phase-03a-review-fixes.md 的軟碰撞驗收表）。
@@ -70,7 +70,7 @@ func _make_manager() -> EnemyManager:
 	)
 
 
-## 種類索引 → 怪物 ID 的權重陣列（依 monsters.json 的 spawn_weight）。
+## 種類索引 → 怪物 ID 的權重陣列（依 data/monsters/ 的 spawn_weight）。
 func _weights(manager: EnemyManager) -> PackedFloat32Array:
 	var weights: PackedFloat32Array = []
 	weights.resize(manager.type_ids.size())

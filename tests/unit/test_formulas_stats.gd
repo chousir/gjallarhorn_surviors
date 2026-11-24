@@ -1,9 +1,9 @@
 extends GutTest
 ## core/formulas.gd 第 1～2、3、5～10、12～16 節的測試（第 4、11 節與本局等級在 test_formulas.gd）。
-## 【提案】的係數一律從 data/balance.json 讀取，所以這些測試同時確認資料檔與 03-formulas.md 的數值一致。
+## 【提案】的係數一律從 平衡區段 讀取，所以這些測試同時確認資料檔與 03-formulas.md 的數值一致。
 
 const TOLERANCE: float = 0.0005
-## 冷卻縮減點數（balance.json 的 cooldown_points）。
+## 冷卻縮減點數（平衡區段 cooldown_points）。
 const CD_CAP: float = 0.25
 const CD_HALF: float = 20.0
 

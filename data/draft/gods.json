@@ -1,0 +1,230 @@
+{
+	"gods": [
+		{
+			"id": "god_tyr",
+			"name": "提爾（處刑之神）",
+			"desc": "狂擊爆擊率 +%s%%、爆擊傷害 +%s%%。",
+			"skill": "sw_bash",
+			"class": "swordsman",
+			"effect": "crit",
+			"values": {"crit_bonus": [0.25, 0.025], "crit_damage_bonus": [0.5, 0.05]},
+			"text": [["crit_bonus", "percent"], ["crit_damage_bonus", "percent"]]
+		},
+		{
+			"id": "god_surtr",
+			"name": "蘇爾特（焚世者）",
+			"desc": "留下燃燒地面 %s 秒，每 %s 秒造成 %s%% 傷害。",
+			"skill": "sw_flame_burst",
+			"class": "swordsman",
+			"effect": "burning_ground",
+			"values": {
+				"radius_ratio": [0.8, 0.0],
+				"duration": [3.0, 0.3],
+				"tick_interval": [0.5, 0.0],
+				"damage_ratio": [0.25, 0.025]
+			},
+			"text": [["duration", "number"], ["tick_interval", "number"], ["damage_ratio", "percent"]]
+		},
+		{
+			"id": "god_vidar",
+			"name": "維達（沉默復仇者）",
+			"desc": "每第 %s 下揮砍震擊周圍 %s 公尺，傷害 %s%%。",
+			"skill": "sw_basic",
+			"class": "swordsman",
+			"effect": "nth_hit_shock",
+			"values": {"every": [4.0, 0.0], "radius": [2.5, 0.1], "damage_ratio": [1.0, 0.1]},
+			"text": [["every", "int"], ["radius", "number"], ["damage_ratio", "percent"]]
+		},
+		{
+			"id": "god_ullr",
+			"name": "烏勒爾（獵神）",
+			"desc": "劍氣多分裂 %s 道、散開更廣，傷害 %s%%。",
+			"skill": "sw_sword_wave",
+			"class": "swordsman",
+			"effect": "params",
+			"values": {"count_add": [2.0, 0.0], "spread_scale": [3.0, 0.0], "damage_scale": [1.0, 0.08]},
+			"text": [["count_add", "int"], ["damage_scale", "percent"]],
+			"param_add": {"count": "count_add"},
+			"param_scale": {"spread_deg": "spread_scale"},
+			"multiplier_value": "damage_scale"
+		},
+		{
+			"id": "god_heimdall",
+			"name": "海姆達爾（守望者）",
+			"desc": "被挑釁的敵人攻擊你時，受到 ATK %s%% 反傷。",
+			"skill": "sw_provoke",
+			"class": "swordsman",
+			"effect": "reflect",
+			"values": {"damage_ratio": [1.5, 0.15]},
+			"text": [["damage_ratio", "percent"]]
+		},
+		{
+			"id": "god_magni",
+			"name": "馬格尼（剛力）",
+			"desc": "霸體期間受到的傷害 %s%% 轉為護盾（上限最大 HP %s%%）。",
+			"skill": "sw_endure",
+			"class": "swordsman",
+			"effect": "shield",
+			"values": {"shield_ratio": [0.5, 0.05], "cap_ratio": [0.3, 0.0]},
+			"text": [["shield_ratio", "percent"], ["cap_ratio", "percent"]]
+		},
+		{
+			"id": "god_fenrir_blood",
+			"name": "芬里爾之血",
+			"desc": "HP 低於 %s%% 時範圍 %s%%、吸血 %s%%。",
+			"skill": "sw_whirlwind",
+			"class": "swordsman",
+			"effect": "low_hp_frenzy",
+			"values": {"hp_threshold": [0.5, 0.0], "area_scale": [1.5, 0.05], "lifesteal": [0.03, 0.003]},
+			"text": [["hp_threshold", "percent"], ["area_scale", "percent"], ["lifesteal", "percent"]]
+		},
+		{
+			"id": "god_loki",
+			"name": "洛基（詭計之神）",
+			"desc": "環繞火焰數量 ×%s，大小 %s%%。",
+			"skill": "mg_fire_orbit",
+			"class": "mage",
+			"effect": "params",
+			"values": {"count_scale": [2.0, 0.0], "radius_scale": [0.6, 0.04]},
+			"text": [["count_scale", "int"], ["radius_scale", "percent"]],
+			"param_scale": {"count": "count_scale", "radius": "radius_scale"}
+		},
+		{
+			"id": "god_muspel",
+			"name": "穆斯貝爾之子",
+			"desc": "火牆改為在周圍 %s 公尺築成一圈，傷害 %s%%。",
+			"skill": "mg_fire_wall",
+			"class": "mage",
+			"effect": "ring_wall",
+			"values": {"ring_radius": [3.0, 0.1], "segments": [8.0, 0.0], "damage_scale": [1.0, 0.08]},
+			"text": [["ring_radius", "number"], ["damage_scale", "percent"]],
+			"multiplier_value": "damage_scale"
+		},
+		{
+			"id": "god_baldr",
+			"name": "巴德爾（光明）",
+			"desc": "命中 %s 秒後原地再爆炸，傷害 %s%%。",
+			"skill": "mg_fire_ball",
+			"class": "mage",
+			"effect": "second_blast",
+			"values": {"delay": [0.5, 0.0], "damage_ratio": [0.6, 0.06]},
+			"text": [["delay", "number"], ["damage_ratio", "percent"]]
+		},
+		{
+			"id": "god_skadi",
+			"name": "絲卡蒂（凜冬女神）",
+			"desc": "擊殺減速或凍結的敵人時碎裂 %s 公尺，傷害 %s%%。",
+			"skill": "mg_blizzard",
+			"class": "mage",
+			"effect": "shatter",
+			"values": {"radius": [2.5, 0.1], "damage_ratio": [0.8, 0.08]},
+			"text": [["radius", "number"], ["damage_ratio", "percent"]]
+		},
+		{
+			"id": "god_ymir",
+			"name": "尤彌爾之息",
+			"desc": "之後再脈動 %s 次（每 %s 秒），傷害 %s%% 並凍結。",
+			"skill": "mg_frost_nova",
+			"class": "mage",
+			"effect": "pulse",
+			"values": {"pulses": [2.0, 0.0], "interval": [0.6, 0.0], "damage_ratio": [0.6, 0.06]},
+			"text": [["pulses", "int"], ["interval", "number"], ["damage_ratio", "percent"]]
+		},
+		{
+			"id": "god_odin",
+			"name": "奧丁（眾神之父）",
+			"desc": "英靈彈多 %s 發、追蹤更靈敏，傷害 %s%%。",
+			"skill": "mg_einherjar_bolts",
+			"class": "mage",
+			"effect": "params",
+			"values": {"count_add": [3.0, 0.0], "turn_scale": [1.5, 0.0], "damage_scale": [1.0, 0.08]},
+			"text": [["count_add", "int"], ["damage_scale", "percent"]],
+			"param_add": {"count": "count_add"},
+			"param_scale": {"turn_rate": "turn_scale"},
+			"multiplier_value": "damage_scale"
+		},
+		{
+			"id": "god_thor",
+			"name": "索爾（雷神）",
+			"desc": "每道落雷再連鎖 %s 個敵人，傷害 %s%%。",
+			"skill": "mg_thunderstorm",
+			"class": "mage",
+			"effect": "chain",
+			"values": {"targets": [2.0, 0.0], "radius": [4.0, 0.0], "damage_ratio": [0.5, 0.05]},
+			"text": [["targets", "int"], ["damage_ratio", "percent"]]
+		},
+		{
+			"id": "god_freyja",
+			"name": "芙蕾雅（女武神之主）",
+			"desc": "每擊殺一個敵人，回復最大 HP 的 %s%%。",
+			"skill": "mg_chain_lightning",
+			"class": "mage",
+			"effect": "kill_heal",
+			"values": {"heal_ratio": [0.015, 0.0015]},
+			"text": [["heal_ratio", "percent"]]
+		},
+		{
+			"id": "god_modi",
+			"name": "摩迪（勇武）",
+			"kind": "blessing",
+			"attribute": "str",
+			"classes": ["swordsman"],
+			"affixes": [
+				{"stat": "str", "min": 1.0, "max": 5.0, "display": "flat"},
+				{"stat": "physical_damage_bonus", "min": 0.1, "max": 0.2, "display": "percent"}
+			]
+		},
+		{
+			"id": "god_hermod",
+			"name": "赫爾莫德（迅捷信使）",
+			"kind": "blessing",
+			"attribute": "agi",
+			"affixes": [
+				{"stat": "agi", "min": 1.0, "max": 5.0, "display": "flat"},
+				{"stat": "haste", "min": 4.0, "max": 10.0, "display": "flat"}
+			]
+		},
+		{
+			"id": "god_idunn",
+			"name": "伊登（青春女神）",
+			"kind": "blessing",
+			"attribute": "vit",
+			"affixes": [
+				{"stat": "vit", "min": 1.0, "max": 5.0, "display": "flat"},
+				{"stat": "hp_pct", "min": 0.06, "max": 0.15, "display": "percent"}
+			]
+		},
+		{
+			"id": "god_mimir",
+			"name": "密米爾（智慧之泉）",
+			"kind": "blessing",
+			"attribute": "int",
+			"classes": ["mage"],
+			"affixes": [
+				{"stat": "int", "min": 1.0, "max": 5.0, "display": "flat"},
+				{"stat": "magical_damage_bonus", "min": 0.1, "max": 0.2, "display": "percent"}
+			]
+		},
+		{
+			"id": "god_bragi",
+			"name": "布拉基（詩歌之神）",
+			"kind": "blessing",
+			"attribute": "dex",
+			"affixes": [
+				{"stat": "dex", "min": 1.0, "max": 5.0, "display": "flat"},
+				{"stat": "cast_speed", "min": 6.0, "max": 15.0, "display": "flat"}
+			]
+		},
+		{
+			"id": "god_norns",
+			"name": "諾倫（命運三女神）",
+			"kind": "blessing",
+			"attribute": "luk",
+			"affixes": [
+				{"stat": "luk", "min": 1.0, "max": 5.0, "display": "flat"},
+				{"stat": "crit_bonus", "min": 0.01, "max": 0.05, "display": "percent"}
+			]
+		}
+	],
+	"balance": {"gods": {"card_weight": 2.0, "max_refine": 10, "blessing_weight": 1.0}}
+}

@@ -1,7 +1,7 @@
 class_name CharacterProfile
 extends RefCounted
 ## 創角的規則（S1.2-01～02）：名稱檢查、外觀選項的查詢、組出交給 SaveRepository.create_character 的資料。
-## 外觀選項來自 data/appearance.json（GameData.appearance），由呼叫端傳進來，所以可以直接測試。
+## 外觀選項來自 data/engine/appearance.json（GameData.appearance），由呼叫端傳進來，所以可以直接測試。
 
 ## 名稱檢查的結果（翻譯表的 ID；空字串 = 可以用）。
 const NAME_OK: String = ""

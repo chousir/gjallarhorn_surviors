@@ -1,0 +1,35 @@
+{
+	"ores": [
+		{
+			"id": "ore_bog_iron",
+			"name": "沼鐵礦",
+			"desc": "從沼澤淤泥裡淘洗出的鐵砂，鐵匠用來做最初幾道鍛打。",
+			"price": 20,
+			"refine_min": 1,
+			"refine_max": 4
+		},
+		{
+			"id": "ore_star_iron",
+			"name": "星隕鐵",
+			"desc": "從天外墜落的隕鐵，質地堅硬，經得起更深的鍛打。",
+			"price": 80,
+			"refine_min": 5,
+			"refine_max": 7
+		},
+		{
+			"id": "ore_rune_steel",
+			"name": "符文鋼錠",
+			"desc": "侏儒以符文淬煉的鋼錠，只用在最頂尖的精煉。",
+			"price": 250,
+			"refine_min": 8,
+			"refine_max": 10
+		}
+	],
+	"balance": {
+		"refine": {
+			"success_rates": [1.0, 1.0, 1.0, 1.0, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1],
+			"ores_by_level": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+			"silver_by_level": [10, 15, 20, 25, 50, 75, 100, 150, 200, 300]
+		}
+	}
+}

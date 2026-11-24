@@ -51,7 +51,7 @@ static func options(
 
 
 ## 角色可選的起手技能：綠框來自角色檔已確定的天賦（不合法的配點當作全部重置，同遠征的 sanitize）；
-## 沒有天賦資料的職業用 classes.json 的 pre_talent_unlocked_skills。不改 character。
+## 沒有天賦資料的職業用 data/classes/ 的 pre_talent_unlocked_skills。不改 character。
 static func options_for_character(
 	character: Dictionary,
 	class_data: Dictionary,

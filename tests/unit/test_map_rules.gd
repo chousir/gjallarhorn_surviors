@@ -1,6 +1,6 @@
 extends GutTest
 ## 地圖規範（core/map_rules.gd、04-architecture.md 第 9 節）。
-## data/maps/ 中沒有標 "rules_exempt": true 的地圖都要通過三條規則；規則本身用小地圖驗證
+## data/world/maps/ 中沒有標 "rules_exempt": true 的地圖都要通過三條規則；規則本身用小地圖驗證
 ## （一張合格、每條規則各一張不合格）。
 
 ## 規則 2：相距 10～40 單位的點對，路徑 ÷ 直線的第 95 百分位與最大值。

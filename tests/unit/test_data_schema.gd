@@ -373,12 +373,15 @@ func _check_basic_attack(class_id: String, attack: Dictionary) -> void:
 
 
 ## 技能資料（data/skills/*.json）：必要欄位、ID 與檔名一致、前綴對應職業、行為基底存在、
-## 詞條池只能用標籤允許的詞條（S1.5-04，對照 data/skill_tags.json）。
-## god 的交叉引用要等階段 3 的 gods.json；目前只檢查前綴。
+## 詞條池只能用標籤允許的詞條（S1.5-04，對照 data/draft/level_up.json 的 tags）。
+## god 的交叉引用要等階段 3 的 data/draft/gods.json；目前只檢查前綴。
 func test_skills() -> void:
 	var tag_table: Dictionary = GameData.skill_tags.get("tags", {})
 	var behaviors: Array = GameData.skill_tags.get("behaviors", [])
-	assert_gt(tag_table.size(), 0, "skill_tags.json 有標籤表")
+	assert_gt(tag_table.size(), 0, "draft/level_up.json 有標籤表")
+	for tag: String in tag_table:
+		for affix: String in tag_table[tag]:
+			assert_true(GameData.affixes.has(affix), "標籤 %s 允許的詞條 %s 有定義" % [tag, affix])
 	var files: PackedStringArray = GameData.list_json_files(GameData.SKILLS_DIR)
 	assert_gt(files.size(), 0, "至少一個技能")
 	for path: String in files:
@@ -386,6 +389,7 @@ func test_skills() -> void:
 		var skill_id: String = str(skill.get("id", ""))
 		assert_eq(skill_id, path.get_file().get_basename(), "技能 ID 與檔名一致：%s" % path)
 		var class_id: String = str(skill.get("class", ""))
+		assert_eq(path.get_base_dir().get_file(), class_id, "技能檔放在職業的目錄：%s" % path)
 		assert_true(
 			skill_id.begins_with(CLASS_SKILL_PREFIX.get(class_id, "?")),
 			"%s 的前綴對應職業 %s" % [skill_id, class_id]
@@ -431,7 +435,7 @@ func test_skills() -> void:
 			assert_ne(tr(key), key, "%s 有翻譯：%s" % [skill_id, key])
 
 
-## 普攻的被動（data/passives.json；SX-14、SX-16）：ID 前綴、職業、對應的是該職業的普攻、
+## 普攻的被動（data/classes/ 的 passives；SX-14、SX-16）：ID 前綴、職業、對應的是該職業的普攻、
 ## 每一級都有數值而且遞增、效果有實作、有翻譯。
 func test_passives() -> void:
 	assert_eq(GameData.passives.size(), 2, "兩個普攻被動")
@@ -445,7 +449,10 @@ func test_passives() -> void:
 			str(GameData.get_class_data(class_id).get("basic_attack", "")),
 			"%s 掛在該職業的普攻上" % passive_id
 		)
-		assert_ne(str(passive.get("branch", "")), "", "%s 有天賦分支" % passive_id)
+		var branch_ids: Array = GameData.talents.get("branches", []).map(
+			func(branch: Dictionary) -> String: return str(branch["id"])
+		)
+		assert_has(branch_ids, str(passive.get("branch", "")), "%s 的天賦分支存在" % passive_id)
 		var effect: String = str(passive.get("effect", ""))
 		assert_has(
 			[BasicAttack.PASSIVE_CLEAVE, BasicAttack.PASSIVE_PIERCE],

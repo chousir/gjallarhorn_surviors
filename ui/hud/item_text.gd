@@ -4,11 +4,15 @@ extends RefCounted
 ## 效果行依資料的 display：
 ## - percent：「傷害 +20%」；percent_reduction：「受到傷害 −5%」；
 ## - flat：「詠唱速度 +15」「STR +5」「最大 HP +30」；
-## - periodic_heal：「每 5 秒回復最大 HP 5%」（間隔來自 balance.json 的 run_items）。
+## - periodic_heal：「每 5 秒回復最大 HP 5%」（間隔來自 平衡區段 run_items）。
 
 
 static func name_of(item_id: String) -> String:
-	return _tr("ITEM_%s_NAME" % item_id.to_upper())
+	return _tr(name_key(item_id))
+
+
+static func name_key(item_id: String) -> String:
+	return "ITEM_%s_NAME" % item_id.to_upper()
 
 
 static func category_of(data: Dictionary) -> String:

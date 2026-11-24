@@ -165,7 +165,7 @@ func reset_attributes() -> void:
 	_refresh_attributes()
 
 
-## 套用目前職業的推薦配點（classes.json 的 default_attributes）。
+## 套用目前職業的推薦配點（data/classes/ 的 default_attributes）。
 func apply_recommended() -> void:
 	allocation.apply_target(GameData.classes[class_index].get("default_attributes", {}))
 	_refresh_attributes()

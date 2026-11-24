@@ -58,7 +58,7 @@ var _map: ArenaMap
 var _lifetime_slack: float = 1.0
 
 
-## config：balance.json 的 "projectiles" 區段。
+## config：平衡區段 的 "projectiles" 區段。
 func _init(map: ArenaMap, config: Dictionary) -> void:
 	_map = map
 	capacity = int(config.get("capacity", 0))

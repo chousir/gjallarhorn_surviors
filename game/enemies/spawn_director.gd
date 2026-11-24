@@ -70,8 +70,8 @@ var _event_scale: float = 1.0
 var _backlog: float = 0.0
 
 
-## battle：要接手生成的戰鬥（建立後 Battle.director 指向本物件）；map_data：data/maps/<ID>.json；
-## balance：balance.json；settings：難度（null = 預設難度）。
+## battle：要接手生成的戰鬥（建立後 Battle.director 指向本物件）；map_data：data/world/maps/<ID>.json；
+## balance：平衡區段；settings：難度（null = 預設難度）。
 ## 建立時就把難度的 HP、傷害、移速倍率套到怪物種類上，並關掉 EnemySpawner 的定時生成。
 func _init(
 	battle: Battle, map_data: Dictionary, balance: Dictionary, settings: DifficultySettings = null

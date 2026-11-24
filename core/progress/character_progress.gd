@@ -3,7 +3,7 @@ extends RefCounted
 ## 角色的永久等級（S1.1-03、SX-02，03-formulas.md 第 21 節）：遠征結算的 Base／Job 經驗、
 ## 套用到角色檔（可連升多級、Base 升級給素質點、到上限後經驗不再累積）。不依賴場景樹。
 ##
-## config：balance.json 的 character_level；attributes：balance.json 的 attributes（每級的素質點）。
+## config：平衡區段 character_level；attributes：平衡區段 attributes（每級的素質點）。
 
 ## 結算摘要的鍵（Session 與結算畫面共用）。
 const KEY_BASE_XP: String = "base_xp"

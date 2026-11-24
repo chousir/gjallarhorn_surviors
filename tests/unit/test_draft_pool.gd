@@ -25,7 +25,9 @@ func _context(
 	context.weapon_class = str(class_data.get("default_weapon", ""))
 	context.has_shield = bool(class_data.get("default_shield", false))
 	context.affix_table = GameData.affixes
-	context.config = GameData.get_balance_section("draft")
+	context.config = GameData.get_balance_section("draft").merged(
+		GameData.get_balance_section("quality")
+	)
 	return context
 
 
@@ -42,7 +44,7 @@ func _ids(cards: Array[DraftCard], kind: DraftCard.Kind) -> PackedStringArray:
 
 
 func test_quality_weights_shift_with_discovery() -> void:
-	var config: Dictionary = GameData.get_balance_section("draft")
+	var config: Dictionary = GameData.get_balance_section("quality")
 	var base: PackedFloat32Array = PackedFloat32Array(config.get("quality_base", []))
 	var shift: float = float(config.get("quality_shift_per_10pct", 0.0))
 	var split: PackedFloat32Array = PackedFloat32Array(config.get("quality_shift_split", []))

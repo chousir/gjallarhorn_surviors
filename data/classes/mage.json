@@ -1,0 +1,48 @@
+{
+	"order": 2,
+	"class": {
+		"id": "mage",
+		"name": "魔法師",
+		"desc": "遠程魔法職業，主素質 INT。血量低、沒有基礎護甲，靠走位、火牆阻擋與冰系控場生存。",
+		"attack_type": "ranged",
+		"default_weapon": "staff",
+		"base_hp": 60.0,
+		"hp_per_base_level": 3.0,
+		"base_armor": 0.0,
+		"default_attributes": {"str": 1, "agi": 4, "vit": 3, "int": 13, "dex": 7, "luk": 1},
+		"starter_gear": [
+			{"base": "eq_oak_staff", "value": 35},
+			{"base": "eq_rune_robe", "value": 4},
+			{"base": "eq_wool_trousers", "value": 3}
+		],
+		"pre_talent_unlocked_skills": [
+			"mg_fire_ball",
+			"mg_fire_wall",
+			"mg_fire_orbit",
+			"mg_frost_nova",
+			"mg_blizzard",
+			"mg_thunderstorm",
+			"mg_chain_lightning"
+		],
+		"greybox_body_color": "8a4fc4",
+		"greybox_weapon_color": "7a5230",
+		"greybox_weapon_size": [0.1, 1.5, 0.1],
+		"pre_talent_passives": {},
+		"basic_attack": "mg_basic",
+		"default_start_skill": "mg_fire_bolt",
+		"default_shield": false,
+		"cast_light": true,
+		"cast_light_color": "ffcf7a"
+	},
+	"passives": [
+		{
+			"id": "passive_pierce",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"skill": "mg_basic",
+			"effect": "pierce",
+			"max_level": 3,
+			"values": [0.2, 0.35, 0.5]
+		}
+	]
+}

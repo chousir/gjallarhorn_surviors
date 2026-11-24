@@ -9,8 +9,8 @@ extends RefCounted
 ## - 卡片只能賣收藏中的（CardSockets.count；鑲在裝備上的不算）。
 ## - 賣掉鑲了卡片的裝備：先把卡片卸下放回收藏（不跟著賣掉）【提案】。
 ## - 售價（03-formulas.md 第 16.2 節【提案】）：裝備的碎銀依單件戰備值、盟約印記依品質與階級；卡片依怪物的
-##   階級（一般、頭目、災主）。參數在 balance.json 的 trader。
-## - 購買頁：data/ores.json 的礦石，用碎銀買，一次 1 個或 bulk_count 個。
+##   階級（一般、頭目、災主）。參數在 平衡區段 trader。
+## - 購買頁：data/economy/refine.json 的 ores 的礦石，用碎銀買，一次 1 個或 bulk_count 個。
 
 const CATEGORY_ALL: String = ""
 const CATEGORY_CARD: String = "card"
@@ -40,11 +40,11 @@ const KEY_RETURNED: String = "returned"
 const DEFAULT_RANK: String = "normal"
 
 var catalog: GearCatalog
-## balance.json 的 trader 區段。
+## 平衡區段 trader 區段。
 var config: Dictionary = {}
-## data/ores.json 的礦石，依檔案順序（= 購買頁的順序）。
+## data/economy/refine.json 的 ores 的礦石，依檔案順序（= 購買頁的順序）。
 var ores: Array[Dictionary] = []
-## 怪物 ID → 階級（monsters.json 的 rank），卡片的售價用。
+## 怪物 ID → 階級（data/monsters/ 的 rank），卡片的售價用。
 var monster_ranks: Dictionary[String, String] = {}
 
 
@@ -160,7 +160,7 @@ static func lock_reason(
 	return LOCK_NONE
 
 
-## 販賣頁列出的卡片：收藏中（沒有鑲嵌）至少一張的，依 cards.json 的順序；資料裡沒有的卡不列。
+## 販賣頁列出的卡片：收藏中（沒有鑲嵌）至少一張的，依 data/cards/ 的順序；資料裡沒有的卡不列。
 func sale_cards(account: Dictionary) -> PackedStringArray:
 	var result: PackedStringArray = []
 	if catalog.cards == null:

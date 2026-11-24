@@ -1,7 +1,0 @@
-{
-	"ores": [
-		{"id": "ore_bog_iron", "price": 20, "refine_min": 1, "refine_max": 4},
-		{"id": "ore_star_iron", "price": 80, "refine_min": 5, "refine_max": 7},
-		{"id": "ore_rune_steel", "price": 250, "refine_min": 8, "refine_max": 10}
-	]
-}

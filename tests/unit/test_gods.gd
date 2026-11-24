@@ -120,7 +120,7 @@ func _damage_of(skill_id: String) -> float:
 # ---- 資料 ----
 
 
-## 轉化神祇（gods.json 裡不是一般神祇的；一般神祇在 test_god_blessings）。
+## 轉化神祇（data/draft/gods.json 裡不是一般神祇的；一般神祇在 test_god_blessings）。
 func _transform_gods() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for god_id: String in GameData.gods:
@@ -137,7 +137,7 @@ func test_every_skill_god_points_back() -> void:
 		if god_id.is_empty():
 			continue
 		checked += 1
-		assert_true(GameData.gods.has(god_id), "%s 的神祇 %s 在 gods.json" % [skill_id, god_id])
+		assert_true(GameData.gods.has(god_id), "%s 的神祇 %s 在 draft/gods.json" % [skill_id, god_id])
 		var god: Dictionary = GameData.gods.get(god_id, {})
 		assert_eq(str(god.get("skill", "")), skill_id, "%s 指回 %s" % [god_id, skill_id])
 		assert_eq(str(god.get("class", "")), str(skill.get("class", "")), "%s 的職業" % god_id)

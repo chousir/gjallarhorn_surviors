@@ -35,7 +35,7 @@ var _cursor: int = 0
 var _player_hit_slot: int = -1
 
 
-## config：balance.json 的 "damage_numbers" 區段。
+## config：平衡區段 的 "damage_numbers" 區段。
 func _init(config: Dictionary) -> void:
 	capacity = int(config.get("capacity", 0))
 	lifetime = float(config.get("lifetime", 0.0))

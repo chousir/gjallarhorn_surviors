@@ -47,7 +47,7 @@ static func socketed_count(account: Dictionary, card_id: String) -> int:
 	return total
 
 
-## 卡片頁列出的卡：資料裡有、收藏或鑲嵌中至少一張（依 cards.json 的順序；不在資料裡的略過）。
+## 卡片頁列出的卡：資料裡有、收藏或鑲嵌中至少一張（依 data/cards/ 的順序；不在資料裡的略過）。
 static func owned_ids(account: Dictionary, catalog: CardCatalog) -> PackedStringArray:
 	var result: PackedStringArray = []
 	for card_id: String in catalog.ids():

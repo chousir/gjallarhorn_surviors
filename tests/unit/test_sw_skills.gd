@@ -1,7 +1,7 @@
 extends GutTest
 ## 劍士技能：每個技能至少一個測試，傷害落在公式預期值（ATK × 倍率），特殊規則各一個測試。
 ## 狂擊、劍氣斬、烈焰爆斬、霸體的基本行為在 test_skill_framework；這裡補上其他技能與武器限制。
-## 職業數值自訂（ATK 40、素質全 0），怪物用 data/monsters.json。
+## 職業數值自訂（ATK 40、素質全 0），怪物用 data/monsters/。
 
 const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
 
@@ -77,7 +77,7 @@ func test_basic_attack_interval_follows_weapon() -> void:
 		Rng.new(1),
 		GameData.skills
 	)
-	assert_eq(battle.attack.id, "sw_basic", "揮砍來自 data/skills/sw_basic.json")
+	assert_eq(battle.attack.id, "sw_basic", "揮砍來自 data/skills/swordsman/sw_basic.json")
 	assert_true(battle.attack.use_weapon_interval, "揮砍的間隔依武器")
 	# 預設劍士：AGI 4、DEX 3 → 普攻急速 = 0.67 × 4 + 0.17 × 3 = 3.19。
 	var expected: float = 1.0 * 100.0 / 103.19

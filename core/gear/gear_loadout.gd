@@ -244,7 +244,7 @@ static func purge_owned(account: Dictionary, character_id: String) -> int:
 
 ## 把穿著的裝備套進 stats（取代之前的所有裝備與卡片修正）：數值修正、裝備上的卡片（S1.9-05
 ## 只有穿著中的裝備上的卡片生效 = 只有這裡的 items；catalog.cards 是 null 時不套）、武器類別（沒有武器時
-## 用職業的 default_weapon）、是否持盾。class_data：classes.json 的職業。
+## 用職業的 default_weapon）、是否持盾。class_data：data/classes/ 的職業。
 static func apply(
 	stats: CharacterStats, items: Array[Dictionary], catalog: GearCatalog, class_data: Dictionary
 ) -> void:

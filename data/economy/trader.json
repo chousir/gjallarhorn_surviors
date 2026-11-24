@@ -1,0 +1,14 @@
+{
+	"balance": {
+		"trader": {
+			"silver_per_gear_score": 2.0,
+			"marks_per_tier_by_quality": [0, 1, 2, 4, 8],
+			"card_prices": {
+				"normal": {"silver": 30, "marks": 2},
+				"miniboss": {"silver": 100, "marks": 6},
+				"boss": {"silver": 250, "marks": 15}
+			},
+			"bulk_count": 10
+		}
+	}
+}

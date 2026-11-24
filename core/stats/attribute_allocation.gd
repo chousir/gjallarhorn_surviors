@@ -3,7 +3,7 @@ extends RefCounted
 ## 素質配點（S1.2-02～03；03-formulas.md 第 1 節）：創角與角色面板共用。
 ## 每項素質從「下限」開始（創角時是初始值 1，角色面板時是已經存檔的值），用 points 點往上加；
 ## 每加 1 點的消耗依目前值遞增（Formulas.attribute_point_cost），退回 1 點時退回同樣的消耗。
-## 不依賴場景樹；balance.json 的 attributes 區段由呼叫端傳進來。
+## 不依賴場景樹；平衡區段 attributes 區段由呼叫端傳進來。
 
 ## 六項素質目前的值（StatIds.ATTRIBUTES 的字串 → 值）。
 var values: Dictionary[String, int] = {}
@@ -18,7 +18,7 @@ var _max_value: int = 99
 
 
 ## floors：每項素質的下限（缺的用 config.initial_value）；points：可以分配的點數；
-## config：balance.json 的 attributes 區段（point_cost_base、point_cost_step、max_value、initial_value）。
+## config：平衡區段 attributes 區段（point_cost_base、point_cost_step、max_value、initial_value）。
 func _init(floors: Dictionary, points: int, config: Dictionary) -> void:
 	_cost_base = int(config.get("point_cost_base", _cost_base))
 	_cost_step = int(config.get("point_cost_step", _cost_step))

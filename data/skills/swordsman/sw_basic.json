@@ -1,0 +1,20 @@
+{
+	"id": "sw_basic",
+	"name": "揮砍",
+	"desc": "揮砍射程內最優先的一個敵人。攻擊間隔取決於武器。",
+	"class": "swordsman",
+	"tags": ["single"],
+	"behavior": "basic_attack",
+	"kind": "melee_single",
+	"scaling": "atk",
+	"base_multiplier": 1.0,
+	"use_weapon_interval": true,
+	"fixed_interval": 0.8,
+	"range": 2.8,
+	"is_basic_skill": true,
+	"affix_pool": ["damage", "cooldown", "count", "range"],
+	"god": "god_vidar",
+	"icon": "res://assets/icons/skill_placeholder.png",
+	"greybox_color": "fff0c0",
+	"params": {}
+}

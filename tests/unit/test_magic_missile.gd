@@ -36,7 +36,7 @@ const ENEMY_CONFIG: Dictionary = {
 	"flow_cells_per_frame": 300,
 	"flow_margin": 0.05,
 }
-## 和 data/skills/mg_basic.json 相同的散射與追蹤設定（傷害、間隔另訂，方便算）。
+## 和 data/skills/mage/mg_basic.json 相同的散射與追蹤設定（傷害、間隔另訂，方便算）。
 const MISSILE: Dictionary = {
 	"id": "mg_basic",
 	"kind": "projectile",

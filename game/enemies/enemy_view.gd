@@ -1,7 +1,7 @@
 class_name EnemyView
 extends Node3D
 ## 把 EnemyManager 的怪物畫出來（04-architecture.md 第 5 節）：每種怪一個 MultiMeshInstance3D，
-## 不為每隻怪建立節點。灰盒階段是依種類上色的膠囊，體型取自 monsters.json 的 radius／height。
+## 不為每隻怪建立節點。灰盒階段是依種類上色的膠囊，體型取自 data/monsters/ 的 radius／height。
 ##
 ## 每幀把所有怪依種類填進各自的實例緩衝區（Godot 4.7.2 的格式：每個實例 16 個 float，
 ## 前 12 個是 3×4 的變換矩陣，逐列排列，所以位移在第 3、7、11 個；後 4 個是 custom data），
@@ -29,7 +29,7 @@ var _cursors: PackedInt32Array = []
 var _inv_flash_time: float = 0.0
 
 
-## monsters：data/monsters.json 的怪物清單（順序須與 EnemyManager 相同）；bounds：地圖範圍。
+## monsters：data/monsters/ 的怪物清單（順序須與 EnemyManager 相同）；bounds：地圖範圍。
 func setup(manager: EnemyManager, monsters: Array[Dictionary], bounds: Rect2) -> void:
 	_manager = manager
 	_inv_flash_time = 1.0 / manager.hit_flash_time if manager.hit_flash_time > 0.0 else 0.0

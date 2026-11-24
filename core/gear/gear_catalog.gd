@@ -1,12 +1,12 @@
 class_name GearCatalog
 extends RefCounted
-## 永久裝備的資料（S1.9-01～04、SX-09～10）：基底、詞綴池、品質的詞綴結構、balance.json 的 gear。
+## 永久裝備的資料（S1.9-01～04、SX-09～10）：基底、詞綴池、品質的詞綴結構、平衡區段 gear。
 ## 不依賴場景樹；資料由呼叫端傳入（遊戲裡用 from_game_data），所以可以直接測試。
 ##
-## - 基底（data/equipment_bases.json）：id、slot（GearSlots 的部位）、class（空字串 = 兩職業都能穿）、
-##   weapon_class（武器才有，balance.json weapon_classes 的鍵）、stat（基礎數值的 StatIds）、
+## - 基底（data/equipment/ 的 bases）：id、slot（GearSlots 的部位）、class（空字串 = 兩職業都能穿）、
+##   weapon_class（武器才有，平衡區段 weapon_classes 的鍵）、stat（基礎數值的 StatIds）、
 ##   min／max（Tier 1 的範圍，整數）、blocks_shield（會佔用盾牌欄的武器）。
-## - 詞綴（data/equipment_affixes.json 的 affixes）：id、group（main／offense／defense／legendary）、
+## - 詞綴（data/equipment/affixes.json 的 affixes）：id、group（main／offense／defense／legendary）、
 ##   stat、min／max（Tier 1 的範圍）、step（取值的間隔）、可選 classes（限定職業）、slots（限定部位）、
 ##   weapon_classes（部位是武器時，限定武器類別）、tier_scaled（false = 不隨階級成長）。
 ## - 品質的詞綴結構（quality_structure）：每種品質的主要素質數、攻擊類數、防禦類數、有沒有傳說詞綴。
@@ -22,7 +22,7 @@ var bases: Dictionary[String, Dictionary] = {}
 var affixes: Array[Dictionary] = []
 ## 品質序號（0～4）→ 詞綴結構。
 var quality_structure: Array[Dictionary] = []
-## balance.json 的 gear 區段。
+## 平衡區段 gear 區段。
 var config: Dictionary = {}
 ## 魔物卡片的資料（from_game_data 會填）。null = 不套卡片的效果（直接建立的測試資料）。
 var cards: CardCatalog = null
@@ -31,8 +31,8 @@ var cards: CardCatalog = null
 var _legendary_skills: Dictionary[String, PackedStringArray] = {}
 
 
-## bases_data：equipment_bases.json；affixes_data：equipment_affixes.json；gear_config：balance.json 的
-## gear；skills：技能 ID → 技能資料；classes：classes.json 的職業清單（用來排除普攻）。
+## bases_data：data/equipment/ 的 bases；affixes_data：data/equipment/affixes.json；gear_config：平衡區段 的
+## gear；skills：技能 ID → 技能資料；classes：data/classes/ 的職業清單（用來排除普攻）。
 func _init(
 	bases_data: Dictionary,
 	affixes_data: Dictionary,

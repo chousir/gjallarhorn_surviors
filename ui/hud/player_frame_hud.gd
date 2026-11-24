@@ -34,7 +34,7 @@ var buff_bar: BuffBarHud
 var _class_name_text: String = ""
 
 
-## class_data：classes.json 的職業（頭像顏色用 greybox_body_color）。
+## class_data：data/classes/ 的職業（頭像顏色用 greybox_body_color）。
 func setup(class_id: String, class_data: Dictionary) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(BAR_LEFT + BAR_WIDTH, PORTRAIT_SIZE.y + LEVEL_FONT_SIZE + 16.0)

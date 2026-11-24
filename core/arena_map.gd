@@ -3,7 +3,7 @@ extends RefCounted
 ## 戰鬥地圖的邏輯描述：邊界、障礙物、可行走格，以及圓形碰撞與線段檢查。
 ##
 ## 座標一律是 XZ 平面的 Vector2(x, z)。障礙物只有兩種：軸對齊方塊與圓柱。
-## 由 data/maps/<id>.json 的 layout 建立（見 from_layout），邏輯與顯示共用同一份資料。
+## 由 data/world/maps/<id>.json 的 layout 建立（見 from_layout），邏輯與顯示共用同一份資料。
 ## layout 可以同時有 obstacles（逐一寫的方塊與圓柱）與 tiles（字元格子，見 TileLayout；室內地圖的牆體）。
 ## 不依賴場景樹，可在 headless 測試中直接使用。
 
@@ -20,7 +20,7 @@ var bounds: Rect2 = Rect2()
 var cell_size: float = 1.0
 ## 玩家出生點。
 var spawn: Vector2 = Vector2.ZERO
-## 生成點最少抽幾次（layout.spawn_attempts；0 = 照 balance.json 的 spawner.placement_attempts）。
+## 生成點最少抽幾次（layout.spawn_attempts；0 = 照 平衡區段 spawner.placement_attempts）。
 ## 室內地圖牆多，畫面外環帶上的點常壓到岩壁或路徑太遠，要多抽幾次。
 var spawn_attempts: int = 0
 ## 方塊障礙物（XZ 平面的矩形）與高度。

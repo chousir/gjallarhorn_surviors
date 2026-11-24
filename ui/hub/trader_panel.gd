@@ -6,7 +6,7 @@ extends Control
 ##   點一下裝備 = 標記／取消；卡片每點一下多標記一張（到收藏的張數後再點歸零），右鍵減一張。穿著中（自己或
 ##   別的角色）與初始裝備鎖定（S1.10-03）。下方是這次會取得的碎銀與盟約印記（S1.10-04），「販賣」先跳確認視窗，
 ##   列出賣什麼、拿到什麼、鑲在裝備上會先卸下放回收藏的卡片；確定後成交。
-## - 購買頁：data/ores.json 的礦石，持有個數，買 1 個或 bulk_count 個（碎銀不足時按鈕停用）。
+## - 購買頁：data/economy/refine.json 的 ores 的礦石，持有個數，買 1 個或 bulk_count 個（碎銀不足時按鈕停用）。
 ## 規則與帳號檔的修改在 Trader；這裡只顯示。成交或購買後發 changed（Hub 存檔、更新左上的碎銀）。
 ## Esc 由 Hub 轉交 close()（確認視窗開著時先關確認視窗）。
 
@@ -229,7 +229,7 @@ func buy(ore_id: String, count: int) -> String:
 	if reason == Trader.OK:
 		message_label.text = (
 			tr("UI_TRADER_BOUGHT")
-			% [tr(_ore_name_key(ore_id)), count, trader.ore_price(ore_id) * count]
+			% [tr(ore_name_key(ore_id)), count, trader.ore_price(ore_id) * count]
 		)
 		changed.emit()
 	else:
@@ -503,7 +503,7 @@ func _ore_row(parent: Control, ore_id: String) -> void:
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(text)
 	var name_label: Label = _label(text, ROW_FONT_SIZE)
-	name_label.text = tr(_ore_name_key(ore_id))
+	name_label.text = tr(ore_name_key(ore_id))
 	name_label.add_theme_color_override("font_color", FrontTheme.GOLD_COLOR)
 	var desc: Label = _label(text, NOTE_FONT_SIZE)
 	desc.add_theme_color_override("font_color", NOTE_COLOR)
@@ -541,7 +541,7 @@ func _refresh_buy() -> void:
 				% [int(ore.get("refine_min", 0)), int(ore.get("refine_max", 0))]
 			)
 			+ "　"
-			+ tr(_ore_desc_key(ore_id))
+			+ tr(ore_desc_key(ore_id))
 		)
 
 
@@ -550,11 +550,13 @@ func _on_buy_pressed(button: Button) -> void:
 	buy(ore_id, trader.bulk_count() if bool(button.get_meta("bulk")) else 1)
 
 
-static func _ore_name_key(ore_id: String) -> String:
+## 礦石名稱的翻譯 ID。
+static func ore_name_key(ore_id: String) -> String:
 	return ore_id.to_upper() + "_NAME"
 
 
-static func _ore_desc_key(ore_id: String) -> String:
+## 礦石說明的翻譯 ID。
+static func ore_desc_key(ore_id: String) -> String:
 	return ore_id.to_upper() + "_DESC"
 
 

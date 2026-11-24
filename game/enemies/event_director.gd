@@ -62,7 +62,7 @@ var _defense_backlog: float = 0.0
 var _last_event_at: float = -INF
 
 
-## config：balance.json 的 events；director：所屬的生成導演（弱參照，避免循環參照）。
+## config：平衡區段 events；director：所屬的生成導演（弱參照，避免循環參照）。
 func _init(config: Dictionary, director: SpawnDirector) -> void:
 	_director = weakref(director)
 	_quiet = float(config.get("quiet_around_boss", 0.0))

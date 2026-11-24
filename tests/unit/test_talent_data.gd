@@ -1,5 +1,5 @@
 extends GutTest
-## data/talents.json 的資料檢查（S1.3-02～09、SX-03、SX-05；07-talents.md 第 3.4 節的可行性檢查）：
+## data/talents/ 的資料檢查（S1.3-02～09、SX-03、SX-05；07-talents.md 第 3.4 節的可行性檢查）：
 ## 欄位與型別、位置不重複、前置在同一欄的上方且中間沒有別的節點、金框在第 7 列、綠框剛好是非基礎技能、
 ## 每條分支的列容量夠開下一列、總點數 50 左右、效果引用的技能／數值／被動／詞條都存在、翻譯文字齊全。
 ## 兩個職業都檢查（魔法師：07-talents.md 第 7 節）。
@@ -114,7 +114,7 @@ func _check_capacity(class_id: String, _tree: TalentTree) -> void:
 	assert_eq(totals, BRANCH_TOTALS[class_id], "%s 各分支的總點數" % class_id)
 
 
-## 綠框剛好是那個職業的非基礎技能（= 原本 classes.json 的 pre_talent_unlocked_skills），每條分支第 1 列都有一個。
+## 綠框剛好是那個職業的非基礎技能（= 原本 data/classes/ 的 pre_talent_unlocked_skills），每條分支第 1 列都有一個。
 func test_green_frames_match_skills() -> void:
 	for class_id: String in CLASSES:
 		_check_green_frames(class_id, _trees[class_id])

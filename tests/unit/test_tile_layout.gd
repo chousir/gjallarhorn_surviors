@@ -88,7 +88,7 @@ func test_deeps_tiles_cover_bounds() -> void:
 			. spawn_attempts
 		),
 		0,
-		"灰燼原野照 balance.json"
+		"灰燼原野照平衡區段"
 	)
 	# 方塊數量和灰燼原野同一個量級（碰撞與視線逐一掃方塊）。
 	assert_lt(map.boxes.size(), 100, "合併後 %d 塊" % map.boxes.size())

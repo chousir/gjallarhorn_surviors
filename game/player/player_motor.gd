@@ -22,7 +22,7 @@ var facing: Vector2 = Vector2(0.0, 1.0)
 var velocity: Vector2 = Vector2.ZERO
 ## 每秒移動距離（= base_move_speed × (1 + 移動速度加成)，Battle.refresh_stats 同步）。
 var move_speed: float = 0.0
-## balance.json 的 player.move_speed。
+## 平衡區段 player.move_speed。
 var base_move_speed: float = 0.0
 ## 碰撞半徑。
 var radius: float = 0.0
@@ -34,7 +34,7 @@ var _stuck_progress_ratio: float = 0.0
 var _stuck_timer: float = 0.0
 
 
-## player：balance.json 的 "player" 區段；navigation：balance.json 的 "navigation" 區段。
+## player：平衡區段 的 "player" 區段；navigation：平衡區段 的 "navigation" 區段。
 func _init(arena_map: ArenaMap, player: Dictionary, navigation: Dictionary) -> void:
 	map = arena_map
 	base_move_speed = float(player.get("move_speed", 0.0))

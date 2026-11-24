@@ -40,7 +40,7 @@ var _xp_linear: float = 0.0
 var _xp_quadratic: float = 0.0
 
 
-## class_max_hp：職業的基礎最大 HP；run_level：balance.json 的 "run_level" 區段。
+## class_max_hp：職業的基礎最大 HP；run_level：平衡區段 的 "run_level" 區段。
 func _init(class_max_hp: float, run_level: Dictionary) -> void:
 	_xp_base = float(run_level.get("xp_base", 0.0))
 	_xp_linear = float(run_level.get("xp_linear", 0.0))

@@ -19,6 +19,7 @@
 	"pets": [
 		{
 			"id": "pet_raven",
+			"name": "幼渡鴉",
 			"evolved_id": "pet_storm_raven",
 			"accessory_id": "acc_rune_anklet",
 			"color": "3d4250",
@@ -30,6 +31,7 @@
 		},
 		{
 			"id": "pet_wolf",
+			"name": "幼狼",
 			"evolved_id": "pet_frost_fang",
 			"accessory_id": "acc_bone_collar",
 			"color": "8a8f96",
@@ -47,6 +49,7 @@
 		},
 		{
 			"id": "pet_goat",
+			"name": "小山羊",
 			"evolved_id": "pet_thunder_hoof",
 			"accessory_id": "acc_thunder_saddlebag",
 			"color": "d8cfb8",
@@ -65,6 +68,7 @@
 		},
 		{
 			"id": "pet_squirrel",
+			"name": "松鼠信使",
 			"evolved_id": "pet_world_tree_courier",
 			"accessory_id": "acc_acorn_pack",
 			"color": "a0522d",

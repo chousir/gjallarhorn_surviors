@@ -312,7 +312,7 @@ func test_clear_removes_everything() -> void:
 	assert_eq(manager.count, 1, "清空後可以繼續使用")
 
 
-## 以正式資料（monsters.json、balance.json、map_test_arena）跑 200 隻怪包圍站著不動的玩家。
+## 以正式資料（data/monsters/、平衡區段、map_test_arena）跑 200 隻怪包圍站著不動的玩家。
 func test_horde_surrounds_player_without_stacking() -> void:
 	var map: ArenaMap = ArenaMap.from_layout(GameData.get_map("map_test_arena").get("layout", {}))
 	var manager: EnemyManager = EnemyManager.new(

@@ -15,7 +15,7 @@ const RANK_NORMAL: String = "normal"
 const RANK_ELITE: String = "elite"
 
 
-## monsters：monsters.json 的清單；config：balance.json 的 elites（scale、hp_multiplier、
+## monsters：data/monsters/ 的清單；config：平衡區段 elites（scale、hp_multiplier、
 ## damage_multiplier）。config 是空的（或 scale 不是正數）時原樣回傳。
 static func extend(monsters: Array[Dictionary], config: Dictionary) -> Array[Dictionary]:
 	var scale: float = float(config.get("scale", 0.0))

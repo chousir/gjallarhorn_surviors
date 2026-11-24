@@ -68,7 +68,7 @@ static var requested_difficulty: Dictionary = {}
 ## （既有情境都假設開局技能欄是空的），要帶的情境自己打開或用 --start-skill=。
 static var default_start_skill: bool = true
 
-## 要載入的地圖 ID（data/maps/<ID>.json）。決定順序：map_override → 命令列 --map=<ID> → 這個值。
+## 要載入的地圖 ID（data/world/maps/<ID>.json）。決定順序：map_override → 命令列 --map=<ID> → 這個值。
 @export var map_id: String = "map_ashen_marches"
 ## 預設職業（沒有其他指定時）。
 @export var class_id: String = "swordsman"
@@ -155,7 +155,7 @@ func _ready() -> void:
 		Session.has_character()
 		and apply_character(battle, Session.character, SaveManager.account())
 	)
-	# 抽選特權的每局次數：有角色時用帳號在吟遊史官升級的等級；沒有角色時是 balance.json 的初始值。
+	# 抽選特權的每局次數：有角色時用帳號在吟遊史官升級的等級；沒有角色時是 平衡區段 的初始值。
 	if from_character:
 		PrivilegeShop.apply(
 			battle.privileges, SaveManager.account(), GameData.get_balance_section("privileges")
@@ -243,7 +243,7 @@ func _ready() -> void:
 	hud.update_from(battle.run)
 
 
-## 這一局的永久裝備與卡片掉落：地圖要在 expeditions.json 而且有掉落階級（測試地圖沒有 = 不掉）。
+## 這一局的永久裝備與卡片掉落：地圖要在 data/world/expeditions.json 而且有掉落階級（測試地圖沒有 = 不掉）。
 static func make_gear_drops(
 	target_map_id: String, target_class_id: String, loot_bonus: float, gear_rng: Rng
 ) -> GearDrops:
@@ -255,7 +255,7 @@ static func make_gear_drops(
 	if tiers == Vector2i.ZERO:
 		return null
 	return GearDrops.new(
-		GameData.get_balance_section("loot"),
+		GameData.get_balance_section("loot").merged(GameData.get_balance_section("quality")),
 		GearGenerator.new(GearCatalog.from_game_data()),
 		target_class_id,
 		tiers,
@@ -395,7 +395,7 @@ static func apply_pet(target: Battle, character: Dictionary, account: Dictionary
 	target.pet = PetCompanion.new(keeper, pet, target.motor.position)
 
 
-## 指定時段與天氣（情境截圖用；ID 見 balance.json 的 ambience）。
+## 指定時段與天氣（情境截圖用；ID 見 平衡區段 ambience）。
 func set_ambience(time_id: String, weather_id: String) -> void:
 	_apply_ambience(RunAmbience.make(_ambience_config(), time_id, weather_id))
 
@@ -554,7 +554,7 @@ func _update_swing(delta: float) -> void:
 
 
 ## 依職業的灰盒外觀設定身體顏色與武器（05-art-direction.md：劍士藍膠囊 + 灰長方塊，
-## 魔法師紫膠囊 + 棕細柱）。膠囊的粗細跟著碰撞半徑（balance.json 的 player.radius）。
+## 魔法師紫膠囊 + 棕細柱）。膠囊的粗細跟著碰撞半徑（平衡區段 player.radius）。
 func _build_player(class_data: Dictionary) -> void:
 	(_player_body.mesh as CapsuleMesh).radius = motor.radius
 	_body_material = StandardMaterial3D.new()

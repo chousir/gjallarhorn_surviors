@@ -14,7 +14,7 @@ description: 在本遊戲新增或修改一個主動技能（劍士 sw_、魔法
 - `docs/design/03-formulas.md`：傷害、冷卻、詠唱公式；技能本身的倍率若標【提案】，照抄並保持【提案】狀態。
 - `docs/design/04-architecture.md` 第 7 節（技能框架）與第 9 節（資料範例）。
 
-## 1. 資料 `data/skills/<id>.json`
+## 1. 資料 `data/skills/<職業>/<id>.json`
 
 - [ ] `id`、`class`、`tags`、`scaling`（`atk`／`matk`）、`base_multiplier`、`base_cooldown`、`base_cast`、`range`、`is_basic_skill`、`affix_pool`、`god`；行為基底需要的其他欄位（數量、半徑、持續時間…）也放這裡。
 - [ ] 武器限制（例如限長矛、限持盾）以資料欄位表示，不寫死在腳本。

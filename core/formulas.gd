@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## 數值的放法：
 ## - 【規格】的數值（原始需求明定、不可任意更動）是公式結構的一部分，寫成本檔的常數。
-## - 【提案】的數值（待使用者審稿、之後要調整）放在 data/balance.json，由呼叫端當參數傳進來；
+## - 【提案】的數值（待使用者審稿、之後要調整）放在 平衡區段，由呼叫端當參數傳進來；
 ##   本檔不讀檔、不依賴 GameData，所以測試可以直接給任意係數。
 ## 百分比一律用小數表示（0.2 = 20%）。
 
@@ -85,7 +85,7 @@ const XP_EPSILON: float = 1e-6
 
 
 ## 03-formulas.md 第 1 節【提案】：素質目前值為 value 時，升到 value + 1 的消耗
-## = floor((value − 1) ÷ step) + base。balance.json 的 attributes（point_cost_base、point_cost_step）。
+## = floor((value − 1) ÷ step) + base。平衡區段 attributes（point_cost_base、point_cost_step）。
 static func attribute_point_cost(value: int, cost_base: int, cost_step: int) -> int:
 	return floori(float(value - 1) / float(cost_step)) + cost_base
 
@@ -101,7 +101,7 @@ static func attribute_cost_between(
 
 
 ## 03-formulas.md 第 1 節【提案】：Base 升到 new_level 時得到的素質點 = floor(new_level ÷ divisor) + base。
-## balance.json 的 attributes（points_per_level_base、points_per_level_divisor）。
+## 平衡區段 attributes（points_per_level_base、points_per_level_divisor）。
 static func attribute_points_for_level(new_level: int, points_base: int, divisor: int) -> int:
 	return floori(float(new_level) / float(divisor)) + points_base
 
@@ -133,7 +133,7 @@ static func matk(equipment_matk: float, intelligence: float) -> float:
 
 
 ## 單次傷害 = 基礎攻擊力 × 技能倍率 × (1 + 傷害加成) × 本局等級倍率 × (爆擊時) 爆擊傷害倍率 × (1 + 易傷)。
-## crit_damage：爆擊傷害倍率（基礎 1.5 加上各來源，balance.json 的 combat_stats.crit_damage_base）。
+## crit_damage：爆擊傷害倍率（基礎 1.5 加上各來源，平衡區段 combat_stats.crit_damage_base）。
 static func skill_damage(
 	base_power: float,
 	multiplier: float,
@@ -165,7 +165,7 @@ static func cooldown_multiplier(haste: float) -> float:
 
 
 ## 冷卻縮減點數的縮減比例（D-14）= 上限 × 點數 ÷ (點數 + 半值點數)：邊際遞減、永遠小於上限。
-## 上限【使用者】0.25、半值點數【提案】20，都在 balance.json 的 cooldown_points。
+## 上限【使用者】0.25、半值點數【提案】20，都在 平衡區段 cooldown_points。
 static func cooldown_reduction_ratio(points: float, cap: float, half_points: float) -> float:
 	if points <= 0.0 or cap <= 0.0:
 		return 0.0
@@ -186,13 +186,13 @@ static func actual_cooldown(
 # ==== 第 5 節：普攻間隔【提案】 ====
 
 
-## 普攻急速 = 急速 + 0.17 × DEX（balance.json 的 combat_stats.attack_haste_per_dex）。
+## 普攻急速 = 急速 + 0.17 × DEX（平衡區段 combat_stats.attack_haste_per_dex）。
 static func attack_haste(haste: float, dexterity: float, haste_per_dex: float) -> float:
 	return haste + haste_per_dex * dexterity
 
 
 ## 普攻間隔 = max(下限, 武器基礎間隔 × 100 ÷ (100 + 普攻急速))。
-## 下限在 balance.json 的 combat_stats.attack_interval_min；武器基礎間隔在 weapon_classes。
+## 下限在 平衡區段 combat_stats.attack_interval_min；武器基礎間隔在 weapon_classes。
 static func attack_interval(
 	weapon_interval: float, attack_haste_value: float, minimum: float
 ) -> float:
@@ -226,7 +226,7 @@ static func double_cast_rate(dexterity: float, luck: float, bonus: float) -> flo
 	)
 
 
-## 迴避率 = AGI × 0.2% + LUK × 0.1% + 其他來源，上限 cap【提案 75%，balance.json 的 combat_stats.evasion_cap】。
+## 迴避率 = AGI × 0.2% + LUK × 0.1% + 其他來源，上限 cap【提案 75%，平衡區段 combat_stats.evasion_cap】。
 static func evasion_rate(agility: float, luck: float, bonus: float, cap: float) -> float:
 	return minf(cap, EVASION_PER_AGI * agility + EVASION_PER_LUK * luck + bonus)
 
@@ -235,7 +235,7 @@ static func evasion_rate(agility: float, luck: float, bonus: float, cap: float) 
 
 
 ## 最大 HP = (職業基礎 + 職業成長 × Base 等級 + 固定 HP 加成) × (1 + 0.02 × VIT + 其他 HP%)
-##         × (1 + 0.005 × (本局等級 − 1))。職業基礎與成長在 classes.json（base_hp、hp_per_base_level）。
+##         × (1 + 0.005 × (本局等級 − 1))。職業基礎與成長在 data/classes/（base_hp、hp_per_base_level）。
 static func max_hp(
 	class_base: float,
 	class_growth: float,
@@ -261,7 +261,7 @@ static func run_level_hp_multiplier(level: int) -> float:
 # ==== 第 9 節：承傷【規格】 ====
 
 
-## 裝備 DEF% = 總 DEF ÷ (總 DEF + 常數)【提案：常數 100，balance.json 的 combat_stats.def_constant】。
+## 裝備 DEF% = 總 DEF ÷ (總 DEF + 常數)【提案：常數 100，平衡區段 combat_stats.def_constant】。
 static func def_percent(total_def: float, constant: float) -> float:
 	if total_def <= 0.0:
 		return 0.0
@@ -306,7 +306,7 @@ static func run_level_heal(max_hp_value: float) -> float:
 
 
 ## 升到下一級所需經驗 = a + b × L + c × L²（L = 目前本局等級）。
-## 係數在 balance.json 的 run_level（xp_base、xp_linear、xp_quadratic）。
+## 係數在 平衡區段 run_level（xp_base、xp_linear、xp_quadratic）。
 static func run_level_xp_to_next(
 	level: int, xp_base: float, xp_linear: float, xp_quadratic: float
 ) -> float:
@@ -333,7 +333,7 @@ static func quality_value(minimum: float, maximum: float, quality_index: int) ->
 
 ## 第 13 節【提案】：品質機率（權重，五種品質依序為普通、優良、稀有、史詩、傳說）。
 ## 發現率每 10% 從「普通」移走 shift 個百分點，依 split（2：1.5：1：0.5）分給較高的四種品質；
-## 普通降到 0 之後，再高的發現率不再有效果。base、shift、split 在 balance.json 的 draft。
+## 普通降到 0 之後，再高的發現率不再有效果。base、shift、split 在 平衡區段 draft。
 static func quality_weights(
 	discovery: float, base: PackedFloat32Array, shift_per_10pct: float, split: PackedFloat32Array
 ) -> PackedFloat32Array:
@@ -351,7 +351,7 @@ static func quality_weights(
 # ==== 第 14 節：寶箱價格【提案】 ====
 
 
-## 第 n 個寶箱價格 = a + b × n + c × n²（n 從 0 起算）。balance.json 的 chest_price。
+## 第 n 個寶箱價格 = a + b × n + c × n²（n 從 0 起算）。平衡區段 chest_price。
 static func chest_price(
 	opened: int, price_base: float, price_linear: float, price_quadratic: float
 ) -> int:
@@ -371,7 +371,7 @@ static func loot_bonus(sliders: PackedFloat32Array) -> float:
 
 
 ## 每局裝備掉落上限 = floor(基礎 + 每單位加成 × 戰利品加成)【範圍 4～8 為規格，內插為提案】。
-## balance.json 的 loot（drop_cap_base、drop_cap_per_bonus）。
+## 平衡區段 loot（drop_cap_base、drop_cap_per_bonus）。
 static func equipment_drop_cap(bonus: float, cap_base: float, cap_per_bonus: float) -> int:
 	return floori(cap_base + cap_per_bonus * bonus)
 
@@ -385,7 +385,7 @@ static func tier_base_value(tier1_value: float, tier: int) -> float:
 
 
 ## 第 16 節【提案】：詞綴數值的階級成長 = Tier 1 數值 × (1 + growth × (n − 1))。
-## growth 在 balance.json 的 gear.affix_tier_growth。
+## growth 在 平衡區段 gear.affix_tier_growth。
 static func affix_tier_value(tier1_value: float, tier: int, growth: float) -> float:
 	return tier1_value * (1.0 + growth * float(tier - 1))
 
@@ -430,7 +430,7 @@ static func refined_base_value(base_value: float, refine: int, bonus_per_level: 
 	return base_value * (1.0 + bonus_per_level * float(refine))
 
 
-## 第 17 節：精煉到 target_level 的成功率（+1～+4 = 100%【規格】，+5 起【提案】）。rates 是 balance.json 的
+## 第 17 節：精煉到 target_level 的成功率（+1～+4 = 100%【規格】，+5 起【提案】）。rates 是 平衡區段 的
 ## refine.success_rates，索引 = 目標等級 − 1；超出表的範圍（目標 < 1 或超過上限）回傳 0。
 static func refine_success_rate(target_level: int, rates: Array) -> float:
 	if target_level < 1 or target_level > rates.size():
@@ -449,7 +449,7 @@ static func refine_cost(target_level: int, costs: Array) -> int:
 
 
 ## 特權已經升了 bought 級（= 目前等級 − 初始等級）時，再升一級的傳頌點數 = base + floor(step × bought)。
-## base、step 在 balance.json 的 privileges.<特權>.cost_base／cost_step。
+## base、step 在 平衡區段 privileges.<特權>.cost_base／cost_step。
 static func privilege_upgrade_cost(bought: int, base: int, step: float) -> int:
 	return maxi(0, base + floori(step * float(maxi(0, bought)) + XP_EPSILON))
 
@@ -485,7 +485,7 @@ static func pet_effect_value(
 
 
 ## Base 或 Job 從 level 升到下一級所需經驗 = round(a + b × L + c × L²)。
-## 係數在 balance.json 的 character_level（base_xp、job_xp 的 base、linear、quadratic）。
+## 係數在 平衡區段 character_level（base_xp、job_xp 的 base、linear、quadratic）。
 static func character_xp_to_next(
 	level: int, xp_base: float, xp_linear: float, xp_quadratic: float
 ) -> int:

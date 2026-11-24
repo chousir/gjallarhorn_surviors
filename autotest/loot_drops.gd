@@ -115,7 +115,9 @@ func _magnet_pickup() -> void:
 
 func _elite_kill() -> void:
 	var battle: Battle = _arena.battle
-	var config: Dictionary = GameData.get_balance_section("loot").duplicate(true)
+	var config: Dictionary = GameData.get_balance_section("loot").merged(
+		GameData.get_balance_section("quality")
+	)
 	var always: Dictionary = {"normal": 1.0, "elite": 1.0, "miniboss": 1.0, "boss": 1.0}
 	config["gear_chance"] = always
 	config["card_chance"] = always.duplicate()

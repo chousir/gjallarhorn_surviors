@@ -1,9 +1,9 @@
 class_name SkillInstance
 extends RefCounted
 ## 本局持有的一個主動技能（04-architecture.md 第 7 節）：資料、等級、已取得的詞條、冷卻與詠唱狀態。
-## 數值一律從 data/skills/<id>.json 讀；詞條（S1.5-04）只改變這裡算出來的有效值，行為腳本不必知道詞條。
+## 數值一律從 data/skills/<職業>/<id>.json 讀；詞條（S1.5-04）只改變這裡算出來的有效值，行為腳本不必知道詞條。
 ##
-## 詞條的套用方式【提案】（數值本身在階段 3 的 affixes.json）：
+## 詞條的套用方式【提案】（數值本身在階段 3 的 data/draft/level_up.json 的 affixes）：
 ## - damage、range、area、duration、speed：相加後乘上 (1 + 合計)。
 ## - cooldown：冷卻縮減點數，相加後換成縮減比例（上限 25%、邊際遞減），和角色急速相乘
 ##   （03-formulas.md 第 4 節）。
