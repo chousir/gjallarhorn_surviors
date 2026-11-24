@@ -17,6 +17,9 @@ art_source/ref3d/
 art_source/icons_raw/
 art_source/audio/
 
+# 使用者下載的免費 3D 模型（每個資料夾附來源.txt）：原始檔不進版控，WP7.0 檢視後再登記（2026-11-24 決定）
+art_source/downloads/
+
 # 匯出產物
 build/
 export/
