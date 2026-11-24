@@ -1,5 +1,5 @@
 extends GutTest
-## 角色面板的狀態頁與配點（WP4.5；S1.1-04、S1.2-03、SV-13、SX-02）：角色檔 → 戰鬥數值、
+## 角色面板的狀態頁與配點（S1.1-04、S1.2-03、SV-13、SX-02）：角色檔 → 戰鬥數值、
 ## Base 升級的素質點以遞增消耗分配（下限 = 已存檔的值）、確定後寫回並存檔、衍生數值總覽、
 ## 遠征使用角色的真實素質與 Base 等級（取代階段 3 的固定範本）、角色面板的操作。
 
@@ -61,7 +61,7 @@ func test_attributes_of_fills_missing_with_initial_value() -> void:
 	assert_eq(int(CharacterSheet.attributes_of({}, _attributes)["luk"]), 1, "沒有 attributes 欄位")
 
 
-## 角色檔的素質與穿著的裝備換成 ATK／MATK（03-formulas.md 第 2 節；初始武器 35，WP5.3）。
+## 角色檔的素質與穿著的裝備換成 ATK／MATK（03-formulas.md 第 2 節；初始武器 35）。
 func test_stats_of_uses_saved_attributes() -> void:
 	var catalog: GearCatalog = GearCatalog.from_game_data()
 	var account: Dictionary = {}
@@ -185,7 +185,7 @@ func test_derived_rows_have_translations() -> void:
 			assert_ne(TranslationServer.translate(soon), soon, "缺佔位說明：%s" % soon)
 
 
-## 遠征使用角色的真實素質與 Base 等級（WP4.5）：技能的每擊傷害跟著變、HP 補滿。
+## 遠征使用角色的真實素質與 Base 等級：技能的每擊傷害跟著變、HP 補滿。
 func test_arena_applies_character_to_battle() -> void:
 	var battle: Battle = _battle("mage")
 	var template_int: float = battle.stats.attribute(StatIds.INT)

@@ -55,8 +55,8 @@ func decide(battle: Battle, delta: float) -> Vector2:
 	var melee: bool = battle.attack.is_melee()
 	var limit: float = ranged_threat_limit
 	if melee:
-		# 近戰受傷時越來越謹慎：門檻隨 HP 比例從近戰的值降到遠程的值（WP3A.1：揮砍改單體後，
-		# 照原本的門檻貼近怪群，8 個種子中有 1 個在 Lv.4 被打死）。
+		# 近戰受傷時越來越謹慎：門檻隨 HP 比例從近戰的值降到遠程的值（揮砍是單體，
+		# 照固定的近戰門檻貼近怪群，有的種子會在低等級被打死）。
 		var hp_ratio: float = clampf(battle.run.hp / maxf(battle.run.max_hp, 1.0), 0.0, 1.0)
 		limit = (
 			lerpf(ranged_threat_limit, melee_threat_limit, hp_ratio)

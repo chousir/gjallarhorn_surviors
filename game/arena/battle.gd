@@ -34,13 +34,13 @@ const HOSTILE_RANGE_SLACK: float = 1.5
 const COMBAT_SEED_OFFSET: int = 7919
 ## 升級三選一的亂數由 rng 的種子加上這個偏移衍生（與戰鬥亂數分開，選卡不影響戰鬥判定）。
 const DRAFT_SEED_OFFSET: int = 15331
-## 戰利品（碎銀、磁鐵的掉落機率、寶箱位置與寶箱卡片）的亂數偏移（WP3.2）。
+## 戰利品（碎銀、磁鐵的掉落機率、寶箱位置與寶箱卡片）的亂數偏移。
 const LOOT_SEED_OFFSET: int = 27011
-## 烤肉（WP3.6）的亂數偏移。
+## 烤肉的亂數偏移。
 const MEAT_SEED_OFFSET: int = 31337
-## 永久裝備與卡片掉落（WP5.2）的亂數偏移：和 loot_rng 分開，掉落不影響碎銀、菁英計時與寶箱。
+## 永久裝備與卡片掉落的亂數偏移：和 loot_rng 分開，掉落不影響碎銀、菁英計時與寶箱。
 const GEAR_SEED_OFFSET: int = 40961
-## 寵物蛋（WP6.2）的亂數偏移：和裝備、卡片分開，加了寵物蛋不改變其他掉落的序列。
+## 寵物蛋的亂數偏移：和裝備、卡片分開，加了寵物蛋不改變其他掉落的序列。
 const PET_SEED_OFFSET: int = 52517
 ## current_draft() 顯示的是哪一種三選一。
 const DRAFT_LEVEL: int = 0
@@ -62,7 +62,7 @@ var loot_rng: Rng
 var meat_rng: Rng
 ## 角色數值（素質、裝備、衍生數值）。
 var stats: CharacterStats
-## 角色的 Base 等級（最大 HP 的職業成長；WP4.5 起由 Arena.apply_character 從角色檔設定）。
+## 角色的 Base 等級（最大 HP 的職業成長；由 Arena.apply_character 從角色檔設定）。
 var base_level: int = 1
 ## 玩家對怪物的傷害計算。
 var calculator: DamageCalculator
@@ -70,10 +70,10 @@ var motor: PlayerMotor
 var run: RunState
 var enemies: EnemyManager
 var spawner: EnemySpawner
-## 生成導演（WP3.5：波次表、緩和期、菁英、頭目與災主、事件）。null = 沿用 EnemySpawner 的定時生成
+## 生成導演（波次表、緩和期、菁英、頭目與災主、事件）。null = 沿用 EnemySpawner 的定時生成
 ## （測試地圖與既有測試）。由呼叫端建立：battle.director = SpawnDirector.new(battle, 地圖資料, balance)。
 var director: SpawnDirector = null
-## 敵方投射物（遠程怪、頭目的彈幕）與頭目的預警範圍（WP3.5）。
+## 敵方投射物（遠程怪、頭目的彈幕）與頭目的預警範圍。
 var hostile: HostileProjectiles
 var hazards: HazardField = HazardField.new()
 ## 這一場的怪物種類表：傳進來的清單 + 各種一般怪的菁英版（EliteRoster）。索引 = EnemyManager 的種類索引。
@@ -98,7 +98,7 @@ var player_damage_enabled: bool = true
 var step_hits_taken: int = 0
 var step_misses: int = 0
 var step_levels_gained: int = 0
-## 升級三選一（WP3.1，S1.5-01）：開啟時每升一級排一次選卡，等待選卡期間戰鬥完全停止（計時也停）。
+## 升級三選一（S1.5-01）：開啟時每升一級排一次選卡，等待選卡期間戰鬥完全停止（計時也停）。
 ## 預設關閉；Arena 依 Arena.level_up_draft 開啟，情境與測試要自己決定。
 var draft_enabled: bool = false
 ## 還沒處理的升級次數（連續升多級時依序處理），以及目前顯示的三張卡（空 = 還沒抽）。
@@ -108,9 +108,9 @@ var draft_cards: Array[DraftCard] = []
 var affix_stacks: Dictionary = {}
 ## 詞條表（data/affixes.json）；建立後由呼叫端給（Arena 給 GameData.affixes）。
 var affix_table: Dictionary = {}
-## 寶箱與局內道具（WP3.2）：碎銀與磁鐵掉落、戰場上的寶箱。預設關閉；Arena 依 Arena.run_loot 開啟。
+## 寶箱與局內道具：碎銀與磁鐵掉落、戰場上的寶箱。預設關閉；Arena 依 Arena.run_loot 開啟。
 ## 寶箱打開時和升級一樣整個 step 停止；同一步同時有升級與寶箱時，先處理完升級再顯示寶箱。
-## 寶箱由菁英掉落（D-13，WP3B.4），所以菁英也只在開啟時才會出現。
+## 寶箱由菁英掉落（D-13），所以菁英也只在開啟時才會出現。
 var loot_enabled: bool = false:
 	set(value):
 		loot_enabled = value
@@ -121,12 +121,12 @@ var silver_pickups: PickupManager
 var magnets: PickupManager
 var chests: ChestField
 var inventory: RunInventory
-## 神祇（WP3.3）：神祇表（data/gods.json；空 = 寶箱不出神祇；Arena 直接指定 GameData.gods）與本局的神祇（沒有時為 null）。
-## 抽選特權（WP3.4）：等級、本局次數、放逐與專注的對象。操作在 DraftActions。
+## 神祇：神祇表（data/gods.json；空 = 寶箱不出神祇；Arena 直接指定 GameData.gods）與本局的神祇（沒有時為 null）。
+## 抽選特權：等級、本局次數、放逐與專注的對象。操作在 DraftActions。
 var privileges: DraftPrivileges
 var god_table: Dictionary[String, Dictionary] = {}
 var god: GodModifier = null
-## 一般神祇（WP3B.3，SX-15）：本局拿到的。資料同樣在 god_table（kind = blessing）；不佔道具欄。
+## 一般神祇（SX-15）：本局拿到的。資料同樣在 god_table（kind = blessing）；不佔道具欄。
 var blessings: RunBlessings = RunBlessings.new()
 ## 寶箱的三張卡（空 = 沒有打開的寶箱）。
 var chest_cards: Array[DraftCard] = []
@@ -138,15 +138,15 @@ var last_chest_price: int = 0
 ## 本局撿到的磁鐵數、碎銀總收入。
 var magnets_collected: int = 0
 var silver_earned: float = 0.0
-## 烤肉（WP3.6，S1.7-12～13）：預設關閉；Arena 依 Arena.run_meat 開啟。
+## 烤肉（S1.7-12～13）：預設關閉；Arena 依 Arena.run_meat 開啟。
 var meat_enabled: bool = false
 var meat: MeatSupply
-## 永久裝備與卡片（WP5.2）：gear_drops 由 Arena 依地圖與難度建立（null = 不掉，headless 測試預設）；
+## 永久裝備與卡片：gear_drops 由 Arena 依地圖與難度建立（null = 不掉，headless 測試預設）；
 ## 只在 loot_enabled 時擲。地上的與撿到的在 drop_field。
 var gear_drops: GearDrops = null
 var drop_field: GearDropField
 var gear_rng: Rng
-## 寵物（WP6.2）：寵物蛋的掉落（null = 不掉；Arena 只在有登入角色時建立）與出戰的寵物（null = 沒帶）。
+## 寵物：寵物蛋的掉落（null = 不掉；Arena 只在有登入角色時建立）與出戰的寵物（null = 沒帶）。
 var pet_eggs: PetEggs = null
 var pet: PetCompanion = null
 ## 這一步吃到幾塊烤肉、本局烤肉總回復量（顯示端與結算用）。
@@ -155,9 +155,9 @@ var meat_healed: float = 0.0
 ## 上一次 step 各段的耗時（微秒），索引見 TIMING_*。
 var timings: PackedInt32Array = []
 ## 本局卡池可以出的非基礎技能（S1.3-06、SX-03）：建立時是職業資料的 pre_talent_unlocked_skills
-## （沒有登入角色、headless 測試）；有角色時由 apply_talents 換成天賦的綠框（WP5.7）。
+## （沒有登入角色、headless 測試）；有角色時由 apply_talents 換成天賦的綠框。
 var unlocked_skills: PackedStringArray = []
-## 天賦（WP5.7）：套用的效果與戰鬥中的條件式部分；沒有套用天賦時兩者都是 null。
+## 天賦：套用的效果與戰鬥中的條件式部分；沒有套用天賦時兩者都是 null。
 var talents: TalentLoadout = null
 var talent_runtime: TalentRuntime = null
 
@@ -166,7 +166,7 @@ var _type_xp: PackedFloat32Array = []
 ## 種類索引 → 階級 ID（monsters.json 的 rank）、卡片對應的怪物 ID（菁英 = 原本的一般怪）。
 var _type_rank_ids: PackedStringArray = []
 var _type_card_monsters: PackedStringArray = []
-## 種類索引 → 種族（monsters.json 的 family；魔物卡片的「對某種怪的傷害」，WP5.4）。
+## 種類索引 → 種族（monsters.json 的 family；魔物卡片的「對某種怪的傷害」）。
 var _type_families: PackedStringArray = []
 var _weapon_intervals: Dictionary[String, float] = {}
 ## 施法時是否產生動態光源（classes.json 的 cast_light，魔法師，S1.2-06）。
@@ -336,7 +336,7 @@ func step(delta: float, view: Rect2) -> void:
 	# 從這裡開始才是這一步玩家打出的直接命中（之前的是持續傷害與神祇海姆達爾的反傷，
 	# 它們不觸發技能與神祇的命中效果：反傷若記在挑釁名下又觸發挑釁的易傷，會一直延長下去）。
 	var first_direct: int = hits.size()
-	# 天賦的條件式修正（殘血、霸體期間）與金框（WP5.7）：依這一步受傷後的 HP 更新。
+	# 天賦的條件式修正（殘血、霸體期間）與金框：依這一步受傷後的 HP 更新。
 	if talent_runtime != null:
 		talent_runtime.step(self)
 	if combat_enabled:
@@ -360,14 +360,14 @@ func step(delta: float, view: Rect2) -> void:
 	# 技能命中（含投射物、區域、環繞）的異常狀態；算在技能的耗時裡。
 	var direct_hits: int = hits.size()
 	skills.apply_on_hit(self, first_direct)
-	# 神祇（WP3.3）：直接命中的掛點，之後才是延遲效果（它們造成的傷害不會再觸發 on_hit）。
+	# 神祇：直接命中的掛點，之後才是延遲效果（它們造成的傷害不會再觸發 on_hit）。
 	if god != null:
 		skills.apply_gods(self, first_direct, direct_hits)
 		god.step(self, delta)
-	# 天賦金框燎原（WP5.8）：這一步燒死的怪把燃燒傳出去（死掉的怪還沒被移除）。
+	# 天賦金框燎原：這一步燒死的怪把燃燒傳出去（死掉的怪還沒被移除）。
 	if talent_runtime != null:
 		talent_runtime.after_hits(self)
-	# 出戰寵物的跟隨與動作（WP6.2）：撲咬、雷擊經過 hits，擊殺照常結算；不觸發技能與神祇的命中效果。
+	# 出戰寵物的跟隨與動作：撲咬、雷擊經過 hits，擊殺照常結算；不觸發技能與神祇的命中效果。
 	if pet != null:
 		pet.step(self, delta)
 	timings[TIMING_SKILLS] += Time.get_ticks_usec() - clock
@@ -399,7 +399,7 @@ func _lap(stage: int, since: int) -> int:
 	return now
 
 
-## 遠程怪射出的箭、頭目的行為、敵方投射物與預警範圍（WP3.5）。打中玩家的傷害在 step_hits，
+## 遠程怪射出的箭、頭目的行為、敵方投射物與預警範圍。打中玩家的傷害在 step_hits，
 ## 和接觸傷害一起由 _take_hits 套用承傷。頭目、災主死亡由導演處理（災主 = 通關）。
 func _step_hostile(delta: float) -> void:
 	for k: int in enemies.step_shots.size():
@@ -473,7 +473,7 @@ func _resolve_hits() -> void:
 	var lifesteal: float = stats.lifesteal()
 	if lifesteal > 0.0 and direct_damage > 0.0:
 		run.heal(direct_damage * lifesteal)
-	# 魔物卡片的擊殺回復（WP5.4）：這一步每擊殺一隻回復固定的 HP。
+	# 魔物卡片的擊殺回復：這一步每擊殺一隻回復固定的 HP。
 	var kill_heal: float = stats.bonus(StatIds.KILL_HEAL)
 	if kill_heal > 0.0 and kills_this_step > 0:
 		run.heal(kill_heal * float(kills_this_step))
@@ -528,7 +528,7 @@ func learn_skill(data: Dictionary) -> SkillInstance:
 	return skill
 
 
-# ---- 升級三選一（WP3.1） ----
+# ---- 升級三選一 ----
 
 
 ## 目前要顯示的卡：有待處理的升級時是升級卡（還沒抽就先抽；候選不到一張時跳過這次升級），
@@ -667,7 +667,7 @@ func add_god(god_id: String) -> bool:
 	return true
 
 
-# ---- 寶箱與局內道具（WP3.2） ----
+# ---- 寶箱與局內道具 ----
 
 
 ## 取得（或升級）一件道具並立即生效。回傳是否成功（道具欄已滿且不是已持有的道具時失敗）。
@@ -718,7 +718,7 @@ func try_open_chest() -> bool:
 
 
 ## 怪物死亡時：依機率掉碎銀與磁鐵；菁英另外在原地掉一個寶箱（D-13），場上的寶箱已滿時改掉一筆碎銀。
-## 永久裝備與卡片（WP5.2）另外擲（gear_rng）。
+## 永久裝備與卡片另外擲（gear_rng）。
 func _drop_loot(position: Vector2, type_index: int) -> void:
 	if gear_drops != null:
 		for drop: Dictionary in gear_drops.roll_kill(
@@ -791,10 +791,10 @@ func _step_periodic_heal(delta: float) -> void:
 
 
 ## 角色數值改變（增益、除錯面板改素質、套用角色檔）後重算最大 HP，並把永久裝備的詞綴（移動速度、
-## 貫穿、指定技能傷害；WP5.3）同步到移動與技能、魔物卡片的「對某種怪的傷害」同步到 HitLog（WP5.4）。
+## 貫穿、指定技能傷害）同步到移動與技能、魔物卡片的「對某種怪的傷害」同步到 HitLog。
 func refresh_stats() -> void:
 	run.refresh_max_hp(stats.max_hp(base_level, 1))
-	# 拾取範圍加成（寵物幼渡鴉，WP6.2）：魂晶與碎銀的吸取範圍。
+	# 拾取範圍加成（寵物幼渡鴉）：魂晶與碎銀的吸取範圍。
 	var pickup_scale: float = 1.0 + stats.bonus(StatIds.PICKUP_RADIUS)
 	pickups.radius_scale = pickup_scale
 	silver_pickups.radius_scale = pickup_scale
@@ -806,7 +806,7 @@ func refresh_stats() -> void:
 	_refresh_type_multipliers()
 
 
-## 套用天賦（WP5.7，07-talents.md）：數值修正（來源 talent:<節點>）、卡池的綠框技能、普攻的被動
+## 套用天賦（07-talents.md）：數值修正（來源 talent:<節點>）、卡池的綠框技能、普攻的被動
 ## （橫掃；迴旋刃舞把扇形改成整圈、波及再加成）、技能的天賦詞條與命中效果、條件式修正與金框。
 ## 換掉之前的天賦（可以重複呼叫）。passive_table：data/passives.json（GameData.passives）。
 ## 要在套用永久裝備之後呼叫（武器限制看目前的武器與盾牌，loadout 由呼叫端依此建立）。
@@ -846,7 +846,7 @@ func _apply_starter_gear(class_data: Dictionary) -> void:
 	)
 
 
-## 魔物卡片的「對某種怪的傷害」（WP5.4，03-formulas.md 第 16.1 節）：每種怪一個倍率給 HitLog。
+## 魔物卡片的「對某種怪的傷害」（03-formulas.md 第 16.1 節）：每種怪一個倍率給 HitLog。
 ## 沒有任何這類加成時清空（HitLog 當作 1.0，不多乘）。
 func _refresh_type_multipliers() -> void:
 	var multipliers: PackedFloat32Array = []
@@ -860,7 +860,7 @@ func _refresh_type_multipliers() -> void:
 		multipliers[k] = value
 		any = any or value != 1.0
 	hits.type_multipliers = multipliers if any else PackedFloat32Array()
-	# 天賦 M5 與碎冰（WP5.8）：依目標狀態的加成、對凍結中的怪必定爆擊。
+	# 天賦 M5 與碎冰：依目標狀態的加成、對凍結中的怪必定爆擊。
 	hits.bonus_vs_chilled = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_CHILLED))
 	hits.bonus_vs_frozen = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_FROZEN))
 	hits.bonus_vs_burning = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_BURNING))
@@ -868,7 +868,7 @@ func _refresh_type_multipliers() -> void:
 	hits.frozen_crit_multiplier = stats.crit_damage() if shatter else 0.0
 
 
-## 永久裝備給這個技能的貫穿與傷害加成（WP5.3）。
+## 永久裝備給這個技能的貫穿與傷害加成。
 func _sync_skill_bonuses(skill: SkillInstance) -> void:
 	skill.pierce_bonus = stats.bonus(StatIds.PIERCE_BONUS)
 	skill.gear_damage_bonus = stats.bonus(StatIds.skill_damage(skill.id))

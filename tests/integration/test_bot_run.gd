@@ -1,8 +1,8 @@
 extends GutTest
-## 整局驗收（WP3.7 完成條件）：RunBot 在灰燼原野、預設難度、正式遊玩的設定（三選一、寶箱、烤肉、神祇）
+## 整局驗收：RunBot 在灰燼原野、預設難度、正式遊玩的設定（三選一、寶箱、烤肉、神祇）
 ## 下玩一局，headless、固定種子與 delta。兩個職業都要活著進入災主戰（12:00），而且升級速度在
-## 03-formulas.md 第 11 節校正後的範圍內（約 1:10 達 Lv.5、災主登場時約 Lv.30）。
-## 每個職業約 40～60 秒（實際時間）。種子是 WP3.7 校正時兩職業都通過的那一個；bot 對種子很敏感，
+## 03-formulas.md 第 11 節校正後的範圍內（Lv.5 的時間、災主登場時的等級）。
+## 種子是校正時兩職業都通過的那一個；bot 對種子很敏感，
 ## 改了戰鬥數值或 bot 之後這裡翻盤，先用 tools/bot_sweep.gd 掃多個種子確認是數值還是 bot 的問題。
 
 const MAP_ID: String = "map_ashen_marches"
@@ -15,7 +15,7 @@ const CALAMITY_LEVEL_RANGE: Vector2i = Vector2i(26, 34)
 
 
 func _play(class_id: String) -> BotRun:
-	# 正式遊玩一定帶起手技能（WP5.8，07-talents.md 第 9 節 S7）：用職業的預設（劍士狂擊、魔法師火矢）。
+	# 正式遊玩一定帶起手技能（07-talents.md 第 9 節 S7）：用職業的預設（劍士狂擊、魔法師火矢）。
 	var start_skill: String = str(GameData.get_class_data(class_id).get(StartSkill.DEFAULT_KEY, ""))
 	var run: BotRun = BotRun.create(GameData, class_id, MAP_ID, SEED, null, start_skill)
 	var limit: float = _calamity_time() + AFTER_CALAMITY

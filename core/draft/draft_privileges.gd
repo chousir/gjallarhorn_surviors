@@ -1,6 +1,6 @@
 class_name DraftPrivileges
 extends RefCounted
-## 抽選特權（WP3.4，S1.6-08、SV-08）的局內狀態：每種特權的等級（= 每局次數）、本局剩下的次數、
+## 抽選特權（S1.6-08、SV-08）的局內狀態：每種特權的等級（= 每局次數）、本局剩下的次數、
 ## 放逐與專注的對象。純資料，不依賴場景樹；實際的操作在 DraftActions（game/arena/）。
 ## 等級：階段 6 由局外升級決定；目前是 balance.json privileges 的 initial，除錯面板可以改。
 ## 對象 ID：技能（含普攻）用技能 ID、道具用道具 ID、神祇用神祇 ID（前綴不同，不會撞名）。

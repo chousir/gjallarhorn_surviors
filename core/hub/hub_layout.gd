@@ -1,14 +1,14 @@
 class_name HubLayout
 extends RefCounted
-## 主城（號角堡・盟誓廣場，WP4.3）的版面與 NPC：純邏輯，不依賴場景樹，可以 headless 測試。
+## 主城（號角堡・盟誓廣場）的版面與 NPC：純邏輯，不依賴場景樹，可以 headless 測試。
 ## 資料來自 data/hub.json（GameData.hub）：layout 的格式和遠征地圖相同（04-architecture.md 第 9 節），
 ## 另有 NPC 清單（ID、功能、站位、朝向、灰盒外觀）與互動半徑。
 ##
 ## - NPC 本身是碰撞體（半徑 npc_radius 的圓），玩家不能穿過。
 ## - 互動（S1.4-05）：玩家中心到 NPC 中心的距離 ≤ interact_radius 時可以交談；同時有好幾位時取最近的。
 
-## NPC 的功能：統領出發遠征（WP4.4 換成完整的選圖介面）、行商買賣（WP5.5）、鐵匠精煉（WP5.6）、
-## 史官的成就與特權（WP6.1）、馴獸師的寵物（WP6.2）；其他尚未實作的開「即將開放」視窗。
+## NPC 的功能：統領出發遠征（選圖介面）、行商買賣、鐵匠精煉、
+## 史官的成就與特權、馴獸師的寵物；其他尚未實作的開「即將開放」視窗。
 const SERVICE_EXPEDITION: String = "expedition"
 const SERVICE_TRADER: String = "trader"
 const SERVICE_SMITH: String = "smith"

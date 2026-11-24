@@ -36,33 +36,33 @@ var skills: Dictionary[String, Dictionary] = {}
 var skill_tags: Dictionary = {}
 ## 詞條 ID → data/affixes.json 的設定（min、max、max_stacks）。
 var affixes: Dictionary = {}
-## 局內道具（靈藥、祝福、料理；WP3.2）：ID → data/run_items.json 的設定。順序與檔案相同。
+## 局內道具（靈藥、祝福、料理）：ID → data/run_items.json 的設定。順序與檔案相同。
 var run_items: Dictionary[String, Dictionary] = {}
-## 神祇（WP3.3）：ID → data/gods.json 的設定。
+## 神祇：ID → data/gods.json 的設定。
 var gods: Dictionary[String, Dictionary] = {}
-## 普攻的被動（WP3B.2：橫掃、貫穿魔彈）：ID → data/passives.json 的設定。順序與檔案相同。
+## 普攻的被動（橫掃、貫穿魔彈）：ID → data/passives.json 的設定。順序與檔案相同。
 var passives: Dictionary[String, Dictionary] = {}
 ## 地圖 ID → data/maps/<ID>.json 的內容。
 var maps: Dictionary[String, Dictionary] = {}
-## data/appearance.json：創角的性別、髮型（灰盒幾何體）、髮色、服裝色（WP4.2）。
+## data/appearance.json：創角的性別、髮型（灰盒幾何體）、髮色、服裝色。
 var appearance: Dictionary = {}
-## data/hub.json：主城（號角堡・盟誓廣場）的版面、NPC 站位與外觀、互動半徑（WP4.3）。
+## data/hub.json：主城（號角堡・盟誓廣場）的版面、NPC 站位與外觀、互動半徑。
 var hub: Dictionary = {}
-## data/expeditions.json：統領的地圖清單（順序、等級區間、災主、解鎖條件、掉落階級；WP4.4）。
+## data/expeditions.json：統領的地圖清單（順序、等級區間、災主、解鎖條件、掉落階級）。
 var expeditions: Dictionary = {}
-## data/equipment_bases.json：永久裝備的基底（WP5.1；用 GearCatalog 查詢）。
+## data/equipment_bases.json：永久裝備的基底（用 GearCatalog 查詢）。
 var equipment_bases: Dictionary = {}
-## data/equipment_affixes.json：永久裝備的詞綴池與品質的詞綴結構（WP5.1；用 GearCatalog 查詢）。
+## data/equipment_affixes.json：永久裝備的詞綴池與品質的詞綴結構（用 GearCatalog 查詢）。
 var equipment_affixes: Dictionary = {}
-## data/cards.json：魔物卡片的效果、怪物種族與可指定的階級（WP5.4；用 CardCatalog 查詢）。
+## data/cards.json：魔物卡片的效果、怪物種族與可指定的階級（用 CardCatalog 查詢）。
 var cards: Dictionary = {}
-## data/ores.json：精煉礦石的價格與適用的精煉等級（WP5.5 行商販售、WP5.6 精煉消耗；用 Trader 查詢）。
+## data/ores.json：精煉礦石的價格與適用的精煉等級（行商販售、精煉消耗；用 Trader 查詢）。
 var ores: Dictionary = {}
-## 天賦樹（WP5.7，docs/design/07-talents.md）：data/talents.json 的全部內容（rules、branches、nodes）。
+## 天賦樹（docs/design/07-talents.md）：data/talents.json 的全部內容（rules、branches、nodes）。
 var talents: Dictionary = {}
-## 成就（WP6.1，S1.10-06）：data/achievements.json 的清單（依檔案順序；用 Achievements 查詢）。
+## 成就（S1.10-06）：data/achievements.json 的清單（依檔案順序；用 Achievements 查詢）。
 var achievements: Array[Dictionary] = []
-## 寵物（WP6.2，docs/design/09-pets.md）：data/pets.json 的全部內容（rules、pets；用 PetKeeper 查詢）。
+## 寵物（docs/design/09-pets.md）：data/pets.json 的全部內容（rules、pets；用 PetKeeper 查詢）。
 var pets: Dictionary = {}
 
 
@@ -133,7 +133,7 @@ func get_monster(monster_id: String) -> Dictionary:
 	return {}
 
 
-## 一張地圖會出現的怪物（WP3.5）：地圖的 monsters（一般怪）+ bosses 裡各頭目與災主的 ID，
+## 一張地圖會出現的怪物：地圖的 monsters（一般怪）+ bosses 裡各頭目與災主的 ID，
 ## 依 monsters.json 的順序。這就是 Battle 的怪物種類表（再加上菁英版），所以種類索引只看這張地圖。
 ## 地圖沒有 monsters 欄位時回傳全部怪物。
 func map_monsters(map_id: String) -> Array[Dictionary]:

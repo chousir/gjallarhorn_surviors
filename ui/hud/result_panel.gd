@@ -1,10 +1,10 @@
 class_name ResultPanel
 extends PanelContainer
-## 結算畫面（WP3.6）：標題（陣亡／遠征成功／放棄遠征）與三欄——
+## 結算畫面：標題（陣亡／遠征成功／放棄遠征）與三欄——
 ## 1. 遠征統計：存活時間、擊殺數、本局等級；通關時多一行「災主〇〇 已討伐」。
 ## 2. 技能傷害排行：每個技能一列（名稱、總傷害、佔比與比例條），依總傷害由高到低（DamageReport）。
-## 3. 戰利品（永久獎勵）：WP4.4 起從主城出發的遠征顯示 Base／Job 經驗、升級提示（等級變化與素質點）、
-##    首次通關、戰利品加成；WP5.2 起列出這一局撿到的裝備與卡片（直接開遠征場景時也列，但不存）。
+## 3. 戰利品（永久獎勵）：從主城出發的遠征顯示 Base／Job 經驗、升級提示（等級變化與素質點）、
+##    首次通關、戰利品加成；列出這一局撿到的裝備與卡片（直接開遠征場景時也列，但不存）。
 ##    碎銀一行留著（局內碎銀不帶回，S1.1-03；帳號的碎銀來自販賣）。
 ## 下方按鈕：從主城出發 =「返回號角堡」「再次遠征」；直接開遠征場景（沒有登入角色）=「以〇〇重新開始」。
 
@@ -61,11 +61,11 @@ var restart_buttons: Array[Button] = []
 ## 升級提示（Base／Job 的等級變化、首次通關；沒有時隱藏）。
 var level_up_label: Label
 var rewards_note: Label
-## 撿到的裝備與卡片（WP5.2）：標題、每一列、沒有時的「沒有」。
+## 撿到的裝備與卡片：標題、每一列、沒有時的「沒有」。
 var loot_heading: Label
 var loot_labels: Array[Label] = []
 var loot_empty: Label
-## 從主城出發的遠征才顯示（WP4.4）。
+## 從主城出發的遠征才顯示。
 var hub_button: Button
 var retry_button: Button
 
@@ -237,11 +237,11 @@ func level_up_lines(settlement: Dictionary) -> PackedStringArray:
 	if bool(settlement.get(Session.KEY_FIRST_CLEAR, false)):
 		var map_key: String = "MAP_%s_NAME" % str(settlement.get(KEY_MAP_ID, "")).to_upper()
 		lines.append(tr("UI_RESULT_FIRST_CLEAR") % tr(map_key))
-	# 剛達成的成就（WP6.1）：只寫一行「成就達成 n 項」，名稱在畫面上方的通知。
+	# 剛達成的成就：只寫一行「成就達成 n 項」，名稱在畫面上方的通知。
 	var reached: Variant = settlement.get(Session.KEY_ACHIEVEMENTS, PackedStringArray())
 	if reached is PackedStringArray and not (reached as PackedStringArray).is_empty():
 		lines.append(tr("UI_RESULT_ACHIEVEMENTS") % (reached as PackedStringArray).size())
-	# 寵物（WP6.2）：孵化的寵物、出戰寵物的親密度。
+	# 寵物：孵化的寵物、出戰寵物的親密度。
 	var hatched: Variant = settlement.get(Session.KEY_PETS_HATCHED, PackedStringArray())
 	if hatched is PackedStringArray:
 		for pet_id: String in hatched:

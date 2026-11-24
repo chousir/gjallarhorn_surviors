@@ -1,11 +1,11 @@
 class_name TalentRuntime
 extends RefCounted
-## 天賦在戰鬥中要隨狀態變化的部分（WP5.7；07-talents.md 第 4 節的 M2 與金框 K1、K2、K4）：
+## 天賦在戰鬥中要隨狀態變化的部分（07-talents.md 第 4 節的 M2 與金框 K1、K2、K4）：
 ## - 條件式修正（M2）：HP 低於門檻（背水、飲血）、霸體生效中（堅壁）時才加上。
 ## - 血怒（K2）：HP 每少最大 HP 的 step，傷害與急速各加一份（最多 max_steps 份）。
 ## - 堅城（K4）：傷害 + 固定護甲 × damage_per_armor（含霸體的暫時護甲）。
 ## - 破陣（K1）：每施放 every 次主動技能，下一次（含它的二重詠唱）必定爆擊、範圍 + area_bonus。
-## 魔法師（WP5.8，07-talents.md 7.6）：
+## 魔法師（07-talents.md 7.6）：
 ## - 燎原（K5）：燃燒中的怪死亡時，燃燒跳到半徑 radius 內最近的 targets 隻看得到的怪（after_hits）。
 ## - 奧能過載（K7）：每施放一次主動技能，其他主動技能的剩餘冷卻各減 cooldown_refund 秒（after_release）。
 ## - 碎冰（K6）與秘法洪流（K8）不需要每步處理：由 Battle.apply_talents／refresh_stats 設到 HitLog 與普攻。

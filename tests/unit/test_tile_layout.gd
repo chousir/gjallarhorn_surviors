@@ -1,5 +1,5 @@
 extends GutTest
-## 格子版面（WP6.3，core/tile_layout.gd）：字元格子 → 合併的方塊與裝飾點；ArenaMap 讀 layout.tiles；
+## 格子版面（core/tile_layout.gd）：字元格子 → 合併的方塊與裝飾點；ArenaMap 讀 layout.tiles；
 ## 正式地圖的 tiles 範圍與邊界一致。
 
 const DEEPS: String = "map_nidavellir_deeps"
@@ -95,7 +95,7 @@ func test_deeps_tiles_cover_bounds() -> void:
 	gut.p("礦坑：%d 個方塊" % map.boxes.size())
 
 
-## 索引版的圓重疊與線段檢查（WP6.3）與逐一檢查的結果完全相同：兩張正式地圖各抽一萬組。
+## 索引版的圓重疊與線段檢查與逐一檢查的結果完全相同：兩張正式地圖各抽一萬組。
 ## 半徑或線段超過索引 reach 的那些會退回逐一檢查，也一起抽到。
 func test_indexed_queries_match_linear() -> void:
 	var reach: float = 1.75

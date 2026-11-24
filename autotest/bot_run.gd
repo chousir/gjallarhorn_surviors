@@ -1,10 +1,10 @@
 extends AutoTestScenario
-## bot_run（WP3.7）：RunBot 在灰燼原野加速玩完整局（正式遊玩的設定：三選一、寶箱、烤肉、神祇），
+## bot_run：RunBot 在灰燼原野加速玩完整局（正式遊玩的設定：三選一、寶箱、烤肉、神祇），
 ## 輸出等級曲線、擊殺數、通關與否、各技能傷害到 <輸出目錄>/bot_run.json，並在幾個時間點截圖。
 ## 參數：--class=swordsman|mage、--speed=<時間倍率，預設 3>、--count=<敵人數量滑桿 0～1，預設 0>、
 ## --until=<最多玩到幾秒，預設 780>、--seed=<種子>。
-## 一局約 12～13 分鐘遊戲時間，3 倍速約 4.5 分鐘，要加 --autotest-timeout=480。
-## 通過條件：活著進入災主戰（WP3.7 的完成條件）、開過寶箱、最後顯示結算。
+## 一局 12～13 分鐘遊戲時間，3 倍速要 4～5 分鐘，要加 --autotest-timeout=480。
+## 通過條件：活著進入災主戰（整局 bot 的完成條件）、開過寶箱、最後顯示結算。
 ## 視窗模式每幀時間不同，結果不可逐幀重現；可重現的版本是 headless 的 test_bot_run。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"

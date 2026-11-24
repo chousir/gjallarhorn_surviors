@@ -1,5 +1,5 @@
 extends GutTest
-## 穿戴（WP5.3；SX-09、SX-10、SV-13）：初始裝備的發放與刪角色時移除、穿上與卸下的規則（職業、別的角色
+## 穿戴（SX-09、SX-10、SV-13）：初始裝備的發放與刪角色時移除、穿上與卸下的規則（職業、別的角色
 ## 穿著中、雙手武器與盾牌、飾品兩欄、武器欄只能換）、套進 CharacterStats（武器類別、持盾、數值）、
 ## 穿脫後狀態頁的數值、遠征套用角色的裝備、詞綴在戰鬥裡的讀取端（移動速度、貫穿、指定技能傷害）。
 ## 背包、排序、比較在 test_gear_bag。
@@ -87,7 +87,7 @@ func test_starter_gear_granted_once() -> void:
 	assert_almost_eq(GearLoadout.gear_score(account, mage, _catalog), 40.0, EPSILON, "魔法師 GS 也是 40")
 
 
-## 舊角色（WP5.3 之前建立的）讀進來沒有旗標：登入時補發並存檔；刪除角色時它的初始裝備一起刪。
+## 舊角色（加入裝備之前建立的）讀進來沒有旗標：登入時補發並存檔；刪除角色時它的初始裝備一起刪。
 func test_session_grants_and_repository_purges() -> void:
 	SaveStore.remove_tree(ROOT)
 	var repo: SaveRepository = SaveManager.open(ROOT)
@@ -339,7 +339,7 @@ func test_battle_wears_starter_or_character_gear() -> void:
 	assert_eq(GearLoadout.storage(empty_account).size(), 3, "補發進帳號檔")
 
 
-## 詞綴的讀取端（WP5.3 接上）：移動速度、貫穿（技能與投射物普攻）、指定技能傷害。
+## 詞綴的讀取端：移動速度、貫穿（技能與投射物普攻）、指定技能傷害。
 func test_affix_consumers_in_battle() -> void:
 	var battle: Battle = _battle(MAGE)
 	var base_speed: float = battle.motor.move_speed

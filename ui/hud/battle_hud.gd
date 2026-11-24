@@ -1,8 +1,8 @@
 class_name BattleHud
 extends CanvasLayer
-## 戰鬥 HUD（WP3.6 完整版，SV-02～04；灰盒：預設主題 + 文字，外觀在階段 8）。版面對齊展示圖的資訊位置：
+## 戰鬥 HUD（SV-02～04；灰盒：預設主題 + 文字，外觀在階段 8）。版面對齊展示圖的資訊位置：
 ## - 左上（SV-03）：PlayerFrameHud——頭像、等級、角色名與職業、HP 條（含護盾）、本局經驗條、增益圖示；
-##   下面是一般神祇的圖示列（WP3B.3）。
+##   下面是一般神祇的圖示列。
 ## - 上方中央（SV-02）：計時；下面一排擊殺、碎銀、下一個寶箱的價格；再下面是時段與天氣。
 ## - 右上（S1.4-10）：小地圖，左邊是 ＋／－ 縮放與 DPS（傷害統計）按鈕，下面是地圖名與座標；
 ##   傷害統計面板（S1.4-02，K 鍵或按鈕）開在地圖名的下面。
@@ -16,7 +16,7 @@ extends CanvasLayer
 signal restart_requested(class_id: String)
 ## 在暫停選單確認放棄遠征。
 signal abandon_requested
-## 結算畫面的「返回號角堡」「再次遠征」（WP4.4，從主城出發的遠征）。
+## 結算畫面的「返回號角堡」「再次遠征」（從主城出發的遠征）。
 signal hub_requested
 signal retry_requested
 
@@ -40,7 +40,7 @@ const MAP_BUTTON_SIZE: Vector2 = Vector2(60.0, 60.0)
 ## 技能列的高度（格子 + 兩行字），道具列排在它上面。
 const SKILL_BAR_HEIGHT: float = 128.0
 const RESULT_DIM: Color = Color(0.0, 0.0, 0.0, 0.6)
-## 結算時成就通知的位置（結算面板下方，WP6.1）。
+## 結算時成就通知的位置（結算面板下方）。
 const RESULT_TOAST_TOP: float = 925.0
 
 var player_frame: PlayerFrameHud
@@ -64,13 +64,13 @@ var map_label: Label
 ## 結算時蓋住戰場與 HUD 的半透明黑底。
 var result_dim: ColorRect
 var result_panel: ResultPanel
-## 成就達成的通知（WP6.1）：結算時顯示這一局剛達成的。
+## 成就達成的通知：結算時顯示這一局剛達成的。
 var achievement_toast: AchievementToast
 ## 結算統計欄的文字與標題（ResultPanel 的元件）。
 var result_label: Label
 var result_title: Label
 var restart_buttons: Array[Button] = []
-## 公告橫幅、圍攻潮預告的邊緣閃紅、頭目血條、定點防守進度（WP3.5；有生成導演時才建立）。
+## 公告橫幅、圍攻潮預告的邊緣閃紅、頭目血條、定點防守進度（有生成導演時才建立）。
 var event_hud: EventHud
 var skill_bar: SkillBarHud
 var stats_panel: DamageStatsPanel
@@ -190,7 +190,7 @@ func update_from(run: RunState) -> void:
 
 ## 顯示結算畫面（calamity_id：這張地圖的災主，通關時寫「已討伐」；settlement：遠征結算的摘要，
 ## 空字典 = 沒有登入角色，見 ResultPanel.present）；之後 Esc 不再打開暫停選單。
-## loot：這一局撿到的永久裝備與卡片（GearDropField.collected，WP5.2）。
+## loot：這一局撿到的永久裝備與卡片（GearDropField.collected）。
 func show_result(
 	run: RunState,
 	class_id: String,
@@ -308,7 +308,7 @@ func _build_bottom() -> void:
 	item_bar.offset_bottom = -10.0 - SKILL_BAR_HEIGHT - 8.0
 	add_child(item_bar)
 	item_bar.setup(_battle)
-	# 技能的 tooltip 要在道具列之後加進來（畫在上面）：普攻的 tooltip 比較長，會蓋到道具列（WP4.5 修正）。
+	# 技能的 tooltip 要在道具列之後加進來（畫在上面）：普攻的 tooltip 比較長，會蓋到道具列。
 	skill_bar.setup(_battle, self)
 	blessing_bar = BlessingBarHud.new()
 	blessing_bar.position = Vector2(MARGIN, player_frame.bottom() + 10.0)

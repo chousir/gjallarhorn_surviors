@@ -1,6 +1,6 @@
 class_name PetKeeper
 extends RefCounted
-## 寵物（WP6.2；S1.10-07、SX-12、docs/design/09-pets.md）：孵化、餵食、配件、進化、遠征後的親密度、
+## 寵物（S1.10-07、SX-12、docs/design/09-pets.md）：孵化、餵食、配件、進化、遠征後的親密度、
 ## 效果的數值。不依賴場景樹；帳號檔、角色檔由呼叫端傳入，存檔也由呼叫端負責。
 ##
 ## - 寵物屬於帳號（帳號檔 pets：每隻 {id, intimacy, accessory, equipped, evolved}）；每個角色選一隻出戰

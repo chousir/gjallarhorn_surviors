@@ -1,6 +1,6 @@
 class_name CharacterProgress
 extends RefCounted
-## 角色的永久等級（WP4.4；S1.1-03、SX-02，03-formulas.md 第 21 節）：遠征結算的 Base／Job 經驗、
+## 角色的永久等級（S1.1-03、SX-02，03-formulas.md 第 21 節）：遠征結算的 Base／Job 經驗、
 ## 套用到角色檔（可連升多級、Base 升級給素質點、到上限後經驗不再累積）。不依賴場景樹。
 ##
 ## config：balance.json 的 character_level；attributes：balance.json 的 attributes（每級的素質點）。

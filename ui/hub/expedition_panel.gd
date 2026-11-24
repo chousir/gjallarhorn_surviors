@@ -1,6 +1,6 @@
 class_name ExpeditionPanel
 extends Control
-## 統領的選圖介面（WP4.4；SV-11、S1.8-01～03、SX-08）。參考展示圖 art_source/mockups/14_map_select.jpg：
+## 統領的選圖介面（SV-11、S1.8-01～03、SX-08）。參考展示圖 art_source/mockups/14_map_select.jpg：
 ## - 左側：你的戰備值、地圖清單（名稱、災主、建議等級、已通關／可挑戰／未解鎖，未解鎖時寫原因）。
 ## - 右側：選中地圖的詳細——地區・名稱、頭目與災主的登場時間、怪物一覽（灰盒色塊 + 名稱）、
 ##   掉落預覽（裝備階級等，階段 5 才真的掉）、解鎖條件（戰備值與前置通關，逐項打勾）。
@@ -55,7 +55,7 @@ var close_button: Button
 var difficulty_button: Button
 var loot_bonus_label: Label
 var depart_button: Button
-## 起手技能（WP5.8，07-talents.md 第 9 節）：可選的技能 ID、目前選的、每個選項的按鈕。
+## 起手技能（07-talents.md 第 9 節）：可選的技能 ID、目前選的、每個選項的按鈕。
 var start_options: PackedStringArray = []
 var start_skill: String = ""
 var start_buttons: Array[Button] = []

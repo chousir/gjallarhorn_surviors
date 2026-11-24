@@ -1,5 +1,5 @@
 extends GutTest
-## AttributeAllocation（WP4.2；S1.2-02～03；03-formulas.md 第 1 節）：創角 48 點、加點的本次消耗、
+## AttributeAllocation（S1.2-02～03；03-formulas.md 第 1 節）：創角 48 點、加點的本次消耗、
 ## 點數不足時不能加、退回、重置、推薦配點、上限、以已存檔的值為下限（角色面板）。
 
 const STR: String = "str"
@@ -106,7 +106,7 @@ func test_max_value_caps_raising() -> void:
 
 
 func test_floors_from_saved_values_for_character_panel() -> void:
-	# 角色面板（WP4.5）：已存檔的值是下限，只能分配新得到的點數。
+	# 角色面板：已存檔的值是下限，只能分配新得到的點數。
 	var saved: Dictionary = {STR: 15, AGI: 4, VIT: 7, "int": 1, "dex": 3, "luk": 1}
 	var allocation: AttributeAllocation = AttributeAllocation.new(saved, 7, _config())
 	assert_eq(allocation.raise_cost(STR), 3, "v=15 → 3")

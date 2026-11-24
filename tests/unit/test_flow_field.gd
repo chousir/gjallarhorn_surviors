@@ -363,7 +363,7 @@ func test_target_jitter_on_cell_boundary_does_not_rebuild() -> void:
 	var field: FlowField = FlowField.new(_make_open_map(), AGENT_RADIUS, CONFIG)
 	field.rebuild_now(Vector2(6.9, 0.5))
 	var builds: int = field.build_count
-	# 玩家在 x = 7 的格線兩側來回晃（WP3A.4：這會讓目標格每次重算都換邊）。
+	# 玩家在 x = 7 的格線兩側來回晃（這會讓目標格每次重算都換邊）。
 	for k: int in 40:
 		field.advance(Vector2(7.1 if k % 2 == 0 else 6.9, 0.5), 0.25)
 	assert_false(field.is_building(), "在格線兩側晃不重算")

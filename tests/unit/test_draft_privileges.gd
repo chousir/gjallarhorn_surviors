@@ -1,5 +1,5 @@
 extends GutTest
-## 抽選特權（WP3.4，S1.6-08、SX-07）：次數與等級、重抽全部、重抽卡片、放逐（抽樣一萬次不再出現）、
+## 抽選特權（S1.6-08、SX-07）：次數與等級、重抽全部、重抽卡片、放逐（抽樣一萬次不再出現）、
 ## 專注（權重 × 3 的出現頻率）、變換神祇的完整流程。用正式的職業、技能、道具、神祇資料。
 
 const SAMPLES: int = 10000
@@ -194,7 +194,7 @@ func test_reroll_all_small_pool() -> void:
 func test_reroll_card_keeps_kind_and_skill() -> void:
 	_setup()
 	_battle.learn_skill(GameData.get_skill("sw_bash"))
-	# 升級：強化卡換成同技能的詞條（可能一樣，WP3B.1）；新技能卡換成其他新技能。
+	# 升級：強化卡換成同技能的詞條（可能一樣）；新技能卡換成其他新技能。
 	var checked: Dictionary = {}
 	for attempt: int in 40:
 		var cards: Array[DraftCard] = _level_up()
@@ -230,7 +230,7 @@ func test_reroll_card_keeps_kind_and_skill() -> void:
 	_assert_no_duplicates(DraftActions.shown(_battle), "寶箱重抽")
 
 
-## 重抽強化卡（S1.6-08 補充，WP3B.1【使用者】）：從同技能可抽的全部詞條重抽，含原本那個。
+## 重抽強化卡（S1.6-08 補充）：從同技能可抽的全部詞條重抽，含原本那個。
 ## 2000 次：永遠是同一個技能；原詞條的比例在 1／詞條數 ± 5%；只有一種詞條時也能重抽並扣次數。
 func test_reroll_affix_card_may_repeat() -> void:
 	_setup()

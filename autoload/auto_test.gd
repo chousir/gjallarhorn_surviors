@@ -164,7 +164,7 @@ func _instantiate_scenario(script_path: String) -> AutoTestScenario:
 ## 讓截圖固定為基準解析度，不受螢幕大小影響：
 ## 視窗改成無邊框並縮到螢幕放得下的最大等比例尺寸，畫面則以 viewport 縮放模式固定用基準解析度算繪，
 ## 再縮放顯示到視窗上。截圖取的是算繪結果，所以一定是基準解析度。
-## （實測：本機螢幕 1600×900，直接開 1920×1080 視窗會被系統縮成 1604×881。）
+## （本機螢幕 1600×900，直接開 1920×1080 視窗會被系統縮成 1604×881。）
 func _prepare_window(base_size: Vector2i) -> void:
 	var window: Window = get_window()
 	var screen: int = window.current_screen

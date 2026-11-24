@@ -1,5 +1,5 @@
 extends GutTest
-## 升級三選一接上戰鬥（WP3.1）：每個卡池會出的（技能, 詞條）組合都真的改變技能的運作、貫穿、普攻詞條、
+## 升級三選一接上戰鬥：每個卡池會出的（技能, 詞條）組合都真的改變技能的運作、貫穿、普攻詞條、
 ## 升級排隊（連續升多級、選完重建卡池、沒有候選時跳過、升級與死亡同一步）。
 
 const EPSILON: float = 0.001
@@ -138,7 +138,7 @@ func test_basic_attack_affixes() -> void:
 	assert_eq(_battle.affix_stacks["sw_basic"], {"damage": 1, "range": 1, "count": 1}, "記下張數")
 
 
-## 普攻的冷卻縮減點數加進普攻急速（WP3A.5）：間隔 = 武器間隔 × 100 ÷ (100 + 急速 + 0.17 × DEX + 點數)。
+## 普攻的冷卻縮減點數加進普攻急速：間隔 = 武器間隔 × 100 ÷ (100 + 急速 + 0.17 × DEX + 點數)。
 func test_basic_attack_cooldown_points() -> void:
 	for class_id: String in ["swordsman", "mage"]:
 		_battle = _make(class_id)

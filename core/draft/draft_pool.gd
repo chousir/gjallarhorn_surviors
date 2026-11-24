@@ -14,19 +14,19 @@ extends RefCounted
 ## 仍不夠就少於三張（0 張時 Battle 直接跳過這次升級）。
 ## 強化卡的品質依第 13 節的機率（含發現率）判定，數值依品質線性取值。
 ##
-## 寶箱（WP3.2，S1.6-02～04、SV-10）：item_candidates／draw_items。
+## 寶箱（S1.6-02～04、SV-10）：item_candidates／draw_items。
 ## - 候選：這個職業抽得到的道具（資料的 classes；射程祝福只有劍士）；道具欄滿 5 格後只剩已持有的。
 ## - 權重【提案】：每件道具相同（run_items 的 item_weight）。抽三張不重複；不夠就少於三張。
 ## - 每張都有品質（同第 13 節，含發現率），數值 = 最小值 + (最大值 − 最小值) × 品質 ÷ 4。
-## 神祇（WP3.3，S1.6-05～07、SX-07）：god_candidates，和道具卡放在同一個池子抽。
+## 神祇（S1.6-05～07、SX-07）：god_candidates，和道具卡放在同一個池子抽。
 ## - 只出本局已擁有技能（含普攻）的神祇（S1.6-06），而且是這個職業的。
 ## - 已經有神祇時只出同一位（精煉，S1.6-07）；沒有變換神祇特權時不出其他神祇（SX-07）。
 ## - 精煉到上限後不再出現。品質固定傳說；權重 god_weight【提案】；不佔道具欄。
-## 一般神祇（WP3B.3，D-15、SX-15）：blessing_candidates，同一個寶箱卡池。
+## 一般神祇（D-15、SX-15）：blessing_candidates，同一個寶箱卡池。
 ## - 每位神祇權重 blessing_weight【提案】（和一件道具相同），平均分給它的詞條；一張卡 = 神祇 + 一個詞條。
 ## - 只出這個職業抽得到的（資料的 classes）；不佔道具欄、不受 SX-07 限制，拿過的照樣出現（數值相加）。
 ## - 同一組卡裡同一位只出一張（DraftCard.conflicts_with）。品質照擲，數值依詞條的最小最大值線性取值。
-## 抽選特權（WP3.4，S1.6-08）：放逐的技能、道具、神祇都不出現（已擁有的技能不出強化卡、已持有的道具
+## 抽選特權（S1.6-08）：放逐的技能、道具、神祇都不出現（已擁有的技能不出強化卡、已持有的道具
 ## 不出升級卡）；專注的權重 × 3。重抽與放逐的換卡用 replacement／replacement_pool（規則見該函式）。
 
 ## 專注的權重倍率（S1.6-08【規格】：×3）。
@@ -66,7 +66,7 @@ static func candidates(context: DraftContext) -> Array[DraftCard]:
 
 
 ## 抽 count 張（見檔頭的規則），強化卡附上品質與數值。
-## exclude：不抽這些卡（重抽全部時排除畫面上的卡，WP3.4）。
+## exclude：不抽這些卡（重抽全部時排除畫面上的卡）。
 static func draw(
 	context: DraftContext, rng: Rng, count: int, exclude: Array[DraftCard] = []
 ) -> Array[DraftCard]:
@@ -211,10 +211,10 @@ static func finish(context: DraftContext, rng: Rng, card: DraftCard) -> void:
 		)
 
 
-## 換掉畫面上第 index 張卡時可以換成的卡（WP3.4【提案】）：
+## 換掉畫面上第 index 張卡時可以換成的卡：
 ## - 寶箱：其他道具或神祇（「同欄位換道具」），不含畫面上已有的卡。
-## - 寶箱、narrow、一般神祇卡：同一位神祇的全部詞條，**含原本那個**（WP3B.3【使用者】，品質重擲）。
-## - 升級、narrow（重抽單張）：強化卡換成同技能的任一個可抽詞條，**含原本那個**（WP3B.1【使用者】，
+## - 寶箱、narrow、一般神祇卡：同一位神祇的全部詞條，**含原本那個**（使用者指定，品質重擲）。
+## - 升級、narrow（重抽單張）：強化卡換成同技能的任一個可抽詞條，**含原本那個**（使用者指定，
 ##   品質重擲）；新技能卡換成其他新技能（不含畫面上已有的）。
 ## - 升級、放逐後補位：整個卡池，優先其他卡沒有出現的技能（一個技能一張）。
 static func replacement_pool(
@@ -230,7 +230,7 @@ static func replacement_pool(
 	if chest:
 		return without(chest_candidates(context, context.item_weight), shown)
 	if narrow and old.kind == DraftCard.Kind.AFFIX:
-		# 強化卡（S1.6-08 補充，WP3B.1）：同技能目前可抽的全部詞條，含原本那個（可能抽到一樣的）；
+		# 強化卡（S1.6-08 補充）：同技能目前可抽的全部詞條，含原本那個（可能抽到一樣的）；
 		# 只排除畫面上的其他卡。
 		var others: Array[DraftCard] = shown.duplicate()
 		others.remove_at(index)

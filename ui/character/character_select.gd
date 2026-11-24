@@ -1,6 +1,6 @@
 class_name CharacterSelect
 extends Control
-## 選角畫面（WP4.2；SX-01）：最多 10 格，每格顯示名稱、職業、Base／Job 等級；右側是選中角色的預覽與資料。
+## 選角畫面（SX-01）：最多 10 格，每格顯示名稱、職業、Base／Job 等級；右側是選中角色的預覽與資料。
 ## 點空格或「建立角色」→ create_requested；「進入」→ enter_requested；
 ## 「刪除」先跳出確認視窗（顯示角色名），按「確定刪除」才發出 delete_confirmed（二次確認）。
 ## 資料的讀寫由 FrontEnd 處理，這裡只顯示與發訊號。

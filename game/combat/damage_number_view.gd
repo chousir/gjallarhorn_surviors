@@ -10,7 +10,7 @@ const COLOR: Color = Color(1.0, 0.95, 0.8)
 const CRIT_COLOR: Color = Color(1.0, 0.75, 0.2)
 const MISS_COLOR: Color = Color(0.75, 0.85, 1.0)
 const DOT_COLOR: Color = Color(1.0, 0.55, 0.35)
-## 玩家受傷：紅色、略大（WP3A.5）。
+## 玩家受傷：紅色、略大。
 const PLAYER_HIT_COLOR: Color = Color(1.0, 0.2, 0.2)
 const PLAYER_HIT_SCALE: float = 1.15
 const DOT_SCALE: float = 0.8

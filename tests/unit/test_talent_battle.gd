@@ -1,5 +1,5 @@
 extends GutTest
-## 天賦在戰鬥中的效果（WP5.7；07-talents.md 第 3、4 節）：沒有天賦時照舊用暫用的解鎖與被動、數值修正、
+## 天賦在戰鬥中的效果（07-talents.md 第 3、4 節）：沒有天賦時照舊用暫用的解鎖與被動、數值修正、
 ## 綠框解鎖卡池、武器限制（M1）、橫掃與迴旋刃舞、技能的天賦詞條（M3）、命中效果加成（M4）、
 ## 普攻的冷卻點數與傷害、殘血與霸體期間的條件式修正（M2）、血怒、堅城、破陣。
 ## TalentLoadout.build 不檢查加點規則（規則在 test_talent_tree），所以這裡直接給配點。
@@ -264,7 +264,7 @@ func test_character_applies_talents() -> void:
 	assert_eq(_battle.draft_context().unlocked.size(), 0)
 
 
-## 魔法師有天賦資料之後（WP5.8）：有角色時卡池同樣由綠框決定，天賦頁不再是佔位。
+## 魔法師有天賦資料之後：有角色時卡池同樣由綠框決定，天賦頁不再是佔位。
 func test_mage_uses_talents() -> void:
 	var mage_data: Dictionary = GameData.get_class_data("mage")
 	var mage: Battle = Battle.new(

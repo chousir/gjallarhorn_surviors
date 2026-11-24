@@ -2,7 +2,7 @@ class_name DamageCalculator
 extends RefCounted
 ## 玩家對怪物的單次傷害（03-formulas.md 第 3 節）：
 ## 基礎攻擊力（ATK／MATK／兩者相加，依技能）× 技能倍率 × (1 + 傷害加成) × 本局等級倍率 × (爆擊時) 爆擊傷害倍率。
-## 傷害加成 = 通用的 + 這一類（物理或魔法）的（CharacterStats.damage_bonus(scaling)，WP3B.3）。
+## 傷害加成 = 通用的 + 這一類（物理或魔法）的（CharacterStats.damage_bonus(scaling)）。
 ## 目標的易傷在命中時由 HitLog.strike 依目標狀態另外乘上。
 ## 爆擊用自己的亂數來源（Battle.combat_rng），不影響生成器的亂數序列。
 ## 不依賴場景樹。

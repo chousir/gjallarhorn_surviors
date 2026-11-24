@@ -1,6 +1,6 @@
 class_name ItemBarHud
 extends HBoxContainer
-## 道具列（S1.6-02，WP3.2）：「道具 n／5」+ 5 格，已持有的格子寫名稱與等級，空格寫「＋」。
+## 道具列（S1.6-02）：「道具 n／5」+ 5 格，已持有的格子寫名稱與等級，空格寫「＋」。
 ## 戰鬥 HUD 左上角與寶箱介面共用。只有道具改變時才重寫文字。
 
 const SLOT_SIZE: Vector2 = Vector2(92.0, 64.0)

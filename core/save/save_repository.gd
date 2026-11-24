@@ -120,7 +120,7 @@ func save_character(data: Dictionary) -> bool:
 	return _write(_character_file(id), data)
 
 
-## 刪除角色的所有檔案，並從選角順序與「上次的角色」移除；它的初始裝備從倉庫移除（WP5.3）。
+## 刪除角色的所有檔案，並從選角順序與「上次的角色」移除；它的初始裝備從倉庫移除。
 func delete_character(id: String) -> void:
 	store.delete(_character_file(id))
 	GearLoadout.purge_owned(account, id)

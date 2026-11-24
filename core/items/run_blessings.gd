@@ -1,6 +1,6 @@
 class_name RunBlessings
 extends RefCounted
-## 本局取得的一般神祇（D-15、SX-15，WP3B.3）：6 位、各對應一項素質，不轉化技能。
+## 本局取得的一般神祇（D-15、SX-15）：6 位、各對應一項素質，不轉化技能。
 ## - 資料在 data/gods.json，kind = "blessing"：{id, kind, classes, affixes: [{stat, min, max, display}]}。
 ## - 一張卡 = 一位神祇 + 一個詞條 + 品質；選了就把數值**加**到角色上，可以重複拿、沒有上限。
 ## - 不佔道具欄（RunInventory），也不受「只能有一位神祇」（SX-07）限制，那條只管轉化神祇（GodModifier）。

@@ -1,5 +1,5 @@
 extends GutTest
-## 遠征的永久裝備與卡片掉落（WP5.2；S1.8-04～05、S1.1-03；03-formulas.md 第 15 節）：
+## 遠征的永久裝備與卡片掉落（S1.8-04～05、S1.1-03；03-formulas.md 第 15 節）：
 ## 每局上限（強制必掉時剛好達到 4／6／8）、災主另計最多 1 件、預設機率的整局模擬不超過上限、
 ## 只出這個職業能穿的、階級範圍與最低品質、戰利品加成提高品質、同種子重現、
 ## 地上的拾取與磁鐵、通關時全部撿起、寫進帳號檔（發 uid、卡片張數、存檔往返）、
@@ -11,7 +11,7 @@ const VIEW: Rect2 = Rect2(-10.0, -10.0, 20.0, 20.0)
 const STEP: float = 0.05
 const ASHEN_TIERS: Vector2i = Vector2i(1, 2)
 const RANKS: PackedStringArray = ["normal", "elite", "miniboss", "boss"]
-## 整局的擊殺組成（WP3.7 的 bot：預設難度整局約 2800 隻、菁英約 18 隻、頭目 4、災主 1）。
+## 整局的擊殺組成（整局 bot 在預設難度的量級：一般怪、菁英、頭目 4、災主 1）。
 const RUN_NORMAL_KILLS: int = 2800
 const RUN_ELITE_KILLS: int = 18
 const RUN_MINIBOSS_KILLS: int = 4
@@ -101,7 +101,7 @@ func test_default_rates_never_exceed_the_cap_over_simulated_runs() -> void:
 		var capped_runs: int = 0
 		for run: int in SIMULATED_RUNS:
 			var drop_list: GearDrops = _drops(bonus, false, "swordsman", SEED * 1000 + run)
-			# 敵人數量全滿時擊殺約 3 倍（第 15 節）。
+			# 敵人數量全滿時擊殺 3 倍左右（第 15 節）。
 			var normal_kills: int = RUN_NORMAL_KILLS * (3 if bonus >= 1.0 else 1)
 			var regular: int = (
 				_kill_many(drop_list, "normal", normal_kills)

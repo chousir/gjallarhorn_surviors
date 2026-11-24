@@ -44,7 +44,14 @@ S1.6-08（局外升級）、S1.10-06～07、SX-12、D-04。
 
 > **2026-11-24 修訂**：在階段 6A（`phase-06a-playtest-fixes.md`）之後做。怪物用 6A 的技能清單（新行為做成新技能），頭目與災主用 6A 的選招、階段、連招、元素，傷害、波次、掉落照 6A 的量級與規則，卡片要有可插的部位；落石與礦車已在 WP6A.16 做好。細節在該規劃書第 9 節。
 >
-> WP6.3 留下的待辦：地圖檔 `map_nidavellir_deeps.json` 要拿掉 `work_in_progress`、換掉暫用的怪物清單與波次表（目前是灰燼原野的複製）、加 `bosses`。必讀 `docs/reports/phase-06-deeps.md`（礦坑的流動與效能數字；WP6A.2 會把 STATUS 實測筆記的「廢棄礦坑（WP6.3）」搬進這份報告）。
+> WP6.3 留下的待辦：地圖檔 `map_nidavellir_deeps.json` 要拿掉 `work_in_progress`、換掉暫用的怪物清單與波次表（目前是灰燼原野的複製）、加 `bosses`。必讀 `docs/reports/phase-06-deeps.md`（礦坑的流動與效能數字，第 5 節是改版面與接怪物時的注意事項）。
+
+> 其他工作包留下的待辦（2026-11-25 從 STATUS 搬來）：
+>
+> - **成就**：加廢棄礦坑的通關、4 隻頭目、災主法夫尼爾之影的成就（各 5／1／3 點，合計 62 > 升滿的 60）；`ach_cards_13` 改成新的卡片數（`test_achievements.test_data` 檢查目標 = 卡片數）；`test_point_budget` 的 50 跟著改。
+> - **卡片**：`cards.json` 補礦坑怪物、頭目、災主 `boss_fafnir_shade` 的卡；新怪物要填 `family`（`test_cards_data` 會檢查）。
+> - **寵物蛋**：決定第二張地圖要不要加寵物蛋的來源（目前四隻都在灰燼原野；`test_pets.test_data` 檢查來源在灰燼原野，要改）。
+> - **地圖**：拿掉 `work_in_progress` 後 `test_expedition` 會要求 `bosses` 裡的災主 = `boss_fafnir_shade`。頭目與災主生在畫面外更遠（`boss_extra_margin`），室內可能抽不到位置：先用 headless 量登場時間準不準。
 
 - 8 種一般怪的行為（高速成群、高護甲、遠程、死亡留火、鑽地突襲、高血量、隱形接近等）。
 - 4 隻頭目與災主「法夫尼爾之影」（14:00 登場），各有帶預警的攻擊模式。

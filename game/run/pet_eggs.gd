@@ -1,6 +1,6 @@
 class_name PetEggs
 extends RefCounted
-## 遠征中的寵物蛋掉落（WP6.2，docs/design/09-pets.md 第 2.1 節）：擊殺來源怪時依機率掉蛋。
+## 遠征中的寵物蛋掉落（docs/design/09-pets.md 第 2.1 節）：擊殺來源怪時依機率掉蛋。
 ## 帳號已經有的寵物不掉；同一局同一種最多掉一顆。用自己的亂數（Battle.PET_SEED_OFFSET），
 ## 不改變裝備、卡片、碎銀的掉落序列。只在有登入角色的遠征建立（Arena）；Battle.pet_eggs 是 null 時不掉。
 

@@ -1,5 +1,5 @@
 extends GutTest
-## 魔法師技能（WP2.5）：每個技能至少一個測試，傷害落在公式預期值（MATK × 倍率），特殊規則各一個測試
+## 魔法師技能：每個技能至少一個測試，傷害落在公式預期值（MATK × 倍率），特殊規則各一個測試
 ## （火球爆炸、火牆阻擋、連鎖跳數與遞減、追蹤、施法光源）。冰霜新星、暴風雪、環繞火焰的基本行為在
 ## test_skill_framework。職業數值自訂（MATK 40、素質全 0），怪物用 data/monsters.json。
 
@@ -76,7 +76,7 @@ func _damage_of(skill_id: String) -> float:
 	return float(_battle.run.damage_by_source.get(skill_id, 0.0))
 
 
-## 魔力彈（WP3B.2 起基礎 1 發、MATK × 1.6；散射與追蹤在 test_magic_missile）。
+## 魔力彈（基礎 1 發、MATK × 1.6；散射與追蹤在 test_magic_missile）。
 func test_magic_bolt_fires_one_with_staff_interval() -> void:
 	assert_eq(_battle.attack.id, "mg_basic", "魔力彈來自 data/skills/mg_basic.json")
 	assert_almost_eq(_battle.basic_attack_interval(), 1.2, EPSILON, "法杖 1.2 秒（急速 0）")
@@ -124,7 +124,7 @@ func test_fire_wall_blocks_non_boss() -> void:
 	_learn("mg_fire_wall")
 	# 一隻怪從 x = 12 朝玩家（原點）走來；火牆立在 x = 4 附近。
 	var walker: int = _battle.enemies.spawn(_grunt, Vector2(12.0, 0.0))
-	# 走進射程約 0.6 秒，再詠唱 0.8 秒。
+	# 走進射程要 0.6 秒左右，再詠唱 0.8 秒。
 	_run(2.0)
 	assert_eq(_battle.walls.count(), 1, "立起火牆")
 	var crossed: bool = false
@@ -254,7 +254,7 @@ func test_all_mage_skills_have_data() -> void:
 	)
 
 
-## 火矢的貫穿（WP3B.1）：貫穿 0 時只打主目標；強制 100% 時一直線上的三隻都受傷，
+## 火矢的貫穿：貫穿 0 時只打主目標；強制 100% 時一直線上的三隻都受傷，
 ## 不在線上的、牆後的（從玩家看不到）不受傷；每隻受到同樣的三發。
 func test_fire_bolt_pierce_along_line() -> void:
 	var wall_map: Dictionary = OPEN_MAP.duplicate(true)

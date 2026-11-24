@@ -7,20 +7,20 @@ extends RefCounted
 ## 抽不到合格位置的那一隻就放棄，不會卡住。
 ## 種類依 monsters.json 的 spawn_weight 加權抽選。所有亂數都來自傳入的 Rng，同種子可重現。
 ##
-## WP3A.4（docs/plans/phase-03a-review-fixes.md 第 2.2 節）：
+## 走得到與回收（docs/plans/phase-03a-review-fixes.md 第 2.2 節）：
 ## - 生成點要走得到：流場算得到這一點，而且路徑距離不超過直線距離的 max_path_ratio 倍
-##   （流場還沒有結果時不檢查）。沒寫 max_path_ratio 時不檢查（WP3A.4 之前的行為）。
+##   （流場還沒有結果時不檢查）。沒寫 max_path_ratio 時不檢查。
 ## - 回收：一般怪在畫面外（畫面範圍往外 view_margin 以外）待超過 recycle_offscreen_time 秒，
 ##   而且「流場沒算到牠」「離玩家超過 recycle_distance」「recycle_stall_time 秒內路徑距離沒有比參考點
 ##   縮短一格以上」任一項成立（參考點見 _should_recycle），就搬到新的生成點（保留 HP，清掉異常狀態）。每一步只檢查一部分怪
 ##   （每隻約每 recycle_check_interval 秒輪到一次），最多搬 recycle_per_step 隻。
 ##   菁英以上不回收；停用自動生成（enabled = false）時也不回收。沒寫 recycle_offscreen_time 時不回收。
-## 菁英（WP3B.4 的暫用計時，D-13）：setup_elites 之後而且 elites_enabled 時，第一隻在 first_time 秒
+## 菁英（沒有生成導演時的計時，D-13）：setup_elites 之後而且 elites_enabled 時，第一隻在 first_time 秒
 ## 出現，之後每 interval ± interval_jitter 秒一隻；種類從「當時會生、而且有菁英版」的一般怪裡依
 ## spawn_weight 抽，生在畫面外的環帶上（和一般怪同一套位置規則）。抽不到位置或怪物已達容量時
 ## 下一步再試。菁英不受 max_alive 限制。菁英用自己的亂數（Battle 給戰利品的亂數），
 ## 所以開不開菁英，一般怪的生成序列都一樣。
-## WP3.5：有波次表的地圖由 SpawnDirector 接手定時生成與菁英（auto_spawn = false），這裡只剩生成位置
+## 有波次表的地圖由 SpawnDirector 接手定時生成與菁英（auto_spawn = false），這裡只剩生成位置
 ## （spawn_point、spawn_offscreen）、「走得到」的檢查與回收。沒有波次表的 map_test_arena 照舊整套使用
 ## （測試與回歸數字依賴它）。
 ## 不依賴場景樹。
@@ -31,7 +31,7 @@ const SECONDS_PER_MINUTE: float = 60.0
 
 ## 是否依時間自動生成並回收（spawn_batch 不受影響）。
 var enabled: bool = true
-## 是否依生成率與菁英計時自動生成（WP3.5：有生成導演時關掉，生成交給導演，這裡只做回收）。
+## 是否依生成率與菁英計時自動生成（有生成導演時關掉，生成交給導演，這裡只做回收）。
 var auto_spawn: bool = true
 ## 自動生成已經進行的時間（秒）；回收紀錄的時鐘。
 var elapsed: float = 0.0
@@ -88,7 +88,7 @@ func _init(
 	_rate_growth_per_minute = float(config.get("rate_growth_per_minute", 0.0))
 	_view_margin = float(config.get("view_margin", 0.0))
 	_band_width = float(config.get("band_width", 0.0))
-	# 室內地圖（WP6.3）的牆多、環帶上能生的點少：地圖的 layout.spawn_attempts 可以把次數提高。
+	# 室內地圖的牆多、環帶上能生的點少：地圖的 layout.spawn_attempts 可以把次數提高。
 	_placement_attempts = maxi(int(config.get("placement_attempts", 1)), map.spawn_attempts)
 	_max_path_ratio = float(config.get("max_path_ratio", 0.0))
 	_recycle_offscreen_time = float(config.get("recycle_offscreen_time", 0.0))

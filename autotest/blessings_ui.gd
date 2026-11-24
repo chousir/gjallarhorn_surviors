@@ -1,5 +1,5 @@
 extends AutoTestScenario
-## blessings_ui（WP3B.3）：一般神祇（D-15、SX-15）。
+## blessings_ui：一般神祇（D-15、SX-15）。
 ## 1. 正式遊玩的寶箱卡池有 5 位一般神祇（劍士沒有密米爾）；連開幾個寶箱都抽得到一般神祇卡。
 ##    為了截圖把三張固定成摩迪 STR（稀有）、伊登 最大 HP（傳說）、爆擊靈藥（截圖）。
 ## 2. 按 1 選摩迪：ATK +9、道具欄仍是 0／5、左上角頭像框下面出現神祇圖示；滑鼠停在圖示上顯示 tooltip（截圖）。
@@ -128,7 +128,7 @@ func _hud_tooltip() -> void:
 	check(_battle.god == null, "不佔轉化神祇的位置")
 	check(bar.visible, "左上角出現神祇圖示列")
 	check_equal(bar.slots.size(), 1, "一格")
-	# WP3.6：道具列搬到下方技能列的上面，神祇圖示列留在左上角頭像框的下面。
+	# 道具列在下方技能列的上面，神祇圖示列留在左上角頭像框的下面。
 	var frame_bottom: float = _arena.hud.player_frame.bottom()
 	var slot: Rect2 = bar.slots[0].get_global_rect()
 	check(slot.position.y >= frame_bottom, "在頭像框下面（%.0f ≥ %.0f）" % [slot.position.y, frame_bottom])

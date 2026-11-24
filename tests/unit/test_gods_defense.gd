@@ -1,5 +1,5 @@
 extends GutTest
-## 神祇（WP3.3 補完）：馬格尼（霸體 → 護盾）與穆斯貝爾之子（環形火牆）。做法同 test_gods：掛點直接呼叫
+## 神祇：馬格尼（霸體 → 護盾）與穆斯貝爾之子（環形火牆）。做法同 test_gods：掛點直接呼叫
 ## 驗證精確數值，再各跑一段有對照組的實際戰鬥確認接線。分檔是因為 gdlint 限制一個檔 20 個公開方法。
 
 const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")

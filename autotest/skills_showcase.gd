@@ -1,5 +1,5 @@
 extends AutoTestScenario
-## skills_showcase（WP2.3）：技能框架與除錯面板。
+## skills_showcase：技能框架與除錯面板。
 ##
 ## 1. 劍士：按 F1 打開除錯面板（截圖），用面板學會狂擊（單體）、劍氣斬（投射物）、烈焰爆斬（範圍，有詠唱）、
 ##    霸體（增益），開無敵、在周圍生成一圈怪。截圖：烈焰爆斬詠唱時的金色預警；各技能的灰盒特效。
@@ -7,7 +7,7 @@ extends AutoTestScenario
 ## 2. 用除錯面板把 DEX 調到 150：範圍技能變成瞬發（S1.7-05）；時間倍率滑桿會改 Engine.time_scale。
 ## 3. 魔法師（重新開始）：學會英靈彈（多目標）、冰霜新星（控制，有詠唱）、暴風雪（區域，有詠唱）、
 ##    環繞火焰（環繞）。截圖：詠唱預警；暴風雪區域與環繞火焰。檢查各技能都造成傷害、冰霜新星凍結。
-## 4. 視線（WP3A.2、D-10）：魔法師站在長牆左側，牆後放三隻較近的怪、牆前放三隻較遠的怪，只留火矢
+## 4. 視線（D-10）：魔法師站在長牆左側，牆後放三隻較近的怪、牆前放三隻較遠的怪，只留火矢
 ##    （數量 +2，一次打三個目標）。截圖：三道光束都打向牆前的怪；檢查牆後的三隻都沒受傷。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -30,7 +30,7 @@ var _arena: Arena
 
 func run() -> void:
 	Arena.requested_class_id = "swordsman"
-	# 這個情境不測升級三選一：升級不停下來選卡（WP3.1）。
+	# 這個情境不測升級三選一：升級不停下來選卡。
 	Arena.level_up_draft = false
 	Arena.run_loot = false
 	Arena.run_meat = false

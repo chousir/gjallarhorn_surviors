@@ -1,6 +1,6 @@
 class_name PrivilegeShop
 extends RefCounted
-## 抽選特權的局外升級（WP6.1；S1.6-08、S1.10-06、03-formulas.md 第 18 節）：在吟遊史官用傳頌點數升級。
+## 抽選特權的局外升級（S1.6-08、S1.10-06、03-formulas.md 第 18 節）：在吟遊史官用傳頌點數升級。
 ## 等級 = 每局次數；存在帳號檔 privilege_levels（特權 ID → 等級，沒有列出的用 balance.json 的 initial）。
 ## 不依賴場景樹；config 是 balance.json 的 privileges 區段（每種 {max, initial, cost_base, cost_step}）。
 

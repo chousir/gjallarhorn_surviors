@@ -7,7 +7,7 @@ func test_gut_runs() -> void:
 
 
 func test_autoloads_are_registered() -> void:
-	# 以 --script 執行時 autoload 仍會載入（見 STATUS 的實測筆記）。
+	# 以 --script 執行時 autoload 仍會載入。
 	var names: Array[String] = [
 		"GameData", "SaveManager", "EventBus", "Session", "AudioManager", "AutoTest"
 	]

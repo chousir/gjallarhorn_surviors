@@ -1,5 +1,5 @@
 extends GutTest
-## SaveStore（WP4.1；04-architecture.md 第 10 節）：原子寫入、備份輪替、主檔損毀時從備份還原、
+## SaveStore（04-architecture.md 第 10 節）：原子寫入、備份輪替、主檔損毀時從備份還原、
 ## 寫到一半當掉留下的 .tmp、存檔清單與刪除。每個測試用 user://test_saves/ 底下的獨立目錄。
 
 const ROOT: String = "user://test_saves/store"

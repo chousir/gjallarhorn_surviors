@@ -109,7 +109,7 @@ func test_caps_remove_count_and_pierce() -> void:
 		)
 
 
-## 魔力彈的數量卡（WP3B.2：S1.5-06 取消，改為和其他技能一樣每張 +1、最多 3 張，S1.5-05）。
+## 魔力彈的數量卡（和其他技能一樣每張 +1、最多 3 張，S1.5-05）。
 func test_magic_bolt_count_cards_cap_at_three() -> void:
 	assert_has(GameData.get_skill("mg_basic").get("affix_pool", []), "count", "魔力彈的卡池有數量")
 	for stacks: int in 4:
@@ -129,7 +129,7 @@ func test_magic_bolt_count_cards_cap_at_three() -> void:
 func test_fewer_than_three_and_zero() -> void:
 	var context: DraftContext = _context("swordsman", [], [])
 	context.class_skills = []
-	# 卡池只有傷害、數量、射程的普攻（WP3A.5 之前的揮砍），數量卡已拿滿 3 張：只剩傷害與射程兩個詞條。
+	# 卡池只有傷害、數量、射程的普攻，數量卡已拿滿 3 張：只剩傷害與射程兩個詞條。
 	var basic: Dictionary = GameData.get_skill("sw_basic").duplicate(true)
 	basic["affix_pool"] = ["damage", "count", "range"]
 	context.basic_skill = basic

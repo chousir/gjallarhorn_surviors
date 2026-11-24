@@ -1,6 +1,6 @@
 class_name RunBot
 extends KiteBot
-## 整局 bot（WP3.7）：給 bot_run 情境與 headless 整局模擬（BotRun）用，取代只會風箏的 KiteBot。
+## 整局 bot：給 bot_run 情境與 headless 整局模擬（BotRun）用，取代只會風箏的 KiteBot。
 ## 跟真人一樣只決定鍵盤方向（Battle.move_player），選卡另外由 pick_card 決定。
 ##
 ## 每一幀：

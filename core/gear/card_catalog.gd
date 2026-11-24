@@ -1,6 +1,6 @@
 class_name CardCatalog
 extends RefCounted
-## 魔物卡片的資料（WP5.4；S1.9-05）：每種怪物（含頭目與災主）一張卡，ID = card_ + 怪物 ID
+## 魔物卡片的資料（S1.9-05）：每種怪物（含頭目與災主）一張卡，ID = card_ + 怪物 ID
 ## （GearDrops.card_id）。不依賴場景樹；資料由呼叫端傳入（遊戲裡用 from_game_data），所以可以直接測試。
 ##
 ## data/cards.json：

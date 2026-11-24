@@ -1,5 +1,5 @@
 extends GutTest
-## 永久裝備的資料檔驗證（WP5.1；04-architecture.md 第 9 節）：data/equipment_bases.json、
+## 永久裝備的資料檔驗證（04-architecture.md 第 9 節）：data/equipment_bases.json、
 ## equipment_affixes.json、balance.json 的 gear、classes.json 的 starter_gear。
 ## 從 test_data_schema.gd 分出來（gdlint 每個檔案最多 20 個公開函式）。
 
@@ -138,7 +138,7 @@ func test_starter_gear() -> void:
 		assert_true(has_weapon, "%s 的初始裝備有武器" % class_id)
 
 
-## data/cards.json（WP5.4）：每種怪物（含頭目與災主，不含 mob_test_*）一張卡、ID = card_ + 怪物 ID、
+## data/cards.json：每種怪物（含頭目與災主，不含 mob_test_*）一張卡、ID = card_ + 怪物 ID、
 ## 效果的數值 ID 都有讀取端（素質、已知的數值、對某種怪的傷害的目標存在、指定技能存在）；
 ## 每種怪物的種族都在 families 裡。
 func test_cards_data() -> void:
@@ -198,7 +198,7 @@ func test_cards_data() -> void:
 		assert_ne(TranslationServer.translate(key), key, "缺目標名稱：%s" % key)
 
 
-## 行商（WP5.5）：balance.json 的 trader 與 data/ores.json。
+## 行商：balance.json 的 trader 與 data/ores.json。
 func test_trader_data() -> void:
 	var config: Dictionary = GameData.get_balance_section("trader")
 	assert_gt(float(config.get("silver_per_gear_score", 0.0)), 0.0, "每點戰備值的碎銀為正數")
@@ -239,7 +239,7 @@ func test_trader_data() -> void:
 	assert_eq(covered.size(), max_refine, "+1～+%d 每一級都有礦石" % max_refine)
 
 
-## 鐵匠（WP5.6）：balance.json 的 refine。+1～+4 的成功率是【規格】的 100%，資料不能改壞。
+## 鐵匠：balance.json 的 refine。+1～+4 的成功率是【規格】的 100%，資料不能改壞。
 func test_refine_data() -> void:
 	var config: Dictionary = GameData.get_balance_section("refine")
 	var max_refine: int = int(GameData.get_balance_section("gear").get("max_refine", 0))

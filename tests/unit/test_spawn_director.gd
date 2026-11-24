@@ -1,5 +1,5 @@
 extends GutTest
-## 生成導演（WP3.5）：難度倍率、緩和期、波次表的時段與生成率、成群、HP 成長、菁英計時、頭目登場。
+## 生成導演：難度倍率、緩和期、波次表的時段與生成率、成群、HP 成長、菁英計時、頭目登場。
 ## 用 map_ashen_marches 的正式資料，玩家不攻擊、不受傷、站在原地。
 
 const MAP_ID: String = "map_ashen_marches"
@@ -113,7 +113,7 @@ func test_grace_period_rate_and_speed() -> void:
 		1e-5,
 		"緩和期後照波次表"
 	)
-	# 波次表前 30 秒 2.5 隻／秒（WP3.7 校正）：緩和期 10 秒約 5 隻（成群的樹精一次 5 隻，會有出入）。
+	# 波次表前 30 秒 2.5 隻／秒：緩和期 10 秒 5 隻左右（成群的樹精一次 5 隻，會有出入）。
 	gut.p("緩和期前 10 秒生成 %d 隻，到 35 秒共 %d 隻" % [during, director.spawned_total])
 	var expected: float = table_rate * float(config["grace_rate_multiplier"]) * 10.0
 	assert_between(

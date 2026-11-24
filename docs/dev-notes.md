@@ -1,0 +1,81 @@
+# 開發筆記
+
+> 從程式碼看不出來、踩過才知道的事。2026-11-25 從 STATUS 的「實測筆記」整理而來。
+> 只在需要時查，不必每次讀。新的坑加在對應的節；過時的直接刪。
+
+## 1. 工具與環境
+
+- **改檔**：含中文、引號或反斜線的批次改檔，把 Python 腳本用 Write 寫到 `$CLAUDE_JOB_DIR/tmp` 再執行，不要用 Bash heredoc（中文加引號會解析失敗，`"\n"` 會被吃掉）。替換前先確認原文恰好出現一次；中途失敗時前面的替換已寫入。Python 加 `-X utf8`（`-I` 會忽略 `PYTHONIOENCODING`）。
+- **暫存目錄**會留著以前對話的檔案：log 檔名帶上工作包名稱。寫在那裡的 `.ps1` 沒有 BOM，內容只能用 ASCII。
+- **等背景批次結束**：用自己寫進 log 的獨特字樣判斷（例如 `^FINISHED`），不要用 `DONE`（Godot 匯入會印 `[ DONE ]`）。
+- **`tools/*.ps1`**：輸出走 Write-Host，要過濾用 `*>&1 | Select-String`；從 Bash 以 `powershell -File` 執行會被執行原則擋下，用 PowerShell 工具。
+- **PowerShell 5.1 的 `Get-Content`** 讀 UTF-8 會把中文變亂碼：彙整 `perf.json` 直接讀原檔或只取數字欄位。
+- **新增 `class_name`** 之後要先跑一次匯入（`check.ps1` 或 `--import`），否則其他腳本找不到該類別、`run_tests.ps1` 全部編譯失敗。
+- **`--script` 腳本寫錯**時 Godot 不會結束，而是每幀印錯誤、log 暴增。先 `--check-only --script res://...` 編譯過（它不載入 autoload，`GameData` 的「Identifier not found」可以忽略）。放在專案外的 `--script` 找不到 autoload。
+- **查 Godot API**：`Godot --headless --doctool <暫存目錄>` 輸出所有類別的 XML（只有簽名）。
+- **Blender 背景批次**：`--background --factory-startup --python <檔案> -- <參數>`，腳本以 `sys.argv[sys.argv.index('--')+1:]` 取參數。
+- **Claude 不能改 `.claude/settings.json`**（auto mode 擋下）：把內容寫到暫存目錄，請使用者自己複製。允許清單要重新啟動 Claude Code 才生效。
+- **新增非翻譯用的 `.csv`**：Godot 會把任何 `.csv` 當翻譯表匯入，要附 `[remap]` + `importer="keep"` 的 `.import` 檔（照抄 `assets/LICENSES.csv.import`）。
+- **gdformat** 會把「呼叫參數裡的單行 lambda」改成多行，Godot 4.7.2 解析不了：按鈕回呼一律寫具名方法。gdformat 在 Windows 寫成 CRLF，git 提交時轉回 LF。
+- **gdlint 上限**：一個檔最多 20 個公開方法（測試檔的 `test_` 也算）、一個函式最多 6 個 `return`。`Battle`、`CharacterStats` 已滿：新功能另開類別（靜態函式、參數傳 `Battle`），不要讓別的物件持有 `Battle`（循環參照會 leak）。新的加成數值加在 `StatIds`，用 `CharacterStats.bonus(stat_id)` 讀。
+
+## 2. 測試
+
+- 測試檔也要全面靜態型別（`untyped_declaration` 是錯誤）。測試檔有語法錯誤時 GUT 只印警告並略過；`run_tests.ps1` 已把它判為失敗。
+- `.gutconfig.json` 把 `push_error` 當失敗：預期的錯誤用 `assert_push_error("關鍵字")` 承接；讀 JSON 用 `JSON.new().parse()`（`JSON.parse_string` 失敗會印錯誤）。
+- GUT 斷言訊息用了 `%` 格式化時，百分比寫成 `%%`。`assert_eq` 比字典時 1 和 1.0 不相等；`assert_almost_eq` 比 Vector2 時誤差也給 Vector2。
+- 用 Python 以「到下一個 `func`」切函式時，前面的 `##` 註解會讓範圍跑到更後面的函式：改檔後確認測試數沒有減少。
+- **headless 找怪**：`query_circle`／`query_segment` 之前要 `battle.enemies.grid.rebuild(positions, count)`（空間網格每步才重建）。
+- **怪物索引**：死掉的怪下一次 `step` 才移除，移除後索引會變，不要跨幀保存索引；回收也會搬走怪。
+- **驗證測試真的抓得到問題**：暫時在被測函式開頭加 `if OS.has_environment("XXX_PROBE_OFF"): return …`，設環境變數跑測試、確認新測試失敗，再移除探針。
+- **參數掃描**：暫時新增 `tests/integration/test_zz_probe.gd`，固定種子跑、印指標，跑完刪掉。單一種子對參數很敏感，一律用多個種子比較。
+- **改戰鬥數值尺度**：先讓同一場戰鬥數值完全不變（傷害與 HP 同比例），確認整合測試一模一樣，再一次加一種新行為。整合測試翻盤時先掃種子，分清是數值還是 bot 的問題。
+- 技能資料的 `is_basic_skill` 每個檔都有：判斷普攻用 `bool(data.get("is_basic_skill", false))`，不要用 `has()`。
+
+## 3. 情境（autotest）
+
+- 繼承 `AutoTestScenario`、實作 `run()`，會等待的方法都要 `await`。座標用畫布座標（1920×1080）。情境參數放在 `--` 之後。中途腳本錯誤會讓 `run()` 結束並記為失敗。
+- 本機螢幕 1600×900，autotest 用無邊框視窗 + `viewport` 縮放，截圖固定 1920×1080；正常遊玩是 `canvas_items` + 1600×900，所以「正常遊玩下的版面」都只能靠試玩驗證。
+- 情境不是逐幀可重現的（每幀時間不同）；要完全可重現就寫 headless 測試（固定 delta）。截圖會造成一幀 100 ms 左右的長幀：與時間有關的檢查要在截圖後等幾幀；`Engine.time_scale` 調高時截圖前先恢復 1 倍。
+- 模擬輸入會等一幀：量每幀時間的迴圈改用 `Input.action_press`／`action_release`；同時按多個方向鍵照 `move_basic._send_together` 在同一幀送出。
+- **開關**（static，重新載入場景後仍保留）：`Arena.level_up_draft`、`run_loot`、`run_meat`、`default_start_skill`、`map_override`（情境基底設成測試地圖）。會打怪的情境要自己決定，否則升級停在選卡、寶箱暫停戰鬥。headless 測試對應的是 `battle.draft_enabled`（要給 `affix_table`）、`loot_enabled`、`meat_enabled`、`set_item_table(GameData.run_items)`、`god_table`（空 = 不出神祇；`GameData.gods` 含 6 位一般神祇，用 `RunBlessings.is_blessing` 過濾）。
+- **存檔**：情境用存檔一律 `SaveStore.remove_tree` 後 `SaveManager.open("user://autotest_save/<情境名>")`，不碰正式的 `user://save`；有登入角色時遠征一結束就會寫存檔。`FrontEnd._ready` 會開存檔。
+- **快速結束一局**：`battle.run.take_hit(hp + 1000)`、`battle.run.cleared = true`、`arena.abandon()`；先關 `director.spawning_enabled` 與 `level_up_draft`（見 `expedition_flow`）。
+- **放東西**：裝備與卡片 `GearDrops.deposit(帳號檔, [...])`（見 `equip_compare._setup_save`、`card_socket._setup_save`）；地上 `battle.drop_field.drop(...)`；強制必掉照 `loot_drops._elite_kill`；寶箱 `chests.clear()` 再 `place()`；菁英 `battle.spawner.spawn_elite(...)`；烤肉 `battle.meat.pickups.drop(位置, 1.0)`；寵物掉蛋照 `pet_follow`；鐵匠固定成敗照 `smith_refine._seed_for`。
+- **主城**：站到 NPC 前 `_hub.motor.position = _hub.layout.npc_front(索引, 1.4)` 再 `tap_action(&"interact")`。
+- 暫停是 `Arena` 不推進戰鬥（不是 `get_tree().paused`），`wait_seconds` 照樣會等。時段與天氣每局隨機，要固定就 `arena.set_ambience("noon", "clear")`。
+- 效能比較：同一時段交替跑改動前後（另一個 worktree 或 `git stash`），不要只拿舊報告比；垂直同步要關；HUD 加每幀邏輯時用 `stress_600` 前後對照。
+
+## 4. Godot 的坑
+
+- `set_anchors_preset` 要在進場景樹之前呼叫；進樹後用 `set_anchors_and_offsets_preset`。
+- 頁面放在一般 `Control` 裡設全螢幕錨點時，內容高過容器不會撐大，下一列會疊上去並吃掉點擊。會換頁的區域用 `VBoxContainer`。
+- 子節點順序就是繪製順序：要蓋在上面的 tooltip 最後加。
+- `ProgressBar` 預設 `step` 0.01：精確比例要設 `step = 0`。
+- 深色背景上預設主題的按鈕看不見：局外畫面掛 `FrontTheme.build()`。不是翻譯 ID 的文字設 `auto_translate_mode = DISABLED`。
+- `Label3D` 開了 `no_depth_test`，蓋在上面的面板要不透明。
+- 會換場景的輸入：先 `set_input_as_handled()` 再換；換完 `get_viewport()` 是空的。
+- `Camera3D` 進樹前不能 `look_at`，改設 `transform`。`Environment` 是場景的子資源，改了會留到下次載入。
+- Packed 陣列傳進函式會被複製：在輔助函式裡改元素不會改到成員。
+- `Rect2.has_point` 不含右緣與下緣。MultiMesh 的 `buffer` 在 headless 下讀回來是空的。
+- JSON 讀回的數字都是浮點數（存檔用 `SaveSchema` 的預設值型別與 `INT_MAP_FIELDS` 轉回）。
+- 透視鏡頭照到的地面是梯形：夾限用內接矩形（`FollowCamera.view_extents()`）。
+- `ArenaMap.segment_clear(a, b, 0)` 不能當視線用（偵測不到方塊）：視線一律 `ArenaMap.line_of_sight`，索敵一律走 `Targeting`。
+
+## 5. 子系統的接點
+
+- **存檔**：新欄位加在 `SaveSchema.ACCOUNT_FIELDS`／`CHARACTER_FIELDS`（只新增不必升版）；改意義或結構要升版並在 `SaveMigrator.for_kind` 加步驟。給玩家的提示走 `SaveRepository.notices`。
+- **戰鬥數值的三條路**都要穿裝備：角色面板 `CharacterSheet.stats_of(...)`；有角色的遠征 `Arena.apply_character(battle, 角色, 帳號檔)`（素質、裝備、天賦、補滿 HP）；沒有角色時 `Battle._init` 穿 `classes.json` 的 `starter_gear`。測試用自訂職業資料時寫 `"test_weapon"` 並呼叫 `GearFixture.equip(stats, 職業資料)`，否則攻擊力是 0。改了 `stats.block` 要呼叫 `refresh_stats`。
+- **裝備**：`GearCatalog.from_game_data()` → `GearGenerator`；生成器不發 uid，存進倉庫要用 `next_gear_uid`（`GearDrops.deposit` 會做）。穿戴 `GearLoadout`、背包 `GearBag`；「穿著中」要看所有角色（`Session.worn_by_others()`）。精煉的「+n」不在 `GearItem.display_name` 裡，各介面自己加。
+- **卡片**：`account.cards` = 沒鑲的張數，鑲著的用 `CardSockets.socketed_count`。衍生傷害（持續傷害、爆炸、脈衝）要從 `HitLog.base_amounts` 算，否則「對某種怪的傷害」倍率乘兩次。
+- **天賦**：`TalentTree.from_game_data` → `TalentLoadout.build` → `Battle.apply_talents`。條件式的來源是 `TalentRuntime.SOURCE`，只在條件簽章變了才重建。燎原在 `Battle.step` 的神祇之後、`effects.step` 之前（換順序會失效）。新增目標狀態種類要同時改 `StatIds.TARGET_STATUSES`、`HitLog` 的 `bonus_vs_*` 與 `Battle._refresh_type_multipliers`。說明文字用 `TalentText.fill`（不用 `%`，說明裡有「50%」）。
+- **成就**：新成就加 `data/achievements.json` 與翻譯；累積紀錄寫在帳號檔 `records`，只增不減。
+- **寵物**：帳號檔 `pets` 一律經過 `PetKeeper` 讀寫；寵物蛋與出戰寵物只在有登入角色的遠征。
+- **主城**：版面在 `data/hub.json`，不放 `data/maps/`（那裡每張圖都要過 `test_map_rules`）；移動 NPC 或障礙物後跑 `test_hub`。
+- **菁英**：`Battle.roster` = 怪物清單 + 菁英版，索引 = `EnemyManager` 的種類索引；`GameData.monsters` 只有一般怪。`EnemyManager.max_radius` 會在戰鬥中變大，不要存成別的物件的成員。
+- **寶箱落點**只檢查「半徑 0.8 放得下」，連通靠 `MapRules`（沒有封閉區域）。
+- **追蹤彈**：`set_last_homing` 的係數 > 0 時要大於 1 + 目標速度 ÷ 彈速才收得攏；加寬張角或直飛比例時一起調 `lifetime_slack`。
+- **護盾**：`GodShield.step` 在霸體不生效時把護盾清成 0；之後若有別的護盾來源要決定怎麼並存。
+- **軟碰撞**：核心距離對參數與處理順序很敏感，調參數後重跑 `test_crowd_pressure` 看餘裕；`EnemyManager` 的下一個最佳化點是成對迴圈。
+- **新增「波及」類命中**（不該觸發神祇的）：`strike` 之後呼叫 `hits.mark_splash()`。
+- **容量**：投射物 256（滿了放棄）、魂晶 800（滿了合併）、傷害數字 96 個（覆蓋最舊的）。

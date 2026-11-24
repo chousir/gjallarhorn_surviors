@@ -1,6 +1,6 @@
 class_name FrontTheme
 extends RefCounted
-## 局外介面的灰盒主題（WP4.2）：按鈕、輸入框、面板在深色背景上看得清楚；選中（toggle）的按鈕是鎏金色。
+## 局外介面的灰盒主題：按鈕、輸入框、面板在深色背景上看得清楚；選中（toggle）的按鈕是鎏金色。
 ## 識別色取自 Logo（05-art-direction.md：鐵黑、鎏金）。正式的寫實材質 UI 在階段 8 換掉。
 
 const BUTTON_COLOR: Color = Color(0.2, 0.21, 0.25)

@@ -1,6 +1,6 @@
 class_name GearBag
 extends RefCounted
-## 背包與比較（WP5.3；SV-13）：背包列出哪些裝備、篩選、排序、「新取得」標記、穿上前後的數值比較。
+## 背包與比較（SV-13）：背包列出哪些裝備、篩選、排序、「新取得」標記、穿上前後的數值比較。
 ## 不依賴場景樹。
 ##
 ## - 背包 = 倉庫裡這個角色看得到（GearLoadout.visible_to）、而且自己沒穿著的裝備；別的角色穿著中的也列出
@@ -8,7 +8,7 @@ extends RefCounted
 ## - 排序：階級、品質、戰備值三種，都是大的在前；同值再依戰備值、再依取得順序（uid 大的 = 新的在前）。
 ## - 比較：「換上的裝備」相對「被換下的裝備」（目標欄原本的那件；會佔用盾牌欄的武器另外加上盾牌），
 ##   每個數值 ID 一列 {stat, before, after}，第一列是單件戰備值的合計（STAT_GEAR_SCORE）。
-##   裝備上鑲的卡片也算進那件裝備（WP5.4；catalog.cards 是 null 時不算）。
+##   裝備上鑲的卡片也算進那件裝備（catalog.cards 是 null 時不算）。
 
 const SORT_TIER: String = "tier"
 const SORT_QUALITY: String = "quality"
@@ -194,7 +194,7 @@ static func _sum_stats(
 		var values: Dictionary[StringName, float] = GearItem.stat_values(item, catalog)
 		for stat_id: StringName in values:
 			total[stat_id] = total.get(stat_id, 0.0) + values[stat_id]
-		# 鑲在上面的卡片跟著裝備走（WP5.4）：換下有卡的裝備等於卡片也不生效了。
+		# 鑲在上面的卡片跟著裝備走：換下有卡的裝備等於卡片也不生效了。
 		if catalog.cards != null:
 			var from_cards: Dictionary[StringName, float] = CardSockets.stat_values(
 				item, catalog.cards

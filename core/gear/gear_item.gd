@@ -1,6 +1,6 @@
 class_name GearItem
 extends RefCounted
-## 永久裝備實例（存在帳號檔的 gear_storage；WP5.1）：欄位、戰備值、數值修正、名稱。不依賴場景樹。
+## 永久裝備實例（存在帳號檔的 gear_storage）：欄位、戰備值、數值修正、名稱。不依賴場景樹。
 ##
 ## 實例是一個字典（存檔格式，欄位意義不可再改，見 04-architecture.md 第 10 節）：
 ## - uid：帳號內唯一的整數（帳號檔的 next_gear_uid 發號；生成器不發號，由加入倉庫的人填）。
@@ -11,8 +11,8 @@ extends RefCounted
 ## - legendary：傳說詞綴 {skill, value}（技能傷害 +value）；不是傳說時是空字典。
 ## - cards：卡片插槽，長度 = 品質的插槽數，空插槽是空字串。
 ## - starter：初始裝備（不可精煉、不可販賣）。
-## - new：還沒在背包看過（WP5.3 的「新取得」標記）。
-## - owner：初始裝備的角色 ID（WP5.3 發放時填；只有那個角色看得到、刪角色時一起刪）；其他裝備沒有這個鍵。
+## - new：還沒在背包看過（「新取得」標記）。
+## - owner：初始裝備的角色 ID（發放時填；只有那個角色看得到、刪角色時一起刪）；其他裝備沒有這個鍵。
 ## 擲出的數值都存在實例裡，之後調整資料表不會改到玩家已經有的裝備。
 
 const KEY_UID: String = "uid"
@@ -162,7 +162,7 @@ static func stat_values(item: Dictionary, catalog: GearCatalog) -> Dictionary[St
 	return result
 
 
-## 這件裝備的 StatBlock 修正值（全部 FLAT，來源 = SOURCE_PREFIX + uid）。穿戴時加入、卸下時以來源移除（WP5.3）。
+## 這件裝備的 StatBlock 修正值（全部 FLAT，來源 = SOURCE_PREFIX + uid）。穿戴時加入、卸下時以來源移除。
 static func modifiers(item: Dictionary, catalog: GearCatalog) -> Array[Modifier]:
 	var source: String = source_id(item)
 	var result: Array[Modifier] = []

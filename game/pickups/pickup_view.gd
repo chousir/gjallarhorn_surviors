@@ -18,7 +18,7 @@ const TIER_COLORS: Array[Color] = [
 const EMISSION_ENERGY: float = 0.5
 
 var _manager: PickupManager
-## 各階級的顏色（預設魂晶的三色；碎銀、磁鐵各用一色，WP3.2）。
+## 各階級的顏色（預設魂晶的三色；碎銀、磁鐵各用一色）。
 var _colors: Array[Color] = []
 var _multimeshes: Array[MultiMesh] = []
 var _buffers: Array[PackedFloat32Array] = []

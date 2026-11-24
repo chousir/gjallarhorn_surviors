@@ -1,11 +1,11 @@
 extends AutoTestScenario
-## mg_skills（WP2.5）：魔法師的 11 個技能逐一施放並截圖（玩家無敵、不生成怪）。
+## mg_skills：魔法師的 11 個技能逐一施放並截圖（玩家無敵、不生成怪）。
 ## 每個技能單獨裝備（魔力彈以外普攻停用），放一群慢而硬的怪（暈眩、位置固定），等到這個技能發動就截圖，
 ## 並檢查傷害記在自己的 ID 底下。火牆的目標不暈眩、從牆外走來，檢查被擋住；過程中檢查施法光源有亮起
 ## （S1.2-06，動態點光源）。
-## WP3B.1：第 12 段是火矢的貫穿（強制 100%，繞過 75% 上限只為了截圖穩定）：一直線上的怪都受傷，
+## 第 12 段是火矢的貫穿（強制 100%，繞過 75% 上限只為了截圖穩定）：一直線上的怪都受傷，
 ## 不在線上的不受傷，光束畫到最後一隻。
-## WP3B.2：第 13、14 段是魔力彈 2 發與 4 發（數量卡）：全部鎖定同一隻，沿途留下白點（只存在於情境中）
+## 第 13、14 段是魔力彈 2 發與 4 發（數量卡）：全部鎖定同一隻，沿途留下白點（只存在於情境中）
 ## 看得出「扇形散開後收攏」；第 15 段是被動「貫穿魔彈」（從除錯面板的欄位設 3 級，那一顆強制 100%）
 ## 穿過一排怪。
 
@@ -25,7 +25,7 @@ const SKILLS: PackedStringArray = [
 	"mg_chain_lightning",
 ]
 ## 目標放在玩家左方較遠處的技能（投射物、遠程範圍）；其餘放在近處。
-## （WP3A.2 起改放左方：右方 7～10 單位正好是地圖的長牆，怪被推到牆後，加上視線後連鎖閃電跳不過去。）
+## （放左方：右方 7～10 單位正好是地圖的長牆，怪被推到牆後，加上視線後連鎖閃電跳不過去。）
 const FAR_SKILLS: PackedStringArray = [
 	"mg_basic",
 	"mg_fire_bolt",
@@ -66,7 +66,7 @@ var _trail_dots: Array[MeshInstance3D] = []
 
 func run() -> void:
 	Arena.requested_class_id = "mage"
-	# 這個情境不測升級三選一：升級不停下來選卡（WP3.1）。
+	# 這個情境不測升級三選一：升級不停下來選卡。
 	Arena.level_up_draft = false
 	Arena.run_loot = false
 	Arena.run_meat = false
@@ -181,7 +181,7 @@ func _track_lights() -> void:
 	_max_lights = maxi(_max_lights, view.visible_counts()["lights"])
 
 
-## 火矢貫穿（WP3B.1）：玩家左方一直線四隻、線外一隻，強制貫穿 100%。
+## 火矢貫穿：玩家左方一直線四隻、線外一隻，強制貫穿 100%。
 func _pierce_showcase(number: int) -> void:
 	_reset_for("mg_fire_bolt")
 	await wait_seconds(PAUSE)
@@ -210,7 +210,7 @@ func _pierce_showcase(number: int) -> void:
 	check_equal(_battle.enemies.hp[off_line], full_hp, "火矢貫穿：線外的沒受傷")
 
 
-# ---- WP3B.2：魔力彈的散射與追蹤、被動貫穿 ----
+# ---- 魔力彈的散射與追蹤、被動貫穿 ----
 
 
 ## 在每顆投射物目前的位置留一個白點。

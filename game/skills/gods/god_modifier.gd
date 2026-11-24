@@ -1,6 +1,6 @@
 class_name GodModifier
 extends RefCounted
-## 神祇（S1.6-05～07，WP3.3）：掛在一個技能上、改變它運作方式的「技能修飾器」（04-architecture.md 第 7 節）。
+## 神祇（S1.6-05～07）：掛在一個技能上、改變它運作方式的「技能修飾器」（04-architecture.md 第 7 節）。
 ## 資料在 data/gods.json：每個數值是 [基礎, 每精煉一層的增加]，value(key) = 基礎 + 增加 × 精煉層數。
 ##
 ## 掛點（都由 Battle／SkillCaster 呼叫，沒有神祇時完全不呼叫，所以既有的戰鬥不受影響）：

@@ -13,7 +13,7 @@ extends RefCounted
 var level: int = 1
 ## 目前這一級已累積的經驗。
 var xp: float = 0.0
-## 本局取得的經驗總和（含加成；遠征結算的 Base／Job 經驗由它換算，WP4.4）。
+## 本局取得的經驗總和（含加成；遠征結算的 Base／Job 經驗由它換算）。
 var total_xp: float = 0.0
 ## 升到下一級所需的經驗。
 var xp_to_next: float = 0.0
@@ -26,11 +26,11 @@ var shield: float = 0.0
 ## 已進行的時間（秒）；死亡後停止。
 var elapsed: float = 0.0
 var kills: int = 0
-## 這一局擊敗的頭目與災主 ID（依擊殺順序，可重複；WP6.1 成就的首殺）。
+## 這一局擊敗的頭目與災主 ID（依擊殺順序，可重複；成就的首殺）。
 var slain: PackedStringArray = []
-## 擊殺災主 = 通關（WP3.5，SV-12）；之後戰鬥停止、顯示結算。
+## 擊殺災主 = 通關（SV-12）；之後戰鬥停止、顯示結算。
 var cleared: bool = false
-## 從暫停選單放棄遠征（WP3.6）；之後戰鬥停止、顯示結算。
+## 從暫停選單放棄遠征；之後戰鬥停止、顯示結算。
 var abandoned: bool = false
 ## 技能 ID → 本局累計造成的傷害（04-architecture.md 第 3 節「每筆傷害都帶來源技能 ID」）。
 var damage_by_source: Dictionary[String, float] = {}

@@ -4,10 +4,10 @@ extends RefCounted
 ## 不依賴場景樹；局內與局外（角色面板）都用同一份計算。
 ##
 ## 建立時放入的基礎修正（來源種類 BASE）：
-## - 六項素質：attributes。遠征時由 Arena.apply_character 換成角色檔的值（WP4.5，CharacterSheet）；
+## - 六項素質：attributes。遠征時由 Arena.apply_character 換成角色檔的值（CharacterSheet）；
 ##   沒有登入角色（直接開遠征場景、headless 測試）時是 classes.json 的 default_attributes。
 ## - 職業基礎護甲：classes.json 的 base_armor。
-## 永久裝備（WP5.3）不在這裡：由 GearLoadout.apply 加上（來源 gear:<uid>），並決定 weapon_class 與
+## 永久裝備不在這裡：由 GearLoadout.apply 加上（來源 gear:<uid>），並決定 weapon_class 與
 ## has_shield。
 const CLASS_SOURCE: String = "class"
 const ATTRIBUTE_SOURCE: String = "attributes"
@@ -102,7 +102,7 @@ func base_power(scaling: String) -> float:
 
 
 ## 傷害加成（第 3 節的「加總的傷害加成」，0.1 = +10%）。
-## 給了 scaling 時再加上那一類傷害的加成（一般神祇摩迪、密米爾，WP3B.3）：以 MATK 計算的是魔法傷害，
+## 給了 scaling 時再加上那一類傷害的加成（一般神祇摩迪、密米爾）：以 MATK 計算的是魔法傷害，
 ## 以 ATK 或兩者相加計算的是物理傷害（和 DamageCalculator 的傷害類型同一種分法）。
 func damage_bonus(scaling: String = "") -> float:
 	var total: float = block.value_of(StatIds.DAMAGE_BONUS)
@@ -186,8 +186,8 @@ func lifesteal() -> float:
 	return block.value_of(StatIds.LIFESTEAL)
 
 
-## 只是「各來源相加」的數值（局內道具的發現率、持續傷害、範圍、經驗、碎銀、近戰射程、定時回復；
-## WP3.2）：比例，0.1 = +10%。
+## 只是「各來源相加」的數值（局內道具的發現率、持續傷害、範圍、經驗、碎銀、近戰射程、定時回復）：
+## 比例，0.1 = +10%。
 func bonus(stat_id: StringName) -> float:
 	return block.value_of(stat_id)
 

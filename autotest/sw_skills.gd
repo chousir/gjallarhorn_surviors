@@ -1,10 +1,10 @@
 extends AutoTestScenario
-## sw_skills（WP2.4、WP3A.1、WP3B.2）：劍士的 11 個技能加上普攻的被動「橫掃」逐一施放並截圖
+## sw_skills：劍士的 11 個技能加上普攻的被動「橫掃」逐一施放並截圖
 ## （玩家無敵、不生成怪）。
 ## 每個技能單獨裝備（其他技能移除；揮砍以外普攻的倍率歸零，避免混在一起），前方放一群慢而硬的怪，
 ## 等到這個技能發動就截圖，並檢查效果：有傷害的技能傷害記在自己的 ID 底下且等於 ATK × 倍率 × 命中數；
 ## 增益技能的數值提高；挑釁把怪拉近並施加易傷；長矛貫刺要拿長矛、盾牌猛擊要持盾。
-## 揮砍只打一隻（D-09）。第 2 段是被動橫掃（SX-14，WP3B.2 起不是主動技能）：從除錯面板的欄位設成 2 級，
+## 揮砍只打一隻（D-09）。第 2 段是被動橫掃（SX-14，不是主動技能）：從除錯面板的欄位設成 2 級，
 ## 揮砍的主目標受 ATK × 1.0、扇形內的其他怪各受 75%，背後與射程外的不受傷，並亮起扇形。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -48,7 +48,7 @@ var _before_swings: int = 0
 
 func run() -> void:
 	Arena.requested_class_id = "swordsman"
-	# 這個情境不測升級三選一：升級不停下來選卡（WP3.1）。
+	# 這個情境不測升級三選一：升級不停下來選卡。
 	Arena.level_up_draft = false
 	Arena.run_loot = false
 	Arena.run_meat = false

@@ -3,9 +3,9 @@ extends RefCounted
 ## 三選一的一張卡（04-architecture.md 第 8 節）。不依賴場景樹。
 ## - NEW_SKILL：學會一個新的主動技能（沒有品質）。
 ## - AFFIX：替已有的技能（含普攻）加一個強化詞條，數值依品質（03-formulas.md 第 13 節）。
-## - ITEM：寶箱道具（靈藥、祝福、料理；WP3.2），數值依品質。已持有的是升級（upgrade = true）。
-## - GOD：神祇（WP3.3），品質固定傳說；已持有的同一位神祇是精煉（upgrade = true）。
-## - GOD_BLESSING：一般神祇（WP3B.3，SX-15）：item_id = 神祇、affix_id = 這張卡的詞條（數值 ID），數值依品質；
+## - ITEM：寶箱道具（靈藥、祝福、料理），數值依品質。已持有的是升級（upgrade = true）。
+## - GOD：神祇，品質固定傳說；已持有的同一位神祇是精煉（upgrade = true）。
+## - GOD_BLESSING：一般神祇（SX-15）：item_id = 神祇、affix_id = 這張卡的詞條（數值 ID），數值依品質；
 ##   已經拿過這位神祇時 upgrade = true（只影響顯示，數值一律相加）。
 
 enum Kind { NEW_SKILL, AFFIX, ITEM, GOD, GOD_BLESSING }

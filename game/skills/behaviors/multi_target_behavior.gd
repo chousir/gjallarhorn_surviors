@@ -1,7 +1,7 @@
 class_name MultiTargetBehavior
 extends SkillBehavior
 ## 多目標：同時打射程內依優先順序的前 count 個目標，每個目標各自判定爆擊。
-## 灰盒特效：從玩家到每個目標各一道光。（英靈彈的追蹤彈道在 WP2.5 再做。）
+## 灰盒特效：從玩家到每個目標各一道光。
 
 
 func fire(battle: Battle, skill: SkillInstance, _target: int, _at: Vector2) -> void:

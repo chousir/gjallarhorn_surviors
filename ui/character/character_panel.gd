@@ -1,8 +1,8 @@
 class_name CharacterPanel
 extends Control
-## 角色面板（WP4.5；SV-13）：主城按 C 開啟。上方是分頁（裝備、背包、卡片、寵物、狀態、職業）；
-## 裝備、背包（WP5.3，EquipmentPage、BagPage）、卡片（WP5.4，CardsPage）、寵物（WP6.2，PetsPage）、
-## 狀態頁與職業頁（天賦，WP5.7，TalentPage）都已開放。
+## 角色面板（SV-13）：主城按 C 開啟。上方是分頁（裝備、背包、卡片、寵物、狀態、職業）；
+## 裝備、背包（EquipmentPage、BagPage）、卡片（CardsPage）、寵物（PetsPage）、
+## 狀態頁與職業頁（天賦，TalentPage）都已開放。
 ##
 ## 裝備與背包：穿上、卸下、清掉「新取得」直接改帳號檔（倉庫）與角色檔（equipped），發 gear_changed
 ## （Hub 存檔）；卡片的鑲嵌與卸除改帳號檔（收藏與裝備實例），同樣發 gear_changed。狀態頁的衍生數值含
@@ -16,9 +16,9 @@ extends Control
 ## 蓋住整個畫面（半透明黑底擋住滑鼠）；Esc 由 Hub 轉交 close()。
 
 signal committed
-## 穿脫裝備、清掉「新取得」（WP5.3）、鑲嵌或卸除卡片（WP5.4）之後：Hub 存帳號檔與角色檔。
+## 穿脫裝備、清掉「新取得」、鑲嵌或卸除卡片之後：Hub 存帳號檔與角色檔。
 signal gear_changed
-## 天賦確定或重置（WP5.7；重置會扣帳號的碎銀）：Hub 存角色檔與帳號檔。
+## 天賦確定或重置（重置會扣帳號的碎銀）：Hub 存角色檔與帳號檔。
 signal talents_changed
 
 const TAB_EQUIPMENT: String = "equipment"
@@ -545,7 +545,7 @@ func _on_talents_changed() -> void:
 	talents_changed.emit()
 
 
-## 卡片頁鑲嵌或卸除、寵物頁換出戰的寵物（WP6.2）之後（頁面已自己重畫）：存檔。
+## 卡片頁鑲嵌或卸除、寵物頁換出戰的寵物之後（頁面已自己重畫）：存檔。
 func _on_cards_changed() -> void:
 	gear_changed.emit()
 

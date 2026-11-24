@@ -1,6 +1,6 @@
 class_name EventDirector
 extends RefCounted
-## 事件系統（WP3.5，對應難度的「事件強度／頻率」滑桿）：
+## 事件系統（對應難度的「事件強度／頻率」滑桿）：
 ## - 圍攻潮（D-11，必備）：第一波在 siege.first_time，之後每 interval ± interval_jitter 秒 ÷ 事件倍率。
 ##   頭目或災主登場的前後 quiet_around_boss 秒內不發動（順延到登場後 quiet_around_boss 秒）。
 ##   發動前 warning_time 秒預告（公告 siege_warning，warning_active 期間畫面邊緣閃紅）。

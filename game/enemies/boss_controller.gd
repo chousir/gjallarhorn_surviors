@@ -1,6 +1,6 @@
 class_name BossController
 extends RefCounted
-## 一隻頭目或災主的行為（WP3.5）。頭目本身是 EnemyManager 裡的一筆（行為 boss），所以技能命中、
+## 一隻頭目或災主的行為。頭目本身是 EnemyManager 裡的一筆（行為 boss），所以技能命中、
 ## 異常狀態、傷害數字、擊殺都和一般怪一樣；這裡只決定它什麼時候停下來、放哪一招。
 ##
 ## 狀態：追擊（照流場走向玩家、接觸攻擊照常）→ 冷卻 attack_cooldown 秒到了就依序換下一招 →

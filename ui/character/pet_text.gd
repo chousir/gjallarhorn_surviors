@@ -1,6 +1,6 @@
 class_name PetText
 extends RefCounted
-## 寵物的顯示文字（WP6.2）：效果說明、配件說明、蛋的來源、階段名稱。馴獸師與角色面板的寵物頁共用。
+## 寵物的顯示文字：效果說明、配件說明、蛋的來源、階段名稱。馴獸師與角色面板的寵物頁共用。
 ## 說明的翻譯用 {名稱} 佔位（String.format），數值從 pets.json 帶入：
 ## {value} 效果值（%）、{interval} 秒、{range}／{radius} 公尺、{ratio} 倍率（%）、{slow} 緩速（%）、
 ## {duration} 秒、{chance} 機率（%）、{freeze} 凍結秒數。

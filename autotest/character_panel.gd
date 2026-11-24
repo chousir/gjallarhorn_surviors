@@ -1,5 +1,5 @@
 extends AutoTestScenario
-## character_panel（WP4.5；SV-13、S1.1-04、S1.2-03、SX-02）：角色面板的狀態頁與配點，配點前後各出發一次，
+## character_panel（SV-13、S1.1-04、S1.2-03、SX-02）：角色面板的狀態頁與配點，配點前後各出發一次，
 ## 比對普攻 tooltip 的每擊傷害。
 ## 1. 測試角色（魔法師、Base Lv.6、推薦配點、25 點未分配）→ 出發 → 遠征用角色的真實素質與 Base 等級、
 ##    頭像框是角色名；滑鼠停在普攻上看 tooltip（截圖）→ 放棄 → 返回號角堡。

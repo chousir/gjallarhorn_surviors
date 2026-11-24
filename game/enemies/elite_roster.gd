@@ -1,6 +1,6 @@
 class_name EliteRoster
 extends RefCounted
-## 菁英 = 強化版一般怪（02-naming.md；D-13，WP3B.4 的最小版本）。
+## 菁英 = 強化版一般怪（02-naming.md；D-13）。
 ## 不替每隻怪多記一個旗標，而是把怪物清單擴充成「原本的種類 + 每種一般怪的菁英版」：
 ## 菁英版是另一個種類（ID = 原 ID + ELITE_SUFFIX、rank = elite），體型、HP、傷害乘上倍率，其餘照抄。
 ## 好處：EnemyManager 的每幀迴圈完全不用改，索敵的階級優先、回收的「菁英以上不回收」、

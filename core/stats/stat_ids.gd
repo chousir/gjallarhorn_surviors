@@ -15,7 +15,7 @@ const LUK: StringName = &"luk"
 const EQUIPMENT_ATK: StringName = &"equipment_atk"
 const EQUIPMENT_MATK: StringName = &"equipment_matk"
 const DAMAGE_BONUS: StringName = &"damage_bonus"
-## 只加在物理／魔法傷害上的加成（一般神祇摩迪、密米爾，WP3B.3），和 damage_bonus 相加。
+## 只加在物理／魔法傷害上的加成（一般神祇摩迪、密米爾），和 damage_bonus 相加。
 ## 物理 = 以 ATK（或 ATK + MATK）計算的技能與普攻；魔法 = 以 MATK 計算的。
 const PHYSICAL_DAMAGE_BONUS: StringName = &"physical_damage_bonus"
 const MAGICAL_DAMAGE_BONUS: StringName = &"magical_damage_bonus"
@@ -42,7 +42,7 @@ const LIFESTEAL: StringName = &"lifesteal"
 # 其他。
 const MOVE_SPEED: StringName = &"move_speed"
 const PICKUP_RADIUS: StringName = &"pickup_radius"
-# 局內道具（WP3.2，S1.6-03）。比例型：0.1 = +10%。
+# 局內道具（S1.6-03）。比例型：0.1 = +10%。
 ## 發現率（升級與寶箱卡片的品質，03-formulas.md 第 13 節）。
 const DISCOVERY: StringName = &"discovery"
 ## 持續傷害（毒、燃燒、流血）加成。
@@ -57,7 +57,7 @@ const MELEE_RANGE_BONUS: StringName = &"melee_range_bonus"
 ## 每隔一段時間（balance.json 的 run_items.periodic_heal_interval）回復最大 HP 的比例。
 const PERIODIC_HEAL: StringName = &"periodic_heal"
 
-# 永久裝備的詞綴（WP5.1，03-formulas.md 第 16 節）。WP5.1 只定義，還沒有任何地方讀取（WP5.3 接上）。
+# 永久裝備的詞綴（03-formulas.md 第 16 節）。
 ## 所有投射物的貫穿機率加成（和詞條、被動相加，第 12 節的上限照舊）。
 const PIERCE_BONUS: StringName = &"pierce_bonus"
 ## 移動速度加成（比例：0.05 = +5%）。
@@ -65,13 +65,13 @@ const MOVE_SPEED_BONUS: StringName = &"move_speed_bonus"
 ## 單一技能的傷害加成（傳說詞綴）：數值 ID 是 SKILL_DAMAGE_PREFIX + 技能 ID，用 skill_damage() 取得。
 const SKILL_DAMAGE_PREFIX: String = "skill_damage:"
 
-# 魔物卡片（WP5.4，03-formulas.md 第 16.1 節）。
+# 魔物卡片（03-formulas.md 第 16.1 節）。
 ## 每擊殺一隻怪回復的 HP（固定值）。
 const KILL_HEAL: StringName = &"kill_heal"
 ## 對某種怪的傷害加成：數值 ID 是 DAMAGE_VS_PREFIX + 目標（cards.json 的種族或階級），用 damage_vs() 取得。
 const DAMAGE_VS_PREFIX: String = "damage_vs:"
 
-# 魔法師天賦（WP5.8，07-talents.md 7.6 的 M5）。
+# 魔法師天賦（07-talents.md 7.6 的 M5）。
 ## 對「目前處於某種狀態」的怪的直接命中傷害加成：數值 ID 是 DAMAGE_VS_STATUS_PREFIX + 狀態（TARGET_STATUSES）。
 const DAMAGE_VS_STATUS_PREFIX: String = "damage_vs_status:"
 ## chilled = 緩速或凍結中、frozen = 凍結中、burning = 燃燒中。
@@ -84,16 +84,16 @@ const TARGET_STATUSES: PackedStringArray = [STATUS_CHILLED, STATUS_FROZEN, STATU
 const ATTRIBUTES: Array[StringName] = [STR, AGI, VIT, INT, DEX, LUK]
 
 
-## 某個技能的傷害加成的數值 ID（傳說詞綴，WP5.1）。
+## 某個技能的傷害加成的數值 ID（傳說詞綴）。
 static func skill_damage(skill_id: String) -> StringName:
 	return StringName(SKILL_DAMAGE_PREFIX + skill_id)
 
 
-## 對某種怪（種族或階級）的傷害加成的數值 ID（魔物卡片，WP5.4）。
+## 對某種怪（種族或階級）的傷害加成的數值 ID（魔物卡片）。
 static func damage_vs(target: String) -> StringName:
 	return StringName(DAMAGE_VS_PREFIX + target)
 
 
-## 對處於某種狀態的怪的傷害加成的數值 ID（M5，WP5.8）。
+## 對處於某種狀態的怪的傷害加成的數值 ID（M5）。
 static func damage_vs_status(status: String) -> StringName:
 	return StringName(DAMAGE_VS_STATUS_PREFIX + status)

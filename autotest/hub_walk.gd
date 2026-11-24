@@ -1,12 +1,12 @@
 extends AutoTestScenario
-## hub_walk（WP4.3；S1.4-05、SV-01）：選角「進入」→ 主城 → 點地走到統領 → 互動提示 → Space 開選圖介面 →
-## Esc 關閉 → 鍵盤走到行商 → 行商視窗（WP5.5；買賣的細節在 trader_sell）
-## → 鐵匠視窗（WP5.6；精煉的細節在 smith_refine）→ 史官視窗（WP6.1；細節在 skald_ui）→ 馴獸師視窗（WP6.2；細節在 pet_ui）
+## hub_walk（S1.4-05、SV-01）：選角「進入」→ 主城 → 點地走到統領 → 互動提示 → Space 開選圖介面 →
+## Esc 關閉 → 鍵盤走到行商 → 行商視窗（買賣的細節在 trader_sell）
+## → 鐵匠視窗（精煉的細節在 smith_refine）→ 史官視窗（細節在 skald_ui）→ 馴獸師視窗（細節在 pet_ui）
 ## → 走開提示消失
 ## → 視窗開著時不能移動 → C 角色面板 →
 ## 右上的按鈕 → Esc 選項選單 → X 回選角畫面 → 再進入 → 統領「出發」→ 遠征（角色的職業、預設的地圖）。
-## WP4.4：統領的視窗換成選圖介面（選圖、難度與結算的細節在 expedition_flow）。
-## WP4.5：C 開啟角色面板（配點的細節在 character_panel）。
+## 統領的視窗是選圖介面（選圖、難度與結算的細節在 expedition_flow）。
+## C 開啟角色面板（配點的細節在 character_panel）。
 ## 存檔放在 user://autotest_save/hub_walk，每次先清空。
 
 const SAVE_ROOT: String = "user://autotest_save/hub_walk"

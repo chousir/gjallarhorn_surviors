@@ -1,6 +1,6 @@
 class_name GearDrops
 extends RefCounted
-## 遠征中的永久裝備與卡片掉落（WP5.2；S1.8-04～05、S1.1-03；03-formulas.md 第 15 節）。不依賴場景樹。
+## 遠征中的永久裝備與卡片掉落（S1.8-04～05、S1.1-03；03-formulas.md 第 15 節）。不依賴場景樹。
 ##
 ## - 每隻怪死亡時依階級擲裝備（gear_chance）與卡片（card_chance）；參數在 balance.json 的 loot。
 ## - 一般怪、菁英、頭目共用每局上限 floor(4 + 4 × 戰利品加成)；災主（rank = boss）另計，

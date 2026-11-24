@@ -1,5 +1,5 @@
 extends AutoTestScenario
-## hud_stats（WP2.6）：技能列（SV-04）、傷害統計面板（S1.4-02）、技能 tooltip（SV-05）。
+## hud_stats：技能列（SV-04）、傷害統計面板（S1.4-02）、技能 tooltip（SV-05）。
 ## 劍士裝上 4 個技能，在一圈怪裡打一陣子；按 K 開傷害統計（截圖），檢查每個造成傷害的技能都在面板上、
 ## 合計等於本局累計；滑鼠移到狂擊的格子上看 tooltip（截圖），檢查每擊傷害等於公式；按右上角的按鈕關掉面板。
 
@@ -15,7 +15,7 @@ var _battle: Battle
 
 func run() -> void:
 	Arena.requested_class_id = "swordsman"
-	# 這個情境不測升級三選一：升級不停下來選卡（WP3.1）。
+	# 這個情境不測升級三選一：升級不停下來選卡。
 	Arena.level_up_draft = false
 	Arena.run_loot = false
 	Arena.run_meat = false
@@ -63,7 +63,7 @@ func _tooltip() -> void:
 	var bash_slot: Control = bar.slots[
 		1 + _battle.skills.skills.find(_battle.skills.get_skill("sw_bash"))
 	]
-	# WP3B.1：狂擊先拿 30 點冷卻縮減（−15%，上限 25%），tooltip 的冷卻寫實際秒數與總縮短比例。
+	# 狂擊先拿 30 點冷卻縮減（−15%，上限 25%），tooltip 的冷卻寫實際秒數與總縮短比例。
 	var bash: SkillInstance = _battle.skills.get_skill("sw_bash")
 	bash.add_affix(SkillInstance.AFFIX_COOLDOWN, 30.0)
 	await move_mouse(bash_slot.get_global_rect().get_center())

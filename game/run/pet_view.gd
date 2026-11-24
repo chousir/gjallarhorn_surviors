@@ -1,6 +1,6 @@
 class_name PetView
 extends Node3D
-## 出戰寵物的灰盒（WP6.2）：每隻不同的形狀與顏色（pets.json 的 shape、color；進化後 evolved_color、
+## 出戰寵物的灰盒：每隻不同的形狀與顏色（pets.json 的 shape、color；進化後 evolved_color、
 ## 放大 evolved_scale），跟著 PetCompanion.position 移動，上下輕輕浮動；做動作時閃一下。
 
 const HEIGHT: float = 0.35

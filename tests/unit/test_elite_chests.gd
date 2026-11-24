@@ -1,5 +1,5 @@
 extends GutTest
-## 菁英掉寶箱、多個寶箱（WP3B.4，D-13、S1.6-01 修訂）：
+## 菁英掉寶箱、多個寶箱（D-13、S1.6-01 修訂）：
 ## 菁英版種類的倍率、菁英的計時生成、菁英死亡處掉寶箱、落點被推出障礙物、場上滿了改掉碎銀、
 ## 多個寶箱依序打開而且價格遞增、一般怪不掉寶箱。
 
@@ -111,7 +111,7 @@ func test_no_elite_config_keeps_roster() -> void:
 		assert_eq(enemies.type_elite[base], EnemyManager.NONE, "沒有菁英版")
 
 
-## 查詢用的最大半徑：沒有菁英時和以前一樣（一般怪的最大半徑），第一隻比較大的菁英生成時才調高。
+## 查詢用的最大半徑：沒有菁英時是一般怪的最大半徑，第一隻比較大的菁英生成時才調高。
 func test_query_radius_grows_only_when_elite_spawns() -> void:
 	var battle: Battle = _battle()
 	var enemies: EnemyManager = battle.enemies
@@ -129,7 +129,7 @@ func test_query_radius_grows_only_when_elite_spawns() -> void:
 	assert_almost_eq(enemies.max_radius, 0.75, 1e-5, "清空後回到原本的值")
 
 
-# ---- 菁英的計時（暫用，WP3.5 搬進生成導演） ----
+# ---- 菁英的計時（沒有生成導演時） ----
 
 
 func test_elite_schedule() -> void:

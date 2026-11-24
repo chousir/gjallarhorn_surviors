@@ -6,14 +6,14 @@ extends RefCounted
 ## 兩種（D-09：普攻只打單體；扇形與貫穿是普攻的被動，見下面）：
 ## - melee_single（劍士）：打射程內最優先的一個目標（Targeting：階級高的優先，同階級取最近）。
 ##   數量詞條每張多打一個不同的目標（最多 +3 張，S1.5-05），依優先順序取前 1 + 數量 個。
-## - projectile（魔法師）：朝最優先的一個目標發射投射物，交給 ProjectileManager。魔力彈（WP3B.2，D-09 修訂）：
+## - projectile（魔法師）：朝最優先的一個目標發射投射物，交給 ProjectileManager。魔力彈（D-09 修訂）：
 ##   基礎 1 發，數量詞條每張 +1 發（最多 +3 張）；全部鎖定同一個目標，以「玩家 → 目標」為中線、
 ##   每發間隔 spread 對稱散開（總張角超過 max_spread 時等比縮小），追蹤那個目標。
 ##   偏離中線的那幾發先直飛「到目標距離 × straight_fraction」（看得出扇形）才開始轉向；
 ##   轉向速率 = max(turn_rate, homing_gain × 速度 ÷ 目前離目標的距離)：越接近轉得越快，
 ##   所以目標再近也不會繞著牠打轉（ProjectileManager.homing_gains）。
 ##   目標先死的那幾發不再轉向，直線飛完射程。
-## 普攻的被動（WP3B.2，SX-14、SX-16；資料在 data/passives.json，預設都沒有）：
+## 普攻的被動（SX-14、SX-16；資料在 data/passives.json，預設都沒有）：
 ## - 橫掃（cleave）：揮砍出手時，朝第一個目標的扇形（半徑 = 射程）內看得到的其他怪各受
 ##   「普攻傷害 × 比例」，各自判定爆擊；這一刀已經打過的怪不重複。這些命中標成「波及」
 ##   （HitLog.splash），不觸發神祇的命中掛點（維達只算主目標）。
@@ -59,15 +59,15 @@ var aim: Vector2 = Vector2(0.0, 1.0)
 var attack_count: int = 0
 ## 近戰最近一次出手打到的目標位置（顯示端畫光束用；投射物普攻不使用）。
 var last_targets: PackedVector2Array = []
-## 強化卡（WP3.1）：等級（每張 +1）與詞條合計（詞條見資料的 affix_pool）。
+## 強化卡：等級（每張 +1）與詞條合計（詞條見資料的 affix_pool）。
 var level: int = 1
 var affixes: Dictionary[String, float] = {}
 ## 沒有詞條時的倍率與射程。
 var base_multiplier: float = 0.0
 var base_reach: float = 0.0
-## 射程的外部加成（射程祝福，只給近戰；WP3.2）：和射程詞條相加。
+## 射程的外部加成（射程祝福，只給近戰）：和射程詞條相加。
 var reach_bonus: float = 0.0
-## 普攻的被動（WP3B.2）：被動 ID → 等級（0 級不記）。
+## 普攻的被動：被動 ID → 等級（0 級不記）。
 var passive_levels: Dictionary[String, int] = {}
 ## 橫掃：扇形內其他怪受到的傷害比例（0 = 沒有這個被動）與扇形的半角（弧度）。
 var cleave_ratio: float = 0.0
@@ -77,11 +77,11 @@ var cleave_count: int = 0
 var last_cleave_hits: int = 0
 ## 貫穿魔彈：貫穿機率加成。
 var pierce_bonus: float = 0.0
-## 永久裝備的貫穿機率加成（WP5.3；Battle.refresh_stats 同步）。只有投射物普攻（魔力彈）用得到。
+## 永久裝備的貫穿機率加成（Battle.refresh_stats 同步）。只有投射物普攻（魔力彈）用得到。
 var gear_pierce: float = 0.0
-## 天賦金框「秘法洪流」（K8，WP5.8）：每貫穿一隻，這一發之後的命中傷害加成。由 Battle.apply_talents 設定。
+## 天賦金框「秘法洪流」（K8）：每貫穿一隻，這一發之後的命中傷害加成。由 Battle.apply_talents 設定。
 var pierce_ramp: float = 0.0
-## 天賦（WP5.7）：給普攻的詞條（迅斬的冷卻縮減點數；不算張數，Battle.basic_attack_interval 相加）
+## 天賦：給普攻的詞條（迅斬的冷卻縮減點數；不算張數，Battle.basic_attack_interval 相加）
 ## 與普攻的傷害加成（沉刃，數值 skill_damage:<普攻 ID>；和傷害詞條相加）。由 Battle 設定。
 var talent_affixes: Dictionary = {}
 var skill_damage_bonus: float = 0.0

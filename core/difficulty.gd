@@ -1,6 +1,6 @@
 class_name DifficultySettings
 extends RefCounted
-## 五項難度滑桿（S1.8-02，03-formulas.md 第 15 節；WP3.5 只做套用的介面，滑桿 UI 在階段 4）。
+## 五項難度滑桿（S1.8-02，03-formulas.md 第 15 節）。
 ## 每個滑桿的位置 t 在 0～1，倍率在 balance.json 的 difficulty 範圍內線性內插。
 ## 套用的地方：敵人數量 → 生成率與同時上限、事件的數量；敵人傷害 → 怪物的接觸傷害、投射物與頭目攻擊；
 ## 敵人血量 → 怪物 HP；敵人速度 → 怪物移速；事件 → 事件的數量與頻率、菁英的頻率。

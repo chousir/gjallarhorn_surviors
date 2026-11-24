@@ -34,6 +34,7 @@
 | `docs/design/07-talents.md` | 天賦樹：規則、各分支節點表、要新寫的機制 |
 | `docs/design/08-asset-pipeline.md` | 3D 資產管線：分類與路徑、參考圖規格、玩家模組化部件、免費模型的採用條件 |
 | `docs/design/09-pets.md` | 寵物：規則、親密度與花費、四隻的效果、介面（WP6.2） |
+| `docs/dev-notes.md` | 開發筆記：踩過的坑、子系統的接點（需要時查） |
 | `docs/backlog-v1.1.md` | 延後項目；新想法一律記在這裡 |
 | `docs/reports/` | 各階段的效能、平衡、檢查報告 |
 

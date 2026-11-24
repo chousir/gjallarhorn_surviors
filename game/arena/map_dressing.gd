@@ -1,6 +1,6 @@
 class_name MapDressing
 extends Node3D
-## 地圖的灰盒裝飾（WP6.3）：格子版面（layout.tiles）的礦車軌道與礦燈，以及室內地圖跟著玩家的光源。
+## 地圖的灰盒裝飾：格子版面（layout.tiles）的礦車軌道與礦燈，以及室內地圖跟著玩家的光源。
 ## 數值都在地圖檔：lighting（礦燈與玩家光源的顏色、亮度、範圍、高度）、greybox_colors（各種類的顏色）。
 ## 只有顯示，不影響戰鬥。沒有 tiles 或 lighting 的地圖（灰燼原野、測試地圖）什麼都不建。
 

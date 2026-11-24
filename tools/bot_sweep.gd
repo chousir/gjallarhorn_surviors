@@ -1,5 +1,5 @@
 extends SceneTree
-## 校正工具（WP3.7）：headless 跑幾局 BotRun，每局印一行 JSON（BotRun.summary 加上等級曲線）。
+## 校正工具：headless 跑幾局 BotRun，每局印一行 JSON（BotRun.summary 加上等級曲線）。
 ## 用法（專案根目錄）：
 ##   Godot --headless --path . --script res://tools/bot_sweep.gd -- --class=swordsman --seeds=1,2
 ##     --count=0 --until=760 --map=map_ashen_marches --delta=0.0333

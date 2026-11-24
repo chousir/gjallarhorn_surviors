@@ -1,5 +1,5 @@
 extends AutoTestScenario
-## chest_ui（WP3.2，WP3B.4 改寫）：寶箱與局內道具（S1.6-01～04、SV-09～10、SV-14、D-13）。
+## chest_ui：寶箱與局內道具（S1.6-01～04、SV-09～10、SV-14、D-13）。
 ## 1. 四個寶箱都在畫面外：畫面邊緣有三個黃色箭頭，指向最近的三個（截圖）。
 ## 2. 三個寶箱在畫面內、地上有碎銀與磁鐵：箭頭消失（截圖）。
 ## 3. 碎銀不足時走進寶箱：提示「碎銀不足：需要 30」，不扣錢、不開箱（截圖）。
@@ -221,7 +221,7 @@ func _real_drops() -> void:
 	var drawn: int = 0
 	var kills: int = _battle.run.kills
 	var start: float = _battle.run.elapsed
-	# 用遊戲時間計時（揮砍是單體、約 0.8 秒一下，四隻要好幾秒）。
+	# 用遊戲時間計時（揮砍是單體，四隻要好幾秒）。
 	while _battle.run.elapsed - start < 30.0:
 		await wait_frames(1)
 		drawn = maxi(drawn, _arena.loot_view.silver_view.visible_count(0))

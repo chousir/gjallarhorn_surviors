@@ -1,6 +1,6 @@
 class_name GearDropField
 extends RefCounted
-## 遠征中地上的永久裝備與卡片（WP5.2）：掉在怪物死亡的位置附近，玩家走近（magnet_radius）就飛過來，
+## 遠征中地上的永久裝備與卡片：掉在怪物死亡的位置附近，玩家走近（magnet_radius）就飛過來，
 ## 進入 collect_radius 即撿起，加進 collected（這一局的收穫，結算時寫進帳號檔）。磁鐵會把全部吸過來。
 ## 參數在 balance.json 的 loot。數量很少（每局最多約十件），用一般陣列。座標是 XZ 平面的 Vector2。
 ##

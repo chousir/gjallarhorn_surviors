@@ -1,6 +1,6 @@
 class_name BeastmasterPanel
 extends Control
-## 馴獸師的視窗（WP6.2；S1.10-07、docs/design/09-pets.md 第 4.1 節）。灰盒版面，結構照 SkaldPanel：
+## 馴獸師的視窗（S1.10-07、docs/design/09-pets.md 第 4.1 節）。灰盒版面，結構照 SkaldPanel：
 ## - 上方：標題、右上的盟約印記。
 ## - 左邊：四隻寵物（名稱、階段；還沒有的寫「未取得」）。點一下選取。
 ## - 右邊：選取的寵物——名稱（進化後是新名稱）、階段與親密度條、目前效果、下一階段、配件、

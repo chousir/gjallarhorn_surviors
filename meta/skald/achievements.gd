@@ -1,6 +1,6 @@
 class_name Achievements
 extends RefCounted
-## 成就（WP6.1；S1.10-06、03-formulas.md 第 18.2 節）：帳號共用的里程碑。不依賴場景樹；帳號檔由呼叫端
+## 成就（S1.10-06、03-formulas.md 第 18.2 節）：帳號共用的里程碑。不依賴場景樹；帳號檔由呼叫端
 ## 傳入、存檔也由呼叫端負責。
 ##
 ## - 進度從帳號檔算（不另外存進度）：通關看 cleared_maps；其他看 records（只增不減的累積紀錄）。

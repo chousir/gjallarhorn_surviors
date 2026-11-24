@@ -1,6 +1,6 @@
 class_name BotRun
 extends RefCounted
-## headless 整局模擬（WP3.7）：照 Arena 的設定建立一場戰鬥（三選一、寶箱、烤肉、神祇、普攻被動、
+## headless 整局模擬：照 Arena 的設定建立一場戰鬥（三選一、寶箱、烤肉、神祇、普攻被動、
 ## 有波次表的地圖用生成導演），由 RunBot 操作、以固定 delta 推進，記下等級曲線、頭目與災主的登場、
 ## 擊殺、各技能傷害、通關或死亡。給整合測試 test_bot_run 與校正工具 tools/bot_sweep.gd 用；
 ## bot_run 情境由 Arena 推進戰鬥，只用 BotRun 選卡（choose）與記錄（observe）。
@@ -74,7 +74,7 @@ static func create(
 	var passives: Variant = class_data.get("pre_talent_passives", {})
 	if passives is Dictionary:
 		battle.attack.apply_passives(data.get("passives"), passives)
-	# 起手技能（WP5.8）：正式遊玩一定會帶一個，校正時由呼叫端指定（空字串 = 不帶）。
+	# 起手技能：正式遊玩一定會帶一個，校正時由呼叫端指定（空字串 = 不帶）。
 	if not start_skill.is_empty():
 		battle.learn_skill(skill_table.get(start_skill, {}))
 	return BotRun.new(battle)

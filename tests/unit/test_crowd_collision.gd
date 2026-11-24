@@ -1,5 +1,5 @@
 extends GutTest
-## game/enemies/enemy_manager.gd 的軟碰撞與攻擊距離（WP3A.3，D-12）：攻擊距離與間隔依怪物種類、
+## game/enemies/enemy_manager.gd 的軟碰撞與攻擊距離（D-12）：攻擊距離與間隔依怪物種類、
 ## 第二排也打得到、隔著薄牆不能攻擊、身體重疊慢慢散開、核心硬碰撞。
 ## 用這裡自訂的怪物與參數，不受 data/ 調整影響；怪群整體的量測在 tests/integration/test_crowd_pressure.gd。
 
@@ -40,7 +40,7 @@ const MONSTERS: Array[Dictionary] = [
 		"contact_damage": 1.0
 	},
 ]
-## 與 WP3A.3 之前相同的參數（沒有 core_ratio 等欄位）。
+## 沒有軟碰撞的參數（沒有 core_ratio 等欄位）。
 const LEGACY_CONFIG: Dictionary = {
 	"capacity": 50,
 	"hash_cell_size": 2.0,

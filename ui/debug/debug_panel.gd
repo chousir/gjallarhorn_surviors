@@ -1,6 +1,6 @@
 class_name DebugPanel
 extends CanvasLayer
-## 除錯面板（WP2.3，只在開發版出現：Arena 以 OS.is_debug_build() 判斷）。F1 開關。
+## 除錯面板（只在開發版出現：Arena 以 OS.is_debug_build() 判斷）。F1 開關。
 ## 可以：學會或移除技能、設定技能等級、調整六項素質、在玩家周圍生成指定的怪、切換無敵、調整時間倍率。
 ## 介面在程式中建立（預設主題），文字走翻譯表。離開場景時把時間倍率恢復為 1。
 
@@ -27,9 +27,9 @@ var spawn_count: SpinBox
 var invincible: CheckBox
 var weapon_picker: OptionButton
 var shield_box: CheckBox
-## 抽選特權的等級（WP3.4；階段 6 之前從這裡設定）。
+## 抽選特權的等級（階段 6 之前從這裡設定）。
 var privilege_boxes: Dictionary[String, SpinBox] = {}
-## 普攻被動的等級（WP3B.2；階段 5 的天賦樹之前從這裡設定）。只列出目前職業的被動。
+## 普攻被動的等級（階段 5 的天賦樹之前從這裡設定）。只列出目前職業的被動。
 var passive_boxes: Dictionary[String, SpinBox] = {}
 var time_scale: HSlider
 var time_scale_label: Label
@@ -117,7 +117,7 @@ func spawn(monster_id: String, amount: int) -> int:
 	return spawned
 
 
-## 設定抽選特權的等級；本局剩下的次數同時重設為新的等級（WP3.4）。
+## 設定抽選特權的等級；本局剩下的次數同時重設為新的等級。
 func set_privilege_level(id: String, level: int) -> void:
 	battle.privileges.set_level(id, level)
 	var box: SpinBox = privilege_boxes.get(id)
@@ -126,7 +126,7 @@ func set_privilege_level(id: String, level: int) -> void:
 	_refresh()
 
 
-## 設定普攻被動的等級（0 = 關閉；WP3B.2）。不是目前職業普攻的被動時沒有效果。
+## 設定普攻被動的等級（0 = 關閉）。不是目前職業普攻的被動時沒有效果。
 func set_passive_level(id: String, level: int) -> void:
 	var data: Dictionary = GameData.passives.get(id, {})
 	battle.attack.set_passive(data, level)

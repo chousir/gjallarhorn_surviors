@@ -16,7 +16,7 @@ var positions: PackedVector2Array = []
 ## 被打的怪物索引（只在這一步內有效：下一次 EnemyManager.step 之後索引會變）。
 var indices: PackedInt32Array = []
 var amounts: PackedFloat32Array = []
-## 乘上魔物卡片「對某種怪的傷害」倍率之前的傷害（已含易傷；WP5.4）。由這一下衍生的傷害（持續傷害的每跳、
+## 乘上魔物卡片「對某種怪的傷害」倍率之前的傷害（已含易傷）。由這一下衍生的傷害（持續傷害的每跳、
 ## 擊殺爆炸、神祇的脈衝）要從這個值算：它們之後也經過 strike，倍率在那裡乘一次，不會重複。沒有卡片時 = amounts。
 var base_amounts: PackedFloat32Array = []
 ## 這一下是否把怪物打死（1 = 打死）。
@@ -29,13 +29,13 @@ var sources: PackedStringArray = []
 var crits: PackedByteArray = []
 ## 傷害類型（TYPE_*）。
 var damage_types: PackedByteArray = []
-## 是否為「波及」（1 = 普攻被動橫掃打到的其他怪；WP3B.2）：傷害照算、照樣掉落，
+## 是否為「波及」（1 = 普攻被動橫掃打到的其他怪）：傷害照算、照樣掉落，
 ## 但不觸發神祇的命中掛點（SkillCaster.apply_gods）。
 var splash: PackedByteArray = []
-## 怪物種類索引 → 魔物卡片的「對某種怪的傷害」倍率（Formulas.target_damage_multiplier；WP5.4）。
+## 怪物種類索引 → 魔物卡片的「對某種怪的傷害」倍率（Formulas.target_damage_multiplier）。
 ## 由 Battle.refresh_stats 填；空的或種類超出範圍時當作 1.0。
 var type_multipliers: PackedFloat32Array = []
-## 天賦 M5（WP5.8）：對緩速或凍結中、凍結中、燃燒中的怪的直接命中傷害加成（0 = 沒有；持續傷害不算）。
+## 天賦 M5：對緩速或凍結中、凍結中、燃燒中的怪的直接命中傷害加成（0 = 沒有；持續傷害不算）。
 ## 和魔物卡片的倍率一樣乘在 base_amounts 之後（由這一下衍生的傷害不重複吃）。由 Battle.refresh_stats 填。
 var bonus_vs_chilled: float = 0.0
 var bonus_vs_frozen: float = 0.0

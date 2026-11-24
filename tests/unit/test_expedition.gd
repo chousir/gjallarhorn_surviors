@@ -1,5 +1,5 @@
 extends GutTest
-## 遠征選圖與結算（WP4.4；SV-11、S1.8-01～03、SX-08、S1.1-03、SX-02；03-formulas.md 第 15、21 節）：
+## 遠征選圖與結算（SV-11、S1.8-01～03、SX-08、S1.1-03、SX-02；03-formulas.md 第 15、21 節）：
 ## Base／Job 經驗曲線與結算經驗的測試向量、角色連升與素質點、等級上限、地圖清單的解鎖條件、
 ## 難度滑桿的戰利品加成（每一項與合計）與存讀、Session 的結算存檔。
 
@@ -126,7 +126,7 @@ func test_catalog_data() -> void:
 		assert_true(tiers.x >= 1 and tiers.y >= tiers.x, "%s 的裝備階級" % id)
 		if i > 0:
 			assert_lt(catalog.index_of(catalog.requires(i)), i, "%s 的前置地圖排在前面" % id)
-		# 還在製作中的地圖（work_in_progress）可以還沒有頭目（WP6.3 的礦坑）。
+		# 還在製作中的地圖（work_in_progress）可以還沒有頭目。
 		if MapCatalog.built_maps(GameData.maps).has(id):
 			var calamities: Array[String] = []
 			for boss: Dictionary in MapCatalog.bosses(GameData.get_map(id)):
@@ -159,7 +159,7 @@ func test_unlock_rules() -> void:
 	assert_eq(MapCatalog.from_data({}).default_index(0, [], {}), -1, "空清單")
 
 
-## WP6.3：地圖檔標了 work_in_progress 的不算完成（礦坑的版面先做，怪物與頭目在 WP6.4）。
+## 地圖檔標了 work_in_progress 的不算完成（版面先做、怪物與頭目還沒做）。
 func test_work_in_progress_maps_are_not_built() -> void:
 	var maps: Dictionary = {ASHEN: {"id": ASHEN}, DEEPS: {"id": DEEPS, "work_in_progress": true}}
 	var built: Dictionary = MapCatalog.built_maps(maps)

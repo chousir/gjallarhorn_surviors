@@ -1,5 +1,5 @@
 extends GutTest
-## 地圖規範（WP3A.4，core/map_rules.gd、04-architecture.md 第 9 節）。
+## 地圖規範（core/map_rules.gd、04-architecture.md 第 9 節）。
 ## data/maps/ 中沒有標 "rules_exempt": true 的地圖都要通過三條規則；規則本身用小地圖驗證
 ## （一張合格、每條規則各一張不合格）。
 
@@ -138,7 +138,7 @@ func test_long_wall_breaks_detour_rule() -> void:
 	assert_gt(stats.y, MAX_RATIO, "長牆造成的繞路超過上限（最大 %.2f）" % stats.y)
 
 
-## WP6.3：相接的方塊算同一個障礙物。L 形的牆拆成三塊時，同一面牆裡不相鄰的兩塊之間的「縫隙」
+## 相接的方塊算同一個障礙物。L 形的牆拆成三塊時，同一面牆裡不相鄰的兩塊之間的「縫隙」
 ## 被第三塊填滿，不算窄縫；兩面不同的牆之間的窄縫照樣抓得到。
 func test_touching_boxes_form_one_obstacle() -> void:
 	var map: ArenaMap = _map(

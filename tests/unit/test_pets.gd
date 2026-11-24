@@ -1,5 +1,5 @@
 extends GutTest
-## 寵物（WP6.2；S1.10-07、SX-12、docs/design/09-pets.md、03-formulas.md 第 22 節）：資料、親密度階段與花費、
+## 寵物（S1.10-07、SX-12、docs/design/09-pets.md、03-formulas.md 第 22 節）：資料、親密度階段與花費、
 ## 配件與進化的條件、存檔、寵物蛋的掉落、遠征中的效果、結算的孵化與親密度。
 
 const ROOT: String = "user://test_saves/pets"

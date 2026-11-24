@@ -1,5 +1,5 @@
 extends GutTest
-## 視線（D-10，WP3A.2）：瞬發的技能與普攻打不到牆後的怪；區域技能例外。
+## 視線（D-10）：瞬發的技能與普攻打不到牆後的怪；區域技能例外。
 ## 地圖只有一道牆：x 1.6～2.0、z −4～4（中心 (1.8, 0)、0.4 × 8）。玩家預設站在 (0, 0) 的牆左側。
 ## 職業數值自訂（ATK／MATK 40、素質全 0：沒有爆擊），怪物用 data/monsters.json，都暈眩不動。
 
@@ -278,7 +278,7 @@ func test_flame_burst_against_wall_and_in_open() -> void:
 
 
 func test_cleave_and_fireball_explosion_respect_wall() -> void:
-	# 橫掃是揮砍的被動（WP3B.2）：開到 3 級，扇形內、牆後的怪不受波及。
+	# 橫掃是揮砍的被動：開到 3 級，扇形內、牆後的怪不受波及。
 	_make(SWORDSMAN)
 	_battle.attack.set_passive(GameData.passives["passive_cleave"], 3)
 	_battle.motor.position = Vector2(0.4, 0.0)

@@ -1,12 +1,12 @@
 extends AutoTestScenario
-## stress_600（WP1.4 效能關卡，06-acceptance.md 第 3 節）：600 隻怪 + 200 個投射物 + 傷害數字，
+## stress_600（效能關卡，06-acceptance.md 第 3 節）：600 隻怪 + 200 個投射物 + 傷害數字，
 ## 持續 60 秒，輸出平均 FPS、最低 FPS（最慢的一幀）、1% low，以及各管理器與顯示同步的耗時。
 ##
 ## 負載如何維持：
 ## - 怪物：每幀用 spawn_batch 補到 --enemies 隻（預設 600）。生成在畫面外的環帶，再湧向玩家。
 ## - 投射物：魔法師自己的普攻之外，情境每幀從玩家身上朝四周補發到 --projectiles 顆（預設 200）；
 ##   投射物打中就消失，所以會不斷產生命中、傷害數字、擊殺與魂晶。
-## - 玩家沿著邊長約 20 單位的正方形來回走（不受傷），流場持續重算，不是站著不動的最佳情況。
+## - 玩家沿著邊長 20 單位左右的正方形來回走（不受傷），流場持續重算，不是站著不動的最佳情況。
 ## 量測：
 ## - 先熱身 --warmup 秒（預設 3）再開始計時；截圖都在量測區間之外，不污染數據。
 ## - 垂直同步預設關閉（--vsync=on 可開），量的是實際的每幀成本而不是螢幕更新率。
@@ -15,17 +15,17 @@ extends AutoTestScenario
 ##   量測異常狀態的成本。預設關閉，讓預設負載與 docs/reports/phase-01-perf.md 可比。
 ## - --skills=on：魔法師另外裝上 4 個常施放的技能（火矢、冰霜新星、連鎖閃電、英靈彈），量測技能與
 ##   施法光源（S1.2-06 的動態點光源）的成本。預設關閉。
-## - --homing=on：補發的每顆投射物都追蹤一隻隨機的怪（魔力彈的追蹤設定：先直飛、越近轉得越快；WP3B.2），
+## - --homing=on：補發的每顆投射物都追蹤一隻隨機的怪（魔力彈的追蹤設定：先直飛、越近轉得越快），
 ##   量測追蹤彈每幀轉向的成本上限。預設關閉。
-## - --map=ashen（WP3.7）：改用灰燼原野與它的 8 種正式怪（衝撞、跳躍、飛行、遠程、包抄等行為），
+## - --map=ashen：改用灰燼原野與它的 8 種正式怪（衝撞、跳躍、飛行、遠程、包抄等行為），
 ##   補怪時各種平均抽；生成導演的生成、菁英、頭目、事件都停掉。預設是灰盒測試地圖與三種測試怪。
-##   --map=deeps（WP6.3）：同上，改用廢棄礦坑（室內、83 個岩壁方塊、礦燈 28 盞；怪物清單是 WP6.4 之前暫用的
+##   --map=deeps：同上，改用廢棄礦坑（室內地圖；礦坑還沒有自己的怪物時，暫用
 ##   灰燼原野 8 種）。大部分格子都「附近有牆」，視線與碰撞的捷徑幾乎都失效，量的是室內地圖的成本。
-##   礦坑裡畫面外走得到的生成點有限，一口氣死很多隻時補不回 600（實測最少約 520 隻），所以這個模式的
+##   礦坑裡畫面外走得到的生成點有限，一口氣死很多隻時補不回 600，所以這個模式的
 ##   負載檢查改看平均（≥ 目標的 95%），最少與平均都寫進 perf.json。
-## - --loot=on（WP3.7）：開啟碎銀、磁鐵與烤肉的掉落（正式遊玩的設定；寶箱由菁英掉落，這裡沒有菁英），
+## - --loot=on：開啟碎銀、磁鐵與烤肉的掉落（正式遊玩的設定；寶箱由菁英掉落，這裡沒有菁英），
 ##   量測拾取物多一倍的成本。預設關閉。
-## - --talents=on（WP5.8）：套用一組魔法師天賦（STRESS_TALENTS：依目標狀態增傷 M5 三種、碎冰、燎原、
+## - --talents=on：套用一組魔法師天賦（STRESS_TALENTS：依目標狀態增傷 M5 三種、碎冰、燎原、
 ##   秘法洪流、貫穿魔彈），量測每一下命中多看目標狀態、燃燒擴散的成本；搭配 --statuses=on 才有狀態可看。
 ##   預設關閉。
 ## 結果寫進 <輸出目錄>/perf.json，供 docs/reports/phase-01-perf.md 引用。
@@ -38,7 +38,7 @@ const GATE_MIN_FPS: float = 45.0
 const GATE_AVG_FPS: float = 60.0
 const PROJECTILE_SPEED: float = 16.0
 const PROJECTILE_RADIUS: float = 0.25
-## 傷害隨 WP2.2 的數值尺度（基礎攻擊 74、怪物 HP ×3.7）同比放大，負載與階段 1 的報告可比。
+## 傷害隨戰鬥的數值尺度（基礎攻擊 74、怪物 HP ×3.7）同比放大，負載與階段 1 的報告可比。
 const PROJECTILE_DAMAGE: float = 14.8
 const PROJECTILE_RANGE: float = 18.0
 const PROJECTILE_SOURCE: String = "stress"
@@ -81,7 +81,7 @@ var _enemy_max: PackedInt32Array = []
 var _view_sums: PackedFloat64Array = []
 var _view_max: PackedInt32Array = []
 var _logic_max: int = 0
-## 情境自己補怪與補投射物的耗時（微秒；不是遊戲的成本，WP6.3 起分開報告）。
+## 情境自己補怪與補投射物的耗時（微秒；不是遊戲的成本，分開報告）。
 var _top_up_total: int = 0
 var _top_up_max: int = 0
 var _render_cpu_sum: float = 0.0
@@ -126,7 +126,7 @@ func run() -> void:
 		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
 	)
 	Arena.requested_class_id = "mage"
-	# 這個情境不測升級三選一：升級不停下來選卡（WP3.1）。
+	# 這個情境不測升級三選一：升級不停下來選卡。
 	Arena.level_up_draft = false
 	Arena.run_loot = _loot_on
 	Arena.run_meat = _loot_on
@@ -206,7 +206,7 @@ func run() -> void:
 	Input.action_release(ROUTE[route_step])
 	await screenshot("02_load_end")
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
-	# 戰鬥真的一直在推進（例如沒有停在選卡畫面）：局內計時走了大約量測的時間。
+	# 戰鬥真的一直在推進（例如沒有停在選卡畫面）：局內計時走了接近量測的時間。
 	var advanced: float = _battle.run.elapsed - battle_start
 	check(advanced >= duration * 0.9, "量測期間戰鬥持續推進（局內計時走了 %.1f 秒）" % advanced)
 	_report(duration, vsync)

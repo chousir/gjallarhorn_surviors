@@ -1,6 +1,6 @@
 class_name MeatSupply
 extends RefCounted
-## 烤肉（S1.7-12～13，WP3.6；03-formulas.md 第 10 節）：怪物死亡時的掉落判定、45 秒保底、地上的烤肉。
+## 烤肉（S1.7-12～13；03-formulas.md 第 10 節）：怪物死亡時的掉落判定、45 秒保底、地上的烤肉。
 ## 不依賴場景樹，也不持有 Battle；Battle 在擊殺時呼叫 on_kill、每一步呼叫 advance 與 collect，
 ## 回復量由 Battle 依 Formulas.meat_heal 計算。
 ##

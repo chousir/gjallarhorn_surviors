@@ -10,7 +10,7 @@ extends RefCounted
 ##      於是後排的怪會沿著前排滑到空位，一圈一圈圍住玩家，而不是全部往中心擠成一團。
 ##      同時被兩隻擋住、往哪邊滑都會撞上另一隻時就停下來（卡進兩隻之間的凹處）。
 ##    - 推擠：已經重疊的兩隻沿連線方向各推開一部分，重的推得少。
-##    - 軟碰撞（WP3A.3，D-12）：上面兩條只在「核心」（身體半徑 × core_ratio）之間是硬的；
+##    - 軟碰撞（D-12）：上面兩條只在「核心」（身體半徑 × core_ratio）之間是硬的；
 ##      核心以外、身體以內的重疊只以 soft_separation_rate 慢慢推開。空地上的怪會散開，
 ##      包圍圈裡被後排擠壓時身體可以重疊到核心為止，所以同一圈站得下更多隻。
 ## 3. 逐隻移動（用第 2 步修正過的速度）、推出玩家身體與障礙物、攻擊，再決定下一步想走的方向：
@@ -38,7 +38,7 @@ const RANK_ELITE: int = 1
 const RANK_MINIBOSS: int = 2
 const RANK_BOSS: int = 3
 const RANK_IDS: PackedStringArray = ["normal", "elite", "miniboss", "boss"]
-## 行為（WP3.5；monsters.json 的 behavior，沒寫時為 standard）：
+## 行為（monsters.json 的 behavior，沒寫時為 standard）：
 ## 標準（沿流場追玩家）、衝撞（靠近時停頓再直線衝刺）、跳躍（走一下停一下）、飛行（無視地形直線飛）、
 ## 遠程（保持距離、射投射物）、包抄（遠處從側面繞過來）、頭目（由 BossController 下指令）。
 ## 順序有意義：飛行與頭目排最後，碰撞時「behavior < BEHAVIOR_FLYING」= 照一般方式撞障礙物（熱迴圈只比一次）。
@@ -90,13 +90,13 @@ var uids: PackedInt32Array = []
 var flash_timers: PackedFloat32Array = []
 ## 距離下一次能造成接觸傷害的時間（秒）。
 var attack_timers: PackedFloat32Array = []
-## 回收用的紀錄（WP3A.4，由 EnemySpawner 讀寫；時間是生成器的時鐘，負值 = 還沒有紀錄）：
+## 回收用的紀錄（由 EnemySpawner 讀寫；時間是生成器的時鐘，負值 = 還沒有紀錄）：
 ## 開始待在畫面外的時間、目前為止最短的路徑距離、上一次路徑距離縮短的時間。
 ## 放在這裡是因為移除怪物時索引會變，這些陣列要跟著其他陣列一起搬。
 var offscreen_since: PackedFloat32Array = []
 var best_path: PackedFloat32Array = []
 var progress_at: PackedFloat32Array = []
-## 行為狀態（WP3.5）：階段（PHASE_*）、階段剩餘時間（PHASE_IDLE 時是衝撞的冷卻倒數）、
+## 行為狀態：階段（PHASE_*）、階段剩餘時間（PHASE_IDLE 時是衝撞的冷卻倒數）、
 ## 階段的速度（衝刺與指令；單位／秒）。
 var phases: PackedInt32Array = []
 var phase_timers: PackedFloat32Array = []
@@ -123,7 +123,7 @@ var type_params: PackedFloat32Array = []
 ## 各種怪的菁英版的種類索引（EliteRoster；沒有菁英版時為 NONE）。
 var type_elite: PackedInt32Array = []
 ## 目前出現過的最大怪物半徑（範圍查詢與成對處理的粗篩用）。一開始是一般怪的最大半徑；
-## 菁英比較大，生成第一隻時才調高（spawn），所以沒有菁英的戰鬥查詢範圍和以前完全相同。
+## 菁英比較大，生成第一隻時才調高（spawn），所以沒有菁英的戰鬥查詢範圍不受影響。
 var max_radius: float = 0.0
 ## 受擊閃白的總時間（秒）。
 var hit_flash_time: float = 0.0
@@ -215,7 +215,7 @@ func _init(
 	_yield_margin = float(config.get("yield_margin", 0.0))
 	_contact_range = float(config.get("contact_range", 0.0))
 	_contact_interval = float(config.get("contact_interval", 0.0))
-	# 沒寫的欄位取「與 WP3A.3 之前相同」的值：核心 = 身體、沒有弱推力、攻擊距離 = 停下的距離。
+	# 沒寫的欄位取「沒有軟碰撞」的值：核心 = 身體、沒有弱推力、攻擊距離 = 停下的距離。
 	_core_ratio = float(config.get("core_ratio", 1.0))
 	_soft_rate = float(config.get("soft_separation_rate", 0.0))
 	var default_range: float = float(config.get("default_attack_range", _contact_range))
@@ -285,7 +285,7 @@ func spawn(type_index: int, position: Vector2) -> int:
 	return index
 
 
-## 把一隻活著的怪搬到 position（回收，WP3A.4）：保留 HP、種類與識別碼，清掉速度、異常狀態、
+## 把一隻活著的怪搬到 position（回收）：保留 HP、種類與識別碼，清掉速度、異常狀態、
 ## 受擊閃白與回收紀錄。空間雜湊格要到這一步結束重建時才更新。
 func relocate(index: int, position: Vector2) -> void:
 	if not is_alive(index):
@@ -299,7 +299,7 @@ func relocate(index: int, position: Vector2) -> void:
 	_reset_phase(index)
 
 
-## 讓一隻怪照 velocity（單位／秒）走 duration 秒（頭目的預備、衝撞、撲擊；WP3.5）。
+## 讓一隻怪照 velocity（單位／秒）走 duration 秒（頭目的預備、衝撞、撲擊）。
 ## velocity 為零 = 原地停住。期間仍會攻擊、被推擠與受控制（緩速會打折）。
 ## 只對標準以外的行為有效（標準怪的熱迴圈不看階段；目前只有頭目用）。
 func command(index: int, velocity: Vector2, duration: float) -> void:
@@ -316,7 +316,7 @@ func type_param(type_index: int, slot: int) -> float:
 	return type_params[type_index * PARAM_STRIDE + slot]
 
 
-## 難度倍率（S1.8-02，WP3.5）：所有種類的 HP、傷害、移速乘上倍率。建立後、生成任何怪之前呼叫一次。
+## 難度倍率（S1.8-02）：所有種類的 HP、傷害、移速乘上倍率。建立後、生成任何怪之前呼叫一次。
 func scale_types(hp_multiplier: float, damage_multiplier: float, speed_multiplier: float) -> void:
 	for type_index: int in type_ids.size():
 		type_max_hp[type_index] *= hp_multiplier
@@ -663,7 +663,7 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 			flash_timers[i] = flash_timer - delta
 
 
-## 行為（WP3.5）：依行為與階段修正第 i 隻下一步想走的速度（_desired[i] 已經是「標準」的追擊速度）。
+## 行為：依行為與階段修正第 i 隻下一步想走的速度（_desired[i] 已經是「標準」的追擊速度）。
 ## distance_sq：到玩家中心的距離平方；touch：兩者半徑和。
 func _behave(
 	i: int, behavior: int, to_player: Vector2, distance_sq: float, touch: float, delta: float
@@ -756,7 +756,7 @@ func _behave_charge(
 
 
 ## 頭目與災主的身體比空間雜湊格的一格還大，成對處理會漏掉，所以另外把重疊的一般怪推到核心距離外
-## （WP3.5）。頭目很重：只推別隻、自己不動。場上沒有頭目時不做事。
+## 。頭目很重：只推別隻、自己不動。場上沒有頭目時不做事。
 func _push_from_big() -> void:
 	var found: bool = false
 	for i: int in count:

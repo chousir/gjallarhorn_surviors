@@ -1,6 +1,6 @@
 class_name ItemText
 extends RefCounted
-## 寶箱道具的顯示文字（WP3.2）：名稱、類別、效果行。文字一律走翻譯表。
+## 寶箱道具的顯示文字：名稱、類別、效果行。文字一律走翻譯表。
 ## 效果行依資料的 display：
 ## - percent：「傷害 +20%」；percent_reduction：「受到傷害 −5%」；
 ## - flat：「詠唱速度 +15」「STR +5」「最大 HP +30」；

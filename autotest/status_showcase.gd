@@ -1,5 +1,5 @@
 extends AutoTestScenario
-## status_showcase（WP2.2）：異常狀態的灰盒標示與效果，以及爆擊與 Miss 的傷害數字。
+## status_showcase：異常狀態的灰盒標示與效果，以及爆擊與 Miss 的傷害數字。
 ##
 ## 1. 在玩家下方排一列怪，每兩隻一組，各組施加一種狀態（燃燒、流血、毒、緩速、凍結、暈眩、易傷、擊退、
 ##    無），地上標狀態名稱。截圖看顏色；之後檢查效果：持續傷害扣血、凍結與暈眩不動、緩速走得比無狀態的慢、
@@ -36,7 +36,7 @@ var _starts: PackedVector2Array = []
 
 func run() -> void:
 	Arena.requested_class_id = "swordsman"
-	# 這個情境不測升級三選一：升級不停下來選卡（WP3.1）。
+	# 這個情境不測升級三選一：升級不停下來選卡。
 	Arena.level_up_draft = false
 	Arena.run_loot = false
 	Arena.run_meat = false
@@ -161,8 +161,8 @@ func _crit_and_miss() -> void:
 	var enemies: EnemyManager = _battle.enemies
 	var brute: int = enemies.type_index_of("mob_test_brute")
 	var center: Vector2 = _battle.motor.position
-	# 只放貼身那一圈站得下的數量：10 隻慢而硬圍成對稱的一圈時會互相卡在半徑約 2.4，沒有一隻
-	# 碰得到玩家（WP3A.1 揮砍改單體後，要先打死約 5 隻圈才會縮小；WP3A.3 處理這個問題）。
+	# 只放貼身那一圈站得下的數量：10 隻慢而硬圍成對稱的一圈時會互相卡住，沒有一隻
+	# 碰得到玩家（揮砍是單體，要先打死好幾隻圈才會縮小）。
 	for k: int in RING_BRUTES:
 		enemies.spawn(brute, center + Vector2.from_angle(TAU * k / RING_BRUTES) * 3.0)
 	var waited: float = 0.0

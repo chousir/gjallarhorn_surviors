@@ -1,6 +1,6 @@
 class_name GreyboxAvatar
 extends Node3D
-## 灰盒的角色外觀（WP4.2）：膠囊身體（服裝色）+ 球形頭（膚色）+ 髮型（data/appearance.json 的幾何體，髮色）。
+## 灰盒的角色外觀：膠囊身體（服裝色）+ 球形頭（膚色）+ 髮型（data/appearance.json 的幾何體，髮色）。
 ## 創角與選角的預覽用；之後主城的角色也可以用它。階段 7 換成模組化的 3D 部件（08-asset-pipeline.md）。
 ## 原點在腳底，面向 +Z。
 

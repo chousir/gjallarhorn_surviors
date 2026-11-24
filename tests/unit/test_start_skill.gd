@@ -1,5 +1,5 @@
 extends GutTest
-## 起手技能（WP5.8，07-talents.md 第 9 節 S1～S8）與「天賦決定局內卡池」的抽樣（S1.3-06、SX-03）：
+## 起手技能（07-talents.md 第 9 節 S1～S8）與「天賦決定局內卡池」的抽樣（S1.3-06、SX-03）：
 ## 可選清單（基礎技能 + 已學會的綠框、去掉放不出來的）、預設與記憶、開局學會、角色檔的新欄位，
 ## 以及兩個職業各用幾組配點抽一萬次升級卡，未學會的綠框技能一次都不能出現。
 
@@ -156,7 +156,7 @@ func test_arena_resolve_without_character() -> void:
 	Arena.default_start_skill = saved
 
 
-## S8、WP5.8 完成條件：各組配點抽一萬次，新技能卡只會是基礎技能與已學會的綠框技能。
+## S8：各組配點抽一萬次，新技能卡只會是基礎技能與已學會的綠框技能。
 func test_draft_never_offers_unlearned_skills() -> void:
 	var cases: Array[Array] = [
 		["swordsman", {}],

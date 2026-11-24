@@ -1,13 +1,13 @@
 class_name Hub
 extends Node3D
-## 主城：號角堡・盟誓廣場（WP4.3；S1.4-05、SV-01）。灰盒：石板廣場、中央的號角紀念碑、
+## 主城：號角堡・盟誓廣場（S1.4-05、SV-01）。灰盒：石板廣場、中央的號角紀念碑、
 ## 周圍的建築方塊、火盆與雕像，5 位 NPC（灰盒外觀與名牌）。
 ##
 ## - 移動沿用遠征的控制（PlayerMotor：WASD／方向鍵／滑鼠點地，沿牆滑動，NPC 也擋路）。
 ## - 靠近 NPC（HubLayout.npc_in_reach）時下方顯示「與 〇〇 交談 [空白鍵]」，名牌變金色；
-##   Space 開啟功能視窗：統領 = 選圖介面（WP4.4：地圖、難度滑桿、出發），行商 = 買賣（WP5.5），
-##   鐵匠 = 精煉（WP5.6），史官 = 成就與特權（WP6.1），馴獸師 = 寵物（WP6.2），其他 = 「即將開放」。
-## - 快捷鍵（SV-01）：C 角色面板（WP4.5：狀態頁與配點，確定配點時存角色檔）、X 切換角色（回選角畫面）、
+##   Space 開啟功能視窗：統領 = 選圖介面（地圖、難度滑桿、出發），行商 = 買賣，
+##   鐵匠 = 精煉，史官 = 成就與特權，馴獸師 = 寵物，其他 = 「即將開放」。
+## - 快捷鍵（SV-01）：C 角色面板（狀態頁與配點，確定配點時存角色檔）、X 切換角色（回選角畫面）、
 ##   Esc 選項選單。
 ## - 視窗或選單開著時不能移動、不能交談。
 ##
@@ -31,7 +31,7 @@ const NAMEPLATE_FONT_SIZE: int = 44
 const NAMEPLATE_PIXEL_SIZE: float = 0.008
 const NAMEPLATE_COLOR: Color = Color(0.95, 0.95, 0.97)
 const NAMEPLATE_ACTIVE_COLOR: Color = Color(1.0, 0.82, 0.38)
-## 灰盒的顏色（05-art-direction.md：主城在 WP7.5 換成正式資產）。
+## 灰盒的顏色（05-art-direction.md；階段 7 換成正式資產）。
 const KIND_COLORS: Dictionary[String, Color] = {
 	"landmark": Color(0.5, 0.48, 0.45),
 	"brazier": Color(0.22, 0.2, 0.19),
@@ -50,7 +50,7 @@ var layout: HubLayout
 var motor: PlayerMotor
 ## 目前的角色（Session 的角色；直接啟動時是預設值）。
 var character: Dictionary = {}
-## 倉庫所在的帳號檔（WP5.3）：有登入角色時是 SaveManager.account()；直接開主城場景時是只在記憶體的帳號
+## 倉庫所在的帳號檔：有登入角色時是 SaveManager.account()；直接開主城場景時是只在記憶體的帳號
 ## （預設角色的初始裝備放在這裡，不存檔）。
 var gear_account: Dictionary = {}
 var gear_catalog: GearCatalog
@@ -190,7 +190,7 @@ func talk() -> bool:
 	return true
 
 
-## 統領的選圖介面（WP4.4）。戰備值是穿著的裝備的全身 GS（WP5.3；有小數時捨去）。
+## 統領的選圖介面。戰備值是穿著的裝備的全身 GS（有小數時捨去）。
 func open_expedition() -> void:
 	motor.clear_destination()
 	var account: Dictionary = SaveManager.account()
@@ -201,7 +201,7 @@ func open_expedition() -> void:
 		MapCatalog.built_maps(GameData.maps),
 		last if last is Dictionary else {}
 	)
-	# 起手技能（WP5.8）：依角色已確定的天賦與穿著的武器；預選上次的（不能選了就用職業預設）。
+	# 起手技能：依角色已確定的天賦與穿著的武器；預選上次的（不能選了就用職業預設）。
 	# 沒有登入角色（直接開主城）時不顯示。
 	if character.is_empty():
 		hud.expedition.set_start_skills(PackedStringArray(), "")
@@ -221,7 +221,7 @@ func open_expedition() -> void:
 	)
 
 
-## 侏儒行商的買賣（WP5.5）：倉庫與碎銀在 gear_account。
+## 侏儒行商的買賣：倉庫與碎銀在 gear_account。
 func open_trader() -> void:
 	motor.clear_destination()
 	if trader == null:
@@ -231,7 +231,7 @@ func open_trader() -> void:
 	)
 
 
-## 符文鐵匠的精煉（WP5.6）：倉庫、礦石與碎銀在 gear_account；碎掉穿著中的裝備時會改角色檔。
+## 符文鐵匠的精煉：倉庫、礦石與碎銀在 gear_account；碎掉穿著中的裝備時會改角色檔。
 func open_smith() -> void:
 	motor.clear_destination()
 	if trader == null:
@@ -243,7 +243,7 @@ func open_smith() -> void:
 	)
 
 
-## 吟遊史官（WP6.1）：成就與抽選特權都是帳號共用（gear_account；直接開主城場景時是空的帳號，只改記憶體）。
+## 吟遊史官：成就與抽選特權都是帳號共用（gear_account；直接開主城場景時是空的帳號，只改記憶體）。
 func open_skald() -> void:
 	motor.clear_destination()
 	if Session.has_character():
@@ -251,7 +251,7 @@ func open_skald() -> void:
 	hud.skald.open(gear_account, GameData.get_balance_section("privileges"))
 
 
-## 馴獸師（WP6.2）：寵物是帳號共用（gear_account）。
+## 馴獸師：寵物是帳號共用（gear_account）。
 func open_beastmaster() -> void:
 	motor.clear_destination()
 	hud.beastmaster.open(gear_account)
@@ -269,7 +269,7 @@ func _on_skald_changed() -> void:
 		SaveManager.save_account()
 
 
-## 角色面板（C；WP4.5）：預設在狀態頁。
+## 角色面板（C）：預設在狀態頁。
 func open_character_panel() -> void:
 	if hud.is_modal():
 		return
@@ -334,7 +334,7 @@ func _on_gear_changed() -> void:
 		SaveManager.save_account()
 
 
-## 天賦確定或重置（WP5.7；重置扣碎銀）：存角色檔與帳號檔、更新左上的碎銀（直接開主城場景時只改記憶體）。
+## 天賦確定或重置（重置扣碎銀）：存角色檔與帳號檔、更新左上的碎銀（直接開主城場景時只改記憶體）。
 func _on_talents_changed() -> void:
 	if Session.has_character():
 		SaveManager.save_character(character)
@@ -351,7 +351,7 @@ func _on_trade() -> void:
 
 ## 精煉一次：存帳號檔（倉庫、礦石、碎銀）與角色檔（碎掉穿著中的裝備時會改）；直接開主城場景時只改記憶體。
 func _on_refine() -> void:
-	# 成就的精煉紀錄（WP6.1）：成功才算；剛達成的成就在畫面上方通知。
+	# 成就的精煉紀錄：成功才算；剛達成的成就在畫面上方通知。
 	if bool(hud.smith.last_result.get(Smith.KEY_SUCCESS, false)):
 		var achievements: Achievements = Achievements.from_game_data()
 		var before: PackedStringArray = achievements.reached_ids(gear_account)

@@ -1,7 +1,7 @@
 class_name SkillBarHud
 extends HBoxContainer
 ## 技能列（SV-04）：普攻 + 4 格主動技能，顯示圖示（灰盒佔位圖）、冷卻（由下往上變暗 + 剩餘秒數），
-## 名稱與等級寫在格子下面（WP3.6：原本等級在格子右下角，會和置中的冷卻秒數重疊）。
+## 名稱與等級寫在格子下面（寫在格子裡會和置中的冷卻秒數重疊）。
 ## 滑鼠停在格子上時顯示拆解 tooltip（SV-05，內容由 SkillTooltip 產生）。tooltip 是 HUD 自己畫的面板，
 ## 不用引擎的浮動提示，截圖與情境才看得到。介面在程式中建立（灰盒），文字走翻譯表。
 ## 升級畫面（LevelUpPanel）也用同一個元件顯示技能欄（tooltip 改在格子下方）。
@@ -16,7 +16,7 @@ const SEPARATION: int = 14
 const TOOLTIP_FONT_SIZE: int = 22
 const TOOLTIP_WIDTH: float = 420.0
 const TOOLTIP_GAP: float = 12.0
-## tooltip 的底色不透明：升級畫面上會疊在卡片上（WP3A.5）。
+## tooltip 的底色不透明：升級畫面上會疊在卡片上。
 const TOOLTIP_COLOR: Color = Color(0.06, 0.07, 0.1, 0.97)
 const TOOLTIP_BORDER: Color = Color(0.55, 0.6, 0.7)
 

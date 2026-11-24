@@ -1,6 +1,6 @@
 class_name GearDetailBox
 extends VBoxContainer
-## 一件裝備的詳細資料與比較（WP5.3；SV-13 的裝備比較）：名稱（品質色）、階級／品質／類別（滑鼠停留顯示
+## 一件裝備的詳細資料與比較（SV-13 的裝備比較）：名稱（品質色）、階級／品質／類別（滑鼠停留顯示
 ## 「看階級比看名稱重要」的提示，S1.9-03）、基礎數值與詞綴、卡片插槽、單件戰備值、說明；下方是比較表
 ## （GearBag.compare 的每一列：名稱、換下的、→、換上的、升降箭頭，升綠降紅）。
 
@@ -72,7 +72,7 @@ func show_item(
 		+ tr("UI_GEAR_CARD_SLOTS") % (item.get(GearItem.KEY_CARDS, []) as Array).size()
 	)
 	score.add_theme_color_override("font_color", FrontTheme.GOLD_COLOR)
-	# 鑲著的卡片（WP5.4）：「卡片：荒原野豬卡片、（空）」；沒有插槽時不顯示。
+	# 鑲著的卡片：「卡片：荒原野豬卡片、（空）」；沒有插槽時不顯示。
 	var sockets: PackedStringArray = CardSockets.slots(item)
 	if not sockets.is_empty():
 		var names: PackedStringArray = []

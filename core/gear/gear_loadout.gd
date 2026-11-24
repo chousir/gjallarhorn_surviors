@@ -1,12 +1,12 @@
 class_name GearLoadout
 extends RefCounted
-## 角色的穿戴（WP5.3；SX-09、SX-10、SV-13）：裝備欄 → 倉庫裡的裝備、穿戴與卸下的規則、初始裝備的發放、
+## 角色的穿戴（SX-09、SX-10、SV-13）：裝備欄 → 倉庫裡的裝備、穿戴與卸下的規則、初始裝備的發放、
 ## 把穿著的裝備套進 CharacterStats。不依賴場景樹；帳號檔與角色檔都由呼叫端傳入（存檔也由呼叫端負責）。
 ##
 ## - 倉庫（帳號檔 gear_storage）是全帳號共用；穿著的是角色檔 equipped（裝備欄 → uid）。
 ##   同一件裝備同時只能被一個角色穿著：別的角色穿著中的 uid 由呼叫端給（GearBag.worn_by_others）。
 ## - 會佔用盾牌欄的武器（基底的 blocks_shield）：穿上時盾牌自動卸下回到背包；穿著時不能裝盾牌。
-## - 武器欄不能卸下，只能換（遠征一定有武器類別；03-formulas.md 第 16 節「WP5.3 的穿戴規則」）。
+## - 武器欄不能卸下，只能換（遠征一定有武器類別；03-formulas.md 第 16 節的穿戴規則）。
 ## - 飾品兩欄：先放空的那一欄；兩欄都有時換掉單件戰備值較低的（同分換第一欄），或呼叫端指定的欄。
 ## - 初始裝備（S1.9 的不可精煉、不可販賣）：每個角色發一次，記 owner；角色檔的 starter_gear_granted 標記發過了
 ##   （不用「equipped 是空的」判斷，玩家自己卸光時不會再發）。
@@ -242,7 +242,7 @@ static func purge_owned(account: Dictionary, character_id: String) -> int:
 	return removed
 
 
-## 把穿著的裝備套進 stats（取代之前的所有裝備與卡片修正）：數值修正、裝備上的卡片（WP5.4；S1.9-05
+## 把穿著的裝備套進 stats（取代之前的所有裝備與卡片修正）：數值修正、裝備上的卡片（S1.9-05
 ## 只有穿著中的裝備上的卡片生效 = 只有這裡的 items；catalog.cards 是 null 時不套）、武器類別（沒有武器時
 ## 用職業的 default_weapon）、是否持盾。class_data：classes.json 的職業。
 static func apply(

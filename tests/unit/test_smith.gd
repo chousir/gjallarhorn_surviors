@@ -1,14 +1,14 @@
 extends GutTest
-## 符文鐵匠（WP5.6；S1.9-06、SX-11、S1.10-05）：成功率與費用（03-formulas.md 第 17 節的測試向量）、分頁與
+## 符文鐵匠（S1.9-06、SX-11、S1.10-05）：成功率與費用（03-formulas.md 第 17 節的測試向量）、分頁與
 ## 清單（初始裝備不列、別的角色穿著中與已到上限鎖定）、不能精煉時什麼都不改、+1～+4 一萬次模擬必成功、
-## +5 的成功率大約 60%、失敗時裝備與卡片從存檔移除、碎掉穿著中的裝備（武器改穿初始武器）。
+## +5 的成功率接近 60%、失敗時裝備與卡片從存檔移除、碎掉穿著中的裝備（武器改穿初始武器）。
 ## 資料檔的檢查在 test_data_schema_gear 的 test_refine_data。
 
 const SWORDSMAN: String = "swordsman"
 const BOAR: String = "card_mob_boar"
 const RAVEN: String = "card_mob_raven"
 const ROOT: String = "user://test_saves/smith"
-## 一萬次模擬（WP5.6 的完成條件）。
+## 一萬次模擬（規劃書的完成條件）。
 const SIMULATIONS: int = 10000
 
 var _catalog: GearCatalog
@@ -191,7 +191,7 @@ func test_denials_change_nothing() -> void:
 # ---- 成功與失敗 ----
 
 
-## +1～+4 一萬次模擬必成功（WP5.6 的完成條件）：每次用不同的種子，從 +0 精煉到 +4，透過真正的 refine。
+## +1～+4 一萬次模擬必成功：每次用不同的種子，從 +0 精煉到 +4，透過真正的 refine。
 func test_refine_one_to_four_never_fails() -> void:
 	var failures: int = 0
 	for seed_value: int in SIMULATIONS:
@@ -236,7 +236,7 @@ func test_success_costs_and_level() -> void:
 	assert_false((account[Trader.KEY_ORES] as Dictionary).has("ore_bog_iron"), "用完的礦石從帳號檔移除")
 
 
-## 失敗：裝備與卡片從存檔移除（WP5.6 的完成條件），收藏不變，費用照扣。存檔來回一次確認。
+## 失敗：裝備與卡片從存檔移除，收藏不變，費用照扣。存檔來回一次確認。
 func test_failure_removes_item_and_cards_from_save() -> void:
 	SaveStore.remove_tree(ROOT)
 	var repo: SaveRepository = SaveRepository.new(ROOT, GameData.get_balance_section("save"))

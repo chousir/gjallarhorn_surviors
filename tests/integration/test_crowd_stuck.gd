@@ -1,5 +1,5 @@
 extends GutTest
-## 怪群會不會卡住（WP3A.4；設計見 docs/plans/phase-03a-review-fixes.md 第 2.2 節）。
+## 怪群會不會卡住（設計見 docs/plans/phase-03a-review-fixes.md 第 2.2 節）。
 ## 用正式資料與 map_test_arena，KiteBot 操作劍士（玩家不受傷，所以不會提早結束），headless、固定種子。
 ##
 ## 1. 卡住比例：生成器照正式設定跑 180 秒，每秒取樣一次。「卡住」= 連續 3 秒位移不到

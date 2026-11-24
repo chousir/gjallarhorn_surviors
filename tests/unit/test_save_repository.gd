@@ -1,5 +1,5 @@
 extends GutTest
-## SaveRepository（WP4.1；S1.1-04～05、SX-01；04-architecture.md 第 10 節）：新建、讀寫往返、
+## SaveRepository（S1.1-04～05、SX-01；04-architecture.md 第 10 節）：新建、讀寫往返、
 ## 角色獨立與帳號共用的欄位劃分、角色數上限、刪除、選角順序、主檔損毀時從備份還原、版本遷移。
 
 const ROOT: String = "user://test_saves/repository"

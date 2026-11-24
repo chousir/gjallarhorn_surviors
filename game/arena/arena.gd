@@ -4,14 +4,14 @@ extends Node3D
 ## 每幀推進戰鬥（Battle：怪群、普攻、投射物、魂晶、本局等級），並把狀態畫出來；
 ## 玩家死亡、通關或放棄遠征時顯示結算：從主城出發的遠征把經驗存進角色檔、可返回號角堡或再次遠征；
 ## 直接開場景（沒有登入角色）時可選職業重新開始。Esc 暫停（暫停時不推進戰鬥）。
-## 每局隨機一個時段與天氣（RunAmbience，純視覺）；室內地圖（地圖檔有 lighting，WP6.3）用固定的光照，
+## 每局隨機一個時段與天氣（RunAmbience，純視覺）；室內地圖（地圖檔有 lighting）用固定的光照，
 ## 另外有礦燈與跟著玩家的光源（MapDressing）。
 ##
 ## 邏輯都在 Battle 與它底下的 RefCounted（XZ 平面的 Vector2），
 ## 本腳本只負責輸入、每幀的呼叫順序，以及把邏輯狀態畫出來。
 ## 直接啟動：Godot --path . res://game/arena/arena.tscn [-- --class=mage] [--start-skill=<技能 ID>|none]
 ## 職業的決定順序：requested_class_id（重新開始與情境用）→ 命令列 --class=<ID> → class_id。
-## 起手技能（WP5.8，07-talents.md 第 9 節）：命令列 --start-skill= → 角色檔的選擇 → 沒有角色時職業的預設
+## 起手技能（07-talents.md 第 9 節）：命令列 --start-skill= → 角色檔的選擇 → 沒有角色時職業的預設
 ## （default_start_skill 為 false 時不帶：情境的預設）。
 
 const ACTION_LEFT: StringName = &"move_left"
@@ -51,20 +51,20 @@ const AMBIENCE_SEED_OFFSET: int = 40009
 
 ## 下一次載入場景時要用的職業（重新開始、情境指定）；用過即清空。
 static var requested_class_id: String = ""
-## 升級三選一（WP3.1）。正式遊玩開啟；情境要在載入場景前自己決定（重新載入場景後仍保留）。
+## 升級三選一。正式遊玩開啟；情境要在載入場景前自己決定（重新載入場景後仍保留）。
 static var level_up_draft: bool = true
-## 寶箱與局內道具（WP3.2：碎銀、磁鐵、寶箱）。正式遊玩開啟；會打怪的情境要自己決定（多數關閉，
+## 寶箱與局內道具（碎銀、磁鐵、寶箱）。正式遊玩開啟；會打怪的情境要自己決定（多數關閉，
 ## 以免寶箱暫停戰鬥、碎銀改變拾取物的數量）。
 static var run_loot: bool = true
-## 烤肉（WP3.6：掉落、45 秒保底、回復）。正式遊玩開啟；既有的情境關閉（回歸數字不變），新的情境自己決定。
+## 烤肉（掉落、45 秒保底、回復）。正式遊玩開啟；既有的情境關閉（回歸數字不變），新的情境自己決定。
 static var run_meat: bool = true
 ## 不是空字串時，每次載入場景都用這張地圖（情境用；重新開始後仍保留）。優先於命令列 --map= 與 map_id。
 static var map_override: String = ""
-## 下一次載入場景要用的地圖（主城出發時指定，讀一次就清掉；WP4.3）。優先於命令列 --map= 與 map_id。
+## 下一次載入場景要用的地圖（主城出發時指定，讀一次就清掉）。優先於命令列 --map= 與 map_id。
 static var requested_map_id: String = ""
-## 下一次載入場景要用的難度滑桿位置（DifficultySettings.to_dict()；統領出發時指定，讀一次就清掉；WP4.4）。
+## 下一次載入場景要用的難度滑桿位置（DifficultySettings.to_dict()；統領出發時指定，讀一次就清掉）。
 static var requested_difficulty: Dictionary = {}
-## 沒有登入角色時要不要帶職業預設的起手技能（WP5.8）。直接開遠征場景時 true；情境基底設為 false
+## 沒有登入角色時要不要帶職業預設的起手技能。直接開遠征場景時 true；情境基底設為 false
 ## （既有情境都假設開局技能欄是空的），要帶的情境自己打開或用 --start-skill=。
 static var default_start_skill: bool = true
 
@@ -73,11 +73,11 @@ static var default_start_skill: bool = true
 ## 預設職業（沒有其他指定時）。
 @export var class_id: String = "swordsman"
 
-## 碎銀、磁鐵、寶箱的顯示（WP3.2）。
+## 碎銀、磁鐵、寶箱的顯示。
 var loot_view: LootView
-## 出戰寵物的灰盒（WP6.2；沒帶寵物時 null）。
+## 出戰寵物的灰盒（沒帶寵物時 null）。
 var pet_view: PetView = null
-## 敵方投射物、頭目的預警範圍、定點防守的烽火圈（WP3.5）。
+## 敵方投射物、頭目的預警範圍、定點防守的烽火圈。
 var threat_view: ThreatView
 ## 戰鬥邏輯。下面幾個是 battle 底下的物件，方便情境直接取用。
 var battle: Battle
@@ -99,9 +99,9 @@ var view_timings: PackedInt32Array = []
 var debug_panel: DebugPanel = null
 ## 這一局的時段與天氣。
 var ambience: RunAmbience
-## 格子版面的軌道、礦燈與室內的玩家光源（WP6.3）。
+## 格子版面的軌道、礦燈與室內的玩家光源。
 var dressing: MapDressing
-## 這一局的難度滑桿（WP4.4：統領介面指定；沒有指定時是預設難度）。
+## 這一局的難度滑桿（統領介面指定；沒有指定時是預設難度）。
 var difficulty: DifficultySettings
 
 var _turn_rate: float = 0.0
@@ -155,24 +155,24 @@ func _ready() -> void:
 		Session.has_character()
 		and apply_character(battle, Session.character, SaveManager.account())
 	)
-	# 抽選特權的每局次數（WP6.1）：有角色時用帳號在吟遊史官升級的等級；沒有角色時是 balance.json 的初始值。
+	# 抽選特權的每局次數：有角色時用帳號在吟遊史官升級的等級；沒有角色時是 balance.json 的初始值。
 	if from_character:
 		PrivilegeShop.apply(
 			battle.privileges, SaveManager.account(), GameData.get_balance_section("privileges")
 		)
-		# 寵物（WP6.2）：寵物蛋的掉落與出戰的寵物（沒有角色時都沒有，情境與測試的序列不變）。
+		# 寵物：寵物蛋的掉落與出戰的寵物（沒有角色時都沒有，情境與測試的序列不變）。
 		apply_pet(battle, Session.character, SaveManager.account())
 	difficulty = DifficultySettings.new(GameData.get_balance_section("difficulty"))
 	difficulty.load_positions(requested_difficulty)
 	requested_difficulty = {}
 	battle.gear_drops = make_gear_drops(map_id, class_id, difficulty.loot_bonus(), battle.gear_rng)
-	# 有波次表的地圖由生成導演接手生成（WP3.5）；測試地圖沿用 EnemySpawner 的定時生成。
+	# 有波次表的地圖由生成導演接手生成；測試地圖沿用 EnemySpawner 的定時生成。
 	if map_data.has("waves"):
 		battle.director = SpawnDirector.new(battle, map_data, GameData.balance, difficulty)
 	for entry: Variant in map_data.get("bosses", []):
 		if entry is Dictionary and bool((entry as Dictionary).get("calamity", false)):
 			_calamity_id = str((entry as Dictionary).get("id", ""))
-	# 普攻的被動（WP3B.2）：有角色時由天賦給（apply_character）；沒有角色（直接開遠征場景、情境）時
+	# 普攻的被動：有角色時由天賦給（apply_character）；沒有角色（直接開遠征場景、情境）時
 	# 照舊用職業資料的暫用值（預設空 = 單體普攻）。
 	var passives: Variant = class_data.get("pre_talent_passives", {})
 	if not from_character and passives is Dictionary:
@@ -243,7 +243,7 @@ func _ready() -> void:
 	hud.update_from(battle.run)
 
 
-## 這一局的永久裝備與卡片掉落（WP5.2）：地圖要在 expeditions.json 而且有掉落階級（測試地圖沒有 = 不掉）。
+## 這一局的永久裝備與卡片掉落：地圖要在 expeditions.json 而且有掉落階級（測試地圖沒有 = 不掉）。
 static func make_gear_drops(
 	target_map_id: String, target_class_id: String, loot_bonus: float, gear_rng: Rng
 ) -> GearDrops:
@@ -282,7 +282,7 @@ static func resolve_class_id(fallback: String) -> String:
 	return fallback
 
 
-## 決定這一場的起手技能（WP5.8）：命令列 --start-skill=<ID>（none = 不帶）→ 有角色（character 不是空的）時角色檔的選擇
+## 決定這一場的起手技能：命令列 --start-skill=<ID>（none = 不帶）→ 有角色（character 不是空的）時角色檔的選擇
 ## （StartSkill.resolve：已經不能選時用職業預設）→ 沒有角色時職業的預設（default_start_skill 為 false 時不帶）。
 ## 回傳空字串 = 不帶。指定的技能不能用（不是這個職業的、放不出來）時回報錯誤並不帶。
 static func resolve_start_skill(
@@ -337,9 +337,9 @@ static func resolve_map_id(fallback: String) -> String:
 	return fallback
 
 
-## 遠征使用角色的真實素質、Base 等級（WP4.5；取代階段 3 的固定範本）與穿著的永久裝備（WP5.3，
+## 遠征使用角色的真實素質、Base 等級（取代階段 3 的固定範本）與穿著的永久裝備（
 ## account 是帳號檔：倉庫在那裡）。職業不同時不套用（角色檔是另一個職業的，例如情境以 --class 指定）。
-## 還沒拿過初始裝備的角色先發放（只改記憶體，結算時隨角色檔與帳號檔一起存）。接著套用天賦（WP5.7）。
+## 還沒拿過初始裝備的角色先發放（只改記憶體，結算時隨角色檔與帳號檔一起存）。接著套用天賦。
 ## 套用後 HP 補滿。回傳是否套用（職業不同時 false，呼叫端改用職業的暫用被動）。
 static func apply_character(target: Battle, character: Dictionary, account: Dictionary) -> bool:
 	if str(character.get(CharacterSheet.KEY_CLASS_ID, "")) != target.class_id:
@@ -353,7 +353,7 @@ static func apply_character(target: Battle, character: Dictionary, account: Dict
 	GearLoadout.grant_starter_gear(account, character, class_data, GearGenerator.new(catalog))
 	GearLoadout.apply(target.stats, GearLoadout.worn_items(account, character), catalog, class_data)
 	target.base_level = maxi(1, int(character.get(CharacterSheet.KEY_BASE_LEVEL, 1)))
-	# 天賦（WP5.7）：武器限制看剛套用的裝備；不合法的配點整個重置（07-talents.md 第 1 節）。
+	# 天賦：武器限制看剛套用的裝備；不合法的配點整個重置（07-talents.md 第 1 節）。
 	# 還沒有天賦資料的職業照舊用職業資料的暫用解鎖與被動（兩個職業都有資料後只是保險）。
 	var tree: TalentTree = TalentTree.from_game_data(target.class_id)
 	if tree.nodes.is_empty():
@@ -377,7 +377,7 @@ static func apply_character(target: Battle, character: Dictionary, account: Dict
 	return true
 
 
-## 寵物（WP6.2）：建立寵物蛋的掉落（帳號還沒有的寵物）；角色有出戰的寵物時把數值類效果加進角色
+## 寵物：建立寵物蛋的掉落（帳號還沒有的寵物）；角色有出戰的寵物時把數值類效果加進角色
 ## （來源 pet:<ID>，HP 補滿）並讓牠跟著出征。
 static func apply_pet(target: Battle, character: Dictionary, account: Dictionary) -> void:
 	var keeper: PetKeeper = PetKeeper.from_game_data()
@@ -471,9 +471,9 @@ func _process(frame_delta: float) -> void:
 		hud.show_result(battle.run, class_id, _calamity_id, settlement, battle.drop_field.collected)
 
 
-## 遠征結算（WP4.4）：有登入角色時把經驗、撿到的裝備與卡片存進存檔（Session.settle_expedition），
+## 遠征結算：有登入角色時把經驗、撿到的裝備與卡片存進存檔（Session.settle_expedition），
 ## 回傳結算摘要加上這一局的戰利品加成（loot_bonus）；沒有角色時回傳空字典（結算畫面顯示重新開始按鈕）。
-## 通關時地上剩下的裝備與卡片全部自動撿起（WP5.2【提案】；陣亡、放棄時不算）。
+## 通關時地上剩下的裝備與卡片全部自動撿起（陣亡、放棄時不算）。
 func settle() -> Dictionary:
 	if battle.run.cleared:
 		battle.drop_field.collect_all()
@@ -536,7 +536,7 @@ func _update_views(delta: float) -> void:
 	_body_material.emission_enabled = _hurt_timer > 0.0
 
 
-## 橫掃（普攻的被動，WP3B.2）：有這個被動的揮砍出手的那一幀亮起扇形（朝揮出的方向、半徑 = 當時的
+## 橫掃（普攻的被動）：有這個被動的揮砍出手的那一幀亮起扇形（朝揮出的方向、半徑 = 當時的
 ## 射程），之後淡出。單體揮砍的光束由 Battle 放進 effects，在 SkillView 顯示。
 func _update_swing(delta: float) -> void:
 	var attack: BasicAttack = battle.attack

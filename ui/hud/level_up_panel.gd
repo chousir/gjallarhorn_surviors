@@ -1,20 +1,20 @@
 class_name LevelUpPanel
 extends Control
-## 升級三選一的介面（SV-06、SV-07，WP3.1）。灰盒：程式建立、預設字型、品質用外框顏色與光暈。
+## 升級三選一的介面（SV-06、SV-07）。灰盒：程式建立、預設字型、品質用外框顏色與光暈。
 ## - 標題「升級！」、本級加成（傷害、最大 HP）、技能欄圖示列（普攻 + 4 格，和下方技能列同一個元件
-##   SkillBarHud，滑鼠停留顯示 SkillTooltip；WP3A.5）、三張卡、提示「選一張卡片（1–3）」。
+##   SkillBarHud，滑鼠停留顯示 SkillTooltip）、三張卡、提示「選一張卡片（1–3）」。
 ## - 新技能卡：「技能」標籤、「新！」、名稱、類型・詠唱・冷卻（瞬發不寫詠唱）、說明；強化卡：「強化」標籤、技能名、等級變化、
 ##   詞條與數值、品質名稱。品質色：普通白、優良綠、稀有藍、史詩紫、傳說橘（05-art-direction.md）。
 ## - 滑鼠點卡片或按 1／2／3（含數字鍵盤）選擇。顯示期間戰鬥停止（Battle.awaiting_draft）。
 ## 每幀由 BattleHud 呼叫 sync()：有待處理的升級就顯示（連續升多級時選完一張接著顯示下一組）。
-## 寶箱（WP3.2）共用這個面板：標題「寶箱」、花費、道具列「道具 n／5」（取代技能欄圖示列）、三張道具卡
+## 寶箱共用這個面板：標題「寶箱」、花費、道具列「道具 n／5」（取代技能欄圖示列）、三張道具卡
 ## （類別、「新！」或「+1」、名稱、等級變化、效果、品質）。同一步同時有升級與寶箱時先顯示升級
 ## （Battle.draft_mode），所以 1／2／3 只由這一個面板處理。
-## 抽選特權（WP3.4，SV-08）：每張卡下方「重抽 n」「專注 n」「放逐 n」，卡片組下方「重抽全部 n」（n = 本局剩下的
+## 抽選特權（SV-08）：每張卡下方「重抽 n」「專注 n」「放逐 n」，卡片組下方「重抽全部 n」（n = 本局剩下的
 ## 次數；不能用時變灰）。按鈕在卡片外面，按了不會選到卡。用了之後依新的卡重建整個面板。專注中的對象在卡上標示 ×3；
 ## 換成其他神祇的卡（變換神祇）標示「變換」，品質那一行改成紅字「取代提爾：精煉 n 歸零」（神祇卡一律傳說，
 ## 外框已經是傳說的橘色；說明兩行再加一行會把卡片撐出去）。
-## 一般神祇卡（WP3B.3，SX-15）：「神祇」、新的寫「新！」、拿過的寫「+1」、副標「司掌 STR」、這張卡的詞條與數值
+## 一般神祇卡（SX-15）：「神祇」、新的寫「新！」、拿過的寫「+1」、副標「司掌 STR」、這張卡的詞條與數值
 ## （這個詞條已經有累計時附上合計）、品質（外框顏色依品質，不是固定傳說）。
 
 const CARD_SIZE: Vector2 = Vector2(380.0, 420.0)
@@ -291,7 +291,7 @@ static func describe_item(card: DraftCard, target: Battle) -> Dictionary:
 	}
 
 
-## 神祇卡（WP3.3）：「神祇」、新的寫「新！」、精煉寫「精煉」與層數變化；效果寫選了之後的數值。
+## 神祇卡：「神祇」、新的寫「新！」、精煉寫「精煉」與層數變化；效果寫選了之後的數值。
 static func describe_god(card: DraftCard, target: Battle) -> Dictionary:
 	var god: GodModifier = GodModifier.create(target.god_table.get(card.item_id, {}))
 	var subtitle: String = ""
@@ -301,7 +301,7 @@ static func describe_god(card: DraftCard, target: Battle) -> Dictionary:
 		if card.upgrade and target.god != null:
 			god.refine = target.god.refine + 1
 			subtitle = _tr("UI_GOD_REFINE") % [target.god.refine, god.refine]
-	# 變換神祇（WP3.4）：已經有其他神祇時，寫出被取代的神祇與歸零的精煉。
+	# 變換神祇：已經有其他神祇時，寫出被取代的神祇與歸零的精煉。
 	var swap: bool = not card.upgrade and target.god != null and target.god.id != card.item_id
 	var warning: String = ""
 	if swap:
@@ -320,7 +320,7 @@ static func describe_god(card: DraftCard, target: Battle) -> Dictionary:
 	}
 
 
-## 一般神祇卡（WP3B.3）：效果寫這張卡的詞條與數值；這個詞條已經拿過時附上選了之後的合計。
+## 一般神祇卡：效果寫這張卡的詞條與數值；這個詞條已經拿過時附上選了之後的合計。
 static func describe_blessing(card: DraftCard, target: Battle) -> Dictionary:
 	var data: Dictionary = target.god_table.get(card.item_id, {})
 	var affix: Dictionary = RunBlessings.affix_of(data, card.affix_id)

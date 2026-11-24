@@ -1,5 +1,5 @@
 extends GutTest
-## 怪群壓力的量測（WP3A.3，D-12；設計見 docs/plans/phase-03a-review-fixes.md 第 1.3、2.1 節）。
+## 怪群壓力的量測（D-12；設計見 docs/plans/phase-03a-review-fixes.md 第 1.3、2.1 節）。
 ## 用正式資料（monsters.json、balance.json、map_test_arena），headless、固定種子、固定 delta。
 ##
 ## 1. 被包圍時每秒挨打幾下：玩家站在測試地圖右下的空地 (85, 85) 不動，在周圍 3～12 單位的環帶
@@ -27,7 +27,7 @@ const COUNTS: Array[int] = [10, 50, 200]
 ## 預設劍士的固定護甲（只用在「扣護甲後的 HP／秒」這一欄，與 classes.json 一致即可）。
 const SWORDSMAN_ARMOR: float = 2.0
 
-## 驗收門檻（規劃書 WP3A.3 的表）。
+## 驗收門檻（phase-03a-review-fixes.md 的軟碰撞驗收表）。
 const MIN_ATTACKERS: Dictionary[int, float] = {10: 8.0, 50: 14.0, 200: 16.0}
 ## 200 隻時同時攻擊的怪數不低於 50 隻時的這個比例。
 const MIN_ATTACKERS_200_VS_50: float = 0.95
@@ -39,7 +39,7 @@ const DEATH_TIME_LIMIT: float = 60.0
 ## 只被 5 隻標準怪貼住時，劍士每秒損失的 HP 不超過最大 HP 的這個比例。
 const MAX_FIVE_GRUNT_LOSS: float = 0.05
 const GRUNT_ID: String = "mob_test_grunt"
-## 長牆通過：WP3A.3 第 0 步（改動前）量到的「已過牆的數量」，{秒數: 隻數}；之後不得變少。
+## 長牆通過：加入軟碰撞之前的「已過牆的數量」，{秒數: 隻數}；之後不得變少。
 const WALL_PASS_BASELINE: Dictionary[int, int] = {30: 32, 60: 40}
 const WALL_PLAYER: Vector2 = Vector2(3.0, 0.0)
 const WALL_SPAWN: Rect2 = Rect2(12.0, -3.0, 8.0, 6.0)
@@ -47,7 +47,7 @@ const WALL_SPAWN: Rect2 = Rect2(12.0, -3.0, 8.0, 6.0)
 const WALL_LEFT_FACE: float = 6.25
 const WALL_ARRIVE_RATIO: float = 0.9
 const WALL_TIME_LIMIT: float = 60.0
-## WP3A.4：過牆 90% 的時間比 WP3A.3 完成時（44.5 秒）短 25% 以上（流場的牆邊成本）。
+## 過牆 90% 的時間比沒有流場牆邊成本時（44.5 秒）短 25% 以上。
 const WALL_PASS_90_BASELINE: float = 44.5
 const WALL_PASS_90_SHORTER: float = 0.25
 const WALL_PASS_90_KEY: String = "過牆 90%"

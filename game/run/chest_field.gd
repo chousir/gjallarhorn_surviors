@@ -1,6 +1,6 @@
 class_name ChestField
 extends RefCounted
-## 戰場上的寶箱（S1.6-01、SV-09、D-13；WP3.2，WP3B.4 改為多個）。不依賴場景樹。
+## 戰場上的寶箱（S1.6-01、SV-09、D-13；可以同時有多個）。不依賴場景樹。
 ## - 寶箱由菁英死亡時掉在原地（Battle 呼叫 drop_at），不再定時出現。場上同時最多 max_on_field 個；
 ##   滿了的時候 drop_at 回傳 false，由 Battle 改掉 overflow_silver 碎銀。沒打開的寶箱一直留著。
 ## - 落點：先用死亡的位置；放不下（壓到障礙物、超出地圖）時先試著推出障礙物，再不行就由近到遠

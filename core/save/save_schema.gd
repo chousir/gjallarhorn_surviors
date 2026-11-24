@@ -25,18 +25,18 @@ const ACCOUNT_FIELDS: Dictionary = {
 	"next_gear_uid": 1,
 	## 卡片收藏（階段 5）：卡片 ID → 張數。
 	"cards": {},
-	## 精煉礦石（WP5.5，向行商購買、WP5.6 精煉時消耗）：礦石 ID → 個數。
+	## 精煉礦石（向行商購買、精煉時消耗）：礦石 ID → 個數。
 	"ores": {},
-	## 寵物（WP6.2，PetKeeper）：每隻 {id, intimacy, accessory（已買配件）, equipped（穿著配件）, evolved}。
+	## 寵物（PetKeeper）：每隻 {id, intimacy, accessory（已買配件）, equipped（穿著配件）, evolved}。
 	## 用 PetKeeper 讀寫（會整理型別）。
 	"pets": [],
-	## 沒有使用（WP6.2 把配件記在 pets 的每一筆）；保留欄位不刪。
+	## 沒有使用（配件記在 pets 的每一筆）；保留欄位不刪。
 	"pet_accessories": [],
 	## 已解鎖染料（階段 6）。
 	"dyes": [],
-	## 成就 ID → 1 = 已在吟遊史官領取傳頌點數（WP6.1，Achievements；進度由 records 與 cleared_maps 算）。
+	## 成就 ID → 1 = 已在吟遊史官領取傳頌點數（Achievements；進度由 records 與 cleared_maps 算）。
 	"achievements": {},
-	## 成就用的累積紀錄（WP6.1，Achievements.RECORD_*）：kills、refines、job_level（各角色最高的 Job 等級）、
+	## 成就用的累積紀錄（Achievements.RECORD_*）：kills、refines、job_level（各角色最高的 Job 等級）、
 	## slain:<頭目或災主 ID>、card:<卡片 ID>（收集過的種類）→ 整數。新欄位，讀檔時補上，不需要遷移。
 	"records": {},
 	## 已通關的地圖 ID。
@@ -46,7 +46,7 @@ const ACCOUNT_FIELDS: Dictionary = {
 	"character_order": [],
 	## 上次進入的角色 ID（選角畫面預設選它）。
 	"last_character_id": "",
-	## 上次出發的遠征（WP4.4）：{map_id, difficulty: 滑桿 ID → 位置 0～1}；統領介面預設沿用。
+	## 上次出發的遠征：{map_id, difficulty: 滑桿 ID → 位置 0～1}；統領介面預設沿用。
 	"last_expedition": {},
 }
 
@@ -72,11 +72,11 @@ const CHARACTER_FIELDS: Dictionary = {
 	"talents": {},
 	## 裝備欄 → 裝備實例 ID（階段 5）。
 	"equipped": {},
-	## 已經發過初始裝備（WP5.3，GearLoadout.grant_starter_gear；舊角色讀進來是 false，進入時補發）。
+	## 已經發過初始裝備（GearLoadout.grant_starter_gear；舊角色讀進來是 false，進入時補發）。
 	"starter_gear_granted": false,
-	## 上次出發時選的起手技能（WP5.8，StartSkill；空字串 = 用職業的預設。新欄位，讀檔時補上，不需要遷移）。
+	## 上次出發時選的起手技能（StartSkill；空字串 = 用職業的預設。新欄位，讀檔時補上，不需要遷移）。
 	"start_skill": "",
-	## 出戰的寵物 ID（WP6.2，PetKeeper；空字串 = 不帶。新欄位，讀檔時補上，不需要遷移）。
+	## 出戰的寵物 ID（PetKeeper；空字串 = 不帶。新欄位，讀檔時補上，不需要遷移）。
 	"pet": "",
 }
 

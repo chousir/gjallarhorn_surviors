@@ -81,7 +81,7 @@ func test_balance_enemies() -> void:
 	assert_between(
 		wall_cost, 0, FlowField.MAX_WALL_COST, "牆邊成本在 0～%d（單步成本小於分桶數）" % FlowField.MAX_WALL_COST
 	)
-	# 只看一般怪：頭目與災主比一格大，由 EnemyManager._push_from_big 另外推開（WP3.5）。
+	# 只看一般怪：頭目與災主比一格大，由 EnemyManager._push_from_big 另外推開。
 	var max_radius: float = 0.0
 	for monster: Dictionary in GameData.monsters:
 		if str(monster.get("rank", "normal")) == "normal":
@@ -99,7 +99,7 @@ func test_balance_enemies() -> void:
 		pair_reach + HASH_CELL_SLACK,
 		"空間雜湊格的格寬放得下兩隻最大的怪會互相影響的距離"
 	)
-	# 菁英（WP3B.4）比較大：兩隻最大的菁英的「核心距離 + 讓路距離」（硬碰撞與讓路）仍要放得進一格；
+	# 菁英比較大：兩隻最大的菁英的「核心距離 + 讓路距離」（硬碰撞與讓路）仍要放得進一格；
 	# 核心以外的身體重疊（只有弱推力）有一小段超出格寬、偶爾會漏掉，可以接受。
 	var elite_radius: float = (
 		max_radius * float(GameData.get_balance_section("elites").get("scale", 1.0))
@@ -284,7 +284,7 @@ func test_classes() -> void:
 		var basic_id: String = str(entry.get("basic_attack", ""))
 		assert_true(GameData.skills.has(basic_id), "%s 的普攻技能存在：%s" % [class_id, basic_id])
 		_check_basic_attack(class_id, GameData.skills.get(basic_id, {}))
-		# 階段 5 之前的暫用被動（WP3B.2）：有這個欄位，列出的被動都存在而且是這個職業普攻的。
+		# 階段 5 之前的暫用被動：有這個欄位，列出的被動都存在而且是這個職業普攻的。
 		var passives: Variant = entry.get("pre_talent_passives")
 		assert_true(passives is Dictionary, "%s 有 pre_talent_passives" % class_id)
 		if passives is Dictionary:
@@ -320,7 +320,7 @@ func _check_default_character(class_id: String, entry: Dictionary) -> void:
 	assert_lte(
 		spent, Formulas.CREATION_ATTRIBUTE_POINTS, "%s 的預設素質用 48 點買得起（花 %d 點）" % [class_id, spent]
 	)
-	# WP5.3：暫用武器已移除，改為初始裝備（starter_gear 的第一件是武器，數值在 Tier 1 的 25～45 之內）。
+	# 初始裝備（starter_gear 的第一件是武器，數值在 Tier 1 的 25～45 之內）。
 	assert_false(entry.has("starter_weapon"), "%s 沒有暫用武器了" % class_id)
 	var starter: Variant = entry.get("starter_gear", [])
 	assert_true(starter is Array and not (starter as Array).is_empty(), "%s 有初始裝備" % class_id)
@@ -359,7 +359,7 @@ func _check_basic_attack(class_id: String, attack: Dictionary) -> void:
 	if kind == BasicAttack.KIND_PROJECTILE:
 		for key: String in ["projectile_speed", "projectile_radius", "projectile_count"]:
 			_assert_positive(params, key, label)
-		# 魔力彈的散射與追蹤（WP3B.2）。
+		# 魔力彈的散射與追蹤。
 		if bool(params.get("homing", false)):
 			for key: String in ["spread_deg", "max_spread_deg", "turn_rate_deg"]:
 				_assert_positive(params, key, label)
@@ -431,7 +431,7 @@ func test_skills() -> void:
 			assert_ne(tr(key), key, "%s 有翻譯：%s" % [skill_id, key])
 
 
-## 普攻的被動（data/passives.json，WP3B.2；SX-14、SX-16）：ID 前綴、職業、對應的是該職業的普攻、
+## 普攻的被動（data/passives.json；SX-14、SX-16）：ID 前綴、職業、對應的是該職業的普攻、
 ## 每一級都有數值而且遞增、效果有實作、有翻譯。
 func test_passives() -> void:
 	assert_eq(GameData.passives.size(), 2, "兩個普攻被動")
@@ -522,7 +522,7 @@ func test_monsters() -> void:
 	assert_gt(total_weight, 0.0, "至少有一種怪會被生成")
 
 
-## 頭目與災主（WP3.5）：攻擊間隔與至少兩種攻擊，召喚的怪存在。
+## 頭目與災主：攻擊間隔與至少兩種攻擊，召喚的怪存在。
 func _check_boss(monster: Dictionary) -> void:
 	var monster_id: String = str(monster.get("id", ""))
 	_assert_positive(monster, "attack_cooldown", monster_id)
@@ -591,7 +591,7 @@ func _check_obstacle(label: String, obstacle: Dictionary) -> void:
 		_assert_positive(obstacle, "radius", label)
 
 
-## WP3.2、WP3B.4：寶箱、菁英、道具、碎銀、磁鐵的參數。缺欄位會讀成 0（例如 max_on_field 0 = 永遠不掉寶箱）。
+## 寶箱、菁英、道具、碎銀、磁鐵的參數。缺欄位會讀成 0（例如 max_on_field 0 = 永遠不掉寶箱）。
 func _check_loot_sections() -> void:
 	var positive: Dictionary = {
 		"chests": ["radius", "open_radius", "cards", "max_on_field", "overflow_silver"],

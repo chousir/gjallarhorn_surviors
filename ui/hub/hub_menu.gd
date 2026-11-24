@@ -1,6 +1,6 @@
 class_name HubMenu
 extends Control
-## 主城的選項選單（WP4.3；SV-01 的 Esc）：繼續、設定、回到標題畫面、離開遊戲。
+## 主城的選項選單（SV-01 的 Esc）：繼續、設定、回到標題畫面、離開遊戲。
 ## 開關由 Hub 處理（Esc）；設定選單（SettingsPanel）開著時它自己吃掉 Esc，關閉時存帳號檔。
 
 signal title_requested

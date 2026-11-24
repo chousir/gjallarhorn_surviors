@@ -1,5 +1,5 @@
 extends GutTest
-## 回收（WP3A.4，docs/plans/phase-03a-review-fixes.md 第 2.2 節）：畫面外、流場沒算到／太遠／
+## 回收（docs/plans/phase-03a-review-fixes.md 第 2.2 節）：畫面外、流場沒算到／太遠／
 ## 路徑距離沒有縮短的一般怪，搬到新的、走得到的生成點；畫面內與正常前進的怪不搬；菁英以上不搬。
 
 const DELTA: float = 1.0 / 30.0
@@ -222,7 +222,7 @@ func test_never_seen_enemy_approaching_from_afar_is_kept() -> void:
 
 
 func test_enemy_left_behind_walking_back_is_kept() -> void:
-	# 先在畫面內，玩家瞬間移到 30 單位外並停住：怪在畫面外走回來（約 6 秒），一路在前進。
+	# 先在畫面內，玩家瞬間移到 30 單位外並停住：怪在畫面外走回來（要好幾秒），一路在前進。
 	_manager.spawn(GRUNT, Vector2(4.0, 0.0))
 	_run(1.0)
 	_player = Vector2(-30.0, 0.0)

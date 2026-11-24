@@ -1,5 +1,5 @@
 extends GutTest
-## 成就與吟遊史官（WP6.1；S1.10-06、S1.6-08 的局外升級、03-formulas.md 第 18 節）：資料、累積紀錄、
+## 成就與吟遊史官（S1.10-06、S1.6-08 的局外升級、03-formulas.md 第 18 節）：資料、累積紀錄、
 ## 進度與領取、舊存檔補登、特權升級的花費與扣點、遠征開局套用帳號的特權等級、結算時的紀錄與剛達成的成就。
 
 const ROOT: String = "user://test_saves/achievements"
@@ -72,7 +72,7 @@ func test_data() -> void:
 	)
 
 
-## 點數預算（第 18.2 節【提案】）：只靠第一張地圖的成就升不滿全部特權，第二張地圖的成就（WP6.4）補上。
+## 點數預算（第 18.2 節【提案】）：只靠第一張地圖的成就升不滿全部特權，第二張地圖的成就補上。
 func test_point_budget() -> void:
 	assert_eq(PrivilegeShop.total_cost(_config), 60, "全部升滿 60 點")
 	assert_eq(_table.total_points(), 50, "目前的成就 50 點")

@@ -140,7 +140,7 @@ func _continue_cast(battle: Battle, skill: SkillInstance, delta: float) -> void:
 ## 發動（含二重詠唱）並進入冷卻。
 func _release(battle: Battle, skill: SkillInstance) -> void:
 	var target: int = battle.enemies.index_of_uid(skill.locked_uid)
-	# 天賦的金框（破陣，WP5.7）：決定這一次（含二重詠唱）是否強化，發動完清除。
+	# 天賦的金框（破陣）：決定這一次（含二重詠唱）是否強化，發動完清除。
 	if battle.talent_runtime != null:
 		battle.talent_runtime.before_release(skill)
 	skill.behavior.fire(battle, skill, target, skill.locked_position)
@@ -162,7 +162,7 @@ func _release(battle: Battle, skill: SkillInstance) -> void:
 	skill.forced_crit = false
 	skill.burst_area = 0.0
 	skill.cooldown_remaining += skill.cooldown(battle.stats)
-	# 天賦金框奧能過載（WP5.8）：其他技能的剩餘冷卻減少。
+	# 天賦金框奧能過載：其他技能的剩餘冷卻減少。
 	if battle.talent_runtime != null:
 		battle.talent_runtime.after_release(battle, skill)
 
@@ -202,9 +202,9 @@ func apply_on_hit(battle: Battle, first: int = 0) -> void:
 			apply_statuses(battle, skill, hits.indices[k], hits.base_amounts[k])
 
 
-## 神祇的命中掛點（WP3.3）：對 hits 的 [first, end)（這一步的直接命中：不含之前的持續傷害與反傷、
+## 神祇的命中掛點：對 hits 的 [first, end)（這一步的直接命中：不含之前的持續傷害與反傷、
 ## 不含 on_hit 的爆炸、也不含神祇自己造成的傷害）中屬於神祇技能的每一下呼叫 on_hit。持續傷害不算；
-## 普攻被動橫掃波及的命中（HitLog.splash）也不算（維達只算主目標，WP3B.2）。
+## 普攻被動橫掃波及的命中（HitLog.splash）也不算（維達只算主目標）。
 func apply_gods(battle: Battle, first: int, end: int) -> void:
 	var god: GodModifier = battle.god
 	if god == null:
@@ -225,7 +225,7 @@ func apply_statuses(battle: Battle, skill: SkillInstance, index: int, hit_amount
 		return
 	var statuses: EnemyStatuses = enemies.statuses
 	var type_index: int = enemies.types[index]
-	# 持續傷害加成（持續傷害靈藥；WP3.2）：每跳的傷害 × (1 + 加成)。
+	# 持續傷害加成（持續傷害靈藥）：每跳的傷害 × (1 + 加成)。
 	var dot_hit: float = hit_amount * (1.0 + battle.stats.bonus(StatIds.DOT_BONUS))
 	for entry: Variant in skill.on_hit():
 		if not entry is Dictionary:

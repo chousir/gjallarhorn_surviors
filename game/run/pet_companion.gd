@@ -1,6 +1,6 @@
 class_name PetCompanion
 extends RefCounted
-## 遠征中出戰的寵物（WP6.2；SX-12、docs/design/09-pets.md 第 3 節）：跟在玩家身後，定時做動作。
+## 遠征中出戰的寵物（SX-12、docs/design/09-pets.md 第 3 節）：跟在玩家身後，定時做動作。
 ## 數值類效果（拾取範圍、最大 HP、碎銀、發現率）在開局由 Arena 加進角色的數值（PetKeeper.stat_modifiers），
 ## 這裡只處理動作類：
 ## - 撲咬（幼狼）：每 interval 秒咬 range 公尺內最近的一隻，傷害 = 攻擊力 × 比例（ATK、MATK 取高的；會爆擊）。

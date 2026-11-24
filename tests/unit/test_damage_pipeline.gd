@@ -1,5 +1,5 @@
 extends GutTest
-## 傷害管線（WP2.2）：玩家承傷（迴避 → 護甲 → 減傷 → DEF%）、爆擊、吸血（持續傷害不吸血）、自然回復、
+## 傷害管線：玩家承傷（迴避 → 護甲 → 減傷 → DEF%）、爆擊、吸血（持續傷害不吸血）、自然回復、
 ## 易傷、Miss 數字。用實際的 balance.json，但職業資料是這裡自訂的，數值可以精確計算。
 
 const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
@@ -54,7 +54,7 @@ func test_armor_reduction_and_def_apply_in_order() -> void:
 	assert_almost_eq(before - battle.run.hp, 19.0, EPSILON, "18 + 1")
 	assert_eq(battle.step_hits_taken, 2, "兩下都命中")
 	assert_eq(battle.step_misses, 0, "沒有迴避")
-	# 玩家頭上的紅色受傷數字：同一步的兩下合併成一個 19（WP3A.5）。
+	# 玩家頭上的紅色受傷數字：同一步的兩下合併成一個 19。
 	var shown: PackedFloat32Array = _player_hit_numbers(battle)
 	assert_eq(shown, PackedFloat32Array([19.0]), "受傷數字合併成一個")
 
@@ -180,7 +180,7 @@ func test_stats_from_class_data() -> void:
 	)
 
 
-## 遊戲資料的職業：穿上初始裝備（WP5.3；取代原本的暫用武器）。
+## 遊戲資料的職業：穿上初始裝備（取代原本的暫用武器）。
 static func _wear_starter_gear(stats: CharacterStats, class_data: Dictionary) -> void:
 	var catalog: GearCatalog = GearCatalog.from_game_data()
 	GearLoadout.apply(

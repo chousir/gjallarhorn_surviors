@@ -1,5 +1,5 @@
 extends GutTest
-## 冷卻縮減點數的文字（WP3A.5）：卡片寫「冷卻縮減 +7.5」，tooltip 的冷卻那一行寫實際秒數與縮短的百分比。
+## 冷卻縮減點數的文字：卡片寫「冷卻縮減 +7.5」，tooltip 的冷卻那一行寫實際秒數與縮短的百分比。
 
 
 func test_card_text_uses_points() -> void:
@@ -11,7 +11,7 @@ func test_card_text_uses_points() -> void:
 
 
 func test_tooltip_cooldown_line() -> void:
-	# 急速 8.4 + 18 點（WP3B.1）：100 ÷ 108.4 × (1 − 0.25 × 18 ÷ 38) → 基礎 5 秒 → 4.07 秒（−19%）。
+	# 急速 8.4 + 18 點：100 ÷ 108.4 × (1 − 0.25 × 18 ÷ 38) → 基礎 5 秒 → 4.07 秒（−19%）。
 	var cooldown_points: Dictionary = GameData.get_balance_section("cooldown_points")
 	var actual: float = Formulas.actual_cooldown(
 		5.0,

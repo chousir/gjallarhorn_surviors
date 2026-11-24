@@ -1,8 +1,8 @@
 class_name FrontEnd
 extends Control
-## 主場景（WP4.2）：標題 → 選角 → 創角，以及設定選單。三個畫面都是這個節點的子節點，一次顯示一個。
+## 主場景：標題 → 選角 → 創角，以及設定選單。三個畫面都是這個節點的子節點，一次顯示一個。
 ## 啟動時開啟存檔（SaveManager）並套用設定；存檔的提示（從備份還原、讀不到……）顯示在畫面上方。
-## 進入角色：Session.select_character → Session.enter_hub（WP4.3：主城）。從主城切換角色（X）回來時直接顯示選角畫面。
+## 進入角色：Session.select_character → Session.enter_hub（主城）。從主城切換角色（X）回來時直接顯示選角畫面。
 
 enum Screen { TITLE, SELECT, CREATE }
 

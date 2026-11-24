@@ -1,6 +1,6 @@
 class_name CharacterSheet
 extends RefCounted
-## 角色檔 → 戰鬥數值（WP4.5；S1.1-04、SV-13 狀態頁）。不依賴場景樹。
+## 角色檔 → 戰鬥數值（S1.1-04、SV-13 狀態頁）。不依賴場景樹。
 ##
 ## - 角色檔的 attributes（已分配的六項素質）與 base_level 換成 CharacterStats（角色面板與遠征共用）。
 ## - 角色面板的配點：從角色檔建 AttributeAllocation（下限 = 已存檔的值、點數 = unspent_points），

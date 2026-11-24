@@ -6,7 +6,7 @@ extends RefCounted
 ## 詞條的套用方式【提案】（數值本身在階段 3 的 affixes.json）：
 ## - damage、range、area、duration、speed：相加後乘上 (1 + 合計)。
 ## - cooldown：冷卻縮減點數，相加後換成縮減比例（上限 25%、邊際遞減），和角色急速相乘
-##   （03-formulas.md 第 4 節；WP3B.1 起）。
+##   （03-formulas.md 第 4 節）。
 ## - count、targets：直接加上（取整數）。
 ## - pierce：相加，上限 75%（第 12 節；投射物每穿過一隻怪重新擲骰，ProjectileManager）。
 ## 不依賴場景樹。
@@ -30,15 +30,15 @@ var behavior: SkillBehavior
 var level: int = 1
 ## 詞條合計。
 var affixes: Dictionary[String, float] = {}
-## 掛在這個技能上的神祇（WP3.3；沒有時為 null）。
+## 掛在這個技能上的神祇（沒有時為 null）。
 var god: GodModifier = null
-## 角色的範圍加成（範圍靈藥、範圍祝福；WP3.2）：由 Battle 設定，和範圍詞條相加。
+## 角色的範圍加成（範圍靈藥、範圍祝福）：由 Battle 設定，和範圍詞條相加。
 var area_bonus: float = 0.0
-## 永久裝備的貫穿機率加成（和詞條相加）與這個技能的傷害加成（傳說詞綴，和傷害詞條相加；WP5.3）。
+## 永久裝備的貫穿機率加成（和詞條相加）與這個技能的傷害加成（傳說詞綴，和傷害詞條相加）。
 ## Battle 在學會技能與 refresh_stats 時同步。
 var pierce_bonus: float = 0.0
 var gear_damage_bonus: float = 0.0
-## 天賦給這個技能的詞條（WP5.7，TalentLoadout.skill_affixes；M3）：和強化卡的詞條相加（affix()），
+## 天賦給這個技能的詞條（TalentLoadout.skill_affixes；M3）：和強化卡的詞條相加（affix()），
 ## 但不算張數（卡池的張數上限只看 Battle.affix_stacks）。學會技能與套用天賦時由 Battle 設定。
 var talent_affixes: Dictionary = {}
 ## 金框「破陣」（K1）：這一次施放必定爆擊、範圍再加上 burst_area。SkillCaster 在發動前後設定與清除。

@@ -1,6 +1,6 @@
 class_name AvatarPreview
 extends SubViewportContainer
-## 角色外觀的 3D 預覽（WP4.2）：獨立 World3D 的 SubViewport，裡面一個 GreyboxAvatar、鏡頭、燈光，
+## 角色外觀的 3D 預覽：獨立 World3D 的 SubViewport，裡面一個 GreyboxAvatar、鏡頭、燈光，
 ## 角色慢慢自轉。創角與選角畫面共用。
 
 ## 自轉速度（弧度／秒）；0 = 不轉。

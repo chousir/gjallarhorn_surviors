@@ -1,5 +1,5 @@
 extends GutTest
-## 技能框架（WP2.3）：SkillInstance 的有效數值與詞條、索敵優先（S1.4-09）、唯一識別碼與鎖定、
+## 技能框架：SkillInstance 的有效數值與詞條、索敵優先（S1.4-09）、唯一識別碼與鎖定、
 ## 施放流程（冷卻、自動施放、詠唱與預警、二重詠唱），以及八種行為基底各用一個範例技能驗證。
 ## 職業數值自訂（ATK／MATK 40、素質全 0：沒有爆擊、沒有二重詠唱），怪物用 data/monsters.json。
 
@@ -238,7 +238,7 @@ func test_double_cast_fires_twice() -> void:
 # ---- 八種行為基底 ----
 
 
-## 多目標行為的範例（英靈彈在 WP2.5 改成追蹤投射物，這裡改用測試自訂的資料）。
+## 多目標行為的範例（英靈彈是追蹤投射物，這裡用測試自訂的資料）。
 func test_multi_target_hits_count_targets() -> void:
 	var data: Dictionary = GameData.get_skill("mg_einherjar_bolts").duplicate(true)
 	data["id"] = "test_multi"

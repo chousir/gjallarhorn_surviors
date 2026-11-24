@@ -1,5 +1,5 @@
 extends GutTest
-## SaveMigrator（WP4.1；04-architecture.md 第 10 節）：依序套用遷移步驟、版本欄位、失敗的三種原因。
+## SaveMigrator（04-architecture.md 第 10 節）：依序套用遷移步驟、版本欄位、失敗的三種原因。
 
 
 func _add_field(data: Dictionary, key: String, value: Variant) -> Dictionary:

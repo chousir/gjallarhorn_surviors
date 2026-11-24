@@ -1,6 +1,6 @@
 class_name GearCatalog
 extends RefCounted
-## 永久裝備的資料（WP5.1；S1.9-01～04、SX-09～10）：基底、詞綴池、品質的詞綴結構、balance.json 的 gear。
+## 永久裝備的資料（S1.9-01～04、SX-09～10）：基底、詞綴池、品質的詞綴結構、balance.json 的 gear。
 ## 不依賴場景樹；資料由呼叫端傳入（遊戲裡用 from_game_data），所以可以直接測試。
 ##
 ## - 基底（data/equipment_bases.json）：id、slot（GearSlots 的部位）、class（空字串 = 兩職業都能穿）、
@@ -24,7 +24,7 @@ var affixes: Array[Dictionary] = []
 var quality_structure: Array[Dictionary] = []
 ## balance.json 的 gear 區段。
 var config: Dictionary = {}
-## 魔物卡片的資料（WP5.4；from_game_data 會填）。null = 不套卡片的效果（直接建立的測試資料）。
+## 魔物卡片的資料（from_game_data 會填）。null = 不套卡片的效果（直接建立的測試資料）。
 var cards: CardCatalog = null
 
 ## 職業 ID → 傳說詞綴可以指定的技能（有傷害倍率、不是普攻），依技能 ID 排序。

@@ -1,5 +1,5 @@
 extends GutTest
-## 永久裝備實例（WP5.1；S1.9-04、SX-09；03-formulas.md 第 16、17 節）：戰備值的測試向量、
+## 永久裝備實例（S1.9-04、SX-09；03-formulas.md 第 16、17 節）：戰備值的測試向量、
 ## 數值修正、初始裝備、名稱、裝備欄。生成器的抽樣測試在 test_gear.gd。
 
 const SEED: int = 51
@@ -120,7 +120,7 @@ func test_starter_gear() -> void:
 		assert_true(_catalog.is_wearable(GearItem.base_id(item), SWORDSMAN), "劍士穿得了")
 		slots.append(_catalog.slot_of(GearItem.base_id(item)))
 	assert_eq(slots, PackedStringArray(["weapon", "shield", "armor", "bottom"]), "劍士：武器、盾牌、上衣、下衣")
-	# 初始武器的數值等於 WP5.3 之前的暫用武器 35（換成裝備時普攻的平衡不變）。
+	# 初始武器的數值是 35（和加入裝備之前的暫用武器相同，普攻的平衡不變）。
 	assert_eq(float(starter[0][GearItem.KEY_VALUE]), 35.0, "初始武器 35 ATK")
 	var mage: Array[Dictionary] = _generator.starter_gear(GameData.get_class_data(MAGE))
 	assert_eq(GearItem.base_id(mage[0]), "eq_oak_staff", "魔法師的初始武器是法杖")

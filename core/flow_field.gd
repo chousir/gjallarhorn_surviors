@@ -13,9 +13,9 @@ extends RefCounted
 ##   讓貼著牆的小型怪走得出來。
 ## - 計算分散在多幀（每次 advance 展開 cells_per_step 格），算完才與目前使用中的結果交換。
 ##   目標沒有換格就不重算。
-## - 牆邊成本（WP3A.4，flow_wall_cost）：緊鄰障礙物的格子多一點成本，最短路離牆一格。
+## - 牆邊成本（flow_wall_cost）：緊鄰障礙物的格子多一點成本，最短路離牆一格。
 ## - 算完的路徑長度也保留（與 codes 一起交換，不含牆邊成本），distance_at 回傳路徑距離
-##   （WP3A.4：生成點要走得到、回收卡住的怪）。障礙物外擴範圍內、緊鄰可行走格的格子也記下長度
+##   （生成點要走得到、回收卡住的怪）。障礙物外擴範圍內、緊鄰可行走格的格子也記下長度
 ##   （不展開），貼牆的小型怪不會被當成「沒算到」。
 ## 不依賴場景樹。熱迴圈（EnemyManager）直接讀取 codes，請勿從外部寫入。
 
@@ -149,7 +149,7 @@ func advance(target: Vector2, delta: float) -> void:
 		_finish()
 
 
-## 目標是否離開目前的目標格夠遠、需要重算：換了格而且離目標格中心超過一格（WP3A.4）。
+## 目標是否離開目前的目標格夠遠、需要重算：換了格而且離目標格中心超過一格。
 ## 只看「換格」時，站在兩格交界來回晃的玩家會讓目標格每次重算都換邊；兩邊的最短路不同時
 ## （例如玩家卡在牆角），怪物會跟著來回掉頭、原地打轉。
 func _target_moved(target: Vector2) -> bool:
@@ -227,7 +227,7 @@ func _copy_blocked(source: PackedByteArray, size: Vector2i) -> void:
 			_blocked[to + x] = source[from + x]
 
 
-## 牆邊成本（WP3A.4）：緊鄰障礙物外擴範圍的可行走格，走進去要多付 wall_cost，
+## 牆邊成本：緊鄰障礙物外擴範圍的可行走格，走進去要多付 wall_cost，
 ## 所以最短路離牆一格，怪群繞過牆端時不會全部貼著牆排成一列。
 ## 單步成本必須小於桶數，所以 wall_cost 夾在 MAX_WALL_COST 以內。
 func _build_wall_penalty(wall_cost: int) -> void:

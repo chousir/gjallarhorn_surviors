@@ -54,7 +54,7 @@ func test_facing_follows_movement_and_stays_when_idle() -> void:
 
 func test_slides_along_wall() -> void:
 	var motor: PlayerMotor = _make_motor()
-	# 斜走約 1.29 秒撞到牆（x = 4.55），之後以 5 × cos 45° 的速度沿牆往 -Z 滑，還沒到牆角 (z = −6)。
+	# 斜走 1.29 秒左右撞到牆（x = 4.55），之後以 5 × cos 45° 的速度沿牆往 -Z 滑，還沒到牆角 (z = −6)。
 	_run(motor, Vector2(1.0, -1.0), 1.6)
 	assert_almost_eq(motor.position.x, 5.0 - RADIUS, EPSILON, "被牆擋住")
 	assert_lt(motor.position.y, -5.0, "沿牆往 -Z 滑動")

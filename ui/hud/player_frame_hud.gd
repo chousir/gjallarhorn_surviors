@@ -1,8 +1,8 @@
 class_name PlayerFrameHud
 extends Control
-## 左上角的頭像框（SV-03，WP3.6）：頭像（灰盒：職業色方塊 + 職業名的第一個字）、等級、角色名與職業、
+## 左上角的頭像框（SV-03）：頭像（灰盒：職業色方塊 + 職業名的第一個字）、等級、角色名與職業、
 ## HP 條（護盾是 HP 條下緣的淡藍細條，長度 = 護盾 ÷ 最大 HP）、本局經驗條、增益圖示列。
-## 角色名：從主城出發的遠征是角色的名稱（WP4.5，Arena 呼叫 set_display_name）；直接開遠征場景
+## 角色名：從主城出發的遠征是角色的名稱（Arena 呼叫 set_display_name）；直接開遠征場景
 ## （沒有登入角色）時是預設名（UI_HUD_DEFAULT_NAME）。
 
 const PORTRAIT_SIZE: Vector2 = Vector2(104.0, 104.0)

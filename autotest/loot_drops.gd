@@ -1,5 +1,5 @@
 extends AutoTestScenario
-## loot_drops（WP5.2；S1.8-04～05、S1.1-03）：遠征中的永久裝備與卡片掉落、拾取、結算帶回。
+## loot_drops（S1.8-04～05、S1.1-03）：遠征中的永久裝備與卡片掉落、拾取、結算帶回。
 ## 1. 地上放五種品質的裝備與一張卡片：品質色的光柱、小地圖的菱形。
 ## 2. 磁鐵把它們全部吸過來撿起：畫面中央「取得：…」提示。
 ## 3. 實際打死一隻菁英（強制必掉）：裝備與「荒原野豬卡片」掉在腳邊、撿起。
@@ -167,7 +167,7 @@ func _clear_and_settle() -> void:
 	check_equal(battle.drop_field.collected.size(), 10, "收穫 10 件")
 	var account: Dictionary = SaveManager.account()
 	var storage: Array = account.get("gear_storage", [])
-	# 進遠征時角色先拿到初始裝備（WP5.3），也在倉庫裡、先發 uid。
+	# 進遠征時角色先拿到初始裝備，也在倉庫裡、先發 uid。
 	var starters: int = 0
 	for item: Variant in storage:
 		if GearItem.is_starter(item as Dictionary):

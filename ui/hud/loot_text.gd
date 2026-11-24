@@ -1,9 +1,9 @@
 class_name LootText
 extends RefCounted
-## 永久裝備與卡片掉落物（GearDrops 的掉落物字典）的顯示文字與顏色（WP5.2）：撿起時的提示、結算的清單。
+## 永久裝備與卡片掉落物（GearDrops 的掉落物字典）的顯示文字與顏色：撿起時的提示、結算的清單。
 
 const CARD_COLOR: Color = Color(0.95, 0.85, 0.6)
-## 寵物蛋（WP6.2）。
+## 寵物蛋。
 const EGG_COLOR: Color = Color(0.55, 0.95, 0.85)
 
 
@@ -20,7 +20,7 @@ static func name_of(drop: Dictionary) -> String:
 	)
 
 
-## 卡片名稱（卡片資料在 WP5.4；先用怪物名組出來）。
+## 卡片名稱（用怪物名組出來）。
 static func card_name(card: String) -> String:
 	var monster_key: String = EventHud.monster_name_key(GearDrops.card_monster(card))
 	return (

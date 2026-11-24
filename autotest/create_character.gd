@@ -1,5 +1,5 @@
 extends AutoTestScenario
-## create_character（WP4.2）：標題 → 設定 → 選角（空）→ 創角（外觀、加點顯示本次消耗、點數不足時停用、
+## create_character：標題 → 設定 → 選角（空）→ 創角（外觀、加點顯示本次消耗、點數不足時停用、
 ## 重置、推薦配點）→ 建立 → 再建一個魔法師 → 刪除（二次確認）→ 重新讀檔 → 進入（主城）。
 ## 存檔放在 user://autotest_save/create_character，每次先清空。
 
@@ -151,7 +151,7 @@ func _create_second_and_delete() -> void:
 
 
 func _reload_and_enter() -> void:
-	# 主檔損毀：從備份還原，畫面上方顯示提示（WP4.1 的提示在 WP4.2 接上）。
+	# 主檔損毀：從備份還原，畫面上方顯示提示。
 	var file: FileAccess = FileAccess.open(SAVE_ROOT.path_join("account.json"), FileAccess.WRITE)
 	file.store_string("{broken")
 	file.close()

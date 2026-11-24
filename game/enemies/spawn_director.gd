@@ -1,6 +1,6 @@
 class_name SpawnDirector
 extends RefCounted
-## 生成導演（WP3.5，03-formulas.md 第 19 節）：依地圖的波次表決定一局什麼時候生什麼怪。
+## 生成導演（03-formulas.md 第 19 節）：依地圖的波次表決定一局什麼時候生什麼怪。
 ## 取代 EnemySpawner 的定時生成（EnemySpawner 仍負責生成位置、「走得到」的檢查與回收）。
 ##
 ## - 生成率（隻／秒）：波次表 rate 的折線（秒 → 隻／秒）× 敵人數量倍率；緩和期（前 grace_time 秒）

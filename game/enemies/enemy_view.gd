@@ -3,7 +3,7 @@ extends Node3D
 ## 把 EnemyManager 的怪物畫出來（04-architecture.md 第 5 節）：每種怪一個 MultiMeshInstance3D，
 ## 不為每隻怪建立節點。灰盒階段是依種類上色的膠囊，體型取自 monsters.json 的 radius／height。
 ##
-## 每幀把所有怪依種類填進各自的實例緩衝區（Godot 4.7.2 實測的格式：每個實例 16 個 float，
+## 每幀把所有怪依種類填進各自的實例緩衝區（Godot 4.7.2 的格式：每個實例 16 個 float，
 ## 前 12 個是 3×4 的變換矩陣，逐列排列，所以位移在第 3、7、11 個；後 4 個是 custom data），
 ## 再整塊交給 MultiMesh。旋轉與縮放固定不變，所以每隻怪每幀只需要改寫位置與閃白三個數字。
 

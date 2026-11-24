@@ -120,7 +120,7 @@ func test_skill_damage_pipeline() -> void:
 
 
 func test_actual_cooldown() -> void:
-	# 第 4 節的測試向量（WP3B.1，D-14）：縮減比例 = 0.25 × 點數 ÷ (點數 + 20)，和急速相乘。
+	# 第 4 節的測試向量（D-14）：縮減比例 = 0.25 × 點數 ÷ (點數 + 20)，和急速相乘。
 	var vectors: Array[Array] = [
 		[4.0, 100.0, 0.0, 2.0],
 		[4.0, 0.0, 6.0, 3.769],

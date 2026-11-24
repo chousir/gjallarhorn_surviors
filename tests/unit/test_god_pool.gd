@@ -1,6 +1,6 @@
 extends GutTest
-## 神祇的卡池（WP3.3，S1.6-06～07、SX-07）：只出已擁有技能（含普攻）的神祇、拿到後只出同一位的精煉、
-## 精煉上限、變換神祇特權（WP3.4 用）、神祇卡套用，以及固定種子 2000 次寶箱抽樣。用正式的職業資料。
+## 神祇的卡池（S1.6-06～07、SX-07）：只出已擁有技能（含普攻）的神祇、拿到後只出同一位的精煉、
+## 精煉上限、變換神祇特權、神祇卡套用，以及固定種子 2000 次寶箱抽樣。用正式的職業資料。
 
 const EPSILON: float = 0.001
 const OPEN_MAP: Dictionary = {
@@ -85,7 +85,7 @@ func test_god_card_applies_and_attaches() -> void:
 	assert_almost_eq(bash.crit_bonus(), 0.25, EPSILON, "狂擊的爆擊率 +25%")
 	_battle.apply_card(DraftCard.god("god_tyr", true, 1.0))
 	assert_eq(_battle.god.refine, 1, "精煉卡 +1")
-	# 換神祇（WP3.4 用）：舊技能的神祇拿掉。
+	# 換神祇（變換神祇特權）：舊技能的神祇拿掉。
 	assert_true(_battle.add_god("god_vidar"), "換成維達")
 	assert_null(bash.god, "狂擊不再有神祇")
 	assert_eq(_battle.god.refine, 0, "換神祇後精煉歸零")

@@ -164,7 +164,7 @@ static func cooldown_multiplier(haste: float) -> float:
 	return HASTE_BASE / (HASTE_BASE + haste)
 
 
-## 冷卻縮減點數的縮減比例（D-14，WP3B.1）= 上限 × 點數 ÷ (點數 + 半值點數)：邊際遞減、永遠小於上限。
+## 冷卻縮減點數的縮減比例（D-14）= 上限 × 點數 ÷ (點數 + 半值點數)：邊際遞減、永遠小於上限。
 ## 上限【使用者】0.25、半值點數【提案】20，都在 balance.json 的 cooldown_points。
 static func cooldown_reduction_ratio(points: float, cap: float, half_points: float) -> float:
 	if points <= 0.0 or cap <= 0.0:
@@ -445,7 +445,7 @@ static func refine_cost(target_level: int, costs: Array) -> int:
 	return maxi(0, int(costs[target_level - 1]))
 
 
-# ==== 第 18 節：抽選特權的局外升級【提案】（WP6.1） ====
+# ==== 第 18 節：抽選特權的局外升級【提案】 ====
 
 
 ## 特權已經升了 bought 級（= 目前等級 − 初始等級）時，再升一級的傳頌點數 = base + floor(step × bought)。
@@ -454,7 +454,7 @@ static func privilege_upgrade_cost(bought: int, base: int, step: float) -> int:
 	return maxi(0, base + floori(step * float(maxi(0, bought)) + XP_EPSILON))
 
 
-# ==== 第 22 節：寵物【提案】（WP6.2，docs/design/09-pets.md） ====
+# ==== 第 22 節：寵物【提案】（docs/design/09-pets.md） ====
 
 
 ## 親密度的階段（0 = 生疏、1 = 熟悉、2 = 親密、3 = 摯愛）：thresholds 是各階段的起點（遞增）。

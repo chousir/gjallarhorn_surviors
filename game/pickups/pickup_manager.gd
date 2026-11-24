@@ -1,7 +1,7 @@
 class_name PickupManager
 extends RefCounted
 ## 魂晶（soul_shard，局內經驗掉落物）的管理器：結構陣列 + 固定容量，不建立節點。
-## WP3.2 起碎銀與磁鐵也各用一個實例（values 是碎銀數量／磁鐵個數；collected_xp 就是這一步拾取的合計）。
+## 碎銀與磁鐵也各用一個實例（values 是碎銀數量／磁鐵個數；collected_xp 就是這一步拾取的合計）。
 ## 座標是 XZ 平面的 Vector2(x, z)。
 ##
 ## 規則：
@@ -28,7 +28,7 @@ var collected_xp: float = 0.0
 var total_dropped: int = 0
 var total_collected: int = 0
 var total_merged: int = 0
-## 吸取範圍的倍率（拾取範圍加成，WP6.2；1 = 原本的 magnet_radius）。
+## 吸取範圍的倍率（拾取範圍加成；1 = 原本的 magnet_radius）。
 var radius_scale: float = 1.0
 
 var _magnet_radius: float = 0.0

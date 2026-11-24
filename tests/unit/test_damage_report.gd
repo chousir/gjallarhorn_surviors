@@ -95,7 +95,7 @@ func test_tooltip_values_follow_formulas() -> void:
 	bash.add_affix(SkillInstance.AFFIX_COOLDOWN, 10.0)
 	battle.stats.block.add_modifier(Modifier.flat(StatIds.HASTE, 100.0, "test"))
 	var text: String = "\n".join(SkillTooltip.lines(battle, bash))
-	# 3 × 100 ÷ (100 + 100) × (1 − 0.25 × 10 ÷ 30) = 1.375 秒，比基礎值短 54%（WP3B.1）。
+	# 3 × 100 ÷ (100 + 100) × (1 − 0.25 × 10 ÷ 30) = 1.375 秒，比基礎值短 54%。
 	assert_string_contains(
 		text,
 		SkillTooltip.tr_key("UI_TOOLTIP_COOLDOWN_REDUCED") % [1.375, 54],

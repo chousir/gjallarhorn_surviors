@@ -1,7 +1,7 @@
 extends Node
 ## Session：目前登入的角色與場景流程（標題 → 選角 → 主城 → 遠征 → 結算）。
-## WP4.2：選角畫面「進入」時記下角色。WP4.3：進入後到主城；主城的統領出發遠征、`X` 回到選角畫面。
-## WP4.4：統領選圖與難度後出發；結算把經驗存進角色檔，「返回號角堡」回主城、「再次遠征」同設定再出發。
+## 選角畫面「進入」時記下角色，進入後到主城；主城的統領出發遠征、`X` 回到選角畫面。
+## 統領選圖與難度後出發；結算把經驗存進角色檔，「返回號角堡」回主城、「再次遠征」同設定再出發。
 
 ## 回到主場景時要顯示哪個畫面（FrontEnd 讀一次後清掉）。
 enum FrontStart { TITLE, SELECT }
@@ -16,9 +16,9 @@ const KEY_DIFFICULTY: String = "difficulty"
 const KEY_START_SKILL: String = "start_skill"
 ## 結算摘要多加的鍵：這一局是不是第一次通關這張地圖。
 const KEY_FIRST_CLEAR: String = "first_clear"
-## 結算摘要裡這一局剛達成的成就 ID（WP6.1；PackedStringArray）。
+## 結算摘要裡這一局剛達成的成就 ID（PackedStringArray）。
 const KEY_ACHIEVEMENTS: String = "achievements"
-## 結算摘要（WP6.2）：這一局孵化的寵物（PackedStringArray）、出戰寵物加的親密度（{id, gain, stage, evolved}；
+## 結算摘要：這一局孵化的寵物（PackedStringArray）、出戰寵物加的親密度（{id, gain, stage, evolved}；
 ## 沒帶寵物時空字典）。
 const KEY_PETS_HATCHED: String = "pets_hatched"
 const KEY_PET_GAIN: String = "pet_gain"
@@ -27,7 +27,7 @@ const KEY_PET_GAIN: String = "pet_gain"
 var character: Dictionary = {}
 ## 下一次開啟主場景時的第一個畫面。
 var front_start: FrontStart = FrontStart.TITLE
-## 這一次的遠征（WP4.4）：{map_id, difficulty}；結算畫面的「再次遠征」沿用。
+## 這一次的遠征：{map_id, difficulty}；結算畫面的「再次遠征」沿用。
 var expedition: Dictionary = {}
 
 
@@ -35,7 +35,7 @@ func has_character() -> bool:
 	return not character.is_empty()
 
 
-## 登入角色：記住它是「上次的角色」並存帳號檔。還沒拿過初始裝備的角色（新角色、WP5.3 之前建立的）
+## 登入角色：記住它是「上次的角色」並存帳號檔。還沒拿過初始裝備的角色（新角色、加入裝備之前建立的）
 ## 在這裡發放並穿上，同時存角色檔。
 func select_character(data: Dictionary) -> void:
 	character = data
@@ -48,12 +48,12 @@ func select_character(data: Dictionary) -> void:
 		GearGenerator.new(GearCatalog.from_game_data())
 	):
 		SaveManager.save_character(character)
-	# 成就（WP6.1）：舊存檔補登各角色最高的 Job 等級與收集過的卡片（可以重複呼叫）。
+	# 成就：舊存檔補登各角色最高的 Job 等級與收集過的卡片（可以重複呼叫）。
 	Achievements.sync(account, SaveManager.repository().list_characters())
 	SaveManager.save_account()
 
 
-## 別的角色穿著中的裝備（uid → 角色名；WP5.3 的背包、WP5.5 的販賣鎖定）。
+## 別的角色穿著中的裝備（uid → 角色名；背包與販賣鎖定用）。
 func worn_by_others() -> Dictionary:
 	return GearBag.worn_by_others(
 		SaveManager.repository().list_characters(), str(character.get("id", ""))
@@ -91,10 +91,10 @@ func consume_front_start() -> FrontStart:
 	return result
 
 
-## 以目前的角色出發遠征（WP4.4：統領的選圖介面）。map_id 空字串 = 遠征場景的預設地圖；
+## 以目前的角色出發遠征（統領的選圖介面）。map_id 空字串 = 遠征場景的預設地圖；
 ## difficulty = 五項滑桿的位置（DifficultySettings.to_dict()，空字典 = 預設難度）。
 ## 有登入角色時記進帳號檔的 last_expedition（統領介面下次預設沿用）。
-## start_skill：選圖介面選的起手技能（WP5.8）；不是空字串時記進角色檔（下次預選、Arena 照它開局）。
+## start_skill：選圖介面選的起手技能；不是空字串時記進角色檔（下次預選、Arena 照它開局）。
 func start_expedition(
 	map_id: String = "", difficulty: Dictionary = {}, start_skill: String = ""
 ) -> void:
@@ -119,9 +119,9 @@ func retry_expedition() -> void:
 
 
 ## 遠征結算（S1.1-03：死亡、放棄、通關都會結算）：把 Base／Job 經驗加到目前的角色、通關時記下
-## 已通關的地圖、撿到的裝備與卡片寫進帳號檔（WP5.2，GearDrops.deposit），存角色檔與帳號檔。
+## 已通關的地圖、撿到的裝備與卡片寫進帳號檔（GearDrops.deposit），存角色檔與帳號檔。
 ## 回傳 CharacterProgress.apply 的摘要，另加 first_clear、deposit 的 gear、cards 與剛達成的成就（achievements）；
-## kills、slain 是這一局的擊殺數與擊敗的頭目、災主（WP6.1 成就的紀錄）。
+## kills、slain 是這一局的擊殺數與擊敗的頭目、災主（成就的紀錄）。
 ## 沒有登入角色（直接開遠征場景、情境）時不結算、回傳空字典。
 func settle_expedition(
 	run_xp: float,
@@ -151,7 +151,7 @@ func settle_expedition(
 		cleared_maps.append(map_id)
 		account["cleared_maps"] = cleared_maps
 	summary.merge(GearDrops.deposit(account, drop_list))
-	# 寵物（WP6.2）：出戰的寵物加親密度（先算，剛孵化的不會是出戰的）、撿到的寵物蛋孵化。
+	# 寵物：出戰的寵物加親密度（先算，剛孵化的不會是出戰的）、撿到的寵物蛋孵化。
 	var keeper: PetKeeper = PetKeeper.from_game_data()
 	var active_pet: String = PetKeeper.active_of(character, account)
 	summary[KEY_PET_GAIN] = {}
@@ -165,7 +165,7 @@ func settle_expedition(
 			PetKeeper.KEY_EVOLVED: bool(pet[PetKeeper.KEY_EVOLVED]),
 		}
 	summary[KEY_PETS_HATCHED] = keeper.hatch_drops(account, drop_list)
-	# 成就的累積紀錄（WP6.1）：擊殺、首殺、Job 等級、拿到的卡片；剛達成的列在結算畫面。
+	# 成就的累積紀錄：擊殺、首殺、Job 等級、拿到的卡片；剛達成的列在結算畫面。
 	Achievements.record_expedition(
 		account,
 		kills,

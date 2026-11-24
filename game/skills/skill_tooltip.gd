@@ -71,7 +71,7 @@ static func basic_lines(battle: Battle) -> PackedStringArray:
 		cooldown_line(attack.interval, battle.basic_attack_base_interval()),
 		tr_key("UI_TOOLTIP_COUNT") % attack.count(),
 	]
-	# 普攻的被動（WP3B.2）：橫掃的波及比例、魔力彈的貫穿機率。
+	# 普攻的被動：橫掃的波及比例、魔力彈的貫穿機率。
 	if attack.cleave_ratio > 0.0:
 		result.append(tr_key("UI_TOOLTIP_CLEAVE") % (attack.cleave_ratio * 100.0))
 	if attack.pierce_chance() > 0.0:
@@ -82,7 +82,7 @@ static func basic_lines(battle: Battle) -> PackedStringArray:
 	return result
 
 
-## 掛在這個技能上的神祇（WP3.3）：「神祇：名稱　精煉 n」與效果說明；沒有時不加行。
+## 掛在這個技能上的神祇：「神祇：名稱　精煉 n」與效果說明；沒有時不加行。
 static func god_lines(battle: Battle, skill_id: String) -> PackedStringArray:
 	var god: GodModifier = battle.god
 	if god == null or god.skill_id != skill_id:
@@ -125,7 +125,7 @@ static func affix_text(skill: SkillInstance) -> String:
 	return "、".join(parts) if not parts.is_empty() else tr_key(NONE_KEY)
 
 
-## 天賦對傷害類數值的貢獻，加上天賦給這個技能的詞條（WP5.7，例：「持續時間 +30%」「數量 +1」）。
+## 天賦對傷害類數值的貢獻，加上天賦給這個技能的詞條（例：「持續時間 +30%」「數量 +1」）。
 static func talent_text(stats: CharacterStats, affixes: Dictionary = {}) -> String:
 	var parts: PackedStringArray = []
 	for affix_id: Variant in affixes:

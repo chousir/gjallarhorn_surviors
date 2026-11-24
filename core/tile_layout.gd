@@ -1,6 +1,6 @@
 class_name TileLayout
 extends RefCounted
-## 格子版面（WP6.3）：室內地圖的牆體用一張字元格子描述（地圖檔 layout.tiles），比逐一寫方塊好讀好改。
+## 格子版面：室內地圖的牆體用一張字元格子描述（地圖檔 layout.tiles），比逐一寫方塊好讀好改。
 ##
 ## 格式：
 ## - origin：第 0 列第 0 欄格子的最小角（世界座標 x, z）；size：格寬（世界單位）。

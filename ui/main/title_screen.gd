@@ -1,6 +1,6 @@
 class_name TitleScreen
 extends Control
-## 標題畫面（WP4.2）：Logo（assets/branding/）、中文副標、開始、設定、離開。
+## 標題畫面：Logo（assets/branding/）、中文副標、開始、設定、離開。
 ## Logo 是白底的圖，背景用接近白的顏色接起來；正式的背景與音樂在階段 8（phase-08 的標題畫面）。
 
 signal start_pressed

@@ -1,11 +1,11 @@
 extends AutoTestScenario
-## horde_200（WP1.2）：在灰盒地圖上一次生成一批怪（預設 200 隻，--count=<數量> 可改），確認
+## horde_200：在灰盒地圖上一次生成一批怪（預設 200 隻，--count=<數量> 可改），確認
 ## 1. 生成點都在畫面外；
 ## 2. 怪群繞過障礙物、不壓進障礙物，最後圍住站著不動的玩家，彼此不疊成一團，並造成接觸傷害；
 ## 3. 受擊閃白、死亡移除；
 ## 4. 玩家移動時怪群跟上，流場每秒更新數次；
 ## 5. 自動生成器隨時間生成，新怪同樣出現在畫面外。
-## 另外記錄怪物邏輯各段的耗時（平均與最大）與 FPS，供 WP1.4 參考。
+## 另外記錄怪物邏輯各段的耗時（平均與最大）與 FPS。
 ## 情境會替「一開始在長牆右側」的幾隻怪畫出足跡（白點），方便從截圖看出繞行路線。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -57,7 +57,7 @@ var _skip_samples: int = 0
 
 
 func run() -> void:
-	# 這個情境不測升級三選一：升級不停下來選卡（WP3.1）。
+	# 這個情境不測升級三選一：升級不停下來選卡。
 	Arena.level_up_draft = false
 	Arena.run_loot = false
 	Arena.run_meat = false
@@ -110,7 +110,7 @@ func _spawn_and_check_offscreen(count: int) -> void:
 		):
 			_tracked.append(index)
 			_trail_points.append(Vector2.INF)
-	# 只看一般怪：菁英版的種類（EliteRoster，WP3B.4）不由一般的生成產生。
+	# 只看一般怪：菁英版的種類（EliteRoster）不由一般的生成產生。
 	for type_index: int in GameData.map_monsters("map_test_arena").size():
 		check(per_type[type_index] > 0, "有生成 %s" % _enemies.type_ids[type_index])
 	check(_tracked.size() > 0, "有怪從長牆的正右方出發（追蹤 %d 隻）" % _tracked.size())
@@ -175,7 +175,7 @@ func _converge_and_surround(count: int) -> void:
 	for index: int in _tracked:
 		if _enemies.positions[index].x < 6.0:
 			arrived += 1
-	# 繞牆的速度改由 headless 測試驗證（test_crowd_pressure 的長牆通過，WP3A.4）：視窗模式每幀
+	# 繞牆的速度改由 headless 測試驗證（test_crowd_pressure 的長牆通過）：視窗模式每幀
 	# 時間不同、結果不可重現，這一項曾經偶發失敗。這裡只記錄數字，看截圖。
 	print("[horde_200] 從長牆右側出發的 %d 隻中，%d 隻已繞到牆的左側" % [_tracked.size(), arrived])
 	print(
@@ -328,7 +328,7 @@ func _check_auto_spawner() -> void:
 			on_screen_at_spawn += _count_on_screen(seen, _enemies.count)
 			seen = _enemies.count
 	spawner.enabled = false
-	# 期望數量跟著 balance.json 的生成率（WP3A.1 改為預設難度的 0.5 + 0.9／分鐘），容許一半的誤差。
+	# 期望數量跟著 balance.json 的生成率，容許一半的誤差。
 	var expected: float = spawner.current_rate() * SPAWNER_SECONDS
 	check(
 		seen >= maxi(1, floori(expected * 0.5)),

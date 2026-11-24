@@ -21,7 +21,7 @@ var cell_size: float = 1.0
 ## 玩家出生點。
 var spawn: Vector2 = Vector2.ZERO
 ## 生成點最少抽幾次（layout.spawn_attempts；0 = 照 balance.json 的 spawner.placement_attempts）。
-## 室內地圖牆多，畫面外環帶上的點常壓到岩壁或路徑太遠，要多抽幾次（WP6.3）。
+## 室內地圖牆多，畫面外環帶上的點常壓到岩壁或路徑太遠，要多抽幾次。
 var spawn_attempts: int = 0
 ## 方塊障礙物（XZ 平面的矩形）與高度。
 var boxes: Array[Rect2] = []
@@ -338,7 +338,7 @@ func resolve_circle_indexed(point: Vector2, radius: float) -> Vector2:
 	return result
 
 
-## 與 overlaps_circle 相同，但只檢查 point 所在格附近的障礙物（WP6.3：室內地圖有上百個方塊，
+## 與 overlaps_circle 相同，但只檢查 point 所在格附近的障礙物（室內地圖有上百個方塊，
 ## 生成點每次要抽好幾個位置）。沒有索引、或 radius 超過建立索引時的 reach，就照舊逐一檢查。
 ## 正確性：與圓重疊的障礙物，外擴 reach 後一定蓋住 point，所以一定在 point 那一格的清單裡。
 func overlaps_circle_indexed(point: Vector2, radius: float) -> bool:
@@ -363,7 +363,7 @@ func overlaps_circle_indexed(point: Vector2, radius: float) -> bool:
 	return false
 
 
-## 與 segment_clear 相同，但只檢查 b 所在格附近的障礙物（投射物每一步的移動很短，WP6.3）。
+## 與 segment_clear 相同，但只檢查 b 所在格附近的障礙物（投射物每一步的移動很短）。
 ## 沒有索引、或線段長度 + radius 超過建立索引時的 reach，就照舊逐一檢查。
 ## 正確性：離線段不到 radius 的障礙物，離 b 不到「線段長度 + radius」≤ reach，所以在 b 那一格的清單裡。
 func segment_clear_indexed(a: Vector2, b: Vector2, radius: float) -> bool:

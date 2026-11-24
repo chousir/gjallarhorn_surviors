@@ -1,12 +1,12 @@
 class_name HubHud
 extends CanvasLayer
-## 主城的介面（WP4.3；S1.4-05、SV-01）。灰盒版面，參考展示圖 art_source/mockups/13_hub.jpg：
+## 主城的介面（S1.4-05、SV-01）。灰盒版面，參考展示圖 art_source/mockups/13_hub.jpg：
 ## - 左上：角色名、職業與 Base／Job 等級、碎銀與盟約印記。
 ## - 上方中央：地名「號角堡・盟誓廣場」。
 ## - 右上：快捷按鈕「角色 C」「切換角色 X」「選項 Esc」（按鈕不拿焦點，空白鍵不會誤按）。
 ## - 下方中央：靠近 NPC 時的互動提示「與 〇〇 交談 [空白鍵]」。
-## - 功能視窗（HubDialog）、統領的選圖介面（ExpeditionPanel，WP4.4）、角色面板（CharacterPanel，WP4.5）、
-##   行商（TraderPanel，WP5.5）、鐵匠（SmithPanel，WP5.6）與選項選單（HubMenu）。
+## - 功能視窗（HubDialog）、統領的選圖介面（ExpeditionPanel）、角色面板（CharacterPanel）、
+##   行商（TraderPanel）、鐵匠（SmithPanel）與選項選單（HubMenu）。
 ## 資料的讀寫與按鍵都在 Hub，這裡只顯示與發訊號。
 
 signal character_pressed
@@ -41,7 +41,7 @@ var trader: TraderPanel
 var smith: SmithPanel
 var skald: SkaldPanel
 var beastmaster: BeastmasterPanel
-## 成就達成的通知（WP6.1）。
+## 成就達成的通知。
 var achievement_toast: AchievementToast
 
 
@@ -101,7 +101,7 @@ func set_prompt(npc_id: String) -> void:
 		)
 
 
-## 成就達成的通知（WP6.1；Achievements.newly_reached 的結果，空的時什麼都不做）。
+## 成就達成的通知（Achievements.newly_reached 的結果，空的時什麼都不做）。
 func notify_achievements(ids: PackedStringArray) -> void:
 	achievement_toast.notify(ids)
 

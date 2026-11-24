@@ -1,6 +1,6 @@
 class_name CardText
 extends RefCounted
-## 魔物卡片的顯示文字（WP5.4；卡片頁、裝備詳細資料共用）：名稱沿用 LootText（「怪物名 + 卡片」），
+## 魔物卡片的顯示文字（卡片頁、裝備詳細資料共用）：名稱沿用 LootText（「怪物名 + 卡片」），
 ## 效果一行一個數值（「STR +3」「對野獸傷害 +15%」「擊殺回復 HP +0.5」），數值名稱沿用 GearText。
 
 

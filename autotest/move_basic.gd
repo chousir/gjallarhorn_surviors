@@ -1,5 +1,5 @@
 extends AutoTestScenario
-## move_basic（WP1.1）：在灰盒地圖上
+## move_basic：在灰盒地圖上
 ## 1. 以滑鼠點地依序走到四個定點，每段直線都被障礙物擋住，必須繞路；
 ## 2. 鍵盤直走與斜走；
 ## 3. 鍵盤輸入取消點地移動；
@@ -37,7 +37,7 @@ var _last_trail_point: Vector2 = Vector2.INF
 
 
 func run() -> void:
-	# 這個情境不測升級三選一：升級不停下來選卡（WP3.1）。
+	# 這個情境不測升級三選一：升級不停下來選卡。
 	Arena.level_up_draft = false
 	Arena.run_loot = false
 	Arena.run_meat = false
@@ -121,7 +121,7 @@ func _walk_leg(index: int) -> void:
 func _check_keyboard_straight_and_diagonal() -> void:
 	var motor: PlayerMotor = _arena.motor
 	# 上一張截圖存檔會讓接下來幾幀特別長；按鍵與放開各用掉一幀但不計入時間，
-	# 長幀落在那裡會讓量到的速度偏高（WP2.4 實測 5.8）。先等長幀過去再量。
+	# 長幀落在那裡會讓量到的速度偏高。先等長幀過去再量。
 	await wait_frames(SETTLE_FRAMES)
 	var start: Vector2 = motor.position
 	var elapsed: float = await _hold_actions([&"move_right"], KEY_HOLD_SECONDS)
@@ -150,7 +150,7 @@ func _check_speed(distance: float, elapsed: float, label: String) -> void:
 
 ## 同時按住多個動作 seconds 秒（遊戲時間）再放開，回傳實際按住期間的遊戲時間。
 ## 全部的鍵在同一幀按下、同一幀放開。逐一 press_action 會各隔一幀：斜走時頭尾各有一幀只走單一方向，
-## 那兩幀的長短差超過 2 ms，位移就不是正 45 度（WP3B.4 收尾時 10 次中有 2 次差 0.012～0.019）。
+## 那兩幀的長短差超過 2 ms，位移就不是正 45 度。
 func _hold_actions(actions: Array[StringName], seconds: float) -> float:
 	await _send_together(actions, true)
 	var elapsed: float = 0.0

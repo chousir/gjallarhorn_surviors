@@ -30,7 +30,7 @@ var crits: PackedByteArray = []
 ## 傷害類型（HitLog.TYPE_*）。
 var damage_types: PackedByteArray = []
 ## 追蹤：目標怪物的唯一識別碼（0 = 不追蹤）、上次找到牠的索引（快取）、每秒最多轉多少弧度。
-## 魔力彈（WP3B.2）另有兩項：開始轉向前還要直飛多久（秒；散開後才收攏），以及隨距離加快的係數 gain
+## 魔力彈另有兩項：開始轉向前還要直飛多久（秒；散開後才收攏），以及隨距離加快的係數 gain
 ## ——每秒最多轉 max(turn_rate, gain × 速度 ÷ 離目標的距離)：越接近轉得越快。對不動的目標，
 ## 偏角 φ 的變化率 = (速度 ÷ 距離) × (sin φ − gain)，所以 gain > 1 時偏角一定縮小、不會繞著目標打轉
 ## （目標以速度 u 橫移時要 gain > 1 + u ÷ 速度）。gain = 0 是固定速率（英靈彈）。
@@ -44,7 +44,7 @@ var homing_gains: PackedFloat32Array = []
 var pierce_chances: PackedFloat32Array = []
 var pierced: PackedInt32Array = []
 var pierced_counts: PackedInt32Array = []
-## 天賦金框「秘法洪流」（K8，WP5.8）：每貫穿一隻，之後的命中傷害 × (1 + 這個值 × 已貫穿的隻數)。
+## 天賦金框「秘法洪流」（K8）：每貫穿一隻，之後的命中傷害 × (1 + 這個值 × 已貫穿的隻數)。
 var pierce_ramps: PackedFloat32Array = []
 ## 貫穿擲骰用的亂數（Battle 給戰鬥亂數）；只有貫穿機率 > 0 的投射物會擲。
 var rng: Rng
@@ -82,7 +82,7 @@ func _init(map: ArenaMap, config: Dictionary) -> void:
 	pierce_ramps.resize(capacity)
 
 
-## 從 origin 往 direction（單位向量）發射；飛行距離約為 range（乘上 lifetime_slack）。
+## 從 origin 往 direction（單位向量）發射；飛行距離是 range 乘上 lifetime_slack。
 ## 容量已滿時放棄並回傳 false。
 func fire(
 	origin: Vector2,

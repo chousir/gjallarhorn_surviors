@@ -1,6 +1,6 @@
 class_name Trader
 extends RefCounted
-## 侏儒行商（WP5.5；S1.10-02～04、SX-11）：販賣頁的清單、鎖定、售價、成交，購買頁的礦石。
+## 侏儒行商（S1.10-02～04、SX-11）：販賣頁的清單、鎖定、售價、成交，購買頁的礦石。
 ## 不依賴場景樹；帳號檔與角色檔由呼叫端傳入，存檔也由呼叫端負責。
 ##
 ## - 販賣頁 8 類（S1.10-02）：7 種部位（GearSlots.SLOT_TYPES，飾品兩欄合成一類）+ 卡片；另有「全部」。
@@ -339,7 +339,7 @@ func ore_price(ore_id: String) -> int:
 	return int(ore(ore_id).get("price", 0))
 
 
-## 精煉到 target_level 要用哪一種礦石（refine_min ≤ 目標 ≤ refine_max；WP5.6 用）。沒有時回傳空字串。
+## 精煉到 target_level 要用哪一種礦石（refine_min ≤ 目標 ≤ refine_max；鐵匠用）。沒有時回傳空字串。
 func ore_for_refine(target_level: int) -> String:
 	for entry: Dictionary in ores:
 		if (

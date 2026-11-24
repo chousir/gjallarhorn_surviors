@@ -1,11 +1,11 @@
 class_name RunAmbience
 extends RefCounted
-## 時段與天氣（SV-02，WP3.6）：每局隨機一個時段（清晨、正午、黃昏、夜晚）與一種天氣（晴朗、陰天、起霧），
+## 時段與天氣（SV-02）：每局隨機一個時段（清晨、正午、黃昏、夜晚）與一種天氣（晴朗、陰天、起霧），
 ## 只影響光照與上方的標示文字（純視覺，不影響戰鬥）。資料在 balance.json 的 ambience：
 ## - 時段：太陽的顏色、強度、俯角（度），環境光的顏色與強度，背景色。
 ## - 天氣：太陽強度與環境光強度的倍率、霧的濃度（0 = 沒有霧）與顏色。
 ## 亂數由 Arena 另外建立（世界種子 + 偏移），不消耗戰鬥的任何亂數序列。
-## 室內地圖（WP6.3）：地圖檔有 lighting 時不抽時段與天氣，改用 lighting 的固定光照（見 from_lighting），
+## 室內地圖：地圖檔有 lighting 時不抽時段與天氣，改用 lighting 的固定光照（見 from_lighting），
 ## 上方標示的文字是 lighting.label 的翻譯（例如「地底」）。
 
 var time_id: String = ""
