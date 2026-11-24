@@ -29,7 +29,7 @@ static func per_hit(battle: Battle, scaling: String, multiplier: float) -> float
 		battle.stats.base_power(scaling),
 		multiplier,
 		battle.stats.damage_bonus(scaling),
-		battle.run.level,
+		battle.run.damage_multiplier(),
 		false,
 		battle.stats.crit_damage(),
 		0.0

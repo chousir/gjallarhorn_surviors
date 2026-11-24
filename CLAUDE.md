@@ -114,7 +114,7 @@ D:\blender\blender.exe --background --factory-startup --python tools\blender\<�
 
 - **邏輯與呈現分離**：戰鬥邏輯在 XZ 平面以 `Vector2` 運算；`core/` 不依賴場景樹，可 headless 測試。
 - **資料驅動**：所有數值、清單、機率放在 `data/*.json`。程式裡不得寫死平衡數字。
-- **公式集中**：公式都是 `core/formulas.gd` 的純函式，逐一對應 `03-formulas.md` 並有測試。
+- **公式集中**：公式都是 `core/formulas.gd` 的純函式，逐一對應 `03-formulas.md` 並有測試；素質換算的算式在 `data/stats/attributes.json`（`FormulaSet`）。
 - **怪群不用節點**：一般怪、投射物、掉落物、傷害數字都由管理器以陣列與物件池處理，MultiMesh 渲染。
 - **可重現**：機率判定都走 `core/rng.gd`，測試使用固定種子。
 - **顯示文字走翻譯表**：`data/strings/zh_TW.csv`；程式只用 ID（由閘門檢查）。

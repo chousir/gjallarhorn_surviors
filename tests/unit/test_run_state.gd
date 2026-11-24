@@ -1,7 +1,14 @@
 extends GutTest
 ## game/run/run_state.gd：本局等級、經驗、升級加成（S1.5-01）、受傷與死亡。
 
-const RUN_LEVEL: Dictionary = {"xp_base": 5.0, "xp_linear": 4.0, "xp_quadratic": 0.6}
+const RUN_LEVEL: Dictionary = {
+	"xp_base": 5.0,
+	"xp_linear": 4.0,
+	"xp_quadratic": 0.6,
+	"damage_per_level": 0.03,
+	"hp_per_level": 0.005,
+	"heal_ratio": 0.3
+}
 const EPSILON: float = 0.0001
 
 

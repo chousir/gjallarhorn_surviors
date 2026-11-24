@@ -175,8 +175,6 @@ var _cast_light_color: Color = Color.WHITE
 ## 普攻的灰盒顏色（技能資料的 greybox_color）。
 var _attack_color: Color = Color.WHITE
 var _seen_attacks: int = 0
-var _attack_haste_per_dex: float = 0.0
-var _attack_interval_min: float = 0.0
 var _class_data: Dictionary = {}
 var _skill_table: Dictionary = {}
 var _draft_config: Dictionary = {}
@@ -257,9 +255,6 @@ func _init(
 	_cast_light = bool(class_data.get("cast_light", false))
 	_cast_light_color = Color(str(class_data.get("cast_light_color", "ffffff")))
 	var weapons: Dictionary = _section(balance, "weapon_classes")
-	var combat: Dictionary = _section(balance, "combat_stats")
-	_attack_haste_per_dex = float(combat.get("attack_haste_per_dex", 0.0))
-	_attack_interval_min = float(combat.get("attack_interval_min", 0.0))
 	_weapon_intervals = {}
 	for weapon_id: String in weapons:
 		var weapon: Variant = weapons[weapon_id]
@@ -440,7 +435,11 @@ func _take_hits(raw_hits: PackedFloat32Array) -> void:
 			damage_numbers.spawn(motor.position, 0.0, DamageNumberManager.KIND_MISS)
 			continue
 		# 護盾（神祇馬格尼）先吸收；沒有護盾時 absorb 原樣回傳。
-		var incoming: float = run.absorb(Formulas.damage_taken(raw, armor, reduction, def_pct))
+		var incoming: float = run.absorb(
+			Formulas.damage_taken(
+				raw, armor, reduction, def_pct, stats.damage_reduction_cap, stats.min_damage_taken
+			)
+		)
 		var dealt: float = run.take_hit(incoming)
 		damage_numbers.add_player_hit(motor.position, dealt)
 		step_hits_taken += 1
@@ -470,7 +469,7 @@ func _resolve_hits() -> void:
 				_drop_loot(position, hits.types[k])
 			if meat_enabled:
 				meat.on_kill(position, enemies.type_rank[hits.types[k]])
-	var lifesteal: float = stats.lifesteal()
+	var lifesteal: float = stats.bonus(StatIds.LIFESTEAL)
 	if lifesteal > 0.0 and direct_damage > 0.0:
 		run.heal(direct_damage * lifesteal)
 	# 魔物卡片的擊殺回復：這一步每擊殺一隻回復固定的 HP。
@@ -487,19 +486,15 @@ func _number_kind(hit: int) -> int:
 	return DamageNumberManager.KIND_NORMAL
 
 
-## 普攻間隔（03-formulas.md 第 5 節）：目前武器類別的基礎間隔 × (1 − 普攻冷卻縮減點數的縮減比例)
-## × 100 ÷ (100 + 急速 + 0.17 × DEX)，下限 0.2 秒。
+## 普攻間隔（03-formulas.md 第 5 節）：目前武器類別的基礎間隔 × (1 − 普攻冷卻縮減點數的縮減比例)，
+## 再代入資料檔的算式 attack_interval（急速、DEX、下限）。
 func basic_attack_interval() -> float:
 	var reduction: float = Formulas.cooldown_reduction_ratio(
 		attack.affix_total(SkillInstance.AFFIX_COOLDOWN),
 		stats.cooldown_points_cap,
 		stats.cooldown_points_half
 	)
-	return Formulas.attack_interval(
-		basic_attack_base_interval() * (1.0 - reduction),
-		Formulas.attack_haste(stats.haste(), stats.attribute(StatIds.DEX), _attack_haste_per_dex),
-		_attack_interval_min
-	)
+	return stats.attack_interval(basic_attack_base_interval() * (1.0 - reduction))
 
 
 ## 目前武器類別的普攻基礎間隔（沒有急速時的間隔）。
@@ -772,7 +767,7 @@ func _step_meat(delta: float) -> void:
 	step_meat_eaten = meat.collect(delta, motor.position)
 	if step_meat_eaten <= 0:
 		return
-	var each: float = Formulas.meat_heal(run.max_hp, stats.attribute(StatIds.VIT))
+	var each: float = Formulas.meat_heal(run.max_hp, stats.heal_multiplier())
 	meat_healed += run.heal(each * step_meat_eaten)
 
 

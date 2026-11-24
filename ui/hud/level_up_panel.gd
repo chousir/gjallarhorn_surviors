@@ -168,19 +168,10 @@ func _show_level_bonus() -> void:
 		% [
 			level,
 			_percent(
-				(
-					Formulas.run_level_damage_multiplier(level)
-					- Formulas.run_level_damage_multiplier(level - 1)
-				)
+				battle.run.damage_multiplier_at(level) - battle.run.damage_multiplier_at(level - 1)
 			),
 			_percent(
-				(
-					(
-						Formulas.run_level_hp_multiplier(level)
-						/ Formulas.run_level_hp_multiplier(level - 1)
-					)
-					- 1.0
-				)
+				(battle.run.hp_multiplier_at(level) / battle.run.hp_multiplier_at(level - 1)) - 1.0
 			),
 		]
 	)

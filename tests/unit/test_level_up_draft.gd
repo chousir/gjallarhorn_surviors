@@ -147,11 +147,7 @@ func test_basic_attack_cooldown_points() -> void:
 	for class_id: String in ["swordsman", "mage"]:
 		_battle = _make(class_id)
 		var stats: CharacterStats = _battle.stats
-		var haste: float = Formulas.attack_haste(
-			stats.haste(),
-			stats.attribute(StatIds.DEX),
-			float(GameData.get_balance_section("combat_stats").get("attack_haste_per_dex", 0.0))
-		)
+		var haste: float = stats.haste() + 0.17 * stats.attribute(StatIds.DEX)
 		var base: float = _battle.basic_attack_base_interval()
 		assert_almost_eq(
 			_battle.basic_attack_interval(),

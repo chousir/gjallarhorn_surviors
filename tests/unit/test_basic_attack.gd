@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## game/combat/basic_attack.gd 與 hit_log.gd：自動索敵、冷卻、近戰扇形、發射投射物、命中紀錄。
 
 const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
@@ -67,6 +67,7 @@ var _calculator: DamageCalculator
 
 
 func before_each() -> void:
+	super()
 	_map = (
 		ArenaMap
 		. from_layout(
@@ -82,11 +83,29 @@ func before_each() -> void:
 	_projectiles = ProjectileManager.new(_map, {"capacity": 10, "lifetime_slack": 1.0})
 	_log = HitLog.new()
 	# ATK 10、MATK 7、素質全 0（沒有爆擊）：每一下的傷害 = 10 或 7 × 本局等級倍率。
-	var stats: CharacterStats = CharacterStats.new(
-		{"attack_type": "melee"}, {}, {"combat_stats": {"crit_damage_base": 1.5}}
+	var stats: CharacterStats = (
+		CharacterStats
+		. new(
+			{"attack_type": "melee"},
+			{},
+			{
+				"combat_stats": {"crit_damage_base": 1.5},
+				"attribute_formulas": GameData.get_balance_section("attribute_formulas"),
+			}
+		)
 	)
 	GearFixture.equip(stats, {GearFixture.KEY: {"equipment_atk": 10.0, "equipment_matk": 7.0}})
-	_run = RunState.new(100.0, {"xp_base": 5.0, "xp_linear": 4.0, "xp_quadratic": 0.6})
+	_run = RunState.new(
+		100.0,
+		{
+			"xp_base": 5.0,
+			"xp_linear": 4.0,
+			"xp_quadratic": 0.6,
+			"damage_per_level": 0.03,
+			"hp_per_level": 0.005,
+			"heal_ratio": 0.3
+		}
+	)
 	_calculator = DamageCalculator.new(stats, _run, Rng.new(1))
 
 

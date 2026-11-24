@@ -94,10 +94,7 @@ func _check_run(class_id: String, seed_value: int) -> void:
 	assert_gt(reached_at, 0.0, "%s 在 %.0f 秒內打到 Lv.%d" % [label, TIME_LIMIT, target])
 	assert_eq(run.level, target, "%s 停在 Lv.%d" % [label, target])
 	assert_almost_eq(
-		run.max_hp,
-		base_hp * Formulas.run_level_hp_multiplier(run.level),
-		0.0001,
-		"%s 的最大 HP 套用本局等級加成" % label
+		run.max_hp, base_hp * run.hp_multiplier_at(run.level), 0.0001, "%s 的最大 HP 套用本局等級加成" % label
 	)
 	var expected_multiplier: float = 1.0 + DAMAGE_PER_LEVEL * float(target - 1)
 	assert_almost_eq(

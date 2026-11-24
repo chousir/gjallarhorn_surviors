@@ -99,30 +99,21 @@ static func commit(character: Dictionary, allocation: AttributeAllocation) -> vo
 static func derived(
 	stats: CharacterStats, base_level: int, balance: Dictionary
 ) -> Array[Dictionary]:
-	var combat: Dictionary = _section(balance, "combat_stats")
 	var weapons: Dictionary = _section(balance, "weapon_classes")
 	var weapon: Variant = weapons.get(stats.weapon_class, {})
 	var weapon_interval: float = float(
 		(weapon as Dictionary).get("attack_interval", 1.0) if weapon is Dictionary else 1.0
 	)
 	var haste: float = stats.haste()
-	var dex: float = stats.attribute(StatIds.DEX)
 	var values: Dictionary[String, float] = {
 		"max_hp": stats.max_hp(base_level, 1),
 		"atk": stats.atk(),
 		"matk": stats.matk(),
 		"haste": haste,
-		"cooldown": 1.0 - Formulas.cooldown_multiplier(haste),
-		"attack_interval":
-		Formulas.attack_interval(
-			weapon_interval,
-			Formulas.attack_haste(haste, dex, float(combat.get("attack_haste_per_dex", 0.0))),
-			float(combat.get("attack_interval_min", 0.0))
-		),
-		"cast_single":
-		1.0 - Formulas.cast_time(1.0, dex, Formulas.CAST_DEX_THRESHOLD_SINGLE, stats.cast_speed()),
-		"cast_area":
-		1.0 - Formulas.cast_time(1.0, dex, Formulas.CAST_DEX_THRESHOLD_AREA, stats.cast_speed()),
+		"cooldown": 1.0 - Formulas.cooldown_multiplier(haste, stats.haste_base),
+		"attack_interval": stats.attack_interval(weapon_interval),
+		"cast_single": 1.0 - stats.cast_time(1.0, false),
+		"cast_area": 1.0 - stats.cast_time(1.0, true),
 		"crit_rate": stats.crit_rate(),
 		"crit_damage": stats.crit_damage(),
 		"double_cast": stats.double_cast_rate(),

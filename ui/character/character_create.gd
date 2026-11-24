@@ -233,7 +233,11 @@ func _refresh_all() -> void:
 
 func _refresh_attributes() -> void:
 	points_label.text = (
-		tr("UI_CREATE_POINTS") % [allocation.remaining, Formulas.CREATION_ATTRIBUTE_POINTS]
+		tr("UI_CREATE_POINTS")
+		% [
+			allocation.remaining,
+			AttributeAllocation.creation_points(GameData.get_balance_section("attributes"))
+		]
 	)
 	for attribute: String in plus_buttons:
 		attribute_value_labels[attribute].text = str(allocation.values[attribute])

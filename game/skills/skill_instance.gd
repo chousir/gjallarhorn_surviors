@@ -119,6 +119,7 @@ func cooldown(stats: CharacterStats) -> float:
 	return Formulas.actual_cooldown(
 		base_cooldown(),
 		stats.haste(),
+		stats.haste_base,
 		affix(AFFIX_COOLDOWN),
 		stats.cooldown_points_cap,
 		stats.cooldown_points_half
@@ -131,17 +132,8 @@ func base_cooldown() -> float:
 
 ## 詠唱時間（第 6 節）。
 func cast_time(stats: CharacterStats) -> float:
-	var threshold: float = (
-		Formulas.CAST_DEX_THRESHOLD_AREA
-		if str(data.get("cast_threshold", "")) == CAST_THRESHOLD_AREA
-		else Formulas.CAST_DEX_THRESHOLD_SINGLE
-	)
-	return Formulas.cast_time(
-		float(data.get("base_cast", 0.0)),
-		stats.attribute(StatIds.DEX),
-		threshold,
-		stats.cast_speed()
-	)
+	var area: bool = str(data.get("cast_threshold", "")) == CAST_THRESHOLD_AREA
+	return stats.cast_time(float(data.get("base_cast", 0.0)), area)
 
 
 ## 觸發距離（射程）。

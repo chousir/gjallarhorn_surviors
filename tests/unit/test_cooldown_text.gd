@@ -16,6 +16,7 @@ func test_tooltip_cooldown_line() -> void:
 	var actual: float = Formulas.actual_cooldown(
 		5.0,
 		8.4,
+		100.0,
 		18.0,
 		float(cooldown_points.get("cap", 0.0)),
 		float(cooldown_points.get("half_points", 0.0))

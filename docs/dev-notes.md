@@ -63,6 +63,8 @@
 - JSON 讀回的數字都是浮點數（存檔用 `SaveSchema` 的預設值型別與 `INT_MAP_FIELDS` 轉回）。
 - 透視鏡頭照到的地面是梯形：夾限用內接矩形（`FollowCamera.view_extents()`）。
 - `ArenaMap.segment_clear(a, b, 0)` 不能當視線用（偵測不到方塊）：視線一律 `ArenaMap.line_of_sight`，索敵一律走 `Targeting`。
+- `Expression`（資料檔的算式，`FormulaSet`）：輸入名不能和全域函式同名（`str`、`int` 解析失敗）；`a if c else b` 能解析但算錯（回傳 a）；未知的名稱要到 `execute` 才失敗；兩個整數相除是整數除法（輸入一律轉成浮點數）；`sqrt(-1)`、`1 / 0` 不報錯而是 nan、inf；`execute` 要傳 `show_error = false`，否則引擎錯誤會讓 GUT 判失敗。數字的解析和 GDScript 常數一致（改寫前後 1044 個數值逐位元相同）。
+- 有 class_name 的新腳本要先跑一次 `--import` 才會註冊；沒註冊時 `run_tests.ps1 -Select` 只會看到「找不到型別」。
 
 ## 5. 子系統的接點
 

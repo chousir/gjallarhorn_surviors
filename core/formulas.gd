@@ -4,59 +4,11 @@ extends RefCounted
 ## 不依賴場景樹，可在 headless 測試中直接呼叫。
 ##
 ## 數值的放法：
-## - 【規格】的數值（原始需求明定、不可任意更動）是公式結構的一部分，寫成本檔的常數。
-## - 【提案】的數值（待使用者審稿、之後要調整）放在平衡區段，由呼叫端當參數傳進來；
-##   本檔不讀檔、不依賴 GameData，所以測試可以直接給任意係數。
+## - 素質換算成角色數值（ATK、急速、爆擊、最大 HP、普攻間隔、詠唱……，第 1～8、10 節）的算式
+##   寫在 data/stats/attributes.json，由 FormulaSet 計算，不在本檔。
+## - 本檔留下每一下都要算的公式（技能傷害、承傷）與曲線的形狀（冷卻、本局等級、經驗……）；
+##   它們的係數放在平衡區段，由呼叫端當參數傳進來。本檔不讀檔、不依賴 GameData。
 ## 百分比一律用小數表示（0.2 = 20%）。
-
-# ---- 第 1 節：素質【規格】 ----
-## 創角的初始素質點（S1.2-02）。
-const CREATION_ATTRIBUTE_POINTS: int = 48
-## 近戰職業每點 STR 的 ATK；遠程職業每點 STR 的 ATK（S1.7-01）。
-const MELEE_ATK_PER_STR: float = 3.0
-const RANGED_ATK_PER_STR: float = 1.0
-## 每點 AGI 的急速與迴避（S1.7-02）。
-const HASTE_PER_AGI: float = 0.67
-const EVASION_PER_AGI: float = 0.002
-## 每點 VIT 的最大 HP%、HP／秒、治療量%（S1.7-03）。
-const HP_PCT_PER_VIT: float = 0.02
-const REGEN_PER_VIT: float = 0.1
-const HEAL_PCT_PER_VIT: float = 0.02
-## 每點 INT 的 MATK（S1.7-04）。
-const MATK_PER_INT: float = 3.0
-## 每點 DEX 的二重詠唱；遠程職業每點 DEX 的 ATK（S1.7-05）。
-const DOUBLE_CAST_PER_DEX: float = 0.001
-const RANGED_ATK_PER_DEX: float = 3.0
-## 每點 LUK 的爆擊、迴避、二重詠唱（S1.7-06）。
-const CRIT_PER_LUK: float = 0.003
-const EVASION_PER_LUK: float = 0.001
-const DOUBLE_CAST_PER_LUK: float = 0.0005
-
-# ---- 第 3、4 節 ----
-## 03-formulas.md 第 4 節：急速換算冷卻的基準值（公式結構的一部分，屬【規格】，不是平衡參數）。
-const HASTE_BASE: float = 100.0
-## S1.5-01【規格】：本局每升 1 級，總傷害 +3%。
-const RUN_LEVEL_DAMAGE_PER_LEVEL: float = 0.03
-## S1.5-01【規格】：本局每升 1 級，最大 HP +0.5%。
-const RUN_LEVEL_HP_PER_LEVEL: float = 0.005
-## S1.5-01、S1.7-14【規格】：本局升級時立即回復最大 HP 的 30%。
-const RUN_LEVEL_HEAL_RATIO: float = 0.3
-
-# ---- 第 6 節：詠唱【規格：達門檻瞬發】 ----
-const CAST_DEX_THRESHOLD_SINGLE: float = 100.0
-const CAST_DEX_THRESHOLD_AREA: float = 150.0
-## 詠唱速度換算的基準值（與急速同一種形式）。
-const CAST_SPEED_BASE: float = 100.0
-
-# ---- 第 7 節：上限【規格】 ----
-const CRIT_RATE_CAP: float = 1.0
-const DOUBLE_CAST_CAP: float = 1.0
-
-# ---- 第 9 節：承傷【規格】 ----
-## 百分比減傷上限 60%（S1.7-10）。
-const DAMAGE_REDUCTION_CAP: float = 0.6
-## 承傷的最低值（S1.7-10）。
-const MIN_DAMAGE_TAKEN: float = 1.0
 
 # ---- 第 10 節：回復【規格】 ----
 ## 烤肉回復最大 HP 的 15%，至少 30 點（S1.7-12）。
@@ -81,87 +33,39 @@ const TIER_GROWTH: float = 0.1
 ## 乘法的浮點誤差（例如 0.35 × 20 = 6.999…）不要讓 floor 少給 1 點。
 const XP_EPSILON: float = 1e-6
 
-# ==== 第 1 節：素質 ====
-
-
-## 03-formulas.md 第 1 節【提案】：素質目前值為 value 時，升到 value + 1 的消耗
-## = floor((value − 1) ÷ step) + base。平衡區段 attributes（point_cost_base、point_cost_step）。
-static func attribute_point_cost(value: int, cost_base: int, cost_step: int) -> int:
-	return floori(float(value - 1) / float(cost_step)) + cost_base
-
-
-## 把素質從 from_value 升到 to_value 的總消耗（逐點相加）。
-static func attribute_cost_between(
-	from_value: int, to_value: int, cost_base: int, cost_step: int
-) -> int:
-	var total: int = 0
-	for value: int in range(from_value, to_value):
-		total += attribute_point_cost(value, cost_base, cost_step)
-	return total
-
-
-## 03-formulas.md 第 1 節【提案】：Base 升到 new_level 時得到的素質點 = floor(new_level ÷ divisor) + base。
-## 平衡區段 attributes（points_per_level_base、points_per_level_divisor）。
-static func attribute_points_for_level(new_level: int, points_base: int, divisor: int) -> int:
-	return floori(float(new_level) / float(divisor)) + points_base
-
-
-## 第 1 節【規格】：AGI 換算的急速。
-static func haste_from_agi(agi: float) -> float:
-	return HASTE_PER_AGI * agi
-
-
-# ==== 第 2 節：ATK 與 MATK【規格】 ====
-
-
-## 近戰 ATK = 裝備 ATK + 3 × STR。
-static func melee_atk(equipment_atk: float, strength: float) -> float:
-	return equipment_atk + MELEE_ATK_PER_STR * strength
-
-
-## 遠程 ATK = 裝備 ATK + STR + 3 × DEX。
-static func ranged_atk(equipment_atk: float, strength: float, dexterity: float) -> float:
-	return equipment_atk + RANGED_ATK_PER_STR * strength + RANGED_ATK_PER_DEX * dexterity
-
-
-## MATK = 裝備 MATK + 3 × INT。
-static func matk(equipment_matk: float, intelligence: float) -> float:
-	return equipment_matk + MATK_PER_INT * intelligence
-
-
 # ==== 第 3 節：技能傷害【提案】 ====
 
 
 ## 單次傷害 = 基礎攻擊力 × 技能倍率 × (1 + 傷害加成) × 本局等級倍率 × (爆擊時) 爆擊傷害倍率 × (1 + 易傷)。
+## run_level_multiplier：本局等級倍率（RunState.damage_multiplier）；
 ## crit_damage：爆擊傷害倍率（基礎 1.5 加上各來源，平衡區段 combat_stats.crit_damage_base）。
 static func skill_damage(
 	base_power: float,
 	multiplier: float,
 	damage_bonus: float,
-	run_level: int,
+	run_level_multiplier: float,
 	is_crit: bool,
 	crit_damage: float,
 	vulnerability: float
 ) -> float:
-	var amount: float = (
-		base_power * multiplier * (1.0 + damage_bonus) * run_level_damage_multiplier(run_level)
-	)
+	var amount: float = base_power * multiplier * (1.0 + damage_bonus) * run_level_multiplier
 	if is_crit:
 		amount *= crit_damage
 	return amount * (1.0 + vulnerability)
 
 
-## 第 3 節【規格】：本局等級倍率 = 1 + 0.03 × (本局等級 − 1)。
-static func run_level_damage_multiplier(level: int) -> float:
-	return 1.0 + RUN_LEVEL_DAMAGE_PER_LEVEL * float(level - 1)
+## 第 3 節【規格】：本局等級倍率 = 1 + 每級加成 × (本局等級 − 1)。
+## 每級加成 0.03 在平衡區段 run_level.damage_per_level。
+static func run_level_damage_multiplier(level: int, per_level: float) -> float:
+	return 1.0 + per_level * float(level - 1)
 
 
 # ==== 第 4 節：急速與冷卻【規格】 ====
 
 
-## 冷卻倍率 = 100 ÷ (100 + 急速)。
-static func cooldown_multiplier(haste: float) -> float:
-	return HASTE_BASE / (HASTE_BASE + haste)
+## 冷卻倍率 = 基準 ÷ (基準 + 急速)。基準 100 在平衡區段 cooldown_curve.haste_base。
+static func cooldown_multiplier(haste: float, haste_base: float) -> float:
+	return haste_base / (haste_base + haste)
 
 
 ## 冷卻縮減點數的縮減比例（D-14）= 上限 × 點數 ÷ (點數 + 半值點數)：邊際遞減、永遠小於上限。
@@ -174,88 +78,25 @@ static func cooldown_reduction_ratio(points: float, cap: float, half_points: flo
 
 ## 實際冷卻 = 基礎冷卻 × 100 ÷ (100 + 急速) × (1 − 縮減比例)。急速不受縮減上限限制，兩者相乘。
 static func actual_cooldown(
-	base_cooldown: float, haste: float, cooldown_points: float, cap: float, half_points: float
+	base_cooldown: float,
+	haste: float,
+	haste_base: float,
+	cooldown_points: float,
+	cap: float,
+	half_points: float
 ) -> float:
 	return (
 		base_cooldown
-		* cooldown_multiplier(haste)
+		* cooldown_multiplier(haste, haste_base)
 		* (1.0 - cooldown_reduction_ratio(cooldown_points, cap, half_points))
 	)
 
 
-# ==== 第 5 節：普攻間隔【提案】 ====
-
-
-## 普攻急速 = 急速 + 0.17 × DEX（平衡區段 combat_stats.attack_haste_per_dex）。
-static func attack_haste(haste: float, dexterity: float, haste_per_dex: float) -> float:
-	return haste + haste_per_dex * dexterity
-
-
-## 普攻間隔 = max(下限, 武器基礎間隔 × 100 ÷ (100 + 普攻急速))。
-## 下限在平衡區段 combat_stats.attack_interval_min；武器基礎間隔在 weapon_classes。
-static func attack_interval(
-	weapon_interval: float, attack_haste_value: float, minimum: float
-) -> float:
-	return maxf(minimum, weapon_interval * HASTE_BASE / (HASTE_BASE + attack_haste_value))
-
-
-# ==== 第 6 節：詠唱時間 ====
-
-
-## 詠唱時間 = 基礎詠唱 × max(0, 1 − DEX ÷ 門檻) × 100 ÷ (100 + 詠唱速度)。
-## 門檻【規格】：單體技能 CAST_DEX_THRESHOLD_SINGLE、範圍技能 CAST_DEX_THRESHOLD_AREA；線性縮短【提案】。
-static func cast_time(
-	base_cast: float, dexterity: float, threshold: float, cast_speed: float
-) -> float:
-	var dex_factor: float = maxf(0.0, 1.0 - dexterity / threshold)
-	return base_cast * dex_factor * CAST_SPEED_BASE / (CAST_SPEED_BASE + cast_speed)
-
-
-# ==== 第 7 節：爆擊、二重詠唱、迴避 ====
-
-
-## 爆擊率 = LUK × 0.3% + 其他來源，上限 100%。
-static func crit_rate(luck: float, bonus: float) -> float:
-	return minf(CRIT_RATE_CAP, CRIT_PER_LUK * luck + bonus)
-
-
-## 二重詠唱率 = DEX × 0.1% + LUK × 0.05% + 其他來源，上限 100%。
-static func double_cast_rate(dexterity: float, luck: float, bonus: float) -> float:
-	return minf(
-		DOUBLE_CAST_CAP, DOUBLE_CAST_PER_DEX * dexterity + DOUBLE_CAST_PER_LUK * luck + bonus
-	)
-
-
-## 迴避率 = AGI × 0.2% + LUK × 0.1% + 其他來源，上限 cap【提案 75%，平衡區段 combat_stats.evasion_cap】。
-static func evasion_rate(agility: float, luck: float, bonus: float, cap: float) -> float:
-	return minf(cap, EVASION_PER_AGI * agility + EVASION_PER_LUK * luck + bonus)
-
-
-# ==== 第 8 節：最大 HP【提案】 ====
-
-
-## 最大 HP = (職業基礎 + 職業成長 × Base 等級 + 固定 HP 加成) × (1 + 0.02 × VIT + 其他 HP%)
-##         × (1 + 0.005 × (本局等級 − 1))。職業基礎與成長在 data/classes/（base_hp、hp_per_base_level）。
-static func max_hp(
-	class_base: float,
-	class_growth: float,
-	base_level: int,
-	flat_bonus: float,
-	vitality: float,
-	hp_pct_bonus: float,
-	run_level: int
-) -> float:
-	return (
-		(class_base + class_growth * float(base_level) + flat_bonus)
-		* (1.0 + HP_PCT_PER_VIT * vitality + hp_pct_bonus)
-		* run_level_hp_multiplier(run_level)
-	)
-
-
-## 最大 HP 的本局等級倍率 = 1 + 0.005 × (本局等級 − 1)【規格】。
-## 每次都由基礎值重算，不是每升一級乘上 1.005（那樣會複利）。
-static func run_level_hp_multiplier(level: int) -> float:
-	return 1.0 + RUN_LEVEL_HP_PER_LEVEL * float(level - 1)
+## 最大 HP 的本局等級倍率 = 1 + 每級加成 × (本局等級 − 1)【規格】；每級加成 0.005 在平衡區段
+## run_level.hp_per_level。每次都由基礎值重算，不是每升一級乘上 1.005（那樣會複利）。
+## 最大 HP 本身（第 8 節）是 data/stats/attributes.json 的算式 max_hp。
+static func run_level_hp_multiplier(level: int, per_level: float) -> float:
+	return 1.0 + per_level * float(level - 1)
 
 
 # ==== 第 9 節：承傷【規格】 ====
@@ -268,38 +109,33 @@ static func def_percent(total_def: float, constant: float) -> float:
 	return total_def / (total_def + constant)
 
 
-## 未迴避時的最終傷害 = max(1, (怪物傷害 − 固定護甲) × (1 − 百分比減傷) × (1 − 裝備 DEF%))，
-## 百分比減傷以 60% 為上限。迴避在呼叫端先判定（成功就是 Miss、傷害 0）。
+## 未迴避時的最終傷害 = max(最低, (怪物傷害 − 固定護甲) × (1 − 百分比減傷) × (1 − 裝備 DEF%))，
+## 百分比減傷以 reduction_cap 為上限。上限 0.6 與最低 1 在平衡區段 damage_taken。
+## 迴避在呼叫端先判定（成功就是 Miss、傷害 0）。
 static func damage_taken(
-	raw_damage: float, armor: float, reduction: float, def_pct: float
+	raw_damage: float,
+	armor: float,
+	reduction: float,
+	def_pct: float,
+	reduction_cap: float,
+	minimum: float
 ) -> float:
-	var capped: float = clampf(reduction, 0.0, DAMAGE_REDUCTION_CAP)
-	return maxf(
-		MIN_DAMAGE_TAKEN, (raw_damage - armor) * (1.0 - capped) * (1.0 - clampf(def_pct, 0.0, 1.0))
-	)
+	var capped: float = clampf(reduction, 0.0, reduction_cap)
+	return maxf(minimum, (raw_damage - armor) * (1.0 - capped) * (1.0 - clampf(def_pct, 0.0, 1.0)))
 
 
 # ==== 第 10 節：生命回復【規格】 ====
+# 自然回復與治療量倍率是 data/stats/attributes.json 的算式 regen、heal_multiplier。
 
 
-## 自然回復（HP／秒）= 0.1 × VIT + 裝備／祝福。
-static func natural_regen(vitality: float, bonus: float) -> float:
-	return REGEN_PER_VIT * vitality + bonus
+## 烤肉回復量 = max(30, 最大 HP × 15%) × 治療量倍率（CharacterStats.heal_multiplier）。
+static func meat_heal(max_hp_value: float, heal_multiplier: float) -> float:
+	return maxf(MEAT_HEAL_MIN, max_hp_value * MEAT_HEAL_RATIO) * heal_multiplier
 
 
-## 治療量倍率 = 1 + 0.02 × VIT。
-static func heal_multiplier(vitality: float) -> float:
-	return 1.0 + HEAL_PCT_PER_VIT * vitality
-
-
-## 烤肉回復量 = max(30, 最大 HP × 15%) × (1 + 0.02 × VIT)。
-static func meat_heal(max_hp_value: float, vitality: float) -> float:
-	return maxf(MEAT_HEAL_MIN, max_hp_value * MEAT_HEAL_RATIO) * heal_multiplier(vitality)
-
-
-## 升級回復量 = 最大 HP × 30%（以升級後的最大 HP 計）。
-static func run_level_heal(max_hp_value: float) -> float:
-	return max_hp_value * RUN_LEVEL_HEAL_RATIO
+## 升級回復量 = 最大 HP × 比例（以升級後的最大 HP 計；比例 0.3 在平衡區段 run_level.heal_ratio）。
+static func run_level_heal(max_hp_value: float, ratio: float) -> float:
+	return max_hp_value * ratio
 
 
 # ==== 第 11 節：本局經驗曲線【提案】 ====

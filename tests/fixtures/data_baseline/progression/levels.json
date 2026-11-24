@@ -1,6 +1,13 @@
 {
 	"balance": {
-		"run_level": {"xp_base": 5.0, "xp_linear": 4.0, "xp_quadratic": 0.38},
+		"run_level": {
+			"xp_base": 5.0,
+			"xp_linear": 4.0,
+			"xp_quadratic": 0.38,
+			"damage_per_level": 0.03,
+			"hp_per_level": 0.005,
+			"heal_ratio": 0.3
+		},
 		"character_level": {
 			"base_max_level": 99,
 			"job_max_level": 50,

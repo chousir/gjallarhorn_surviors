@@ -92,11 +92,29 @@ func before_each() -> void:
 	_enemies = EnemyManager.new(_map, MONSTERS, ENEMY_CONFIG)
 	_projectiles = ProjectileManager.new(_map, {"capacity": 20, "lifetime_slack": 1.15})
 	_log = HitLog.new()
-	var stats: CharacterStats = CharacterStats.new(
-		{"attack_type": "ranged"}, {}, {"combat_stats": {"crit_damage_base": 1.5}}
+	var stats: CharacterStats = (
+		CharacterStats
+		. new(
+			{"attack_type": "ranged"},
+			{},
+			{
+				"combat_stats": {"crit_damage_base": 1.5},
+				"attribute_formulas": GameData.get_balance_section("attribute_formulas"),
+			}
+		)
 	)
 	GearFixture.equip(stats, {GearFixture.KEY: {"equipment_matk": 7.0}})
-	var run: RunState = RunState.new(100.0, {"xp_base": 5.0, "xp_linear": 4.0, "xp_quadratic": 0.6})
+	var run: RunState = RunState.new(
+		100.0,
+		{
+			"xp_base": 5.0,
+			"xp_linear": 4.0,
+			"xp_quadratic": 0.6,
+			"damage_per_level": 0.03,
+			"hp_per_level": 0.005,
+			"heal_ratio": 0.3
+		}
+	)
 	_calculator = DamageCalculator.new(stats, run, Rng.new(1))
 
 

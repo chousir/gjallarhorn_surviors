@@ -37,7 +37,7 @@ func roll(
 		stats.base_power(scaling),
 		multiplier,
 		stats.damage_bonus(scaling),
-		run.level,
+		run.damage_multiplier(),
 		last_crit,
 		stats.crit_damage() + crit_damage_bonus,
 		0.0

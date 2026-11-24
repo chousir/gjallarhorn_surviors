@@ -6,8 +6,11 @@ extends RefCounted
 ##
 ## 架構文件寫的是 get(stat_id)，但 get 是 Object 內建的方法，不能覆寫，所以改叫 value_of。
 ## 最終值有快取，新增或移除修正時只清掉受影響數值的快取。
-## 素質 → 衍生數值（STR → ATK 等）的換算不在這裡，由上層依 Formulas 計算後再加成修正。
+## 素質 → 衍生數值（STR → ATK 等）的換算不在這裡，由 CharacterStats 依資料檔的算式（FormulaSet）計算。
 ## 不依賴場景樹。
+
+## 修正每變動一次加 1；上層（CharacterStats）依它判斷衍生數值的快取是否過期。
+var version: int = 0
 
 var _modifiers: Array[Modifier] = []
 var _cache: Dictionary[StringName, float] = {}
@@ -16,6 +19,7 @@ var _cache: Dictionary[StringName, float] = {}
 func add_modifier(modifier: Modifier) -> void:
 	_modifiers.append(modifier)
 	_cache.erase(modifier.stat_id)
+	version += 1
 
 
 ## 移除某個來源的全部修正，回傳移除幾筆。
@@ -29,6 +33,8 @@ func remove_by_source(source_id: String) -> int:
 		else:
 			kept.append(modifier)
 	_modifiers = kept
+	if removed > 0:
+		version += 1
 	return removed
 
 
@@ -43,12 +49,15 @@ func remove_by_source_prefix(prefix: String) -> int:
 		else:
 			kept.append(modifier)
 	_modifiers = kept
+	if removed > 0:
+		version += 1
 	return removed
 
 
 func clear() -> void:
 	_modifiers.clear()
 	_cache.clear()
+	version += 1
 
 
 ## 數值的最終值。

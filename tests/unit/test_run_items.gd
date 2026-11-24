@@ -131,11 +131,16 @@ func _snapshot(battle: Battle) -> Dictionary:
 	result["cast_speed"] = _cast_time(battle)
 	result["area_bonus"] = _flame_burst_area(battle)
 	result["damage_reduction"] = Formulas.damage_taken(
-		100.0, stats.armor(), stats.damage_reduction(), stats.def_percent()
+		100.0,
+		stats.armor(),
+		stats.damage_reduction(),
+		stats.def_percent(),
+		stats.damage_reduction_cap,
+		stats.min_damage_taken
 	)
 	result["periodic_heal"] = _heal_after(battle, 5.5)
 	result["haste"] = battle.basic_attack_interval()
-	result["lifesteal"] = stats.lifesteal()
+	result["lifesteal"] = stats.bonus(StatIds.LIFESTEAL)
 	result["double_cast_bonus"] = stats.double_cast_rate()
 	result["silver_gain"] = _silver_from(battle, 10.0)
 	result["melee_range_bonus"] = battle.attack.reach

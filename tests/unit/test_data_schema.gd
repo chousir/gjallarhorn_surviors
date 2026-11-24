@@ -198,25 +198,15 @@ func test_balance_pickups() -> void:
 
 func test_balance_attributes_and_combat_stats() -> void:
 	var attributes: Dictionary = GameData.get_balance_section("attributes")
-	for key: String in [
-		"initial_value",
-		"point_cost_base",
-		"point_cost_step",
-		"points_per_level_base",
-		"points_per_level_divisor"
-	]:
+	for key: String in ["initial_value", "max_value", "creation_points"]:
 		_assert_positive(attributes, key, "balance.attributes")
+	assert_gt(
+		int(attributes.get("max_value", 0)), int(attributes.get("initial_value", 0)), "素質上限高於初始值"
+	)
 	var combat_stats: Dictionary = GameData.get_balance_section("combat_stats")
-	for key: String in [
-		"crit_damage_base",
-		"evasion_cap",
-		"attack_haste_per_dex",
-		"attack_interval_min",
-		"def_constant"
-	]:
+	for key: String in ["crit_damage_base", "def_constant"]:
 		_assert_positive(combat_stats, key, "balance.combat_stats")
 	assert_gte(float(combat_stats.get("crit_damage_base", 0.0)), 1.0, "爆擊傷害倍率至少 1")
-	assert_lte(float(combat_stats.get("evasion_cap", 2.0)), 1.0, "迴避上限不超過 100%")
 	# 冷卻縮減點數（第 4 節，D-14）：上限 0 < cap < 1、半值點數 > 0。
 	var cooldown_points: Dictionary = GameData.get_balance_section("cooldown_points")
 	_assert_positive(cooldown_points, "cap", "balance.cooldown_points")
@@ -305,20 +295,15 @@ func _check_default_character(class_id: String, entry: Dictionary) -> void:
 	var attributes: Dictionary = CharacterStats.default_attributes(entry)
 	var config: Dictionary = GameData.get_balance_section("attributes")
 	var initial: int = int(config.get("initial_value", 1))
-	var spent: int = 0
 	for stat_id: StringName in StatIds.ATTRIBUTES:
 		var key: String = String(stat_id)
 		assert_true(attributes.has(key), "%s 的預設素質有 %s" % [class_id, key])
 		var value: int = int(attributes.get(key, 0))
 		assert_gte(value, initial, "%s.%s 不低於初始值" % [class_id, key])
-		spent += Formulas.attribute_cost_between(
-			initial,
-			value,
-			int(config.get("point_cost_base", 0)),
-			int(config.get("point_cost_step", 1))
-		)
-	assert_lte(
-		spent, Formulas.CREATION_ATTRIBUTE_POINTS, "%s 的預設素質用 48 點買得起（花 %d 點）" % [class_id, spent]
+	var allocation: AttributeAllocation = AttributeAllocation.for_creation(config)
+	assert_true(
+		allocation.apply_target(attributes),
+		"%s 的預設素質用創角點數買得起（花 %d 點）" % [class_id, allocation.spent()]
 	)
 	# 初始裝備（starter_gear 的第一件是武器，數值在 Tier 1 的 25～45 之內）。
 	assert_false(entry.has("starter_weapon"), "%s 沒有暫用武器了" % class_id)

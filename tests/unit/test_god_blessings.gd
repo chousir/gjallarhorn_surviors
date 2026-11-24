@@ -223,22 +223,15 @@ func test_attribute_affixes_change_derived_stats() -> void:
 	var haste: float = stats.haste()
 	var evasion: float = stats.evasion_rate()
 	_take("god_hermod", "agi", 4)
-	assert_almost_eq(
-		stats.haste() - haste, 5.0 * Formulas.HASTE_PER_AGI, EPSILON, "AGI +5：急速 +3.35"
-	)
+	assert_almost_eq(stats.haste() - haste, 5.0 * 0.67, EPSILON, "AGI +5：急速 +3.35")
 	assert_almost_eq(stats.evasion_rate() - evasion, 0.01, EPSILON, "AGI +5：迴避 +1%")
 	var class_data: Dictionary = GameData.get_class_data("swordsman")
 	var vit: float = stats.attribute(StatIds.VIT)
 	var hp: float = _battle.run.hp
 	_take("god_idunn", "vit", 4)
-	var expected_hp: float = Formulas.max_hp(
-		float(class_data["base_hp"]),
-		float(class_data["hp_per_base_level"]),
-		1,
-		0.0,
-		vit + 5.0,
-		0.0,
-		1
+	var expected_hp: float = (
+		(float(class_data["base_hp"]) + float(class_data["hp_per_base_level"]))
+		* (1.0 + 0.02 * (vit + 5.0))
 	)
 	assert_almost_eq(_battle.run.max_hp, expected_hp, 0.01, "VIT +5：最大 HP 照第 8 節")
 	assert_almost_eq(_battle.run.hp - hp, expected_hp - hp, 0.01, "增加的最大 HP 同時補進目前 HP")
@@ -268,15 +261,16 @@ func test_second_affixes_change_derived_stats() -> void:
 	var class_data: Dictionary = GameData.get_class_data("swordsman")
 	var vit: float = stats.attribute(StatIds.VIT)
 	_take("god_idunn", "hp_pct", 4)
-	var expected_hp: float = Formulas.max_hp(
-		float(class_data["base_hp"]), float(class_data["hp_per_base_level"]), 1, 0.0, vit, 0.15, 1
+	var expected_hp: float = (
+		(float(class_data["base_hp"]) + float(class_data["hp_per_base_level"]))
+		* (1.0 + 0.02 * vit + 0.15)
 	)
 	assert_almost_eq(_battle.run.max_hp, expected_hp, 0.01, "最大 HP +15%（和 VIT 的百分比相加）")
-	var cast_speed: float = stats.cast_speed()
+	var cast_speed: float = stats.bonus(StatIds.CAST_SPEED)
 	var burst: SkillInstance = _battle.learn_skill(GameData.get_skill("sw_flame_burst"))
 	var cast: float = burst.cast_time(stats)
 	_take("god_bragi", "cast_speed", 4)
-	assert_almost_eq(stats.cast_speed() - cast_speed, 15.0, EPSILON, "詠唱速度 +15")
+	assert_almost_eq(stats.bonus(StatIds.CAST_SPEED) - cast_speed, 15.0, EPSILON, "詠唱速度 +15")
 	assert_almost_eq(burst.cast_time(stats), cast * 100.0 / 115.0, EPSILON, "烈焰爆斬的詠唱照第 6 節變短")
 	var crit: float = stats.crit_rate()
 	_take("god_norns", "crit_bonus", 4)

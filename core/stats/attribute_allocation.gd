@@ -2,7 +2,7 @@ class_name AttributeAllocation
 extends RefCounted
 ## 素質配點（S1.2-02～03；03-formulas.md 第 1 節）：創角與角色面板共用。
 ## 每項素質從「下限」開始（創角時是初始值 1，角色面板時是已經存檔的值），用 points 點往上加；
-## 每加 1 點的消耗依目前值遞增（Formulas.attribute_point_cost），退回 1 點時退回同樣的消耗。
+## 每加 1 點的消耗依目前值遞增（平衡區段 attributes 的算式 point_cost），退回 1 點時退回同樣的消耗。
 ## 不依賴場景樹；平衡區段 attributes 區段由呼叫端傳進來。
 
 ## 六項素質目前的值（StatIds.ATTRIBUTES 的字串 → 值）。
@@ -12,16 +12,14 @@ var remaining: int = 0
 
 var _floors: Dictionary[String, int] = {}
 var _total_points: int = 0
-var _cost_base: int = 2
-var _cost_step: int = 10
 var _max_value: int = 99
+var _formulas: FormulaSet
 
 
 ## floors：每項素質的下限（缺的用 config.initial_value）；points：可以分配的點數；
-## config：平衡區段 attributes 區段（point_cost_base、point_cost_step、max_value、initial_value）。
+## config：平衡區段 attributes 區段（point_cost、max_value、initial_value）。
 func _init(floors: Dictionary, points: int, config: Dictionary) -> void:
-	_cost_base = int(config.get("point_cost_base", _cost_base))
-	_cost_step = int(config.get("point_cost_step", _cost_step))
+	_formulas = FormulaSet.for_allocation(config)
 	_max_value = int(config.get("max_value", _max_value))
 	var initial: int = int(config.get("initial_value", 1))
 	for attribute: StringName in StatIds.ATTRIBUTES:
@@ -31,9 +29,18 @@ func _init(floors: Dictionary, points: int, config: Dictionary) -> void:
 	reset()
 
 
-## 創角用：六項素質都是初始值、48 點（S1.2-02）。
+## 創角用：六項素質都是初始值、creation_points 點（48，S1.2-02）。
 static func for_creation(config: Dictionary) -> AttributeAllocation:
-	return AttributeAllocation.new({}, Formulas.CREATION_ATTRIBUTE_POINTS, config)
+	return AttributeAllocation.new({}, creation_points(config), config)
+
+
+static func creation_points(config: Dictionary) -> int:
+	return int(config.get("creation_points", 0))
+
+
+## 素質目前值為 value 時，升到 value + 1 的消耗（算式 point_cost）。
+func point_cost(value: int) -> int:
+	return floori(_formulas.evaluate("point_cost", [value]))
 
 
 ## 回到下限、點數全部退回。
@@ -47,7 +54,7 @@ func raise_cost(attribute: String) -> int:
 	var value: int = values.get(attribute, 0)
 	if value >= _max_value:
 		return 0
-	return Formulas.attribute_point_cost(value, _cost_base, _cost_step)
+	return point_cost(value)
 
 
 ## 是否到了上限。
@@ -80,7 +87,7 @@ func lower(attribute: String) -> bool:
 	if not can_lower(attribute):
 		return false
 	values[attribute] -= 1
-	remaining += Formulas.attribute_point_cost(values[attribute], _cost_base, _cost_step)
+	remaining += point_cost(values[attribute])
 	return true
 
 
@@ -92,7 +99,8 @@ func apply_target(target: Dictionary) -> bool:
 		var goal: int = int(target.get(key, _floors[key]))
 		if goal < _floors[key] or goal > _max_value:
 			return false
-		cost += Formulas.attribute_cost_between(_floors[key], goal, _cost_base, _cost_step)
+		for value: int in range(_floors[key], goal):
+			cost += point_cost(value)
 	if cost > _total_points:
 		return false
 	reset()

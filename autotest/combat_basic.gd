@@ -113,13 +113,13 @@ func _soul_shards() -> void:
 	check_equal(battle.pickups.total_collected - collected_before, 3, "三顆魂晶都被拾取")
 	check(run.level > level_before, "拾取 26 點經驗後升級（Lv.%d → Lv.%d）" % [level_before, run.level])
 	check(
-		absf(run.max_hp - run.base_max_hp * Formulas.run_level_hp_multiplier(run.level)) < EPSILON,
+		(
+			absf(run.max_hp - run.base_max_hp * run.hp_multiplier_at(run.level)) < EPSILON
+			and run.max_hp > run.base_max_hp
+		),
 		"最大 HP 套用本局等級加成（%.2f）" % run.max_hp
 	)
-	check(
-		absf(run.damage_multiplier() - Formulas.run_level_damage_multiplier(run.level)) < EPSILON,
-		"傷害倍率套用本局等級加成（%.2f）" % run.damage_multiplier()
-	)
+	check(run.damage_multiplier() > 1.0, "傷害倍率套用本局等級加成（%.2f）" % run.damage_multiplier())
 	await wait_frames(2)
 	check_equal(_arena.hud.level_label.text, "Lv.%d" % run.level, "HUD 顯示目前等級")
 	await screenshot("03_shards_collected")

@@ -114,7 +114,9 @@ func _measure(kind: int, total: int) -> Dictionary:
 		for k: int in manager.step_hits.size():
 			hits += 1
 			attacker_seconds += manager.type_attack_interval[manager.step_hit_types[k]]
-			damage += Formulas.damage_taken(manager.step_hits[k], SWORDSMAN_ARMOR, 0.0, 0.0)
+			damage += Formulas.damage_taken(
+				manager.step_hits[k], SWORDSMAN_ARMOR, 0.0, 0.0, 0.6, 1.0
+			)
 	var result: Dictionary = _shape(manager)
 	result["attackers"] = attacker_seconds / MEASURE_SECONDS
 	result["hits"] = float(hits) / MEASURE_SECONDS
@@ -256,7 +258,12 @@ func test_few_grunts_are_survivable() -> void:
 		battle.enemies.step(DELTA, PLAYER_SPOT, _player_radius)
 		for raw: float in battle.enemies.step_hits:
 			damage += Formulas.damage_taken(
-				raw, stats.armor(), stats.damage_reduction(), stats.def_percent()
+				raw,
+				stats.armor(),
+				stats.damage_reduction(),
+				stats.def_percent(),
+				stats.damage_reduction_cap,
+				stats.min_damage_taken
 			)
 	var loss: float = damage / RUN_SECONDS / battle.run.max_hp
 	gut.p("5 隻標準怪貼住劍士：每秒損失最大 HP 的 %.1f%%" % (loss * 100.0))

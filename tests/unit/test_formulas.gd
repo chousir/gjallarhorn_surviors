@@ -1,5 +1,5 @@
-extends GutTest
-## core/formulas.gd 的測試。每個案例對應 docs/design/03-formulas.md 的測試向量。
+extends "res://tests/fixtures/baseline_test.gd"
+## core/formulas.gd 的測試。每個案例對應 docs/design/03-formulas.md 的測試向量；係數從凍結快照讀。
 
 ## 文件的測試向量寫到小數第 3 位，容許誤差取半個末位。
 const TOLERANCE: float = 0.0005
@@ -18,17 +18,32 @@ const RUN_LEVEL_DAMAGE_VECTORS: Array[Array] = [
 ]
 
 
+func _haste_base() -> float:
+	return float(GameData.get_balance_section("cooldown_curve").get("haste_base", 0.0))
+
+
+func _run_level(key: String) -> float:
+	return float(GameData.get_balance_section("run_level").get(key, 0.0))
+
+
 func test_cooldown_multiplier_vectors() -> void:
 	for vector: Array in COOLDOWN_VECTORS:
 		var haste: float = vector[0]
 		var expected: float = vector[1]
 		assert_almost_eq(
-			Formulas.cooldown_multiplier(haste), expected, TOLERANCE, "急速 %s 的冷卻倍率" % haste
+			Formulas.cooldown_multiplier(haste, _haste_base()),
+			expected,
+			TOLERANCE,
+			"急速 %s 的冷卻倍率" % haste
 		)
 
 
 func test_cooldown_multiplier_decreases_with_haste() -> void:
-	assert_lt(Formulas.cooldown_multiplier(50.0), Formulas.cooldown_multiplier(10.0), "急速越高，冷卻倍率越低")
+	assert_lt(
+		Formulas.cooldown_multiplier(50.0, _haste_base()),
+		Formulas.cooldown_multiplier(10.0, _haste_base()),
+		"急速越高，冷卻倍率越低"
+	)
 
 
 func test_run_level_damage_multiplier_vectors() -> void:
@@ -36,7 +51,7 @@ func test_run_level_damage_multiplier_vectors() -> void:
 		var level: int = vector[0]
 		var expected: float = vector[1]
 		assert_almost_eq(
-			Formulas.run_level_damage_multiplier(level),
+			Formulas.run_level_damage_multiplier(level, _run_level("damage_per_level")),
 			expected,
 			TOLERANCE,
 			"本局 Lv.%d 的傷害倍率" % level
@@ -47,8 +62,8 @@ func test_run_level_damage_adds_three_percent_per_level() -> void:
 	for level: int in range(1, 30):
 		assert_almost_eq(
 			(
-				Formulas.run_level_damage_multiplier(level + 1)
-				- Formulas.run_level_damage_multiplier(level)
+				Formulas.run_level_damage_multiplier(level + 1, _run_level("damage_per_level"))
+				- Formulas.run_level_damage_multiplier(level, _run_level("damage_per_level"))
 			),
 			0.03,
 			TOLERANCE,
@@ -57,15 +72,37 @@ func test_run_level_damage_adds_three_percent_per_level() -> void:
 
 
 func test_run_level_hp_multiplier() -> void:
-	assert_almost_eq(Formulas.run_level_hp_multiplier(1), 1.0, TOLERANCE, "Lv.1 最大 HP 倍率 1")
-	assert_almost_eq(Formulas.run_level_hp_multiplier(2), 1.005, TOLERANCE, "Lv.2 最大 HP +0.5%")
+	assert_almost_eq(
+		Formulas.run_level_hp_multiplier(1, _run_level("hp_per_level")),
+		1.0,
+		TOLERANCE,
+		"Lv.1 最大 HP 倍率 1"
+	)
+	assert_almost_eq(
+		Formulas.run_level_hp_multiplier(2, _run_level("hp_per_level")),
+		1.005,
+		TOLERANCE,
+		"Lv.2 最大 HP +0.5%"
+	)
 	# 由基礎值線性計算，不是每級乘 1.005 的複利（1.005^29 ≈ 1.1556）。
-	assert_almost_eq(Formulas.run_level_hp_multiplier(30), 1.145, TOLERANCE, "Lv.30 最大 HP 倍率 1.145")
+	assert_almost_eq(
+		Formulas.run_level_hp_multiplier(30, _run_level("hp_per_level")),
+		1.145,
+		TOLERANCE,
+		"Lv.30 最大 HP 倍率 1.145"
+	)
 
 
 func test_run_level_heal_is_thirty_percent() -> void:
-	assert_almost_eq(Formulas.run_level_heal(100.0), 30.0, TOLERANCE, "最大 HP 100 回復 30")
-	assert_almost_eq(Formulas.run_level_heal(60.3), 18.09, TOLERANCE, "最大 HP 60.3 回復 18.09")
+	assert_almost_eq(
+		Formulas.run_level_heal(100.0, _run_level("heal_ratio")), 30.0, TOLERANCE, "最大 HP 100 回復 30"
+	)
+	assert_almost_eq(
+		Formulas.run_level_heal(60.3, _run_level("heal_ratio")),
+		18.09,
+		TOLERANCE,
+		"最大 HP 60.3 回復 18.09"
+	)
 
 
 ## 03-formulas.md 第 11 節【提案】：5 + 4L + 0.6L²。

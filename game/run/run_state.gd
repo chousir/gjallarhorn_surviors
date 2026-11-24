@@ -38,6 +38,10 @@ var damage_by_source: Dictionary[String, float] = {}
 var _xp_base: float = 0.0
 var _xp_linear: float = 0.0
 var _xp_quadratic: float = 0.0
+## 每升 1 級的傷害與最大 HP 加成、升級回復比例（平衡區段 run_level）。
+var _damage_per_level: float = 0.0
+var _hp_per_level: float = 0.0
+var _heal_ratio: float = 0.0
 
 
 ## class_max_hp：職業的基礎最大 HP；run_level：平衡區段 的 "run_level" 區段。
@@ -45,6 +49,9 @@ func _init(class_max_hp: float, run_level: Dictionary) -> void:
 	_xp_base = float(run_level.get("xp_base", 0.0))
 	_xp_linear = float(run_level.get("xp_linear", 0.0))
 	_xp_quadratic = float(run_level.get("xp_quadratic", 0.0))
+	_damage_per_level = float(run_level.get("damage_per_level", 0.0))
+	_hp_per_level = float(run_level.get("hp_per_level", 0.0))
+	_heal_ratio = float(run_level.get("heal_ratio", 0.0))
 	base_max_hp = class_max_hp
 	max_hp = class_max_hp
 	hp = class_max_hp
@@ -57,7 +64,16 @@ func is_alive() -> bool:
 
 ## 本局等級帶來的傷害倍率（S1.5-01）。
 func damage_multiplier() -> float:
-	return Formulas.run_level_damage_multiplier(level)
+	return damage_multiplier_at(level)
+
+
+## 某個本局等級的傷害倍率與最大 HP 倍率（升級面板顯示這一級的加成）。
+func damage_multiplier_at(at_level: int) -> float:
+	return Formulas.run_level_damage_multiplier(at_level, _damage_per_level)
+
+
+func hp_multiplier_at(at_level: int) -> float:
+	return Formulas.run_level_hp_multiplier(at_level, _hp_per_level)
 
 
 ## 取得經驗，回傳這次升了幾級。死亡後不再取得經驗。
@@ -95,7 +111,7 @@ func absorb(damage: float) -> float:
 ## 角色數值改變（素質、裝備、增益）後更新 Lv.1 的最大 HP；目前 HP 不變（超過新上限時夾住）。
 func refresh_max_hp(class_max_hp: float) -> void:
 	base_max_hp = class_max_hp
-	max_hp = base_max_hp * Formulas.run_level_hp_multiplier(level)
+	max_hp = base_max_hp * hp_multiplier_at(level)
 	hp = minf(hp, max_hp)
 
 
@@ -121,8 +137,8 @@ func advance(delta: float) -> void:
 
 func _level_up() -> void:
 	level += 1
-	max_hp = base_max_hp * Formulas.run_level_hp_multiplier(level)
-	hp = minf(max_hp, hp + Formulas.run_level_heal(max_hp))
+	max_hp = base_max_hp * hp_multiplier_at(level)
+	hp = minf(max_hp, hp + Formulas.run_level_heal(max_hp, _heal_ratio))
 	xp_to_next = _xp_needed(level)
 
 

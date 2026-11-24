@@ -1,6 +1,7 @@
 class_name CharacterStats
 extends RefCounted
-## 一個角色的戰鬥數值：StatBlock（各來源的修正）+ 依 Formulas 換算的衍生數值（ATK、MATK、爆擊……）。
+## 一個角色的戰鬥數值：StatBlock（各來源的修正）+ 依資料檔的算式（FormulaSet，data/stats/attributes.json）
+## 換算的衍生數值（ATK、MATK、爆擊……）。衍生數值依 StatBlock.version 快取：素質或裝備變動時才重算。
 ## 不依賴場景樹；局內與局外（角色面板）都用同一份計算。
 ##
 ## 建立時放入的基礎修正（來源種類 BASE）：
@@ -29,12 +30,25 @@ var has_shield: bool = false
 ## 技能與普攻算冷卻時讀這裡（Formulas 不讀檔）。
 var cooldown_points_cap: float = 0.0
 var cooldown_points_half: float = 0.0
+## 冷卻曲線的基準值（平衡區段 cooldown_curve；第 4 節）。
+var haste_base: float = 0.0
+## 承傷的百分比減傷上限與最低傷害（平衡區段 damage_taken；第 9 節）。
+var damage_reduction_cap: float = 0.0
+var min_damage_taken: float = 0.0
+## 資料檔的角色數值算式。
+var formulas: FormulaSet
 
 var _base_hp: float = 0.0
 var _hp_per_level: float = 0.0
 var _crit_damage_base: float = 0.0
-var _evasion_cap: float = 0.0
 var _def_constant: float = 0.0
+var _hp_per_run_level: float = 0.0
+## 衍生數值的快取（對應 block.version）；_attribute_values 是六項素質，算式輸入的前六個。
+var _cache_version: int = -1
+var _cache: Dictionary[StringName, float] = {}
+var _attribute_values: Array = []
+var _interval_input: float = NAN
+var _interval_value: float = 0.0
 
 
 ## class_data：data/classes/ 的一個職業；attributes：素質 ID → 值；balance：平衡區段 的全部內容。
@@ -46,11 +60,16 @@ func _init(class_data: Dictionary, attributes: Dictionary, balance: Dictionary) 
 	_hp_per_level = float(class_data.get("hp_per_base_level", 0.0))
 	var combat: Dictionary = _section(balance, "combat_stats")
 	_crit_damage_base = float(combat.get("crit_damage_base", 1.0))
-	_evasion_cap = float(combat.get("evasion_cap", 0.0))
 	_def_constant = float(combat.get("def_constant", 1.0))
 	var cooldown_points: Dictionary = _section(balance, "cooldown_points")
 	cooldown_points_cap = float(cooldown_points.get("cap", 0.0))
 	cooldown_points_half = float(cooldown_points.get("half_points", 0.0))
+	haste_base = float(_section(balance, "cooldown_curve").get("haste_base", 0.0))
+	var taken: Dictionary = _section(balance, "damage_taken")
+	damage_reduction_cap = float(taken.get("reduction_cap", 0.0))
+	min_damage_taken = float(taken.get("min_damage", 0.0))
+	_hp_per_run_level = float(_section(balance, "run_level").get("hp_per_level", 0.0))
+	formulas = FormulaSet.for_character(balance)
 	for stat_id: StringName in StatIds.ATTRIBUTES:
 		block.add_modifier(
 			Modifier.flat(
@@ -75,17 +94,18 @@ func attribute(stat_id: StringName) -> float:
 	return block.value_of(stat_id)
 
 
-## ATK（第 2 節）：近戰 = 裝備 ATK + 3 × STR；遠程 = 裝備 ATK + STR + 3 × DEX。
+## ATK（第 2 節）：近戰用算式 atk_melee，遠程用 atk_ranged。
 func atk() -> float:
-	var equipment: float = block.value_of(StatIds.EQUIPMENT_ATK)
-	if attack_type == ATTACK_TYPE_MELEE:
-		return Formulas.melee_atk(equipment, attribute(StatIds.STR))
-	return Formulas.ranged_atk(equipment, attribute(StatIds.STR), attribute(StatIds.DEX))
+	if _cached(&"atk"):
+		return _cache[&"atk"]
+	var id: String = "atk_melee" if attack_type == ATTACK_TYPE_MELEE else "atk_ranged"
+	return _store(&"atk", _evaluate(id, [block.value_of(StatIds.EQUIPMENT_ATK)]))
 
 
-## MATK = 裝備 MATK + 3 × INT。
 func matk() -> float:
-	return Formulas.matk(block.value_of(StatIds.EQUIPMENT_MATK), attribute(StatIds.INT))
+	if _cached(&"matk"):
+		return _cache[&"matk"]
+	return _store(&"matk", _evaluate("matk", [block.value_of(StatIds.EQUIPMENT_MATK)]))
 
 
 ## 技能的基礎攻擊力（S1.7-07）：scaling 為 atk、matk 或 hybrid（兩者相加）。
@@ -113,17 +133,17 @@ func damage_bonus(scaling: String = "") -> float:
 	return total
 
 
-## 急速 = AGI 換算 + 其他來源。
+## 急速 = 算式 haste（素質換算 + 其他來源）。
 func haste() -> float:
-	return Formulas.haste_from_agi(attribute(StatIds.AGI)) + block.value_of(StatIds.HASTE)
-
-
-func cast_speed() -> float:
-	return block.value_of(StatIds.CAST_SPEED)
+	if _cached(&"haste"):
+		return _cache[&"haste"]
+	return _store(&"haste", _evaluate("haste", [block.value_of(StatIds.HASTE)]))
 
 
 func crit_rate() -> float:
-	return Formulas.crit_rate(attribute(StatIds.LUK), block.value_of(StatIds.CRIT_BONUS))
+	if _cached(&"crit_rate"):
+		return _cache[&"crit_rate"]
+	return _store(&"crit_rate", _evaluate("crit_rate", [block.value_of(StatIds.CRIT_BONUS)]))
 
 
 ## 爆擊傷害倍率 = 基礎（平衡區段）+ 各來源加成。
@@ -132,31 +152,48 @@ func crit_damage() -> float:
 
 
 func double_cast_rate() -> float:
-	return Formulas.double_cast_rate(
-		attribute(StatIds.DEX), attribute(StatIds.LUK), block.value_of(StatIds.DOUBLE_CAST_BONUS)
-	)
+	if _cached(&"double_cast_rate"):
+		return _cache[&"double_cast_rate"]
+	var bonus_value: float = block.value_of(StatIds.DOUBLE_CAST_BONUS)
+	return _store(&"double_cast_rate", _evaluate("double_cast_rate", [bonus_value]))
 
 
 func evasion_rate() -> float:
-	return Formulas.evasion_rate(
-		attribute(StatIds.AGI),
-		attribute(StatIds.LUK),
-		block.value_of(StatIds.EVASION_BONUS),
-		_evasion_cap
-	)
+	if _cached(&"evasion_rate"):
+		return _cache[&"evasion_rate"]
+	var bonus_value: float = block.value_of(StatIds.EVASION_BONUS)
+	return _store(&"evasion_rate", _evaluate("evasion_rate", [bonus_value]))
 
 
-## 最大 HP（第 8 節）。
+## 最大 HP（第 8 節）= 算式 max_hp × 本局等級倍率（平衡區段 run_level.hp_per_level）。
 func max_hp(base_level: int, run_level: int) -> float:
-	return Formulas.max_hp(
+	var inputs: Array = [
 		_base_hp,
 		_hp_per_level,
 		base_level,
 		block.value_of(StatIds.HP_FLAT),
-		attribute(StatIds.VIT),
 		block.value_of(StatIds.HP_PCT),
-		run_level
+	]
+	return (
+		_evaluate("max_hp", inputs) * Formulas.run_level_hp_multiplier(run_level, _hp_per_run_level)
 	)
+
+
+## 普攻間隔（第 5 節）：weapon_interval 是武器的基礎間隔（已乘上冷卻縮減點數）。
+## Battle 每一幀都會問，所以同一個輸入、同一版數值只算一次。
+func attack_interval(weapon_interval: float) -> float:
+	if _cached(&"attack_interval") and weapon_interval == _interval_input:
+		return _interval_value
+	_interval_input = weapon_interval
+	_interval_value = _evaluate("attack_interval", [weapon_interval, haste()])
+	_cache[&"attack_interval"] = _interval_value
+	return _interval_value
+
+
+## 詠唱時間（第 6 節）：範圍技能用 cast_time_area，其他用 cast_time_single。
+func cast_time(base_cast: float, area: bool) -> float:
+	var id: String = "cast_time_area" if area else "cast_time_single"
+	return _evaluate(id, [base_cast, block.value_of(StatIds.CAST_SPEED)])
 
 
 func armor() -> float:
@@ -173,23 +210,48 @@ func def_percent() -> float:
 
 ## 自然回復（HP／秒）。
 func regen() -> float:
-	return Formulas.natural_regen(attribute(StatIds.VIT), block.value_of(StatIds.REGEN_BONUS))
+	if _cached(&"regen"):
+		return _cache[&"regen"]
+	return _store(&"regen", _evaluate("regen", [block.value_of(StatIds.REGEN_BONUS)]))
 
 
 ## 治療量倍率（烤肉等）。
 func heal_multiplier() -> float:
-	return Formulas.heal_multiplier(attribute(StatIds.VIT))
+	if _cached(&"heal_multiplier"):
+		return _cache[&"heal_multiplier"]
+	return _store(&"heal_multiplier", _evaluate("heal_multiplier", []))
 
 
-## 吸血比例（造成傷害的這個比例回復成 HP）。
-func lifesteal() -> float:
-	return block.value_of(StatIds.LIFESTEAL)
-
-
-## 只是「各來源相加」的數值（局內道具的發現率、持續傷害、範圍、經驗、碎銀、近戰射程、定時回復）：
-## 比例，0.1 = +10%。
+## 只是「各來源相加」的數值（局內道具的發現率、持續傷害、範圍、經驗、碎銀、近戰射程、定時回復、
+## 吸血）：比例，0.1 = +10%。詠唱速度（CAST_SPEED）也從這裡讀，它是點數（和急速同一種換算）。
 func bonus(stat_id: StringName) -> float:
 	return block.value_of(stat_id)
+
+
+## 快取是否有這個值；數值變動過（block.version 不同）就整個清掉。
+func _cached(key: StringName) -> bool:
+	if block.version != _cache_version:
+		_cache.clear()
+		_attribute_values.clear()
+		_cache_version = block.version
+		return false
+	return _cache.has(key)
+
+
+func _store(key: StringName, value: float) -> float:
+	_cache[key] = value
+	return value
+
+
+## 用六項素質 + extra 計算一條角色數值算式。
+func _evaluate(id: String, extra: Array) -> float:
+	if _attribute_values.is_empty() or block.version != _cache_version:
+		_cached(&"")
+		for stat_id: StringName in StatIds.ATTRIBUTES:
+			_attribute_values.append(attribute(stat_id))
+	var inputs: Array = _attribute_values.duplicate()
+	inputs.append_array(extra)
+	return formulas.evaluate(id, inputs)
 
 
 static func _section(balance: Dictionary, key: String) -> Dictionary:

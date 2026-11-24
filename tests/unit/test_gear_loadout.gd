@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 穿戴（SX-09、SX-10、SV-13）：初始裝備的發放與刪角色時移除、穿上與卸下的規則（職業、別的角色
 ## 穿著中、雙手武器與盾牌、飾品兩欄、武器欄只能換）、套進 CharacterStats（武器類別、持盾、數值）、
 ## 穿脫後狀態頁的數值、遠征套用角色的裝備、詞綴在戰鬥裡的讀取端（移動速度、貫穿、指定技能傷害）。
@@ -14,6 +14,7 @@ var _generator: GearGenerator
 
 
 func before_all() -> void:
+	super()
 	_catalog = GearCatalog.from_game_data()
 	_generator = GearGenerator.new(_catalog)
 
@@ -22,6 +23,7 @@ func after_all() -> void:
 	SaveStore.remove_tree(ROOT)
 	SaveManager.open(SaveManager.default_root())
 	Session.clear_character()
+	super()
 
 
 func _character(class_id: String, id: String = "hero") -> Dictionary:
@@ -270,7 +272,7 @@ func test_status_values_follow_equipment() -> void:
 	assert_almost_eq(after["atk"] - before["atk"], 12.0, EPSILON, "STR +4 → ATK +12")
 	assert_almost_eq(
 		after["max_hp"] - before["max_hp"],
-		20.0 * (1.0 + Formulas.HP_PCT_PER_VIT * 1.0),
+		20.0 * (1.0 + 0.02 * 1.0),
 		EPSILON,
 		"最大 HP +20（× VIT 的百分比）"
 	)

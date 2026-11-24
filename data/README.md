@@ -27,8 +27,8 @@
 | `skills/<職業>/<技能 ID>.json` | 技能：倍率 `base_multiplier`、冷卻 `base_cooldown`、詠唱 `base_cast`、射程 `range`、數量、詞條池 `affix_pool` 等 |
 | `talents/<職業>.json` | 天賦樹：`branches`（分支）、`nodes`（節點：位置、上限、前置、`effects`） |
 | `talents/rules.json` | 天賦的共用規則（點數、列解鎖門檻） |
-| `stats/attributes.json` | `balance.attributes`（素質點數的花費、每級點數、上限）、`balance.combat_stats`（爆傷基礎、閃避上限、DEX 的攻速、防禦常數） |
-| `stats/combat.json` | `balance.combat`、`cooldown_points`（冷卻縮減的點數換算）、`statuses`（持續傷害間隔、擊退） |
+| `stats/attributes.json` | 素質的算式（見「算式」）：`balance.attributes`（加點消耗、每級點數、上限、創角點數）、`balance.attribute_formulas`（ATK、急速、爆擊、最大 HP、普攻間隔、詠唱……）；`balance.combat_stats`（爆傷基礎、防禦常數） |
+| `stats/combat.json` | `balance.combat`、`cooldown_points`（冷卻縮減的點數換算）、`cooldown_curve`（急速換算冷卻的基準 100）、`damage_taken`（減傷上限 60%、最低傷害 1）、`statuses`（持續傷害間隔、擊退） |
 | `stats/quality.json` | `balance.quality`：品質機率（普通～傳說的權重與發現率的位移）。**升級卡與裝備掉落共用** |
 | `draft/level_up.json` | 升級卡：`tags`（每種技能標籤允許的詞條）、`behaviors`（技能行為的清單）、`affixes`（技能強化詞條的數值範圍）、`balance.draft`（一次幾張卡） |
 | `draft/run_items.json` | 寶箱道具（靈藥、祝福、料理）；`balance.run_items`、`chest_price`、`chests` |
@@ -42,7 +42,7 @@
 | `economy/loot.json` | `balance.loot`（掉落率、掉落上限）、`silver`、`magnet`、`meat`、`pickups` |
 | `economy/trader.json` | `balance.trader`：行商的收購價 |
 | `economy/refine.json` | 礦石 `ores`；`balance.refine`（精煉成功率與費用） |
-| `progression/levels.json` | `balance.run_level`（本局等級的經驗曲線）、`character_level`（Base／Job 經驗曲線、結算比例） |
+| `progression/levels.json` | `balance.run_level`（本局等級的經驗曲線、每級的傷害與最大 HP 加成、升級回復比例）、`character_level`（Base／Job 經驗曲線、結算比例） |
 | `progression/achievements.json` | 成就 |
 | `pets.json` | 寵物、配件、進化、寵物蛋的來源（`rules` 是親密度與花費） |
 | `engine/*.json` | 不影響平衡的引擎參數：鏡頭 `camera`、怪群 `crowd`、投射物與傷害數字 `effects`、小地圖與時段天氣 `hud`、存檔與設定 `system`、創角外觀 `appearance` |
@@ -62,7 +62,45 @@
 
 **某張卡加 STR**：`cards/<地圖>.json` 找到 `card_<怪物 ID>`，改 `effects` 裡 `{"stat": "str", "value": 3}` 的 `value`；要多加一項就在 `effects` 多放一筆。`stat` 可用的值是 `core/stats/stat_ids.gd` 的數值 ID（`str`、`agi`、`vit`、`int`、`dex`、`luk`、`hp_pct`、`armor`、`damage_vs:<種族>`……）。
 
-**某個素質的加成**（例如 1 點 STR 加多少 ATK）：目前寫在 `core/formulas.gd` 開頭的常數（`MELEE_ATK_PER_STR` 等，規格書定的值，對照 `docs/design/03-formulas.md`）。WP6A.5 會把素質公式搬進 `stats/attributes.json`。素質點數的花費與上限在 `stats/attributes.json` 的 `balance.attributes`。
+**某個素質的加成**（例如 1 點 STR 加多少 ATK）：`stats/attributes.json` 的 `attribute_formulas`，例如 `atk_melee` 的 `3 * strength`。寫法見下一節「算式」。素質點數的花費與上限在同一個檔的 `balance.attributes`。
+
+## 算式
+
+`stats/attributes.json` 的算式是文字，載入時用 Godot 的 `Expression` 解析（`core/stats/formula_set.gd`）。寫法像一般的數學式：
+
+- 運算子：`+ - * /`、括號。乘除先於加減。
+- 函式：`min(a, b)`、`max(a, b)`、`floor(x)`、`clamp(x, 最小, 最大)`、`pow(x, y)`、`sqrt(x)`、`abs(x)`……（Godot 的全域函式都能用）。**參數不能省略**，例如 `round(x)` 要寫完整。
+- 不能用 `if`（`a if 條件 else b` 會被錯誤地算成 `a`），也不要用比較運算子（`>` 算出來是真假值，不是數字）。上限、下限用 `min`、`max`、`clamp`。
+- 輸入一律是小數，所以 `value / 10` 不會變成整數除法；要捨去成整數就寫 `floor(...)`。
+
+**加點**（`balance.attributes`）：
+
+| 算式 | 輸入名 | 算出 |
+| --- | --- | --- |
+| `point_cost` | `value`（素質目前的值） | 升到 value + 1 的消耗（無條件捨去成整數） |
+| `points_per_level` | `level`（Base 升到的等級） | 這一級得到的素質點 |
+
+同一區段還有 `initial_value`（初始值）、`max_value`（分配上限）、`creation_points`（創角點數）。
+
+**角色數值**（`balance.attribute_formulas`）：每條都能用六項素質 `strength`、`agility`、`vitality`、`intelligence`、`dexterity`、`luck`（不能寫 `str`、`int`，它們是 Godot 的函式名），另外各有自己的輸入：
+
+| 算式 | 另外的輸入 | 算出 |
+| --- | --- | --- |
+| `atk_melee`、`atk_ranged` | `equipment_atk`（裝備 ATK） | 近戰／遠程職業的 ATK |
+| `matk` | `equipment_matk` | MATK |
+| `haste` | `bonus`（裝備、祝福等的急速） | 急速 |
+| `crit_rate`、`double_cast_rate`、`evasion_rate` | `bonus`（其他來源的機率） | 爆擊率、二重詠唱率、迴避率（0.1 = 10%） |
+| `max_hp` | `class_base`、`class_growth`（職業）、`base_level`、`flat_bonus`（固定 HP）、`hp_pct_bonus`（HP%） | 最大 HP（本局等級的加成另外乘，在 `progression/levels.json` 的 `run_level`） |
+| `regen` | `bonus` | 每秒回復 |
+| `heal_multiplier` | — | 治療量倍率（1 = 不加成） |
+| `attack_interval` | `weapon_interval`（武器間隔）、`haste`（急速） | 普攻間隔（秒） |
+| `cast_time_single`、`cast_time_area` | `base_cast`（技能的基礎詠唱）、`cast_speed`（詠唱速度） | 單體／範圍技能的詠唱時間（秒） |
+
+例：讓 1 點 STR 加 4 ATK，把 `atk_melee` 改成 `"equipment_atk + 4 * strength"`；讓 LUK 也加一點 ATK，寫 `"equipment_atk + 3 * strength + 0.5 * luck"`。
+
+寫錯時 `check.ps1` 的閘門 `tests/gates/test_gate_formulas.gd` 會指出是哪一條、什麼問題（解析失敗、用了不認得的名稱、算出不是有限的數字、數值不合理）。
+
+留在程式裡的公式（每一下都要算的傷害與承傷、冷卻曲線、本局等級）只把係數放在資料檔：`stats/combat.json` 的 `cooldown_curve`、`damage_taken`，`progression/levels.json` 的 `run_level`。
 
 ## 怎麼新增
 

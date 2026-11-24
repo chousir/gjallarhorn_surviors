@@ -157,7 +157,7 @@ func test_low_hp_condition() -> void:
 	_battle.run.hp = _battle.run.max_hp * 0.4
 	_battle.talent_runtime.step(_battle)
 	assert_almost_eq(_battle.stats.haste(), haste + 18.0, EPSILON, "40%：急速 +18")
-	assert_almost_eq(_battle.stats.lifesteal(), 0.06, EPSILON, "飲血 3 級")
+	assert_almost_eq(_battle.stats.bonus(StatIds.LIFESTEAL), 0.06, EPSILON, "飲血 3 級")
 	_battle.run.hp = _battle.run.max_hp
 	_battle.talent_runtime.step(_battle)
 	assert_almost_eq(_battle.stats.haste(), haste, EPSILON, "回血後移除")

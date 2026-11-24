@@ -38,7 +38,7 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 
 1. **邏輯與呈現分離**：戰鬥發生在 XZ 平面，邏輯全部用 `Vector2` 運算；3D 節點只讀取邏輯狀態來顯示。換美術不改邏輯。
 2. **資料驅動**：任何數值、清單、機率都在 `data/*.json`。程式裡不得出現平衡數字。
-3. **公式集中**：所有公式是 `core/formulas.gd` 的純函式，逐一對應 `03-formulas.md` 的章節並有測試。
+3. **公式集中**：所有公式是 `core/formulas.gd` 的純函式，逐一對應 `03-formulas.md` 的章節並有測試；素質換算成角色數值的算式例外，寫在 `data/stats/attributes.json`，由 `FormulaSet` 計算。
 4. **可重現**：機率判定都走 `core/rng.gd`，可指定種子。
 5. **可觀測**：每筆傷害都帶來源技能 ID，供 DPS 面板與 tooltip 使用。
 
@@ -113,7 +113,7 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 
 ### 5.3 實作現況（WP2.2：傷害管線與異常狀態）
 
-- **`CharacterStats`（`core/stats/character_stats.gd`）**：`StatBlock` + 依 `Formulas` 換算的衍生數值（ATK、MATK、基礎攻擊力、急速、爆擊、二重詠唱、迴避、最大 HP、護甲、減傷、DEF%、自然回復、吸血）。建立時放入素質（階段 4 之前用 `data/classes/` 的 `default_attributes`）、職業基礎護甲、暫用武器（`starter_weapon`，來源 `starter_weapon`，階段 5 移除）。
+- **`CharacterStats`（`core/stats/character_stats.gd`）**：`StatBlock` + 依資料檔的算式（`FormulaSet`）換算的衍生數值（ATK、MATK、基礎攻擊力、急速、爆擊、二重詠唱、迴避、最大 HP、普攻間隔、詠唱時間、自然回復、治療倍率）與護甲、減傷、DEF%。衍生數值依 `StatBlock.version`（修正每變動一次加 1）快取，素質或裝備沒變時不重算；普攻間隔每一幀都會問，同一個輸入只算一次。建立時放入素質（階段 4 之前用 `data/classes/` 的 `default_attributes`）、職業基礎護甲、暫用武器（`starter_weapon`，來源 `starter_weapon`，階段 5 移除）。
 - **`DamageCalculator`**：玩家對怪物的單次傷害（第 3 節，含爆擊判定）；目標易傷在 `HitLog.strike` 乘上。
 - **兩個亂數來源**：`Battle.rng`（生成等世界事件）與 `Battle.combat_rng`（爆擊、迴避等判定，種子 = `rng.seed` + 7919）。分開的理由：判定次數改變時不會打亂生成序列。情境改了 `rng.seed` 後要呼叫 `battle.reseed_combat()`。
 - **DamageEvent**：規劃書寫的「`DamageEvent`（來源技能 ID、基礎值、是否爆擊、傷害類型、目標）」以 `HitLog` 的一列表示（`positions`、`amounts`、`sources`、`crits`、`damage_types`、`types`、`killed`），不為每一下配置物件。傷害類型：`TYPE_PHYSICAL`、`TYPE_MAGIC`、`TYPE_DOT`。
@@ -146,7 +146,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 
 最終值 = `(Σ FLAT) × (1 + Σ ADD_PCT) × Π MULT`。因為每個修正值都帶來源，tooltip 能列出「強化」「天賦」各貢獻多少（SV-05）。
 
-實作（WP2.1）：`core/stats/modifier.gd`（`Modifier`，`Kind`／`SourceKind` 列舉與 `flat`／`add_pct`／`mult` 建構函式）、`stat_block.gd`（`StatBlock`）、`stat_ids.gd`（`StatIds`，所有數值 ID 的常數）。`get` 是 `Object` 內建方法不能覆寫，所以取值叫 `value_of(stat_id)`；另有 `total_of`、`modifiers_of`、`contribution_by_source_kind`（tooltip 用）。最終值依數值 ID 快取，增刪修正時只清該數值。素質換算成 ATK／MATK 等衍生數值不在 `StatBlock` 裡，由上層依 `Formulas` 計算（WP2.2）。
+實作（WP2.1）：`core/stats/modifier.gd`（`Modifier`，`Kind`／`SourceKind` 列舉與 `flat`／`add_pct`／`mult` 建構函式）、`stat_block.gd`（`StatBlock`）、`stat_ids.gd`（`StatIds`，所有數值 ID 的常數）。`get` 是 `Object` 內建方法不能覆寫，所以取值叫 `value_of(stat_id)`；另有 `total_of`、`modifiers_of`、`contribution_by_source_kind`（tooltip 用）。最終值依數值 ID 快取，增刪修正時只清該數值。素質換算成 ATK／MATK 等衍生數值不在 `StatBlock` 裡，由 `CharacterStats` 依 `data/stats/attributes.json` 的算式（`FormulaSet`）計算，依 `StatBlock.version` 快取。
 
 ## 7. 技能框架
 

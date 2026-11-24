@@ -41,7 +41,7 @@ static func job_xp_to_next(level: int, config: Dictionary) -> int:
 
 ## 把經驗加到角色檔（直接改 character），回傳摘要：
 ## {base_xp, job_xp, base_from, base_to, job_from, job_to, points（這次得到的素質點）}。
-## Base 每升一級得 Formulas.attribute_points_for_level 點，加到 unspent_points。
+## Base 每升一級得「平衡區段 attributes 的算式 points_per_level」點，加到 unspent_points。
 ## 到等級上限後剩下的經驗歸零（不保留到上限之後）。
 static func apply(
 	character: Dictionary, base_gain: int, job_gain: int, config: Dictionary, attributes: Dictionary
@@ -59,12 +59,9 @@ static func apply(
 		config.get("base_xp", {})
 	)
 	var points: int = 0
+	var formulas: FormulaSet = FormulaSet.for_allocation(attributes)
 	for new_level: int in range(int(summary[KEY_BASE_FROM]) + 1, base.x + 1):
-		points += Formulas.attribute_points_for_level(
-			new_level,
-			int(attributes.get("points_per_level_base", 0)),
-			maxi(1, int(attributes.get("points_per_level_divisor", 1)))
-		)
+		points += floori(formulas.evaluate("points_per_level", [new_level]))
 	var job: Vector2i = _gain(
 		int(character.get("job_level", 0)),
 		int(character.get("job_xp", 0)) + maxi(0, job_gain),

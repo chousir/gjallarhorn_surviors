@@ -58,7 +58,7 @@ func _strike(index: int, amount: float, damage_type: int = HitLog.TYPE_MAGIC) ->
 
 func test_stat_modifiers() -> void:
 	var magic: float = _battle.stats.bonus(StatIds.MAGICAL_DAMAGE_BONUS)
-	var cast: float = _battle.stats.cast_speed()
+	var cast: float = _battle.stats.bonus(StatIds.CAST_SPEED)
 	var haste: float = _battle.stats.haste()
 	var double_cast: float = _battle.stats.double_cast_rate()
 	_apply(
@@ -73,7 +73,7 @@ func test_stat_modifiers() -> void:
 	assert_almost_eq(
 		_battle.stats.bonus(StatIds.MAGICAL_DAMAGE_BONUS), magic + 0.15 + 0.12, EPSILON
 	)
-	assert_almost_eq(_battle.stats.cast_speed(), cast + 20.0, EPSILON)
+	assert_almost_eq(_battle.stats.bonus(StatIds.CAST_SPEED), cast + 20.0, EPSILON)
 	assert_almost_eq(_battle.stats.haste(), haste + 12.0, EPSILON)
 	assert_almost_eq(_battle.stats.double_cast_rate(), double_cast + 0.09, EPSILON)
 
@@ -81,15 +81,15 @@ func test_stat_modifiers() -> void:
 ## M1：起手是橡木杖（法杖）。法杖之道生效、符文書之道「未生效」；換成符文書時反過來。
 func test_weapon_restriction() -> void:
 	assert_eq(_battle.stats.weapon_class, "staff")
-	var cast: float = _battle.stats.cast_speed()
+	var cast: float = _battle.stats.bonus(StatIds.CAST_SPEED)
 	var with_staff: TalentLoadout = _apply({"tal_mg_staff_way": 3, "tal_mg_rune_way": 3})
 	assert_eq(Array(with_staff.inactive), ["tal_mg_rune_way"])
-	assert_almost_eq(_battle.stats.cast_speed(), cast, EPSILON, "符文書之道不生效")
+	assert_almost_eq(_battle.stats.bonus(StatIds.CAST_SPEED), cast, EPSILON, "符文書之道不生效")
 	var with_book: TalentLoadout = _apply(
 		{"tal_mg_staff_way": 3, "tal_mg_rune_way": 3}, "rune_book"
 	)
 	assert_eq(Array(with_book.inactive), ["tal_mg_staff_way"])
-	assert_almost_eq(_battle.stats.cast_speed(), cast + 15.0, EPSILON)
+	assert_almost_eq(_battle.stats.bonus(StatIds.CAST_SPEED), cast + 15.0, EPSILON)
 
 
 ## M4：命中效果加成。凍結機率只加在冰矢原本的 chance 上；冰霜新星原本必定凍結，不會多出 chance。
