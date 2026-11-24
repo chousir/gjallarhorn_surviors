@@ -6,6 +6,8 @@ extends Node
 const SKILLS_DIR: String = "res://data/skills"
 const MAPS_DIR: String = "res://data/world/maps"
 
+## 目前讀的資料目錄（load_from 的 root）。
+var data_root: String = ""
 ## 平衡區段：各資料檔頂層 balance 物件的合併（區段名 → 內容）。
 var balance: Dictionary = {}
 ## data/monsters/ 的怪物清單（依檔名，每檔依一般怪、頭目、災主）。
@@ -60,6 +62,7 @@ func reload() -> void:
 ## 從 root 目錄讀取所有資料檔（預設 res://data；凍結快照用別的目錄）。
 func load_from(root: String) -> void:
 	var loader: DataLoader = DataLoader.load_root(root)
+	data_root = root
 	balance = loader.balance
 	monsters = loader.monsters
 	classes = loader.classes

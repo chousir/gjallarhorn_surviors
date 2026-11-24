@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 神祇（S1.6-05、S1.6-07）：資料的一致性、說明文字、每位神祇的行為（精煉 0 與較高精煉的精確數值）、
 ## tooltip。卡池（S1.6-06、SX-07）在 test_god_pool。
 ## 掛點直接呼叫（hits 只在 Battle.step 開頭清空，所以可以手動記一下再呼叫神祇），再各跑一段實際戰鬥
@@ -130,6 +130,7 @@ func _transform_gods() -> Array[Dictionary]:
 
 
 func test_every_skill_god_points_back() -> void:
+	use_live_data()
 	var checked: int = 0
 	for skill_id: String in GameData.skills:
 		var skill: Dictionary = GameData.skills[skill_id]
@@ -142,6 +143,8 @@ func test_every_skill_god_points_back() -> void:
 		assert_eq(str(god.get("skill", "")), skill_id, "%s 指回 %s" % [god_id, skill_id])
 		assert_eq(str(god.get("class", "")), str(skill.get("class", "")), "%s 的職業" % god_id)
 	assert_eq(checked, _transform_gods().size(), "每位轉化神祇都有技能指向它")
+	for data: Dictionary in _transform_gods():
+		assert_true(GodModifier.is_implemented(data), "%s 已實作" % data["id"])
 
 
 func test_implemented_gods_per_class() -> void:
@@ -160,6 +163,7 @@ func test_implemented_gods_per_class() -> void:
 
 ## 每位神祇的說明在精煉 0 與上限都填好數值（資料的 text 與 GOD_<ID>_DESC 的 %s 數量不合時會漏填）。
 func test_every_description_fills_values() -> void:
+	use_live_data()
 	var max_refine: int = int(GameData.get_balance_section("gods")["max_refine"])
 	for data: Dictionary in _transform_gods():
 		var god_id: String = str(data["id"])

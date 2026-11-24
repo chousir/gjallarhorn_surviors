@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 廢棄礦坑的怪群流動（流場尋路在狹窄通道不卡牆、不堆在轉角）。headless、固定種子、正式資料。
 ##
 ## 1. 卡住比例與轉角：玩家沿固定路線繞一圈又一圈（中央大廳 → 北軸 → 中北平巷 → 西側短橫坑 →

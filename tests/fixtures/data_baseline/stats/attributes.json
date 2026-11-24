@@ -1,0 +1,19 @@
+{
+	"balance": {
+		"attributes": {
+			"initial_value": 1,
+			"point_cost_base": 2,
+			"point_cost_step": 10,
+			"points_per_level_base": 3,
+			"points_per_level_divisor": 5,
+			"max_value": 99
+		},
+		"combat_stats": {
+			"crit_damage_base": 1.5,
+			"evasion_cap": 0.75,
+			"attack_haste_per_dex": 0.17,
+			"attack_interval_min": 0.2,
+			"def_constant": 100.0
+		}
+	}
+}

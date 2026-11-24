@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 技能框架：SkillInstance 的有效數值與詞條、索敵優先（S1.4-09）、唯一識別碼與鎖定、
 ## 施放流程（冷卻、自動施放、詠唱與預警、二重詠唱），以及八種行為基底各用一個範例技能驗證。
 ## 職業數值自訂（ATK／MATK 40、素質全 0：沒有爆擊、沒有二重詠唱），怪物用 data/monsters/。
@@ -38,6 +38,7 @@ var _grunt: int = 0
 
 
 func before_each() -> void:
+	super()
 	_battle = Battle.new(
 		ArenaMap.from_layout(OPEN_MAP),
 		CLASS_DATA,

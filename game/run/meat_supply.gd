@@ -4,7 +4,7 @@ extends RefCounted
 ## 不依賴場景樹，也不持有 Battle；Battle 在擊殺時呼叫 on_kill、每一步呼叫 advance 與 collect，
 ## 回復量由 Battle 依 Formulas.meat_heal 計算。
 ##
-## 規則（數值在 平衡區段 meat）：
+## 規則（數值在平衡區段 meat）：
 ## - 一般怪每擊殺擲一次 drop_chance（1.5%）。
 ## - 菁英以上依 rank_drops 固定掉落：菁英 1、頭目 1【提案：規格沒寫頭目】、災主 2。
 ## - 保底：距離上一次掉落烤肉已滿 pity_time（45 秒）時，下一次擊殺必掉一塊。

@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 烤肉（S1.7-12～13；03-formulas.md 第 10 節）：MeatSupply 的掉落率、菁英與災主的固定掉落、
 ## 45 秒保底與計時歸零、亂數序列不受保底影響；Battle 接上後的回復量、磁鐵不吸烤肉、預設關閉。
 

@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## core/formulas.gd 第 1～2、3、5～10、12～16 節的測試（第 4、11 節與本局等級在 test_formulas.gd）。
 ## 【提案】的係數一律從 平衡區段 讀取，所以這些測試同時確認資料檔與 03-formulas.md 的數值一致。
 

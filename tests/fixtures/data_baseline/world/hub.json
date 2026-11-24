@@ -1,0 +1,76 @@
+{
+	"id": "hub_gjallarhold",
+	"interact_radius": 2.4,
+	"npc_radius": 0.5,
+	"camera": {
+		"distance": 34.0
+	},
+	"ground": {
+		"base_color": "4a4744",
+		"line_color": "3c3936",
+		"grid_step": 2.0
+	},
+	"layout": {
+		"bounds": {"min": [-22.0, -18.0], "max": [22.0, 12.0]},
+		"cell_size": 0.5,
+		"spawn": [0.0, 4.5],
+		"obstacles": [
+			{"shape": "cylinder", "center": [0.0, -5.0], "radius": 2.4, "height": 1.2, "kind": "landmark"},
+			{"shape": "cylinder", "center": [-3.4, -2.0], "radius": 0.45, "height": 1.0, "kind": "brazier"},
+			{"shape": "cylinder", "center": [3.4, -2.0], "radius": 0.45, "height": 1.0, "kind": "brazier"},
+			{"shape": "cylinder", "center": [-3.4, -8.0], "radius": 0.45, "height": 1.0, "kind": "brazier"},
+			{"shape": "cylinder", "center": [3.4, -8.0], "radius": 0.45, "height": 1.0, "kind": "brazier"},
+			{"shape": "cylinder", "center": [-6.5, -11.0], "radius": 0.8, "height": 3.6, "kind": "statue"},
+			{"shape": "cylinder", "center": [6.5, -11.0], "radius": 0.8, "height": 3.6, "kind": "statue"},
+			{"shape": "box", "center": [0.0, -16.5], "size": [12.0, 3.0], "height": 6.0, "kind": "building"},
+			{"shape": "box", "center": [-13.5, -14.5], "size": [9.0, 5.0], "height": 5.0, "kind": "building"},
+			{"shape": "box", "center": [13.5, -14.5], "size": [9.0, 5.0], "height": 5.0, "kind": "building"},
+			{"shape": "box", "center": [-19.5, -4.0], "size": [5.0, 8.0], "height": 4.0, "kind": "building"},
+			{"shape": "box", "center": [19.5, -4.0], "size": [5.0, 8.0], "height": 4.0, "kind": "building"},
+			{"shape": "cylinder", "center": [-14.0, 8.0], "radius": 0.45, "height": 1.0, "kind": "brazier"},
+			{"shape": "cylinder", "center": [14.0, 8.0], "radius": 0.45, "height": 1.0, "kind": "brazier"}
+		]
+	},
+	"npcs": [
+		{
+			"id": "npc_marshal",
+			"service": "expedition",
+			"position": [2.4, -0.6],
+			"facing": [0.0, 1.0],
+			"gender": "female",
+			"appearance": {"hair": 3, "hair_color": "e3d3b0", "outfit_color": "c9c2b0"}
+		},
+		{
+			"id": "npc_trader",
+			"service": "trader",
+			"position": [9.0, 4.0],
+			"facing": [-0.6, 0.8],
+			"gender": "male",
+			"appearance": {"hair": 2, "hair_color": "a8331f", "outfit_color": "b08a3c"}
+		},
+		{
+			"id": "npc_smith",
+			"service": "smith",
+			"position": [14.5, -4.0],
+			"facing": [-1.0, 0.0],
+			"gender": "male",
+			"appearance": {"hair": 0, "hair_color": "2b2420", "outfit_color": "7a2a2a"}
+		},
+		{
+			"id": "npc_skald",
+			"service": "skald",
+			"position": [-9.0, 4.0],
+			"facing": [0.6, 0.8],
+			"gender": "male",
+			"appearance": {"hair": 1, "hair_color": "9aa0a6", "outfit_color": "3b4a6b"}
+		},
+		{
+			"id": "npc_beastmaster",
+			"service": "beastmaster",
+			"position": [-14.5, -4.0],
+			"facing": [1.0, 0.0],
+			"gender": "female",
+			"appearance": {"hair": 1, "hair_color": "8c5a2b", "outfit_color": "3f6b3a"}
+		}
+	]
+}

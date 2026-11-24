@@ -1,0 +1,19 @@
+{
+	"balance": {
+		"save": {
+			"max_characters": 10,
+			"default_settings": {
+				"master_volume": 1.0,
+				"music_volume": 0.8,
+				"sfx_volume": 0.8,
+				"window_mode": "windowed",
+				"resolution": "1600x900"
+			},
+			"name_max_length": 12
+		},
+		"settings": {
+			"window_modes": ["windowed", "fullscreen"],
+			"resolutions": ["1280x720", "1600x900", "1920x1080", "2560x1440"]
+		}
+	}
+}

@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 一整局的生成導演：用 map_ashen_marches 的正式資料、固定種子，玩家站在原地、
 ## 不攻擊、不受傷，每 5 秒把一般怪全部打死（模擬清怪；圍攻潮量測的那 1 秒不清，所以那段時間場上的
 ## 增加 = 生成），headless 跑 750 秒。驗證：
@@ -29,6 +29,7 @@ var _battle: Battle
 
 
 func before_all() -> void:
+	super()
 	_map_data = GameData.get_map(MAP_ID)
 	_events = GameData.get_balance_section("events")
 	_battle = _make(null)

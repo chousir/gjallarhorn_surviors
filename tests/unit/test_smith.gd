@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 符文鐵匠（S1.9-06、SX-11、S1.10-05）：成功率與費用（03-formulas.md 第 17 節的測試向量）、分頁與
 ## 清單（初始裝備不列、別的角色穿著中與已到上限鎖定）、不能精煉時什麼都不改、+1～+4 一萬次模擬必成功、
 ## +5 的成功率接近 60%、失敗時裝備與卡片從存檔移除、碎掉穿著中的裝備（武器改穿初始武器）。
@@ -17,12 +17,14 @@ var _generator: GearGenerator
 
 
 func before_all() -> void:
+	super()
 	_catalog = GearCatalog.from_game_data()
 	_smith = Smith.from_game_data(_catalog)
 	_generator = GearGenerator.new(_catalog)
 
 
 func after_all() -> void:
+	super()
 	SaveStore.remove_tree(ROOT)
 
 

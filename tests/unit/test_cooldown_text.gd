@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 冷卻縮減點數的文字：卡片寫「冷卻縮減 +7.5」，tooltip 的冷卻那一行寫實際秒數與縮短的百分比。
 
 

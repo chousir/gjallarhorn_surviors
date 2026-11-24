@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 一般神祇（D-15、SX-15）：資料、每個詞條的精確數值、物理／魔法傷害只影響對應的技能、重複拿相加、
 ## 職業過濾、寶箱抽樣的比例、不佔道具欄、和轉化神祇並存、同一組同一位只出一張、重抽卡片（同一位神祇、
 ## 可能一樣）、放逐與專注、卡片與 HUD 的文字。用正式的職業、技能、道具、神祇資料。
@@ -97,6 +97,30 @@ func _block_values() -> Dictionary:
 # ---- 資料 ----
 
 
+## 現行資料的一般神祇都完整：詞條一是它的素質、最小 < 最大、顯示方式、翻譯、名稱、不是轉化神祇。
+func test_live_blessings_are_complete() -> void:
+	use_live_data()
+	var attributes: PackedStringArray = []
+	for stat_id: StringName in StatIds.ATTRIBUTES:
+		attributes.append(String(stat_id))
+	for god: Dictionary in _blessing_data():
+		var god_id: String = str(god["id"])
+		var affixes: Array[Dictionary] = RunBlessings.affixes_of(god)
+		assert_gt(affixes.size(), 0, "%s 有詞條" % god_id)
+		assert_has(attributes, str(god.get("attribute", "")), "%s 對應一項素質" % god_id)
+		for affix: Dictionary in affixes:
+			var stat: String = str(affix["stat"])
+			assert_lt(float(affix["min"]), float(affix["max"]), "%s／%s：最小 < 最大" % [god_id, stat])
+			assert_has(
+				["flat", "percent"], str(affix.get("display", "")), "%s／%s 的顯示方式" % [god_id, stat]
+			)
+			var key: String = "ITEM_STAT_%s" % stat.to_upper()
+			assert_ne(TranslationServer.translate(key), key, "%s 有翻譯" % key)
+		assert_ne(GodModifier.name_of(god_id), "GOD_%s_NAME" % god_id.to_upper(), "%s 有名稱" % god_id)
+		assert_null(GodModifier.create(god), "%s 不是轉化神祇" % god_id)
+
+
+## 設計的數值與順序（02-naming.md、03-formulas.md 第 14.2 節；在快照上檢查）。
 func test_data_six_gods_two_affixes_each() -> void:
 	var data: Array[Dictionary] = _blessing_data()
 	var ids: PackedStringArray = []
@@ -161,6 +185,7 @@ func test_data_value_ranges() -> void:
 
 ## 每個詞條以最低與最高品質：那一項數值剛好增加卡上的數值，其他 11 項不變。
 func test_every_affix_adds_exactly_its_value() -> void:
+	use_live_data()
 	var checked: int = 0
 	for god: Dictionary in _blessing_data():
 		var god_id: String = str(god["id"])

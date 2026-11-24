@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 魔法師技能：每個技能至少一個測試，傷害落在公式預期值（MATK × 倍率），特殊規則各一個測試
 ## （火球爆炸、火牆阻擋、連鎖跳數與遞減、追蹤、施法光源）。冰霜新星、暴風雪、環繞火焰的基本行為在
 ## test_skill_framework。職業數值自訂（MATK 40、素質全 0），怪物用 data/monsters/。
@@ -35,6 +35,7 @@ var _grunt: int = 0
 
 
 func before_each() -> void:
+	super()
 	_battle = Battle.new(
 		ArenaMap.from_layout(OPEN_MAP),
 		CLASS_DATA,
@@ -224,6 +225,7 @@ func test_casting_creates_light() -> void:
 
 
 func test_all_mage_skills_have_data() -> void:
+	use_live_data()
 	var expected: PackedStringArray = [
 		"mg_basic",
 		"mg_fire_bolt",

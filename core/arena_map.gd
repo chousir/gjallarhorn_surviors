@@ -20,7 +20,7 @@ var bounds: Rect2 = Rect2()
 var cell_size: float = 1.0
 ## 玩家出生點。
 var spawn: Vector2 = Vector2.ZERO
-## 生成點最少抽幾次（layout.spawn_attempts；0 = 照 平衡區段 spawner.placement_attempts）。
+## 生成點最少抽幾次（layout.spawn_attempts；0 = 照平衡區段 spawner.placement_attempts）。
 ## 室內地圖牆多，畫面外環帶上的點常壓到岩壁或路徑太遠，要多抽幾次。
 var spawn_attempts: int = 0
 ## 方塊障礙物（XZ 平面的矩形）與高度。

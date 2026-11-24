@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 傷害統計（S1.4-02）與技能 tooltip（SV-05）：DamageReport 的排序、DPS、佔比，與實際戰鬥中手算的總和一致；
 ## SkillTooltip 的每擊傷害等於公式、冷卻含急速與詞條、強化與天賦來源列出正確。
 

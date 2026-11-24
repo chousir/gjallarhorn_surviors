@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 整局驗收：RunBot 在灰燼原野、預設難度、正式遊玩的設定（三選一、寶箱、烤肉、神祇）
 ## 下玩一局，headless、固定種子與 delta。兩個職業都要活著進入災主戰（12:00），而且升級速度在
 ## 03-formulas.md 第 11 節校正後的範圍內（Lv.5 的時間、災主登場時的等級）。

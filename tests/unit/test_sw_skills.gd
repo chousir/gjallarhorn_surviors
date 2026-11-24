@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 劍士技能：每個技能至少一個測試，傷害落在公式預期值（ATK × 倍率），特殊規則各一個測試。
 ## 狂擊、劍氣斬、烈焰爆斬、霸體的基本行為在 test_skill_framework；這裡補上其他技能與武器限制。
 ## 職業數值自訂（ATK 40、素質全 0），怪物用 data/monsters/。
@@ -32,6 +32,7 @@ var _brute: int = 0
 
 
 func before_each() -> void:
+	super()
 	_battle = Battle.new(
 		ArenaMap.from_layout(OPEN_MAP),
 		CLASS_DATA,
@@ -170,6 +171,7 @@ func test_shield_slam_requires_shield_and_stuns() -> void:
 
 
 func test_all_swordsman_skills_have_data() -> void:
+	use_live_data()
 	var expected: PackedStringArray = [
 		"sw_basic",
 		"sw_bash",

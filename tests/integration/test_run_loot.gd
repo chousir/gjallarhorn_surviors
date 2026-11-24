@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 整合測試：開啟戰利品（碎銀、磁鐵、菁英與寶箱）與三選一，KiteBot 操作、
 ## 每次選第一張卡。量：
 ## - 第一個寶箱買得起的時間（碎銀第一次 ≥ 30）：規劃書的起點是預設難度 0:50～1:10

@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 升級三選一接上戰鬥：每個卡池會出的（技能, 詞條）組合都真的改變技能的運作、貫穿、普攻詞條、
 ## 升級排隊（連續升多級、選完重建卡池、沒有候選時跳過、升級與死亡同一步）。
 
@@ -70,6 +70,7 @@ func _signature(battle: Battle, skill: SkillInstance) -> Dictionary:
 
 
 func test_every_pool_affix_exists_in_table() -> void:
+	use_live_data()
 	for skill_id: String in GameData.skills:
 		for affix: Variant in GameData.skills[skill_id].get("affix_pool", []):
 			assert_true(
@@ -79,6 +80,7 @@ func test_every_pool_affix_exists_in_table() -> void:
 
 
 func test_every_offered_affix_changes_what_the_behavior_reads() -> void:
+	use_live_data()
 	for skill_id: String in GameData.skills:
 		var data: Dictionary = GameData.skills[skill_id]
 		var behavior: String = str(data.get("behavior", ""))
@@ -104,6 +106,7 @@ func test_every_offered_affix_changes_what_the_behavior_reads() -> void:
 
 ## 普攻（揮砍、魔力彈）的卡池同樣：每個詞條都要改變普攻讀到的值（揮砍的數量 = 一次打幾個目標）。
 func test_every_basic_attack_affix_changes_the_attack() -> void:
+	use_live_data()
 	for skill_id: String in GameData.skills:
 		var data: Dictionary = GameData.skills[skill_id]
 		if str(data.get("behavior", "")) != "basic_attack":

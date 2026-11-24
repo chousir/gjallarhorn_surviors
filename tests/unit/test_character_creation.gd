@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 創角（S1.2-01～02、D-06）：名稱檢查、外觀資料（每個性別 4 種髮型、顏色、灰盒幾何體）、
 ## 創角的資料寫進存檔再讀回、灰盒外觀、設定的解析度格式。
 
@@ -10,10 +10,12 @@ const MESH_KINDS: PackedStringArray = [
 
 
 func before_each() -> void:
+	super()
 	SaveStore.remove_tree(ROOT)
 
 
 func after_all() -> void:
+	super()
 	SaveStore.remove_tree(ROOT)
 
 

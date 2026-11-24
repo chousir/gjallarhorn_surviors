@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 魔法師天賦在戰鬥中的效果（07-talents.md 第 7 節）：數值修正、武器限制（法杖、符文書）、
 ## 命中效果加成（M4，含「原本沒有凍結的暴風雪追加一筆」與負的緩速倍率）、技能的天賦詞條（M3）、
 ## 貫穿魔彈、依目標狀態的增傷（M5）、碎冰（K6）、奧能過載（K7）、燎原（K5）、秘法洪流（K8）。
@@ -19,6 +19,7 @@ var _battle: Battle
 
 
 func before_each() -> void:
+	super()
 	_tree = TalentTree.from_game_data(MAGE)
 	_battle = Battle.new(
 		ArenaMap.from_layout(OPEN_MAP),

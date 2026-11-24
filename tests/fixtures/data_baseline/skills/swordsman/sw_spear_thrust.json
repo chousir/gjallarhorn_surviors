@@ -1,0 +1,22 @@
+{
+	"id": "sw_spear_thrust",
+	"name": "長矛貫刺",
+	"desc": "（限長矛）向前直刺，貫穿直線上的所有敵人並使其流血。",
+	"class": "swordsman",
+	"tags": ["single"],
+	"behavior": "line",
+	"scaling": "atk",
+	"base_multiplier": 2.6,
+	"base_cooldown": 4.0,
+	"base_cast": 0.0,
+	"cast_threshold": "single",
+	"range": 6.0,
+	"is_basic_skill": false,
+	"requires_weapon": ["spear"],
+	"affix_pool": ["damage", "cooldown", "range"],
+	"god": "",
+	"icon": "res://assets/icons/skill_placeholder.png",
+	"greybox_color": "c8d0ff",
+	"params": {"width": 1.2},
+	"on_hit": [{"status": "bleed", "multiplier": 0.2, "duration": 3.0}]
+}

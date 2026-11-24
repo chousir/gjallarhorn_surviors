@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 抽選特權（S1.6-08、SX-07）：次數與等級、重抽全部、重抽卡片、放逐（抽樣一萬次不再出現）、
 ## 專注（權重 × 3 的出現頻率）、變換神祇的完整流程。用正式的職業、技能、道具、神祇資料。
 

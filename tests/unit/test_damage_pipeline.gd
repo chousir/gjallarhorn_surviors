@@ -1,6 +1,6 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 傷害管線：玩家承傷（迴避 → 護甲 → 減傷 → DEF%）、爆擊、吸血（持續傷害不吸血）、自然回復、
-## 易傷、Miss 數字。用實際的 平衡區段，但職業資料是這裡自訂的，數值可以精確計算。
+## 易傷、Miss 數字。用實際的平衡區段，但職業資料是這裡自訂的，數值可以精確計算。
 
 const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
 

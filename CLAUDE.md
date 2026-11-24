@@ -91,6 +91,12 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.t
 # 直接開啟灰盒主城（號角堡・盟誓廣場；跳過標題與選角，沒有登入角色時用預設劍士外觀）
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/hub/hub.tscn
 
+# 平衡報告（現行資料上跑 bot，寫到 docs/reports/balance-latest.md）；重新產生測試用的凍結資料快照（只在改資料格式或重定基準時）
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/balance_report.gd
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/freeze_baseline.gd
+# 資料的 name／desc 同步到翻譯表
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/sync_strings.gd
+
 # Blender 背景批次（-- 之後的參數由腳本以 sys.argv 讀取）
 D:\blender\blender.exe --background --factory-startup --python tools\blender\<腳本>.py -- <參數>
 ```

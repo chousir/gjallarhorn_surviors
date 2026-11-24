@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 灰燼原野 8 種一般怪的行為（02-naming.md 的定位）：直衝（衝撞）、跳躍、飛行、成群（資料）、
 ## 標準、遠程、包抄、重型（資料）。用空曠的地圖與單隻怪，玩家站著不動。
 
@@ -9,6 +9,7 @@ var _monsters: Array[Dictionary] = []
 
 
 func before_all() -> void:
+	super()
 	_monsters = GameData.map_monsters("map_ashen_marches")
 
 

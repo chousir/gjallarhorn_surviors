@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 怪群壓力的量測（D-12；設計見 docs/plans/phase-03a-review-fixes.md 第 1.3、2.1 節）。
 ## 用正式資料（data/monsters/、平衡區段、map_test_arena），headless、固定種子、固定 delta。
 ##
@@ -60,6 +60,7 @@ var _wall_pass_90: float = INF
 
 
 func before_all() -> void:
+	super()
 	_map = ArenaMap.from_layout(GameData.get_map("map_test_arena").get("layout", {}))
 	_player_radius = float(GameData.get_balance_section("player").get("radius", 0.0))
 

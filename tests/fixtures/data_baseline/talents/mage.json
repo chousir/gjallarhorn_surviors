@@ -1,0 +1,1102 @@
+{
+	"branches": [
+		{"id": "mg_fire", "name": "火系", "desc": "燃燒、爆炸、火牆", "class": "mage"},
+		{"id": "mg_frost", "name": "冰系", "desc": "緩速、凍結、碎冰", "class": "mage"},
+		{"id": "mg_arcane", "name": "奧術", "desc": "魔力彈、雷電、極速詠唱", "class": "mage"}
+	],
+	"nodes": [
+		{
+			"id": "tal_mg_ember_heart",
+			"name": "焰心",
+			"desc": "魔法傷害 +%s",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 1,
+			"col": 1,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "magical_damage_bonus",
+					"kind": "flat",
+					"per_level": 0.03,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_fire_bolt_study",
+			"name": "火矢鑽研",
+			"desc": "火矢傷害 +%s",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 1,
+			"col": 2,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:mg_fire_bolt",
+					"kind": "flat",
+					"per_level": 0.1,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_fire_ball",
+			"name": "火球術",
+			"desc": "學會火球術（進入本局的升級卡池）",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 1,
+			"col": 3,
+			"max": 1,
+			"frame": "skill",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "skill", "skill": "mg_fire_ball"}]
+		},
+		{
+			"id": "tal_mg_staff_way",
+			"name": "法杖之道",
+			"desc": "魔法傷害 +%s、技能範圍 +%s",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 2,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "staff",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "magical_damage_bonus",
+					"kind": "flat",
+					"per_level": 0.03,
+					"percent": true
+				},
+				{
+					"type": "stat",
+					"stat": "area_bonus",
+					"kind": "flat",
+					"per_level": 0.03,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_kindle",
+			"name": "引燃",
+			"desc": "火矢燃燒的每跳倍率 +%s（基礎 0.2）",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 2,
+			"col": 2,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "on_hit",
+					"skill": "mg_fire_bolt",
+					"status": "burn",
+					"field": "multiplier",
+					"per_level": 0.1
+				}
+			]
+		},
+		{
+			"id": "tal_mg_blast",
+			"name": "爆裂",
+			"desc": "火球術爆炸半徑 +%s 公尺（基礎 2.5）",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 2,
+			"col": 3,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_mg_fire_ball",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "on_hit",
+					"skill": "mg_fire_ball",
+					"status": "explode",
+					"field": "radius",
+					"per_level": 0.3
+				}
+			]
+		},
+		{
+			"id": "tal_mg_fire_wall",
+			"name": "火牆",
+			"desc": "學會火牆（進入本局的升級卡池）",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 2,
+			"col": 4,
+			"max": 1,
+			"frame": "skill",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "skill", "skill": "mg_fire_wall"}]
+		},
+		{
+			"id": "tal_mg_scorch",
+			"name": "灼燒",
+			"desc": "持續傷害（燃燒）+%s",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 3,
+			"col": 1,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "dot_bonus",
+					"kind": "flat",
+					"per_level": 0.08,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_fire_ball_study",
+			"name": "火球鑽研",
+			"desc": "火球術傷害 +%s",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 3,
+			"col": 3,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_mg_blast",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:mg_fire_ball",
+					"kind": "flat",
+					"per_level": 0.12,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_flame_barrier",
+			"name": "烈焰屏障",
+			"desc": "火牆持續時間 +%s、長度 +%s",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 3,
+			"col": 4,
+			"max": 2,
+			"frame": "normal",
+			"requires": "tal_mg_fire_wall",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "skill_affix",
+					"skill": "mg_fire_wall",
+					"affix": "duration",
+					"per_level": 0.15,
+					"percent": true
+				},
+				{
+					"type": "skill_affix",
+					"skill": "mg_fire_wall",
+					"affix": "area",
+					"per_level": 0.1,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_fire_orbit",
+			"name": "環繞火焰",
+			"desc": "學會環繞火焰（進入本局的升級卡池）",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 4,
+			"col": 1,
+			"max": 1,
+			"frame": "skill",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "skill", "skill": "mg_fire_orbit"}]
+		},
+		{
+			"id": "tal_mg_lingering_fire",
+			"name": "餘火",
+			"desc": "火矢、火球術、火牆、環繞火焰的燃燒時間 +%s 秒",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 4,
+			"col": 2,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_mg_kindle",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "on_hit",
+					"skill": "mg_fire_bolt",
+					"status": "burn",
+					"field": "duration",
+					"per_level": 0.5
+				},
+				{
+					"type": "on_hit",
+					"skill": "mg_fire_ball",
+					"status": "burn",
+					"field": "duration",
+					"per_level": 0.5
+				},
+				{
+					"type": "on_hit",
+					"skill": "mg_fire_wall",
+					"status": "burn",
+					"field": "duration",
+					"per_level": 0.5
+				},
+				{
+					"type": "on_hit",
+					"skill": "mg_fire_orbit",
+					"status": "burn",
+					"field": "duration",
+					"per_level": 0.5
+				}
+			]
+		},
+		{
+			"id": "tal_mg_twin_blast",
+			"name": "連爆",
+			"desc": "火球術數量 +%s（不佔升級卡的張數）",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 4,
+			"col": 3,
+			"max": 1,
+			"frame": "normal",
+			"requires": "tal_mg_fire_ball_study",
+			"weapon": "",
+			"effects": [{"type": "skill_affix", "skill": "mg_fire_ball", "affix": "count", "per_level": 1.0}]
+		},
+		{
+			"id": "tal_mg_blazing_ring",
+			"name": "熾環",
+			"desc": "環繞火焰傷害 +%s、持續時間 +%s",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 5,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_mg_fire_orbit",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:mg_fire_orbit",
+					"kind": "flat",
+					"per_level": 0.12,
+					"percent": true
+				},
+				{
+					"type": "skill_affix",
+					"skill": "mg_fire_orbit",
+					"affix": "duration",
+					"per_level": 0.1,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_heat_wave",
+			"name": "熱浪",
+			"desc": "技能範圍 +%s",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 5,
+			"col": 4,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "area_bonus",
+					"kind": "flat",
+					"per_level": 0.03,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_molten_core",
+			"name": "熔心",
+			"desc": "對燃燒中的敵人傷害 +%s",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 6,
+			"col": 3,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "damage_vs_status:burning",
+					"kind": "flat",
+					"per_level": 0.04,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_wildfire",
+			"name": "燎原",
+			"desc": "燃燒中的敵人死亡時，火焰跳到半徑 2.5 公尺內最近的 2 隻敵人（每跳傷害與剩餘時間相同）",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 7,
+			"col": 2,
+			"max": 1,
+			"frame": "core",
+			"requires": "tal_mg_lingering_fire",
+			"weapon": "",
+			"effects": [{"type": "keystone", "keystone": "wildfire", "radius": 2.5, "targets": 2}]
+		},
+		{
+			"id": "tal_mg_frost_bolt_study",
+			"name": "冰矢鑽研",
+			"desc": "冰矢傷害 +%s",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 1,
+			"col": 1,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:mg_frost_bolt",
+					"kind": "flat",
+					"per_level": 0.1,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_frost_nova",
+			"name": "冰霜新星",
+			"desc": "學會冰霜新星（進入本局的升級卡池）",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 1,
+			"col": 2,
+			"max": 1,
+			"frame": "skill",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "skill", "skill": "mg_frost_nova"}]
+		},
+		{
+			"id": "tal_mg_chill",
+			"name": "寒意",
+			"desc": "對緩速或凍結中的敵人傷害 +%s",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 1,
+			"col": 3,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "damage_vs_status:chilled",
+					"kind": "flat",
+					"per_level": 0.04,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_frost_mail",
+			"name": "霜甲",
+			"desc": "最大 HP +%s",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 1,
+			"col": 4,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "stat", "stat": "hp_pct", "kind": "flat", "per_level": 0.03, "percent": true}]
+		},
+		{
+			"id": "tal_mg_bone_freeze",
+			"name": "凍骨",
+			"desc": "冰矢的凍結機率 +%s（基礎 15%）",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 2,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_mg_frost_bolt_study",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "on_hit",
+					"skill": "mg_frost_bolt",
+					"status": "freeze",
+					"field": "chance",
+					"per_level": 0.05,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_deep_cold",
+			"name": "極寒",
+			"desc": "冰霜新星的凍結時間 +%s 秒（基礎 1.8）",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 2,
+			"col": 2,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_mg_frost_nova",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "on_hit",
+					"skill": "mg_frost_nova",
+					"status": "freeze",
+					"field": "duration",
+					"per_level": 0.3
+				}
+			]
+		},
+		{
+			"id": "tal_mg_frost_path",
+			"name": "霜徑",
+			"desc": "移動速度 +%s",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 2,
+			"col": 3,
+			"max": 2,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "move_speed_bonus",
+					"kind": "flat",
+					"per_level": 0.03,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_ice_ward",
+			"name": "冰晶護體",
+			"desc": "固定護甲 +%s",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 2,
+			"col": 4,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "stat", "stat": "armor", "kind": "flat", "per_level": 0.5}]
+		},
+		{
+			"id": "tal_mg_biting_cold",
+			"name": "刺骨",
+			"desc": "冰矢的緩速時間 +%s 秒（基礎 2）",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 3,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "on_hit",
+					"skill": "mg_frost_bolt",
+					"status": "slow",
+					"field": "duration",
+					"per_level": 0.5
+				}
+			]
+		},
+		{
+			"id": "tal_mg_blizzard",
+			"name": "暴風雪",
+			"desc": "學會暴風雪（進入本局的升級卡池）",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 3,
+			"col": 3,
+			"max": 1,
+			"frame": "skill",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "skill", "skill": "mg_blizzard"}]
+		},
+		{
+			"id": "tal_mg_ice_heart",
+			"name": "寒冰之心",
+			"desc": "魔法傷害 +%s",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 3,
+			"col": 4,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "magical_damage_bonus",
+					"kind": "flat",
+					"per_level": 0.03,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_crack_ice",
+			"name": "裂冰",
+			"desc": "對凍結中的敵人傷害再 +%s（和寒意相加）",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 4,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "damage_vs_status:frozen",
+					"kind": "flat",
+					"per_level": 0.08,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_nova_reach",
+			"name": "新星擴張",
+			"desc": "冰霜新星範圍 +%s、冷卻縮減點數 +%s",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 4,
+			"col": 2,
+			"max": 2,
+			"frame": "normal",
+			"requires": "tal_mg_deep_cold",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "skill_affix",
+					"skill": "mg_frost_nova",
+					"affix": "area",
+					"per_level": 0.1,
+					"percent": true
+				},
+				{
+					"type": "skill_affix",
+					"skill": "mg_frost_nova",
+					"affix": "cooldown",
+					"per_level": 4.0
+				}
+			]
+		},
+		{
+			"id": "tal_mg_blizzard_study",
+			"name": "暴雪鑽研",
+			"desc": "暴風雪傷害 +%s",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 4,
+			"col": 3,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_mg_blizzard",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:mg_blizzard",
+					"kind": "flat",
+					"per_level": 0.12,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_ice_lock",
+			"name": "冰封",
+			"desc": "暴風雪的每一跳有 %s 機率凍結 %s 秒",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 5,
+			"col": 3,
+			"max": 1,
+			"frame": "normal",
+			"requires": "tal_mg_blizzard_study",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "on_hit",
+					"skill": "mg_blizzard",
+					"status": "freeze",
+					"field": "chance",
+					"per_level": 0.08,
+					"percent": true
+				},
+				{
+					"type": "on_hit",
+					"skill": "mg_blizzard",
+					"status": "freeze",
+					"field": "duration",
+					"per_level": 1.0
+				}
+			]
+		},
+		{
+			"id": "tal_mg_deep_winter",
+			"name": "凜冬",
+			"desc": "暴風雪範圍 +%s、持續時間 +%s",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 5,
+			"col": 4,
+			"max": 2,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "skill_affix",
+					"skill": "mg_blizzard",
+					"affix": "area",
+					"per_level": 0.1,
+					"percent": true
+				},
+				{
+					"type": "skill_affix",
+					"skill": "mg_blizzard",
+					"affix": "duration",
+					"per_level": 0.1,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_bitter_frost",
+			"name": "凜冽",
+			"desc": "冰矢的緩速倍率 %s、暴風雪 %s（越小越慢；基礎 0.6、0.5）",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 6,
+			"col": 2,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "on_hit",
+					"skill": "mg_frost_bolt",
+					"status": "slow",
+					"field": "factor",
+					"per_level": -0.05
+				},
+				{
+					"type": "on_hit",
+					"skill": "mg_blizzard",
+					"status": "slow",
+					"field": "factor",
+					"per_level": -0.05
+				}
+			]
+		},
+		{
+			"id": "tal_mg_shatter",
+			"name": "碎冰",
+			"desc": "對凍結中的敵人的直接命中必定爆擊（持續傷害不算）",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 7,
+			"col": 1,
+			"max": 1,
+			"frame": "core",
+			"requires": "tal_mg_crack_ice",
+			"weapon": "",
+			"effects": [{"type": "keystone", "keystone": "shatter"}]
+		},
+		{
+			"id": "tal_mg_focus",
+			"name": "秘法專注",
+			"desc": "詠唱速度 +%s",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 1,
+			"col": 1,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "stat", "stat": "cast_speed", "kind": "flat", "per_level": 4.0}]
+		},
+		{
+			"id": "tal_mg_chain_lightning",
+			"name": "連鎖閃電",
+			"desc": "學會連鎖閃電（進入本局的升級卡池）",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 1,
+			"col": 2,
+			"max": 1,
+			"frame": "skill",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "skill", "skill": "mg_chain_lightning"}]
+		},
+		{
+			"id": "tal_mg_bolts_study",
+			"name": "英靈彈鑽研",
+			"desc": "英靈彈傷害 +%s",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 1,
+			"col": 3,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:mg_einherjar_bolts",
+					"kind": "flat",
+					"per_level": 0.1,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_mana_echo",
+			"name": "魔力共鳴",
+			"desc": "魔力彈的冷卻縮減點數 +%s（和升級卡相加，最多縮短 25%）",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 1,
+			"col": 4,
+			"max": 5,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "skill_affix", "skill": "mg_basic", "affix": "cooldown", "per_level": 4.0}]
+		},
+		{
+			"id": "tal_mg_rune_way",
+			"name": "符文書之道",
+			"desc": "詠唱速度 +%s、急速 +%s",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 2,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "rune_book",
+			"effects": [
+				{"type": "stat", "stat": "cast_speed", "kind": "flat", "per_level": 5.0},
+				{"type": "stat", "stat": "haste", "kind": "flat", "per_level": 2.0}
+			]
+		},
+		{
+			"id": "tal_mg_arc",
+			"name": "電弧",
+			"desc": "連鎖閃電跳躍次數 +%s",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 2,
+			"col": 2,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_mg_chain_lightning",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "skill_affix",
+					"skill": "mg_chain_lightning",
+					"affix": "count",
+					"per_level": 1.0
+				}
+			]
+		},
+		{
+			"id": "tal_mg_host_array",
+			"name": "英靈列陣",
+			"desc": "英靈彈數量 +%s（不佔升級卡的張數）",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 2,
+			"col": 3,
+			"max": 1,
+			"frame": "normal",
+			"requires": "tal_mg_bolts_study",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "skill_affix",
+					"skill": "mg_einherjar_bolts",
+					"affix": "count",
+					"per_level": 1.0
+				}
+			]
+		},
+		{
+			"id": "tal_mg_pierce",
+			"name": "貫穿魔彈",
+			"desc": "魔力彈貫穿機率 +%s（和其他來源相加，上限 75%）",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 2,
+			"col": 4,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_mg_mana_echo",
+			"weapon": "",
+			"effects": [{"type": "passive", "passive": "passive_pierce"}]
+		},
+		{
+			"id": "tal_mg_quick_mind",
+			"name": "迅思",
+			"desc": "急速 +%s",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 3,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "stat", "stat": "haste", "kind": "flat", "per_level": 4.0}]
+		},
+		{
+			"id": "tal_mg_chain_study",
+			"name": "連鎖鑽研",
+			"desc": "連鎖閃電傷害 +%s",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 3,
+			"col": 2,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_mg_arc",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:mg_chain_lightning",
+					"kind": "flat",
+					"per_level": 0.12,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_thunderstorm",
+			"name": "雷霆風暴",
+			"desc": "學會雷霆風暴（進入本局的升級卡池）",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 3,
+			"col": 3,
+			"max": 1,
+			"frame": "skill",
+			"requires": "",
+			"weapon": "",
+			"effects": [{"type": "skill", "skill": "mg_thunderstorm"}]
+		},
+		{
+			"id": "tal_mg_twin_chant",
+			"name": "疊詠",
+			"desc": "二重詠唱率 +%s",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 4,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "double_cast_bonus",
+					"kind": "flat",
+					"per_level": 0.03,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_bolt_study",
+			"name": "秘彈鑽研",
+			"desc": "魔力彈傷害 +%s",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 4,
+			"col": 2,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:mg_basic",
+					"kind": "flat",
+					"per_level": 0.08,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_storm_study",
+			"name": "雷暴鑽研",
+			"desc": "雷霆風暴傷害 +%s",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 4,
+			"col": 3,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_mg_thunderstorm",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "skill_damage:mg_thunderstorm",
+					"kind": "flat",
+					"per_level": 0.12,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_storm_field",
+			"name": "雷域",
+			"desc": "雷霆風暴範圍 +%s、持續時間 +%s",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 5,
+			"col": 3,
+			"max": 2,
+			"frame": "normal",
+			"requires": "tal_mg_storm_study",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "skill_affix",
+					"skill": "mg_thunderstorm",
+					"affix": "area",
+					"per_level": 0.1,
+					"percent": true
+				},
+				{
+					"type": "skill_affix",
+					"skill": "mg_thunderstorm",
+					"affix": "duration",
+					"per_level": 0.1,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_arcane_sigil",
+			"name": "秘紋",
+			"desc": "魔法傷害 +%s",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 6,
+			"col": 2,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "magical_damage_bonus",
+					"kind": "flat",
+					"per_level": 0.04,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_mg_overload",
+			"name": "奧能過載",
+			"desc": "每施放一次主動技能（不含魔力彈），其他主動技能的剩餘冷卻各 −0.5 秒",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 7,
+			"col": 1,
+			"max": 1,
+			"frame": "core",
+			"requires": "tal_mg_twin_chant",
+			"weapon": "",
+			"effects": [{"type": "keystone", "keystone": "overload", "cooldown_refund": 0.5}]
+		},
+		{
+			"id": "tal_mg_arcane_torrent",
+			"name": "秘法洪流",
+			"desc": "魔力彈每貫穿一隻敵人，這一發之後的命中傷害 +25%（累加）",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 7,
+			"col": 4,
+			"max": 1,
+			"frame": "core",
+			"requires": "tal_mg_pierce",
+			"weapon": "",
+			"effects": [{"type": "keystone", "keystone": "arcane_torrent", "per_pierce": 0.25}]
+		}
+	]
+}

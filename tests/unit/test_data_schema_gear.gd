@@ -239,7 +239,7 @@ func test_trader_data() -> void:
 	assert_eq(covered.size(), max_refine, "+1～+%d 每一級都有礦石" % max_refine)
 
 
-## 鐵匠：平衡區段 refine。+1～+4 的成功率是【規格】的 100%，資料不能改壞。
+## 鐵匠：平衡區段 refine。成功率在 (0, 1]，越高級越難（規格 S1.9-06 的 +1～+4 為 100%，數值可調）。
 func test_refine_data() -> void:
 	var config: Dictionary = GameData.get_balance_section("refine")
 	var max_refine: int = int(GameData.get_balance_section("gear").get("max_refine", 0))
@@ -247,10 +247,8 @@ func test_refine_data() -> void:
 	assert_eq(rates.size(), max_refine, "每一級都有成功率")
 	for level: int in range(1, rates.size() + 1):
 		var rate: float = float(rates[level - 1])
-		if level <= 4:
-			assert_eq(rate, 1.0, "+%d 成功率 100%%（S1.9-06）" % level)
-		else:
-			assert_true(rate > 0.0 and rate < 1.0, "+%d 可能失敗（S1.9-06）" % level)
+		assert_true(rate > 0.0 and rate <= 1.0, "+%d 的成功率在 (0, 1]" % level)
+		if level > 1:
 			assert_true(rate <= float(rates[level - 2]), "+%d 的成功率不高於前一級" % level)
 	for key: String in ["ores_by_level", "silver_by_level"]:
 		var costs: Array = config.get(key, [])

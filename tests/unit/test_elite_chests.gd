@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 菁英掉寶箱、多個寶箱（D-13、S1.6-01 修訂）：
 ## 菁英版種類的倍率、菁英的計時生成、菁英死亡處掉寶箱、落點被推出障礙物、場上滿了改掉碎銀、
 ## 多個寶箱依序打開而且價格遞增、一般怪不掉寶箱。

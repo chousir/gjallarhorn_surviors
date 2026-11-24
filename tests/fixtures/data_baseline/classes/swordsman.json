@@ -1,0 +1,49 @@
+{
+	"order": 1,
+	"class": {
+		"id": "swordsman",
+		"name": "劍士",
+		"desc": "近戰物理職業，主素質 STR。基礎血量與防禦高，靠護甲、回血與霸體頂在怪群前線。",
+		"attack_type": "melee",
+		"default_weapon": "one_hand_sword",
+		"base_hp": 100.0,
+		"hp_per_base_level": 5.0,
+		"base_armor": 2.0,
+		"default_attributes": {"str": 13, "agi": 4, "vit": 7, "int": 1, "dex": 3, "luk": 1},
+		"starter_gear": [
+			{"base": "eq_broadsword", "value": 35},
+			{"base": "eq_kite_shield", "value": 6},
+			{"base": "eq_chain_mail", "value": 8},
+			{"base": "eq_chain_greaves", "value": 5}
+		],
+		"pre_talent_unlocked_skills": [
+			"sw_flame_burst",
+			"sw_sword_wave",
+			"sw_spear_thrust",
+			"sw_berserk_roar",
+			"sw_blood_flurry",
+			"sw_endure",
+			"sw_shield_slam"
+		],
+		"greybox_body_color": "336bd9",
+		"greybox_weapon_color": "999a9e",
+		"greybox_weapon_size": [0.12, 0.12, 1.1],
+		"pre_talent_passives": {},
+		"basic_attack": "sw_basic",
+		"default_start_skill": "sw_bash",
+		"default_shield": true,
+		"cast_light": false
+	},
+	"passives": [
+		{
+			"id": "passive_cleave",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"skill": "sw_basic",
+			"effect": "cleave",
+			"max_level": 3,
+			"values": [0.5, 0.75, 1.0],
+			"arc_deg": 150.0
+		}
+	]
+}

@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## AttributeAllocation（S1.2-02～03；03-formulas.md 第 1 節）：創角 48 點、加點的本次消耗、
 ## 點數不足時不能加、退回、重置、推薦配點、上限、以已存檔的值為下限（角色面板）。
 
@@ -74,6 +74,7 @@ func test_reset_returns_everything() -> void:
 
 
 func test_recommended_allocations_fit_in_48_points() -> void:
+	use_live_data()
 	# 職業的推薦配點（data/classes/ 的 default_attributes）一定要買得起。
 	for entry: Dictionary in GameData.classes:
 		var allocation: AttributeAllocation = _fresh()

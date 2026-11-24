@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 寵物（S1.10-07、SX-12、docs/design/09-pets.md、03-formulas.md 第 22 節）：資料、親密度階段與花費、
 ## 配件與進化的條件、存檔、寵物蛋的掉落、遠征中的效果、結算的孵化與親密度。
 
@@ -15,10 +15,12 @@ var _keeper: PetKeeper
 
 
 func before_all() -> void:
+	super()
 	_keeper = PetKeeper.from_game_data()
 
 
 func after_all() -> void:
+	super()
 	SaveStore.remove_tree(ROOT)
 	SaveManager.open(SaveManager.default_root())
 	Session.clear_character()

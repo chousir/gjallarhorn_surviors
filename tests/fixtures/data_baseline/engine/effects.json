@@ -1,0 +1,12 @@
+{
+	"balance": {
+		"projectiles": {"capacity": 256, "lifetime_slack": 1.15, "hostile_capacity": 256},
+		"damage_numbers": {
+			"capacity": 96,
+			"lifetime": 0.6,
+			"rise_speed": 1.6,
+			"start_height": 2.0,
+			"player_hit_merge": 0.25
+		}
+	}
+}

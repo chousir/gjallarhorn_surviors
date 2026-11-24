@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 天賦在戰鬥中的效果（07-talents.md 第 3、4 節）：沒有天賦時照舊用暫用的解鎖與被動、數值修正、
 ## 綠框解鎖卡池、武器限制（M1）、橫掃與迴旋刃舞、技能的天賦詞條（M3）、命中效果加成（M4）、
 ## 普攻的冷卻點數與傷害、殘血與霸體期間的條件式修正（M2）、血怒、堅城、破陣。
@@ -19,6 +19,7 @@ var _battle: Battle
 
 
 func before_each() -> void:
+	super()
 	_tree = TalentTree.from_game_data(SWORDSMAN)
 	_battle = Battle.new(
 		ArenaMap.from_layout(OPEN_MAP),

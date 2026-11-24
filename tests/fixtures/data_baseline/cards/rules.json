@@ -1,0 +1,4 @@
+{
+	"families": ["beast", "undead", "plant", "troll", "humanoid"],
+	"rank_targets": ["elite", "miniboss", "boss"]
+}

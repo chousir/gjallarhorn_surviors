@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## 數值的放法：
 ## - 【規格】的數值（原始需求明定、不可任意更動）是公式結構的一部分，寫成本檔的常數。
-## - 【提案】的數值（待使用者審稿、之後要調整）放在 平衡區段，由呼叫端當參數傳進來；
+## - 【提案】的數值（待使用者審稿、之後要調整）放在平衡區段，由呼叫端當參數傳進來；
 ##   本檔不讀檔、不依賴 GameData，所以測試可以直接給任意係數。
 ## 百分比一律用小數表示（0.2 = 20%）。
 
@@ -165,7 +165,7 @@ static func cooldown_multiplier(haste: float) -> float:
 
 
 ## 冷卻縮減點數的縮減比例（D-14）= 上限 × 點數 ÷ (點數 + 半值點數)：邊際遞減、永遠小於上限。
-## 上限【使用者】0.25、半值點數【提案】20，都在 平衡區段 cooldown_points。
+## 上限【使用者】0.25、半值點數【提案】20，都在平衡區段 cooldown_points。
 static func cooldown_reduction_ratio(points: float, cap: float, half_points: float) -> float:
 	if points <= 0.0 or cap <= 0.0:
 		return 0.0
@@ -192,7 +192,7 @@ static func attack_haste(haste: float, dexterity: float, haste_per_dex: float) -
 
 
 ## 普攻間隔 = max(下限, 武器基礎間隔 × 100 ÷ (100 + 普攻急速))。
-## 下限在 平衡區段 combat_stats.attack_interval_min；武器基礎間隔在 weapon_classes。
+## 下限在平衡區段 combat_stats.attack_interval_min；武器基礎間隔在 weapon_classes。
 static func attack_interval(
 	weapon_interval: float, attack_haste_value: float, minimum: float
 ) -> float:
@@ -306,7 +306,7 @@ static func run_level_heal(max_hp_value: float) -> float:
 
 
 ## 升到下一級所需經驗 = a + b × L + c × L²（L = 目前本局等級）。
-## 係數在 平衡區段 run_level（xp_base、xp_linear、xp_quadratic）。
+## 係數在平衡區段 run_level（xp_base、xp_linear、xp_quadratic）。
 static func run_level_xp_to_next(
 	level: int, xp_base: float, xp_linear: float, xp_quadratic: float
 ) -> float:
@@ -333,7 +333,7 @@ static func quality_value(minimum: float, maximum: float, quality_index: int) ->
 
 ## 第 13 節【提案】：品質機率（權重，五種品質依序為普通、優良、稀有、史詩、傳說）。
 ## 發現率每 10% 從「普通」移走 shift 個百分點，依 split（2：1.5：1：0.5）分給較高的四種品質；
-## 普通降到 0 之後，再高的發現率不再有效果。base、shift、split 在 平衡區段 draft。
+## 普通降到 0 之後，再高的發現率不再有效果。base、shift、split 在平衡區段 draft。
 static func quality_weights(
 	discovery: float, base: PackedFloat32Array, shift_per_10pct: float, split: PackedFloat32Array
 ) -> PackedFloat32Array:
@@ -385,7 +385,7 @@ static func tier_base_value(tier1_value: float, tier: int) -> float:
 
 
 ## 第 16 節【提案】：詞綴數值的階級成長 = Tier 1 數值 × (1 + growth × (n − 1))。
-## growth 在 平衡區段 gear.affix_tier_growth。
+## growth 在平衡區段 gear.affix_tier_growth。
 static func affix_tier_value(tier1_value: float, tier: int, growth: float) -> float:
 	return tier1_value * (1.0 + growth * float(tier - 1))
 
@@ -449,7 +449,7 @@ static func refine_cost(target_level: int, costs: Array) -> int:
 
 
 ## 特權已經升了 bought 級（= 目前等級 − 初始等級）時，再升一級的傳頌點數 = base + floor(step × bought)。
-## base、step 在 平衡區段 privileges.<特權>.cost_base／cost_step。
+## base、step 在平衡區段 privileges.<特權>.cost_base／cost_step。
 static func privilege_upgrade_cost(bought: int, base: int, step: float) -> int:
 	return maxi(0, base + floori(step * float(maxi(0, bought)) + XP_EPSILON))
 
@@ -485,7 +485,7 @@ static func pet_effect_value(
 
 
 ## Base 或 Job 從 level 升到下一級所需經驗 = round(a + b × L + c × L²)。
-## 係數在 平衡區段 character_level（base_xp、job_xp 的 base、linear、quadratic）。
+## 係數在平衡區段 character_level（base_xp、job_xp 的 base、linear、quadratic）。
 static func character_xp_to_next(
 	level: int, xp_base: float, xp_linear: float, xp_quadratic: float
 ) -> int:

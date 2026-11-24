@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 生成導演：難度倍率、緩和期、波次表的時段與生成率、成群、HP 成長、菁英計時、頭目登場。
 ## 用 map_ashen_marches 的正式資料，玩家不攻擊、不受傷、站在原地。
 
@@ -11,6 +11,7 @@ var _map_data: Dictionary
 
 
 func before_all() -> void:
+	super()
 	_map_data = GameData.get_map(MAP_ID)
 
 

@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 永久裝備的資料與生成（S1.9-01～04、SX-09～10；03-formulas.md 第 16、17 節）：
 ## 每種品質的詞綴結構（抽樣）、階級成長、詞綴的限定條件、傳說技能的職業、同種子重現、
 ## 戰備值、數值修正、初始裝備、名稱。
@@ -14,6 +14,7 @@ var _generator: GearGenerator
 
 
 func before_all() -> void:
+	super()
 	_catalog = GearCatalog.from_game_data()
 	_generator = GearGenerator.new(_catalog)
 

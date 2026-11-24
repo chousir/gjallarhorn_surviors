@@ -21,6 +21,8 @@
 
 ## 2. 測試
 
+- **快照或現行資料**：用數值驗證機制、平衡的測試 `extends "res://tests/fixtures/baseline_test.gd"`，在凍結快照 `tests/fixtures/data_baseline/` 上跑（使用者改 `data/` 不會變紅）；同檔裡要檢查現行資料完整性的測試（每一筆有翻譯、引用存在……）開頭呼叫 `use_live_data()`。資料閘門（`test_data_schema*`、`test_talent_data`、`tests/gates`）讀現行資料，只檢查範圍與引用，不寫死現行數值。新測試寫了現行數值的期望值，就放快照。找出寫死數值的測試：一次改一批 `data/` 數值跑全部測試，看哪些變紅（跑完 `git checkout data/`）。
+- **重新產生快照**（`tools/freeze_baseline.gd`）：只在改資料格式或刻意重定基準時。先產生、確認整合測試的數字不變，再做平衡改動。
 - 測試檔也要全面靜態型別（`untyped_declaration` 是錯誤）。測試檔有語法錯誤時 GUT 只印警告並略過；`run_tests.ps1` 已把它判為失敗。
 - `.gutconfig.json` 把 `push_error` 當失敗：預期的錯誤用 `assert_push_error("關鍵字")` 承接；讀 JSON 用 `JSON.new().parse()`（`JSON.parse_string` 失敗會印錯誤）。
 - GUT 斷言訊息用了 `%` 格式化時，百分比寫成 `%%`。`assert_eq` 比字典時 1 和 1.0 不相等；`assert_almost_eq` 比 Vector2 時誤差也給 Vector2。

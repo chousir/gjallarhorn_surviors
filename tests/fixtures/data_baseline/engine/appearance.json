@@ -1,0 +1,75 @@
+{
+	"genders": [
+		{
+			"id": "male",
+			"hair_styles": [
+				{
+					"id": "hair_m_01",
+					"parts": [
+						{"mesh": "hemisphere", "size": [0.25], "offset": [0.0, 0.03, -0.01]}
+					]
+				},
+				{
+					"id": "hair_m_02",
+					"parts": [
+						{"mesh": "hemisphere", "size": [0.245], "offset": [0.0, 0.03, -0.02]},
+						{"mesh": "box", "size": [0.4, 0.1, 0.34], "offset": [0.0, 0.2, -0.07], "rotation": [-12.0, 0.0, 0.0]}
+					]
+				},
+				{
+					"id": "hair_m_03",
+					"parts": [
+						{"mesh": "hemisphere", "size": [0.255], "offset": [0.0, 0.02, -0.01]},
+						{"mesh": "cylinder", "size": [0.25, 0.24], "offset": [0.0, -0.12, -0.03]}
+					]
+				},
+				{
+					"id": "hair_m_04",
+					"parts": [
+						{"mesh": "hemisphere", "size": [0.25], "offset": [0.0, 0.03, -0.01]},
+						{"mesh": "sphere", "size": [0.1], "offset": [0.0, 0.2, -0.2]}
+					]
+				}
+			]
+		},
+		{
+			"id": "female",
+			"hair_styles": [
+				{
+					"id": "hair_f_01",
+					"parts": [
+						{"mesh": "hemisphere", "size": [0.25], "offset": [0.0, 0.03, -0.01]},
+						{"mesh": "torus", "size": [0.2, 0.28], "offset": [0.0, 0.1, -0.01], "rotation": [-10.0, 0.0, 0.0]}
+					]
+				},
+				{
+					"id": "hair_f_02",
+					"parts": [
+						{"mesh": "hemisphere", "size": [0.26], "offset": [0.0, 0.02, -0.01]},
+						{"mesh": "cylinder", "size": [0.27, 0.2], "offset": [0.0, -0.08, -0.04]}
+					]
+				},
+				{
+					"id": "hair_f_03",
+					"parts": [
+						{"mesh": "hemisphere", "size": [0.25], "offset": [0.0, 0.03, -0.01]},
+						{"mesh": "capsule", "size": [0.07, 0.5], "offset": [0.0, 0.02, -0.3], "rotation": [25.0, 0.0, 0.0]}
+					]
+				},
+				{
+					"id": "hair_f_04",
+					"parts": [
+						{"mesh": "hemisphere", "size": [0.25], "offset": [0.0, 0.03, -0.01]},
+						{"mesh": "capsule", "size": [0.055, 0.46], "offset": [0.2, -0.24, -0.06], "rotation": [0.0, 0.0, 8.0]},
+						{"mesh": "capsule", "size": [0.055, 0.46], "offset": [-0.2, -0.24, -0.06], "rotation": [0.0, 0.0, -8.0]}
+					]
+				}
+			]
+		}
+	],
+	"hair_colors": ["2b2420", "5a3a22", "8c5a2b", "c8a165", "e3d3b0", "a8331f", "9aa0a6", "3b4a6b"],
+	"outfit_colors": ["6b6f76", "336bd9", "8a4fc4", "7a2a2a", "3f6b3a", "b08a3c", "2d2f36", "c9c2b0"],
+	"skin_color": "e0b896",
+	"default_hair_color": 1,
+	"default_outfit_color": 0
+}

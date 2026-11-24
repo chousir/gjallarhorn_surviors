@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 怪群會不會卡住（設計見 docs/plans/phase-03a-review-fixes.md 第 2.2 節）。
 ## 用正式資料與 map_test_arena，KiteBot 操作劍士（玩家不受傷，所以不會提早結束），headless、固定種子。
 ##
@@ -28,6 +28,7 @@ var _map: ArenaMap
 
 
 func before_all() -> void:
+	super()
 	_map = ArenaMap.from_layout(GameData.get_map("map_test_arena").get("layout", {}))
 
 

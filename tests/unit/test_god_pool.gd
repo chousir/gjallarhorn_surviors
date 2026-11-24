@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 神祇的卡池（S1.6-06～07、SX-07）：只出已擁有技能（含普攻）的神祇、拿到後只出同一位的精煉、
 ## 精煉上限、變換神祇特權、神祇卡套用，以及固定種子 2000 次寶箱抽樣。用正式的職業資料。
 

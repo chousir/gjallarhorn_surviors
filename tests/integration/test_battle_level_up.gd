@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 整合測試：用實際的資料（data/*.json）在 headless 下以固定 delta 與種子跑完整的戰鬥迴圈
 ## （生成 → 怪物移動 → 普攻／投射物 → 擊殺 → 魂晶 → 拾取 → 升級），由 KiteBot 操作。
 ## 驗證「兩個職業都能從 Lv.1 打到 Lv.10」（只有普攻的四局改為

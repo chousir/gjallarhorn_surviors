@@ -1,0 +1,28 @@
+{
+	"id": "mg_fire_orbit",
+	"name": "環繞火焰",
+	"desc": "數顆火球環繞自身，燃燒碰到的敵人。",
+	"class": "mage",
+	"tags": ["orbit"],
+	"behavior": "orbit",
+	"scaling": "matk",
+	"base_multiplier": 0.7,
+	"base_cooldown": 10.0,
+	"base_cast": 0.0,
+	"cast_threshold": "single",
+	"range": 6.0,
+	"is_basic_skill": false,
+	"affix_pool": ["damage", "cooldown", "count", "area", "duration", "speed"],
+	"god": "god_loki",
+	"icon": "res://assets/icons/skill_placeholder.png",
+	"greybox_color": "ff8a3a",
+	"params": {
+		"count": 3,
+		"orbit_radius": 2.6,
+		"radius": 0.55,
+		"duration": 6.0,
+		"angular_speed": 3.2,
+		"tick_interval": 0.4
+	},
+	"on_hit": [{"status": "burn", "multiplier": 0.2, "duration": 2.0}]
+}

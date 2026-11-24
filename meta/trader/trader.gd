@@ -9,7 +9,7 @@ extends RefCounted
 ## - 卡片只能賣收藏中的（CardSockets.count；鑲在裝備上的不算）。
 ## - 賣掉鑲了卡片的裝備：先把卡片卸下放回收藏（不跟著賣掉）【提案】。
 ## - 售價（03-formulas.md 第 16.2 節【提案】）：裝備的碎銀依單件戰備值、盟約印記依品質與階級；卡片依怪物的
-##   階級（一般、頭目、災主）。參數在 平衡區段 trader。
+##   階級（一般、頭目、災主）。參數在平衡區段 trader。
 ## - 購買頁：data/economy/refine.json 的 ores 的礦石，用碎銀買，一次 1 個或 bulk_count 個。
 
 const CATEGORY_ALL: String = ""

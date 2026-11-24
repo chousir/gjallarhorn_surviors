@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 侏儒行商（S1.10-02～04、SX-11）：售價公式（03-formulas.md 第 16.2 節的測試向量）、販賣頁的分類與
 ## 鎖定（自己穿著、別的角色穿著、初始裝備）、卡片的標記（累加、上限、歸零、減一張）、一鍵標記低於某品質、
 ## 成交（倉庫、收藏、碎銀、盟約印記、賣掉的裝備上的卡片放回收藏）、購買礦石。資料檔的檢查在
@@ -15,6 +15,7 @@ var _generator: GearGenerator
 
 
 func before_all() -> void:
+	super()
 	_catalog = GearCatalog.from_game_data()
 	_trader = Trader.from_game_data(_catalog)
 	_generator = GearGenerator.new(_catalog)

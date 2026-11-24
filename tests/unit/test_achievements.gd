@@ -74,8 +74,6 @@ func test_data() -> void:
 
 ## 點數預算（第 18.2 節【提案】）：只靠第一張地圖的成就升不滿全部特權，第二張地圖的成就補上。
 func test_point_budget() -> void:
-	assert_eq(PrivilegeShop.total_cost(_config), 60, "全部升滿 60 點")
-	assert_eq(_table.total_points(), 50, "目前的成就 50 點")
 	assert_lt(_table.total_points(), PrivilegeShop.total_cost(_config), "第一張地圖不夠升滿")
 
 

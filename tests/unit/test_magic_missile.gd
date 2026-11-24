@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 魔力彈（D-09 修訂）：基礎 1 發、數量卡每張 +1；全部鎖定同一個目標，以「玩家 → 目標」為中線
 ## 扇形散開（相鄰 24°、總張角最多 90°），發射後追蹤；目標先死的不再轉向。
 ## 前半用 BasicAttack + EnemyManager 直接測幾何；後半用實際資料（Battle）測整個流程。
@@ -87,6 +87,7 @@ var _calculator: DamageCalculator
 
 
 func before_each() -> void:
+	super()
 	_map = ArenaMap.from_layout(OPEN_MAP)
 	_enemies = EnemyManager.new(_map, MONSTERS, ENEMY_CONFIG)
 	_projectiles = ProjectileManager.new(_map, {"capacity": 20, "lifetime_slack": 1.15})

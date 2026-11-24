@@ -1,0 +1,22 @@
+{
+	"id": "sw_shield_slam",
+	"name": "盾牌猛擊",
+	"desc": "（限持盾）以盾牌猛擊敵人，使其暈眩並擊退。",
+	"class": "swordsman",
+	"tags": ["single"],
+	"behavior": "single",
+	"scaling": "atk",
+	"base_multiplier": 1.8,
+	"base_cooldown": 6.0,
+	"base_cast": 0.0,
+	"cast_threshold": "single",
+	"range": 2.8,
+	"is_basic_skill": false,
+	"requires_shield": true,
+	"affix_pool": ["damage", "cooldown", "count", "range"],
+	"god": "",
+	"icon": "res://assets/icons/skill_placeholder.png",
+	"greybox_color": "9aa4b0",
+	"params": {"count": 1},
+	"on_hit": [{"status": "stun", "duration": 1.5}, {"status": "knockback", "distance": 2.5}]
+}

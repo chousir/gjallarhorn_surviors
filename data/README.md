@@ -89,4 +89,13 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 .\tools\check.ps1
 ```
 
-`tests/unit/test_data_schema.gd` 會檢查必要欄位、ID 唯一、交叉引用（例如怪物的種族、地圖列的怪物都要存在）。有些測試目前寫死了現行數值，改數值後可能變紅；WP6A.4 會把它們改成從資料讀。
+`tests/unit/test_data_schema.gd` 等資料閘門檢查的是**現行資料**：必要欄位、ID 唯一、交叉引用（例如怪物的種族、地圖列的怪物都要存在）、數值範圍合理（例如職業的預設素質要買得起、精煉成功率越高級越低）。只改數值通常不會讓測試變紅；變紅代表資料缺東西、引用錯了，或數值彼此矛盾。
+
+用數值驗證機制與平衡的測試在**凍結的快照** `tests/fixtures/data_baseline/` 上跑，不受你改數值影響。想知道改動對平衡的影響，跑平衡報告：
+
+```powershell
+# 兩職業、預設難度、固定種子跑 bot，寫到 docs/reports/balance-latest.md
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/balance_report.gd
+```
+
+快照只在刻意重定基準時用 `tools/freeze_baseline.gd` 重新產生（改了資料格式，或決定新的數值就是新的基準）。

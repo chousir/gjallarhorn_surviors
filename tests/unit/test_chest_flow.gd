@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 寶箱流程（S1.6-01～02、SV-09～10、SV-14）：價格、卡池過濾、開箱扣款與暫停、
 ## 升級與寶箱同時待處理、磁鐵、碎銀掉落。寶箱怎麼出現（菁英掉落、落點、數量上限）在 test_elite_chests。
 

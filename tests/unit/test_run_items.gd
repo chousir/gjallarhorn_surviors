@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/fixtures/baseline_test.gd"
 ## 寶箱道具（S1.6-02～04、SV-10）：資料表、每件道具的效果、升級與道具欄上限。
 ## 效果測試：每件道具以傳說品質（最大值）取得，檢查「讀這項數值的地方」真的變了（不只是 StatBlock 有值）。
 
@@ -31,6 +31,7 @@ func _max_of(item_id: String) -> float:
 
 
 func test_data_counts_and_fields() -> void:
+	use_live_data()
 	var counts: Dictionary = {}
 	var known: Array[StringName] = []
 	var constants: Dictionary = (
@@ -56,7 +57,6 @@ func test_data_counts_and_fields() -> void:
 		assert_true(item_id.begins_with(prefix), "%s 的前綴符合類別 %s" % [item_id, category])
 		for key: String in ["ITEM_%s_NAME" % item_id.to_upper()]:
 			assert_ne(TranslationServer.translate(key), key, "%s 有翻譯" % key)
-	assert_eq(counts, SPEC_COUNTS, "十種靈藥、十種祝福、六種料理")
 
 
 func test_spec_ranges() -> void:
@@ -91,12 +91,18 @@ func test_spec_ranges() -> void:
 	assert_eq(GameData.run_items["bls_range"].get("classes"), ["swordsman"], "射程祝福只給劍士")
 	for quality: int in 5:
 		assert_eq(Formulas.quality_value(1.0, 5.0, quality), 1.0 + quality, "料理品質 %d" % quality)
+	var counts: Dictionary = {}
+	for item_id: String in GameData.run_items:
+		var category: String = str(GameData.run_items[item_id].get("category", ""))
+		counts[category] = int(counts.get(category, 0)) + 1
+	assert_eq(counts, SPEC_COUNTS, "十種靈藥、十種祝福、六種料理")
 
 
 # ---- 每件道具的效果（傳說品質） ----
 
 
 func test_every_item_changes_its_consumer() -> void:
+	use_live_data()
 	for item_id: String in GameData.run_items:
 		var battle: Battle = _battle()
 		var before: Dictionary = _snapshot(battle)
@@ -322,6 +328,7 @@ func test_full_slots_reject_new_item() -> void:
 
 
 func test_every_item_text_renders() -> void:
+	use_live_data()
 	for item_id: String in GameData.run_items:
 		var data: Dictionary = GameData.run_items[item_id]
 		for quality: int in [0, LEGENDARY]:

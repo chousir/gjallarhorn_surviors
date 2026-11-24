@@ -1,0 +1,75 @@
+{
+	"balance": {
+		"spawner": {
+			"max_alive": 200,
+			"base_rate": 0.5,
+			"rate_growth_per_minute": 0.9,
+			"view_margin": 3.0,
+			"band_width": 6.0,
+			"placement_attempts": 8,
+			"max_path_ratio": 2.0,
+			"recycle_offscreen_time": 4.0,
+			"recycle_distance": 45.0,
+			"recycle_stall_time": 3.0,
+			"recycle_per_step": 4,
+			"recycle_check_interval": 0.25
+		},
+		"director": {
+			"grace_time": 30.0,
+			"grace_rate_multiplier": 0.2,
+			"grace_speed_multiplier": 0.6,
+			"base_max_alive": 200,
+			"normal_share": 0.75,
+			"boss_extra_margin": 4.0,
+			"banner_duration": 3.0
+		},
+		"events": {
+			"quiet_around_boss": 20.0,
+			"siege": {
+				"first_time": 120.0,
+				"interval": 90.0,
+				"interval_jitter": 15.0,
+				"warning_time": 2.0,
+				"base_count": 20.0,
+				"count_per_minute": 6.0,
+				"ring_margin": 2.0,
+				"ring_depth": 2.5,
+				"slot_jitter": 0.3
+			},
+			"elite_squad": {
+				"first_time": 200.0,
+				"interval": 150.0,
+				"interval_jitter": 30.0,
+				"min_count": 3,
+				"max_count": 5,
+				"spread": 3.0
+			},
+			"defense": {
+				"first_time": 275.0,
+				"interval": 150.0,
+				"interval_jitter": 30.0,
+				"radius": 4.0,
+				"distance_min": 9.0,
+				"distance_max": 13.0,
+				"hold_time": 12.0,
+				"time_limit": 40.0,
+				"spawn_rate": 1.5
+			}
+		},
+		"elites": {
+			"scale": 1.3,
+			"hp_multiplier": 8.0,
+			"damage_multiplier": 1.5,
+			"first_time": 35.0,
+			"interval": 40.0,
+			"interval_jitter": 8.0
+		},
+		"difficulty": {
+			"enemy_count": [1.0, 3.0],
+			"enemy_damage": [1.0, 1.5],
+			"enemy_hp": [1.0, 2.0],
+			"enemy_speed": [1.0, 1.5],
+			"events": [1.0, 1.5]
+		}
+	}
+}
