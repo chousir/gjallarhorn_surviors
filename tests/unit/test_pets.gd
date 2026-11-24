@@ -94,10 +94,10 @@ func test_hatch_and_normalize() -> void:
 	assert_false(_keeper.hatch(account, "pet_raven"), "已經有")
 	assert_false(_keeper.hatch(account, "pet_unknown"), "不認識")
 	assert_eq(Array(PetKeeper.owned_ids(account)), ["pet_wolf", "pet_raven"])
-	var drops: Array[Dictionary] = [
+	var drop_list: Array[Dictionary] = [
 		PetEggs.drop_data("pet_goat"), {"kind": "card", "card": "card_mob_boar"}
 	]
-	assert_eq(Array(_keeper.hatch_drops(account, drops)), ["pet_goat"])
+	assert_eq(Array(_keeper.hatch_drops(account, drop_list)), ["pet_goat"])
 	var character: Dictionary = {}
 	assert_eq(PetKeeper.active_of(character, account), "")
 	PetKeeper.set_active(character, "pet_squirrel")
@@ -231,7 +231,7 @@ func test_battle_egg_drop() -> void:
 	)
 	_kill(battle, "mini_boar_king")
 	var eggs: int = 0
-	for drop: Dictionary in battle.drop_field.drops:
+	for drop: Dictionary in battle.drop_field.drop_list:
 		if LootText.is_egg(drop):
 			eggs += 1
 			assert_eq(drop[PetKeeper.KEY_PET], "pet_goat")
@@ -337,8 +337,8 @@ func test_settlement() -> void:
 	_keeper.hatch(account, "pet_wolf")
 	PetKeeper.set_active(created, "pet_wolf")
 	Session.character = created
-	var drops: Array[Dictionary] = [PetEggs.drop_data("pet_raven")]
-	var summary: Dictionary = Session.settle_expedition(100.0, true, ASHEN, drops, 10)
+	var drop_list: Array[Dictionary] = [PetEggs.drop_data("pet_raven")]
+	var summary: Dictionary = Session.settle_expedition(100.0, true, ASHEN, drop_list, 10)
 	assert_eq(Array(summary[Session.KEY_PETS_HATCHED]), ["pet_raven"], "孵化")
 	var gain: Dictionary = summary[Session.KEY_PET_GAIN]
 	assert_eq(gain[PetKeeper.KEY_ID], "pet_wolf")

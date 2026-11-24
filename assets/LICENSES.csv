@@ -1,3 +1,4 @@
 asset_path,source_name,source_url,author,license,date_downloaded,modifications
 addons/gut,GUT (Godot Unit Test) 9.7.1,https://github.com/bitwes/Gut/releases/tag/v9.7.1,"Tom ""Butch"" Wesley",MIT,2026-11-11,無（只取用壓縮檔內的 addons/gut 目錄）
 assets/icons/skill_placeholder.png,技能圖示佔位（程式產生）,—,本專案（以 Python 標準函式庫一次性產生：灰底、金框、中央方塊）,CC0,2026-11-13,無
+assets/branding/logo_source.jpg,遊戲 Logo（使用者提供的「遊戲登入畫面.jpg」，WP0.1 搬入）,—,使用者,使用者自有（製作方式與授權待使用者確認）,2026-11-11,無（標題畫面以 shader 把白底換成背景色，不改原檔）

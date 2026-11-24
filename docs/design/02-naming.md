@@ -12,11 +12,7 @@
 
 ## 禁用名稱
 
-遊戲內文字、資料檔、資產檔名、程式識別字都不得出現以下名稱或其變體：
-
-`Ragnarok Online`、`RO`、`RO Survivors`、普隆德拉／Prontera、波利／Poring、瘋兔／Lunatic、土波利／Drops、小雞／Picky、卡普拉／Kafra、Zeny、斐楊／Payon、吉芬／Geffen、依斯魯得／Izlude、艾爾帕蘭／Alberta、MVP（作為首領稱呼）、以及原作任何怪物、NPC、地圖、道具的專有名稱。
-
-「諸神黃昏」作為北歐神話事件可以使用。`_reference/` 內的參考資料不受此限，但永不進入遊戲。
+清單在 `tools/gates/forbidden_names.txt`（一行一個，由 `tests/gates/test_gate_names.gd` 檢查）。`_reference/` 內的參考資料不受此限，但永不進入遊戲。
 
 ## 系統用語
 

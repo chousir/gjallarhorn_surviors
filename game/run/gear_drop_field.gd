@@ -12,7 +12,7 @@ const DROP_RADIUS: float = 0.5
 
 ## 地上的掉落物：位置、內容（GearDrops 的掉落物字典）、飛行速度（0 = 還沒被吸住）。
 var positions: PackedVector2Array = []
-var drops: Array[Dictionary] = []
+var drop_list: Array[Dictionary] = []
 var speeds: PackedFloat32Array = []
 ## 這一局撿到的（依撿起的順序）。
 var collected: Array[Dictionary] = []
@@ -61,7 +61,7 @@ func drop(point: Vector2, drop_data: Dictionary, map: ArenaMap, rng: Rng) -> voi
 			if not map.overlaps_circle(candidate, DROP_RADIUS):
 				at = candidate
 	positions.append(at)
-	drops.append(drop_data)
+	drop_list.append(drop_data)
 	speeds.append(0.0)
 
 
@@ -103,13 +103,13 @@ func collect_all() -> void:
 
 func clear() -> void:
 	positions.clear()
-	drops.clear()
+	drop_list.clear()
 	speeds.clear()
 
 
 func _take(index: int) -> void:
-	collected.append(drops[index])
-	step_collected.append(drops[index])
+	collected.append(drop_list[index])
+	step_collected.append(drop_list[index])
 	positions.remove_at(index)
-	drops.remove_at(index)
+	drop_list.remove_at(index)
 	speeds.remove_at(index)

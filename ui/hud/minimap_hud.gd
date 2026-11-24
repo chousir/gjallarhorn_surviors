@@ -140,7 +140,7 @@ func collect_markers() -> void:
 	var field: GearDropField = _battle.drop_field
 	for k: int in field.count():
 		drop_points.append(field.positions[k])
-		drop_colors.append(LootText.color_of(field.drops[k]))
+		drop_colors.append(LootText.color_of(field.drop_list[k]))
 	var enemies: EnemyManager = _battle.enemies
 	var marks: PackedByteArray = _type_marks
 	var types: PackedInt32Array = enemies.types

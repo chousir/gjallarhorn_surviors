@@ -9,7 +9,7 @@ description: 在本遊戲新增或修改一個主動技能（劍士 sw_、魔法
 
 ## 0. 先讀
 
-- `docs/design/02-naming.md`：技能的中文名與英文 ID（前綴 `sw_`／`mg_`）。禁用名稱不得出現。
+- `docs/design/02-naming.md`：技能的中文名與英文 ID（前綴 `sw_`／`mg_`）。
 - `docs/design/01-spec.md`：S1.4-06～09（自動施放、詠唱鎖定、預警、索敵優先）、S1.5-04（標籤與詞條池）。
 - `docs/design/03-formulas.md`：傷害、冷卻、詠唱公式；技能本身的倍率若標【提案】，照抄並保持【提案】狀態。
 - `docs/design/04-architecture.md` 第 7 節（技能框架）與第 9 節（資料範例）。
@@ -39,8 +39,8 @@ description: 在本遊戲新增或修改一個主動技能（劍士 sw_、魔法
 
 ## 4. 文字 `data/strings/zh_TW.csv`
 
-- [ ] 名稱、說明、各詞條說明的翻譯鍵（例如 `SKILL_<ID>_NAME`、`SKILL_<ID>_DESC`）；程式只用鍵。
-- [ ] 中文名與 `02-naming.md` 一致。
+- [ ] 名稱與說明寫進翻譯表（`SKILL_<ID>_NAME`、`SKILL_<ID>_DESC`），中文名與 `02-naming.md` 一致。
+- [ ] 鍵齊不齊、有沒有寫死的中文、禁用名稱、檔名，跑 `check.ps1`（含規範閘門 `tests/gates`）。
 
 ## 5. 圖示佔位
 
@@ -49,7 +49,7 @@ description: 在本遊戲新增或修改一個主動技能（劍士 sw_、魔法
 
 ## 6. 驗證與收尾
 
-- [ ] `.\tools\check.ps1` 全綠。
+- [ ] `.\tools\check.ps1` 全綠（含規範閘門）。
 - [ ] 對應的展示情境（`sw_skills`／`mg_skills`）加入此技能並截圖；用 Read 看過截圖，回報中描述看到的畫面。
 - [ ] `docs/design/06-acceptance.md` 第 5 節追溯表更新相關規格 ID。
 - [ ] 若技能設計是新想法（規格書沒有），先記進 `docs/backlog-v1.1.md`，不要直接做，除非使用者明確要求。

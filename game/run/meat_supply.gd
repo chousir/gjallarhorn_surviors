@@ -38,10 +38,10 @@ func _init(config: Dictionary, rng: Rng) -> void:
 	pity_time = float(config.get("pity_time", 0.0))
 	_spread = float(config.get("drop_spread", 0.0))
 	_rank_drops.resize(EnemyManager.RANK_IDS.size())
-	var drops: Variant = config.get("rank_drops", {})
-	if drops is Dictionary:
+	var drop_list: Variant = config.get("rank_drops", {})
+	if drop_list is Dictionary:
 		for rank: int in EnemyManager.RANK_IDS.size():
-			_rank_drops[rank] = int((drops as Dictionary).get(EnemyManager.RANK_IDS[rank], 0))
+			_rank_drops[rank] = int((drop_list as Dictionary).get(EnemyManager.RANK_IDS[rank], 0))
 
 
 ## 這個階級固定掉幾塊（0 = 擲機率）。

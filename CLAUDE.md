@@ -26,7 +26,7 @@
 | `docs/plans/phase-03b-review-fixes.md` | 階段 3B：第 11～22 項審稿回覆的修正（插在 WP3.4 與 WP3.5 之間） |
 | `docs/plans/phase-06a-playtest-fixes.md` | 階段 6A：試玩回饋與資料重整（插在 WP6.3 與 WP6.4 之間） |
 | `docs/design/01-spec.md` | 規格書（唯一規格依據，含規格 ID） |
-| `docs/design/02-naming.md` | 命名對照表與禁用名稱 |
+| `docs/design/02-naming.md` | 命名對照表（禁用名稱清單在 `tools/gates/forbidden_names.txt`） |
 | `docs/design/03-formulas.md` | 公式、數值、測試向量 |
 | `docs/design/04-architecture.md` | 技術架構、資料 schema、存檔 |
 | `docs/design/05-art-direction.md` | 美術方向與資產管線 |
@@ -39,11 +39,11 @@
 
 ## 原創性界線（不可違反）
 
-- 本作參考同類型遊戲的玩法架構，但是原創作品。
-- **不得使用** Ragnarok Online／RO Survivors 的專有名稱、角色、怪物、地圖、圖像、音樂、UI 外觀。禁用名稱清單在 `docs/design/02-naming.md`。
-- `_reference/` 是唯讀參考資料：只用來理解玩法與版面結構，內容不得複製進遊戲、不得被 Godot 匯入、不得被打包。
-- 外部資產只用「可用於自己的作品、免版稅」的授權（CC0、Mixamo、Sonniss 這類）與使用者自己帳號生成的 AI 資產（Gemini、Tripo），逐筆登記在 `assets/LICENSES.csv`；原始素材不公開散布。本作單機自用；若日後要公開發布，AI 生成內容的權利狀態要先另外確認。
+- 本作參考同類型遊戲的玩法架構，但是原創作品：**不得使用** Ragnarok Online／RO Survivors 的專有名稱、角色、怪物、地圖、圖像、音樂、UI 外觀。禁用名稱清單在 `tools/gates/forbidden_names.txt`，由 `tests/gates` 檢查。
+- `_reference/` 只用來理解玩法與版面結構，內容不得複製進遊戲。
+- 外部資產只用可用於自己作品、免版稅的授權（CC0、Mixamo、Sonniss 這類）與使用者帳號生成的 AI 資產（Gemini、Tripo），登記在 `assets/LICENSES.csv`；原始素材不公開散布。若日後公開發布，AI 生成內容的權利要先另外確認。
 - AI 生成影像的提示詞不得指名任何現有遊戲、作品或畫家。
+- 機器檢查得了的規範（禁用名稱、翻譯鍵與寫死的中文、BOM、`.gdignore`、授權登記、檔名）都是 `tests/gates` 的閘門，`check.ps1` 會跑。
 
 ## 本機環境（已實測）
 
@@ -65,7 +65,7 @@
 .\tools\run_tests.ps1
 .\tools\run_tests.ps1 -Select formulas    # 只跑檔名含 formulas 的測試檔
 
-# 匯入 → 啟動 → gdformat --check → gdlint → 測試：0 = 全綠
+# 匯入 → 啟動 → gdformat --check → gdlint → 測試（含規範閘門 tests/gates）：0 = 全綠
 .\tools\check.ps1
 gdformat <檔案或目錄>                        # 自動排版（check.ps1 只檢查不改檔）
 
@@ -94,7 +94,6 @@ D:\blender\blender.exe --background --factory-startup --python tools\blender\<�
 ```
 
 - 環境變數 `GODOT_BIN` 可覆寫 Godot 執行檔位置；gdtoolkit 4.5.0 裝在全域 Python。
-- `tools/*.ps1` 必須是 UTF-8 含 BOM（Windows PowerShell 5.1）。
 - MCP：godot-mcp 與 blender-mcp 目前**未啟用**（原因見 `docs/STATUS.md`）；Godot 與 Blender 一律透過上列指令操作。
 
 ## 專案 Skill
@@ -110,7 +109,7 @@ D:\blender\blender.exe --background --factory-startup --python tools\blender\<�
 - **公式集中**：公式都是 `core/formulas.gd` 的純函式，逐一對應 `03-formulas.md` 並有測試。
 - **怪群不用節點**：一般怪、投射物、掉落物、傷害數字都由管理器以陣列與物件池處理，MultiMesh 渲染。
 - **可重現**：機率判定都走 `core/rng.gd`，測試使用固定種子。
-- **顯示文字走翻譯表**：`data/strings/zh_TW.csv`；程式只用 ID。
+- **顯示文字走翻譯表**：`data/strings/zh_TW.csv`；程式只用 ID（由閘門檢查）。
 - **存檔格式靠遷移演進**：有版本欄位，不可直接改既有欄位的意義。
 
 ## 程式慣例

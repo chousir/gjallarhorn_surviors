@@ -35,9 +35,9 @@ func test_balance_section() -> void:
 	var config: Dictionary = GameData.get_balance_section("meat")
 	assert_almost_eq(float(config.get("drop_chance", 0.0)), 0.015, EPSILON, "一般怪 1.5%（S1.7-12）")
 	assert_almost_eq(float(config.get("pity_time", 0.0)), 45.0, EPSILON, "保底 45 秒（S1.7-13）")
-	var drops: Dictionary = config.get("rank_drops", {})
-	assert_eq(int(drops.get("elite", 0)), 1, "菁英必掉 1 塊")
-	assert_eq(int(drops.get("boss", 0)), 2, "災主掉 2 塊")
+	var drop_list: Dictionary = config.get("rank_drops", {})
+	assert_eq(int(drop_list.get("elite", 0)), 1, "菁英必掉 1 塊")
+	assert_eq(int(drop_list.get("boss", 0)), 2, "災主掉 2 塊")
 	for key: String in ["capacity", "magnet_radius", "collect_radius", "attract_speed"]:
 		assert_gt(float(config.get(key, 0.0)), 0.0, "meat.%s > 0" % key)
 

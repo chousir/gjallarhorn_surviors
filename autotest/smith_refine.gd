@@ -74,7 +74,7 @@ func _setup_save() -> bool:
 	_character_id = str(created.get(GearLoadout.KEY_CHARACTER_ID, ""))
 	var account: Dictionary = SaveManager.account()
 	var generator: GearGenerator = GearGenerator.new(_catalog)
-	var drops: Array[Dictionary] = []
+	var drop_list: Array[Dictionary] = []
 	var names: Array[String] = []
 	for spec: Array in [
 		["greatsword", "eq_greatsword", 2, GearItem.QUALITY_EPIC, "swordsman", 41, 4],
@@ -86,10 +86,10 @@ func _setup_save() -> bool:
 			str(spec[1]), int(spec[2]), int(spec[3]), str(spec[4]), Rng.new(int(spec[5]))
 		)
 		item[GearItem.KEY_REFINE] = int(spec[6])
-		drops.append({GearDrops.KEY_KIND: GearDrops.KIND_GEAR, GearDrops.KEY_ITEM: item})
+		drop_list.append({GearDrops.KEY_KIND: GearDrops.KIND_GEAR, GearDrops.KEY_ITEM: item})
 		names.append(str(spec[0]))
-	drops.append({GearDrops.KEY_KIND: GearDrops.KIND_CARD, GearDrops.KEY_CARD: BOAR})
-	var stored: Array = GearDrops.deposit(account, drops)[GearDrops.KEY_GEAR_LIST]
+	drop_list.append({GearDrops.KEY_KIND: GearDrops.KIND_CARD, GearDrops.KEY_CARD: BOAR})
+	var stored: Array = GearDrops.deposit(account, drop_list)[GearDrops.KEY_GEAR_LIST]
 	for i: int in names.size():
 		_uids[names[i]] = int((stored[i] as Dictionary)[GearItem.KEY_UID])
 	check_equal(

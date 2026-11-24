@@ -1,0 +1,30 @@
+# 禁用名稱：遊戲內文字、資料檔、資產檔名、程式識別字都不得出現（原創性界線，見 CLAUDE.md）。
+# 由 tests/gates/test_gate_names.gd 檢查。一行一個；# 開頭的行是註解。
+# 比對：含英文字母的用字界比對（前後不是英數字或底線），不分大小寫；中文用子字串比對。
+# 原作任何怪物、NPC、地圖、道具的專有名稱也都不能用；想到新的就加進來。
+# 「諸神黃昏」作為北歐神話事件可以使用。
+Ragnarok Online
+RO Survivors
+RO
+普隆德拉
+Prontera
+土波利
+波利
+Poring
+瘋兔
+Lunatic
+Drops
+小雞
+Picky
+卡普拉
+Kafra
+Zeny
+斐楊
+Payon
+吉芬
+Geffen
+依斯魯得
+Izlude
+艾爾帕蘭
+Alberta
+MVP

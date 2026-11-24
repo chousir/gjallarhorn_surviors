@@ -69,7 +69,7 @@ func _setup_save() -> bool:
 	_character_id = str(created["id"])
 	var account: Dictionary = SaveManager.account()
 	var generator: GearGenerator = GearGenerator.new(_catalog)
-	var drops: Array[Dictionary] = [
+	var drop_list: Array[Dictionary] = [
 		_gear(
 			generator.generate(
 				"eq_iron_helm", 1, GearItem.QUALITY_UNCOMMON, "swordsman", Rng.new(21)
@@ -78,8 +78,8 @@ func _setup_save() -> bool:
 		_gear(generator.generate("eq_amulet", 1, GearItem.QUALITY_EPIC, "swordsman", Rng.new(22))),
 	]
 	for card: String in [BOAR, BOAR, RAVEN, BOAR_KING]:
-		drops.append({GearDrops.KEY_KIND: GearDrops.KIND_CARD, GearDrops.KEY_CARD: card})
-	var stored: Array = GearDrops.deposit(account, drops)[GearDrops.KEY_GEAR_LIST]
+		drop_list.append({GearDrops.KEY_KIND: GearDrops.KIND_CARD, GearDrops.KEY_CARD: card})
+	var stored: Array = GearDrops.deposit(account, drop_list)[GearDrops.KEY_GEAR_LIST]
 	_helm = int((stored[0] as Dictionary)[GearItem.KEY_UID])
 	_amulet = int((stored[1] as Dictionary)[GearItem.KEY_UID])
 	CardSockets.collection(account)[UNKNOWN] = 1

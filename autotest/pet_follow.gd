@@ -123,7 +123,7 @@ func _egg() -> void:
 			break
 	check(battle.run.kills > kills, "打死巨牙野豬王")
 	var on_ground: bool = false
-	for drop: Dictionary in battle.drop_field.drops:
+	for drop: Dictionary in battle.drop_field.drop_list:
 		on_ground = on_ground or LootText.is_egg(drop)
 	for drop: Dictionary in battle.drop_field.collected:
 		on_ground = on_ground or LootText.is_egg(drop)

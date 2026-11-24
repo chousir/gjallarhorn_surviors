@@ -95,7 +95,7 @@ func _sync_drops() -> void:
 		node.visible = index < shown
 		if not node.visible:
 			continue
-		var drop: Dictionary = field.drops[index]
+		var drop: Dictionary = field.drop_list[index]
 		var is_card: bool = str(drop.get(GearDrops.KEY_KIND, "")) == GearDrops.KIND_CARD
 		var color: Color = LootText.color_of(drop)
 		var phase: float = _time + float(index) * CHEST_PHASE_STEP

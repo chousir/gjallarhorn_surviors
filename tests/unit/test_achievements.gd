@@ -260,9 +260,9 @@ func test_settlement_records() -> void:
 	var repo: SaveRepository = SaveManager.open(ROOT)
 	var created: Dictionary = repo.create_character({"name": "史官測試", "class_id": "mage"})
 	Session.character = created
-	var drops: Array[Dictionary] = [{"kind": "card", "card": "card_mob_boar"}]
+	var drop_list: Array[Dictionary] = [{"kind": "card", "card": "card_mob_boar"}]
 	var slain: PackedStringArray = ["mini_boar_king", "boss_frostmane"]
-	var summary: Dictionary = Session.settle_expedition(5136.0, true, ASHEN, drops, 1200, slain)
+	var summary: Dictionary = Session.settle_expedition(5136.0, true, ASHEN, drop_list, 1200, slain)
 	var reached: PackedStringArray = summary[Session.KEY_ACHIEVEMENTS]
 	for id: String in [
 		"ach_clear_ashen_marches",

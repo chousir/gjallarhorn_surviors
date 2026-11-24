@@ -1,0 +1,164 @@
+extends GutTest
+## 閘門：顯示文字走翻譯表（data/strings/zh_TW.csv）。
+## (1) 程式裡的翻譯鍵字面值都在翻譯表；(2) 用資料 ID 組出來的鍵都在；(3) 翻譯表沒有重複的鍵；
+## (4) 玩家看得到的中文不寫死在程式（log 與錯誤訊息除外）。
+
+const Checks = preload("res://tests/gates/gate_checks.gd")
+const CSV_PATH: String = "res://data/strings/zh_TW.csv"
+## 查翻譯鍵字面值的目錄。
+const KEY_DIRS: PackedStringArray = [
+	"res://core", "res://game", "res://ui", "res://meta", "res://autoload", "res://autotest"
+]
+## 查寫死中文的目錄。
+const TEXT_DIRS: PackedStringArray = [
+	"res://core", "res://game", "res://ui", "res://meta", "res://autoload"
+]
+## 整個檔案都不查寫死中文：情境框架的報告只給開發者看。
+const TEXT_SKIP_FILES: PackedStringArray = ["res://autoload/auto_test.gd"]
+## 例外：只出現在效能報告與 log 的分段名稱，玩家看不到。
+const TEXT_ALLOWED: Dictionary[String, PackedStringArray] = {
+	"res://game/arena/arena.gd": ["怪物顯示", "投射物顯示", "魂晶顯示", "傷害數字顯示", "HUD 與玩家", "技能顯示"],
+	"res://game/arena/battle.gd":
+	["生成", "怪物（EnemyManager）", "普攻", "投射物", "傷害結算與傷害數字", "魂晶與經驗", "技能"],
+}
+
+
+func _keys() -> PackedStringArray:
+	return Checks.csv_first_column(CSV_PATH)
+
+
+# --- 自我測試 ---
+
+
+func test_self_check_csv_and_duplicates() -> void:
+	var path: String = "user://gate_strings_sample.csv"
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string('keys,zh_TW\nUI_A,"甲,乙\n丙"\nUI_B,乙\nUI_A,重複\n')
+	file.close()
+	var keys: PackedStringArray = Checks.csv_first_column(path)
+	DirAccess.remove_absolute(path)
+	assert_eq(keys, PackedStringArray(["UI_A", "UI_B", "UI_A"]), "引號裡的逗號與換行不切開")
+	assert_eq(Checks.duplicates(keys), PackedStringArray(["UI_A"]))
+	assert_eq(Checks.duplicates(PackedStringArray(["UI_A", "UI_B"])), PackedStringArray())
+
+
+func test_self_check_missing_keys() -> void:
+	var keys: PackedStringArray = ["MONSTER_MOB_A_NAME"]
+	assert_eq(
+		Checks.missing_keys(PackedStringArray(["MONSTER_MOB_A_NAME", "MONSTER_MOB_B_NAME"]), keys),
+		PackedStringArray(["MONSTER_MOB_B_NAME"])
+	)
+
+
+func test_self_check_string_literals() -> void:
+	var source: String = (
+		'var a = "UI_A"  # "UI_IN_COMMENT"\n'
+		+ "var color = Color('#ffcc00')\n"
+		+ 'var b = """多\n行"""\n'
+		+ 'var c = "跳脫\\"引號"\n'
+		+ 'push_error(\n\t"錯誤 %s" % tr("UI_B")\n)\n'
+		+ 'label.text = "中文"\n'
+	)
+	var literals: Array[Dictionary] = Checks.string_literals(source)
+	var texts: Array = literals.map(func(item: Dictionary) -> String: return item["text"])
+	assert_eq(texts, ["UI_A", "#ffcc00", "多\n行", '跳脫\\"引號', "錯誤 %s", "UI_B", "中文"])
+	assert_false(texts.has("UI_IN_COMMENT"), "註解裡的不算")
+	var lines: Array = literals.map(func(item: Dictionary) -> int: return item["line"])
+	assert_eq(lines, [1, 2, 3, 5, 7, 7, 9], "行號（多行字串之後的行號正確）")
+	var logged: Array = literals.map(func(item: Dictionary) -> bool: return item["logged"])
+	assert_eq(logged, [false, false, false, false, true, true, false], "跨行的 push_error 也算 log")
+
+
+func test_self_check_key_literals() -> void:
+	var keys: PackedStringArray = ["UI_HELLO", "UI_DENY_FULL", "SKILL_X_NAME"]
+	var literals: Array[Dictionary] = Checks.string_literals(
+		'tr("UI_HELLO")\ntr("UI_HELO")\ntr("UI_DENY_" + x)\ntr("UI_NOPE_" + x)\nvar k = "KEY_OK"\n'
+	)
+	assert_eq(
+		Checks.unknown_key_literals(literals, keys),
+		PackedStringArray(["第 2 行：UI_HELO", "第 4 行：UI_NOPE_"]),
+		"拼錯的鍵與找不到的前綴；不是翻譯表前綴的大寫字串不管"
+	)
+
+
+func test_self_check_hardcoded_text() -> void:
+	var literals: Array[Dictionary] = Checks.string_literals(
+		'a.text = "中文"\nprint("記錄")\nb = "、".join(x)\nc = "%d／%d"\nd = "例外"\n'
+	)
+	assert_eq(
+		Checks.hardcoded_text(literals, PackedStringArray(["例外"])),
+		PackedStringArray(["第 1 行：中文"]),
+		"log、全形標點、例外清單都不算"
+	)
+
+
+# --- 實際檢查 ---
+
+
+func test_csv_has_no_duplicate_keys() -> void:
+	var duplicated: PackedStringArray = Checks.duplicates(_keys())
+	assert_true(duplicated.is_empty(), "翻譯表重複的鍵：\n" + "\n".join(duplicated))
+
+
+func test_key_literals_in_code_exist() -> void:
+	var keys: PackedStringArray = _keys()
+	var problems: PackedStringArray = []
+	for dir: String in KEY_DIRS:
+		for path: String in Checks.list_files(dir, PackedStringArray(["gd"])):
+			var literals: Array[Dictionary] = Checks.string_literals(
+				FileAccess.get_file_as_string(path)
+			)
+			for problem: String in Checks.unknown_key_literals(literals, keys):
+				problems.append("%s %s" % [Checks.relative(path), problem])
+	assert_true(problems.is_empty(), "翻譯表沒有的鍵：\n" + "\n".join(problems))
+
+
+func test_data_id_keys_exist() -> void:
+	var missing: PackedStringArray = Checks.missing_keys(_data_keys(), _keys())
+	assert_true(missing.is_empty(), "資料 ID 組出來的鍵不在翻譯表：\n" + "\n".join(missing))
+
+
+func test_no_hardcoded_text_in_code() -> void:
+	var problems: PackedStringArray = []
+	for dir: String in TEXT_DIRS:
+		for path: String in Checks.list_files(dir, PackedStringArray(["gd"])):
+			if TEXT_SKIP_FILES.has(path):
+				continue
+			var literals: Array[Dictionary] = Checks.string_literals(
+				FileAccess.get_file_as_string(path)
+			)
+			var allowed: PackedStringArray = TEXT_ALLOWED.get(path, PackedStringArray())
+			for problem: String in Checks.hardcoded_text(literals, allowed):
+				problems.append("%s %s" % [Checks.relative(path), problem])
+	assert_true(problems.is_empty(), "寫死在程式的中文（改用翻譯表）：\n" + "\n".join(problems))
+
+
+## 依各系統組鍵的規則（盡量呼叫遊戲本身組鍵的函式）。
+func _data_keys() -> PackedStringArray:
+	var result: PackedStringArray = []
+	for monster: Dictionary in GameData.monsters:
+		result.append(EventHud.monster_name_key(str(monster["id"])))
+	for skill_id: String in GameData.skills:
+		result.append("SKILL_%s_NAME" % skill_id.to_upper())
+		result.append("SKILL_%s_DESC" % skill_id.to_upper())
+	for god_id: String in GameData.gods:
+		result.append("GOD_%s_NAME" % god_id.to_upper())
+		if not RunBlessings.is_blessing(GameData.gods[god_id]):
+			result.append("GOD_%s_DESC" % god_id.to_upper())
+	for node: Dictionary in GameData.talents.get("nodes", []):
+		result.append(str(node["id"]).to_upper() + "_NAME")
+		result.append(str(node["id"]).to_upper() + "_DESC")
+	for map_id: String in GameData.maps:
+		result.append(ExpeditionPanel.map_name_key(map_id))
+	for item_id: String in GameData.run_items:
+		result.append("ITEM_%s_NAME" % item_id.to_upper())
+	for card: Dictionary in GameData.cards.get("cards", []):
+		var monster_id: String = GearDrops.card_monster(str(card["id"]))
+		assert_ne(monster_id, "", "%s 的 ID 是 card_ + 怪物 ID" % card["id"])
+		result.append(EventHud.monster_name_key(monster_id))
+	for pet: Dictionary in GameData.pets.get("pets", []):
+		for suffix: String in ["_NAME", "_EFFECT", "_ACCESSORY"]:
+			result.append(PetText.prefix(str(pet["id"])) + suffix)
+	for achievement: Dictionary in GameData.achievements:
+		result.append(Achievements.name_key(str(achievement["id"])))
+	return result

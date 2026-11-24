@@ -127,7 +127,7 @@ func settle_expedition(
 	run_xp: float,
 	cleared: bool,
 	map_id: String,
-	drops: Array[Dictionary] = [],
+	drop_list: Array[Dictionary] = [],
 	kills: int = 0,
 	slain: PackedStringArray = []
 ) -> Dictionary:
@@ -150,7 +150,7 @@ func settle_expedition(
 	if summary[KEY_FIRST_CLEAR]:
 		cleared_maps.append(map_id)
 		account["cleared_maps"] = cleared_maps
-	summary.merge(GearDrops.deposit(account, drops))
+	summary.merge(GearDrops.deposit(account, drop_list))
 	# 寵物（WP6.2）：出戰的寵物加親密度（先算，剛孵化的不會是出戰的）、撿到的寵物蛋孵化。
 	var keeper: PetKeeper = PetKeeper.from_game_data()
 	var active_pet: String = PetKeeper.active_of(character, account)
@@ -164,7 +164,7 @@ func settle_expedition(
 			"stage": keeper.stage_of(pet),
 			PetKeeper.KEY_EVOLVED: bool(pet[PetKeeper.KEY_EVOLVED]),
 		}
-	summary[KEY_PETS_HATCHED] = keeper.hatch_drops(account, drops)
+	summary[KEY_PETS_HATCHED] = keeper.hatch_drops(account, drop_list)
 	# 成就的累積紀錄（WP6.1）：擊殺、首殺、Job 等級、拿到的卡片；剛達成的列在結算畫面。
 	Achievements.record_expedition(
 		account,

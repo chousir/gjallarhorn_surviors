@@ -165,9 +165,9 @@ func hatch(account: Dictionary, id: String) -> bool:
 
 
 ## 結算：一局撿到的掉落物裡的寵物蛋全部孵化，回傳孵出來的寵物 ID。
-func hatch_drops(account: Dictionary, drops: Array[Dictionary]) -> PackedStringArray:
+func hatch_drops(account: Dictionary, drop_list: Array[Dictionary]) -> PackedStringArray:
 	var hatched: PackedStringArray = []
-	for drop: Dictionary in drops:
+	for drop: Dictionary in drop_list:
 		if str(drop.get(GearDrops.KEY_KIND, "")) != KIND_EGG:
 			continue
 		var id: String = str(drop.get(KEY_PET, ""))

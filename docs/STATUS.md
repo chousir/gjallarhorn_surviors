@@ -4,8 +4,8 @@
 
 ## 目前位置
 
-- **階段**：6A 試玩回饋與資料重整（2026-11-24 建立，0／17 完成）。插在 WP6.3 與 WP6.4 之間，做完再回到 WP6.4。階段 1～5（含 3A、3B）與 WP6.1～WP6.3 都已完成。
-- **目前的工作包**：**WP6A.1 規範閘門**。必讀：`docs/plans/phase-06a-playtest-fixes.md` 第 2、3、6 節與 WP6A.1、`docs/design/02-naming.md` 的禁用名稱表。
+- **階段**：6A 試玩回饋與資料重整（2026-11-24 建立，1／17 完成）。插在 WP6.3 與 WP6.4 之間，做完再回到 WP6.4。階段 1～5（含 3A、3B）與 WP6.1～WP6.3 都已完成。
+- **目前的工作包**：**WP6A.2 文件與註解瘦身**。必讀：`docs/plans/phase-06a-playtest-fixes.md` 第 2、3、6 節與 WP6A.2。
 - **使用者 2026-11-24 的決定**：`respones.md` 的試玩回饋與待審稿第 23～44 項的回覆，整理在規劃書第 2 節；我補的預設在第 3 節（待審稿第 45 項）。
 - **STATUS 的規則（使用者 2026-11-24）**：待審稿與未決事項只留還沒回覆、還沒解決的；已回覆、已修正的刪掉。整份瘦身在 WP6A.2。
 - **3D 模型**：使用者下載的模型放 `art_source/downloads/<模型或包名>/`（附 `來源.txt`：網址與授權），不進版控；WP7.0 檢視。
@@ -151,8 +151,11 @@
 ## 已實測的指令
 
 已寫回 `CLAUDE.md` 的「常用指令」，以那裡為準。
+| 2026-11-24 | WP6A.1 規範閘門（Opus 5.5） | 新目錄 `tests/gates/`（`.gutconfig.json` 已加）：`gate_checks.gd`（靜態檢查函式）＋三個閘門，各有自我測試與實際檢查——`test_gate_names`（清單搬到 `tools/gates/forbidden_names.txt`；英文用 ASCII 字界、不分大小寫，中文子字串；掃內容與檔名）、`test_gate_strings`（程式裡的翻譯鍵字面值、資料 ID 組出的鍵、csv 重複鍵、寫死的漢字；log 呼叫內的字串不算，跨行也認得；全形標點不算中文；例外只有兩組效能計時標籤）、`test_gate_files`（BOM、`.gdignore`、`res://_reference`／`res://art_source` 引用、`assets/` 授權登記、snake_case 檔名）。**開工時抓到的違規與修法**：變數 `drops` 命中禁用名稱 → 全部改名 `drop_list`（18 個檔，純改名）；`docs/proposals/asset-pipeline-discussion.md` 引述的參考作品名改成「參考作品」；`MONSTER_MOB_TEST_*_NAME` 三個鍵補進翻譯表；`assets/branding/logo_source.jpg` 登記授權表（來源待使用者確認，見待審稿第 46 項）。寫死中文的約 50 行逐一分類：全是 log、全形標點或效能計時標籤，沒有要搬進翻譯表的。文件：`CLAUDE.md` 原創性一節精簡、刪 BOM 規則、翻譯表註明由閘門檢查；`02-naming.md` 禁用表改指向清單檔；`add-skill` 檢查表；`06-acceptance.md` 第 1、4 節。驗證：測試 780 → 804 全過、整合測試數字與開工前相同；手動在 `data/` 放含禁用名稱的檔案時 `check.ps1` 回傳 1（訊息：`data/gate_probe.txt 第 2 行：Prontera`），移除後全綠 |
 
 ## 給後續工作包的實測筆記
+
+- **規範閘門（WP6A.1）**：`tests/gates/` 在 GUT 最後跑（`.gutconfig.json` 的 `dirs` 順序）。新增掃描範圍或例外改各閘門檔開頭的常數；例外要寫原因。寫死中文的判定是「漢字」，全形標點（、　／（）不算。閘門自己的檔案不能寫出禁用名稱（自我測試從清單檔取），`tests/gates/` 不查 `res://_reference` 引用。用 Bash 的 heredoc 跑 Python 改含反斜線的文字會被吃掉，改含 `\` 的內容用 Edit。
 
 - **永久裝備（WP5.1）**：
   - 入口：`GearCatalog.from_game_data()` → `GearGenerator.new(catalog)` → `generate(基底, 階級, 品質, 職業, rng)`。品質序號 0～4 和 `Formulas.quality_weights` 同一套（WP5.2 的掉落用 `balance.json` 的 `loot.quality_base` 等，數值和 `draft` 相同、分開調）。部位的基底用 `catalog.bases_for(部位, 職業)`；地圖的階級在 `expeditions.json` 的 `gear_tiers`。
@@ -369,6 +372,8 @@ func ` 會落在更後面的函式，整段（含中間的函式）會被一起�
 第 1～44 項都已回覆或視為定案（2026-11-24）：第 23～44 項的回覆併進 `docs/plans/phase-06a-playtest-fixes.md` 第 2 節，沒有回覆的照提案。原本的條文可以從 git 歷史 `2ab357d` 的 STATUS 查。
 
 45. **階段 6A 的【提案】**（2026-11-24，`docs/plans/phase-06a-playtest-fixes.md` 第 3 節；你在 `respones.md` 指定的是方向，數字與細節是我補的，沒有回覆就照做；數值都在資料檔，之後可以直接改）：生成率與 HP／傷害的成長表、災主戰 30 隻的規則、菁英一次 1／2／3 隻、掉落機率（裝備：一般怪 0.02%、菁英 2%、頭目 20%）、吸血削弱的幅度、技能品質 +0～20%、素質重置每點 2 碎銀、卡片可插的部位表、礦坑落石與礦車的數值、灰燼風暴的時間、試煉場的入口；五隻頭目的新招式表在同一份規劃書的 WP6A.11。
+
+46. **`assets/branding/logo_source.jpg` 的來源**（WP6A.1）：這是 WP0.1 從你的「遊戲登入畫面.jpg」搬進來的 Logo，授權表已登記為「使用者自有（製作方式與授權待使用者確認）」。請告訴我它怎麼做的（例如 Gemini 生成、自己畫），我改成正確的來源與授權。
 
 ## 未決事項
 

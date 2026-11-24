@@ -48,18 +48,18 @@ func _drops(
 	)
 
 
-func _gear_count(drops: Array[Dictionary]) -> int:
+func _gear_count(drop_list: Array[Dictionary]) -> int:
 	var total: int = 0
-	for drop: Dictionary in drops:
+	for drop: Dictionary in drop_list:
 		if drop[GearDrops.KEY_KIND] == GearDrops.KIND_GEAR:
 			total += 1
 	return total
 
 
-func _kill_many(drops: GearDrops, rank: String, count: int) -> int:
+func _kill_many(drop_list: GearDrops, rank: String, count: int) -> int:
 	var gear: int = 0
 	for k: int in count:
-		gear += _gear_count(drops.roll_kill(rank, "mob_boar"))
+		gear += _gear_count(drop_list.roll_kill(rank, "mob_boar"))
 	return gear
 
 
@@ -70,25 +70,25 @@ func test_cap_is_reached_exactly_when_every_kill_drops() -> void:
 	# 全 0 → 4、單一全滿（20%）→ 4、三項全滿（60%）→ 6、全滿（100%）→ 8。
 	var vectors: Dictionary = {0.0: 4, 0.2: 4, 0.6: 6, 1.0: 8}
 	for bonus: float in vectors:
-		var drops: GearDrops = _drops(bonus, true)
-		assert_eq(drops.cap, vectors[bonus], "加成 %.1f 的上限" % bonus)
+		var drop_list: GearDrops = _drops(bonus, true)
+		assert_eq(drop_list.cap, vectors[bonus], "加成 %.1f 的上限" % bonus)
 		var gear: int = (
-			_kill_many(drops, "normal", 300)
-			+ _kill_many(drops, "elite", 30)
-			+ _kill_many(drops, "miniboss", 4)
+			_kill_many(drop_list, "normal", 300)
+			+ _kill_many(drop_list, "elite", 30)
+			+ _kill_many(drop_list, "miniboss", 4)
 		)
 		assert_eq(gear, vectors[bonus], "加成 %.1f：一般怪、菁英、頭目合計剛好到上限" % bonus)
-		assert_eq(drops.regular_dropped, vectors[bonus])
+		assert_eq(drop_list.regular_dropped, vectors[bonus])
 
 
 func test_calamity_adds_at_most_one_beyond_the_cap() -> void:
 	for bonus: float in [0.0, 1.0]:
-		var drops: GearDrops = _drops(bonus, true)
-		var regular: int = _kill_many(drops, "normal", 300)
-		var calamity: int = _kill_many(drops, "boss", 3)
-		assert_eq(regular, drops.cap, "一般怪先打到上限")
+		var drop_list: GearDrops = _drops(bonus, true)
+		var regular: int = _kill_many(drop_list, "normal", 300)
+		var calamity: int = _kill_many(drop_list, "boss", 3)
+		assert_eq(regular, drop_list.cap, "一般怪先打到上限")
 		assert_eq(calamity, 1, "災主另外掉 1 件，再多隻也只有 1 件")
-		assert_eq(regular + calamity, drops.cap + 1, "加成 %.1f：全局最多上限 + 1" % bonus)
+		assert_eq(regular + calamity, drop_list.cap + 1, "加成 %.1f：全局最多上限 + 1" % bonus)
 	# 災主先死也不佔一般的名額。
 	var early: GearDrops = _drops(0.0, true)
 	_kill_many(early, "boss", 1)
@@ -100,19 +100,19 @@ func test_default_rates_never_exceed_the_cap_over_simulated_runs() -> void:
 		var total: int = 0
 		var capped_runs: int = 0
 		for run: int in SIMULATED_RUNS:
-			var drops: GearDrops = _drops(bonus, false, "swordsman", SEED * 1000 + run)
+			var drop_list: GearDrops = _drops(bonus, false, "swordsman", SEED * 1000 + run)
 			# 敵人數量全滿時擊殺約 3 倍（第 15 節）。
 			var normal_kills: int = RUN_NORMAL_KILLS * (3 if bonus >= 1.0 else 1)
 			var regular: int = (
-				_kill_many(drops, "normal", normal_kills)
-				+ _kill_many(drops, "elite", RUN_ELITE_KILLS)
-				+ _kill_many(drops, "miniboss", RUN_MINIBOSS_KILLS)
+				_kill_many(drop_list, "normal", normal_kills)
+				+ _kill_many(drop_list, "elite", RUN_ELITE_KILLS)
+				+ _kill_many(drop_list, "miniboss", RUN_MINIBOSS_KILLS)
 			)
-			var calamity: int = _kill_many(drops, "boss", 1)
-			assert_lte(regular, drops.cap, "一般 + 菁英 + 頭目不超過上限")
+			var calamity: int = _kill_many(drop_list, "boss", 1)
+			assert_lte(regular, drop_list.cap, "一般 + 菁英 + 頭目不超過上限")
 			assert_lte(calamity, 1, "災主最多 1 件")
 			total += regular + calamity
-			if regular == drops.cap:
+			if regular == drop_list.cap:
 				capped_runs += 1
 		gut.p(
 			(
@@ -129,10 +129,10 @@ func test_default_rates_never_exceed_the_cap_over_simulated_runs() -> void:
 func test_items_are_wearable_and_within_map_tiers() -> void:
 	var catalog: GearCatalog = _generator.catalog
 	for class_id: String in ["swordsman", "mage"]:
-		var drops: GearDrops = _drops(0.5, true, class_id)
+		var drop_list: GearDrops = _drops(0.5, true, class_id)
 		var slots: Dictionary = {}
 		for k: int in 400:
-			var item: Dictionary = drops.roll_item(0, false)
+			var item: Dictionary = drop_list.roll_item(0, false)
 			var base_id: String = GearItem.base_id(item)
 			assert_true(catalog.is_wearable(base_id, class_id), "%s 能穿 %s" % [class_id, base_id])
 			assert_between(GearItem.tier(item), ASHEN_TIERS.x, ASHEN_TIERS.y, "階級在地圖範圍")
@@ -143,13 +143,13 @@ func test_items_are_wearable_and_within_map_tiers() -> void:
 
 
 func test_calamity_and_miniboss_quality_floor_and_top_tier() -> void:
-	var drops: GearDrops = _drops(0.0, true, "mage")
+	var drop_list: GearDrops = _drops(0.0, true, "mage")
 	var min_quality: Dictionary = _config()["gear_min_quality"]
 	for k: int in 200:
-		var calamity: Dictionary = drops.roll_item(int(min_quality["boss"]), true)
+		var calamity: Dictionary = drop_list.roll_item(int(min_quality["boss"]), true)
 		assert_eq(GearItem.tier(calamity), ASHEN_TIERS.y, "災主一律最高階")
 		assert_gte(GearItem.quality(calamity), int(min_quality["boss"]), "災主的最低品質")
-		var miniboss: Dictionary = drops.roll_item(int(min_quality["miniboss"]), false)
+		var miniboss: Dictionary = drop_list.roll_item(int(min_quality["miniboss"]), false)
 		assert_gte(GearItem.quality(miniboss), int(min_quality["miniboss"]), "頭目的最低品質")
 
 
@@ -176,9 +176,9 @@ func test_card_id_maps_back_to_monster() -> void:
 	assert_eq(GearDrops.card_id("mob_boar"), "card_mob_boar")
 	assert_eq(GearDrops.card_monster("card_mob_boar"), "mob_boar")
 	assert_eq(GearDrops.card_monster("mob_boar"), "", "不是卡片 ID")
-	var drops: Array[Dictionary] = _drops(0.0, true).roll_kill("normal", "mob_raven")
-	assert_eq(drops.size(), 2, "強制時一件裝備、一張卡")
-	assert_eq(drops[1][GearDrops.KEY_CARD], "card_mob_raven")
+	var drop_list: Array[Dictionary] = _drops(0.0, true).roll_kill("normal", "mob_raven")
+	assert_eq(drop_list.size(), 2, "強制時一件裝備、一張卡")
+	assert_eq(drop_list[1][GearDrops.KEY_CARD], "card_mob_raven")
 
 
 # ---- 地上的掉落物 ----
@@ -227,11 +227,11 @@ func test_deposit_assigns_uids_and_counts_cards() -> void:
 	var account: Dictionary = SaveSchema.new_account({})
 	account["next_gear_uid"] = 7
 	account["cards"] = {"card_mob_boar": 2}
-	var drops: GearDrops = _drops(0.0, true)
+	var drop_list: GearDrops = _drops(0.0, true)
 	var haul: Array[Dictionary] = []
-	haul.append_array(drops.roll_kill("normal", "mob_boar"))
-	haul.append_array(drops.roll_kill("elite", "mob_boar"))
-	haul.append_array(drops.roll_kill("normal", "mob_toad"))
+	haul.append_array(drop_list.roll_kill("normal", "mob_boar"))
+	haul.append_array(drop_list.roll_kill("elite", "mob_boar"))
+	haul.append_array(drop_list.roll_kill("normal", "mob_toad"))
 	var result: Dictionary = GearDrops.deposit(account, haul)
 	var stored: Array[Dictionary] = result[GearDrops.KEY_GEAR_LIST]
 	assert_eq(stored.size(), 3)
@@ -374,22 +374,22 @@ func test_calamity_killed_in_combat_drops_one_extra_top_tier_item() -> void:
 
 func test_arena_builds_drop_table_only_for_expedition_maps() -> void:
 	assert_null(Arena.make_gear_drops("map_test_arena", "swordsman", 0.0, Rng.new()), "測試地圖不掉")
-	var drops: GearDrops = Arena.make_gear_drops("map_ashen_marches", "mage", 0.6, Rng.new())
-	assert_not_null(drops)
-	assert_eq(drops.cap, 6, "三項全滿的上限")
-	var item: Dictionary = drops.roll_item(0, true)
+	var drop_list: GearDrops = Arena.make_gear_drops("map_ashen_marches", "mage", 0.6, Rng.new())
+	assert_not_null(drop_list)
+	assert_eq(drop_list.cap, 6, "三項全滿的上限")
+	var item: Dictionary = drop_list.roll_item(0, true)
 	assert_eq(GearItem.tier(item), 2, "灰燼原野的最高階是 Tier 2")
 
 
 func test_summary_rows_sort_gear_and_merge_cards() -> void:
-	var drops: GearDrops = _drops(0.0, true)
+	var drop_list: GearDrops = _drops(0.0, true)
 	var common: Dictionary = {
-		GearDrops.KEY_KIND: GearDrops.KIND_GEAR, GearDrops.KEY_ITEM: drops.roll_item(0, false)
+		GearDrops.KEY_KIND: GearDrops.KIND_GEAR, GearDrops.KEY_ITEM: drop_list.roll_item(0, false)
 	}
 	common[GearDrops.KEY_ITEM][GearItem.KEY_QUALITY] = GearItem.QUALITY_COMMON
 	var legendary: Dictionary = {
 		GearDrops.KEY_KIND: GearDrops.KIND_GEAR,
-		GearDrops.KEY_ITEM: drops.roll_item(GearItem.QUALITY_LEGENDARY, false),
+		GearDrops.KEY_ITEM: drop_list.roll_item(GearItem.QUALITY_LEGENDARY, false),
 	}
 	var card: Dictionary = {
 		GearDrops.KEY_KIND: GearDrops.KIND_CARD, GearDrops.KEY_CARD: "card_mob_boar"

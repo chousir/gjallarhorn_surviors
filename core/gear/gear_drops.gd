@@ -154,13 +154,13 @@ func _rank_value(key: String, rank_id: String, fallback: float) -> float:
 ## 把一局撿到的掉落物寫進帳號檔（S1.1-03：死亡、放棄、通關都保留）：裝備用 next_gear_uid 發號、
 ## 加入 gear_storage；卡片加到 cards 的張數。回傳 {gear: [存進去的裝備], cards: {卡片 ID: 張數}}。
 ## 不存檔（呼叫端存）。
-static func deposit(account: Dictionary, drops: Array[Dictionary]) -> Dictionary:
+static func deposit(account: Dictionary, drop_list: Array[Dictionary]) -> Dictionary:
 	var stored: Array[Dictionary] = []
 	var card_counts: Dictionary = {}
 	var storage: Array = account.get("gear_storage", [])
 	var cards: Dictionary = account.get("cards", {})
 	var next_uid: int = maxi(1, int(account.get("next_gear_uid", 1)))
-	for drop: Dictionary in drops:
+	for drop: Dictionary in drop_list:
 		var kind: String = str(drop.get(KEY_KIND, ""))
 		if kind == KIND_GEAR:
 			var item: Dictionary = (drop.get(KEY_ITEM, {}) as Dictionary).duplicate(true)

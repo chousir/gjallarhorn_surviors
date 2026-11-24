@@ -60,12 +60,12 @@ static func pickup_text(drop: Dictionary) -> String:
 
 
 ## 結算清單的每一列 [{text, color}]：裝備依品質、階級由高到低，卡片合併張數排在後面。
-static func summary_rows(drops: Array[Dictionary]) -> Array[Dictionary]:
+static func summary_rows(drop_list: Array[Dictionary]) -> Array[Dictionary]:
 	var gear: Array[Dictionary] = []
 	var card_counts: Dictionary[String, int] = {}
 	var card_order: Array[String] = []
 	var eggs: Array[Dictionary] = []
-	for drop: Dictionary in drops:
+	for drop: Dictionary in drop_list:
 		if str(drop.get(GearDrops.KEY_KIND, "")) == GearDrops.KIND_GEAR:
 			gear.append(drop)
 			continue

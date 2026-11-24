@@ -168,8 +168,8 @@ func _character_tab() -> void:
 
 
 func _settle() -> void:
-	var drops: Array[Dictionary] = [PetEggs.drop_data(RAVEN)]
-	var summary: Dictionary = Session.settle_expedition(100.0, false, ASHEN, drops, 5)
+	var drop_list: Array[Dictionary] = [PetEggs.drop_data(RAVEN)]
+	var summary: Dictionary = Session.settle_expedition(100.0, false, ASHEN, drop_list, 5)
 	check_equal(Array(summary[Session.KEY_PETS_HATCHED]), [RAVEN], "結算：孵化幼渡鴉")
 	check_equal(int(summary[Session.KEY_PET_GAIN]["gain"]), 25, "陣亡：出戰的寵物 +25")
 	check_equal(
