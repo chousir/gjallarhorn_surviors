@@ -160,6 +160,8 @@ var pet: PetCompanion = null
 ## 這一步吃到幾塊烤肉、本局烤肉總回復量（顯示端與結算用）。
 var step_meat_eaten: int = 0
 var meat_healed: float = 0.0
+## 依階級的擊殺數（索引 = EnemyManager.RANK_*；平衡報告用）。
+var kills_by_rank: PackedInt32Array = [0, 0, 0, 0]
 ## 上一次 step 各段的耗時（微秒），索引見 TIMING_*。
 var timings: PackedInt32Array = []
 ## 本局卡池可以出的非基礎技能（S1.3-06、SX-03）：建立時是職業資料的 pre_talent_unlocked_skills
@@ -419,7 +421,7 @@ func _step_hostile(delta: float) -> void:
 			from,
 			(motor.position - from).normalized() * speed,
 			enemies.abilities.shot_param(type_index, EnemyAbilities.SHOT_RADIUS),
-			enemies.type_damage[type_index],
+			enemies.step_shot_damage[k],
 			reach * HOSTILE_RANGE_SLACK / speed,
 			damage_taken.shot_source(type_index)
 		)
@@ -477,6 +479,7 @@ func _resolve_hits() -> void:
 			direct_damage += amount
 		if hits.killed[k] != 0:
 			run.kills += 1
+			kills_by_rank[enemies.type_rank[hits.types[k]]] += 1
 			if enemies.type_rank[hits.types[k]] >= EnemyManager.RANK_MINIBOSS:
 				run.slain.append(enemies.type_ids[hits.types[k]])
 			kills_this_step += 1
@@ -729,7 +732,8 @@ func try_open_chest() -> bool:
 	return true
 
 
-## 怪物死亡時：依機率掉碎銀與磁鐵；菁英另外在原地掉一個寶箱（D-13），場上的寶箱已滿時改掉一筆碎銀。
+## 怪物死亡時：依機率掉碎銀與磁鐵；菁英另外在原地掉一個寶箱（D-13），場上的寶箱已滿或在災主戰期間
+## 改掉一筆碎銀。
 ## 永久裝備與卡片另外擲（gear_rng）。
 func _drop_loot(position: Vector2, type_index: int) -> void:
 	if gear_drops != null:
@@ -749,7 +753,8 @@ func _drop_loot(position: Vector2, type_index: int) -> void:
 		magnets.drop(position, 1.0)
 	if enemies.type_rank[type_index] != EnemyManager.RANK_ELITE:
 		return
-	if not chests.drop_at(position, map):
+	var calamity: bool = director != null and director.calamity.active
+	if calamity or not chests.drop_at(position, map):
 		silver_pickups.drop(position, chests.overflow_silver)
 
 

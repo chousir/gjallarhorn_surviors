@@ -153,7 +153,7 @@ func _release(battle: Battle, index: int, kind: String) -> void:
 		"summon":
 			# 同時存活的召喚物最多 count 隻（沒人清的話不會越召越多）。
 			var summoned: int = enemies.type_index_of(str(skill.get("monster", "")))
-			var room: int = int(skill.get("count", 1)) - _alive_summons(enemies)
+			var room: int = int(skill.get("count", 1)) - alive_summons(enemies)
 			for spot: Vector2 in _marks:
 				if room <= 0:
 					break
@@ -183,7 +183,7 @@ func _release(battle: Battle, index: int, kind: String) -> void:
 
 
 ## 還活著的召喚物數量（順便把死掉的從清單移除）。
-func _alive_summons(enemies: EnemyManager) -> int:
+func alive_summons(enemies: EnemyManager) -> int:
 	var alive: PackedInt32Array = []
 	for summon_uid: int in _summons:
 		if enemies.index_of_uid(summon_uid) != EnemyManager.NONE:

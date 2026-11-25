@@ -43,7 +43,7 @@ func run() -> void:
 	if not check(_arena != null, "出發 → 遠征場景"):
 		return
 	check(_arena.battle.gear_drops != null, "灰燼原野有掉落表")
-	check_equal(_arena.battle.gear_drops.cap, 4, "預設難度：上限 4 件")
+	check_equal(_arena.battle.gear_drops.loot_bonus, 0.0, "預設難度：戰利品加成 0")
 	_quiet(_arena)
 	await _ground_drops()
 	await _magnet_pickup()

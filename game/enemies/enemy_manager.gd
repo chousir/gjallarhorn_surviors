@@ -52,6 +52,8 @@ var positions: PackedVector2Array = []
 ## 上一步實際用來移動的速度（單位／秒；停下來時為零）。
 var velocities: PackedVector2Array = []
 var hp: PackedFloat32Array = []
+## 生成時定下的傷害倍率（接觸、射擊、招式都乘它；隨時間成長，頭目與災主是 1）。
+var damage_scales: PackedFloat32Array = []
 ## 怪物種類的索引（對應 type_* 陣列）。
 var types: PackedInt32Array = []
 var radii: PackedFloat32Array = []
@@ -90,8 +92,9 @@ var type_elite: PackedInt32Array = []
 var max_radius: float = 0.0
 ## 受擊閃白的總時間（秒）。
 var hit_flash_time: float = 0.0
-## 生成時的 HP 倍率（生成導演依時間設定；之後生成的怪才適用）。
+## 生成時的 HP 與傷害倍率（生成導演依時間設定；之後生成的怪才適用）。
 var hp_scale: float = 1.0
+var damage_scale: float = 1.0
 ## 全體移速倍率（緩和期 ×0.6，S1.4-11）。
 var speed_scale: float = 1.0
 ## 頭目與災主對障礙物的碰撞半徑上限（地圖的縫最窄 3.0，大隻的頭目也要走得過；
@@ -103,9 +106,10 @@ var step_hits: PackedFloat32Array = []
 ## 與 step_hits 同索引：打出這一下的怪物種類、怪物索引（這一步內有效）。
 var step_hit_types: PackedInt32Array = []
 var step_hit_indices: PackedInt32Array = []
-## 這一步遠程怪射出的投射物：出發點與怪物種類（Battle 交給 HostileProjectiles，朝玩家飛）。
+## 這一步遠程怪射出的投射物：出發點、怪物種類、傷害（Battle 交給 HostileProjectiles，朝玩家飛）。
 var step_shots: PackedVector2Array = []
 var step_shot_types: PackedInt32Array = []
+var step_shot_damage: PackedFloat32Array = []
 ## 累計的接觸次數、接觸傷害、擊殺數。
 var total_hits: int = 0
 var total_contact_damage: float = 0.0
@@ -198,6 +202,7 @@ func _init(
 	_desired.resize(capacity)
 	_blockers.resize(capacity)
 	hp.resize(capacity)
+	damage_scales.resize(capacity)
 	types.resize(capacity)
 	radii.resize(capacity)
 	flash_timers.resize(capacity)
@@ -235,6 +240,7 @@ func spawn(type_index: int, position: Vector2) -> int:
 	velocities[index] = Vector2.ZERO
 	_desired[index] = Vector2.ZERO
 	hp[index] = type_max_hp[type_index] * hp_scale
+	damage_scales[index] = damage_scale
 	types[index] = type_index
 	radii[index] = radius
 	max_radius = maxf(max_radius, radius)
@@ -295,6 +301,14 @@ func clear() -> void:
 	max_radius = _base_radius
 	_dead.clear()
 	grid.rebuild(positions, 0)
+
+
+## 讓一隻活著的怪消失（不算擊殺、不掉落；下一次 step 才真正移除）。
+func despawn(index: int) -> void:
+	if not is_alive(index):
+		return
+	hp[index] = 0.0
+	_dead.append(index)
 
 
 ## 唯一識別碼 → 目前的索引；已死亡或已移除時回傳 NONE。
@@ -386,6 +400,7 @@ func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 	step_hit_indices.clear()
 	step_shots.clear()
 	step_shot_types.clear()
+	step_shot_damage.clear()
 	if delta <= 0.0:
 		return
 	var started: int = Time.get_ticks_usec()
@@ -589,8 +604,9 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 			if shooters[type_index] != EnemyAbilities.NONE:
 				step_shots.append(position)
 				step_shot_types.append(type_index)
+				step_shot_damage.append(type_damage[type_index] * damage_scales[i])
 			else:
-				var hit: float = type_damage[type_index]
+				var hit: float = type_damage[type_index] * damage_scales[i]
 				step_hits.append(hit)
 				step_hit_types.append(type_index)
 				step_hit_indices.append(i)
@@ -675,6 +691,7 @@ func _flush_removals() -> void:
 			velocities[index] = velocities[last]
 			_desired[index] = _desired[last]
 			hp[index] = hp[last]
+			damage_scales[index] = damage_scales[last]
 			types[index] = types[last]
 			radii[index] = radii[last]
 			flash_timers[index] = flash_timers[last]

@@ -387,26 +387,18 @@ func test_chest_price_vectors() -> void:
 # ---- 第 15 節：難度滑桿與戰利品 ----
 
 
-## 測試向量：全 0 → 加成 0%、上限 4；單一全滿 → 20%、上限 4；全滿 → 100%、上限 8；三項全滿 → 60%、上限 6。
+## 測試向量：全 0 → 加成 0%；單一全滿 → 20%；全滿 → 100%；三項全滿 → 60%。
 func test_loot_vectors() -> void:
-	var config: Dictionary = GameData.get_balance_section("loot")
-	var cap_base: float = float(config.get("drop_cap_base", 0.0))
-	var cap_per: float = float(config.get("drop_cap_per_bonus", 0.0))
 	var vectors: Array[Array] = [
-		[PackedFloat32Array([0, 0, 0, 0, 0]), 0.0, 4],
-		[PackedFloat32Array([1, 0, 0, 0, 0]), 0.2, 4],
-		[PackedFloat32Array([1, 1, 1, 1, 1]), 1.0, 8],
-		[PackedFloat32Array([1, 1, 1, 0, 0]), 0.6, 6],
+		[PackedFloat32Array([0, 0, 0, 0, 0]), 0.0],
+		[PackedFloat32Array([1, 0, 0, 0, 0]), 0.2],
+		[PackedFloat32Array([1, 1, 1, 1, 1]), 1.0],
+		[PackedFloat32Array([1, 1, 1, 0, 0]), 0.6],
 	]
 	for vector: Array in vectors:
 		var sliders: PackedFloat32Array = vector[0]
 		var bonus: float = Formulas.loot_bonus(sliders)
 		assert_almost_eq(bonus, vector[1], TOLERANCE, "滑桿 %s 的戰利品加成" % vector[0])
-		assert_eq(
-			Formulas.equipment_drop_cap(bonus, cap_base, cap_per),
-			vector[2],
-			"滑桿 %s 的掉落上限" % vector[0]
-		)
 
 
 # ---- 第 16 節：裝備階級 ----

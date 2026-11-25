@@ -335,6 +335,27 @@ func test_damage_vs_target_applies_once_to_dot() -> void:
 	assert_almost_eq(battle.hits.amounts[0], per_tick * 1.15, EPSILON, "每跳只乘一次 1.15")
 
 
+## 目標易傷也只乘一次：燃燒的每跳從乘易傷之前的傷害算，每跳經過 strike 時再乘一次（不是 1.2²）。
+func test_vulnerability_applies_once_to_dot() -> void:
+	var battle: Battle = _battle(MAGE)
+	battle.learn_skill(GameData.skills["mg_fire_ball"])
+	var index: int = battle.enemies.spawn(0, Vector2(3.0, 3.0))
+	battle.enemies.statuses.apply_vulnerable(index, 0.2, 30.0)
+	battle.hits.strike(battle.enemies, index, 10.0, "mg_fire_ball")
+	assert_almost_eq(battle.hits.base_amounts[0], 10.0, EPSILON, "乘易傷之前")
+	assert_almost_eq(battle.hits.amounts[0], 12.0, EPSILON, "實際造成 × 1.2")
+	battle.skills.apply_on_hit(battle, 0)
+	battle.hits.clear()
+	battle.enemies.statuses.tick(1.0, battle.enemies, battle.hits)
+	assert_gt(battle.hits.size(), 0, "燃燒跳了")
+	var burn: float = 0.0
+	for spec: Dictionary in GameData.skills["mg_fire_ball"]["on_hit"]:
+		if str(spec.get("status", "")) == "burn":
+			burn = float(spec["multiplier"])
+	var per_tick: float = 10.0 * burn * (1.0 + battle.stats.bonus(StatIds.DOT_BONUS))
+	assert_almost_eq(battle.hits.amounts[0], per_tick * 1.2, EPSILON, "每跳只乘一次 1.2")
+
+
 func test_deny_reasons_have_text() -> void:
 	for reason: String in [
 		CardSockets.DENY_UNKNOWN,

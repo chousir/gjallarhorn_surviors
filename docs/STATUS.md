@@ -5,8 +5,9 @@
 
 ## 目前位置
 
-- **階段**：6A 試玩回饋與資料重整（7／17 完成），插在 WP6.3 與 WP6.4 之間，做完回到 WP6.4。階段 1～5（含 3A、3B）與 WP6.1～6.3 都已完成。
-- **下一個工作包**：**WP6A.8 怪物強度、生成、掉落、經驗**（會重定整合測試的基準）。必讀 `docs/plans/phase-06a-playtest-fixes.md` 第 2、3、6 節與 WP6A.8。
+- **階段**：6A 試玩回饋與資料重整（8／17 完成），插在 WP6.3 與 WP6.4 之間，做完回到 WP6.4。階段 1～5（含 3A、3B）與 WP6.1～6.3 都已完成。
+- **下一個工作包**：**WP6A.9 玩家構築**（橫掃、道具欄、數量卡、吸血、神祇、技能品質）。必讀 `docs/plans/phase-06a-playtest-fixes.md` 第 2、3、6 節與 WP6A.9。凍結快照還是 WP6A.8 之前的資料（見待審稿第 48 項），WP6A.9 的平衡變化先看平衡報告。
+- 怪物強度、生成、災主戰、掉落的改動與校正數字在 `docs/reports/phase-06a-balance.md`；災主戰的邏輯在 `CalamityPhase`，情境 `calamity_phase`。
 - 試煉場（WP6A.7）：統領選圖清單最後一項，或 `-- --map=map_proving_grounds`；調平衡時用它看招式與受傷統計。邏輯在 `ProvingGrounds`，面板 `ProvingPanel`。
 - 怪物的行為由 `move`、`skills`、`traits` 組成，技能庫在 `data/monsters/abilities.json`（WP6A.6，寫法見 `data/README.md`「怪物技能」）；B 類的驗證結果在 `docs/reports/phase-06a-data.md`。
 - 素質換算的算式在 `data/stats/attributes.json`（WP6A.5，寫法見 `data/README.md`「算式」）；`Expression` 的坑見 `docs/dev-notes.md` 第 4 節。
@@ -28,6 +29,11 @@
    4. `set_robe_f_sheet_v1`（落地斗篷）不要用；`set_plate_f` 的內容不是板甲，要用的話改檔名。資料夾 `art_source/ref3d/prob/` 應該是 `prop/`。
    5. 圖示表與配樂還沒檢視。「只畫部件」的圖送 Tripo 的結果要到 WP7.0 才驗證（想提早可以買約 120 積分只做這一步）。
    6. 根目錄的 `AI_3D_Modeling_Pipeline_Plan.md`（沒進版控）已精簡進 `08-asset-pipeline.md`，原稿要不要留由你決定。
+
+48. **新角色撐不到災主**（WP6A.8，詳細在 `docs/reports/phase-06a-balance.md`）：怪物傷害 ×2 之後，平衡報告的 bot（Base Lv.1、初始裝備、沒有天賦）12 局全在 3～10 分陣亡，多在 5:00 屍鬼百夫長前後；只改傷害、不改生成也一樣。Base Lv.15、約 60 點素質的 bot 劍士 3／3、魔法師 1／3 打倒災主。請決定：
+   1. 新角色第一次去灰燼原野大概 5 分鐘陣亡，是不是你要的難度？不是的話，我建議只調我提案的部分（時間成長表、前期生成率），×2 不動。
+   2. 整合測試與平衡報告的 bot 要不要改用「Base Lv.15 的角色」當基準？決定後我重新產生凍結快照、更新整合測試的門檻（現在快照仍是 WP6A.8 之前的資料，整合測試照舊通過）。
+   3. 魔法師在 Lv.15 也只有 1／3 活下來（最大 HP 137）；要不要在 WP6A.9 一起看魔法師的生存。
 
 ## 未決事項
 
@@ -61,7 +67,6 @@
 
 ## 已知問題
 
-- **目標易傷對持續傷害乘兩次**：持續傷害的每跳從「含易傷」的那一下算，每跳經過 `HitLog.strike` 又乘一次；擊殺爆炸與神祇脈衝也一樣。修法是讓 `base_amounts` 記在乘易傷之前，整合測試的數字會變（WP6A.8 重定基準時一起修比較好）。
 - **`combat_basic` 的魔法師段偶爾在 Lv.5～6 死亡**：視窗模式 2 倍速、即時跑 KiteBot，結果不可重現；使用者看過，判定是 bot 走位問題。重跑通常通過；headless 整合測試穩定。
 - **英靈彈在很近的目標旁可能繞圈**（未驗證）：固定轉向速率，照幾何推外側幾發打不到很近的目標。`ProjectileManager` 已支援隨距離加快的係數，要修就在 `mg_einherjar_bolts.json` 加欄位。先確認有沒有這個現象。
 - **`stress_600` 從 HUD 完整版起慢了一點**（仍遠高於 60 FPS）；要再壓可以讓頭像框、增益列只在數值改變時更新。

@@ -116,6 +116,15 @@ func step(battle: Battle, delta: float, view: Rect2) -> void:
 				next_defense_at = now + 1.0
 
 
+## 停掉所有事件（災主戰）：預告中的圍攻潮取消、進行中的定點防守結束（不算成敗），之後不再發動。
+func halt() -> void:
+	warning_active = false
+	defense_active = false
+	next_siege_at = INF
+	next_squad_at = INF
+	next_defense_at = INF
+
+
 ## 立刻發動一波圍攻潮（不預告；情境與測試用），回傳生了幾隻。
 func trigger_siege(battle: Battle, view: Rect2) -> int:
 	var director: SpawnDirector = _director.get_ref()

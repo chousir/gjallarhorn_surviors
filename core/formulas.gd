@@ -206,12 +206,6 @@ static func loot_bonus(sliders: PackedFloat32Array) -> float:
 	return LOOT_BONUS_PER_SLIDER * total
 
 
-## 每局裝備掉落上限 = floor(基礎 + 每單位加成 × 戰利品加成)【範圍 4～8 為規格，內插為提案】。
-## 平衡區段 loot（drop_cap_base、drop_cap_per_bonus）。
-static func equipment_drop_cap(bonus: float, cap_base: float, cap_per_bonus: float) -> int:
-	return floori(cap_base + cap_per_bonus * bonus)
-
-
 # ==== 第 16 節：裝備數值 ====
 
 

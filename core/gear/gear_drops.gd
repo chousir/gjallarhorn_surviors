@@ -3,8 +3,7 @@ extends RefCounted
 ## 遠征中的永久裝備與卡片掉落（S1.8-04～05、S1.1-03；03-formulas.md 第 15 節）。不依賴場景樹。
 ##
 ## - 每隻怪死亡時依階級擲裝備（gear_chance）與卡片（card_chance）；參數在平衡區段 loot。
-## - 一般怪、菁英、頭目共用每局上限 floor(4 + 4 × 戰利品加成)；災主（rank = boss）另計，
-##   每局最多 calamity_drop_cap 件（S1.8-05）。上限算的是「掉出來」的件數，不是撿到的件數。
+## - 沒有每局上限（S1.8-04）；戰利品加成乘在機率上：機率 × (1 + 戰利品加成)。
 ## - 品質：Formulas.quality_weights，發現率 = 戰利品加成 + 角色的發現率加成；再套階級的最低品質。
 ## - 階級：地圖的 gear_tiers（最低, 最高），top_tier_chance 的機率是最高階；災主一律最高階。
 ## - 基底：只出掉落時的職業能穿的（先均勻抽部位，再均勻抽該部位的基底）。
@@ -26,8 +25,6 @@ const RANK_CALAMITY: String = "boss"
 const KEY_GEAR_LIST: String = "gear"
 const KEY_CARD_COUNTS: String = "cards"
 
-## 一般怪、菁英、頭目共用的每局上限。
-var cap: int = 0
 ## 已經掉出來的件數（一般 + 菁英 + 頭目）、災主掉的件數、卡片張數。
 var regular_dropped: int = 0
 var calamity_dropped: int = 0
@@ -59,11 +56,6 @@ func _init(
 	_tiers = Vector2i(maxi(1, tiers.x), maxi(maxi(1, tiers.x), tiers.y))
 	_rng = rng
 	loot_bonus = maxf(0.0, bonus)
-	cap = Formulas.equipment_drop_cap(
-		loot_bonus,
-		float(config.get("drop_cap_base", 0.0)),
-		float(config.get("drop_cap_per_bonus", 0.0))
-	)
 	for slot_type: String in GearSlots.SLOT_TYPES:
 		var bases: PackedStringArray = generator.catalog.bases_for(slot_type, class_id)
 		if not bases.is_empty():
@@ -88,7 +80,7 @@ func roll_kill(
 ) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var calamity: bool = rank_id == RANK_CALAMITY
-	if _gear_allowed(calamity) and _rng.chance(_rank_value("gear_chance", rank_id, 0.0)):
+	if _rng.chance(gear_chance(rank_id)):
 		var item: Dictionary = roll_item(
 			int(_rank_value("gear_min_quality", rank_id, 0.0)), calamity, discovery
 		)
@@ -98,13 +90,13 @@ func roll_kill(
 			else:
 				regular_dropped += 1
 			result.append({KEY_KIND: KIND_GEAR, KEY_ITEM: item})
-	if not card_monster_id.is_empty() and _rng.chance(_rank_value("card_chance", rank_id, 0.0)):
+	if not card_monster_id.is_empty() and _rng.chance(card_chance(rank_id)):
 		cards_dropped += 1
 		result.append({KEY_KIND: KIND_CARD, KEY_CARD: card_id(card_monster_id)})
 	return result
 
 
-## 擲一件裝備（不檢查上限）：部位 → 基底 → 階級 → 品質。這個職業沒有任何基底時回傳空字典。
+## 擲一件裝備：部位 → 基底 → 階級 → 品質。這個職業沒有任何基底時回傳空字典。
 func roll_item(min_quality: int, top_tier: bool, discovery: float = 0.0) -> Dictionary:
 	if _slots.is_empty():
 		return {}
@@ -133,15 +125,14 @@ func roll_quality(discovery: float = 0.0) -> int:
 	return maxi(0, _rng.pick_weighted(weights))
 
 
-## 災主的獨立名額是否還有剩（給顯示與測試用）。
-func calamity_cap() -> int:
-	return int(_config.get("calamity_drop_cap", 0))
+## 某階級的怪死亡時掉裝備的機率（已乘戰利品加成）。
+func gear_chance(rank_id: String) -> float:
+	return _rank_value("gear_chance", rank_id, 0.0) * (1.0 + loot_bonus)
 
 
-func _gear_allowed(calamity: bool) -> bool:
-	if calamity:
-		return calamity_dropped < calamity_cap()
-	return regular_dropped < cap
+## 某階級的怪死亡時掉卡片的機率（已乘戰利品加成）。
+func card_chance(rank_id: String) -> float:
+	return _rank_value("card_chance", rank_id, 0.0) * (1.0 + loot_bonus)
 
 
 func _rank_value(key: String, rank_id: String, fallback: float) -> float:

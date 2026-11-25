@@ -8,9 +8,10 @@ extends RefCounted
 ## - 怪種：波次表 segments 依時間分段，每段有各種一般怪的權重；成群的怪（group_size）一次生一群。
 ## - 同時上限：平時的生成只用到 base_max_alive × 敵人數量倍率 × normal_share（75%），其餘留給事件
 ##   （事件可以生到 EnemyManager 的容量為止）。
-## - HP 隨時間成長：波次表 hp_scale 的折線（之後生成的怪才適用；頭目、災主不受影響）。
-## - 菁英（D-13）：第一隻在 first_elite 秒，之後每 elite_interval ± elite_jitter 秒（依時段）÷ 事件倍率；
-##   種類依當時的權重抽。只在戰利品開啟（Battle.loot_enabled）時才出。
+## - HP 與傷害隨時間成長：波次表 hp_scale、damage_scale 的折線（生成當下定下；頭目、災主不受影響）。
+## - 菁英（D-13）：第一批在 first_elite 秒，之後每 elite_interval ± elite_jitter 秒（依時段）÷ 事件倍率；
+##   一批 elite_count 隻（依時段，沒寫 = 1），種類依當時的權重抽。只在戰利品開啟（Battle.loot_enabled）時才出。
+## - 災主戰（CalamityPhase）：災主登場後清場、同時上限、多為菁英、事件停止。
 ## - 頭目與災主（SV-12）：地圖的 bosses（ID、登場秒數、calamity），生在畫面外更遠的地方
 ##   （boss_extra_margin），由 BossController 驅動；擊殺災主 = 通關（RunState.cleared）。
 ## - 事件（圍攻潮、菁英小隊、定點防守）在 EventDirector。
@@ -41,15 +42,18 @@ var bosses_spawned: int = 0
 var next_elite_at: float = INF
 ## 範圍攻擊與投射物的傷害倍率（難度的敵人傷害）。
 var damage_scale: float = 1.0
+var calamity: CalamityPhase
 
 ## 波次表：生成率與 HP 倍率的折線（x = 秒）。
 var _rate_points: PackedVector2Array = []
 var _hp_points: PackedVector2Array = []
+var _damage_points: PackedVector2Array = []
 ## 時段：開始秒數、各種類的生成權重、菁英間隔、圍攻潮的權重。
 var _segment_starts: PackedFloat32Array = []
 var _segment_weights: Array[PackedFloat32Array] = []
 var _segment_siege: Array[PackedFloat32Array] = []
 var _segment_elite: PackedFloat32Array = []
+var _segment_elite_count: PackedInt32Array = []
 var _elite_jitter: float = 0.0
 ## 每種怪一次生幾隻（group_size，沒寫 = 1）與成群的散布半徑。
 var _group_sizes: PackedInt32Array = []
@@ -101,6 +105,7 @@ func _init(
 			* float(config.get("normal_share", 1.0))
 		)
 	)
+	calamity = CalamityPhase.new(_section(config, "calamity"))
 	_read_waves(battle, map_data.get("waves", {}))
 	_read_bosses(battle, map_data.get("bosses", []))
 	battle.spawner.auto_spawn = false
@@ -160,12 +165,17 @@ func step(battle: Battle, delta: float, view: Rect2) -> void:
 	var enemies: EnemyManager = battle.enemies
 	enemies.speed_scale = _grace_speed if in_grace() else 1.0
 	enemies.hp_scale = _polyline(_hp_points, elapsed)
+	enemies.damage_scale = _polyline(_damage_points, elapsed)
 	battle.spawner.step(delta, view)
 	if not spawning_enabled:
 		return
 	_spawn_normal(battle, delta, view)
-	if battle.loot_enabled and elapsed >= next_elite_at:
-		if spawn_elite(battle, view, Vector2.INF) != EnemyManager.NONE:
+	if battle.loot_enabled and not calamity.active and elapsed >= next_elite_at:
+		var made: int = 0
+		for k: int in _segment_elite_count[segment_at(elapsed)]:
+			if spawn_elite(battle, view, Vector2.INF) != EnemyManager.NONE:
+				made += 1
+		if made > 0:
 			var interval: float = _segment_elite[segment_at(elapsed)]
 			next_elite_at = (
 				elapsed
@@ -178,7 +188,8 @@ func step(battle: Battle, delta: float, view: Rect2) -> void:
 		if not _boss_spawned[k] and elapsed >= _boss_times[k]:
 			if spawn_boss(battle, k, view) != EnemyManager.NONE:
 				_boss_spawned[k] = true
-	events.step(battle, delta, view)
+	if not calamity.active:
+		events.step(battle, delta, view)
 
 
 ## 頭目與災主的行為（在 EnemyManager.step 之後）。災主死亡 = 通關。
@@ -203,13 +214,13 @@ func spawn_boss(battle: Battle, k: int, view: Rect2) -> int:
 	)
 	if not point.is_finite():
 		return EnemyManager.NONE
-	var saved_scale: float = enemies.hp_scale
-	enemies.hp_scale = 1.0
-	var index: int = enemies.spawn(type_index, point)
-	enemies.hp_scale = saved_scale
+	var index: int = _spawn_unscaled(enemies, type_index, point)
 	if index == EnemyManager.NONE:
 		return index
-	_attach_boss(enemies, index, _boss_data[k], _boss_calamity[k])
+	var boss: BossController = _attach_boss(enemies, index, _boss_data[k], _boss_calamity[k])
+	if _boss_calamity[k] and calamity.enabled():
+		calamity.begin(enemies, battle.motor.position, boss)
+		events.halt()
 	return index
 
 
@@ -219,11 +230,23 @@ func place_boss(battle: Battle, monster_id: String, at: Vector2) -> BossControll
 	var type_index: int = enemies.type_index_of(monster_id)
 	if type_index < 0:
 		return null
-	var index: int = enemies.spawn(type_index, at)
+	var index: int = _spawn_unscaled(enemies, type_index, at)
 	if index == EnemyManager.NONE:
 		return null
 	var data: Dictionary = battle.roster[type_index]
 	return _attach_boss(enemies, index, data, str(data.get("rank", "")) == "boss")
+
+
+## 頭目與災主不吃隨時間成長的 HP 與傷害倍率。
+static func _spawn_unscaled(enemies: EnemyManager, type_index: int, at: Vector2) -> int:
+	var saved_hp: float = enemies.hp_scale
+	var saved_damage: float = enemies.damage_scale
+	enemies.hp_scale = 1.0
+	enemies.damage_scale = 1.0
+	var index: int = enemies.spawn(type_index, at)
+	enemies.hp_scale = saved_hp
+	enemies.damage_scale = saved_damage
+	return index
 
 
 func _attach_boss(
@@ -305,14 +328,20 @@ func spawn_group(battle: Battle, type_index: int, point: Vector2, limit: int) ->
 
 func _spawn_normal(battle: Battle, delta: float, view: Rect2) -> void:
 	var enemies: EnemyManager = battle.enemies
-	var room: int = _normal_cap - enemies.count
+	var room: int = calamity.room(enemies) if calamity.active else _normal_cap - enemies.count
 	if room <= 0:
 		_backlog = 0.0
 		return
 	_backlog += current_rate() * delta
 	var weights: PackedFloat32Array = _segment_weights[segment_at(elapsed)]
+	var elites: bool = calamity.active and battle.loot_enabled
 	while _backlog >= 1.0 and room > 0:
-		var made: int = spawn_from(battle, weights, view, room)
+		var made: int = 0
+		if elites and battle.loot_rng.chance(calamity.elite_share):
+			made = 1 if spawn_elite(battle, view, Vector2.INF) != EnemyManager.NONE else 0
+		else:
+			# 災主戰一次只生一隻（成群的怪也是），菁英的比例才是「隻數」的比例。
+			made = spawn_from(battle, weights, view, 1 if calamity.active else room)
 		# 成群的一次算好幾隻；抽不到位置的那一隻放棄（不卡住）。
 		_backlog -= float(maxi(made, 1))
 		room -= made
@@ -323,6 +352,7 @@ func _read_waves(battle: Battle, waves_value: Variant) -> void:
 	var enemies: EnemyManager = battle.enemies
 	_rate_points = _points(waves.get("rate", []))
 	_hp_points = _points(waves.get("hp_scale", []))
+	_damage_points = _points(waves.get("damage_scale", []))
 	_elite_jitter = float(waves.get("elite_jitter", 0.0))
 	next_elite_at = float(waves.get("first_elite", INF))
 	for monster: Dictionary in battle.roster:
@@ -334,11 +364,13 @@ func _read_waves(battle: Battle, waves_value: Variant) -> void:
 		_segment_weights.append(_weights(enemies, segment.get("weights", {})))
 		_segment_siege.append(_weights(enemies, segment.get("siege_weights", {})))
 		_segment_elite.append(float(segment.get("elite_interval", INF)))
+		_segment_elite_count.append(maxi(1, int(segment.get("elite_count", 1))))
 	if _segment_starts.is_empty():
 		_segment_starts.append(0.0)
 		_segment_weights.append(PackedFloat32Array())
 		_segment_siege.append(PackedFloat32Array())
 		_segment_elite.append(INF)
+		_segment_elite_count.append(1)
 
 
 func _read_bosses(battle: Battle, list: Variant) -> void:

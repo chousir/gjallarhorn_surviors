@@ -193,6 +193,8 @@ func test_every_boss_attack_runs() -> void:
 	for entry: Variant in _map_data["bosses"]:
 		var monster_id: String = str((entry as Dictionary)["id"])
 		var battle: Battle = _open_battle()
+		# 只看招式有沒有放出來；玩家不受傷（傷害夠高時玩家會先倒下，戰鬥就停了）。
+		battle.player_damage_enabled = false
 		var boss: BossController = _place_boss(battle, monster_id, Vector2(8.0, 0.0))
 		var attacks: int = (GameData.get_monster(monster_id)["skills"] as Array).size()
 		_until_attacks(battle, boss, attacks, 20.0)

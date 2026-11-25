@@ -83,6 +83,11 @@ func step(battle: Battle, delta: float) -> bool:
 	return true
 
 
+## 還活著的召喚物數量。
+func alive_summons(enemies: EnemyManager) -> int:
+	return _cast.alive_summons(enemies)
+
+
 ## 現在的招式資料。
 func current_attack() -> Dictionary:
 	return _attacks[attack_index] if not _attacks.is_empty() else {}

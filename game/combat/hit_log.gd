@@ -16,8 +16,8 @@ var positions: PackedVector2Array = []
 ## 被打的怪物索引（只在這一步內有效：下一次 EnemyManager.step 之後索引會變）。
 var indices: PackedInt32Array = []
 var amounts: PackedFloat32Array = []
-## 乘上魔物卡片「對某種怪的傷害」倍率之前的傷害（已含易傷）。由這一下衍生的傷害（持續傷害的每跳、
-## 擊殺爆炸、神祇的脈衝）要從這個值算：它們之後也經過 strike，倍率在那裡乘一次，不會重複。沒有卡片時 = amounts。
+## 乘上目標易傷與魔物卡片「對某種怪的傷害」倍率之前的傷害。由這一下衍生的傷害（持續傷害的每跳、
+## 擊殺爆炸、神祇的脈衝）要從這個值算：它們之後也經過 strike，倍率在那裡乘一次，不會重複。
 var base_amounts: PackedFloat32Array = []
 ## 這一下是否把怪物打死（1 = 打死）。
 var killed: PackedByteArray = []
@@ -81,9 +81,9 @@ func strike(
 		if statuses.freeze_remaining[index] > 0.0:
 			amount *= frozen_crit_multiplier
 			is_crit = true
+	base_amounts.append(amount)
 	amount *= 1.0 + statuses.vulnerability(index)
 	var type_index: int = enemies.types[index]
-	base_amounts.append(amount)
 	if type_index < type_multipliers.size():
 		amount *= type_multipliers[type_index]
 	if direct and (bonus_vs_chilled != 0.0 or bonus_vs_frozen != 0.0 or bonus_vs_burning != 0.0):

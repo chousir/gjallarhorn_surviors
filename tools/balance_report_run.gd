@@ -2,6 +2,7 @@ extends RefCounted
 ## 平衡報告的內容（tools/balance_report.gd 在執行時載入；這裡可以直接用 GameData）。
 ## 在現行資料上跑 BotRun：兩職業、預設難度、固定種子、正式遊玩的設定加上永久裝備與卡片的掉落，
 ## 每局記等級時間、災主登場時的等級、存活、每分鐘承受的傷害、擊殺、菁英、掉落。只寫報告，不判定。
+## 最後用各職業的平均擊殺數（依階級）做掉落模擬：每局照掉落機率擲 DROP_RUNS 次。
 
 const CLASSES: PackedStringArray = ["swordsman", "mage"]
 ## 種子 3 同 test_bot_run；多跑幾個看分布（bot 對種子很敏感）。
@@ -9,6 +10,9 @@ const DEFAULT_SEEDS: PackedStringArray = ["1", "2", "3"]
 ## 災主登場後再玩這麼多秒（看進入災主戰的前段）。
 const AFTER_CALAMITY: float = 40.0
 const DELTA: float = 1.0 / 30.0
+const DROP_RUNS: int = 1000
+const DROP_SEED: int = 7
+const RANK_IDS: PackedStringArray = ["normal", "elite", "miniboss", "boss"]
 
 
 ## 跑完所有局，回傳 Markdown。options：map、seeds（逗號分隔）。
@@ -17,7 +21,10 @@ static func run(options: Dictionary) -> String:
 	var seeds: PackedStringArray = str(options.get("seeds", ",".join(DEFAULT_SEEDS))).split(",")
 	var until: float = _calamity_time(map_id) + AFTER_CALAMITY
 	var rows: PackedStringArray = []
+	var drop_rows: PackedStringArray = []
 	for class_id: String in CLASSES:
+		var kills: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0]
+		var finished: int = 0
 		for seed_text: String in seeds:
 			var started: int = Time.get_ticks_msec()
 			var summary: Dictionary = play(class_id, map_id, int(seed_text), until)
@@ -28,7 +35,61 @@ static func run(options: Dictionary) -> String:
 				)
 			)
 			rows.append(_row(summary))
-	return _markdown(map_id, until, rows)
+			if not summary["alive"]:
+				continue
+			finished += 1
+			for rank: int in RANK_IDS.size():
+				kills[rank] += float(summary["kills_by_rank"][rank])
+		if finished > 0:
+			for rank: int in RANK_IDS.size():
+				kills[rank] /= finished
+			drop_rows.append(_drop_row(class_id, map_id, kills, finished))
+		else:
+			drop_rows.append("| %s | — | — | — | 沒有活到最後的局 | — | — | 0 |" % class_id)
+	return _markdown(map_id, until, rows, drop_rows)
+
+
+## 掉落模擬：一般怪、菁英、頭目用平均擊殺數（四捨五入），災主假設被打倒（1 隻）。
+static func _drop_row(
+	class_id: String, map_id: String, kills: PackedFloat32Array, finished: int
+) -> String:
+	var counts: PackedInt32Array = []
+	for rank: int in RANK_IDS.size():
+		counts.append(roundi(kills[rank]))
+	counts[3] = 1
+	var rng: Rng = Rng.new(DROP_SEED)
+	var table: GearDrops = Arena.make_gear_drops(map_id, class_id, 0.0, rng)
+	var gear_total: int = 0
+	var card_total: int = 0
+	var gear_in_range: int = 0
+	for run: int in DROP_RUNS:
+		var gear: int = 0
+		var cards: int = 0
+		for rank: int in RANK_IDS.size():
+			var gear_chance: float = table.gear_chance(RANK_IDS[rank])
+			var card_chance: float = table.card_chance(RANK_IDS[rank])
+			for k: int in counts[rank]:
+				if rng.chance(gear_chance):
+					gear += 1
+				if rng.chance(card_chance):
+					cards += 1
+		gear_total += gear
+		card_total += cards
+		if gear >= 2 and gear <= 4:
+			gear_in_range += 1
+	return (
+		"| %s | %d | %d | %d | %.2f | %.0f%% | %.2f | %d |"
+		% [
+			class_id,
+			counts[0],
+			counts[1],
+			counts[2],
+			float(gear_total) / DROP_RUNS,
+			100.0 * gear_in_range / DROP_RUNS,
+			float(card_total) / DROP_RUNS,
+			finished,
+		]
+	)
 
 
 ## 一局的數字。
@@ -55,6 +116,7 @@ static func play(class_id: String, map_id: String, seed_value: int, until: float
 		"level": battle.run.level,
 		"taken_per_minute": taken / minutes,
 		"kills": battle.run.kills,
+		"kills_by_rank": battle.kills_by_rank,
 		"elites": battle.director.elites_spawned if battle.director != null else 0,
 		"gear": loot.regular_dropped + loot.calamity_dropped if loot != null else 0,
 		"cards": loot.cards_dropped if loot != null else 0,
@@ -95,7 +157,9 @@ static func _row(s: Dictionary) -> String:
 	)
 
 
-static func _markdown(map_id: String, until: float, rows: PackedStringArray) -> String:
+static func _markdown(
+	map_id: String, until: float, rows: PackedStringArray, drop_rows: PackedStringArray
+) -> String:
 	var lines: PackedStringArray = [
 		"# 平衡報告",
 		"",
@@ -115,4 +179,15 @@ static func _markdown(map_id: String, until: float, rows: PackedStringArray) -> 
 	lines.append("")
 	lines.append("- 每分鐘承受傷害：迴避與護甲之前的原始傷害（接觸、敵方投射物、頭目招式）÷ 存活分鐘數。")
 	lines.append("- 菁英：生成導演放出的菁英數；裝備：一般掉落加災主掉落的件數。")
+	lines.append("")
+	lines.append("## 掉落模擬")
+	lines.append("")
+	lines.append(
+		"上表各職業**活到最後的局**的平均擊殺數（到模擬結束為止），加上打倒災主 1 隻，照現行掉落機率擲 %d 局（預設難度，戰利品加成 0）。" % DROP_RUNS
+	)
+	lines.append("災主戰實際打多久因人而異，這裡只算到模擬結束；打得越久，災主戰的菁英掉得越多。")
+	lines.append("")
+	lines.append("| 職業 | 一般怪 | 菁英 | 頭目 | 裝備（平均） | 2～4 件的局 | 卡片（平均） | 取樣局數 |")
+	lines.append("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+	lines.append_array(drop_rows)
 	return "\n".join(lines) + "\n"

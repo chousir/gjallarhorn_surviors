@@ -1,6 +1,6 @@
 extends GutTest
 ## 遠征的永久裝備與卡片掉落（S1.8-04～05、S1.1-03；03-formulas.md 第 15 節）：
-## 每局上限（強制必掉時剛好達到 4／6／8）、災主另計最多 1 件、預設機率的整局模擬不超過上限、
+## 沒有每局上限（強制必掉時每隻都掉）、每隻災主掉 1 件、戰利品加成乘在機率上、預設機率的整局模擬、
 ## 只出這個職業能穿的、階級範圍與最低品質、戰利品加成提高品質、同種子重現、
 ## 地上的拾取與磁鐵、通關時全部撿起、寫進帳號檔（發 uid、卡片張數、存檔往返）、
 ## 在 Battle 裡菁英死亡掉原本那種一般怪的卡、不打亂其他亂數。
@@ -11,9 +11,9 @@ const VIEW: Rect2 = Rect2(-10.0, -10.0, 20.0, 20.0)
 const STEP: float = 0.05
 const ASHEN_TIERS: Vector2i = Vector2i(1, 2)
 const RANKS: PackedStringArray = ["normal", "elite", "miniboss", "boss"]
-## 整局的擊殺組成（整局 bot 在預設難度的量級：一般怪、菁英、頭目 4、災主 1）。
-const RUN_NORMAL_KILLS: int = 2800
-const RUN_ELITE_KILLS: int = 18
+## 整局的擊殺組成（活到災主戰並打倒災主的 bot 在預設難度的量級：一般怪、菁英、頭目 4、災主 1）。
+const RUN_NORMAL_KILLS: int = 3700
+const RUN_ELITE_KILLS: int = 70
 const RUN_MINIBOSS_KILLS: int = 4
 const SIMULATED_RUNS: int = 200
 
@@ -65,64 +65,62 @@ func _kill_many(drop_list: GearDrops, rank: String, count: int) -> int:
 	return gear
 
 
-# ---- 上限（S1.8-04～05、第 15 節的測試向量） ----
+# ---- 機率（S1.8-04～05、第 15 節） ----
 
 
-func test_cap_is_reached_exactly_when_every_kill_drops() -> void:
-	# 全 0 → 4、單一全滿（20%）→ 4、三項全滿（60%）→ 6、全滿（100%）→ 8。
-	var vectors: Dictionary = {0.0: 4, 0.2: 4, 0.6: 6, 1.0: 8}
-	for bonus: float in vectors:
+func test_no_cap_every_forced_kill_drops() -> void:
+	for bonus: float in [0.0, 1.0]:
 		var drop_list: GearDrops = _drops(bonus, true)
-		assert_eq(drop_list.cap, vectors[bonus], "加成 %.1f 的上限" % bonus)
 		var gear: int = (
 			_kill_many(drop_list, "normal", 300)
 			+ _kill_many(drop_list, "elite", 30)
 			+ _kill_many(drop_list, "miniboss", 4)
 		)
-		assert_eq(gear, vectors[bonus], "加成 %.1f：一般怪、菁英、頭目合計剛好到上限" % bonus)
-		assert_eq(drop_list.regular_dropped, vectors[bonus])
+		assert_eq(gear, 334, "加成 %.1f：每一隻都掉，沒有上限" % bonus)
+		assert_eq(drop_list.regular_dropped, 334)
 
 
-func test_calamity_adds_at_most_one_beyond_the_cap() -> void:
-	for bonus: float in [0.0, 1.0]:
-		var drop_list: GearDrops = _drops(bonus, true)
-		var regular: int = _kill_many(drop_list, "normal", 300)
-		var calamity: int = _kill_many(drop_list, "boss", 3)
-		assert_eq(regular, drop_list.cap, "一般怪先打到上限")
-		assert_eq(calamity, 1, "災主另外掉 1 件，再多隻也只有 1 件")
-		assert_eq(regular + calamity, drop_list.cap + 1, "加成 %.1f：全局最多上限 + 1" % bonus)
-	# 災主先死也不佔一般的名額。
-	var early: GearDrops = _drops(0.0, true)
-	_kill_many(early, "boss", 1)
-	assert_eq(_kill_many(early, "normal", 50), 4, "災主的那件不算在一般的上限裡")
+func test_every_calamity_kill_drops_one() -> void:
+	var drop_list: GearDrops = _drops(0.0, true)
+	assert_eq(_kill_many(drop_list, "boss", 3), 3, "每隻災主都掉 1 件")
+	assert_eq(drop_list.calamity_dropped, 3)
+	assert_eq(drop_list.regular_dropped, 0, "災主另外計數")
 
 
-func test_default_rates_never_exceed_the_cap_over_simulated_runs() -> void:
-	for bonus: float in [0.0, 1.0]:
-		var total: int = 0
-		var capped_runs: int = 0
-		for run: int in SIMULATED_RUNS:
-			var drop_list: GearDrops = _drops(bonus, false, "swordsman", SEED * 1000 + run)
-			# 敵人數量全滿時擊殺 3 倍左右（第 15 節）。
-			var normal_kills: int = RUN_NORMAL_KILLS * (3 if bonus >= 1.0 else 1)
-			var regular: int = (
-				_kill_many(drop_list, "normal", normal_kills)
-				+ _kill_many(drop_list, "elite", RUN_ELITE_KILLS)
-				+ _kill_many(drop_list, "miniboss", RUN_MINIBOSS_KILLS)
-			)
-			var calamity: int = _kill_many(drop_list, "boss", 1)
-			assert_lte(regular, drop_list.cap, "一般 + 菁英 + 頭目不超過上限")
-			assert_lte(calamity, 1, "災主最多 1 件")
-			total += regular + calamity
-			if regular == drop_list.cap:
-				capped_runs += 1
-		gut.p(
-			(
-				"加成 %.0f%%：整局平均 %.2f 件（含災主），%d／%d 局到達上限"
-				% [bonus * 100.0, float(total) / SIMULATED_RUNS, capped_runs, SIMULATED_RUNS]
-			)
+func test_loot_bonus_multiplies_chances() -> void:
+	var config: Dictionary = _config()
+	config["gear_chance"] = {"normal": 0.1, "elite": 0.6}
+	config["card_chance"] = {"normal": 0.05}
+	for bonus: float in [0.0, 0.5, 1.0]:
+		var drop_list: GearDrops = GearDrops.new(
+			config, _generator, "swordsman", ASHEN_TIERS, bonus, Rng.new(SEED)
 		)
-		assert_gt(capped_runs, 0, "整局下來會有局數到達上限（機率不是零）")
+		assert_almost_eq(drop_list.gear_chance("normal"), 0.1 * (1.0 + bonus), 1e-6)
+		assert_almost_eq(drop_list.card_chance("normal"), 0.05 * (1.0 + bonus), 1e-6)
+		assert_almost_eq(drop_list.gear_chance("miniboss"), 0.0, 1e-6, "沒列的階級不掉")
+		var kills: int = 4000
+		var expected: float = kills * 0.1 * (1.0 + bonus)
+		var gear: int = _kill_many(drop_list, "normal", kills)
+		assert_between(float(gear), expected * 0.9, expected * 1.1, "加成 %.1f：掉落數接近機率 × 擊殺數" % bonus)
+	var full: GearDrops = GearDrops.new(
+		config, _generator, "swordsman", ASHEN_TIERS, 1.0, Rng.new(SEED)
+	)
+	assert_eq(_kill_many(full, "elite", 50), 50, "乘上加成超過 1 時每隻都掉")
+
+
+func test_default_rates_over_simulated_runs() -> void:
+	var total: int = 0
+	for run: int in SIMULATED_RUNS:
+		var drop_list: GearDrops = _drops(0.0, false, "swordsman", SEED * 1000 + run)
+		total += (
+			_kill_many(drop_list, "normal", RUN_NORMAL_KILLS)
+			+ _kill_many(drop_list, "elite", RUN_ELITE_KILLS)
+			+ _kill_many(drop_list, "miniboss", RUN_MINIBOSS_KILLS)
+			+ _kill_many(drop_list, "boss", 1)
+		)
+	var average: float = float(total) / SIMULATED_RUNS
+	gut.p("現行掉落機率、整局 %d 次模擬：平均 %.2f 件（含災主）" % [SIMULATED_RUNS, average])
+	assert_gte(average, 1.0, "災主必掉，平均至少 1 件")
 
 
 # ---- 內容 ----
@@ -363,7 +361,7 @@ func test_calamity_killed_in_combat_drops_one_extra_top_tier_item() -> void:
 			break
 	assert_true(battle.run.cleared, "普攻打死災主 = 通關")
 	assert_eq(battle.gear_drops.calamity_dropped, 1, "災主的那一件（機率 100%）")
-	assert_eq(battle.gear_drops.regular_dropped, 0, "不佔一般的上限")
+	assert_eq(battle.gear_drops.regular_dropped, 0, "災主另外計數")
 	battle.drop_field.collect_all()
 	var gear: Array[Dictionary] = []
 	for drop: Dictionary in battle.drop_field.collected:
@@ -378,7 +376,7 @@ func test_arena_builds_drop_table_only_for_expedition_maps() -> void:
 	assert_null(Arena.make_gear_drops("map_test_arena", "swordsman", 0.0, Rng.new()), "測試地圖不掉")
 	var drop_list: GearDrops = Arena.make_gear_drops("map_ashen_marches", "mage", 0.6, Rng.new())
 	assert_not_null(drop_list)
-	assert_eq(drop_list.cap, 6, "三項全滿的上限")
+	assert_almost_eq(drop_list.loot_bonus, 0.6, 1e-6, "三項全滿的戰利品加成")
 	var item: Dictionary = drop_list.roll_item(0, true)
 	assert_eq(GearItem.tier(item), 2, "灰燼原野的最高階是 Tier 2")
 

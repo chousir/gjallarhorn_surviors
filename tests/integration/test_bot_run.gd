@@ -10,7 +10,7 @@ const SEED: int = 3
 ## 災主登場後再玩這麼多秒（確認進入災主戰後沒有立刻出錯）。
 const AFTER_CALAMITY: float = 5.0
 ## 校正目標的容許範圍（03-formulas.md 第 11 節）。
-const LV5_RANGE: Vector2 = Vector2(50.0, 100.0)
+const LV5_RANGE: Vector2 = Vector2(40.0, 80.0)
 const CALAMITY_LEVEL_RANGE: Vector2i = Vector2i(26, 34)
 
 
@@ -39,7 +39,7 @@ func _check(class_id: String) -> void:
 	assert_true(battle.run.is_alive(), "%s：災主登場後仍活著（進入災主戰）" % class_id)
 	assert_eq(run.arrivals.size(), 5, "%s：4 隻頭目 + 災主都登場" % class_id)
 	var lv5: float = run.time_of_level(5)
-	assert_between(lv5, LV5_RANGE.x, LV5_RANGE.y, "%s：Lv.5 的時間（目標約 70 秒）" % class_id)
+	assert_between(lv5, LV5_RANGE.x, LV5_RANGE.y, "%s：Lv.5 的時間（目標 40～80 秒）" % class_id)
 	assert_between(
 		run.calamity_level,
 		CALAMITY_LEVEL_RANGE.x,

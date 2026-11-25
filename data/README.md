@@ -21,7 +21,7 @@
 | `monsters/abilities.json` | 怪物技能庫：移動方式、技能、特性與它們的預設參數（見下方「怪物技能」） |
 | `world/maps/<地圖 ID>.json` | 地圖：`monsters`（出哪些一般怪）、`bosses`（頭目與災主的出場時間）、`waves`（波次表）、`layout`（地形版面） |
 | `world/maps/map_proving_grounds.json` | 試煉場：`proving`（面板的預設生成距離 `spawn_distance`、數量上限 `max_spawn`、素質與等級上限、測試無敵預設 `test_invincible`）；不寫 `monsters` = 全部怪物 |
-| `world/director.json` | 生成：`spawner`、`director`（同場上限、開場緩衝）、`events`（圍城、菁英小隊、防守）、`elites`、`difficulty`（難度滑桿的倍率範圍） |
+| `world/director.json` | 生成：`spawner`、`director`（同場上限、開場緩衝、災主戰 `calamity`）、`events`（圍城、菁英小隊、防守）、`elites`（菁英的體型、HP、傷害、經驗倍率）、`difficulty`（難度滑桿的倍率範圍）。見下方「出怪與災主戰」 |
 | `world/expeditions.json` | 遠征的地圖清單（順序、建議等級、解鎖條件、掉落的裝備階級）；`proving_grounds`（清單最後一項的試煉場）；`balance.expedition` |
 | `world/hub.json` | 主城版面與 NPC |
 | `classes/<職業>.json` | 職業：`class`（基礎生命、防禦、初始素質、初始裝備、預設武器、普攻、天賦前可用的技能）與 `passives`（普攻的被動，例如橫掃的扇形角度 `arc_deg`） |
@@ -41,7 +41,7 @@
 | `equipment/affixes.json` | 裝備詞綴：`quality_structure`（各品質幾條詞綴）、`affixes`；`balance.gear`（戰備值、插槽、精煉加成） |
 | `cards/<地圖>.json` | 魔物卡片：`cards`（`id` = `card_` + 怪物 ID，`effects` 是加成） |
 | `cards/rules.json` | `families`（怪物種族）、`rank_targets`（「對某種怪的傷害」可指定的階級） |
-| `economy/loot.json` | `balance.loot`（掉落率、掉落上限）、`silver`、`magnet`、`meat`、`pickups` |
+| `economy/loot.json` | `balance.loot`（裝備與卡片的掉落率，依階級；沒有上限）、`silver`、`magnet`、`meat`、`pickups` |
 | `economy/trader.json` | `balance.trader`：行商的收購價 |
 | `economy/refine.json` | 礦石 `ores`；`balance.refine`（精煉成功率與費用） |
 | `progression/levels.json` | `balance.run_level`（本局等級的經驗曲線、每級的傷害與最大 HP 加成、升級回復比例）、`character_level`（Base／Job 經驗曲線、結算比例） |
@@ -65,6 +65,25 @@
 **某張卡加 STR**：`cards/<地圖>.json` 找到 `card_<怪物 ID>`，改 `effects` 裡 `{"stat": "str", "value": 3}` 的 `value`；要多加一項就在 `effects` 多放一筆。`stat` 可用的值是 `core/stats/stat_ids.gd` 的數值 ID（`str`、`agi`、`vit`、`int`、`dex`、`luk`、`hp_pct`、`armor`、`damage_vs:<種族>`……）。
 
 **某個素質的加成**（例如 1 點 STR 加多少 ATK）：`stats/attributes.json` 的 `attribute_formulas`，例如 `atk_melee` 的 `3 * strength`。寫法見下一節「算式」。素質點數的花費與上限在同一個檔的 `balance.attributes`。
+
+## 出怪與災主戰
+
+正式地圖的出怪由地圖檔的 `waves` 決定（`world/maps/<地圖 ID>.json`）：
+
+| 欄位 | 寫法 | 意思 |
+| --- | --- | --- |
+| `rate` | `[[秒, 隻／秒], …]` | 生成率的折線（兩點之間線性內插）；開場 30 秒再乘 `director.grace_rate_multiplier` |
+| `hp_scale`、`damage_scale` | `[[秒, 倍率], …]` | 一般怪與菁英的 HP、傷害隨時間的倍率，生成當下定下；頭目、災主不吃 |
+| `first_elite`、`elite_jitter` | 秒 | 第一批菁英的時間、間隔的隨機加減 |
+| `segments` | 清單 | 依 `start`（秒）分段：`weights`（各種怪的生成權重）、`siege_weights`（圍攻潮的權重）、`elite_interval`（菁英間隔）、`elite_count`（一批幾隻菁英，沒寫 = 1） |
+
+`world/director.json`：
+
+- `director.base_max_alive` × `normal_share`：平時同時最多幾隻（再乘難度的敵人數量）；事件生的怪不受這個限制。
+- `director.calamity`：災主戰。`max_alive`（災主登場時只留最近的幾隻、之後同時最多幾隻；寫 0 = 關掉這段規則）、`elite_share`（之後新生成的怪是菁英的機率）。
+- `elites`：菁英的 `scale`（體型）、`hp_multiplier`、`damage_multiplier`、`xp_multiplier`，都是對原本那種一般怪的倍率。
+
+怪物的傷害（`contact_damage`、招式的 `damage`）寫的就是實際基準，再乘 `damage_scale` 與難度。
 
 ## 算式
 

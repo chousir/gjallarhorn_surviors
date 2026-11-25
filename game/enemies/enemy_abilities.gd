@@ -236,7 +236,12 @@ func step_casts(battle: Battle, delta: float) -> void:
 			continue
 		if casts[i] == null:
 			casts[i] = MonsterCast.new()
-		casts[i].begin(battle, i, type_casts[enemies.types[i] * MAX_SKILLS + slot], damage_scale)
+		casts[i].begin(
+			battle,
+			i,
+			type_casts[enemies.types[i] * MAX_SKILLS + slot],
+			damage_scale * enemies.damage_scales[i]
+		)
 		active += 1
 	_any_casts = active > 0
 

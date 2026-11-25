@@ -241,8 +241,11 @@ func test_balance_chest_and_loot() -> void:
 		assert_true(chest.has(key), "balance.chest_price 有欄位 %s" % key)
 		assert_gte(float(chest.get(key, -1.0)), 0.0, "chest_price.%s 不為負" % key)
 	var loot: Dictionary = GameData.get_balance_section("loot")
-	for key: String in ["drop_cap_base", "drop_cap_per_bonus"]:
-		_assert_positive(loot, key, "balance.loot")
+	for key: String in ["gear_chance", "card_chance"]:
+		var table: Dictionary = loot.get(key, {})
+		for rank: String in ["normal", "elite", "miniboss", "boss"]:
+			var chance: float = float(table.get(rank, -1.0))
+			assert_between(chance, 0.0, 1.0, "balance.loot.%s.%s 在 0～1" % [key, rank])
 
 
 func test_classes() -> void:
@@ -584,7 +587,8 @@ func _check_obstacle(label: String, obstacle: Dictionary) -> void:
 func _check_loot_sections() -> void:
 	var positive: Dictionary = {
 		"chests": ["radius", "open_radius", "cards", "max_on_field", "overflow_silver"],
-		"elites": ["scale", "hp_multiplier", "damage_multiplier", "first_time", "interval"],
+		"elites":
+		["scale", "hp_multiplier", "damage_multiplier", "xp_multiplier", "first_time", "interval"],
 		"run_items": ["slots", "item_weight", "periodic_heal_interval"],
 		"gods": ["card_weight", "max_refine", "blessing_weight"],
 		"silver":
