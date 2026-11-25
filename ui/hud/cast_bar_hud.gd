@@ -58,7 +58,9 @@ static func row_rects(head: Vector2, count: int) -> Array[Rect2]:
 func _process(_delta: float) -> void:
 	if _battle == null:
 		return
-	var rows: Array[Array] = [] if _battle.is_over() else casting_rows(_battle.skills)
+	var rows: Array[Array] = []
+	if not _battle.is_over():
+		rows = casting_rows(_battle.skills)
 	if rows.is_empty() and not _drawn_any:
 		return
 	bars.clear()

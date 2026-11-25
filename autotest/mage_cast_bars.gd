@@ -41,6 +41,7 @@ func run() -> void:
 		return
 	await _many_bars(bars)
 	await _bars_clear(bars)
+	await _hidden_after_the_run(bars)
 	await _swordsman_has_none()
 
 
@@ -99,6 +100,24 @@ func _bars_clear(bars: CastBarHud) -> void:
 	await wait_frames(3)
 	check(bars.bars.is_empty(), "沒有技能在詠唱時沒有施法條")
 	await screenshot("02_no_bars")
+
+
+## 戰鬥結束（陣亡）後不畫：詠唱到一半時結束戰鬥，條要消失、不報錯。
+func _hidden_after_the_run(bars: CastBarHud) -> void:
+	_arena.debug_panel.set_invincible(false)
+	_battle.enemies.clear()
+	var brute: int = _battle.enemies.type_index_of("mob_test_brute")
+	_battle.enemies.spawn(brute, _battle.motor.position + TARGET_OFFSETS[0])
+	check(_arena.debug_panel.learn(SKILLS[3]), "%s：再學一次" % SKILLS[3])
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT and bars.bars.is_empty():
+		await wait_frames(1)
+		waited += get_process_delta_time()
+	check(not bars.bars.is_empty(), "結束前正在詠唱")
+	_battle.run.hp = 0.0
+	await wait_frames(3)
+	check(_battle.is_over(), "戰鬥結束")
+	check(bars.bars.is_empty(), "戰鬥結束後沒有施法條")
 
 
 func _swordsman_has_none() -> void:
