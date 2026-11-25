@@ -312,3 +312,22 @@ func test_element_hit_applies_status_and_shows_on_hud() -> void:
 	assert_true(bool(shown.get(BuffBarHud.KEY_DEBUFF, false)), "HUD 的增益列多一格（紅框）")
 	assert_eq(str(shown[BuffBarHud.KEY_BADGE]), "2", "角標是剩餘秒數")
 	assert_eq(str(shown[BuffBarHud.KEY_NAME]), "緩速", "狀態名（翻譯表）")
+
+
+func test_projectile_element_and_status_countdown_while_damage_off() -> void:
+	_battle.element_table = {"frost": FROST}
+	_battle.player_statuses = PlayerStatuses.new({"tick": 0.5, "root_max": 0.6})
+	_battle.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -10.0, "test"))
+	var volley: Dictionary = {
+		"id": "volley", "count": 1.0, "damage": 10.0, "element": "frost", "windup": 0.5
+	}
+	var boss: BossController = _boss([volley], Vector2(4.0, 0.0))
+	_picks(boss, 1, 5.0)
+	for k: int in roundi(2.0 / DELTA):
+		_battle.step(DELTA, VIEW)
+		if _battle.player_statuses.active.has(PlayerStatuses.SLOW):
+			break
+	assert_true(_battle.player_statuses.active.has(PlayerStatuses.SLOW), "冰元素的投射物命中：緩速")
+	_battle.player_damage_enabled = false
+	_run(2.5)
+	assert_false(_battle.player_statuses.active.has(PlayerStatuses.SLOW), "關掉玩家受傷時狀態照樣倒數到期")

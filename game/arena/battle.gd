@@ -343,9 +343,9 @@ func step(delta: float, view: Rect2) -> void:
 		_take_hits(enemies.step_hits, damage_taken.contact_sources(enemies.step_hit_types))
 		_take_hits(hostile.step_hits, hostile.step_hit_sources, hostile.step_hit_elements)
 		_take_hits(hazards.step_hits, hazards.step_hit_sources, hazards.step_hit_elements)
-		_take_status_ticks(delta)
-		if is_over():
-			return
+	_take_status_ticks(delta)
+	if player_damage_enabled and is_over():
+		return
 	# 異常狀態的倒數與持續傷害（經由 hits 結算，和普攻、投射物一樣會掉魂晶、記來源）。
 	enemies.statuses.tick(delta, enemies, hits)
 	clock = _lap(TIMING_ENEMIES, clock)
@@ -483,9 +483,11 @@ func _take_hits(
 
 
 ## 異常狀態的倒數與持續傷害：護盾照常吸收、記在命中那一招名下；不擲迴避、不再扣護甲，
-## 不算「被打中」（不觸發神祇的受傷效果）。
+## 不算「被打中」（不觸發神祇的受傷效果）。關掉玩家受傷（除錯無敵）時照樣倒數，只是不扣血。
 func _take_status_ticks(delta: float) -> void:
 	player_statuses.step(delta)
+	if not player_damage_enabled:
+		return
 	for k: int in player_statuses.step_ticks.size():
 		if is_over():
 			return
