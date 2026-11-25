@@ -484,6 +484,9 @@ func _process(frame_delta: float) -> void:
 		motor.clear_destination()
 		var settlement: Dictionary = settle()
 		hud.show_result(battle.run, class_id, _calamity_id, settlement, battle.drop_field.collected)
+		# 試煉場不結算（顯示重新開始按鈕）；有登入角色時另外給「返回號角堡」。
+		if proving and Session.has_character():
+			hud.result_panel.hub_button.visible = true
 
 
 ## 遠征結算：有登入角色時把經驗、撿到的裝備與卡片存進存檔（Session.settle_expedition），

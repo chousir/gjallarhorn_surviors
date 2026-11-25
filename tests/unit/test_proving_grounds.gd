@@ -301,3 +301,34 @@ func test_settle_does_not_touch_save() -> void:
 	assert_eq(JSON.stringify(reload.load_character(str(created["id"]))), character_before, "角色檔沒變")
 	assert_eq(JSON.stringify(reload.load_account()), account_before, "帳號檔沒變")
 	Session.clear_character()
+
+
+## 有登入角色（劍士）時在面板換成魔法師：重新載入後是魔法師，用職業的初始裝備（apply_character
+## 因職業不同不套用角色），攻擊力不是 0；結算仍不改存檔；陣亡後結算畫面有「返回號角堡」。
+func test_switch_class_with_logged_in_character() -> void:
+	SaveStore.remove_tree(SAVE_ROOT)
+	var repo: SaveRepository = SaveManager.open(SAVE_ROOT)
+	var created: Dictionary = repo.create_character({"name": "試煉", "class_id": "swordsman"})
+	Session.character = created
+	SaveManager.save_account()
+	var character_before: String = JSON.stringify(repo.load_character(str(created["id"])))
+	Arena.requested_map_id = MAP_ID
+	Arena.requested_class_id = "mage"
+	var arena: Arena = (load(ARENA_SCENE) as PackedScene).instantiate()
+	add_child_autofree(arena)
+	assert_true(arena.proving, "仍是試煉場")
+	assert_eq(arena.battle.class_id, "mage", "換成魔法師")
+	assert_gt(arena.battle.stats.matk(), 0.0, "魔法師有 MATK")
+	assert_gt(arena.battle.stats.atk(), 0.0, "魔法師有 ATK")
+	assert_false(arena.battle.is_over(), "沒有結束")
+	assert_eq(arena.settle(), {}, "不結算")
+	arena.battle.test_invincible = false
+	arena.battle.run.hp = 0.0
+	arena._process(0.016)
+	var result: ResultPanel = arena.hud.result_panel
+	assert_true(result.visible, "陣亡後顯示結算畫面")
+	assert_true(result.hub_button.visible, "有角色時可以返回號角堡")
+	assert_true(result.restart_buttons[0].visible, "也可以重新開始（仍是試煉場）")
+	var reload: SaveRepository = SaveRepository.new(SAVE_ROOT, GameData.get_balance_section("save"))
+	assert_eq(JSON.stringify(reload.load_character(str(created["id"]))), character_before, "角色檔沒變")
+	Session.clear_character()
