@@ -15,6 +15,15 @@ const REQUIRED: Dictionary[String, String] = {
 	"pets.json": "{}",
 }
 
+## 怪物技能庫（最小）：追擊、衝撞、召喚。
+const ABILITIES: String = (
+	'{"abilities": ['
+	+ '{"id": "chase", "name": "追擊", "kind": "move", "params": {}},'
+	+ '{"id": "charge", "name": "衝撞", "kind": "skill", "params": {"range": 7.0, "cooldown": 4.0}},'
+	+ '{"id": "summon", "name": "召喚", "kind": "skill", "params": {"monster": "", "count": 3.0}}'
+	+ "]}"
+)
+
 
 func before_each() -> void:
 	SaveStore.remove_tree(ROOT)
@@ -85,6 +94,50 @@ func test_entity_files_cannot_hold_balance() -> void:
 	var loader: DataLoader = DataLoader.load_root(ROOT)
 	assert_push_error("不能有 balance")
 	assert_false(loader.maps.has("map_x"))
+
+
+func _monster(fields: String) -> void:
+	_write("monsters/abilities.json", ABILITIES)
+	_write("monsters/m.json", '{"mobs": [{"id": "mob_a"%s}]}' % fields)
+
+
+func test_monster_skills_by_id_or_name_with_overrides() -> void:
+	_monster(', "skills": ["衝撞", {"id": "charge", "cooldown": 2.0}]')
+	var loader: DataLoader = DataLoader.load_root(ROOT)
+	var monster: Dictionary = loader.monsters[0]
+	var skills: Array = monster["skills"]
+	assert_eq(skills.size(), 2)
+	assert_eq(str(skills[0]["id"]), "charge", "中文名換成 id")
+	assert_eq(float(skills[0]["cooldown"]), 4.0, "沒寫的用預設值")
+	assert_eq(float(skills[1]["cooldown"]), 2.0, "覆寫")
+	assert_eq(float(skills[1]["range"]), 7.0, "沒覆寫的照預設")
+	assert_eq(str(monster["move"]["id"]), "chase", "沒寫 move 是追擊")
+	assert_eq(float(monster["cc_resistance"]), 0.0, "沒有沉重")
+	assert_false(bool(monster["knockback_immune"]))
+
+
+func test_misspelled_monster_skill_is_an_error() -> void:
+	_monster(', "skills": ["衝装"]')
+	DataLoader.load_root(ROOT)
+	assert_push_error("unknown ability")
+
+
+func test_unknown_skill_parameter_is_an_error() -> void:
+	_monster(', "skills": [{"id": "charge", "cooldwn": 2.0}]')
+	DataLoader.load_root(ROOT)
+	assert_push_error("has no parameter")
+
+
+func test_missing_summon_target_is_an_error() -> void:
+	_monster(', "skills": [{"id": "summon", "monster": "mob_missing"}]')
+	DataLoader.load_root(ROOT)
+	assert_push_error("summon target not found")
+
+
+func test_old_behavior_field_is_an_error() -> void:
+	_monster(', "behavior": "charge"')
+	DataLoader.load_root(ROOT)
+	assert_push_error("old field")
 
 
 func test_real_data_loads_like_game_data() -> void:

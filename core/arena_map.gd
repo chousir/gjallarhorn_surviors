@@ -394,6 +394,29 @@ func segment_clear_indexed(a: Vector2, b: Vector2, radius: float) -> bool:
 # ---- 內部 ----
 
 
+## 與 line_of_sight 相同，但只檢查 b 所在格附近的障礙物（投射物每一步的移動很短）。
+## 沒有索引、或線段長度超過建立索引時的 reach，就照舊逐一檢查。
+## 正確性：碰到線段的障礙物離 b 不到線段長度 ≤ reach，所以在 b 那一格的清單裡；結果與 line_of_sight 相同。
+func line_of_sight_indexed(a: Vector2, b: Vector2) -> bool:
+	if _index_start.is_empty() or a.distance_to(b) > _index_reach:
+		return line_of_sight(a, b)
+	var swept: Rect2 = Rect2(a, Vector2.ZERO).expand(b)
+	var index: int = _index_cell(b)
+	var box_count: int = boxes.size()
+	for k: int in range(_index_start[index], _index_start[index + 1]):
+		var obstacle: int = _index_items[k]
+		if obstacle < box_count:
+			var inner: Rect2 = boxes[obstacle].grow(-CONTACT_EPSILON)
+			if swept.intersects(inner, true) and _segment_rect_enter(a, b, inner) >= 0.0:
+				return false
+		else:
+			var circle: int = obstacle - box_count
+			var reach: float = circle_radii[circle] - CONTACT_EPSILON
+			if _segment_circle_enter(a, b, circle_centers[circle], reach) >= 0.0:
+				return false
+	return true
+
+
 ## 索引裡 point 所在格的編號（超出地圖時夾到邊緣格；與 resolve_circle_indexed 相同）。
 func _index_cell(point: Vector2) -> int:
 	var local: Vector2 = (point - bounds.position) / cell_size

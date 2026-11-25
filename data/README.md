@@ -18,6 +18,7 @@
 | 檔案 | 內容 |
 | --- | --- |
 | `monsters/<地圖>.json` | 怪物：`mobs`（一般怪）、`minibosses`（頭目）、`bosses`（災主）。`test.json` 是測試地圖用的怪 |
+| `monsters/abilities.json` | 怪物技能庫：移動方式、技能、特性與它們的預設參數（見下方「怪物技能」） |
 | `world/maps/<地圖 ID>.json` | 地圖：`monsters`（出哪些一般怪）、`bosses`（頭目與災主的出場時間）、`waves`（波次表）、`layout`（地形版面） |
 | `world/director.json` | 生成：`spawner`、`director`（同場上限、開場緩衝）、`events`（圍城、菁英小隊、防守）、`elites`、`difficulty`（難度滑桿的倍率範圍） |
 | `world/expeditions.json` | 遠征的地圖清單（順序、建議等級、解鎖條件、掉落的裝備階級）；`balance.expedition` |
@@ -58,7 +59,7 @@
 
 ## 常見的修改
 
-**某隻怪的血量**：`monsters/<地圖>.json` 找到那隻怪的 `id`（或 `name`），改 `max_hp`。同一筆還有移動速度 `move_speed`、接觸傷害 `contact_damage`、經驗 `xp`。頭目與災主的招式在 `attacks`。
+**某隻怪的血量**：`monsters/<地圖>.json` 找到那隻怪的 `id`（或 `name`），改 `max_hp`。同一筆還有移動速度 `move_speed`、接觸傷害 `contact_damage`、經驗 `xp`。移動方式、技能、特性在 `move`、`skills`、`traits`（見「怪物技能」）。
 
 **某張卡加 STR**：`cards/<地圖>.json` 找到 `card_<怪物 ID>`，改 `effects` 裡 `{"stat": "str", "value": 3}` 的 `value`；要多加一項就在 `effects` 多放一筆。`stat` 可用的值是 `core/stats/stat_ids.gd` 的數值 ID（`str`、`agi`、`vit`、`int`、`dex`、`luk`、`hp_pct`、`armor`、`damage_vs:<種族>`……）。
 
@@ -102,11 +103,45 @@
 
 留在程式裡的公式（每一下都要算的傷害與承傷、冷卻曲線、本局等級）只把係數放在資料檔：`stats/combat.json` 的 `cooldown_curve`、`damage_taken`，`progression/levels.json` 的 `run_level`。
 
+## 怪物技能
+
+怪物的 `move`（移動方式，一個）、`skills`（技能，最多 4 個）、`traits`（特性）都從 `monsters/abilities.json` 的技能庫挑。每一項可以寫 `id`、中文名，或帶參數覆寫預設值：
+
+```json
+{"id": "mob_draugr", "name": "屍鬼遊卒", "skills": ["衝撞"]}
+{"id": "mob_boar", "name": "荒原野豬", "skills": [{"id": "charge", "cooldown": 3.0}]}
+```
+
+沒寫 `move` 就是追擊；沒寫 `skills`、`traits` 就是沒有。技能名、參數名寫錯，或召喚的怪不存在，載入時就報錯（`check.ps1` 會變紅）。
+
+| 類 | id（中文名） | 做什麼 | 參數 |
+| --- | --- | --- | --- |
+| 移動 | `chase`（追擊） | 沿路徑追玩家 | — |
+| | `flying`（飛行） | 無視地形直線飛 | — |
+| | `flank`（包抄） | 離玩家遠時從側面繞，`distance` 以內直接衝 | `distance`、`angle_deg`（偏多少度） |
+| | `hop`（跳躍） | 以 `speed_multiplier` 倍速走 `hop_time` 秒、停 `pause` 秒 | `hop_time`、`pause`、`speed_multiplier` |
+| 技能 | `charge`（衝撞） | 玩家在 `range` 內時停 `windup` 秒，朝玩家衝 `dash_time` 秒 | `range`、`windup`、`dash_time`、`speed_multiplier`、`cooldown` |
+| | `shoot`（遠程射擊） | 攻擊改成射箭（傷害 = `contact_damage`，間隔 = `attack_interval`）；太近就後退 | `range`（射程）、`keep_distance`、`retreat_distance`、`projectile_speed`、`projectile_radius` |
+| | `slam`（重擊） | 地上的圓形預警，`windup` 秒後結算。`target`：`self`（自己腳下）或 `player`（玩家的位置）；`count` > 1 時每隔 `spacing` 秒在玩家位置補一個 | `windup`、`radius`、`damage`、`target`、`count`、`spacing`、`range`、`cooldown` |
+| | `cone`（扇形） | 朝玩家的扇形預警 | `windup`、`radius`、`angle_deg`、`damage`、`range`、`cooldown` |
+| | `line_charge`（衝鋒） | 朝玩家的長條預警，結束時沿長條衝到底 | `windup`、`length`、`width`、`damage`、`dash_time`、`range`、`cooldown` |
+| | `pounce`（撲擊） | 玩家位置的圓形預警，落地前 `leap_time` 秒跳過去 | `windup`、`radius`、`damage`、`leap_time`、`range`、`cooldown` |
+| | `summon`（召喚） | 在身邊預告 `count` 個位置，時間到在那裡生成 `monster`（同時存活最多 `count` 隻） | `windup`、`monster`、`count`、`radius`、`range`、`cooldown` |
+| | `barrage`（環狀彈幕） | 蓄力後向四周射出 `count` 發 | `windup`、`count`、`damage`、`projectile_speed`、`projectile_radius`、`range`、`cooldown` |
+| | `volley`（扇形齊射） | 朝玩家扇形射出 `count` 發（張角 `spread_deg`） | `windup`、`count`、`spread_deg`、`damage`、`projectile_speed`、`projectile_radius`、`range`、`cooldown` |
+| 特性 | `swarm`（成群） | 一次生 `group_size` 隻，散在 `group_spread` 半徑內 | `group_size`、`group_spread` |
+| | `heavy`（沉重） | 不被擊退，控制（緩速、凍結、暈眩）的時間縮短 `cc_resistance` | `cc_resistance`（0～1） |
+
+- 重擊到召喚、彈幕、齊射是**預警招式**：一般怪在冷卻好了、玩家在 `range` 內、沒被控制時放，預備期間原地不動。傷害乘上難度的敵人傷害倍率（菁英的傷害倍率只乘接觸傷害，不乘招式）。
+- 全場同時預備中的一般怪招式最多 `engine/crowd.json` 的 `enemies.cast_limit` 個；超過時那一招這次不放，冷卻照算。
+- **頭目與災主**只能用預警招式，依 `skills` 的順序每隔 `attack_cooldown` 秒輪流放（`range`、`cooldown` 不看）。至少要一招。
+- 想改某種技能的預設值（所有用它、又沒覆寫的怪都會變），改 `monsters/abilities.json`；只改一隻怪就在那隻怪的 `skills` 裡覆寫。
+
 ## 怎麼新增
 
 **一隻怪**
 
-1. 在 `monsters/<地圖>.json` 對應的組（`mobs`／`minibosses`／`bosses`）加一筆。`id` 前綴：一般怪 `mob_`、頭目 `mini_`、災主 `boss_`。欄位照同組的其他怪抄，`family` 要在 `cards/rules.json` 的 `families` 裡。
+1. 在 `monsters/<地圖>.json` 對應的組（`mobs`／`minibosses`／`bosses`）加一筆。`id` 前綴：一般怪 `mob_`、頭目 `mini_`、災主 `boss_`。欄位照同組的其他怪抄，`family` 要在 `cards/rules.json` 的 `families` 裡。行為用 `move`、`skills`、`traits` 組（見「怪物技能」）。
 2. 讓它出場：一般怪加進 `world/maps/<地圖>.json` 的 `monsters` 與 `waves`；頭目與災主加進 `bosses`（含出場時間）。
 3. 每隻怪（`mob_test_*` 除外）都要一張卡：在 `cards/<地圖>.json` 加 `card_<怪物 ID>`。
 

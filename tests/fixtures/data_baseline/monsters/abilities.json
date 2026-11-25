@@ -1,0 +1,146 @@
+{
+	"abilities": [
+		{"id": "chase", "name": "追擊", "kind": "move", "params": {}},
+		{"id": "flying", "name": "飛行", "kind": "move", "params": {}},
+		{
+			"id": "flank",
+			"name": "包抄",
+			"kind": "move",
+			"params": {"distance": 6.0, "angle_deg": 50.0}
+		},
+		{
+			"id": "hop",
+			"name": "跳躍",
+			"kind": "move",
+			"params": {"hop_time": 0.35, "pause": 0.75, "speed_multiplier": 3.0}
+		},
+		{
+			"id": "charge",
+			"name": "衝撞",
+			"kind": "skill",
+			"params": {
+				"range": 7.0,
+				"windup": 0.5,
+				"dash_time": 0.7,
+				"speed_multiplier": 3.0,
+				"cooldown": 4.0
+			}
+		},
+		{
+			"id": "shoot",
+			"name": "遠程射擊",
+			"kind": "skill",
+			"params": {
+				"range": 8.0,
+				"keep_distance": 6.0,
+				"retreat_distance": 3.5,
+				"projectile_speed": 9.0,
+				"projectile_radius": 0.25
+			}
+		},
+		{
+			"id": "slam",
+			"name": "重擊",
+			"kind": "skill",
+			"params": {
+				"windup": 0.9,
+				"radius": 2.5,
+				"damage": 10.0,
+				"target": "self",
+				"count": 1,
+				"spacing": 0.0,
+				"range": 2.5,
+				"cooldown": 6.0
+			}
+		},
+		{
+			"id": "cone",
+			"name": "扇形",
+			"kind": "skill",
+			"params": {
+				"windup": 0.8,
+				"radius": 4.0,
+				"angle_deg": 90.0,
+				"damage": 10.0,
+				"range": 3.5,
+				"cooldown": 6.0
+			}
+		},
+		{
+			"id": "line_charge",
+			"name": "衝鋒",
+			"kind": "skill",
+			"params": {
+				"windup": 1.0,
+				"length": 8.0,
+				"width": 1.6,
+				"damage": 10.0,
+				"dash_time": 0.5,
+				"range": 7.0,
+				"cooldown": 8.0
+			}
+		},
+		{
+			"id": "pounce",
+			"name": "撲擊",
+			"kind": "skill",
+			"params": {
+				"windup": 1.0,
+				"radius": 2.0,
+				"damage": 12.0,
+				"leap_time": 0.2,
+				"range": 6.0,
+				"cooldown": 8.0
+			}
+		},
+		{
+			"id": "summon",
+			"name": "召喚",
+			"kind": "skill",
+			"params": {
+				"windup": 1.0,
+				"monster": "",
+				"count": 3,
+				"radius": 2.0,
+				"range": 10.0,
+				"cooldown": 12.0
+			}
+		},
+		{
+			"id": "barrage",
+			"name": "環狀彈幕",
+			"kind": "skill",
+			"params": {
+				"windup": 0.8,
+				"count": 8,
+				"damage": 6.0,
+				"projectile_speed": 7.0,
+				"projectile_radius": 0.3,
+				"range": 8.0,
+				"cooldown": 8.0
+			}
+		},
+		{
+			"id": "volley",
+			"name": "扇形齊射",
+			"kind": "skill",
+			"params": {
+				"windup": 0.6,
+				"count": 3,
+				"spread_deg": 30.0,
+				"damage": 6.0,
+				"projectile_speed": 9.0,
+				"projectile_radius": 0.3,
+				"range": 8.0,
+				"cooldown": 8.0
+			}
+		},
+		{
+			"id": "swarm",
+			"name": "成群",
+			"kind": "trait",
+			"params": {"group_size": 5, "group_spread": 1.6}
+		},
+		{"id": "heavy", "name": "沉重", "kind": "trait", "params": {"cc_resistance": 0.3}}
+	]
+}

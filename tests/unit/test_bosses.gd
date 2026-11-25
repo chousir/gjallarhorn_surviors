@@ -194,6 +194,6 @@ func test_every_boss_attack_runs() -> void:
 		var monster_id: String = str((entry as Dictionary)["id"])
 		var battle: Battle = _open_battle()
 		var boss: BossController = _place_boss(battle, monster_id, Vector2(8.0, 0.0))
-		var attacks: int = (GameData.get_monster(monster_id)["attacks"] as Array).size()
+		var attacks: int = (GameData.get_monster(monster_id)["skills"] as Array).size()
 		_until_attacks(battle, boss, attacks, 20.0)
 		assert_eq(boss.attacks_done, attacks, "%s 每一招都放得出來" % monster_id)

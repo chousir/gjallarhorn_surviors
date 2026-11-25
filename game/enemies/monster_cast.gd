@@ -1,0 +1,193 @@
+class_name MonsterCast
+extends RefCounted
+## 一隻怪放一招預警招式（MonsterAbilities.CAST_SKILLS）：預備（原地不動，地上顯示預警範圍
+## windup 秒）→ 出招。頭目（BossController 依序輪流）與一般怪（EnemyAbilities，冷卻到了、
+## 玩家在 range 內）共用這一套。招式的參數是展開後的技能資料（data/monsters/abilities.json）：
+## - slam：圓形重擊。target = self（以自己為中心）或 player（玩家當下的位置）；count > 1 時每隔
+##   spacing 秒在玩家當下的位置再補一個。
+## - cone：朝玩家的扇形（radius、angle_deg）。
+## - line_charge：朝玩家的長條（length、width），預警結束時沿長條衝到底（dash_time 秒）。
+## - pounce：玩家位置的圓（radius），落地前 leap_time 秒起跳，落地時結算。
+## - summon：在自己周圍一圈（radius）預告 count 個位置，時間到在那裡生成 monster
+##   （同一隻怪同時存活的召喚物最多 count 隻）。
+## - barrage：預警後向四周平均射出 count 發；volley：朝玩家扇形射出 count 發（spread_deg）。
+## 範圍與投射物的傷害乘上 damage_scale（難度的敵人傷害倍率）。
+## battle 只當參數傳進來，不保存。同一個物件可以重複使用（召喚物的紀錄跨招保留）。
+
+## 收招後恢復追擊前的停頓（秒）。
+const RECOVER_TIME: float = 0.5
+## 彈幕蓄力時在腳下的預告圈 = 身體半徑 × 這個倍數。
+const CHARGE_UP_RING: float = 1.8
+## 召喚預告圈的半徑。
+const SUMMON_MARK_RADIUS: float = 0.6
+## 投射物飛行的距離（單位）。
+const PROJECTILE_RANGE: float = 18.0
+
+## 正在預備（begin 之後、出招之前）。
+var active: bool = false
+## 目前這一招的資料。
+var skill: Dictionary = {}
+var damage_scale: float = 1.0
+
+## 已經過的時間、預備時間、從預備開始到收招的時間（重擊有補圓時較長）、
+## 補上的圓還剩幾個、下一個補圓的時間、是否已起跳。
+var _elapsed: float = 0.0
+var _windup: float = 0.0
+var _duration: float = 0.0
+var _followups: int = 0
+var _next_followup: float = 0.0
+var _leaped: bool = false
+var _aim: Vector2 = Vector2.RIGHT
+var _target: Vector2 = Vector2.ZERO
+var _marks: PackedVector2Array = []
+## 召喚出來的怪的識別碼（算同時存活數用）。
+var _summons: PackedInt32Array = []
+
+
+## 開始預備：放預警範圍、讓怪原地停住。index：施放者在 EnemyManager 的索引。
+func begin(battle: Battle, index: int, data: Dictionary, scale: float) -> void:
+	skill = data
+	damage_scale = scale
+	active = true
+	var enemies: EnemyManager = battle.enemies
+	var position: Vector2 = enemies.positions[index]
+	var player: Vector2 = battle.motor.position
+	_elapsed = 0.0
+	_windup = float(skill.get("windup", 1.0))
+	_duration = _windup
+	_followups = 0
+	_leaped = false
+	_marks.clear()
+	_aim = (player - position).normalized() if player != position else Vector2.RIGHT
+	_target = player
+	var hazards: HazardField = battle.hazards
+	var damage: float = float(skill.get("damage", 0.0)) * damage_scale
+	match str(skill.get("id", "")):
+		"slam":
+			var center: Vector2 = position if str(skill.get("target", "self")) == "self" else player
+			hazards.add_circle(center, float(skill.get("radius", 1.0)), _windup, damage)
+			_followups = maxi(0, int(skill.get("count", 1)) - 1)
+			_next_followup = float(skill.get("spacing", 0.0))
+			_duration = _windup + _next_followup * _followups
+		"cone":
+			hazards.add_cone(
+				position,
+				_aim,
+				float(skill.get("radius", 1.0)),
+				deg_to_rad(float(skill.get("angle_deg", 90.0))),
+				_windup,
+				damage
+			)
+		"line_charge":
+			hazards.add_line(
+				position,
+				_aim,
+				float(skill.get("length", 1.0)),
+				float(skill.get("width", 1.0)),
+				_windup,
+				damage
+			)
+		"pounce":
+			hazards.add_circle(player, float(skill.get("radius", 1.0)), _windup, damage)
+		"summon":
+			var amount: int = int(skill.get("count", 1))
+			var ring: float = float(skill.get("radius", 2.0))
+			for k: int in amount:
+				var spot: Vector2 = battle.map.clamp_to_bounds(
+					position + Vector2.RIGHT.rotated(TAU * k / amount) * ring, SUMMON_MARK_RADIUS
+				)
+				_marks.append(spot)
+				hazards.add_circle(spot, SUMMON_MARK_RADIUS, _windup, 0.0)
+		"barrage", "volley":
+			hazards.add_circle(position, enemies.radii[index] * CHARGE_UP_RING, _windup, 0.0)
+	# 預備期間原地不動（撲擊與衝鋒到時候另外下指令）。
+	enemies.command(index, Vector2.ZERO, _duration)
+
+
+## 前進一步（預備中）。回傳這一步是否出招（出招後 active 變回 false）。
+func advance(battle: Battle, index: int, delta: float) -> bool:
+	_elapsed += delta
+	var enemies: EnemyManager = battle.enemies
+	var kind: String = str(skill.get("id", ""))
+	if kind == "slam" and _followups > 0 and _elapsed >= _next_followup:
+		_followups -= 1
+		_next_followup += float(skill.get("spacing", 0.0))
+		battle.hazards.add_circle(
+			battle.motor.position,
+			float(skill.get("radius", 1.0)),
+			_windup,
+			float(skill.get("damage", 0.0)) * damage_scale
+		)
+	if kind == "pounce" and not _leaped:
+		var leap_time: float = float(skill.get("leap_time", 0.2))
+		if _elapsed >= _windup - leap_time:
+			_leaped = true
+			var position: Vector2 = enemies.positions[index]
+			enemies.command(index, (_target - position) / leap_time, leap_time)
+	# 補上的圓（重擊 count > 1）也要等到最後一個結算完才收招。
+	if _elapsed < _duration:
+		return false
+	_release(battle, index, kind)
+	active = false
+	return true
+
+
+## 預備結束的那一刻：衝鋒、召喚、射擊（範圍的傷害由 HazardField 自己結算）。
+func _release(battle: Battle, index: int, kind: String) -> void:
+	var enemies: EnemyManager = battle.enemies
+	var position: Vector2 = enemies.positions[index]
+	match kind:
+		"line_charge":
+			var dash_time: float = float(skill.get("dash_time", 0.5))
+			enemies.command(index, _aim * (float(skill.get("length", 1.0)) / dash_time), dash_time)
+		"summon":
+			# 同時存活的召喚物最多 count 隻（沒人清的話不會越召越多）。
+			var summoned: int = enemies.type_index_of(str(skill.get("monster", "")))
+			var room: int = int(skill.get("count", 1)) - _alive_summons(enemies)
+			for spot: Vector2 in _marks:
+				if room <= 0:
+					break
+				if battle.map.overlaps_circle(spot, enemies.type_radius[maxi(summoned, 0)]):
+					continue
+				var index_spawned: int = enemies.spawn(summoned, spot)
+				if index_spawned != EnemyManager.NONE:
+					_summons.append(enemies.uids[index_spawned])
+					room -= 1
+		"barrage":
+			var amount: int = int(skill.get("count", 1))
+			for k: int in amount:
+				_fire(battle, position, Vector2.RIGHT.rotated(TAU * k / amount))
+		"volley":
+			var amount: int = int(skill.get("count", 1))
+			var spread: float = deg_to_rad(float(skill.get("spread_deg", 0.0)))
+			var aim: Vector2 = (battle.motor.position - position).normalized()
+			for k: int in amount:
+				var offset: float = (
+					0.0
+					if amount == 1
+					else lerpf(-spread * 0.5, spread * 0.5, float(k) / (amount - 1))
+				)
+				_fire(battle, position, aim.rotated(offset))
+		_:
+			enemies.command(index, Vector2.ZERO, RECOVER_TIME)
+
+
+## 還活著的召喚物數量（順便把死掉的從清單移除）。
+func _alive_summons(enemies: EnemyManager) -> int:
+	var alive: PackedInt32Array = []
+	for summon_uid: int in _summons:
+		if enemies.index_of_uid(summon_uid) != EnemyManager.NONE:
+			alive.append(summon_uid)
+	_summons = alive
+	return alive.size()
+
+
+func _fire(battle: Battle, from: Vector2, direction: Vector2) -> void:
+	var speed: float = float(skill.get("projectile_speed", 1.0))
+	battle.hostile.fire(
+		from,
+		direction * speed,
+		float(skill.get("projectile_radius", 0.3)),
+		float(skill.get("damage", 0.0)) * damage_scale,
+		PROJECTILE_RANGE / speed
+	)

@@ -17,7 +17,8 @@
 			"flow_cells_per_frame": 300,
 			"flow_margin": 0.05,
 			"flow_wall_cost": 12,
-			"boss_wall_radius": 1.2
+			"boss_wall_radius": 1.2,
+			"cast_limit": 32
 		}
 	}
 }

@@ -394,13 +394,13 @@ func _lap(stage: int, since: int) -> int:
 	return now
 
 
-## 遠程怪射出的箭、頭目的行為、敵方投射物與預警範圍。打中玩家的傷害在 step_hits，
+## 遠程怪射出的箭、頭目與一般怪的預警招式、敵方投射物與預警範圍。打中玩家的傷害在 step_hits，
 ## 和接觸傷害一起由 _take_hits 套用承傷。頭目、災主死亡由導演處理（災主 = 通關）。
 func _step_hostile(delta: float) -> void:
 	for k: int in enemies.step_shots.size():
 		var type_index: int = enemies.step_shot_types[k]
 		var from: Vector2 = enemies.step_shots[k]
-		var speed: float = enemies.type_param(type_index, 2)
+		var speed: float = enemies.abilities.shot_param(type_index, EnemyAbilities.SHOT_SPEED)
 		if speed <= 0.0 or from == motor.position:
 			continue
 		var reach: float = (
@@ -409,12 +409,13 @@ func _step_hostile(delta: float) -> void:
 		hostile.fire(
 			from,
 			(motor.position - from).normalized() * speed,
-			enemies.type_param(type_index, 3),
+			enemies.abilities.shot_param(type_index, EnemyAbilities.SHOT_RADIUS),
 			enemies.type_damage[type_index],
 			reach * HOSTILE_RANGE_SLACK / speed
 		)
 	if director != null:
 		director.step_bosses(self, delta)
+	enemies.abilities.step_casts(self, delta)
 	hostile.step(delta, motor.position, motor.radius)
 	hazards.step(delta, motor.position, motor.radius)
 

@@ -12,6 +12,8 @@ var data_root: String = ""
 var balance: Dictionary = {}
 ## data/monsters/ 的怪物清單（依檔名，每檔依一般怪、頭目、災主）。
 var monsters: Array[Dictionary] = []
+## data/monsters/abilities.json 的怪物技能庫（MonsterAbilities 用；怪物清單已經展開過）。
+var monster_abilities: Array[Dictionary] = []
 ## data/classes/ 的職業清單（依各檔的 order）。
 var classes: Array[Dictionary] = []
 ## 技能 ID → data/skills/<職業>/<ID>.json 的內容。
@@ -65,6 +67,7 @@ func load_from(root: String) -> void:
 	data_root = root
 	balance = loader.balance
 	monsters = loader.monsters
+	monster_abilities = loader.monster_abilities
 	classes = loader.classes
 	skills = loader.skills
 	skill_tags = loader.skill_tags

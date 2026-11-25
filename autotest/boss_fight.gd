@@ -71,7 +71,7 @@ func _show_boss(monster_id: String, step: int) -> void:
 		"%s：登場橫幅" % monster_id
 	)
 	await screenshot("%02d_%s" % [step, monster_id])
-	var attacks: int = (GameData.get_monster(monster_id)["attacks"] as Array).size()
+	var attacks: int = (GameData.get_monster(monster_id)["skills"] as Array).size()
 	waited = 0.0
 	var fired: int = _battle.hostile.total_fired
 	while boss.attacks_done < attacks and waited < WAIT_LIMIT:

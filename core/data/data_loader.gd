@@ -16,6 +16,9 @@ const SKIP_DIRS: PackedStringArray = ["strings"]
 const MONSTERS_DIR: String = "monsters"
 ## 怪物檔的分組，依這個順序接起來（一般怪、頭目、災主）。
 const MONSTER_GROUPS: PackedStringArray = ["mobs", "minibosses", "bosses"]
+## 怪物技能庫（不是怪物清單；怪物的 move、skills、traits 依它展開，見 MonsterAbilities）。
+const ABILITIES_PATH: String = "monsters/abilities.json"
+const ABILITIES_KEY: String = "abilities"
 const CLASSES_DIR: String = "classes"
 const SKILLS_DIR: String = "skills"
 const EQUIPMENT_DIR: String = "equipment"
@@ -35,6 +38,8 @@ const PETS_PATH: String = "pets.json"
 var root: String = DEFAULT_ROOT
 var balance: Dictionary = {}
 var monsters: Array[Dictionary] = []
+## abilities.json 的技能庫清單。
+var monster_abilities: Array[Dictionary] = []
 var classes: Array[Dictionary] = []
 var passives: Dictionary[String, Dictionary] = {}
 var skills: Dictionary[String, Dictionary] = {}
@@ -141,14 +146,27 @@ func _load_balance() -> void:
 
 
 func _load_monsters() -> void:
+	var raw: Array[Dictionary] = []
 	for path: String in _files_in(MONSTERS_DIR):
+		if path == _path(ABILITIES_PATH):
+			continue
 		var data: Dictionary = _without_balance(_files[path])
 		for key: Variant in data:
 			if not MONSTER_GROUPS.has(str(key)):
 				push_error("[DataLoader] %s 有不認得的分組：%s" % [path, key])
 		for group: String in MONSTER_GROUPS:
-			monsters.append_array(_list_of(data, group, path, false))
-	_check_unique_ids(monsters, MONSTERS_DIR)
+			raw.append_array(_list_of(data, group, path, false))
+	_check_unique_ids(raw, MONSTERS_DIR)
+	if _files.has(_path(ABILITIES_PATH)):
+		monster_abilities = _list_of(_file(ABILITIES_PATH), ABILITIES_KEY, ABILITIES_PATH)
+	var abilities: MonsterAbilities = MonsterAbilities.new(monster_abilities)
+	var ids: Dictionary = {}
+	for monster: Dictionary in raw:
+		ids[str(monster.get("id", ""))] = true
+	for monster: Dictionary in raw:
+		monsters.append(abilities.resolve(monster, ids))
+	for problem: String in abilities.problems:
+		push_error("[DataLoader] 怪物技能：%s" % problem)
 
 
 ## 職業檔：order（選角的順序）、class（職業資料）、passives（普攻的被動）。

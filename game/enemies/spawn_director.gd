@@ -87,6 +87,7 @@ func _init(
 		difficulty.multiplier(DifficultySettings.ENEMY_SPEED)
 	)
 	damage_scale = difficulty.multiplier(DifficultySettings.ENEMY_DAMAGE)
+	enemies.abilities.damage_scale = damage_scale
 	_count_scale = difficulty.multiplier(DifficultySettings.ENEMY_COUNT)
 	_event_scale = difficulty.multiplier(DifficultySettings.EVENTS)
 	_grace_time = float(config.get("grace_time", 0.0))

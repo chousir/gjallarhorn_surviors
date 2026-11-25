@@ -40,6 +40,14 @@ func _data(monster_id: String) -> Dictionary:
 	return GameData.get_monster(monster_id)
 
 
+## 展開後的技能資料（第一個 id 相同的）。
+func _skill(monster_id: String, skill_id: String) -> Dictionary:
+	for entry: Dictionary in _data(monster_id).get("skills", []):
+		if str(entry["id"]) == skill_id:
+			return entry
+	return {}
+
+
 ## 跑 seconds 秒，回傳每一步的移動距離。
 func _speeds(
 	manager: EnemyManager, index: int, seconds: float, player: Vector2
@@ -54,25 +62,38 @@ func _speeds(
 
 func test_behaviors_are_read_from_data() -> void:
 	var manager: EnemyManager = _manager()
-	var expected: Dictionary[String, int] = {
-		"mob_boar": EnemyManager.BEHAVIOR_CHARGE,
-		"mob_toad": EnemyManager.BEHAVIOR_HOP,
-		"mob_raven": EnemyManager.BEHAVIOR_FLYING,
-		"mob_twig": EnemyManager.BEHAVIOR_STANDARD,
-		"mob_draugr": EnemyManager.BEHAVIOR_STANDARD,
-		"mob_draugr_archer": EnemyManager.BEHAVIOR_RANGED,
-		"mob_ash_wolf": EnemyManager.BEHAVIOR_FLANK,
-		"mob_troll_whelp": EnemyManager.BEHAVIOR_STANDARD,
-		"mini_boar_king": EnemyManager.BEHAVIOR_BOSS,
+	var abilities: EnemyAbilities = manager.abilities
+	# 移動方式、第一格技能、要不要呼叫 behave。
+	var expected: Dictionary[String, Array] = {
+		"mob_boar": [EnemyAbilities.MOVE_CHASE, EnemyAbilities.SKILL_CHARGE, 1],
+		"mob_toad": [EnemyAbilities.MOVE_HOP, EnemyAbilities.NONE, 1],
+		"mob_raven": [EnemyAbilities.MOVE_FLYING, EnemyAbilities.NONE, 1],
+		"mob_twig": [EnemyAbilities.MOVE_CHASE, EnemyAbilities.NONE, 0],
+		"mob_draugr": [EnemyAbilities.MOVE_CHASE, EnemyAbilities.NONE, 0],
+		"mob_draugr_archer": [EnemyAbilities.MOVE_CHASE, EnemyAbilities.SKILL_SHOOT, 1],
+		"mob_ash_wolf": [EnemyAbilities.MOVE_FLANK, EnemyAbilities.NONE, 1],
+		"mob_troll_whelp": [EnemyAbilities.MOVE_CHASE, EnemyAbilities.NONE, 0],
+		"mini_boar_king": [EnemyAbilities.MOVE_CHASE, EnemyAbilities.NONE, 1],
 	}
 	for monster_id: String in expected:
+		var type_index: int = manager.type_index_of(monster_id)
+		var row: Array = expected[monster_id]
+		assert_eq(abilities.type_move[type_index], row[0], "%s 的移動方式" % monster_id)
 		assert_eq(
-			manager.type_behavior[manager.type_index_of(monster_id)],
-			expected[monster_id],
-			"%s 的行為" % monster_id
+			abilities.type_skills[type_index * EnemyAbilities.MAX_SKILLS],
+			row[1],
+			"%s 的第一個技能" % monster_id
 		)
+		assert_eq(abilities.type_active[type_index], row[2], "%s 要不要呼叫 behave" % monster_id)
+	assert_eq(
+		abilities.type_wall[manager.type_index_of("mini_boar_king")],
+		EnemyAbilities.WALL_BIG,
+		"頭目用大隻的碰撞"
+	)
 	assert_almost_eq(
-		manager.type_param(manager.type_index_of("mob_ash_wolf"), 1),
+		abilities.type_move_params[
+			manager.type_index_of("mob_ash_wolf") * EnemyAbilities.PARAM_STRIDE + 1
+		],
 		deg_to_rad(50.0),
 		1e-5,
 		"包抄角度換成弧度"
@@ -96,7 +117,8 @@ func test_boar_stops_then_charges() -> void:
 	var index: int = manager.spawn(boar, Vector2(9.0, 0.0))
 	var speeds: PackedFloat32Array = _speeds(manager, index, 3.0, Vector2.ZERO)
 	var walk: float = float(data["move_speed"])
-	var dash: float = walk * float(data["charge_speed_multiplier"])
+	var charge: Dictionary = _skill("mob_boar", "charge")
+	var dash: float = walk * float(charge["speed_multiplier"])
 	var stopped: int = 0
 	var dashing: int = 0
 	for speed: float in speeds:
@@ -107,7 +129,7 @@ func test_boar_stops_then_charges() -> void:
 	gut.p(
 		"野豬：停頓 %d 步、衝刺 %d 步（最快 %.1f／衝刺 %.1f）" % [stopped, dashing, speeds[speeds.size() - 1], dash]
 	)
-	assert_gte(stopped, roundi(float(data["charge_windup"]) / DELTA) - 2, "衝撞前停頓")
+	assert_gte(stopped, roundi(float(charge["windup"]) / DELTA) - 2, "衝撞前停頓")
 	assert_gt(dashing, 5, "然後衝刺（速度 > 走路的 2 倍）")
 	var hit: bool = false
 	for k: int in 120:
@@ -166,7 +188,8 @@ func test_archer_keeps_distance_and_shoots() -> void:
 		assert_eq(manager.step_hits.size(), 0, "遠程怪不近戰")
 	var gap: float = manager.positions[index].length() - PLAYER_RADIUS - manager.radii[index]
 	gut.p("弓手停在距離 %.2f、10 秒射了 %d 箭" % [gap, shots])
-	assert_between(gap, float(data["keep_distance"]) - 0.5, float(data["attack_range"]), "停在保持距離")
+	var shoot: Dictionary = _skill("mob_draugr_archer", "shoot")
+	assert_between(gap, float(shoot["keep_distance"]) - 0.5, float(shoot["range"]), "停在保持距離")
 	assert_between(shots, 3, 5, "每 2.5 秒一箭")
 	# 玩家靠過去：太近就後退。
 	var player: Vector2 = manager.positions[index] - Vector2(2.5, 0.0)
@@ -249,12 +272,12 @@ func test_charge_resets_on_relocate_and_moves_with_removal() -> void:
 	var index: int = manager.spawn(boar, Vector2(6.0, 0.0))
 	manager.step(DELTA, Vector2.ZERO, PLAYER_RADIUS)
 	manager.step(DELTA, Vector2.ZERO, PLAYER_RADIUS)
-	assert_eq(manager.phases[index], EnemyManager.PHASE_WINDUP, "進入衝撞預備")
+	assert_eq(manager.abilities.phases[index], EnemyAbilities.PHASE_WINDUP, "進入衝撞預備")
 	var uid: int = manager.uids[index]
 	manager.damage(first, 9999.0)
 	manager.step(DELTA, Vector2.ZERO, PLAYER_RADIUS)
 	var moved: int = manager.index_of_uid(uid)
 	assert_eq(moved, 0, "被搬到空位")
-	assert_ne(manager.phases[moved], EnemyManager.PHASE_IDLE, "行為狀態跟著搬")
+	assert_ne(manager.abilities.phases[moved], EnemyAbilities.PHASE_IDLE, "行為狀態跟著搬")
 	manager.relocate(moved, Vector2(40.0, 0.0))
-	assert_eq(manager.phases[moved], EnemyManager.PHASE_IDLE, "回收後重設")
+	assert_eq(manager.abilities.phases[moved], EnemyAbilities.PHASE_IDLE, "回收後重設")

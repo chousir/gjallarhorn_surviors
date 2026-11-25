@@ -7,10 +7,8 @@ const MAP_ID_PREFIX: String = "map_"
 const MONSTER_ID_PREFIX: Dictionary[String, String] = {
 	"normal": "mob_", "miniboss": "mini_", "boss": "boss_"
 }
-## 頭目與災主的攻擊種類（BossController）。
-const BOSS_ATTACK_KINDS: Array[String] = [
-	"slam", "cone", "charge", "pounce", "summon", "barrage", "volley"
-]
+## 技能參數裡不必是正數的（重擊的補圓間隔可以是 0）。
+const ZERO_OK_PARAMS: Array[String] = ["spacing"]
 ## 空間雜湊格的格寬要比「兩隻最大的怪剛好相碰」的距離再多這麼多，
 ## 推擠才能只看相鄰的格子（含讓路的判定距離與一幀內的移動量）。
 const HASH_CELL_SLACK: float = 0.1
@@ -483,14 +481,9 @@ func test_monsters() -> void:
 			monster_id.begins_with(MONSTER_ID_PREFIX.get(rank, "?")),
 			"怪物 ID 的前綴符合階級：%s" % monster_id
 		)
-		var behavior: String = str(monster.get("behavior", "standard"))
-		assert_has(EnemyManager.BEHAVIOR_IDS, behavior, "%s 的行為存在" % monster_id)
-		assert_eq(behavior == "boss", rank != "normal", "%s：只有頭目與災主用 boss 行為" % monster_id)
-		var behavior_index: int = EnemyManager.BEHAVIOR_IDS.find(behavior)
-		for key: Variant in EnemyManager.BEHAVIOR_PARAM_KEYS.get(behavior_index, []):
-			_assert_positive(monster, str(key), monster_id)
+		_check_abilities(monster)
 		if rank != "normal":
-			_check_boss(monster)
+			_assert_positive(monster, "attack_cooldown", monster_id)
 		assert_false(seen.has(monster_id), "怪物 ID 不重複：%s" % monster_id)
 		seen[monster_id] = true
 		for key: String in ["max_hp", "move_speed", "radius", "height", "contact_damage", "xp"]:
@@ -514,25 +507,30 @@ func test_monsters() -> void:
 	assert_gt(total_weight, 0.0, "至少有一種怪會被生成")
 
 
-## 頭目與災主：攻擊間隔與至少兩種攻擊，召喚的怪存在。
-func _check_boss(monster: Dictionary) -> void:
+## 移動方式、技能、特性（展開過的，見 MonsterAbilities）：都在技能庫裡、數字參數是正數。
+## 名稱與參數名寫錯、召喚目標不存在、頭目沒有招式：載入時就是錯誤（test_data_loader 讀真實資料）。
+func _check_abilities(monster: Dictionary) -> void:
 	var monster_id: String = str(monster.get("id", ""))
-	_assert_positive(monster, "attack_cooldown", monster_id)
-	var attacks: Array = monster.get("attacks", [])
-	assert_gt(attacks.size(), 0, "%s 有攻擊" % monster_id)
-	for attack: Variant in attacks:
-		var data: Dictionary = attack if attack is Dictionary else {}
-		var kind: String = str(data.get("kind", ""))
-		assert_has(BOSS_ATTACK_KINDS, kind, "%s 的攻擊種類 %s 存在" % [monster_id, kind])
-		_assert_positive(data, "windup", "%s.%s" % [monster_id, kind])
-		if kind == "summon":
-			var summoned: String = str(data.get("monster", ""))
-			var found: bool = false
-			for other: Dictionary in GameData.monsters:
-				found = found or str(other.get("id", "")) == summoned
-			assert_true(found, "%s 召喚的 %s 存在" % [monster_id, summoned])
-		else:
-			_assert_positive(data, "damage", "%s.%s" % [monster_id, kind])
+	var library: MonsterAbilities = MonsterAbilities.new(GameData.monster_abilities)
+	var entries: Array = [monster.get("move", {})]
+	entries.append_array(monster.get("skills", []))
+	entries.append_array(monster.get("traits", []))
+	for entry: Variant in entries:
+		var data: Dictionary = entry if entry is Dictionary else {}
+		var ability_id: String = str(data.get("id", ""))
+		assert_false(library.find(ability_id).is_empty(), "%s 的 %s 在技能庫" % [monster_id, ability_id])
+		for key: Variant in data:
+			if data[key] is float and not ZERO_OK_PARAMS.has(str(key)):
+				_assert_positive(data, str(key), "%s.%s" % [monster_id, ability_id])
+
+
+func test_monster_ability_library() -> void:
+	var library: MonsterAbilities = MonsterAbilities.new(GameData.monster_abilities)
+	assert_eq(library.problems, PackedStringArray(), "技能庫沒有問題")
+	for skill_id: String in MonsterAbilities.CAST_SKILLS:
+		assert_eq(str(library.find(skill_id).get("kind", "")), "skill", "%s 是技能" % skill_id)
+	for move_id: String in EnemyAbilities.MOVE_IDS:
+		assert_eq(str(library.find(move_id).get("kind", "")), "move", "%s 是移動方式" % move_id)
 
 
 func test_maps_have_ids_matching_file_names() -> void:

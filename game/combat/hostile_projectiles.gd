@@ -70,7 +70,7 @@ func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 		if (
 			remaining[index] <= 0.0
 			or not _map.bounds.has_point(to)
-			or not _map.line_of_sight(from, to)
+			or not _map.line_of_sight_indexed(from, to)
 		):
 			_remove(index)
 			continue

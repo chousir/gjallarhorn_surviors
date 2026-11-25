@@ -5,8 +5,9 @@
 
 ## 目前位置
 
-- **階段**：6A 試玩回饋與資料重整（5／17 完成），插在 WP6.3 與 WP6.4 之間，做完回到 WP6.4。階段 1～5（含 3A、3B）與 WP6.1～6.3 都已完成。
-- **下一個工作包**：**WP6A.6 怪物技能模組化**。必讀 `docs/plans/phase-06a-playtest-fixes.md` 第 2、3、6 節與 WP6A.6。改資料格式：先證明數字不變（逐值比對探針 + 整合測試），再用 `tools/freeze_baseline.gd` 重新產生快照。
+- **階段**：6A 試玩回饋與資料重整（6／17 完成），插在 WP6.3 與 WP6.4 之間，做完回到 WP6.4。階段 1～5（含 3A、3B）與 WP6.1～6.3 都已完成。
+- **下一個工作包**：**WP6A.7 試煉場（競技場）**。必讀 `docs/plans/phase-06a-playtest-fixes.md` 第 2、3、6 節與 WP6A.7。
+- 怪物的行為由 `move`、`skills`、`traits` 組成，技能庫在 `data/monsters/abilities.json`（WP6A.6，寫法見 `data/README.md`「怪物技能」）；B 類的驗證結果在 `docs/reports/phase-06a-data.md`。
 - 素質換算的算式在 `data/stats/attributes.json`（WP6A.5，寫法見 `data/README.md`「算式」）；`Expression` 的坑見 `docs/dev-notes.md` 第 4 節。
 - 資料檔在 WP6A.3 依類別拆開：每類資料在哪、合併規則、怎麼新增看 `data/README.md`；改了資料的 `name`／`desc` 要跑 `tools/sync_strings.gd`。
 - 測試分兩種資料（WP6A.4）：機制與平衡測試在凍結快照 `tests/fixtures/data_baseline/` 上跑，資料閘門讀現行資料；寫法與重新產生快照的時機見 `docs/dev-notes.md` 第 2 節。平衡變化看 `tools/balance_report.gd` 產生的 `docs/reports/balance-latest.md`。
@@ -39,6 +40,8 @@
 - 從主城出發進礦坑（WP6.4 拿掉 `work_in_progress` 後才走得到）；礦坑施法光源在暗處的效果；魔法師在礦坑的視線判定。
 
 **效能量測的雜訊**（2026-11-25）：沒改動的 HEAD（WP6A.4 完成時）跑 `stress_600` 一次沒過（平均 85.9、最低 39.8 FPS），重跑 133.0／60.0 通過；WP6A.5 之後兩次 134.4／55.3、103.7／48.6。同一台機器前後差很多，比較改動前後看各段耗時（`battle_avg_ms`），最低 FPS 每種模式至少跑兩次、每次都記。
+
+**`stress_600 --mob-skills=on` 的最低 FPS 不穩定**（WP6A.6）：最終版 4 次 2 過 2 不過（54.4、45.8、43.2、28.4；1% low 都在 55～65，28.4 那次的尖峰不在遊戲邏輯裡）。剩下的成本：每隻怪每步一次技能分派（GDScript）、射程 8 的怪視線被擋時每步掃全部障礙物。要再壓可以讓攻擊視線也用障礙物索引（長線段要走格子），或視線被擋時延後重試。規劃書的「三種模式都沒有退步」在階段 6A 結束時再量一次。
 
 **介面細節**：
 - 捲動只靠程式結構、沒截圖：成就清單到底、行商／鐵匠格子很多時、鐵匠右欄很長時、角色面板比較表很長時。

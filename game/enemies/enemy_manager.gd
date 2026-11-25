@@ -20,6 +20,7 @@ extends RefCounted
 ## 4. 移除死掉的怪（把最後一隻搬到空位上），重建空間雜湊格。
 ## 因此在兩次 step 之間，索引是穩定的，空間雜湊格也與位置一致，可供技能查詢。
 ## 新生成的怪在第一次 step 決定方向、進入空間雜湊格，第二次 step 才開始移動。
+## 移動方式（追擊以外）與技能在 abilities（EnemyAbilities）。
 ## 顯示由 EnemyView 讀取本物件；本物件不依賴場景樹，可在 headless 測試中直接使用。
 
 ## timings 的索引：上一次 step 各段的耗時（微秒）。
@@ -38,36 +39,6 @@ const RANK_ELITE: int = 1
 const RANK_MINIBOSS: int = 2
 const RANK_BOSS: int = 3
 const RANK_IDS: PackedStringArray = ["normal", "elite", "miniboss", "boss"]
-## 行為（data/monsters/ 的 behavior，沒寫時為 standard）：
-## 標準（沿流場追玩家）、衝撞（靠近時停頓再直線衝刺）、跳躍（走一下停一下）、飛行（無視地形直線飛）、
-## 遠程（保持距離、射投射物）、包抄（遠處從側面繞過來）、頭目（由 BossController 下指令）。
-## 順序有意義：飛行與頭目排最後，碰撞時「behavior < BEHAVIOR_FLYING」= 照一般方式撞障礙物（熱迴圈只比一次）。
-const BEHAVIOR_STANDARD: int = 0
-const BEHAVIOR_CHARGE: int = 1
-const BEHAVIOR_HOP: int = 2
-const BEHAVIOR_RANGED: int = 3
-const BEHAVIOR_FLANK: int = 4
-const BEHAVIOR_FLYING: int = 5
-const BEHAVIOR_BOSS: int = 6
-const BEHAVIOR_IDS: PackedStringArray = [
-	"standard", "charge", "hop", "ranged", "flank", "flying", "boss"
-]
-## 每隻怪的行為階段（phases）：一般、預備（衝撞前的停頓）、衝刺、停頓（跳躍之間）、
-## 執行指令（command：照指定的速度走一段時間，頭目的預備、衝撞與撲擊）。
-const PHASE_IDLE: int = 0
-const PHASE_WINDUP: int = 1
-const PHASE_DASH: int = 2
-const PHASE_PAUSE: int = 3
-const PHASE_COMMAND: int = 4
-## 行為參數（type_params）每種怪佔幾格，以及各行為依序用到的欄位（結尾 _deg 的換成弧度）。
-const PARAM_STRIDE: int = 5
-const BEHAVIOR_PARAM_KEYS: Dictionary = {
-	BEHAVIOR_CHARGE:
-	["charge_range", "charge_windup", "charge_time", "charge_speed_multiplier", "charge_cooldown"],
-	BEHAVIOR_HOP: ["hop_time", "hop_pause", "hop_speed_multiplier"],
-	BEHAVIOR_RANGED: ["keep_distance", "retreat_distance", "projectile_speed", "projectile_radius"],
-	BEHAVIOR_FLANK: ["flank_distance", "flank_angle_deg"],
-}
 ## 兩隻怪幾乎疊在同一點時，距離小於這個值就改用固定的方向推開。
 const MIN_SEPARATION_DISTANCE: float = 0.0001
 ## 讓路時判定「仍然朝第一個擋路者前進」的速度門檻（單位／秒）。
@@ -96,11 +67,6 @@ var attack_timers: PackedFloat32Array = []
 var offscreen_since: PackedFloat32Array = []
 var best_path: PackedFloat32Array = []
 var progress_at: PackedFloat32Array = []
-## 行為狀態：階段（PHASE_*）、階段剩餘時間（PHASE_IDLE 時是衝撞的冷卻倒數）、
-## 階段的速度（衝刺與指令；單位／秒）。
-var phases: PackedInt32Array = []
-var phase_timers: PackedFloat32Array = []
-var phase_velocities: PackedVector2Array = []
 
 ## 各種怪的資料（索引 = 種類索引，順序同建構時傳入的清單）。
 var type_ids: PackedStringArray = []
@@ -117,9 +83,6 @@ var type_attack_range: PackedFloat32Array = []
 var type_rank: PackedInt32Array = []
 ## 推擠時的重量（半徑平方）：大隻的比較推不動。
 var type_mass: PackedFloat32Array = []
-## 行為（BEHAVIOR_*）與行為參數（每種 PARAM_STRIDE 格，見 BEHAVIOR_PARAM_KEYS）。
-var type_behavior: PackedInt32Array = []
-var type_params: PackedFloat32Array = []
 ## 各種怪的菁英版的種類索引（EliteRoster；沒有菁英版時為 NONE）。
 var type_elite: PackedInt32Array = []
 ## 目前出現過的最大怪物半徑（範圍查詢與成對處理的粗篩用）。一開始是一般怪的最大半徑；
@@ -151,8 +114,9 @@ var total_kills: int = 0
 var timings: PackedInt32Array = []
 
 var map: ArenaMap
-## 異常狀態（同索引、同容量）。
+## 異常狀態、移動方式與技能（同索引、同容量）。
 var statuses: EnemyStatuses
+var abilities: EnemyAbilities
 var grid: SpatialHash
 var flow: FlowField
 
@@ -201,7 +165,6 @@ func _init(
 		type_rank.append(maxi(0, RANK_IDS.find(str(monster.get("rank", "normal")))))
 		type_mass.append(radius * radius)
 		type_elite.append(NONE)
-		_add_behavior(monster)
 		# 流場外擴與障礙物索引以「一般怪」的最大半徑為準；菁英、頭目比較大，另外處理。
 		if not EliteRoster.is_elite(monster) and type_rank[type_rank.size() - 1] == RANK_NORMAL:
 			_base_radius = maxf(_base_radius, radius)
@@ -218,10 +181,16 @@ func _init(
 	# 沒寫的欄位取「沒有軟碰撞」的值：核心 = 身體、沒有弱推力、攻擊距離 = 停下的距離。
 	_core_ratio = float(config.get("core_ratio", 1.0))
 	_soft_rate = float(config.get("soft_separation_rate", 0.0))
+	abilities = EnemyAbilities.new(monsters, capacity, config)
 	var default_range: float = float(config.get("default_attack_range", _contact_range))
-	for monster: Dictionary in monsters:
+	for type_index: int in monsters.size():
+		var monster: Dictionary = monsters[type_index]
 		type_attack_interval.append(float(monster.get("attack_interval", _contact_interval)))
-		type_attack_range.append(float(monster.get("attack_range", default_range)))
+		# 會射擊的怪：攻擊距離是射擊技能的 range。
+		var reach: float = float(monster.get("attack_range", default_range))
+		if abilities.type_shot_slot[type_index] != EnemyAbilities.NONE:
+			reach = abilities.shot_param(type_index, EnemyAbilities.SHOT_RANGE)
+		type_attack_range.append(reach)
 	hit_flash_time = float(config.get("hit_flash_time", 0.0))
 	boss_wall_radius = float(config.get("boss_wall_radius", _base_radius))
 	positions.resize(capacity)
@@ -236,9 +205,6 @@ func _init(
 	offscreen_since.resize(capacity)
 	best_path.resize(capacity)
 	progress_at.resize(capacity)
-	phases.resize(capacity)
-	phase_timers.resize(capacity)
-	phase_velocities.resize(capacity)
 	uids.resize(capacity)
 	timings.resize(TIMING_COUNT)
 	statuses = EnemyStatuses.new(capacity, monsters, status_config, map.cell_size)
@@ -278,7 +244,7 @@ func spawn(type_index: int, position: Vector2) -> int:
 	uids[index] = _next_uid
 	statuses.reset(index)
 	_reset_recycle(index)
-	_reset_phase(index)
+	abilities.reset(index)
 	if type_rank[type_index] >= RANK_MINIBOSS:
 		_has_big = true
 	count += 1
@@ -296,24 +262,17 @@ func relocate(index: int, position: Vector2) -> void:
 	flash_timers[index] = 0.0
 	statuses.reset(index)
 	_reset_recycle(index)
-	_reset_phase(index)
+	abilities.reset(index)
 
 
-## 讓一隻怪照 velocity（單位／秒）走 duration 秒（頭目的預備、衝撞、撲擊）。
+## 讓一隻怪照 velocity（單位／秒）走 duration 秒（預警招式的預備、衝鋒、撲擊）。
 ## velocity 為零 = 原地停住。期間仍會攻擊、被推擠與受控制（緩速會打折）。
-## 只對標準以外的行為有效（標準怪的熱迴圈不看階段；目前只有頭目用）。
+## 只對 abilities.type_active 的種類有效（追擊又沒有技能的怪，熱迴圈不看階段）。
 func command(index: int, velocity: Vector2, duration: float) -> void:
 	if not is_alive(index):
 		return
-	phases[index] = PHASE_COMMAND
-	phase_timers[index] = duration
-	phase_velocities[index] = velocity
+	abilities.command(index, velocity, duration)
 	_desired[index] = velocity
-
-
-## 一種怪的行為參數（BEHAVIOR_PARAM_KEYS 的第 slot 個）。
-func type_param(type_index: int, slot: int) -> float:
-	return type_params[type_index * PARAM_STRIDE + slot]
 
 
 ## 難度倍率（S1.8-02）：所有種類的 HP、傷害、移速乘上倍率。建立後、生成任何怪之前呼叫一次。
@@ -322,26 +281,6 @@ func scale_types(hp_multiplier: float, damage_multiplier: float, speed_multiplie
 		type_max_hp[type_index] *= hp_multiplier
 		type_damage[type_index] *= damage_multiplier
 		type_speed[type_index] *= speed_multiplier
-
-
-func _add_behavior(monster: Dictionary) -> void:
-	var behavior: int = maxi(0, BEHAVIOR_IDS.find(str(monster.get("behavior", "standard"))))
-	type_behavior.append(behavior)
-	var keys: Array = BEHAVIOR_PARAM_KEYS.get(behavior, [])
-	for slot: int in PARAM_STRIDE:
-		var value: float = 0.0
-		if slot < keys.size():
-			var key: String = str(keys[slot])
-			value = float(monster.get(key, 0.0))
-			if key.ends_with("_deg"):
-				value = deg_to_rad(value)
-		type_params.append(value)
-
-
-func _reset_phase(index: int) -> void:
-	phases[index] = PHASE_IDLE
-	phase_timers[index] = 0.0
-	phase_velocities[index] = Vector2.ZERO
 
 
 func _reset_recycle(index: int) -> void:
@@ -582,7 +521,9 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 	var inv_cell: float = flow.inv_cell_size
 	var status_flags: PackedInt32Array = statuses.flags
 	var wall_radius: float = _base_radius
-	var behaviors: PackedInt32Array = type_behavior
+	var active: PackedByteArray = abilities.type_active
+	var shooters: PackedInt32Array = abilities.type_shot_slot
+	var walls: PackedByteArray = abilities.type_wall
 	var chase_scale: float = speed_scale
 	for i: int in count:
 		var velocity: Vector2 = _desired[i]
@@ -607,7 +548,6 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 			int((position.y - origin.y) * inv_cell) * flow_width
 			+ int((position.x - origin.x) * inv_cell)
 		)
-		var behavior: int = behaviors[type_index]
 		if distance_sq > stop * stop:
 			var code: int = codes[cell]
 			var direction: Vector2 = (
@@ -621,8 +561,18 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 			_desired[i] = Vector2.ZERO
 			if distance_sq < touch * touch:
 				position = _push_out_of_player(position, player_position, touch)
-		if behavior != BEHAVIOR_STANDARD:
-			_desired[i] = _behave(i, behavior, to_player, distance_sq, touch, delta)
+		if active[type_index] != 0:
+			_desired[i] = abilities.behave(
+				i,
+				type_index,
+				_desired[i],
+				to_player,
+				touch,
+				delta,
+				type_speed[type_index] * chase_scale,
+				uids[i],
+				can_act
+			)
 		# 攻擊看距離、不看有沒有貼到（D-12）：第二排也打得到。間隔到了、沒被控制、看得到玩家才打；
 		# 附近沒有障礙物而且距離不遠時，中間不可能隔著牆，不必檢查視線。
 		if (
@@ -636,7 +586,7 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 			)
 		):
 			attack_timers[i] = type_attack_interval[type_index]
-			if behavior == BEHAVIOR_RANGED:
+			if shooters[type_index] != EnemyAbilities.NONE:
 				step_shots.append(position)
 				step_shot_types.append(type_index)
 			else:
@@ -646,10 +596,11 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 				step_hit_indices.append(i)
 				total_hits += 1
 				total_contact_damage += hit
-		if behavior < BEHAVIOR_FLYING:
+		var wall: int = walls[type_index]
+		if wall == EnemyAbilities.WALL_NORMAL:
 			if _near_obstacle[cell] != 0:
 				position = map.resolve_circle_indexed(position, minf(radius, wall_radius))
-		elif behavior == BEHAVIOR_FLYING:
+		elif wall == EnemyAbilities.WALL_FLYING:
 			# 飛行：不撞障礙物，只夾在地圖內。
 			position = map.clamp_to_bounds(position, radius)
 		else:
@@ -661,98 +612,6 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 		var flash_timer: float = flash_timers[i]
 		if flash_timer > 0.0:
 			flash_timers[i] = flash_timer - delta
-
-
-## 行為：依行為與階段修正第 i 隻下一步想走的速度（_desired[i] 已經是「標準」的追擊速度）。
-## distance_sq：到玩家中心的距離平方；touch：兩者半徑和。
-func _behave(
-	i: int, behavior: int, to_player: Vector2, distance_sq: float, touch: float, delta: float
-) -> Vector2:
-	var desired: Vector2 = _desired[i]
-	var phase: int = phases[i]
-	var timer: float = phase_timers[i] - delta
-	phase_timers[i] = timer
-	if phase == PHASE_COMMAND:
-		if timer > 0.0:
-			return phase_velocities[i]
-		phases[i] = PHASE_IDLE
-		phase = PHASE_IDLE
-		phase_timers[i] = 0.0
-		timer = 0.0
-	var base: int = types[i] * PARAM_STRIDE
-	var result: Vector2 = desired
-	match behavior:
-		BEHAVIOR_CHARGE:
-			result = _behave_charge(i, base, phase, timer, desired, to_player, distance_sq)
-		BEHAVIOR_HOP:
-			result = _behave_hop(i, base, phase, timer, desired)
-		BEHAVIOR_RANGED:
-			# 身體表面的距離：太近就後退，在保持距離內就站著射。
-			var gap: float = sqrt(distance_sq) - touch
-			if gap < type_params[base + 1] and distance_sq > 0.0:
-				result = -to_player.normalized() * (type_speed[types[i]] * speed_scale)
-			elif gap < type_params[base]:
-				result = Vector2.ZERO
-		BEHAVIOR_FLYING:
-			# 不看流場（流場會繞過障礙物），直線朝玩家飛。
-			if desired != Vector2.ZERO and distance_sq > 0.0:
-				result = to_player * (desired.length() / sqrt(distance_sq))
-		BEHAVIOR_FLANK:
-			# 離玩家遠時往側面偏（左右依識別碼的奇偶），越近偏得越少，到 flank_distance 以內直接衝。
-			var reach: float = type_params[base]
-			var distance: float = sqrt(distance_sq)
-			if distance > reach and reach > 0.0:
-				var weight: float = minf(1.0, (distance - reach) / reach)
-				var side: float = 1.0 if uids[i] % 2 == 0 else -1.0
-				result = desired.rotated(type_params[base + 1] * weight * side)
-	return result
-
-
-## 跳躍：以 hop_speed_multiplier 倍速走 hop_time 秒，停 hop_pause 秒，重複。
-func _behave_hop(i: int, base: int, phase: int, timer: float, desired: Vector2) -> Vector2:
-	if phase == PHASE_PAUSE:
-		if timer > 0.0:
-			return Vector2.ZERO
-		phases[i] = PHASE_IDLE
-		phase_timers[i] = type_params[base]
-	elif timer <= 0.0:
-		phases[i] = PHASE_PAUSE
-		phase_timers[i] = type_params[base + 1]
-		return Vector2.ZERO
-	return desired * type_params[base + 2]
-
-
-## 衝撞：一般時照常追；冷卻好了、離玩家夠近時停下預備，預備結束朝預備開始時的玩家方向直線衝刺。
-func _behave_charge(
-	i: int,
-	base: int,
-	phase: int,
-	timer: float,
-	desired: Vector2,
-	to_player: Vector2,
-	distance_sq: float
-) -> Vector2:
-	if phase == PHASE_WINDUP:
-		if timer > 0.0:
-			return Vector2.ZERO
-		phases[i] = PHASE_DASH
-		phase_timers[i] = type_params[base + 2]
-		return phase_velocities[i]
-	if phase == PHASE_DASH:
-		if timer > 0.0:
-			return phase_velocities[i]
-		phases[i] = PHASE_IDLE
-		phase_timers[i] = type_params[base + 4]
-		return desired
-	var reach: float = type_params[base]
-	if timer <= 0.0 and distance_sq <= reach * reach and distance_sq > 0.0:
-		phases[i] = PHASE_WINDUP
-		phase_timers[i] = type_params[base + 1]
-		phase_velocities[i] = (
-			to_player.normalized() * (type_speed[types[i]] * speed_scale * type_params[base + 3])
-		)
-		return Vector2.ZERO
-	return desired
 
 
 ## 頭目與災主的身體比空間雜湊格的一格還大，成對處理會漏掉，所以另外把重疊的一般怪推到核心距離外
@@ -824,9 +683,7 @@ func _flush_removals() -> void:
 			best_path[index] = best_path[last]
 			progress_at[index] = progress_at[last]
 			uids[index] = uids[last]
-			phases[index] = phases[last]
-			phase_timers[index] = phase_timers[last]
-			phase_velocities[index] = phase_velocities[last]
 			statuses.move(last, index)
+			abilities.move(last, index)
 		count = last
 	_dead.clear()

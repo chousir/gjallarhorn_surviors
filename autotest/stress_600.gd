@@ -28,6 +28,9 @@ extends AutoTestScenario
 ## - --talents=on：套用一組魔法師天賦（STRESS_TALENTS：依目標狀態增傷 M5 三種、碎冰、燎原、
 ##   秘法洪流、貫穿魔彈），量測每一下命中多看目標狀態、燃燒擴散的成本；搭配 --statuses=on 才有狀態可看。
 ##   預設關閉。
+## - --mob-skills=on：每種一般怪都帶上 MOB_SKILLS（衝撞、重擊、遠程射擊；原本就有的不重複），
+##   量測技能分派、預警範圍與敵方投射物的成本。重擊改成打玩家的位置、在射程內就放，
+##   預警範圍才會多到碰到上限（balance 的 enemies.cast_limit）。預設關閉。
 ## 結果寫進 <輸出目錄>/perf.json，供 docs/reports/phase-01-perf.md 引用。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -64,6 +67,8 @@ const STRESS_TALENTS: Dictionary = {
 	"tal_mg_pierce": 3,
 	"tal_mg_arcane_torrent": 1,
 }
+## --mob-skills=on 時每種一般怪加上的技能（data/monsters/abilities.json，可帶參數覆寫）。
+const MOB_SKILLS: Array = ["charge", {"id": "slam", "target": "player", "range": 8.0}, "shoot"]
 const STRESS_SKILLS: PackedStringArray = [
 	"mg_fire_bolt", "mg_frost_nova", "mg_chain_lightning", "mg_einherjar_bolts"
 ]
@@ -106,6 +111,8 @@ var _talents_on: bool = false
 ## --map=ashen 時補怪用的種類（灰燼原野的一般怪）。
 var _ashen_types: PackedInt32Array = []
 var _max_silver: int = 0
+var _mob_skills_on: bool = false
+var _max_hazards: int = 0
 
 
 func run() -> void:
@@ -122,6 +129,9 @@ func run() -> void:
 	_formal_map = DEEPS_MAP if map_arg == "deeps" else ASHEN_MAP
 	_loot_on = get_arg("loot", "off") == "on"
 	_talents_on = get_arg("talents", "off") == "on"
+	_mob_skills_on = get_arg("mob-skills", "off") == "on"
+	if _mob_skills_on:
+		_give_mob_skills()
 	DisplayServer.window_set_vsync_mode(
 		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
 	)
@@ -213,6 +223,30 @@ func run() -> void:
 
 
 ## 把怪物與投射物補到目標數量。
+## 在載入戰鬥前改 GameData 的怪物清單（情境結束就關掉遊戲，不影響別的）。
+func _give_mob_skills() -> void:
+	var library: MonsterAbilities = MonsterAbilities.new(GameData.monster_abilities)
+	var ids: Dictionary = {}
+	for monster: Dictionary in GameData.monsters:
+		ids[str(monster.get("id", ""))] = true
+	var patched: Array[Dictionary] = []
+	for monster: Dictionary in GameData.monsters:
+		if str(monster.get("rank", "normal")) != "normal":
+			patched.append(monster)
+			continue
+		var owned: Array[String] = []
+		for entry: Dictionary in monster.get("skills", []):
+			owned.append(str(entry.get("id", "")))
+		var extra: Array = []
+		for skill: Variant in MOB_SKILLS:
+			var skill_id: String = str(skill.get("id", "")) if skill is Dictionary else str(skill)
+			if not owned.has(skill_id):
+				extra.append(skill)
+		patched.append(library.add_skills(monster, extra, ids))
+	GameData.monsters = patched
+	check(library.problems.is_empty(), "怪物技能都找得到：%s" % "; ".join(library.problems))
+
+
 func _top_up() -> void:
 	var missing: int = _enemy_target - _battle.enemies.count
 	if missing > 0 and _ashen:
@@ -311,6 +345,7 @@ func _sample(frame: float, viewport_rid: RID) -> void:
 	_max_numbers = maxi(_max_numbers, _battle.damage_numbers.active_count())
 	var view: SkillView = _arena.get_node("%SkillView") as SkillView
 	_max_lights = maxi(_max_lights, view.visible_counts()["lights"])
+	_max_hazards = maxi(_max_hazards, _battle.hazards.hazards.size())
 	if _statuses_on:
 		var statused: int = 0
 		for index: int in _battle.enemies.count:
@@ -349,6 +384,9 @@ func _report(duration: float, vsync: bool) -> void:
 		"map": _formal_map if _ashen else "map_test_arena",
 		"loot": _loot_on,
 		"talents": _talents_on,
+		"mob_skills": _mob_skills_on,
+		"max_hazards": _max_hazards,
+		"hazards_resolved": _battle.hazards.total_resolved,
 		"max_silver_pickups": _max_silver,
 		"hostile_fired": _battle.hostile.total_fired,
 		"max_cast_lights": _max_lights,
