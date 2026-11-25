@@ -177,15 +177,16 @@ func _die_and_return() -> void:
 	for button: Button in panel.restart_buttons:
 		check(not button.visible, "從主城出發時沒有「以〇〇重新開始」")
 	check(panel.reward_labels[0].text.contains("+280"), "Base 經驗 +280")
-	check(panel.reward_labels[1].text.contains("+140"), "Job 經驗 +140")
+	# Job 經驗 = Base 經驗 × reward_job_ratio（WP6A.8 起 1.0）。
+	check(panel.reward_labels[1].text.contains("+280"), "Job 經驗 +280")
 	check(panel.level_up_label.visible, "升級提示")
 	check(panel.level_up_label.text.contains("Lv.1 → Lv.3"), "Base Lv.1 → Lv.3")
 	check(panel.level_up_label.text.contains("+6"), "素質點 +6")
-	check(panel.level_up_label.text.contains("Job Lv.0 → Lv.1"), "Job Lv.0 → Lv.1")
+	check(panel.level_up_label.text.contains("Job Lv.0 → Lv.2"), "Job Lv.0 → Lv.2")
 	check(panel.stats_label.text.contains("+50%"), "統計欄寫戰利品加成")
 	var saved: Dictionary = _reload_character()
 	check_equal(int(saved.get("base_level", 0)), 3, "角色檔：Base Lv.3")
-	check_equal(int(saved.get("job_level", -1)), 1, "角色檔：Job Lv.1")
+	check_equal(int(saved.get("job_level", -1)), 2, "角色檔：Job Lv.2")
 	check_equal(int(saved.get("unspent_points", 0)), 6, "角色檔：素質點 6")
 	await screenshot("05_result_defeat")
 	await _click(panel.hub_button)
@@ -194,7 +195,7 @@ func _die_and_return() -> void:
 	if not check(_hub != null, "返回號角堡 → 主城"):
 		return
 	check(_hub.hud.level_label.text.contains("Base Lv.3"), "主城左上：Base Lv.3")
-	check(_hub.hud.level_label.text.contains("Job Lv.1"), "主城左上：Job Lv.1")
+	check(_hub.hud.level_label.text.contains("Job Lv.2"), "主城左上：Job Lv.2")
 	await wait_seconds(0.3)
 	await screenshot("06_back_in_hub")
 
