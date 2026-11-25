@@ -5,13 +5,14 @@
 
 ## 目前位置
 
-- **階段**：6A 試玩回饋與資料重整（11／17 完成），插在 WP6.3 與 WP6.4 之間，做完回到 WP6.4。階段 1～5（含 3A、3B）與 WP6.1～6.3 都已完成。
-- **下一個工作包**：**WP6A.12 魔法師的施法條**（`docs/plans/phase-06a-playtest-fixes.md` 的 WP6A.12）。凍結快照還是 WP6A.8 之前的資料（見待審稿第 48 項）。
-- 頭目（WP6A.10、6A.11）：選招、階段、連招在 `BossController`，招式（含環、落石、毒池、閃離、多波彈幕）在 `MonsterCast`、`HazardField`，玩家異常狀態在 `PlayerStatuses`，元素在 `data/monsters/elements.json`；寫法見 `data/README.md`「怪物技能」，情境 `boss_ai`、`boss_fight`（`--from=<n>` 從第 n 隻開始）。快照上的頭目照舊。
+- **階段**：6A 試玩回饋與資料重整（12／17 完成），插在 WP6.3 與 WP6.4 之間，做完回到 WP6.4。階段 1～5（含 3A、3B）與 WP6.1～6.3 都已完成。
+- **下一個工作包**：**WP6A.13 角色面板統一尺寸、裝備頁、背包**（`docs/plans/phase-06a-playtest-fixes.md` 的 G 類共同規則與 WP6A.13；要先加情境參數 `--scale=canvas_items`）。凍結快照還是 WP6A.8 之前的資料（見待審稿第 48 項）。
+- 頭目（WP6A.10、6A.11）：選招、階段、連招在 `BossController`，招式（含環、落石、毒池、閃離、多波彈幕）在 `MonsterCast`、`HazardField`，玩家異常狀態在 `PlayerStatuses`，元素在 `data/monsters/elements.json`；寫法見 `data/README.md`「怪物技能」，情境 `boss_ai`、`boss_fight`。快照上的頭目照舊。
+- 施法條（WP6A.12）：`CastBarHud`，職業資料 `cast_bars`，情境 `mage_cast_bars`。
 - 玩家構築（WP6A.9）：神祇只能一位（`GodSlot`）；新技能卡的品質加成在 `SkillQuality`。`test_bot_run` 用種子 4（原因在 `docs/reports/phase-06a-balance.md`）。
 - 怪物強度、生成、災主戰、掉落的改動與校正數字在 `docs/reports/phase-06a-balance.md`；災主戰的邏輯在 `CalamityPhase`，情境 `calamity_phase`。
 - 試煉場（WP6A.7）：統領選圖清單最後一項，或 `-- --map=map_proving_grounds`；調平衡時用它看招式與受傷統計。邏輯在 `ProvingGrounds`，面板 `ProvingPanel`。
-- 怪物的行為由 `move`、`skills`、`traits` 組成，技能庫在 `data/monsters/abilities.json`（WP6A.6，寫法見 `data/README.md`「怪物技能」）；B 類的驗證結果在 `docs/reports/phase-06a-data.md`。
+- 怪物的行為由 `move`、`skills`、`traits` 組成，技能庫在 `data/monsters/abilities.json`（WP6A.6，寫法見 `data/README.md`「怪物技能」）。
 - 素質換算的算式在 `data/stats/attributes.json`（WP6A.5，寫法見 `data/README.md`「算式」）；`Expression` 的坑見 `docs/dev-notes.md` 第 4 節。
 - 資料檔在 WP6A.3 依類別拆開：每類資料在哪、合併規則、怎麼新增看 `data/README.md`；改了資料的 `name`／`desc` 要跑 `tools/sync_strings.gd`。
 - 測試分兩種資料（WP6A.4）：機制與平衡測試在凍結快照 `tests/fixtures/data_baseline/` 上跑，資料閘門讀現行資料；寫法與重新產生快照的時機見 `docs/dev-notes.md` 第 2 節。平衡變化看 `tools/balance_report.gd` 產生的 `docs/reports/balance-latest.md`。
@@ -45,7 +46,7 @@
 
 **災主戰的清場是瞬間消失**，沒有淡出演出；列入試玩。
 
-**只有情境（1920×1080、`viewport` 縮放）驗證過，正常遊玩（`canvas_items` 縮放、1600×900）沒看過的版面**：HUD、結算清單、選圖與難度（含試煉場那一項）、試煉場的左側面板、主城、角色面板（狀態、背包、卡片、天賦頁）、行商、鐵匠、史官、馴獸師、礦坑。點地準確度與鏡頭夾限同理（點格線交點看目的地圈是否在游標下；走到地圖四角看玩家是否完整在畫面內）。列入試玩。
+**只有情境（1920×1080、`viewport` 縮放）驗證過，正常遊玩（`canvas_items` 縮放、1600×900）沒看過的版面**：HUD（含施法條）、結算清單、選圖與難度（含試煉場那一項）、試煉場的左側面板、主城、角色面板（狀態、背包、卡片、天賦頁）、行商、鐵匠、史官、馴獸師、礦坑。點地準確度與鏡頭夾限同理（點格線交點看目的地圈是否在游標下；走到地圖四角看玩家是否完整在畫面內）。列入試玩。
 
 **沒有在完整一局裡看過的**：
 - 劍士四個金框與魔法師四個金框的演出（破陣、迴旋刃舞、燎原、碎冰沒有專屬特效）；天賦對兩職業平衡的影響（整合測試與 bot 走沒有角色的路），留給 WP6.5。

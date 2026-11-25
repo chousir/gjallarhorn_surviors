@@ -268,6 +268,7 @@ func test_classes() -> void:
 			_assert_positive(entry, key, class_id)
 		assert_gte(float(entry.get("base_armor", -1.0)), 0.0, "%s 的基礎護甲不為負" % class_id)
 		assert_has(["melee", "ranged"], str(entry.get("attack_type", "")), "%s 的攻擊類型合法" % class_id)
+		assert_true(entry.get("cast_bars") is bool, "%s 的 cast_bars 是 true／false" % class_id)
 		assert_true(
 			GameData.get_balance_section("weapon_classes").has(
 				str(entry.get("default_weapon", ""))

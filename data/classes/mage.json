@@ -29,6 +29,7 @@
 		"greybox_weapon_size": [0.1, 1.5, 0.1],
 		"pre_talent_passives": {},
 		"basic_attack": "mg_basic",
+		"cast_bars": true,
 		"default_start_skill": "mg_fire_bolt",
 		"default_shield": false,
 		"cast_light": true,

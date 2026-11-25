@@ -7,7 +7,7 @@ extends CanvasLayer
 ## - 右上（S1.4-10）：小地圖，左邊是 ＋／－ 縮放與 DPS（傷害統計）按鈕，下面是地圖名與座標；
 ##   傷害統計面板（S1.4-02，K 鍵或按鈕）開在地圖名的下面。
 ## - 下方（SV-04）：技能列（普攻 + 4 格），正上方是道具列（格數 = run_items.slots）。
-## - 角色腳下：小 HP 條（FootHpBar）。寶箱在畫面外時畫面邊緣有方向箭頭（ChestMarker）。
+## - 角色腳下：小 HP 條（FootHpBar）；頭上：施法條（CastBarHud，職業資料 cast_bars 開著時）。寶箱在畫面外時畫面邊緣有方向箭頭（ChestMarker）。
 ## - 升級三選一與寶箱（LevelUpPanel）；生成導演的橫幅、頭目血條、圍攻潮的邊緣閃紅（EventHud）。
 ## - 暫停選單（PauseMenu，Esc）；結算畫面（ResultPanel：陣亡、遠征成功、放棄遠征）。
 ## 文字一律走翻譯表（data/strings/zh_TW.csv）。介面在程式中建立。
@@ -82,6 +82,8 @@ var toast_label: Label
 var banner_label: Label
 var chest_marker: ChestMarker
 var foot_hp: FootHpBar
+## 職業資料 cast_bars 為 false 時是 null。
+var cast_bars: CastBarHud
 var pause_menu: PauseMenu
 
 var _battle: Battle
@@ -135,7 +137,8 @@ func bind(battle: Battle, class_id: String, map_id: String) -> void:
 	pause_menu.abandon_confirmed.connect(abandon_requested.emit)
 
 
-## 需要世界鏡頭的元件（寶箱方向箭頭、腳下的 HP 條）。Arena 在 bind 之後呼叫；畫在其他 HUD 的下面。
+## 需要世界鏡頭的元件（寶箱方向箭頭、腳下的 HP 條、頭上的施法條）。Arena 在 bind 之後呼叫；
+## 畫在其他 HUD 的下面。
 func bind_camera(camera: Camera3D) -> void:
 	chest_marker = ChestMarker.new()
 	add_child(chest_marker)
@@ -145,6 +148,11 @@ func bind_camera(camera: Camera3D) -> void:
 	add_child(foot_hp)
 	move_child(foot_hp, 0)
 	foot_hp.setup(_battle, camera)
+	if bool(GameData.get_class_data(_battle.class_id).get("cast_bars", false)):
+		cast_bars = CastBarHud.new()
+		add_child(cast_bars)
+		move_child(cast_bars, 0)
+		cast_bars.setup(_battle, camera)
 
 
 ## 時段與天氣的文字（Arena 抽好之後給）。

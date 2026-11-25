@@ -167,6 +167,17 @@ func _release(battle: Battle, skill: SkillInstance) -> void:
 		battle.talent_runtime.after_release(battle, skill)
 
 
+## 第 slot 格技能的詠唱進度（0～1）；沒有在詠唱回傳 -1。詠唱時間為 0 的技能與二重詠唱的第二次
+## 都是立刻發動，不會進入詠唱。
+func cast_progress(slot: int) -> float:
+	if slot < 0 or slot >= skills.size():
+		return -1.0
+	var skill: SkillInstance = skills[slot]
+	if not skill.casting or skill.cast_total <= 0.0:
+		return -1.0
+	return clampf(1.0 - skill.cast_remaining / skill.cast_total, 0.0, 1.0)
+
+
 ## 詠唱中、範圍類技能的預警：回傳 [[圓心, 半徑, 已詠唱的比例], …]。
 func warnings(battle: Battle) -> Array[Array]:
 	var result: Array[Array] = []
