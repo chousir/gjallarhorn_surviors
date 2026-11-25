@@ -19,6 +19,7 @@
 | --- | --- |
 | `monsters/<地圖>.json` | 怪物：`mobs`（一般怪）、`minibosses`（頭目）、`bosses`（災主）。`test.json` 是測試地圖用的怪 |
 | `monsters/abilities.json` | 怪物技能庫：移動方式、技能、特性與它們的預設參數（見下方「怪物技能」） |
+| `monsters/elements.json` | 元素（預警顏色、命中時給玩家的異常狀態）與玩家異常狀態的參數（見下方「怪物技能」） |
 | `world/maps/<地圖 ID>.json` | 地圖：`monsters`（出哪些一般怪）、`bosses`（頭目與災主的出場時間）、`waves`（波次表）、`layout`（地形版面） |
 | `world/maps/map_proving_grounds.json` | 試煉場：`proving`（面板的預設生成距離 `spawn_distance`、數量上限 `max_spawn`、素質與等級上限、測試無敵預設 `test_invincible`）；不寫 `monsters` = 全部怪物 |
 | `world/director.json` | 生成：`spawner`、`director`（同場上限、開場緩衝、災主戰 `calamity`）、`events`（圍城、菁英小隊、防守）、`elites`（菁英的體型、HP、傷害、經驗倍率）、`difficulty`（難度滑桿的倍率範圍）。見下方「出怪與災主戰」 |
@@ -154,7 +155,17 @@
 
 - 重擊到召喚、彈幕、齊射是**預警招式**：一般怪在冷卻好了、玩家在 `range` 內、沒被控制時放，預備期間原地不動。傷害乘上難度的敵人傷害倍率（菁英的傷害倍率只乘接觸傷害，不乘招式）。
 - 全場同時預備中的一般怪招式最多 `engine/crowd.json` 的 `enemies.cast_limit` 個；超過時那一招這次不放，冷卻照算。
-- **頭目與災主**只能用預警招式，依 `skills` 的順序每隔 `attack_cooldown` 秒輪流放（`range`、`cooldown` 不看）。至少要一招。
+- **頭目與災主**只能用預警招式，至少要一招。每隔 `attack_cooldown` 秒挑一招（詳細算法見 `docs/design/03-formulas.md` 第 19 節）：
+  - 頭目自己沒寫 `range`、`cooldown` 的招，不套技能庫給一般怪的預設：不限距離、沒有自己的冷卻。
+  - `"range": [0.0, 6.0]`：玩家距離在 0～6 才放；只寫一個數字等於 `[0, 那個數]`。一招都不符合時頭目繼續追，不空放。
+  - `weight`（預設 1）：出現次數的比例；權重相同又都能放時依序輪流。
+  - `track`：預警的最後幾秒才鎖定方向（之前跟著玩家轉）。
+  - `combo: {"repeat": 3, "interval": 0.35}`：連放 3 段，每段重新瞄準。
+  - `element`：元素（`monsters/elements.json`）；寫在怪物上是每一招的預設。預警用元素的顏色，命中給玩家異常狀態。
+  - `phases: [{"hp_below": 0.5, "skills": [...], "tempo": 0.85, "banner": "翻譯鍵"}]`：HP 低於一半換成這張招式表，冷卻與預警 × 0.85；`banner` 沒寫用通用的橫幅。
+  - 資料閘門：每張招式表（含每一段）都要有一招從距離 0 開始、範圍蓋到「身體半徑 + `boss_ai.close_reach`」。玩家貼在頭目身邊時，每招有傷害的範圍一律命中。
+- `monsters/abilities.json` 的平衡區段 `boss_ai.close_reach`：貼身一律命中的距離（加在身體半徑上）。
+- `monsters/elements.json`：只有平衡區段——`elements`（每種元素的預警顏色 `color` 與命中時的狀態 `status`）、`player_statuses`（持續傷害的間隔 `tick`、定身上限 `root_max`）。新增元素時也要在 `strings/zh_TW.csv` 加狀態名 `PLAYER_STATUS_<狀態>`。
 - 想改某種技能的預設值（所有用它、又沒覆寫的怪都會變），改 `monsters/abilities.json`；只改一隻怪就在那隻怪的 `skills` 裡覆寫。
 
 ## 怎麼新增

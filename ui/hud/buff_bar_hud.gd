@@ -9,6 +9,7 @@ extends HBoxContainer
 ## - 本局的轉化神祇：神祇名（不含稱號），角標 = 精煉層數（「+n」，沒有精煉時不寫）；
 ##   芬里爾之血這類有觸發條件的，條件成立時框線變亮。
 ## - 護盾（神祇馬格尼等）：「護盾」，角標 = 目前護盾量。
+## - 玩家的異常狀態（PlayerStatuses：緩速、定身、燃燒等）：狀態名，角標 = 剩餘秒數，紅框。
 
 const SLOT_SIZE: Vector2 = Vector2(76.0, 46.0)
 const NAME_FONT_SIZE: int = 15
@@ -16,10 +17,12 @@ const BADGE_FONT_SIZE: int = 15
 const SLOT_COLOR: Color = Color(0.1, 0.12, 0.16, 0.88)
 const BORDER: Color = Color(0.5, 0.6, 0.75)
 const ACTIVE_BORDER: Color = Color(1.0, 0.85, 0.35)
+const DEBUFF_BORDER: Color = Color(1.0, 0.35, 0.3)
 ## entries 每一筆的欄位。
 const KEY_NAME: String = "name"
 const KEY_BADGE: String = "badge"
 const KEY_ACTIVE: String = "active"
+const KEY_DEBUFF: String = "debuff"
 
 var slots: Array[PanelContainer] = []
 ## 目前顯示的內容（情境用）。
@@ -51,7 +54,7 @@ func refresh(battle: Battle) -> void:
 		slots.append(slot)
 
 
-## 目前生效的增益（順序：增益技能、神祇、護盾）。
+## 目前生效的增益（順序：增益技能、神祇、護盾、異常狀態）。
 static func entries(battle: Battle) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for skill: SkillInstance in battle.skills.skills:
@@ -90,6 +93,18 @@ static func entries(battle: Battle) -> Array[Dictionary]:
 				}
 			)
 		)
+	for key: String in battle.player_statuses.active:
+		(
+			list
+			. append(
+				{
+					KEY_NAME: SkillTooltip.tr_key("PLAYER_STATUS_%s" % key.to_upper()),
+					KEY_BADGE: str(ceili(battle.player_statuses.remaining(key))),
+					KEY_ACTIVE: false,
+					KEY_DEBUFF: true,
+				}
+			)
+		)
 	return list
 
 
@@ -99,7 +114,10 @@ func _slot(entry: Dictionary) -> PanelContainer:
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.bg_color = SLOT_COLOR
-	style.border_color = ACTIVE_BORDER if bool(entry[KEY_ACTIVE]) else BORDER
+	var debuff: bool = bool(entry.get(KEY_DEBUFF, false))
+	style.border_color = (
+		DEBUFF_BORDER if debuff else (ACTIVE_BORDER if bool(entry[KEY_ACTIVE]) else BORDER)
+	)
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(6)
 	panel.add_theme_stylebox_override("panel", style)
@@ -114,7 +132,7 @@ func _slot(entry: Dictionary) -> PanelContainer:
 	badge.text = str(entry[KEY_BADGE])
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	badge.add_theme_color_override("font_color", ACTIVE_BORDER)
+	badge.add_theme_color_override("font_color", DEBUFF_BORDER if debuff else ACTIVE_BORDER)
 	panel.add_child(badge)
 	return panel
 

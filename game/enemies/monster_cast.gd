@@ -12,7 +12,11 @@ extends RefCounted
 ##   （同一隻怪同時存活的召喚物最多 count 隻）。
 ## - barrage：預警後向四周平均射出 count 發；volley：朝玩家扇形射出 count 發（spread_deg）。
 ## 範圍與投射物的傷害乘上 damage_scale（難度的敵人傷害倍率），並帶著「施放者／招式」的來源 ID
-## （Battle.damage_taken；受傷統計用）。
+## （Battle.damage_taken；受傷統計用）與招式的 element。
+## 頭目另外給：tempo（預備時間的倍數，第二階段變快）、guard_reach（有傷害的範圍加上貼身範圍：
+## 結算時玩家離施放者中心「身體半徑 + guard_reach」以內也算命中）。
+## track（秒）> 0 的招：預備期間扇形與衝撞的方向、撲擊與「打玩家位置」的重擊位置一直跟著玩家，
+## 到出招前 track 秒才鎖定（撲擊至少在起跳時鎖定）。衝撞與撲擊照鎖定時的方向與位置出招。
 ## battle 只當參數傳進來，不保存。同一個物件可以重複使用（召喚物的紀錄跨招保留）。
 
 ## 收招後恢復追擊前的停頓（秒）。
@@ -43,12 +47,26 @@ var _leaped: bool = false
 var _aim: Vector2 = Vector2.RIGHT
 var _target: Vector2 = Vector2.ZERO
 var _marks: PackedVector2Array = []
+## 這一招的第一個範圍（追蹤時要轉向或移動的那個）與全部有傷害的範圍（貼身範圍跟著施放者）。
+var _main: HazardField.Hazard = null
+var _damaging: Array[HazardField.Hazard] = []
+## 追蹤到這個時間點（預備開始起算）；不追蹤時是 0。
+var _lock_at: float = 0.0
+var _guard_reach: float = 0.0
 ## 召喚出來的怪的識別碼（算同時存活數用）。
 var _summons: PackedInt32Array = []
 
 
 ## 開始預備：放預警範圍、讓怪原地停住。index：施放者在 EnemyManager 的索引。
-func begin(battle: Battle, index: int, data: Dictionary, scale: float) -> void:
+## tempo：預備時間的倍數；guard：貼身範圍（身體半徑之外再加的距離，0 = 沒有）。
+func begin(
+	battle: Battle,
+	index: int,
+	data: Dictionary,
+	scale: float,
+	tempo: float = 1.0,
+	guard: float = 0.0
+) -> void:
 	skill = data
 	damage_scale = scale
 	active = true
@@ -56,8 +74,15 @@ func begin(battle: Battle, index: int, data: Dictionary, scale: float) -> void:
 	var position: Vector2 = enemies.positions[index]
 	var player: Vector2 = battle.motor.position
 	_elapsed = 0.0
-	_windup = float(skill.get("windup", 1.0))
+	_windup = float(skill.get("windup", 1.0)) * tempo
 	_duration = _windup
+	_main = null
+	_damaging.clear()
+	_guard_reach = enemies.radii[index] + guard if guard > 0.0 else 0.0
+	var track: float = float(skill.get("track", 0.0))
+	if str(skill.get("id", "")) == "pounce":
+		track = maxf(track, float(skill.get("leap_time", 0.2))) if track > 0.0 else 0.0
+	_lock_at = maxf(0.0, _windup - track) if track > 0.0 else 0.0
 	_followups = 0
 	_leaped = false
 	_marks.clear()
@@ -108,7 +133,8 @@ func begin(battle: Battle, index: int, data: Dictionary, scale: float) -> void:
 		"barrage", "volley":
 			hazards.add_circle(position, enemies.radii[index] * CHARGE_UP_RING, _windup, 0.0)
 	if hazard != null:
-		hazard.source = source
+		_main = hazard
+		_mark_damaging(hazard, position)
 	# 預備期間原地不動（撲擊與衝鋒到時候另外下指令）。
 	enemies.command(index, Vector2.ZERO, _duration)
 
@@ -127,7 +153,11 @@ func advance(battle: Battle, index: int, delta: float) -> bool:
 			_windup,
 			float(skill.get("damage", 0.0)) * damage_scale
 		)
-		followup.source = source
+		_mark_damaging(followup, enemies.positions[index])
+	if _elapsed < _lock_at:
+		_track(battle, kind)
+	for hazard: HazardField.Hazard in _damaging:
+		hazard.guard_center = enemies.positions[index]
 	if kind == "pounce" and not _leaped:
 		var leap_time: float = float(skill.get("leap_time", 0.2))
 		if _elapsed >= _windup - leap_time:
@@ -140,6 +170,35 @@ func advance(battle: Battle, index: int, delta: float) -> bool:
 	_release(battle, index, kind)
 	active = false
 	return true
+
+
+## 追蹤中：方向與目標位置跟著玩家。
+func _track(battle: Battle, kind: String) -> void:
+	var player: Vector2 = battle.motor.position
+	if _main == null or player == _main.origin:
+		return
+	match kind:
+		"cone", "line_charge":
+			_aim = (player - _main.origin).normalized()
+			_main.direction = _aim
+		"pounce":
+			_target = player
+			_main.origin = player
+		"slam":
+			if str(skill.get("target", "self")) == "player":
+				_target = player
+				_main.origin = player
+
+
+## 有傷害的範圍：來源、元素、貼身範圍。
+func _mark_damaging(hazard: HazardField.Hazard, caster: Vector2) -> void:
+	hazard.source = source
+	hazard.element = str(skill.get("element", ""))
+	if hazard.damage <= 0.0:
+		return
+	hazard.guard_center = caster
+	hazard.guard_reach = _guard_reach
+	_damaging.append(hazard)
 
 
 ## 預備結束的那一刻：衝鋒、召喚、射擊（範圍的傷害由 HazardField 自己結算）。
@@ -165,19 +224,23 @@ func _release(battle: Battle, index: int, kind: String) -> void:
 					room -= 1
 		"barrage":
 			var amount: int = int(skill.get("count", 1))
+			var directions: Array[Vector2] = []
 			for k: int in amount:
-				_fire(battle, position, Vector2.RIGHT.rotated(TAU * k / amount))
+				directions.append(Vector2.RIGHT.rotated(TAU * k / amount))
+			_fire_all(battle, position, directions)
 		"volley":
 			var amount: int = int(skill.get("count", 1))
 			var spread: float = deg_to_rad(float(skill.get("spread_deg", 0.0)))
 			var aim: Vector2 = (battle.motor.position - position).normalized()
+			var directions: Array[Vector2] = []
 			for k: int in amount:
 				var offset: float = (
 					0.0
 					if amount == 1
 					else lerpf(-spread * 0.5, spread * 0.5, float(k) / (amount - 1))
 				)
-				_fire(battle, position, aim.rotated(offset))
+				directions.append(aim.rotated(offset))
+			_fire_all(battle, position, directions)
 		_:
 			enemies.command(index, Vector2.ZERO, RECOVER_TIME)
 
@@ -192,6 +255,24 @@ func alive_summons(enemies: EnemyManager) -> int:
 	return alive.size()
 
 
+## 射出一整組；有貼身範圍、玩家在範圍內、又沒有任何一發的路線會碰到玩家時，補一下必中
+## （用一個立刻結算的範圍；有一發會碰到時就交給那一發，所以貼身時剛好一下）。
+func _fire_all(battle: Battle, from: Vector2, directions: Array[Vector2]) -> void:
+	var player: Vector2 = battle.motor.position
+	var reach: float = float(skill.get("projectile_radius", 0.3)) + battle.motor.radius
+	var covered: bool = false
+	for direction: Vector2 in directions:
+		_fire(battle, from, direction)
+		var offset: Vector2 = player - from
+		if offset.dot(direction) >= 0.0 and absf(direction.cross(offset)) <= reach:
+			covered = true
+	if _guard_reach <= 0.0 or covered or from.distance_to(player) > _guard_reach:
+		return
+	var damage: float = float(skill.get("damage", 0.0)) * damage_scale
+	var guard: HazardField.Hazard = battle.hazards.add_circle(from, 0.0, 0.0, damage)
+	_mark_damaging(guard, from)
+
+
 func _fire(battle: Battle, from: Vector2, direction: Vector2) -> void:
 	var speed: float = float(skill.get("projectile_speed", 1.0))
 	battle.hostile.fire(
@@ -200,5 +281,6 @@ func _fire(battle: Battle, from: Vector2, direction: Vector2) -> void:
 		float(skill.get("projectile_radius", 0.3)),
 		float(skill.get("damage", 0.0)) * damage_scale,
 		PROJECTILE_RANGE / speed,
-		source
+		source,
+		str(skill.get("element", ""))
 	)

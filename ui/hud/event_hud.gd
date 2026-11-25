@@ -21,6 +21,7 @@ const FLASH_ALPHA: float = 0.55
 const TEXT_KEYS: Dictionary[String, String] = {
 	SpawnDirector.ANNOUNCE_BOSS: "UI_BOSS_ARRIVES",
 	SpawnDirector.ANNOUNCE_CALAMITY: "UI_CALAMITY_ARRIVES",
+	BossController.ANNOUNCE_PHASE: "UI_BOSS_PHASE",
 	EventDirector.KIND_SIEGE_WARNING: "UI_SIEGE_WARNING",
 	EventDirector.KIND_ELITE_SQUAD: "UI_EVENT_ELITE_SQUAD",
 	EventDirector.KIND_DEFENSE_START: "UI_EVENT_DEFENSE_START",
@@ -137,6 +138,10 @@ func describe(announcement: Dictionary) -> String:
 	var id: String = str(announcement.get("id", ""))
 	if kind == SpawnDirector.ANNOUNCE_BOSS or kind == SpawnDirector.ANNOUNCE_CALAMITY:
 		return tr(TEXT_KEYS[kind]) % tr(monster_name_key(id))
+	if kind == BossController.ANNOUNCE_PHASE:
+		# 資料可以指定自己的翻譯鍵；文字裡有 %s 時填頭目名稱。
+		var text: String = tr(str(announcement.get("text", TEXT_KEYS[kind])))
+		return text % tr(monster_name_key(id)) if text.contains("%s") else text
 	if kind == EventDirector.KIND_ELITE_SQUAD:
 		return tr(TEXT_KEYS[kind]) % id
 	return tr(TEXT_KEYS[kind]) if TEXT_KEYS.has(kind) else ""

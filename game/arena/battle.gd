@@ -76,6 +76,11 @@ var director: SpawnDirector = null
 ## 敵方投射物（遠程怪、頭目的彈幕）與頭目的預警範圍。
 var hostile: HostileProjectiles
 var hazards: HazardField = HazardField.new()
+## 玩家的異常狀態（怪物招式的元素命中時給）與元素表（平衡區段 elements：元素 ID → color、status）。
+var player_statuses: PlayerStatuses = PlayerStatuses.new({})
+var element_table: Dictionary = {}
+## 頭目的貼身範圍（身體半徑之外再加的距離；平衡區段 boss_ai.close_reach，沒有時 0 = 不啟用）。
+var boss_close_reach: float = 0.0
 ## 這一場的怪物種類表：傳進來的清單 + 各種一般怪的菁英版（EliteRoster）。索引 = EnemyManager 的種類索引。
 var roster: Array[Dictionary] = []
 var projectiles: ProjectileManager
@@ -234,6 +239,9 @@ func _init(
 	spawner = EnemySpawner.new(enemies, map, rng, roster, _section(balance, "spawner"))
 	spawner.setup_elites(elite_config if elite_config is Dictionary else {}, loot_rng)
 	projectiles = ProjectileManager.new(map, _section(balance, "projectiles"))
+	boss_close_reach = float(_section(balance, "boss_ai").get("close_reach", 0.0))
+	player_statuses = PlayerStatuses.new(_section(balance, "player_statuses"))
+	element_table = _section(balance, "elements")
 	hostile = HostileProjectiles.new(
 		map, int(_section(balance, "projectiles").get("hostile_capacity", 0))
 	)
@@ -303,6 +311,7 @@ func set_item_table(table: Dictionary[String, Dictionary]) -> void:
 func move_player(input_direction: Vector2, delta: float) -> void:
 	if is_over() or awaiting_draft():
 		return
+	motor.speed_scale = player_statuses.speed_multiplier()
 	motor.step(input_direction, delta)
 
 
@@ -332,8 +341,9 @@ func step(delta: float, view: Rect2) -> void:
 			god.on_player_hit(self, enemy)
 	if player_damage_enabled:
 		_take_hits(enemies.step_hits, damage_taken.contact_sources(enemies.step_hit_types))
-		_take_hits(hostile.step_hits, hostile.step_hit_sources)
-		_take_hits(hazards.step_hits, hazards.step_hit_sources)
+		_take_hits(hostile.step_hits, hostile.step_hit_sources, hostile.step_hit_elements)
+		_take_hits(hazards.step_hits, hazards.step_hit_sources, hazards.step_hit_elements)
+		_take_status_ticks(delta)
 		if is_over():
 			return
 	# 異常狀態的倒數與持續傷害（經由 hits 結算，和普攻、投射物一樣會掉魂晶、記來源）。
@@ -435,8 +445,11 @@ func _step_hostile(delta: float) -> void:
 ## 玩家承受這一步的傷害（接觸、敵方投射物、頭目範圍；03-formulas.md 第 9 節，S1.7-09～10）：
 ## 每一下先擲迴避（成功 = Miss，傷害 0，在玩家頭上顯示 Miss），否則扣固定護甲、乘百分比減傷與
 ## 裝備 DEF%，最低 1。sources：與 raw_hits 同索引的來源 ID（DamageTakenLog；空 = 不記）。
+## elements：與 raw_hits 同索引的元素（沒被迴避的那一下給玩家元素的異常狀態，PlayerStatuses）。
 func _take_hits(
-	raw_hits: PackedFloat32Array, sources: PackedInt32Array = PackedInt32Array()
+	raw_hits: PackedFloat32Array,
+	sources: PackedInt32Array = PackedInt32Array(),
+	elements: PackedStringArray = PackedStringArray()
 ) -> void:
 	if raw_hits.is_empty() or is_over():
 		return
@@ -463,6 +476,25 @@ func _take_hits(
 		step_hits_taken += 1
 		if god != null and dealt > 0.0:
 			god.on_player_damaged(self, dealt)
+		if k < elements.size() and element_table.has(elements[k]):
+			var spec: Variant = element_table[elements[k]].get("status", {})
+			if spec is Dictionary:
+				player_statuses.apply(spec, mitigated, sources[k] if k < sources.size() else -1)
+
+
+## 異常狀態的倒數與持續傷害：護盾照常吸收、記在命中那一招名下；不擲迴避、不再扣護甲，
+## 不算「被打中」（不觸發神祇的受傷效果）。
+func _take_status_ticks(delta: float) -> void:
+	player_statuses.step(delta)
+	for k: int in player_statuses.step_ticks.size():
+		if is_over():
+			return
+		var amount: float = player_statuses.step_ticks[k]
+		damage_taken.record(player_statuses.step_tick_sources[k], amount)
+		var dealt: float = run.take_hit(run.absorb(amount))
+		if test_invincible:
+			run.hp = run.max_hp
+		damage_numbers.add_player_hit(motor.position, dealt)
 
 
 ## 結算這一步的每一下傷害：傷害數字、累計傷害、擊殺數、在死亡位置掉魂晶。

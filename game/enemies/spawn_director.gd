@@ -261,8 +261,11 @@ func _attach_boss(
 
 
 ## 發一則公告（HUD 顯示橫幅）。
-func announce(kind: String, id: String) -> void:
+## text：顯示用的翻譯鍵（可省略，HUD 用這個種類的預設文字）。
+func announce(kind: String, id: String, text: String = "") -> void:
 	var entry: Dictionary = {"kind": kind, "id": id}
+	if not text.is_empty():
+		entry["text"] = text
 	announcements.append(entry)
 	history.append(entry)
 

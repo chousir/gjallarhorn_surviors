@@ -115,9 +115,17 @@ func _place(k: int, hazard: HazardField.Hazard) -> void:
 	var progress: float = hazard.progress()
 	var yaw: float = -atan2(hazard.direction.y, hazard.direction.x)
 	var mark: bool = hazard.damage <= 0.0
-	_area_materials[k].albedo_color = MARK_COLOR if mark else AREA_COLOR
+	# 有元素的招用元素的顏色（elements 平衡區段的 color），透明度照預設的外框與填色。
+	var area_color: Color = AREA_COLOR
+	var fill_color: Color = FILL_COLOR
+	var element: Dictionary = _battle.element_table.get(hazard.element, {})
+	if element.has("color"):
+		var tint: Color = Color.html(str(element["color"]))
+		area_color = Color(tint, AREA_COLOR.a)
+		fill_color = Color(tint, FILL_COLOR.a)
+	_area_materials[k].albedo_color = MARK_COLOR if mark else area_color
 	_fill_materials[k].albedo_color = (
-		FLASH_COLOR if hazard.resolved else (MARK_COLOR if mark else FILL_COLOR)
+		FLASH_COLOR if hazard.resolved else (MARK_COLOR if mark else fill_color)
 	)
 	area.position = Vector3(hazard.origin.x, AREA_HEIGHT, hazard.origin.y)
 	fill.position = Vector3(hazard.origin.x, FILL_HEIGHT, hazard.origin.y)

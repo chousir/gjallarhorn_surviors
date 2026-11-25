@@ -7,8 +7,8 @@ const MAP_ID_PREFIX: String = "map_"
 const MONSTER_ID_PREFIX: Dictionary[String, String] = {
 	"normal": "mob_", "miniboss": "mini_", "boss": "boss_"
 }
-## 技能參數裡不必是正數的（重擊的補圓間隔可以是 0）。
-const ZERO_OK_PARAMS: Array[String] = ["spacing"]
+## 技能參數裡不必是正數的（重擊的補圓間隔、頭目招式的最小距離與追蹤時間可以是 0）。
+const ZERO_OK_PARAMS: Array[String] = ["spacing", "min_range", "track"]
 ## 空間雜湊格的格寬要比「兩隻最大的怪剛好相碰」的距離再多這麼多，
 ## 推擠才能只看相鄰的格子（含讓路的判定距離與一幀內的移動量）。
 const HASH_CELL_SLACK: float = 0.1
@@ -553,6 +553,42 @@ func _check_abilities(monster: Dictionary) -> void:
 		for key: Variant in data:
 			if data[key] is float and not ZERO_OK_PARAMS.has(str(key)):
 				_assert_positive(data, str(key), "%s.%s" % [monster_id, ability_id])
+
+
+## 頭目：每一張招式表（登場時與每一段）都有一招從距離 0 起、範圍蓋到貼身（身體半徑 + close_reach），
+## 玩家貼著時不會一招都放不出來；招式的元素在 elements 平衡區段裡；異常狀態都有顯示名稱。
+func test_boss_skill_tables_cover_close_range() -> void:
+	var reach: float = float(GameData.balance.get("boss_ai", {}).get("close_reach", 0.0))
+	assert_gt(reach, 0.0, "boss_ai.close_reach 是正數")
+	var elements: Dictionary = GameData.balance.get("elements", {})
+	assert_false(elements.is_empty(), "有 elements 平衡區段")
+	for monster: Dictionary in GameData.monsters:
+		var monster_id: String = str(monster.get("id", ""))
+		if str(monster.get("rank", "normal")) == "normal":
+			continue
+		var tables: Array = [monster.get("skills", [])]
+		for phase: Variant in monster.get("phases", []):
+			tables.append((phase as Dictionary).get("skills", []))
+		for table: Variant in tables:
+			var covered: bool = false
+			for skill: Variant in table:
+				var entry: Dictionary = skill
+				var close_enough: bool = (
+					not entry.has(MonsterAbilities.RANGE)
+					or float(entry[MonsterAbilities.RANGE]) >= float(monster["radius"]) + reach
+				)
+				if float(entry.get(MonsterAbilities.MIN_RANGE, 0.0)) <= 0.0 and close_enough:
+					covered = true
+				var element: String = str(entry.get("element", ""))
+				if not element.is_empty():
+					assert_true(elements.has(element), "%s 的元素 %s 有定義" % [monster_id, element])
+			assert_true(covered, "%s 的每張招式表都有貼身能放的招" % monster_id)
+	for element: String in elements:
+		var data: Dictionary = elements[element]
+		assert_true(str(data.get("color", "")).is_valid_html_color(), "%s 的顏色" % element)
+		var status: Dictionary = data.get("status", {})
+		var key: String = str(status.get("kind", status.get("id", ""))).to_upper()
+		assert_ne(tr("PLAYER_STATUS_%s" % key), "PLAYER_STATUS_%s" % key, "%s 的狀態有名稱" % element)
 
 
 func test_monster_ability_library() -> void:

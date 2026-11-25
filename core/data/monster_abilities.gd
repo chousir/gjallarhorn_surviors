@@ -7,6 +7,12 @@ extends RefCounted
 ## 展開後：move 是一個物件、skills 與 traits 是物件陣列，每個物件 = {"id": …} + 全部參數（預設值
 ## 合併覆寫）。特性另外寫成其他程式讀的欄位：heavy → knockback_immune、cc_resistance；
 ## swarm → group_size、group_spread。沒有 heavy 的怪 cc_resistance = 0、knockback_immune = false。
+##
+## 預警招式（CAST_SKILLS）另外可以寫技能庫沒有的 CAST_EXTRA_PARAMS（元素、追蹤、權重、連招），
+## range 可以寫成 [最小, 最大]（展開成 min_range 與 range）。怪物的 element 是它每一招的預設元素。
+## 頭目與災主：沒有自己寫 range、cooldown 的招不套技能庫的預設值（那是給一般怪的），
+## 展開後沒有這兩個欄位 = 不限距離、沒有自己的冷卻（BossController）。
+## phases 的每一段的 skills 照同樣規則展開。
 
 const KIND_MOVE: String = "move"
 const KIND_SKILL: String = "skill"
@@ -23,6 +29,15 @@ const TRAIT_SWARM: String = "swarm"
 const SUMMON: String = "summon"
 const SLAM: String = "slam"
 const SLAM_TARGETS: PackedStringArray = ["self", "player"]
+## 預警招式可以寫、技能庫裡沒有的參數與型別。
+const CAST_EXTRA_PARAMS: Dictionary = {
+	"element": TYPE_STRING, "track": TYPE_FLOAT, "weight": TYPE_FLOAT, "combo": TYPE_DICTIONARY
+}
+const RANGE: String = "range"
+const MIN_RANGE: String = "min_range"
+## 頭目沒寫時不套技能庫預設值的參數。
+const BOSS_OWN_PARAMS: PackedStringArray = ["range", "cooldown"]
+const RANKS_BIG: PackedStringArray = ["miniboss", "boss"]
 ## 改版前的欄位：寫在怪物上代表資料沒跟著改（現在寫在 move、skills、traits）。
 const LEGACY_KEYS: PackedStringArray = [
 	"behavior",
@@ -88,10 +103,14 @@ func resolve(monster: Dictionary, monster_ids: Dictionary) -> Dictionary:
 	result["move"] = (
 		_entry(monster["move"], KIND_MOVE, where) if monster.has("move") else {"id": DEFAULT_MOVE}
 	)
-	result["skills"] = _entries(monster.get("skills", []), KIND_SKILL, where)
+	var big: bool = RANKS_BIG.has(str(monster.get("rank", "normal")))
+	var element: String = str(monster.get("element", ""))
+	result["skills"] = _entries(monster.get("skills", []), KIND_SKILL, where, big, element)
 	result["traits"] = _entries(monster.get("traits", []), KIND_TRAIT, where)
 	_apply_traits(result)
-	_check_skills(result, monster_ids, where)
+	_check_skills(result, result["skills"], monster_ids, where)
+	if monster.has("phases"):
+		result["phases"] = _phases(monster, monster_ids, where, big, element)
 	return result
 
 
@@ -102,19 +121,59 @@ func add_skills(monster: Dictionary, skills: Array, monster_ids: Dictionary) -> 
 	var list: Array = result.get("skills", [])
 	list.append_array(_entries(skills, KIND_SKILL, where))
 	result["skills"] = list
-	_check_skills(result, monster_ids, where)
+	_check_skills(result, list, monster_ids, where)
 	return result
 
 
-func _entries(raw: Variant, kind: String, where: String) -> Array[Dictionary]:
+## 頭目的階段：[{"hp_below": 0～1, "skills": [...], "tempo": > 0, "banner": 翻譯鍵（可省略）}]，
+## 依 hp_below 由大到小排好。
+func _phases(
+	monster: Dictionary, monster_ids: Dictionary, where: String, big: bool, element: String
+) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var raw: Variant = monster["phases"]
+	if not big or not raw is Array:
+		problems.append("%s: phases must be a list on a boss" % where)
+		return result
+	for value: Variant in raw:
+		var phase: Dictionary = (value as Dictionary).duplicate(true) if value is Dictionary else {}
+		var below: float = float(phase.get("hp_below", 0.0))
+		if below <= 0.0 or below >= 1.0:
+			problems.append("%s: phase hp_below must be between 0 and 1" % where)
+		if float(phase.get("tempo", 1.0)) <= 0.0:
+			problems.append("%s: phase tempo must be positive" % where)
+		phase["skills"] = _entries(phase.get("skills", []), KIND_SKILL, where, big, element)
+		_check_skills(monster, phase["skills"], monster_ids, where)
+		result.append(phase)
+	result.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool: return a["hp_below"] > b["hp_below"]
+	)
+	return result
+
+
+## big：頭目（BOSS_OWN_PARAMS 沒寫就不套預設值）；element：沒寫元素的預警招式用的元素。
+func _entries(
+	raw: Variant, kind: String, where: String, big: bool = false, element: String = ""
+) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if not raw is Array:
 		problems.append("%s: %s must be a list" % [where, kind])
 		return result
 	for value: Variant in raw:
 		var entry: Dictionary = _entry(value, kind, where)
-		if not entry.is_empty():
-			result.append(entry)
+		if entry.is_empty():
+			continue
+		if CAST_SKILLS.has(str(entry["id"])):
+			var written: Dictionary = value if value is Dictionary else {}
+			if big:
+				for param: String in BOSS_OWN_PARAMS:
+					if not written.has(param):
+						entry.erase(param)
+						if param == RANGE:
+							entry.erase(MIN_RANGE)
+			if not entry.has("element") and not element.is_empty():
+				entry["element"] = element
+		result.append(entry)
 	return result
 
 
@@ -134,6 +193,21 @@ func _entry(raw: Variant, kind: String, where: String) -> Dictionary:
 	result.merge(params.duplicate(true))
 	for param: Variant in overrides:
 		if str(param) == "id":
+			continue
+		var cast: bool = CAST_SKILLS.has(str(result["id"]))
+		if cast and CAST_EXTRA_PARAMS.has(param):
+			if typeof(overrides[param]) != int(CAST_EXTRA_PARAMS[param]):
+				problems.append("%s: %s.%s has the wrong type" % [where, result["id"], param])
+			else:
+				result[param] = overrides[param]
+			continue
+		if cast and str(param) == RANGE and overrides[param] is Array:
+			var band: Array = overrides[param]
+			if band.size() != 2 or float(band[0]) < 0.0 or float(band[1]) < float(band[0]):
+				problems.append("%s: %s.range must be [min, max]" % [where, result["id"]])
+			else:
+				result[MIN_RANGE] = float(band[0])
+				result[RANGE] = float(band[1])
 			continue
 		if not params.has(param):
 			problems.append("%s: %s has no parameter %s" % [where, result["id"], param])
@@ -158,8 +232,9 @@ static func _apply_traits(monster: Dictionary) -> void:
 				monster["group_spread"] = float(entry.get("group_spread", 0.0))
 
 
-func _check_skills(monster: Dictionary, monster_ids: Dictionary, where: String) -> void:
-	var skills: Array = monster.get("skills", [])
+func _check_skills(
+	monster: Dictionary, skills: Array, monster_ids: Dictionary, where: String
+) -> void:
 	if skills.size() > MAX_SKILLS:
 		problems.append("%s: at most %d skills" % [where, MAX_SKILLS])
 	var boss: bool = str(monster.get("rank", "normal")) != "normal"
@@ -173,3 +248,10 @@ func _check_skills(monster: Dictionary, monster_ids: Dictionary, where: String) 
 			problems.append("%s: summon target not found: %s" % [where, entry.get("monster", "")])
 		if skill_id == SLAM and not SLAM_TARGETS.has(str(entry.get("target", ""))):
 			problems.append("%s: slam target must be self or player" % where)
+		if float(entry.get("weight", 1.0)) <= 0.0 or float(entry.get("track", 0.0)) < 0.0:
+			problems.append(
+				"%s: %s weight must be positive, track not negative" % [where, skill_id]
+			)
+		var combo: Dictionary = entry.get("combo", {})
+		if int(combo.get("repeat", 1)) < 1 or float(combo.get("interval", 0.0)) < 0.0:
+			problems.append("%s: %s combo needs repeat >= 1, interval >= 0" % [where, skill_id])

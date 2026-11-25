@@ -142,5 +142,8 @@
 			"params": {"group_size": 5, "group_spread": 1.6}
 		},
 		{"id": "heavy", "name": "沉重", "kind": "trait", "params": {"cc_resistance": 0.3}}
-	]
+	],
+	"balance": {
+		"boss_ai": {"close_reach": 1.2}
+	}
 }

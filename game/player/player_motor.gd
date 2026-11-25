@@ -22,6 +22,8 @@ var facing: Vector2 = Vector2(0.0, 1.0)
 var velocity: Vector2 = Vector2.ZERO
 ## 每秒移動距離（= base_move_speed × (1 + 移動速度加成)，Battle.refresh_stats 同步）。
 var move_speed: float = 0.0
+## 異常狀態的移速倍數（定身 0、緩速 1 − 強度；Battle.move_player 每步設定）。
+var speed_scale: float = 1.0
 ## 平衡區段 player.move_speed。
 var base_move_speed: float = 0.0
 ## 碰撞半徑。
@@ -79,9 +81,9 @@ func step(input_direction: Vector2, delta: float) -> void:
 	var desired: Vector2 = Vector2.ZERO
 	if input_direction.length_squared() > MOVE_EPSILON:
 		clear_destination()
-		desired = input_direction.normalized() * move_speed * delta
+		desired = input_direction.normalized() * move_speed * speed_scale * delta
 	elif not _path.is_empty():
-		desired = _advance_along_path(move_speed * delta)
+		desired = _advance_along_path(move_speed * speed_scale * delta)
 	if desired.length_squared() <= MOVE_EPSILON:
 		velocity = Vector2.ZERO
 		return

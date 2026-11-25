@@ -2,6 +2,8 @@ class_name HazardField
 extends RefCounted
 ## 帶預警的攻擊範圍（頭目與災主的攻擊）。每個範圍先在地上顯示 windup 秒（由外框往內填滿），
 ## 時間到的那一步結算：玩家的身體碰到範圍就受到一下傷害（原始值，由 Battle 套用迴避、護甲與減傷）。
+## 頭目的範圍另外有「貼身範圍」（guard_center、guard_reach）：結算時玩家中心在這個距離內也算命中，
+## 頭目身邊沒有安全區（BossController）。每個範圍帶著元素（打中時給玩家的異常狀態）。
 ## 結算後再留 LINGER 秒給顯示端閃一下，然後移除。傷害為 0 的範圍只是預告（召喚的位置、彈幕蓄力）。
 ## 形狀：圓（中心、半徑）、扇形（起點、方向、半徑、半角）、長條（起點、方向、長度、半寬）。
 ## 數量很少（同時十幾個以內），所以用物件陣列。不依賴場景樹。
@@ -26,6 +28,18 @@ class Hazard:
 	var resolved: bool = false
 	## 來源 ID（DamageTakenLog；受傷統計用）。
 	var source: int = DamageTakenLog.NONE
+	## 元素（空字串 = 沒有）。
+	var element: String = ""
+	## 貼身範圍：玩家中心離 guard_center 不超過 guard_reach 時也算命中（0 = 沒有）。
+	var guard_center: Vector2 = Vector2.ZERO
+	var guard_reach: float = 0.0
+
+	## 玩家（中心在 point）是否在貼身範圍內。
+	func guards(point: Vector2) -> bool:
+		return (
+			guard_reach > 0.0
+			and point.distance_squared_to(guard_center) <= guard_reach * guard_reach
+		)
 
 	## 預警的進度（0～1）。
 	func progress() -> float:
@@ -62,6 +76,7 @@ var hazards: Array[Hazard] = []
 ## 這一步結算時打中玩家的每一下（原始傷害）與來源 ID；每次 step 開頭清空。
 var step_hits: PackedFloat32Array = []
 var step_hit_sources: PackedInt32Array = []
+var step_hit_elements: PackedStringArray = []
 ## 累計結算數、打中玩家的次數。
 var total_resolved: int = 0
 var total_hits: int = 0
@@ -93,6 +108,7 @@ func clear() -> void:
 func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 	step_hits.clear()
 	step_hit_sources.clear()
+	step_hit_elements.clear()
 	if delta <= 0.0:
 		return
 	var kept: Array[Hazard] = []
@@ -101,9 +117,15 @@ func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 		if not hazard.resolved and hazard.elapsed >= hazard.windup:
 			hazard.resolved = true
 			total_resolved += 1
-			if hazard.damage > 0.0 and hazard.touches(player_position, player_radius):
+			if (
+				hazard.damage > 0.0
+				and (
+					hazard.touches(player_position, player_radius) or hazard.guards(player_position)
+				)
+			):
 				step_hits.append(hazard.damage)
 				step_hit_sources.append(hazard.source)
+				step_hit_elements.append(hazard.element)
 				total_hits += 1
 		if not hazard.resolved or hazard.elapsed < hazard.windup + LINGER:
 			kept.append(hazard)
