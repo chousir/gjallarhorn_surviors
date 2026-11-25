@@ -2,7 +2,8 @@ class_name ThreatView
 extends Node3D
 ## 畫出對玩家的威脅：敵方投射物（一個 MultiMesh 的紅色小球）、頭目的預警範圍、
 ## 定點防守的烽火圈。預警範圍的外框是整個範圍（淡紅），裡面的填色隨預警進度長大（圓與扇形由中心
-## 往外、長條由起點往前），結算的那一刻變亮閃一下；傷害為 0 的預告（召喚位置、彈幕蓄力）是紫色。
+## 往外、長條由起點往前；環整片隨進度變濃），結算的那一刻變亮閃一下；傷害為 0 的預告（召喚位置、
+## 彈幕蓄力）是紫色。結算後持續的毒池閃完以後維持填滿的顏色，直到消失。
 ## 範圍的節點放在一個物件池裡重複使用，同時十幾個以內。
 
 const STRIDE: int = 12
@@ -34,8 +35,9 @@ var _area_materials: Array[StandardMaterial3D] = []
 var _fill_materials: Array[StandardMaterial3D] = []
 var _disc: ArrayMesh
 var _strip: ArrayMesh
-## 扇形的網格依半角快取（同一招的半角固定）。
+## 扇形的網格依半角快取（同一招的半角固定）；環的網格依內外半徑的比例快取。
 var _sectors: Dictionary[int, ArrayMesh] = {}
+var _rings: Dictionary[int, ArrayMesh] = {}
 var _defense_ring: MeshInstance3D
 var _defense_fill: MeshInstance3D
 
@@ -114,7 +116,7 @@ func _place(k: int, hazard: HazardField.Hazard) -> void:
 	var fill: MeshInstance3D = _fills[k]
 	var progress: float = hazard.progress()
 	var yaw: float = -atan2(hazard.direction.y, hazard.direction.x)
-	var mark: bool = hazard.damage <= 0.0
+	var mark: bool = hazard.damage <= 0.0 and hazard.tick_damage <= 0.0
 	# 有元素的招用元素的顏色（elements 平衡區段的 color），透明度照預設的外框與填色。
 	var area_color: Color = AREA_COLOR
 	var fill_color: Color = FILL_COLOR
@@ -124,8 +126,11 @@ func _place(k: int, hazard: HazardField.Hazard) -> void:
 		area_color = Color(tint, AREA_COLOR.a)
 		fill_color = Color(tint, FILL_COLOR.a)
 	_area_materials[k].albedo_color = MARK_COLOR if mark else area_color
+	var flashing: bool = hazard.resolved and hazard.elapsed < hazard.windup + HazardField.LINGER
+	if hazard.shape == HazardField.SHAPE_RING and not hazard.resolved:
+		fill_color.a *= progress
 	_fill_materials[k].albedo_color = (
-		FLASH_COLOR if hazard.resolved else (MARK_COLOR if mark else fill_color)
+		FLASH_COLOR if flashing else (MARK_COLOR if mark else fill_color)
 	)
 	area.position = Vector3(hazard.origin.x, AREA_HEIGHT, hazard.origin.y)
 	fill.position = Vector3(hazard.origin.x, FILL_HEIGHT, hazard.origin.y)
@@ -148,6 +153,12 @@ func _place(k: int, hazard: HazardField.Hazard) -> void:
 			fill.mesh = _strip
 			area.scale = Vector3(hazard.size.x, 1.0, hazard.size.y)
 			fill.scale = Vector3(hazard.size.x * progress, 1.0, hazard.size.y)
+		HazardField.SHAPE_RING:
+			var ring: ArrayMesh = _ring(hazard.size.y / maxf(hazard.size.x, 0.001))
+			area.mesh = ring
+			fill.mesh = ring
+			area.scale = Vector3(hazard.size.x, 1.0, hazard.size.x)
+			fill.scale = area.scale
 	fill.visible = progress > 0.0
 
 
@@ -173,6 +184,30 @@ func _sector(half_angle: float) -> ArrayMesh:
 	if not _sectors.has(key):
 		_sectors[key] = _make_sector(half_angle)
 	return _sectors[key]
+
+
+func _ring(inner_ratio: float) -> ArrayMesh:
+	var key: int = roundi(inner_ratio * 1000.0)
+	if not _rings.has(key):
+		_rings[key] = _make_ring(inner_ratio)
+	return _rings[key]
+
+
+## 外半徑 1、內半徑 inner_ratio 的環。
+static func _make_ring(inner_ratio: float) -> ArrayMesh:
+	var vertices: PackedVector3Array = []
+	for segment: int in CIRCLE_SEGMENTS:
+		var from: float = TAU * segment / CIRCLE_SEGMENTS
+		var to: float = TAU * (segment + 1) / CIRCLE_SEGMENTS
+		var outer_from: Vector3 = Vector3(cos(from), 0.0, sin(from))
+		var outer_to: Vector3 = Vector3(cos(to), 0.0, sin(to))
+		vertices.append(outer_from * inner_ratio)
+		vertices.append(outer_to)
+		vertices.append(outer_from)
+		vertices.append(outer_from * inner_ratio)
+		vertices.append(outer_to * inner_ratio)
+		vertices.append(outer_to)
+	return _mesh_from(vertices)
 
 
 ## 半徑 1、朝 +X、半角 half_angle 的扇形（half_angle = PI 時是整個圓）。

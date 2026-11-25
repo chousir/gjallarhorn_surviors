@@ -2,9 +2,10 @@
 	"balance": {
 		"elements": {
 			"fire": {"color": "ff7a2a", "status": {"id": "dot", "kind": "burn", "ratio": 0.3, "duration": 3.0}},
-			"frost": {"color": "7fd0ff", "status": {"id": "slow", "strength": 0.35, "duration": 2.5}},
+			"frost": {"color": "7fd0ff", "status": {"id": "slow", "strength": 0.4, "duration": 2.5}},
 			"poison": {"color": "7ad04a", "status": {"id": "dot", "kind": "poison", "ratio": 0.4, "duration": 4.0}},
-			"earth": {"color": "c8a050", "status": {"id": "root", "duration": 0.5}},
+			"earth": {"color": "c8a050", "status": {"id": "root", "duration": 0.4}},
+			"wind": {"color": "b8f0d8", "status": {"id": "slow", "strength": 0.3, "duration": 2.0}},
 			"shadow": {"color": "a060ff", "status": {"id": "dot", "kind": "corrosion", "ratio": 0.3, "duration": 3.0}}
 		},
 		"player_statuses": {"tick": 0.5, "root_max": 0.6}

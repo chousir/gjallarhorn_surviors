@@ -143,26 +143,30 @@
 | | `hop`（跳躍） | 以 `speed_multiplier` 倍速走 `hop_time` 秒、停 `pause` 秒 | `hop_time`、`pause`、`speed_multiplier` |
 | 技能 | `charge`（衝撞） | 玩家在 `range` 內時停 `windup` 秒，朝玩家衝 `dash_time` 秒 | `range`、`windup`、`dash_time`、`speed_multiplier`、`cooldown` |
 | | `shoot`（遠程射擊） | 攻擊改成射箭（傷害 = `contact_damage`，間隔 = `attack_interval`）；太近就後退 | `range`（射程）、`keep_distance`、`retreat_distance`、`projectile_speed`、`projectile_radius` |
-| | `slam`（重擊） | 地上的圓形預警，`windup` 秒後結算。`target`：`self`（自己腳下）或 `player`（玩家的位置）；`count` > 1 時每隔 `spacing` 秒在玩家位置補一個 | `windup`、`radius`、`damage`、`target`、`count`、`spacing`、`range`、`cooldown` |
+| | `slam`（重擊） | 地上的圓形預警，`windup` 秒後結算。`target`：`self`（自己腳下）或 `player`（玩家的位置）；`count` > 1 時每隔 `spacing` 秒在玩家位置補一個。`inner_radius` > 0 是環（內圈安全）；`pool_duration` > 0 時每個圓結算後留下毒池（每秒 `pool_damage`） | `windup`、`radius`、`damage`、`target`、`count`、`spacing`、`inner_radius`、`pool_duration`、`pool_damage`、`range`、`cooldown` |
 | | `cone`（扇形） | 朝玩家的扇形預警 | `windup`、`radius`、`angle_deg`、`damage`、`range`、`cooldown` |
 | | `line_charge`（衝鋒） | 朝玩家的長條預警，結束時沿長條衝到底 | `windup`、`length`、`width`、`damage`、`dash_time`、`range`、`cooldown` |
 | | `pounce`（撲擊） | 玩家位置的圓形預警，落地前 `leap_time` 秒跳過去 | `windup`、`radius`、`damage`、`leap_time`、`range`、`cooldown` |
 | | `summon`（召喚） | 在身邊預告 `count` 個位置，時間到在那裡生成 `monster`（同時存活最多 `count` 隻） | `windup`、`monster`、`count`、`radius`、`range`、`cooldown` |
-| | `barrage`（環狀彈幕） | 蓄力後向四周射出 `count` 發 | `windup`、`count`、`damage`、`projectile_speed`、`projectile_radius`、`range`、`cooldown` |
+| | `barrage`（環狀彈幕） | 蓄力後向四周射出 `count` 發；`waves` > 1 時每隔 `wave_interval` 秒再一波，每波轉 `rotate_deg` 度 | `windup`、`count`、`damage`、`projectile_speed`、`projectile_radius`、`waves`、`wave_interval`、`rotate_deg`、`range`、`cooldown` |
 | | `volley`（扇形齊射） | 朝玩家扇形射出 `count` 發（張角 `spread_deg`） | `windup`、`count`、`spread_deg`、`damage`、`projectile_speed`、`projectile_radius`、`range`、`cooldown` |
+| | `rockfall`（落石） | 玩家腳下一個圓，其餘 `count` − 1 個平均排在玩家周圍 `spread` 的距離上 | `windup`、`radius`、`damage`、`count`、`spread`、`range`、`cooldown` |
+| | `pool`（毒池） | 同樣的排法放 `count` 個毒池，結算後持續 `duration` 秒、每秒 `damage`（間隔照玩家異常狀態的 `tick`） | `windup`、`radius`、`damage`、`count`、`spread`、`duration`、`range`、`cooldown` |
+| | `blink`（閃離） | 自己腳下的圓形預警，結算時瞬移到離玩家更遠 `distance` 的地方（被擋住就換方向） | `windup`、`radius`、`damage`、`distance`、`range`、`cooldown` |
 | 特性 | `swarm`（成群） | 一次生 `group_size` 隻，散在 `group_spread` 半徑內 | `group_size`、`group_spread` |
 | | `heavy`（沉重） | 不被擊退，控制（緩速、凍結、暈眩）的時間縮短 `cc_resistance` | `cc_resistance`（0～1） |
 
 - 重擊到召喚、彈幕、齊射是**預警招式**：一般怪在冷卻好了、玩家在 `range` 內、沒被控制時放，預備期間原地不動。傷害乘上難度的敵人傷害倍率（菁英的傷害倍率只乘接觸傷害，不乘招式）。
 - 全場同時預備中的一般怪招式最多 `engine/crowd.json` 的 `enemies.cast_limit` 個；超過時那一招這次不放，冷卻照算。
-- **頭目與災主**只能用預警招式，至少要一招。每隔 `attack_cooldown` 秒挑一招（詳細算法見 `docs/design/03-formulas.md` 第 19 節）：
+- **頭目與災主**只能用預警招式，至少要一招（不限 4 招）。每隔 `attack_cooldown` 秒挑一招（詳細算法見 `docs/design/03-formulas.md` 第 19 節）：
   - 頭目自己沒寫 `range`、`cooldown` 的招，不套技能庫給一般怪的預設：不限距離、沒有自己的冷卻。
   - `"range": [0.0, 6.0]`：玩家距離在 0～6 才放；只寫一個數字等於 `[0, 那個數]`。一招都不符合時頭目繼續追，不空放。
   - `weight`（預設 1）：出現次數的比例；權重相同又都能放時依序輪流。
   - `track`：預警的最後幾秒才鎖定方向（之前跟著玩家轉）。
   - `combo: {"repeat": 3, "interval": 0.35}`：連放 3 段，每段重新瞄準。
   - `element`：元素（`monsters/elements.json`）；寫在怪物上是每一招的預設。預警用元素的顏色，命中給玩家異常狀態。
-  - `phases: [{"hp_below": 0.5, "skills": [...], "tempo": 0.85, "banner": "翻譯鍵"}]`：HP 低於一半換成這張招式表，冷卻與預警 × 0.85；`banner` 沒寫用通用的橫幅。
+  - `phases: [{"hp_below": 0.5, "skills": [...], "tempo": 0.85, "banner": "翻譯鍵"}]`：HP 低於一半換成這張招式表（整張換掉：要保留的第一段的招也要寫進去），冷卻與預警 × 0.85；`banner` 沒寫用通用的橫幅。
+  - 召喚的上限依召喚的怪物種類分開算（第一段的屍鬼還活著時，第二段照樣能召喚弓手）。
   - 資料閘門：每張招式表（含每一段）都要有一招從距離 0 開始、範圍蓋到「身體半徑 + `boss_ai.close_reach`」。玩家貼在頭目身邊時，每招有傷害的範圍一律命中。
 - `monsters/abilities.json` 的平衡區段 `boss_ai.close_reach`：貼身一律命中的距離（加在身體半徑上）。
 - `monsters/elements.json`：只有平衡區段——`elements`（每種元素的預警顏色 `color` 與命中時的狀態 `status`）、`player_statuses`（持續傷害的間隔 `tick`、定身上限 `root_max`）。新增元素時也要在 `strings/zh_TW.csv` 加狀態名 `PLAYER_STATUS_<狀態>`。

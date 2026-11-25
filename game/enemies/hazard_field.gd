@@ -5,17 +5,21 @@ extends RefCounted
 ## 頭目的範圍另外有「貼身範圍」（guard_center、guard_reach）：結算時玩家中心在這個距離內也算命中，
 ## 頭目身邊沒有安全區（BossController）。每個範圍帶著元素（打中時給玩家的異常狀態）。
 ## 結算後再留 LINGER 秒給顯示端閃一下，然後移除。傷害為 0 的範圍只是預告（召喚的位置、彈幕蓄力）。
-## 形狀：圓（中心、半徑）、扇形（起點、方向、半徑、半角）、長條（起點、方向、長度、半寬）。
+## 持續的範圍（毒池：persist > 0）：結算後再留 persist 秒，每 tick 秒檢查一次，玩家碰到就受到
+## tick_damage（第一下在結算後 tick 秒）；結算那一下照 damage（0 = 沒有）。
+## 形狀：圓（中心、半徑）、扇形（起點、方向、半徑、半角）、長條（起點、方向、長度、半寬）、
+## 環（中心、外半徑、內半徑；站在內圈裡面不會被打到）。
 ## 數量很少（同時十幾個以內），所以用物件陣列。不依賴場景樹。
 
 const SHAPE_CIRCLE: int = 0
 const SHAPE_CONE: int = 1
 const SHAPE_LINE: int = 2
+const SHAPE_RING: int = 3
 ## 結算後留在畫面上的時間（秒）。
 const LINGER: float = 0.25
 
 
-## 一個範圍。size：圓 = (半徑, 0)、扇形 = (半徑, 半角)、長條 = (長度, 半寬)。
+## 一個範圍。size：圓 = (半徑, 0)、扇形 = (半徑, 半角)、長條 = (長度, 半寬)、環 = (外半徑, 內半徑)。
 class Hazard:
 	extends RefCounted
 	var shape: int = SHAPE_CIRCLE
@@ -33,6 +37,15 @@ class Hazard:
 	## 貼身範圍：玩家中心離 guard_center 不超過 guard_reach 時也算命中（0 = 沒有）。
 	var guard_center: Vector2 = Vector2.ZERO
 	var guard_reach: float = 0.0
+	## 持續：結算後再留幾秒、每幾秒扣一下、每下的傷害、已經扣了幾下（0 = 不持續）。
+	var persist: float = 0.0
+	var tick: float = 0.0
+	var tick_damage: float = 0.0
+	var ticks_done: int = 0
+
+	## 結算後還在持續中（毒池）。
+	func persisting() -> bool:
+		return resolved and persist > 0.0 and elapsed < windup + persist
 
 	## 玩家（中心在 point）是否在貼身範圍內。
 	func guards(point: Vector2) -> bool:
@@ -53,6 +66,9 @@ class Hazard:
 			SHAPE_CIRCLE:
 				var reach: float = size.x + pad
 				inside = offset.length_squared() <= reach * reach
+			SHAPE_RING:
+				var distance: float = offset.length()
+				inside = distance <= size.x + pad and distance >= size.y - pad
 			SHAPE_CONE:
 				var distance: float = offset.length()
 				if distance <= pad:
@@ -84,6 +100,11 @@ var total_hits: int = 0
 
 func add_circle(center: Vector2, radius: float, windup: float, damage: float) -> Hazard:
 	return _add(SHAPE_CIRCLE, center, Vector2.RIGHT, Vector2(radius, 0.0), windup, damage)
+
+
+## 環：中心 center、外半徑 outer、內半徑 inner（內圈是安全的）。
+func add_ring(center: Vector2, outer: float, inner: float, windup: float, damage: float) -> Hazard:
+	return _add(SHAPE_RING, center, Vector2.RIGHT, Vector2(outer, inner), windup, damage)
 
 
 ## 扇形：從 origin 朝 direction、半徑 radius、總張角 angle（弧度）。
@@ -123,13 +144,30 @@ func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 					hazard.touches(player_position, player_radius) or hazard.guards(player_position)
 				)
 			):
-				step_hits.append(hazard.damage)
-				step_hit_sources.append(hazard.source)
-				step_hit_elements.append(hazard.element)
-				total_hits += 1
-		if not hazard.resolved or hazard.elapsed < hazard.windup + LINGER:
+				_hit(hazard, hazard.damage)
+		if hazard.resolved and hazard.tick > 0.0:
+			_step_persist(hazard, player_position, player_radius)
+		if not hazard.resolved or hazard.elapsed < hazard.windup + maxf(LINGER, hazard.persist):
 			kept.append(hazard)
 	hazards = kept
+
+
+## 持續的範圍：結算後每 tick 秒一下（到 persist 秒為止），玩家碰到就扣 tick_damage。
+func _step_persist(hazard: Hazard, player_position: Vector2, player_radius: float) -> void:
+	var due: int = mini(
+		floori((hazard.elapsed - hazard.windup) / hazard.tick), floori(hazard.persist / hazard.tick)
+	)
+	while hazard.ticks_done < due:
+		hazard.ticks_done += 1
+		if hazard.tick_damage > 0.0 and hazard.touches(player_position, player_radius):
+			_hit(hazard, hazard.tick_damage)
+
+
+func _hit(hazard: Hazard, amount: float) -> void:
+	step_hits.append(amount)
+	step_hit_sources.append(hazard.source)
+	step_hit_elements.append(hazard.element)
+	total_hits += 1
 
 
 func _add(

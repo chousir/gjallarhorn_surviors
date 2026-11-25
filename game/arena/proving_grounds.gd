@@ -95,12 +95,13 @@ static func free_spot(battle: Battle, angle: float, distance: float, radius: flo
 	return Vector2.INF
 
 
-## 清掉場上所有的怪、頭目、預警範圍與敵方投射物。
+## 清掉場上所有的怪、頭目、預警範圍、敵方投射物與玩家身上的異常狀態（持續傷害不會在清場後繼續扣）。
 static func clear(battle: Battle) -> void:
 	battle.enemies.clear()
 	battle.director.bosses.clear()
 	battle.hazards.clear()
 	battle.hostile.clear()
+	battle.player_statuses.clear()
 
 
 ## 技能列只放 skill_id 一個（空字串 = 不放），等級 level。回傳是否學會。

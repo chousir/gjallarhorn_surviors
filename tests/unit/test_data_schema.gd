@@ -7,8 +7,18 @@ const MAP_ID_PREFIX: String = "map_"
 const MONSTER_ID_PREFIX: Dictionary[String, String] = {
 	"normal": "mob_", "miniboss": "mini_", "boss": "boss_"
 }
-## 技能參數裡不必是正數的（重擊的補圓間隔、頭目招式的最小距離與追蹤時間可以是 0）。
-const ZERO_OK_PARAMS: Array[String] = ["spacing", "min_range", "track"]
+## 技能參數裡不必是正數的（重擊的補圓間隔、內半徑、留下的毒池，頭目招式的最小距離與追蹤時間，
+## 彈幕的波間隔與每波轉角可以是 0）。
+const ZERO_OK_PARAMS: Array[String] = [
+	"spacing",
+	"min_range",
+	"track",
+	"inner_radius",
+	"pool_duration",
+	"pool_damage",
+	"wave_interval",
+	"rotate_deg"
+]
 ## 空間雜湊格的格寬要比「兩隻最大的怪剛好相碰」的距離再多這麼多，
 ## 推擠才能只看相鄰的格子（含讓路的判定距離與一幀內的移動量）。
 const HASH_CELL_SLACK: float = 0.1

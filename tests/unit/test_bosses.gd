@@ -150,16 +150,28 @@ func test_captain_summons_draugr() -> void:
 	for index: int in battle.enemies.count:
 		if battle.enemies.types[index] == draugr:
 			summoned += 1
-	assert_eq(summoned, 8, "召喚 8 隻屍鬼遊卒")
+	var skill: Dictionary = (GameData.get_monster("mini_draugr_captain")["skills"] as Array)[0]
+	assert_eq(summoned, int(skill["count"]), "召喚 %d 隻屍鬼遊卒" % int(skill["count"]))
 
 
 func test_witch_barrage_and_volley() -> void:
 	var battle: Battle = _open_battle()
 	var boss: BossController = _place_boss(battle, "mini_raven_witch", Vector2(8.0, 0.0))
+	var skills: Array = GameData.get_monster("mini_raven_witch")["skills"]
+	var ring: int = int((skills[0] as Dictionary)["count"])
+	var fan: int = int((skills[1] as Dictionary)["count"])
 	_until_attacks(battle, boss, 1, 5.0)
-	assert_eq(battle.hostile.total_fired, 16, "第一招：四周 16 發")
-	_until_attacks(battle, boss, 2, 5.0)
-	assert_eq(battle.hostile.total_fired, 21, "第二招：朝玩家 5 發")
+	assert_eq(battle.hostile.total_fired, ring, "第一招：四周 %d 發" % ring)
+	# 齊射有最小距離：每步把玩家放回齊射的距離內，直到第二招放出。
+	var keep: float = float((skills[1] as Dictionary)["min_range"]) + 3.0
+	for k: int in roundi(5.0 / DELTA):
+		if boss.attacks_done >= 2:
+			break
+		var at: Vector2 = battle.enemies.positions[boss.index_in(battle.enemies)]
+		battle.motor.position = at + Vector2(-keep, 0.0)
+		battle.step(DELTA, VIEW)
+	assert_eq(battle.hostile.total_fired, ring + fan, "第二招：朝玩家 %d 發" % fan)
+	_until_attacks(battle, boss, 3, 2.0)
 	assert_gt(battle.hostile.total_hits, 0, "朝玩家的扇形打得到")
 
 

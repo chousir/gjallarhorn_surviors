@@ -6,7 +6,7 @@ extends RefCounted
 ## 狀態：追擊（照移動方式走向玩家、接觸攻擊照常）→ 冷卻 attack_cooldown 秒到了就挑一招 →
 ## 預備與出招（MonsterCast，招式說明在那裡）→ 連招的下一段 → 收招 MonsterCast.RECOVER_TIME 秒 → 追擊。
 ##
-## 選招：只從「玩家距離在 [min_range, range] 內、這一招自己的 cooldown 好了、召喚物沒滿」的招裡挑；
+## 選招：只從「玩家距離在 [min_range, range] 內、這一招自己的 cooldown 好了、這種召喚物沒滿」的招裡挑；
 ## 一招都不符合時繼續追玩家，不空放。挑法是平滑加權輪替（每招累加自己的 weight，挑累計最高的，
 ## 再扣掉這一輪全部的權重；同分取前面的）：出現次數照權重比例、不用亂數，權重相同又都符合時就是依序輪流。
 ## 沒寫 range、cooldown、weight 的招 = 不限距離、沒有自己的冷卻、權重 1（MonsterAbilities）。
@@ -123,9 +123,9 @@ func step(battle: Battle, delta: float) -> bool:
 	return true
 
 
-## 還活著的召喚物數量。
-func alive_summons(enemies: EnemyManager) -> int:
-	return _cast.alive_summons(enemies)
+## 還活著的召喚物數量。monster：只算這一種；空字串 = 全部。
+func alive_summons(enemies: EnemyManager, monster: String = "") -> int:
+	return _cast.alive_summons(enemies, monster)
 
 
 ## 現在的招式資料。
@@ -144,7 +144,7 @@ func can_use(battle: Battle, enemies: EnemyManager, index: int, k: int) -> bool:
 	if attack.has(MonsterAbilities.RANGE) and distance > float(attack[MonsterAbilities.RANGE]):
 		return false
 	if str(attack.get("id", "")) == MonsterAbilities.SUMMON:
-		return alive_summons(enemies) < int(attack.get("count", 1))
+		return alive_summons(enemies, str(attack.get("monster", ""))) < int(attack.get("count", 1))
 	return true
 
 

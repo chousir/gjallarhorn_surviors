@@ -189,7 +189,11 @@ func test_clear_removes_everything() -> void:
 	ProvingGrounds.spawn(battle, "mini_raven_witch", 1, 4.0, false)
 	ProvingGrounds.spawn(battle, "mob_raven", 8, 6.0, false)
 	_run(battle, 3.0)
+	var poison: Dictionary = battle.element_table["poison"]["status"]
+	battle.player_statuses.apply(poison, 20.0, 0)
+	assert_false(battle.player_statuses.active.is_empty(), "清除前身上有中毒")
 	ProvingGrounds.clear(battle)
+	assert_true(battle.player_statuses.active.is_empty(), "異常狀態清空（清除後不再扣血）")
 	assert_eq(battle.enemies.count, 0, "怪清空")
 	assert_true(battle.director.bosses.is_empty(), "頭目控制器清空")
 	assert_true(battle.hazards.hazards.is_empty(), "預警範圍清空")

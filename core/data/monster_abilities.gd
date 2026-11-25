@@ -18,11 +18,20 @@ const KIND_MOVE: String = "move"
 const KIND_SKILL: String = "skill"
 const KIND_TRAIT: String = "trait"
 const DEFAULT_MOVE: String = "chase"
-## 一隻怪最多幾個技能（EnemyAbilities 每隻怪的技能格數）。
+## 一般怪最多幾個技能（EnemyAbilities 每隻怪的技能格數；頭目不佔技能格，不限）。
 const MAX_SKILLS: int = 4
 ## 預警招式（MonsterCast 執行）。頭目由 BossController 輪流放招，只能用這些。
 const CAST_SKILLS: PackedStringArray = [
-	"slam", "cone", "line_charge", "pounce", "summon", "barrage", "volley"
+	"slam",
+	"cone",
+	"line_charge",
+	"pounce",
+	"summon",
+	"barrage",
+	"volley",
+	"rockfall",
+	"pool",
+	"blink"
 ]
 const TRAIT_HEAVY: String = "heavy"
 const TRAIT_SWARM: String = "swarm"
@@ -235,9 +244,9 @@ static func _apply_traits(monster: Dictionary) -> void:
 func _check_skills(
 	monster: Dictionary, skills: Array, monster_ids: Dictionary, where: String
 ) -> void:
-	if skills.size() > MAX_SKILLS:
-		problems.append("%s: at most %d skills" % [where, MAX_SKILLS])
 	var boss: bool = str(monster.get("rank", "normal")) != "normal"
+	if not boss and skills.size() > MAX_SKILLS:
+		problems.append("%s: at most %d skills" % [where, MAX_SKILLS])
 	if boss and skills.is_empty():
 		problems.append("%s: a boss needs at least one skill" % where)
 	for entry: Dictionary in skills:
@@ -248,6 +257,8 @@ func _check_skills(
 			problems.append("%s: summon target not found: %s" % [where, entry.get("monster", "")])
 		if skill_id == SLAM and not SLAM_TARGETS.has(str(entry.get("target", ""))):
 			problems.append("%s: slam target must be self or player" % where)
+		if float(entry.get("inner_radius", 0.0)) >= float(entry.get("radius", 1.0)):
+			problems.append("%s: %s inner_radius must be below radius" % [where, skill_id])
 		if float(entry.get("weight", 1.0)) <= 0.0 or float(entry.get("track", 0.0)) < 0.0:
 			problems.append(
 				"%s: %s weight must be positive, track not negative" % [where, skill_id]
