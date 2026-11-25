@@ -1,5 +1,6 @@
 extends "res://tests/fixtures/baseline_test.gd"
 ## 神祇的卡池（S1.6-06～07、SX-07）：只出已擁有技能（含普攻）的神祇、拿到後只出同一位的精煉、
+## 轉化與一般神祇共用一個位置、
 ## 精煉上限、變換神祇特權、神祇卡套用，以及固定種子 2000 次寶箱抽樣。用正式的職業資料。
 
 const EPSILON: float = 0.001
@@ -89,6 +90,36 @@ func test_god_card_applies_and_attaches() -> void:
 	assert_true(_battle.add_god("god_vidar"), "換成維達")
 	assert_null(bash.god, "狂擊不再有神祇")
 	assert_eq(_battle.god.refine, 0, "換神祇後精煉歸零")
+
+
+## SX-07：轉化神祇與一般神祇共用一個位置；用變換神祇換成另一種時，原本那一位整個拿掉。
+func test_one_god_across_kinds() -> void:
+	_setup("swordsman")
+	var bash: SkillInstance = _battle.learn_skill(GameData.get_skill("sw_bash"))
+	var swap: String = DraftPrivileges.SWAP_GOD
+	_battle.privileges.set_level(swap, 0)
+	var str_before: float = _battle.stats.attribute(StatIds.STR)
+	_battle.apply_card(DraftCard.god("god_tyr", false, 1.0))
+	assert_eq(GodSlot.held(_battle), "god_tyr", "持有提爾")
+	assert_true(DraftPool.blessing_candidates(_battle.draft_context()).is_empty(), "有轉化神祇時不出一般神祇")
+	_battle.privileges.set_level(swap, 1)
+	assert_false(DraftPool.blessing_candidates(_battle.draft_context()).is_empty(), "有變換神祇時一般神祇也會出")
+	var blessing: DraftCard = DraftCard.blessing("god_modi", "str", false, 1.0)
+	blessing.value = 3.0
+	_battle.apply_card(blessing)
+	assert_null(_battle.god, "提爾拿掉")
+	assert_null(bash.god, "狂擊上的神祇拿掉")
+	assert_eq(_battle.privileges.uses(swap), 0, "用掉一次變換神祇")
+	assert_eq(GodSlot.held(_battle), "god_modi", "換成摩迪")
+	assert_almost_eq(_battle.stats.attribute(StatIds.STR), str_before + 3.0, EPSILON, "STR +3")
+	assert_true(_god_ids().is_empty(), "有一般神祇時不出轉化神祇")
+	_battle.privileges.set_level(swap, 1)
+	_battle.apply_card(DraftCard.god("god_tyr", false, 1.0))
+	assert_eq(_battle.god.id, "god_tyr", "換回提爾")
+	assert_eq(bash.god, _battle.god, "掛回狂擊")
+	assert_true(_battle.blessings.order.is_empty(), "摩迪拿掉")
+	assert_almost_eq(_battle.stats.attribute(StatIds.STR), str_before, EPSILON, "STR 回到原本")
+	assert_eq(_battle.privileges.uses(swap), 0, "再用掉一次")
 
 
 func test_chest_sampling_respects_god_rules() -> void:

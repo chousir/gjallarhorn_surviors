@@ -3,8 +3,8 @@ extends AutoTestScenario
 ## 1. 四個寶箱都在畫面外：畫面邊緣有三個黃色箭頭，指向最近的三個（截圖）。
 ## 2. 三個寶箱在畫面內、地上有碎銀與磁鐵：箭頭消失（截圖）。
 ## 3. 碎銀不足時走進寶箱：提示「碎銀不足：需要 30」，不扣錢、不開箱（截圖）。
-## 4. 碎銀足夠：寶箱介面（標題、花費 30、道具 0／5、三張「新！」卡），計時停止（截圖）；按 1 選第一張。
-## 5. 道具欄滿 5 格再開箱：三張都是「+1」的升級卡（截圖）；滑鼠點第一張，該道具升到 Lv.2。
+## 4. 碎銀足夠：寶箱介面（標題、花費 30、道具 0／n、三張「新！」卡），計時停止（截圖）；按 1 選第一張。
+## 5. 道具欄滿格再開箱：三張都是「+1」的升級卡（截圖）；滑鼠點第一張，該道具升到 Lv.2。
 ## 6. 撿到磁鐵：橫幅「磁鐵！魂晶與碎銀全數歸來」（截圖），遠處的魂晶與碎銀全部飛回來。
 ## 7. 不靠手動放置：在玩家旁邊生怪讓普攻打死，地上畫出碎銀並撿到。
 ## 8. 菁英：由生成器生在畫面外，走進畫面（比旁邊同種的一般怪大、有黃色外框；截圖）；普攻打死後
@@ -134,8 +134,8 @@ func _open() -> void:
 	check(panel.bonus_label.text.contains("30"), "花費 30（%s）" % panel.bonus_label.text)
 	check(panel.item_bar.visible and not panel.skill_bar.visible, "顯示道具列，不顯示技能欄")
 	check(
-		panel.item_bar.count_label.text == tr("UI_CHEST_SLOTS") % [0, 5],
-		"道具 0／5（%s）" % panel.item_bar.count_label.text
+		panel.item_bar.count_label.text == tr("UI_CHEST_SLOTS") % [0, _battle.inventory.max_slots],
+		"道具 0／n（%s）" % panel.item_bar.count_label.text
 	)
 	check_equal(panel.cards.size(), 3, "三張卡")
 	for texts: Dictionary in panel.card_texts:
@@ -166,7 +166,7 @@ func _full() -> void:
 		if not _battle.inventory.is_full() and not _battle.inventory.has_item(item_id):
 			var data: Dictionary = GameData.run_items[item_id]
 			_battle.add_item(item_id, float(data["min"]), 0)
-	check_equal(_battle.inventory.count(), 5, "道具欄滿 5 格")
+	check_equal(_battle.inventory.count(), _battle.inventory.max_slots, "道具欄滿格")
 	_battle.silver = 100.0
 	_battle.chests.clear()
 	_battle.chests.place(_player() + Vector2(0.6, 0.0))
@@ -184,7 +184,7 @@ func _full() -> void:
 	await click(panel.cards[0].get_global_rect().get_center())
 	await wait_frames(3)
 	check_equal(_battle.inventory.level_of(chosen), 2, "滑鼠點第一張：%s 升到 Lv.2" % chosen)
-	check_equal(_battle.inventory.count(), 5, "仍是 5 格")
+	check_equal(_battle.inventory.count(), _battle.inventory.max_slots, "仍是滿格")
 
 
 func _magnet() -> void:

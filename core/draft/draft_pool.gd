@@ -6,25 +6,27 @@ extends RefCounted
 ## - 新技能卡：本職業的技能中，「基礎技能（SX-03）或已解鎖」、還沒學會、目前武器能施放、沒被放逐；
 ##   技能欄滿 4 格後不再出現（SX-06）。
 ## - 強化卡：已學會的技能與普攻，各自資料 affix_pool 裡的每個詞條；達到張數上限的詞條不再出現
-##   （數量最多 +3，S1.5-05）；貫穿機率合計達 75% 後不再出現（S1.5-07）。
+##   （資料的 max_stacks，0 = 不設上限；數量卡不設上限，S1.5-05）；貫穿機率合計達 75% 後不再出現（S1.5-07）。
 ##   魔法師普攻的 affix_pool 沒有數量，所以不會出現「+投射物數量」（S1.5-06）。
 ## 權重【提案】：每個新技能 1；每個已有技能（含普攻）的強化卡合計 1，平均分給它可抽的詞條；
 ## 專注的技能 ×3。
 ## 抽三張【提案】：依權重不放回抽，同一個技能只出一張；不同技能不夠三個時，用同技能的其他詞條補，
 ## 仍不夠就少於三張（0 張時 Battle 直接跳過這次升級）。
-## 強化卡的品質依第 13 節的機率（含發現率）判定，數值依品質線性取值。
+## 強化卡的品質依第 13 節的機率（含發現率）判定，數值依品質線性取值。新技能卡也擲品質（SX-17），
+## 數值是學到時的品質加成（draft 區段的 new_skill_quality_bonus，依品質序號取值）。
 ##
 ## 寶箱（S1.6-02～04、SV-10）：item_candidates／draw_items。
-## - 候選：這個職業抽得到的道具（資料的 classes；射程祝福只有劍士）；道具欄滿 5 格後只剩已持有的。
+## - 候選：這個職業抽得到的道具（資料的 classes；射程祝福只有劍士）；道具欄滿格（run_items.slots）後只剩已持有的。
 ## - 權重【提案】：每件道具相同（run_items 的 item_weight）。抽三張不重複；不夠就少於三張。
 ## - 每張都有品質（同第 13 節，含發現率），數值 = 最小值 + (最大值 − 最小值) × 品質 ÷ 4。
 ## 神祇（S1.6-05～07、SX-07）：god_candidates，和道具卡放在同一個池子抽。
 ## - 只出本局已擁有技能（含普攻）的神祇（S1.6-06），而且是這個職業的。
-## - 已經有神祇時只出同一位（精煉，S1.6-07）；沒有變換神祇特權時不出其他神祇（SX-07）。
+## - 一局只能有一位神祇（SX-07）：轉化神祇與一般神祇共用一個位置（held_god）。已經有神祇時只出同一位
+##   （精煉，S1.6-07；一般神祇是累加）；沒有變換神祇特權時不出其他神祇，有特權時任何一位都會出。
 ## - 精煉到上限後不再出現。品質固定傳說；權重 god_weight【提案】；不佔道具欄。
 ## 一般神祇（D-15、SX-15）：blessing_candidates，同一個寶箱卡池。
 ## - 每位神祇權重 blessing_weight【提案】（和一件道具相同），平均分給它的詞條；一張卡 = 神祇 + 一個詞條。
-## - 只出這個職業抽得到的（資料的 classes）；不佔道具欄、不受 SX-07 限制，拿過的照樣出現（數值相加）。
+## - 只出這個職業抽得到的（資料的 classes）；不佔道具欄；拿過的照樣出現（數值相加）；和轉化神祇一樣受 SX-07 限制。
 ## - 同一組卡裡同一位只出一張（DraftCard.conflicts_with）。品質照擲，數值依詞條的最小最大值線性取值。
 ## 抽選特權（S1.6-08）：放逐的技能、道具、神祇都不出現（已擁有的技能不出強化卡、已持有的道具
 ## 不出升級卡）；專注的權重 × 3。重抽與放逐的換卡用 replacement／replacement_pool（規則見該函式）。
@@ -125,7 +127,7 @@ static func god_candidates(context: DraftContext) -> Array[DraftCard]:
 		if not context.owned.has(skill_id) and skill_id != basic_id:
 			continue
 		var refining: bool = god_id == context.active_god
-		if not context.active_god.is_empty() and not refining and not context.god_swap:
+		if not _god_allowed(context, god_id):
 			continue
 		if refining and context.god_refine >= context.god_max_refine:
 			continue
@@ -141,6 +143,8 @@ static func blessing_candidates(context: DraftContext) -> Array[DraftCard]:
 	for data: Dictionary in context.blessings:
 		var god_id: String = str(data.get("id", ""))
 		if not RunInventory.allowed_for(data, context.class_id) or context.banished.has(god_id):
+			continue
+		if not _god_allowed(context, god_id):
 			continue
 		var affixes: Array[Dictionary] = RunBlessings.affixes_of(data)
 		var owned: bool = context.owned_blessings.has(god_id)
@@ -183,10 +187,13 @@ static func draw_items(
 	return picked
 
 
-## 抽中之後擲品質與數值：強化卡依詞條、道具卡依道具的最小最大值、一般神祇卡依那個詞條的最小最大值；
-## 新技能卡與（轉化）神祇卡不用。
+## 抽中之後擲品質與數值：強化卡依詞條、道具卡依道具的最小最大值、一般神祇卡依那個詞條的最小最大值、
+## 新技能卡依品質加成表；（轉化）神祇卡不用。
 static func finish(context: DraftContext, rng: Rng, card: DraftCard) -> void:
-	if card.kind == DraftCard.Kind.AFFIX:
+	if card.kind == DraftCard.Kind.NEW_SKILL:
+		card.quality = roll_quality(context, rng)
+		card.value = new_skill_bonus(context.config, card.quality)
+	elif card.kind == DraftCard.Kind.AFFIX:
 		card.quality = roll_quality(context, rng)
 		card.value = affix_value(context, card.affix_id, card.quality)
 	elif card.kind == DraftCard.Kind.ITEM:
@@ -300,6 +307,24 @@ static func roll_quality(context: DraftContext, rng: Rng) -> int:
 	return maxi(0, rng.pick_weighted(weights))
 
 
+## 新技能卡在某品質的加成（draft 區段的 new_skill_quality_bonus；沒有這個欄位時是 0）。
+static func new_skill_bonus(config: Dictionary, quality: int) -> float:
+	return _by_quality(config.get("new_skill_quality_bonus", []), quality)
+
+
+## 強化卡的詞條另外給的技能傷害（詞條資料的 quality_damage，依品質序號取值；數量卡用，沒有時是 0）。
+static func affix_quality_damage(affix_table: Dictionary, affix_id: String, quality: int) -> float:
+	var spec: Dictionary = affix_table.get(affix_id, {})
+	return _by_quality(spec.get("quality_damage", []), quality)
+
+
+static func _by_quality(list: Variant, quality: int) -> float:
+	if not list is Array or (list as Array).is_empty() or quality < 0:
+		return 0.0
+	var values: Array = list
+	return float(values[mini(quality, values.size() - 1)])
+
+
 ## 詞條在某品質的數值（第 13 節：最小值 + (最大值 − 最小值) × 品質 ÷ 4）。
 static func affix_value(context: DraftContext, affix_id: String, quality: int) -> float:
 	var spec: Dictionary = context.affix_table.get(affix_id, {})
@@ -330,6 +355,19 @@ static func _affix_available(context: DraftContext, skill_id: String, affix: Str
 	if affix == AFFIX_PIERCE:
 		return float(context.pierce_totals.get(skill_id, 0.0)) < Formulas.PIERCE_CHANCE_CAP
 	return true
+
+
+## 本局目前的神祇（轉化神祇優先，其次是拿過的一般神祇；沒有時為空字串）。
+static func held_god(context: DraftContext) -> String:
+	if not context.active_god.is_empty():
+		return context.active_god
+	return context.owned_blessings[0] if not context.owned_blessings.is_empty() else ""
+
+
+## SX-07：沒有神祇、就是目前那一位、或有變換神祇特權時才出現。
+static func _god_allowed(context: DraftContext, god_id: String) -> bool:
+	var held: String = held_god(context)
+	return held.is_empty() or held == god_id or context.god_swap
 
 
 static func _weight(context: DraftContext, skill: Dictionary) -> float:

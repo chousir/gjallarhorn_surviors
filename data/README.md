@@ -26,14 +26,14 @@
 | `world/hub.json` | 主城版面與 NPC |
 | `classes/<職業>.json` | 職業：`class`（基礎生命、防禦、初始素質、初始裝備、預設武器、普攻、天賦前可用的技能）與 `passives`（普攻的被動，例如橫掃的扇形角度 `arc_deg`） |
 | `classes/player.json` | `balance.player`：移動速度、碰撞半徑、轉身速度（兩職業共用） |
-| `skills/<職業>/<技能 ID>.json` | 技能：倍率 `base_multiplier`、冷卻 `base_cooldown`、詠唱 `base_cast`、射程 `range`、數量、詞條池 `affix_pool` 等 |
+| `skills/<職業>/<技能 ID>.json` | 技能：倍率 `base_multiplier`、冷卻 `base_cooldown`、詠唱 `base_cast`、射程 `range`、數量、詞條池 `affix_pool`、新技能卡的品質加成加在哪裡 `quality_stat`（`damage` 倍率、`duration` 持續時間與命中時的異常狀態時間、`strength` 增益的數值）等 |
 | `talents/<職業>.json` | 天賦樹：`branches`（分支）、`nodes`（節點：位置、上限、前置、`effects`） |
 | `talents/rules.json` | 天賦的共用規則（點數、列解鎖門檻） |
 | `stats/attributes.json` | 素質的算式（見「算式」）：`balance.attributes`（加點消耗、每級點數、上限、創角點數）、`balance.attribute_formulas`（ATK、急速、爆擊、最大 HP、普攻間隔、詠唱……）；`balance.combat_stats`（爆傷基礎、防禦常數） |
 | `stats/combat.json` | `balance.combat`、`cooldown_points`（冷卻縮減的點數換算）、`cooldown_curve`（急速換算冷卻的基準 100）、`damage_taken`（減傷上限 60%、最低傷害 1）、`statuses`（持續傷害間隔、擊退） |
 | `stats/quality.json` | `balance.quality`：品質機率（普通～傳說的權重與發現率的位移）。**升級卡與裝備掉落共用** |
-| `draft/level_up.json` | 升級卡：`tags`（每種技能標籤允許的詞條）、`behaviors`（技能行為的清單）、`affixes`（技能強化詞條的數值範圍）、`balance.draft`（一次幾張卡） |
-| `draft/run_items.json` | 寶箱道具（靈藥、祝福、料理）；`balance.run_items`、`chest_price`、`chests` |
+| `draft/level_up.json` | 升級卡：`tags`（每種技能標籤允許的詞條）、`behaviors`（技能行為的清單）、`affixes`（技能強化詞條的數值範圍；`max_stacks` 是同一個技能最多幾張，0 = 不設上限；數量卡的 `quality_damage` 是各品質另給的技能傷害）、`balance.draft`（一次幾張卡；`new_skill_quality_bonus` 是新技能卡普通～傳說的品質加成） |
+| `draft/run_items.json` | 寶箱道具（靈藥、祝福、料理）；`balance.run_items`（`slots` 是道具欄格數）、`chest_price`、`chests` |
 | `draft/gods.json` | 神祇（轉化與祝福）；`balance.gods` |
 | `draft/privileges.json` | `balance.privileges`：重抽、放逐、專注等特權的次數 |
 | `equipment/weapons.json` | 武器基底；`balance.weapon_classes`（武器類別的攻擊間隔等） |

@@ -5,7 +5,7 @@ extends AutoTestScenario
 ## 等到這個技能發動就截圖，並檢查效果：有傷害的技能傷害記在自己的 ID 底下且等於 ATK × 倍率 × 命中數；
 ## 增益技能的數值提高；挑釁把怪拉近並施加易傷；長矛貫刺要拿長矛、盾牌猛擊要持盾。
 ## 揮砍只打一隻（D-09）。第 2 段是被動橫掃（SX-14，不是主動技能）：從除錯面板的欄位設成 2 級，
-## 揮砍的主目標受 ATK × 1.0、扇形內的其他怪各受 75%，背後與射程外的不受傷，並亮起扇形。
+## 揮砍的主目標受 ATK × 1.0、40° 扇形內的其他怪各受 75%，扇形外、背後與射程外的不受傷，並亮起扇形。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261116
@@ -34,6 +34,8 @@ const PAUSE: float = 0.7
 ## 投射物與直線技能的目標放遠一點，截圖時才看得到飛行中的劍氣與整條直線。
 const FAR_SKILLS: PackedStringArray = ["sw_sword_wave", "sw_spear_thrust"]
 const FAR_OFFSET: Vector2 = Vector2(3.0, 0.0)
+## 被動橫掃那一段多放的兩隻（偏 16°，在 40° 扇形內）。
+const CLEAVE_EXTRA: Array[Vector2] = [Vector2(2.8, 0.8), Vector2(2.8, -0.8)]
 ## 不是揮砍時，讓普攻一直在冷卻（不揮刀、不混進畫面）。
 const NO_BASIC_COOLDOWN: float = 999.0
 
@@ -146,6 +148,10 @@ func _spawn_targets(skill_id: String) -> void:
 			Vector2(-1.9, 0.6),
 		]:
 			points.append(center + offset)
+	if skill_id == PASSIVE_CLEAVE:
+		# 橫掃的扇形只有 40°：再放兩隻在扇形內；上面左右兩隻（偏 36°）留著驗證扇形外的不受傷。
+		for offset: Vector2 in CLEAVE_EXTRA:
+			points.append(center + offset)
 	var shift: Vector2 = Vector2.ZERO
 	if FAR_SKILLS.has(skill_id):
 		# 放遠一點，並拿掉玩家背後那一隻（往前移會貼在玩家身邊、擋下所有劍氣）。
@@ -197,7 +203,7 @@ func _check_special(skill_id: String, atk: float) -> void:
 			for index: int in _battle.enemies.count:
 				if is_equal_approx(_battle.enemies.hp[index], _battle.enemies.type_max_hp[_brute]):
 					untouched += 1
-			check_equal(untouched, 2, "橫掃：背後與射程外的兩隻沒受傷")
+			check_equal(untouched, 4, "橫掃：扇形外左右兩隻、背後與射程外的兩隻沒受傷")
 		"sw_bash":
 			check(
 				absf(float(_battle.run.damage_by_source.get(skill_id, 0.0)) - atk * 2.2) < EPSILON,

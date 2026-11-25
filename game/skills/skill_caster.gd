@@ -233,7 +233,9 @@ func apply_statuses(battle: Battle, skill: SkillInstance, index: int, hit_amount
 		var spec: Dictionary = entry
 		if spec.has("chance") and not battle.combat_rng.chance(float(spec["chance"])):
 			continue
-		var duration: float = float(spec.get("duration", 0.0))
+		var duration: float = (
+			float(spec.get("duration", 0.0)) * SkillQuality.status_duration_scale(skill)
+		)
 		match str(spec.get("status", "")):
 			STATUS_BURN:
 				_apply_dot(statuses, index, EnemyStatuses.Dot.BURN, dot_hit, spec, skill.id)

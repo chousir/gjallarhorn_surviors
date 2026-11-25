@@ -358,6 +358,29 @@ func _check_basic_attack(class_id: String, attack: Dictionary) -> void:
 			assert_lte(float(params.get("max_spread_deg", 0.0)), 120.0, "%s 的總張角不超過 120 度" % label)
 
 
+## 新技能卡的品質加成與數量卡的品質傷害（SX-17、S1.5-05）：每個品質一個值、不為負、不遞減。
+func test_quality_bonus_tables() -> void:
+	var tables: Dictionary = {
+		"new_skill_quality_bonus":
+		GameData.get_balance_section("draft").get("new_skill_quality_bonus", []),
+		"count.quality_damage":
+		(GameData.affixes.get("count", {}) as Dictionary).get("quality_damage", []),
+	}
+	for key: String in tables:
+		var values: Array = tables[key]
+		assert_eq(values.size(), 5, "%s 有五個品質的值" % key)
+		for k: int in values.size():
+			assert_gte(float(values[k]), 0.0, "%s 第 %d 個不為負" % [key, k])
+			if k > 0:
+				assert_gte(float(values[k]), float(values[k - 1]), "%s 不遞減" % key)
+	for affix_id: String in GameData.affixes:
+		assert_gte(
+			int((GameData.affixes[affix_id] as Dictionary).get("max_stacks", -1)),
+			0,
+			"%s 的 max_stacks（0 = 不設上限）" % affix_id
+		)
+
+
 ## 技能資料（data/skills/*.json）：必要欄位、ID 與檔名一致、前綴對應職業、行為基底存在、
 ## 詞條池只能用標籤允許的詞條（S1.5-04，對照 data/draft/level_up.json 的 tags）。
 ## god 的交叉引用要等階段 3 的 data/draft/gods.json；目前只檢查前綴。
@@ -400,6 +423,11 @@ func test_skills() -> void:
 			_assert_positive(skill, key, skill_id)
 		assert_gte(float(skill.get("base_multiplier", -1.0)), 0.0, "%s 的倍率不為負" % skill_id)
 		assert_gte(float(skill.get("base_cast", -1.0)), 0.0, "%s 的詠唱不為負" % skill_id)
+		assert_has(
+			SkillInstance.QUALITY_STATS,
+			str(skill.get("quality_stat", "")),
+			"%s 的品質加成對象（quality_stat）" % skill_id
+		)
 		assert_has(
 			["single", "area"], str(skill.get("cast_threshold", "")), "%s 的詠唱門檻種類" % skill_id
 		)

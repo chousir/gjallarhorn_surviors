@@ -177,7 +177,7 @@ func _die_and_return() -> void:
 	for button: Button in panel.restart_buttons:
 		check(not button.visible, "從主城出發時沒有「以〇〇重新開始」")
 	check(panel.reward_labels[0].text.contains("+280"), "Base 經驗 +280")
-	# Job 經驗 = Base 經驗 × reward_job_ratio（WP6A.8 起 1.0）。
+	# Job 經驗 = Base 經驗 × reward_job_ratio（現行資料是 1.0）。
 	check(panel.reward_labels[1].text.contains("+280"), "Job 經驗 +280")
 	check(panel.level_up_label.visible, "升級提示")
 	check(panel.level_up_label.text.contains("Lv.1 → Lv.3"), "Base Lv.1 → Lv.3")

@@ -1,6 +1,6 @@
 class_name BuffBehavior
 extends SkillBehavior
-## 增益：給自己加上資料 params.modifiers 的數值修正，持續 duration 秒。射程內有敵人才施放（S1.4-06）。
+## 增益：給自己加上資料 params.modifiers 的數值修正（× 品質加成，SkillQuality），持續 duration 秒。
 ## 修正的來源 ID 是 "skill:<技能 ID>"，再次施放時先移除舊的再加上（重新計時，不疊加）；
 ## 時間到就移除，數值回到原樣。二重詠唱不重複發動【提案】。
 ## （霸體的免疫擊退與硬直要等玩家有擊退與硬直機制；目前以資料中的護甲與減傷代表。）
@@ -25,7 +25,7 @@ func fire(battle: Battle, skill: SkillInstance, _target: int, _at: Vector2) -> v
 					Modifier.new(
 						StringName(str(spec.get("stat", ""))),
 						KIND_IDS.get(str(spec.get("kind", "flat")), Modifier.Kind.FLAT),
-						float(spec.get("value", 0.0)),
+						float(spec.get("value", 0.0)) * SkillQuality.strength_scale(skill),
 						source,
 						Modifier.SourceKind.BUFF
 					)

@@ -75,7 +75,7 @@
 			"skill": "sw_whirlwind",
 			"class": "swordsman",
 			"effect": "low_hp_frenzy",
-			"values": {"hp_threshold": [0.5, 0.0], "area_scale": [1.5, 0.05], "lifesteal": [0.03, 0.003]},
+			"values": {"hp_threshold": [0.5, 0.0], "area_scale": [1.5, 0.05], "lifesteal": [0.015, 0.0015]},
 			"text": [["hp_threshold", "percent"], ["area_scale", "percent"], ["lifesteal", "percent"]]
 		},
 		{

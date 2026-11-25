@@ -114,7 +114,11 @@ func _check_layout() -> void:
 		names.append(str(entry[BuffBarHud.KEY_NAME]))
 	check(names.has(BlessingBarHud.short_name(GOD_ID)), "增益列有神祇（%s）" % ", ".join(names))
 	check(names.has(tr("UI_BUFF_SHIELD")), "增益列有護盾")
-	check_equal(_hud.item_bar.count_label.text, tr("UI_CHEST_SLOTS") % [2, 5], "道具 2／5")
+	check_equal(
+		_hud.item_bar.count_label.text,
+		tr("UI_CHEST_SLOTS") % [2, _battle.inventory.max_slots],
+		"道具 2／格數"
+	)
 	var minimap: MinimapHud = _hud.minimap
 	check_equal(minimap.chest_points.size(), 2, "小地圖標出兩個寶箱")
 	check_equal(minimap.boss_points.size(), 1, "小地圖標出頭目")

@@ -7,6 +7,7 @@
 	"behavior": "projectile",
 	"scaling": "atk",
 	"base_multiplier": 1.4,
+	"quality_stat": "damage",
 	"base_cooldown": 2.5,
 	"base_cast": 0.0,
 	"cast_threshold": "single",

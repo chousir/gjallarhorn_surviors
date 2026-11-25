@@ -82,9 +82,13 @@ func _learn(skill_id: String) -> SkillInstance:
 
 
 ## 生成一隻暈眩很久的慢而硬（不會走動），回傳索引。
-func _dummy(at: Vector2) -> int:
-	var index: int = _battle.enemies.spawn(_brute, at)
-	_battle.enemies.statuses.apply_stun(index, _brute, 999.0)
+func _dummy(at: Vector2, type: int = -1) -> int:
+	if type < 0:
+		type = _brute
+	var index: int = _battle.enemies.spawn(type, at)
+	_battle.enemies.statuses.apply_stun(index, type, 999.0)
+	# 小隻的怪血少，一下就死（索引會被移除）：血量一律拉到慢而硬的，檢查才讀得到同一隻。
+	_battle.enemies.hp[index] = _battle.enemies.type_max_hp[_brute]
 	return index
 
 
@@ -279,16 +283,21 @@ func test_flame_burst_against_wall_and_in_open() -> void:
 
 func test_cleave_and_fireball_explosion_respect_wall() -> void:
 	# 橫掃是揮砍的被動：開到 3 級，扇形內、牆後的怪不受波及。
-	_make(SWORDSMAN)
-	_battle.attack.set_passive(GameData.passives["passive_cleave"], 3)
-	_battle.motor.position = Vector2(0.4, 0.0)
-	var aim: int = _dummy(Vector2(0.4, -1.4))
-	var beside: int = _dummy(Vector2(-1.3, -0.9))
-	var hidden: int = _dummy(BEHIND_WALL)
-	_run(DELTA * 2.0)
-	assert_false(_untouched(aim), "揮砍打中目標")
-	assert_false(_untouched(beside), "扇形內、看得到的被橫掃波及")
-	assert_true(_untouched(hidden), "在扇形內但在牆後的不受傷")
+	# 扇形只有 40°，目標與旁邊那隻用小隻的（不互相重疊），三隻都在扇形內，只有牆後那隻看不到；
+	# 同樣擺法在空地上三隻都受傷（牆後那隻不受傷不是因為在射程或扇形外）。
+	for layout: Dictionary in [OPEN_MAP, WALL_MAP]:
+		var walled: bool = layout == WALL_MAP
+		_make(SWORDSMAN, layout)
+		_battle.attack.set_passive(GameData.passives["passive_cleave"], 3)
+		_battle.motor.position = Vector2(-0.4, 0.0)
+		var runner: int = _battle.enemies.type_index_of("mob_test_runner")
+		var aim: int = _dummy(Vector2(0.5, 0.25), runner)
+		var beside: int = _dummy(Vector2(0.9, -0.35), runner)
+		var hidden: int = _dummy(BEHIND_WALL)
+		_run(DELTA * 2.0)
+		assert_false(_untouched(aim), "揮砍打中目標")
+		assert_false(_untouched(beside), "扇形內、看得到的被橫掃波及")
+		assert_eq(_untouched(hidden), walled, "在扇形內：有牆時不受傷、空地上受傷（牆：%s）" % walled)
 	# 火球的爆炸：從命中點看不到的怪不受影響。
 	_make(MAGE)
 	_silence_basic()

@@ -16,7 +16,7 @@ description: 在本遊戲新增或修改一個主動技能（劍士 sw_、魔法
 
 ## 1. 資料 `data/skills/<職業>/<id>.json`
 
-- [ ] `id`、`class`、`tags`、`scaling`（`atk`／`matk`）、`base_multiplier`、`base_cooldown`、`base_cast`、`range`、`is_basic_skill`、`affix_pool`、`god`；行為基底需要的其他欄位（數量、半徑、持續時間…）也放這裡。
+- [ ] `id`、`class`、`tags`、`scaling`（`atk`／`matk`）、`base_multiplier`、`base_cooldown`、`base_cast`、`range`、`is_basic_skill`、`affix_pool`、`god`、`quality_stat`（新技能卡的品質加成加在 `damage`／`duration`／`strength`）；行為基底需要的其他欄位（數量、半徑、持續時間…）也放這裡。
 - [ ] 武器限制（例如限長矛、限持盾）以資料欄位表示，不寫死在腳本。
 - [ ] **程式裡不得出現任何平衡數字**；全部從這份 JSON 讀。
 - [ ] `tests/unit/test_data_schema.gd` 能驗過：必要欄位、ID 唯一、`god`／`affix_pool` 的交叉引用存在。

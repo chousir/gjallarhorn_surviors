@@ -3,16 +3,18 @@ extends Control
 ## 升級三選一的介面（SV-06、SV-07）。灰盒：程式建立、預設字型、品質用外框顏色與光暈。
 ## - 標題「升級！」、本級加成（傷害、最大 HP）、技能欄圖示列（普攻 + 4 格，和下方技能列同一個元件
 ##   SkillBarHud，滑鼠停留顯示 SkillTooltip）、三張卡、提示「選一張卡片（1–3）」。
-## - 新技能卡：「技能」標籤、「新！」、名稱、類型・詠唱・冷卻（瞬發不寫詠唱）、說明；強化卡：「強化」標籤、技能名、等級變化、
-##   詞條與數值、品質名稱。品質色：普通白、優良綠、稀有藍、史詩紫、傳說橘（05-art-direction.md）。
+## - 新技能卡：「技能」標籤、「新！」、名稱、類型・詠唱・冷卻（瞬發不寫詠唱）、說明、
+##   品質（SX-17：有加成時寫成「優良・傷害 +5%」，普通只寫品質）；
+##   強化卡：「強化」標籤、技能名、等級變化、詞條與數值（數量卡另加品質給的傷害）、品質名稱。品質色：普通白、優良綠、稀有藍、史詩紫、傳說橘（05-art-direction.md）。
 ## - 滑鼠點卡片或按 1／2／3（含數字鍵盤）選擇。顯示期間戰鬥停止（Battle.awaiting_draft）。
 ## 每幀由 BattleHud 呼叫 sync()：有待處理的升級就顯示（連續升多級時選完一張接著顯示下一組）。
-## 寶箱共用這個面板：標題「寶箱」、花費、道具列「道具 n／5」（取代技能欄圖示列）、三張道具卡
+## 寶箱共用這個面板：標題「寶箱」、花費、道具列「道具 n／格數」（取代技能欄圖示列）、三張道具卡
 ## （類別、「新！」或「+1」、名稱、等級變化、效果、品質）。同一步同時有升級與寶箱時先顯示升級
 ## （Battle.draft_mode），所以 1／2／3 只由這一個面板處理。
 ## 抽選特權（SV-08）：每張卡下方「重抽 n」「專注 n」「放逐 n」，卡片組下方「重抽全部 n」（n = 本局剩下的
 ## 次數；不能用時變灰）。按鈕在卡片外面，按了不會選到卡。用了之後依新的卡重建整個面板。專注中的對象在卡上標示 ×3；
-## 換成其他神祇的卡（變換神祇）標示「變換」，品質那一行改成紅字「取代提爾：精煉 n 歸零」（神祇卡一律傳說，
+## 換成其他神祇的卡（變換神祇；轉化與一般神祇都算，SX-07）標示「變換」，品質那一行改成紅字「取代提爾：精煉 n 歸零」
+## 或「取代摩迪：n 張的效果移除」（神祇卡一律傳說，
 ## 外框已經是傳說的橘色；說明兩行再加一行會把卡片撐出去）。
 ## 一般神祇卡（SX-15）：「神祇」、新的寫「新！」、拿過的寫「+1」、副標「司掌 STR」、這張卡的詞條與數值
 ## （這個詞條已經有累計時附上合計）、品質（外框顏色依品質，不是固定傳說）。
@@ -28,8 +30,6 @@ const SMALL_FONT_SIZE: int = 22
 const DIM_COLOR: Color = Color(0.0, 0.0, 0.0, 0.6)
 const CARD_COLOR: Color = Color(0.12, 0.13, 0.17, 0.96)
 const CARD_HOVER_COLOR: Color = Color(0.17, 0.18, 0.24, 0.98)
-## 新技能卡（沒有品質）的外框色。
-const NEW_SKILL_COLOR: Color = Color(0.55, 0.78, 1.0)
 const NEW_BADGE_COLOR: Color = Color(1.0, 0.45, 0.5)
 const FOCUS_COLOR: Color = Color(1.0, 0.82, 0.3)
 const PRIVILEGE_FONT_SIZE: int = 20
@@ -44,7 +44,7 @@ const QUALITY_COLORS: Array[Color] = [
 const QUALITY_KEYS: Array[String] = [
 	"QUALITY_COMMON", "QUALITY_UNCOMMON", "QUALITY_RARE", "QUALITY_EPIC", "QUALITY_LEGENDARY"
 ]
-## 光暈大小：品質越高越大（新技能卡用 BASE）。
+## 光暈大小：品質越高越大。
 const GLOW_BASE: int = 6
 const GLOW_PER_QUALITY: int = 4
 const BORDER_WIDTH: int = 4
@@ -236,13 +236,18 @@ static func describe(card: DraftCard, target: Battle) -> Dictionary:
 		if cast > 0.0:
 			tags.append(_tr("UI_CARD_CAST") % _seconds(cast))
 		tags.append(_tr("UI_CARD_COOLDOWN") % _seconds(preview.cooldown(target.stats)))
+		# 品質加成併在品質那一行（「優良・傷害 +5%」）：說明常有兩行，再加一行會把卡片撐出去。
+		var quality: String = _tr(QUALITY_KEYS[clampi(card.quality, 0, QUALITY_KEYS.size() - 1)])
+		if card.value > 0.0:
+			var bonus: String = affix_line(SkillQuality.stat(preview), card.value)
+			quality = _tr("UI_CARD_QUALITY_BONUS") % [quality, bonus]
 		return {
 			"kind": _tr("UI_CARD_KIND_SKILL"),
 			"badge": _tr("UI_CARD_NEW"),
 			"name": name,
 			"subtitle": "・".join(tags),
 			"body": _tr("SKILL_%s_DESC" % card.skill_id.to_upper()),
-			"quality": "",
+			"quality": quality,
 		}
 	var level: int = target.attack.level
 	if card.skill_id != target.attack.id:
@@ -253,9 +258,20 @@ static func describe(card: DraftCard, target: Battle) -> Dictionary:
 		"badge": "",
 		"name": name,
 		"subtitle": _tr("UI_CARD_UPGRADE") % [level, level + 1],
-		"body": affix_line(card.affix_id, card.value),
+		"body": _affix_body(card, target),
 		"quality": _tr(QUALITY_KEYS[clampi(card.quality, 0, QUALITY_KEYS.size() - 1)]),
 	}
+
+
+## 強化卡的效果行；數量卡的品質另給傷害時多一行（例：「數量 +1」下面一行「傷害 +5%」）。
+static func _affix_body(card: DraftCard, target: Battle) -> String:
+	var body: String = affix_line(card.affix_id, card.value)
+	var extra: float = DraftPool.affix_quality_damage(
+		target.affix_table, card.affix_id, card.quality
+	)
+	if extra > 0.0:
+		body += "\n" + affix_line(SkillInstance.AFFIX_DAMAGE, extra)
+	return body
 
 
 ## 道具卡的文字：新的寫「新！」，已持有的寫「+1」與等級變化，效果行後面附上升級後的合計。
@@ -292,13 +308,8 @@ static func describe_god(card: DraftCard, target: Battle) -> Dictionary:
 		if card.upgrade and target.god != null:
 			god.refine = target.god.refine + 1
 			subtitle = _tr("UI_GOD_REFINE") % [target.god.refine, god.refine]
-	# 變換神祇：已經有其他神祇時，寫出被取代的神祇與歸零的精煉。
-	var swap: bool = not card.upgrade and target.god != null and target.god.id != card.item_id
-	var warning: String = ""
-	if swap:
-		# 只寫名字，不寫稱號（「提爾（處刑之神）」→「提爾」）。
-		var short_name: String = GodModifier.name_of(target.god.id).get_slice("（", 0)
-		warning = _tr("UI_GOD_SWAP") % [short_name, target.god.refine]
+	var warning: String = swap_warning(target, card.item_id)
+	var swap: bool = not warning.is_empty()
 	var badge: String = _tr("UI_GOD_REFINE_BADGE") if card.upgrade else _tr("UI_CARD_NEW")
 	return {
 		"kind": _tr("UI_CARD_KIND_GOD"),
@@ -320,14 +331,30 @@ static func describe_blessing(card: DraftCard, target: Battle) -> Dictionary:
 	if total > 0.0:
 		body += "\n" + _tr("UI_CHEST_TOTAL") % ItemText.effect_line(affix, total + card.value)
 	var attribute: String = str(data.get("attribute", ""))
+	var warning: String = swap_warning(target, card.item_id)
+	var badge: String = _tr("UI_CARD_UPGRADE_BADGE") if card.upgrade else _tr("UI_CARD_NEW")
 	return {
 		"kind": _tr("UI_CARD_KIND_GOD"),
-		"badge": _tr("UI_CARD_UPGRADE_BADGE") if card.upgrade else _tr("UI_CARD_NEW"),
+		"badge": _tr("UI_GOD_SWAP_BADGE") if not warning.is_empty() else badge,
+		"warning": warning,
 		"name": GodModifier.name_of(card.item_id),
 		"subtitle": _tr("UI_GOD_DOMAIN") % _tr("ITEM_STAT_%s" % attribute.to_upper()),
 		"body": body,
 		"quality": _tr(QUALITY_KEYS[clampi(card.quality, 0, QUALITY_KEYS.size() - 1)]),
 	}
+
+
+## 變換神祇（SX-07：一局只能一位）：已經有另一位神祇時，寫出被取代的神祇與失去的東西
+## （轉化神祇：精煉歸零；一般神祇：拿過的張數全部移除）。沒有要取代的時回傳空字串。
+static func swap_warning(target: Battle, god_id: String) -> String:
+	var held: String = GodSlot.held(target)
+	if held.is_empty() or held == god_id:
+		return ""
+	# 只寫名字，不寫稱號（「提爾（處刑之神）」→「提爾」）。
+	var short_name: String = GodModifier.name_of(held).get_slice("（", 0)
+	if target.god != null:
+		return _tr("UI_GOD_SWAP") % [short_name, target.god.refine]
+	return _tr("UI_GOD_SWAP_BLESSING") % [short_name, target.blessings.count_of(held)]
 
 
 ## 詞條與數值，例如「傷害 +18%」「冷卻縮減 +7.5」「數量 +1」。
@@ -341,8 +368,6 @@ static func affix_line(affix_id: String, value: float) -> String:
 
 
 static func frame_color(card: DraftCard) -> Color:
-	if card.kind == DraftCard.Kind.NEW_SKILL:
-		return NEW_SKILL_COLOR
 	return QUALITY_COLORS[clampi(card.quality, 0, QUALITY_COLORS.size() - 1)]
 
 

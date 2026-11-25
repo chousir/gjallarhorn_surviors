@@ -140,6 +140,24 @@ func test_lifesteal_counts_direct_hits_only() -> void:
 	assert_almost_eq(battle.run.damage_by_source["mg_fire"], 30.0, EPSILON, "持續傷害仍記在來源底下")
 
 
+## 溢出的傷害不吸血：怪物只剩 8 HP 時打 20，只回 8 × 50%；傷害數字與累計仍是 20。
+func test_lifesteal_ignores_overkill() -> void:
+	var battle: Battle = _make_battle()
+	battle.stats.block.add_modifier(Modifier.flat(StatIds.LIFESTEAL, 0.5, "test"))
+	battle.run.hp = 50.0
+	var enemies: EnemyManager = battle.enemies
+	enemies.spawn(enemies.type_index_of("mob_test_brute"), Vector2(30.0, 30.0))
+	enemies.hp[0] = 8.0
+	battle.hits.clear()
+	battle.hits.strike(enemies, 0, 20.0, "sw_basic")
+	assert_almost_eq(battle.hits.amounts[0], 20.0, EPSILON, "記下的傷害是整下")
+	assert_almost_eq(battle.hits.dealt[0], 8.0, EPSILON, "實際打掉 8")
+	battle._resolve_hits()
+	assert_almost_eq(battle.run.hp, 54.0, EPSILON, "8 × 50% = 4")
+	assert_almost_eq(battle.run.damage_by_source["sw_basic"], 20.0, EPSILON, "累計傷害仍是 20")
+	assert_false(battle.hits.strike(enemies, 0, 20.0, "sw_basic"), "死掉的怪不再記")
+
+
 func test_natural_regen() -> void:
 	var battle: Battle = _make_battle({"default_attributes": {"vit": 10}})
 	assert_almost_eq(battle.stats.regen(), 1.0, EPSILON, "VIT 10 每秒回 1")

@@ -510,7 +510,7 @@
 			"frame": "normal",
 			"requires": "",
 			"weapon": "",
-			"effects": [{"type": "stat", "stat": "kill_heal", "kind": "flat", "per_level": 1.0}]
+			"effects": [{"type": "stat", "stat": "kill_heal", "kind": "flat", "per_level": 0.5}]
 		},
 		{
 			"id": "tal_sw_blood_flurry",
@@ -646,7 +646,7 @@
 					"type": "stat",
 					"stat": "lifesteal",
 					"kind": "flat",
-					"per_level": 0.02,
+					"per_level": 0.01,
 					"percent": true,
 					"condition": "low_hp"
 				}

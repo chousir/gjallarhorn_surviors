@@ -16,6 +16,7 @@ const AFFIX_KEYS: Dictionary[String, String] = {
 	"speed": "AFFIX_SPEED",
 	"targets": "AFFIX_TARGETS",
 	"pierce": "AFFIX_PIERCE",
+	"strength": "AFFIX_STRENGTH",
 }
 ## 天賦來源要列出的數值（目前的傷害、爆擊、急速類）。
 const TALENT_STATS: Array[StringName] = [
@@ -106,9 +107,27 @@ static func points_text(value: float) -> String:
 	return ("%.1f" % value).trim_suffix(".0")
 
 
-## 已取得的強化詞條（例：傷害 +20%、冷卻縮減 +13.5、數量 +1）。
+## 已取得的強化詞條（例：傷害 +20%、冷卻縮減 +13.5、數量 +1），加上新技能卡的品質加成
+## （例：品質（稀有）傷害 +10%）與數量卡的品質傷害（SX-17）。
 static func affix_text(skill: SkillInstance) -> String:
 	var parts: PackedStringArray = []
+	if skill.quality_bonus > 0.0:
+		parts.append(
+			(
+				tr_key("UI_TOOLTIP_QUALITY")
+				% [
+					tr_key(LevelUpPanel.QUALITY_KEYS[clampi(skill.quality, 0, 4)]),
+					LevelUpPanel.affix_line(SkillQuality.stat(skill), skill.quality_bonus)
+				]
+			)
+		)
+	if skill.count_quality_damage > 0.0:
+		parts.append(
+			(
+				tr_key("UI_TOOLTIP_COUNT_QUALITY")
+				% LevelUpPanel.affix_line(SkillInstance.AFFIX_DAMAGE, skill.count_quality_damage)
+			)
+		)
 	var ids: Array = skill.affixes.keys()
 	ids.sort()
 	for affix_id: Variant in ids:

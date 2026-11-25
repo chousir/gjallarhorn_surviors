@@ -2,7 +2,7 @@ class_name SingleTargetBehavior
 extends SkillBehavior
 ## 單體：打一個目標（數量詞條讓它依優先順序多打幾個不同的目標）。鎖定的目標在詠唱期間死亡、
 ## 或已經看不到（D-10）時，改打當下最優先的目標【提案】；沒有目標就落空（仍進入冷卻）。
-## 資料 params 可選：hits（對每個目標連打幾下，預設 1）、lifesteal（造成傷害的這個比例回復成 HP，
+## 資料 params 可選：hits（對每個目標連打幾下，預設 1）、lifesteal（實際打掉的 HP 的這個比例回復成 HP，
 ## 技能自己的吸血，和角色的吸血數值分開）。
 ## 貫穿（S1.5-04 補充、03-formulas.md 第 12 節；火矢、冰矢的卡池有 pierce）【提案】：
 ## 打完一個目標後擲貫穿機率，成功就沿「玩家 → 目標」的方向往後找：寬 params.pierce_width、

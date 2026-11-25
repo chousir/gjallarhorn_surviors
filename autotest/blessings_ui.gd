@@ -2,10 +2,12 @@ extends AutoTestScenario
 ## blessings_ui：一般神祇（D-15、SX-15）。
 ## 1. 正式遊玩的寶箱卡池有 5 位一般神祇（劍士沒有密米爾）；連開幾個寶箱都抽得到一般神祇卡。
 ##    為了截圖把三張固定成摩迪 STR（稀有）、伊登 最大 HP（傳說）、爆擊靈藥（截圖）。
-## 2. 按 1 選摩迪：ATK +9、道具欄仍是 0／5、左上角頭像框下面出現神祇圖示；滑鼠停在圖示上顯示 tooltip（截圖）。
+## 2. 按 1 選摩迪：ATK +9、道具欄仍是 0、左上角頭像框下面出現神祇圖示；滑鼠停在圖示上顯示 tooltip（截圖）。
 ## 3. 再開寶箱：摩迪的卡寫「+1」與合計（截圖）；滑鼠點它下方的「重抽」：仍是摩迪、次數 −1（截圖）；
 ##    滑鼠點卡：圖示變成 ×2。
-## 4. 第三個寶箱選伊登的最大 HP：圖示兩格、最大 HP 增加，tooltip 是伊登的（截圖）；滑鼠移開後 tooltip 消失。
+##    同一組的諾恩三女神卡寫「變換」與「取代摩迪」（一局只能一位神祇，SX-07）。
+## 4. 第三個寶箱用變換神祇選伊登的最大 HP：摩迪整個拿掉（ATK 回到原本）、圖示仍是一格、最大 HP 增加、
+##    tooltip 是伊登的（截圖）；滑鼠移開後 tooltip 消失。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261123
@@ -39,7 +41,7 @@ func run() -> void:
 	await _first_chest()
 	await _hud_tooltip()
 	await _owned_and_reroll()
-	await _second_god()
+	await _swap_god()
 
 
 ## 一張指定品質的一般神祇卡（數值照第 13 節線性取值）。
@@ -122,8 +124,11 @@ func _hud_tooltip() -> void:
 	)
 	check_equal(_battle.inventory.count(), 0, "不佔道具欄")
 	check(
-		_arena.hud.item_bar.count_label.text == tr("UI_CHEST_SLOTS") % [0, 5],
-		"道具列仍是 0／5（%s）" % _arena.hud.item_bar.count_label.text
+		(
+			_arena.hud.item_bar.count_label.text
+			== tr("UI_CHEST_SLOTS") % [0, _battle.inventory.max_slots]
+		),
+		"道具列仍是 0／n（%s）" % _arena.hud.item_bar.count_label.text
 	)
 	check(_battle.god == null, "不佔轉化神祇的位置")
 	check(bar.visible, "左上角出現神祇圖示列")
@@ -156,7 +161,9 @@ func _owned_and_reroll() -> void:
 	var modi: Dictionary = _panel.card_texts[0]
 	check_equal(str(modi["badge"]), tr("UI_CARD_UPGRADE_BADGE"), "拿過的神祇寫「+1」")
 	check_equal(str(modi["body"]), "STR +2\n" + tr("UI_CHEST_TOTAL") % "STR +5", "這個詞條拿過：附上合計")
-	check_equal(str(_panel.card_texts[1]["badge"]), tr("UI_CARD_NEW"), "諾倫還沒拿過：新！")
+	var norns: Dictionary = _panel.card_texts[1]
+	check_equal(str(norns["badge"]), tr("UI_GOD_SWAP_BADGE"), "另一位神祇寫「變換」")
+	check_equal(str(norns["warning"]), "取代摩迪：1 張的效果移除", "寫出被取代的神祇")
 	_check_layout()
 	await screenshot("03_chest_owned")
 	await wait_frames(SETTLE_FRAMES)
@@ -194,32 +201,51 @@ func _owned_and_reroll() -> void:
 	check(label.text.contains("×2"), "圖示文字（%s）" % label.text.replace("\n", " "))
 
 
-func _second_god() -> void:
+func _swap_god() -> void:
 	var bar: BlessingBarHud = _arena.hud.blessing_bar
 	var max_hp: float = _battle.run.max_hp
+	var modi_str: float = _battle.blessings.total_of("god_modi", "str")
+	var atk_without_modi: float = _battle.stats.atk() - modi_str * _atk_per_str()
+	_battle.privileges.set_level(DraftPrivileges.SWAP_GOD, 1)
 	await _open_chest_with(
 		[_card("god_idunn", "hp_pct", 4), _card("god_hermod", "haste", 2), _item_card("elx_hp", 0)]
 	)
 	await tap_action(&"pick_card_1")
 	await wait_frames(3)
-	check_equal(bar.slots.size(), 2, "兩位：兩格")
+	check_equal(_battle.privileges.uses(DraftPrivileges.SWAP_GOD), 0, "用掉一次變換神祇")
+	check_equal(_battle.blessings.order, PackedStringArray(["god_idunn"]), "只剩伊登")
+	check_equal(bar.slots.size(), 1, "仍是一格")
+	check(
+		absf(_battle.stats.atk() - atk_without_modi) < EPSILON,
+		"摩迪的 STR %.0f 拿掉（ATK %.0f → %.0f）" % [modi_str, atk_without_modi, _battle.stats.atk()]
+	)
 	check(
 		_battle.run.max_hp > max_hp * 1.1,
 		"伊登 最大 HP +15%%（%.0f → %.0f）" % [max_hp, _battle.run.max_hp]
 	)
-	await move_mouse(bar.slots[1].get_global_rect().get_center())
+	await move_mouse(bar.slots[0].get_global_rect().get_center())
 	await wait_frames(2)
-	check(bar.tooltip.visible, "第二格的 tooltip")
+	check(bar.tooltip.visible, "伊登那一格的 tooltip")
 	check_equal(
 		bar.tooltip_label.text,
 		"%s\n%s +15%%" % [GodModifier.name_of("god_idunn"), tr("ITEM_STAT_HP_PCT")],
 		"tooltip 是伊登的"
 	)
-	await screenshot("05_hud_two_gods")
+	await screenshot("05_hud_swapped_god")
 	await wait_frames(SETTLE_FRAMES)
 	await move_mouse(Vector2(960.0, 500.0))
 	await wait_frames(2)
 	check(not bar.tooltip.visible, "滑鼠移開後 tooltip 消失")
+
+
+## 每點 STR 給的 ATK（近戰職業）。
+func _atk_per_str() -> float:
+	var block: StatBlock = _battle.stats.block
+	var before: float = _battle.stats.atk()
+	block.add_modifier(Modifier.flat(StatIds.STR, 1.0, "probe"))
+	var after: float = _battle.stats.atk()
+	block.remove_by_source("probe")
+	return after - before
 
 
 ## 卡片、按鈕、提示都在畫面內，沒有疊到下方的技能列。

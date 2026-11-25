@@ -5,9 +5,9 @@ extends RefCounted
 ##
 ## 兩種（D-09：普攻只打單體；扇形與貫穿是普攻的被動，見下面）：
 ## - melee_single（劍士）：打射程內最優先的一個目標（Targeting：階級高的優先，同階級取最近）。
-##   數量詞條每張多打一個不同的目標（最多 +3 張，S1.5-05），依優先順序取前 1 + 數量 個。
+##   數量詞條每張多打一個不同的目標（不設上限，S1.5-05），依優先順序取前 1 + 數量 個。
 ## - projectile（魔法師）：朝最優先的一個目標發射投射物，交給 ProjectileManager。魔力彈（D-09 修訂）：
-##   基礎 1 發，數量詞條每張 +1 發（最多 +3 張）；全部鎖定同一個目標，以「玩家 → 目標」為中線、
+##   基礎 1 發，數量詞條每張 +1 發（不設上限）；全部鎖定同一個目標，以「玩家 → 目標」為中線、
 ##   每發間隔 spread 對稱散開（總張角超過 max_spread 時等比縮小），追蹤那個目標。
 ##   偏離中線的那幾發先直飛「到目標距離 × straight_fraction」（看得出扇形）才開始轉向；
 ##   轉向速率 = max(turn_rate, homing_gain × 速度 ÷ 目前離目標的距離)：越接近轉得越快，
@@ -85,6 +85,8 @@ var pierce_ramp: float = 0.0
 ## 與普攻的傷害加成（沉刃，數值 skill_damage:<普攻 ID>；和傷害詞條相加）。由 Battle 設定。
 var talent_affixes: Dictionary = {}
 var skill_damage_bonus: float = 0.0
+## 數量卡的品質另外給的傷害合計（add_quality_damage），和傷害詞條相加。
+var quality_damage: float = 0.0
 
 
 ## 由技能資料（data/skills/swordsman/sw_basic.json 等，behavior = basic_attack）建立。
@@ -167,6 +169,12 @@ func add_affix(affix: String, amount: float) -> void:
 	_recompute()
 
 
+## 數量卡的品質另外給的傷害（詞條 count 的 quality_damage）；不算張數、不加等級（等級由 add_affix 加）。
+func add_quality_damage(amount: float) -> void:
+	quality_damage += amount
+	_recompute()
+
+
 ## 設定普攻的傷害加成（天賦沉刃；Battle.refresh_stats 呼叫）。
 func set_damage_bonus(bonus: float) -> void:
 	skill_damage_bonus = bonus
@@ -222,7 +230,8 @@ func pierce_chance() -> float:
 
 func _recompute() -> void:
 	multiplier = (
-		base_multiplier * (1.0 + affixes.get(SkillInstance.AFFIX_DAMAGE, 0.0) + skill_damage_bonus)
+		base_multiplier
+		* (1.0 + affixes.get(SkillInstance.AFFIX_DAMAGE, 0.0) + quality_damage + skill_damage_bonus)
 	)
 	reach = base_reach * (1.0 + affixes.get(SkillInstance.AFFIX_RANGE, 0.0) + reach_bonus)
 

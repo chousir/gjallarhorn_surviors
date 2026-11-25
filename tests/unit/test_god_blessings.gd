@@ -352,8 +352,10 @@ func test_repeat_adds_up() -> void:
 	assert_almost_eq(
 		blessings.total_of("god_modi", "physical_damage_bonus"), 0.1, EPSILON, "物理傷害 +10%"
 	)
+	# SX-07：一局只能一位神祇；換成另一位（變換神祇）時原本那一位整個拿掉。
 	_take("god_norns", "luk", 0)
-	assert_eq(blessings.order, PackedStringArray(["god_modi", "god_norns"]), "依取得順序")
+	assert_eq(_battle.blessings.order, PackedStringArray(["god_norns"]), "換成諾恩三女神")
+	assert_almost_eq(_battle.stats.atk(), atk, EPSILON, "摩迪的 STR 移除")
 
 
 # ---- 卡池 ----
@@ -436,26 +438,14 @@ func test_chest_sampling_matches_weights() -> void:
 	assert_gt(qualities.size(), 2, "品質會擲，不是固定的（%s）" % [qualities])
 
 
-## 不佔道具欄、拿了轉化神祇之後仍會出現、拿過的照樣出現；同一組三張裡同一位只出一張。
-func test_independent_of_item_slots_and_transform_god() -> void:
+## 不佔道具欄；同一組三張裡同一位只出一張；拿到任何一位之後，沒有變換神祇特權就不再出現（SX-07）。
+func test_independent_of_item_slots_but_one_god_only() -> void:
 	_setup("swordsman")
 	for item_id: String in FILL_ITEMS:
-		_battle.add_item(item_id, float(GameData.run_items[item_id]["min"]), 0)
-	assert_true(_battle.inventory.is_full(), "道具欄滿 5 格")
-	assert_true(_battle.add_god("god_vidar"), "有轉化神祇")
-	assert_eq(_offered_gods().size(), 5, "道具欄滿、有轉化神祇時仍出 5 位")
-	_take("god_hermod", "agi", 2)
-	assert_eq(_battle.inventory.count(), 5, "拿了一般神祇，道具欄仍是 5 格")
-	assert_eq(_battle.god.id, "god_vidar", "轉化神祇不變")
-	assert_eq(_offered_gods().size(), 5, "拿過的照樣出現")
-	var owned: int = 0
-	for card: DraftCard in DraftPool.blessing_candidates(_battle.draft_context()):
-		if card.item_id == "god_hermod":
-			assert_true(card.upgrade, "拿過的標成 +1")
-			owned += 1
-		else:
-			assert_false(card.upgrade, "%s 還沒拿過" % card.item_id)
-	assert_eq(owned, 2, "赫爾莫德兩個詞條")
+		if not _battle.inventory.is_full():
+			_battle.add_item(item_id, float(GameData.run_items[item_id]["min"]), 0)
+	assert_true(_battle.inventory.is_full(), "道具欄滿格")
+	assert_eq(_offered_gods().size(), 5, "道具欄滿時仍出 5 位")
 	var rng: Rng = Rng.new(11)
 	var context: DraftContext = _battle.draft_context()
 	var with_blessing: int = 0
@@ -469,6 +459,16 @@ func test_independent_of_item_slots_and_transform_god() -> void:
 		if not seen.is_empty():
 			with_blessing += 1
 	assert_gt(with_blessing, REROLLS / 2, "滿欄時多數寶箱有一般神祇卡（%d／%d）" % [with_blessing, REROLLS])
+	_take("god_hermod", "agi", 2)
+	assert_eq(_battle.inventory.count(), _battle.inventory.max_slots, "拿了一般神祇，道具欄不變")
+	_battle.privileges.set_level(DraftPrivileges.SWAP_GOD, 0)
+	assert_eq(_offered_gods(), PackedStringArray(["god_hermod"]), "沒有變換神祇時只出赫爾莫德")
+	for card: DraftCard in DraftPool.blessing_candidates(_battle.draft_context()):
+		assert_true(card.upgrade, "拿過的標成 +1")
+	assert_true(DraftPool.god_candidates(_battle.draft_context()).is_empty(), "也不出轉化神祇")
+	_battle.privileges.set_level(DraftPrivileges.SWAP_GOD, 1)
+	assert_eq(_offered_gods().size(), 5, "有變換神祇時任何一位都會出")
+	assert_false(DraftPool.god_candidates(_battle.draft_context()).is_empty(), "轉化神祇也會出")
 
 
 ## 選卡流程：寶箱的一般神祇卡選了就生效、寶箱關閉。
@@ -590,7 +590,6 @@ func test_card_and_hud_texts() -> void:
 	texts = LevelUpPanel.describe(_card("god_modi", "physical_damage_bonus", 4), _battle)
 	assert_eq(str(texts["body"]), "物理傷害 +20%", "還沒拿過的詞條不寫合計")
 	_take("god_modi", "physical_damage_bonus", 4)
-	_take("god_idunn", "hp_pct", 0)
 	var blessings: RunBlessings = _battle.blessings
 	assert_eq(BlessingBarHud.slot_text(blessings, "god_modi"), "摩迪\n×2", "圖示：名字與張數")
 	assert_eq(
@@ -598,8 +597,12 @@ func test_card_and_hud_texts() -> void:
 		PackedStringArray(["摩迪（勇武）", "STR +3", "物理傷害 +20%"]),
 		"tooltip：每個詞條的合計"
 	)
+	texts = LevelUpPanel.describe(_card("god_idunn", "hp_pct", 0), _battle)
+	assert_eq(str(texts["badge"]), TranslationServer.translate("UI_GOD_SWAP_BADGE"), "換成另一位寫「變換」")
+	assert_eq(str(texts["warning"]), "取代摩迪：2 張的效果移除", "寫出被取代的神祇")
+	_take("god_idunn", "hp_pct", 0)
 	assert_eq(
-		BlessingBarHud.tooltip_lines(blessings, "god_idunn"),
+		BlessingBarHud.tooltip_lines(_battle.blessings, "god_idunn"),
 		PackedStringArray(["伊登（青春女神）", "最大 HP +6%"]),
 		"只列拿過的詞條"
 	)

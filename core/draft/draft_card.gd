@@ -1,7 +1,7 @@
 class_name DraftCard
 extends RefCounted
 ## 三選一的一張卡（04-architecture.md 第 8 節）。不依賴場景樹。
-## - NEW_SKILL：學會一個新的主動技能（沒有品質）。
+## - NEW_SKILL：學會一個新的主動技能；有品質（SX-17），value = 學到時的品質加成（DraftPool.new_skill_bonus）。
 ## - AFFIX：替已有的技能（含普攻）加一個強化詞條，數值依品質（03-formulas.md 第 13 節）。
 ## - ITEM：寶箱道具（靈藥、祝福、料理），數值依品質。已持有的是升級（upgrade = true）。
 ## - GOD：神祇，品質固定傳說；已持有的同一位神祇是精煉（upgrade = true）。
@@ -9,7 +9,7 @@ extends RefCounted
 ##   已經拿過這位神祇時 upgrade = true（只影響顯示，數值一律相加）。
 
 enum Kind { NEW_SKILL, AFFIX, ITEM, GOD, GOD_BLESSING }
-## 沒有品質（新技能卡）。
+## 沒有品質（還沒擲）。
 const NO_QUALITY: int = -1
 
 var kind: Kind = Kind.NEW_SKILL
@@ -18,9 +18,9 @@ var affix_id: String = ""
 ## 寶箱道具 ID（Kind.ITEM）或神祇 ID（Kind.GOD），以及是否為「升級既有道具／精煉」（SV-10、S1.6-07）。
 var item_id: String = ""
 var upgrade: bool = false
-## 品質序號 0～4（普通 … 傳說）；新技能卡為 NO_QUALITY。
+## 品質序號 0～4（普通 … 傳說）；還沒擲時為 NO_QUALITY。
 var quality: int = NO_QUALITY
-## 詞條數值（依品質線性取值）。
+## 詞條數值（依品質線性取值）；新技能卡是品質加成。
 var value: float = 0.0
 ## 抽選權重（建立候選池時決定）。
 var weight: float = 1.0

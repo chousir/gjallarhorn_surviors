@@ -476,7 +476,7 @@ func _resolve_hits() -> void:
 		damage_numbers.spawn(position, amount, _number_kind(k))
 		run.record_damage(hits.sources[k], amount)
 		if hits.damage_types[k] != HitLog.TYPE_DOT:
-			direct_damage += amount
+			direct_damage += hits.dealt[k]
 		if hits.killed[k] != 0:
 			run.kills += 1
 			kills_by_rank[enemies.type_rank[hits.types[k]]] += 1
@@ -584,28 +584,37 @@ func apply_card(card: DraftCard) -> void:
 		add_item(card.item_id, card.value, card.quality)
 		return
 	if card.kind == DraftCard.Kind.GOD_BLESSING:
+		GodSlot.prepare_for(self, card.item_id)
 		if blessings.add(god_table.get(card.item_id, {}), card.affix_id, card.value):
 			blessings.apply_to(stats.block, card.item_id)
 			_refresh_item_effects()
 		return
 	if card.kind == DraftCard.Kind.GOD:
-		# 換成其他神祇用掉一次變換神祇（S1.6-08）；只有還有次數時卡池才會出其他神祇。
-		if god != null and god.id != card.item_id:
-			privileges.spend(DraftPrivileges.SWAP_GOD)
+		# 換成其他神祇用掉一次變換神祇（S1.6-08、SX-07）；只有還有次數時卡池才會出其他神祇。
+		GodSlot.prepare_for(self, card.item_id)
 		add_god(card.item_id)
 		return
 	if card.kind == DraftCard.Kind.NEW_SKILL:
-		learn_skill(_skill_table.get(card.skill_id, {}))
+		var learned: SkillInstance = learn_skill(_skill_table.get(card.skill_id, {}))
+		if learned != null:
+			learned.quality = card.quality
+			learned.quality_bonus = card.value
 		return
 	var stacks: Dictionary = affix_stacks.get(card.skill_id, {})
 	stacks[card.affix_id] = int(stacks.get(card.affix_id, 0)) + 1
 	affix_stacks[card.skill_id] = stacks
+	var extra_damage: float = DraftPool.affix_quality_damage(
+		affix_table, card.affix_id, card.quality
+	)
 	if card.skill_id == attack.id:
 		attack.add_affix(card.affix_id, card.value)
+		if extra_damage > 0.0:
+			attack.add_quality_damage(extra_damage)
 		return
 	var skill: SkillInstance = skills.get_skill(card.skill_id)
 	if skill != null:
 		skill.add_affix(card.affix_id, card.value)
+		skill.count_quality_damage += extra_damage
 		skill.level += 1
 
 

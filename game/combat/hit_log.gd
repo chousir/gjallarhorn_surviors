@@ -16,6 +16,8 @@ var positions: PackedVector2Array = []
 ## 被打的怪物索引（只在這一步內有效：下一次 EnemyManager.step 之後索引會變）。
 var indices: PackedInt32Array = []
 var amounts: PackedFloat32Array = []
+## 這一下實際打掉的 HP = min(amounts, 怪物被打之前的 HP)。吸血只算這個（溢出的傷害不算）。
+var dealt: PackedFloat32Array = []
 ## 乘上目標易傷與魔物卡片「對某種怪的傷害」倍率之前的傷害。由這一下衍生的傷害（持續傷害的每跳、
 ## 擊殺爆炸、神祇的脈衝）要從這個值算：它們之後也經過 strike，倍率在那裡乘一次，不會重複。
 var base_amounts: PackedFloat32Array = []
@@ -53,6 +55,7 @@ func clear() -> void:
 	positions.clear()
 	indices.clear()
 	amounts.clear()
+	dealt.clear()
 	base_amounts.clear()
 	killed.clear()
 	types.clear()
@@ -96,6 +99,7 @@ func strike(
 	crits.append(1 if is_crit else 0)
 	damage_types.append(damage_type)
 	splash.append(0)
+	dealt.append(minf(amount, enemies.hp[index]))
 	killed.append(1 if enemies.damage(index, amount) else 0)
 	return true
 

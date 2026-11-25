@@ -4,7 +4,7 @@ extends RefCounted
 ## - 資料在 data/draft/gods.json，kind = "blessing"：
 ##   {id, kind, classes, affixes: [{stat, min, max, display}]}。
 ## - 一張卡 = 一位神祇 + 一個詞條 + 品質；選了就把數值**加**到角色上，可以重複拿、沒有上限。
-## - 不佔道具欄（RunInventory），也不受「只能有一位神祇」（SX-07）限制，那條只管轉化神祇（GodModifier）。
+## - 不佔道具欄（RunInventory）；和轉化神祇（GodModifier）共用「一局只能有一位神祇」（SX-07，GodSlot）。
 ## - 每位神祇在 StatBlock 裡是一個來源（"god_blessing:<ID>"），每個拿過的詞條一筆 FLAT 修飾器；
 ##   再拿到時整個來源換掉，所以不會重複疊加。和道具加同一項數值時各自相加（例如赫爾莫德的急速 + 冷卻祝福）。
 ## 不依賴場景樹。

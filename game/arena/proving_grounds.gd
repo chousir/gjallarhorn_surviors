@@ -122,7 +122,7 @@ static func set_single_skill(battle: Battle, skill_id: String, level: int) -> bo
 ## 換成只有 god_id 這一位神祇（空字串 = 沒有）。轉化神祇：精煉 refine 層。一般神祇：每一層把每個
 ## 詞條以最大值加一次（refine 0 當作 1 層）。回傳是否成功。
 static func set_god(battle: Battle, god_id: String, refine: int) -> bool:
-	_remove_gods(battle)
+	GodSlot.clear(battle)
 	if god_id.is_empty():
 		return false
 	var data: Dictionary = battle.god_table.get(god_id, {})
@@ -150,16 +150,3 @@ static func set_levels(battle: Battle, base_level: int, run_level: int) -> void:
 	battle.run.level = maxi(1, run_level)
 	battle.refresh_stats()
 	battle.run.hp = battle.run.max_hp
-
-
-static func _remove_gods(battle: Battle) -> void:
-	if battle.god != null:
-		var skill: SkillInstance = battle.skills.get_skill(battle.god.skill_id)
-		if skill != null:
-			skill.god = null
-		battle.run.shield = 0.0
-		battle.god = null
-	for god_id: String in battle.blessings.order:
-		battle.stats.block.remove_by_source(RunBlessings.SOURCE_PREFIX + god_id)
-	battle.blessings = RunBlessings.new()
-	battle.refresh_stats()

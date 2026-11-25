@@ -31,6 +31,8 @@ extends AutoTestScenario
 ## - --mob-skills=on：每種一般怪都帶上 MOB_SKILLS（衝撞、重擊、遠程射擊；原本就有的不重複），
 ##   量測技能分派、預警範圍與敵方投射物的成本。重擊改成打玩家的位置、在射程內就放，
 ##   預警範圍才會多到碰到上限（balance 的 enemies.cast_limit）。預設關閉。
+## - --extra-count=N：搭配 --skills=on，每個技能與普攻各多 N 張數量卡（數量卡不設上限之後的上限檢查）；
+##   perf.json 多記同時存在的投射物最多幾顆、池子滿而丟掉幾顆。搭配 --projectiles=0 量技能自己的投射物。
 ## 結果寫進 <輸出目錄>/perf.json，供 docs/reports/phase-01-perf.md 引用。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -113,6 +115,8 @@ var _ashen_types: PackedInt32Array = []
 var _max_silver: int = 0
 var _mob_skills_on: bool = false
 var _max_hazards: int = 0
+var _extra_count: int = 0
+var _max_projectiles: int = 0
 
 
 func run() -> void:
@@ -123,6 +127,7 @@ func run() -> void:
 	var vsync: bool = get_arg("vsync", "off") == "on"
 	_statuses_on = get_arg("statuses", "off") == "on"
 	_skills_on = get_arg("skills", "off") == "on"
+	_extra_count = get_arg("extra-count", "0").to_int()
 	_homing_on = get_arg("homing", "off") == "on"
 	var map_arg: String = get_arg("map", "test")
 	_ashen = map_arg == "ashen" or map_arg == "deeps"
@@ -174,7 +179,11 @@ func run() -> void:
 		check(_battle.hits.bonus_vs_chilled > 0.0, "天賦：依目標狀態增傷")
 	if _skills_on:
 		for skill_id: String in STRESS_SKILLS:
-			_battle.learn_skill(GameData.get_skill(skill_id))
+			var skill: SkillInstance = _battle.learn_skill(GameData.get_skill(skill_id))
+			if skill != null and _extra_count > 0:
+				skill.add_affix(SkillInstance.AFFIX_COUNT, float(_extra_count))
+		if _extra_count > 0:
+			_battle.attack.add_affix(SkillInstance.AFFIX_COUNT, float(_extra_count))
 	var viewport_rid: RID = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(viewport_rid, true)
 	_reset_stats()
@@ -342,6 +351,7 @@ func _sample(frame: float, viewport_rid: RID) -> void:
 	_min_enemies = mini(_min_enemies, _battle.enemies.count)
 	_enemy_samples += _battle.enemies.count
 	_min_projectiles = mini(_min_projectiles, _battle.projectiles.count)
+	_max_projectiles = maxi(_max_projectiles, _battle.projectiles.count)
 	_max_numbers = maxi(_max_numbers, _battle.damage_numbers.active_count())
 	var view: SkillView = _arena.get_node("%SkillView") as SkillView
 	_max_lights = maxi(_max_lights, view.visible_counts()["lights"])
@@ -401,6 +411,10 @@ func _report(duration: float, vsync: bool) -> void:
 		"min_enemies": _min_enemies,
 		"avg_enemies": float(_enemy_samples) / maxi(1, _frame_times.size()),
 		"min_projectiles": _min_projectiles,
+		"max_projectiles": _max_projectiles,
+		"projectile_capacity": _battle.projectiles.capacity,
+		"projectiles_dropped": _battle.projectiles.total_dropped,
+		"extra_count": _extra_count,
 		"max_damage_numbers": _max_numbers,
 		"kills": _battle.run.kills,
 		"projectile_hits": _battle.projectiles.total_hits,

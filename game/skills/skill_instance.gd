@@ -20,6 +20,11 @@ const AFFIX_DURATION: String = "duration"
 const AFFIX_SPEED: String = "speed"
 const AFFIX_TARGETS: String = "targets"
 const AFFIX_PIERCE: String = "pierce"
+## 品質加成加在哪裡（資料的 quality_stat，SX-17）：技能倍率、持續時間（含命中時的異常狀態時間）、增益的數值。
+const QUALITY_DAMAGE: String = "damage"
+const QUALITY_DURATION: String = "duration"
+const QUALITY_STRENGTH: String = "strength"
+const QUALITY_STATS: Array[String] = [QUALITY_DAMAGE, QUALITY_DURATION, QUALITY_STRENGTH]
 ## 詠唱門檻的種類（資料的 cast_threshold）：單體 100 DEX、範圍 150 DEX 瞬發（S1.7-05）。
 const CAST_THRESHOLD_AREA: String = "area"
 
@@ -41,6 +46,12 @@ var gear_damage_bonus: float = 0.0
 ## 天賦給這個技能的詞條（TalentLoadout.skill_affixes；M3）：和強化卡的詞條相加（affix()），
 ## 但不算張數（卡池的張數上限只看 Battle.affix_stacks）。學會技能與套用天賦時由 Battle 設定。
 var talent_affixes: Dictionary = {}
+## 新技能卡的品質（SX-17；起手技能沒有經過卡片，是 DraftCard.NO_QUALITY）與學到時的加成，
+## 加在資料 quality_stat 指定的地方（SkillQuality）。由 Battle.apply_card 設定。
+var quality: int = DraftCard.NO_QUALITY
+var quality_bonus: float = 0.0
+## 數量卡的品質另外給的技能傷害合計（詞條 count 的 quality_damage），和傷害詞條相加。
+var count_quality_damage: float = 0.0
 ## 金框「破陣」（K1）：這一次施放必定爆擊、範圍再加上 burst_area。SkillCaster 在發動前後設定與清除。
 var forced_crit: bool = false
 var burst_area: float = 0.0
@@ -96,11 +107,16 @@ func scaling() -> String:
 	return str(data.get("scaling", CharacterStats.SCALING_ATK))
 
 
-## 技能倍率 = 基礎倍率 × (1 + 傷害詞條 + 永久裝備的這個技能傷害加成)（× 神祇的倍率）。
+## 技能倍率 = 基礎倍率 × (1 + 傷害詞條 + 品質加成 + 數量卡的品質傷害 + 永久裝備的這個技能傷害加成)
+## （× 神祇的倍率）。
 func multiplier() -> float:
-	var value: float = (
-		float(data.get("base_multiplier", 0.0)) * (1.0 + affix(AFFIX_DAMAGE) + gear_damage_bonus)
+	var bonus: float = (
+		affix(AFFIX_DAMAGE)
+		+ SkillQuality.bonus_for(self, QUALITY_DAMAGE)
+		+ count_quality_damage
+		+ gear_damage_bonus
 	)
+	var value: float = float(data.get("base_multiplier", 0.0)) * (1.0 + bonus)
 	return value if god == null else value * god.multiplier_scale()
 
 
@@ -158,7 +174,10 @@ func area_multiplier() -> float:
 
 
 func duration() -> float:
-	return param("duration") * (1.0 + affix(AFFIX_DURATION))
+	return (
+		param("duration")
+		* (1.0 + affix(AFFIX_DURATION) + SkillQuality.bonus_for(self, QUALITY_DURATION))
+	)
 
 
 func speed() -> float:

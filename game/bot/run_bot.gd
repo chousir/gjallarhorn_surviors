@@ -54,6 +54,8 @@ const SCORE_NEW_SKILL: float = 100.0
 const SCORE_GOD: float = 70.0
 const SCORE_GOD_REFINE: float = 55.0
 const SCORE_BLESSING: float = 25.0
+## 還沒有神祇時的一般神祇卡：一局只能一位（SX-07），先拿一般神祇就拿不到轉化神祇，所以排在道具之後。
+const SCORE_FIRST_BLESSING: float = 5.0
 const SCORE_ITEM_DEFAULT: float = 15.0
 const SCORE_ITEM_UPGRADE: float = 8.0
 const SCORE_PER_QUALITY: float = 5.0
@@ -156,6 +158,8 @@ func card_score(battle: Battle, card: DraftCard) -> float:
 		DraftCard.Kind.GOD:
 			return SCORE_GOD_REFINE if card.upgrade else SCORE_GOD
 		DraftCard.Kind.GOD_BLESSING:
+			if GodSlot.held(battle).is_empty():
+				return SCORE_FIRST_BLESSING + quality
 			return SCORE_BLESSING + quality
 		DraftCard.Kind.ITEM:
 			var stat: String = str(battle.inventory.table().get(card.item_id, {}).get("stat", ""))
