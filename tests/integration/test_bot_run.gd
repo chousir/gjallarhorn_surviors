@@ -6,8 +6,7 @@ extends "res://tests/fixtures/baseline_test.gd"
 ## 改了戰鬥數值或 bot 之後這裡翻盤，先用 tools/bot_sweep.gd 掃多個種子確認是數值還是 bot 的問題。
 
 const MAP_ID: String = "map_ashen_marches"
-## 新技能卡擲品質之後抽卡的亂數順序變了，原本的種子 3 魔法師在 10:38 陣亡；快照上掃 1～8，
-## 兩職業都活到災主戰、Lv.5 在範圍內的是 4 和 5（docs/reports/phase-06a-balance.md）。
+## 為什麼是這個種子：見 docs/reports/phase-06a-balance.md 的「玩家構築」一節。
 const SEED: int = 4
 ## 災主登場後再玩這麼多秒（確認進入災主戰後沒有立刻出錯）。
 const AFTER_CALAMITY: float = 5.0

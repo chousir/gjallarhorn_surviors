@@ -34,8 +34,18 @@ const PAUSE: float = 0.7
 ## 投射物與直線技能的目標放遠一點，截圖時才看得到飛行中的劍氣與整條直線。
 const FAR_SKILLS: PackedStringArray = ["sw_sword_wave", "sw_spear_thrust"]
 const FAR_OFFSET: Vector2 = Vector2(3.0, 0.0)
-## 被動橫掃那一段多放的兩隻（偏 16°，在 40° 扇形內）。
-const CLEAVE_EXTRA: Array[Vector2] = [Vector2(2.8, 0.8), Vector2(2.8, -0.8)]
+## 被動橫掃那一段的擺位：主目標、40° 扇形內 3 隻（偏 3°～16°）、扇形外左右各 1 隻（偏 49°，
+## 身體也碰不到扇形）、射程外 1 隻、背後 1 隻。
+const CLEAVE_OFFSETS: Array[Vector2] = [
+	Vector2(1.9, 0.0),
+	Vector2(3.4, 0.2),
+	Vector2(2.8, 0.8),
+	Vector2(2.8, -0.8),
+	Vector2(1.9, 2.2),
+	Vector2(1.9, -2.2),
+	Vector2(5.0, -0.3),
+	Vector2(-1.9, 0.6),
+]
 ## 不是揮砍時，讓普攻一直在冷卻（不揮刀、不混進畫面）。
 const NO_BASIC_COOLDOWN: float = 999.0
 
@@ -138,6 +148,9 @@ func _spawn_targets(skill_id: String) -> void:
 	if skill_id == "sw_provoke":
 		for k: int in 8:
 			points.append(center + Vector2.from_angle(TAU * k / 8.0) * 5.0)
+	elif skill_id == PASSIVE_CLEAVE:
+		for offset: Vector2 in CLEAVE_OFFSETS:
+			points.append(center + offset)
 	else:
 		for offset: Vector2 in [
 			Vector2(1.9, 0.0),
@@ -147,10 +160,6 @@ func _spawn_targets(skill_id: String) -> void:
 			Vector2(2.2, -1.6),
 			Vector2(-1.9, 0.6),
 		]:
-			points.append(center + offset)
-	if skill_id == PASSIVE_CLEAVE:
-		# 橫掃的扇形只有 40°：再放兩隻在扇形內；上面左右兩隻（偏 36°）留著驗證扇形外的不受傷。
-		for offset: Vector2 in CLEAVE_EXTRA:
 			points.append(center + offset)
 	var shift: Vector2 = Vector2.ZERO
 	if FAR_SKILLS.has(skill_id):
