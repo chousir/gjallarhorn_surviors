@@ -16,6 +16,7 @@ extends RefCounted
 ## - 易傷：受到的傷害 × (1 + 易傷%)；重複施加取較高者、較長的時間。
 ## - 控制抗性：怪物資料的 cc_resistance（0～1）縮短緩速、凍結、暈眩的時間；1 = 免疫。
 ##   knockback_immune 為 true 的怪不會被擊退（頭目、災主用）。
+## - 木樁（試煉場的靜止木樁）：不移動、不攻擊、不放招、不被擊退，直到被移除；其他狀態照常。
 ## 不依賴場景樹。
 
 ## 持續傷害的種類（索引）。
@@ -30,6 +31,8 @@ const FLAG_FREEZE: int = 16
 const FLAG_STUN: int = 32
 const FLAG_VULNERABLE: int = 64
 const FLAG_KNOCKBACK: int = 128
+## 木樁（shader 不上色；只是讓 EnemyManager 走「有狀態」的分支）。
+const FLAG_ANCHORED: int = 256
 const DOT_FLAGS: PackedInt32Array = [FLAG_BURN, FLAG_BLEED, FLAG_POISON]
 ## 狀態 ID（資料檔與情境用；02-naming.md 沒有規定，英文通用詞）。
 const DOT_IDS: PackedStringArray = ["burn", "bleed", "poison"]
@@ -50,6 +53,8 @@ var vulnerable_amount: PackedFloat32Array = []
 var knock_remaining: PackedFloat32Array = []
 var knock_direction: PackedVector2Array = []
 var knock_speed: PackedFloat32Array = []
+## 1 = 木樁。
+var anchored: PackedByteArray = []
 ## 目前有哪些狀態（FLAG_* 的組合）。
 var flags: PackedInt32Array = []
 ## 累計的持續傷害跳數。
@@ -86,6 +91,7 @@ func _init(size: int, monsters: Array[Dictionary], config: Dictionary, cell_size
 	knock_remaining.resize(capacity)
 	knock_direction.resize(capacity)
 	knock_speed.resize(capacity)
+	anchored.resize(capacity)
 	flags.resize(capacity)
 
 
@@ -105,6 +111,7 @@ func reset(index: int) -> void:
 	knock_remaining[index] = 0.0
 	knock_direction[index] = Vector2.ZERO
 	knock_speed[index] = 0.0
+	anchored[index] = 0
 	flags[index] = 0
 
 
@@ -126,6 +133,7 @@ func move(from: int, to: int) -> void:
 	knock_remaining[to] = knock_remaining[from]
 	knock_direction[to] = knock_direction[from]
 	knock_speed[to] = knock_speed[from]
+	anchored[to] = anchored[from]
 	flags[to] = flags[from]
 
 
@@ -182,6 +190,8 @@ func apply_stun(index: int, type_index: int, duration: float) -> void:
 func apply_knockback(index: int, type_index: int, direction: Vector2, distance: float) -> void:
 	if _type_knock_immune[type_index] != 0 or _knock_duration <= 0.0 or distance <= 0.0:
 		return
+	if anchored[index] != 0:
+		return
 	if direction.length_squared() <= 0.0:
 		return
 	knock_direction[index] = direction.normalized()
@@ -202,9 +212,15 @@ func apply_vulnerable(index: int, amount: float, duration: float) -> void:
 # ---- 查詢（EnemyManager 移動時用） ----
 
 
-## 能不能移動與攻擊（凍結、暈眩時不行）。
+## 把剛生成的怪變成木樁（要在 EnemyManager.spawn 之後呼叫：生成時會重設狀態）。
+func anchor(index: int) -> void:
+	anchored[index] = 1
+	flags[index] |= FLAG_ANCHORED
+
+
+## 能不能移動與攻擊（凍結、暈眩、木樁時不行）。
 func can_act(index: int) -> bool:
-	return freeze_remaining[index] <= 0.0 and stun_remaining[index] <= 0.0
+	return freeze_remaining[index] <= 0.0 and stun_remaining[index] <= 0.0 and anchored[index] == 0
 
 
 func speed_factor(index: int) -> float:
@@ -265,6 +281,8 @@ func tick(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 			active |= FLAG_VULNERABLE
 		if knock_remaining[index] > 0.0:
 			active |= FLAG_KNOCKBACK
+		if anchored[index] != 0:
+			active |= FLAG_ANCHORED
 		flags[index] = active
 
 

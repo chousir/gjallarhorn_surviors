@@ -95,11 +95,15 @@ func consume_front_start() -> FrontStart:
 ## difficulty = 五項滑桿的位置（DifficultySettings.to_dict()，空字典 = 預設難度）。
 ## 有登入角色時記進帳號檔的 last_expedition（統領介面下次預設沿用）。
 ## start_skill：選圖介面選的起手技能；不是空字串時記進角色檔（下次預選、Arena 照它開局）。
+## 試煉場（SX-18）不改存檔：不記 last_expedition、不記起手技能。
 func start_expedition(
 	map_id: String = "", difficulty: Dictionary = {}, start_skill: String = ""
 ) -> void:
 	expedition = {KEY_MAP_ID: map_id, KEY_DIFFICULTY: difficulty.duplicate()}
-	if has_character():
+	var proving: bool = (
+		GameData.maps.has(map_id) and ProvingGrounds.is_proving(GameData.get_map(map_id))
+	)
+	if has_character() and not proving:
 		SaveManager.account()["last_expedition"] = expedition.duplicate(true)
 		SaveManager.save_account()
 		if not start_skill.is_empty() and StartSkill.saved_of(character) != start_skill:

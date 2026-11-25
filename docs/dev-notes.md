@@ -64,6 +64,8 @@
 - 透視鏡頭照到的地面是梯形：夾限用內接矩形（`FollowCamera.view_extents()`）。
 - `ArenaMap.segment_clear(a, b, 0)` 不能當視線用（偵測不到方塊）：視線一律 `ArenaMap.line_of_sight`，索敵一律走 `Targeting`。
 - `Expression`（資料檔的算式，`FormulaSet`）：輸入名不能和全域函式同名（`str`、`int` 解析失敗）；`a if c else b` 能解析但算錯（回傳 a）；未知的名稱要到 `execute` 才失敗；兩個整數相除是整數除法（輸入一律轉成浮點數）；`sqrt(-1)`、`1 / 0` 不報錯而是 nan、inf；`execute` 要傳 `show_error = false`，否則引擎錯誤會讓 GUT 判失敗。數字的解析和 GDScript 常數一致（改寫前後 1044 個數值逐位元相同）。
+- gdlint 的 `max-public-methods` 是 20：`Battle` 已經 20 個，要加功能用欄位或另開類別（例如 `ProvingGrounds` 的靜態函式）。
+- 改了翻譯表（含 `sync_strings` 新增的鍵）要再跑一次 `--import`，否則遊戲裡顯示原始鍵。
 - 有 class_name 的新腳本要先跑一次 `--import` 才會註冊；沒註冊時 `run_tests.ps1 -Select` 只會看到「找不到型別」。
 
 ## 5. 子系統的接點
@@ -83,4 +85,6 @@
 - **護盾**：`GodShield.step` 在霸體不生效時把護盾清成 0；之後若有別的護盾來源要決定怎麼並存。
 - **軟碰撞**：核心距離對參數與處理順序很敏感，調參數後重跑 `test_crowd_pressure` 看餘裕；`EnemyManager` 的下一個最佳化點是成對迴圈。
 - **新增「波及」類命中**（不該觸發神祇的）：`strike` 之後呼叫 `hits.mark_splash()`。
+- **受傷統計**：敵方投射物（`HostileProjectiles.fire` 的 `source`）與預警範圍（`Hazard.source`）都帶 `DamageTakenLog` 的來源 ID；新的傷害玩家的方式也要帶，否則不會出現在「受到的傷害」頁。
+- **試煉場**：地圖檔標 `proving_grounds`，`ProvingGrounds.setup` 關掉掉落、經驗與自動生成，`Arena.settle` 不結算。靜止木樁是 `EnemyStatuses.anchor`（要在 `spawn` 之後呼叫）。
 - **容量**：投射物 256（滿了放棄）、魂晶 800（滿了合併）、傷害數字 96 個（覆蓋最舊的）。

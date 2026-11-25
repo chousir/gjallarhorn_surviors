@@ -11,7 +11,8 @@ extends RefCounted
 ## - summon：在自己周圍一圈（radius）預告 count 個位置，時間到在那裡生成 monster
 ##   （同一隻怪同時存活的召喚物最多 count 隻）。
 ## - barrage：預警後向四周平均射出 count 發；volley：朝玩家扇形射出 count 發（spread_deg）。
-## 範圍與投射物的傷害乘上 damage_scale（難度的敵人傷害倍率）。
+## 範圍與投射物的傷害乘上 damage_scale（難度的敵人傷害倍率），並帶著「施放者／招式」的來源 ID
+## （Battle.damage_taken；受傷統計用）。
 ## battle 只當參數傳進來，不保存。同一個物件可以重複使用（召喚物的紀錄跨招保留）。
 
 ## 收招後恢復追擊前的停頓（秒）。
@@ -28,6 +29,8 @@ var active: bool = false
 ## 目前這一招的資料。
 var skill: Dictionary = {}
 var damage_scale: float = 1.0
+## 這一招的來源 ID（DamageTakenLog）。
+var source: int = DamageTakenLog.NONE
 
 ## 已經過的時間、預備時間、從預備開始到收招的時間（重擊有補圓時較長）、
 ## 補上的圓還剩幾個、下一個補圓的時間、是否已起跳。
@@ -60,17 +63,21 @@ func begin(battle: Battle, index: int, data: Dictionary, scale: float) -> void:
 	_marks.clear()
 	_aim = (player - position).normalized() if player != position else Vector2.RIGHT
 	_target = player
+	source = battle.damage_taken.source_id(
+		enemies.type_ids[enemies.types[index]], str(skill.get("id", ""))
+	)
 	var hazards: HazardField = battle.hazards
 	var damage: float = float(skill.get("damage", 0.0)) * damage_scale
+	var hazard: HazardField.Hazard = null
 	match str(skill.get("id", "")):
 		"slam":
 			var center: Vector2 = position if str(skill.get("target", "self")) == "self" else player
-			hazards.add_circle(center, float(skill.get("radius", 1.0)), _windup, damage)
+			hazard = hazards.add_circle(center, float(skill.get("radius", 1.0)), _windup, damage)
 			_followups = maxi(0, int(skill.get("count", 1)) - 1)
 			_next_followup = float(skill.get("spacing", 0.0))
 			_duration = _windup + _next_followup * _followups
 		"cone":
-			hazards.add_cone(
+			hazard = hazards.add_cone(
 				position,
 				_aim,
 				float(skill.get("radius", 1.0)),
@@ -79,7 +86,7 @@ func begin(battle: Battle, index: int, data: Dictionary, scale: float) -> void:
 				damage
 			)
 		"line_charge":
-			hazards.add_line(
+			hazard = hazards.add_line(
 				position,
 				_aim,
 				float(skill.get("length", 1.0)),
@@ -88,7 +95,7 @@ func begin(battle: Battle, index: int, data: Dictionary, scale: float) -> void:
 				damage
 			)
 		"pounce":
-			hazards.add_circle(player, float(skill.get("radius", 1.0)), _windup, damage)
+			hazard = hazards.add_circle(player, float(skill.get("radius", 1.0)), _windup, damage)
 		"summon":
 			var amount: int = int(skill.get("count", 1))
 			var ring: float = float(skill.get("radius", 2.0))
@@ -100,6 +107,8 @@ func begin(battle: Battle, index: int, data: Dictionary, scale: float) -> void:
 				hazards.add_circle(spot, SUMMON_MARK_RADIUS, _windup, 0.0)
 		"barrage", "volley":
 			hazards.add_circle(position, enemies.radii[index] * CHARGE_UP_RING, _windup, 0.0)
+	if hazard != null:
+		hazard.source = source
 	# 預備期間原地不動（撲擊與衝鋒到時候另外下指令）。
 	enemies.command(index, Vector2.ZERO, _duration)
 
@@ -112,12 +121,13 @@ func advance(battle: Battle, index: int, delta: float) -> bool:
 	if kind == "slam" and _followups > 0 and _elapsed >= _next_followup:
 		_followups -= 1
 		_next_followup += float(skill.get("spacing", 0.0))
-		battle.hazards.add_circle(
+		var followup: HazardField.Hazard = battle.hazards.add_circle(
 			battle.motor.position,
 			float(skill.get("radius", 1.0)),
 			_windup,
 			float(skill.get("damage", 0.0)) * damage_scale
 		)
+		followup.source = source
 	if kind == "pounce" and not _leaped:
 		var leap_time: float = float(skill.get("leap_time", 0.2))
 		if _elapsed >= _windup - leap_time:
@@ -189,5 +199,6 @@ func _fire(battle: Battle, from: Vector2, direction: Vector2) -> void:
 		direction * speed,
 		float(skill.get("projectile_radius", 0.3)),
 		float(skill.get("damage", 0.0)) * damage_scale,
-		PROJECTILE_RANGE / speed
+		PROJECTILE_RANGE / speed,
+		source
 	)

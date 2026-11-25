@@ -94,6 +94,14 @@ var hits: HitLog = HitLog.new()
 var combat_enabled: bool = true
 ## 怪物的接觸傷害是否會扣玩家的 HP（情境不需要死亡時關掉）。
 var player_damage_enabled: bool = true
+## 測試無敵（試煉場）：傷害照常結算、顯示、記進受傷統計，每一下結算後立刻補滿 HP，所以不會死。
+var test_invincible: bool = false
+## 普攻（試煉場可以關掉，只看技能）；combat_enabled 為 false 時普攻與技能都停。
+var basic_attack_enabled: bool = true
+## 怪物死亡時掉魂晶（試煉場關掉：不給經驗）。
+var xp_enabled: bool = true
+## 玩家受到的傷害，依怪物與招式分開（傷害統計面板的「受到的傷害」頁）。
+var damage_taken: DamageTakenLog
 ## 這一步玩家被打了幾下（不含迴避）、迴避了幾下、升了幾級（顯示端用）。
 var step_hits_taken: int = 0
 var step_misses: int = 0
@@ -220,6 +228,7 @@ func _init(
 	enemies = EnemyManager.new(
 		map, roster, _section(balance, "enemies"), _section(balance, "statuses")
 	)
+	damage_taken = DamageTakenLog.new(enemies.type_ids)
 	spawner = EnemySpawner.new(enemies, map, rng, roster, _section(balance, "spawner"))
 	spawner.setup_elites(elite_config if elite_config is Dictionary else {}, loot_rng)
 	projectiles = ProjectileManager.new(map, _section(balance, "projectiles"))
@@ -320,9 +329,9 @@ func step(delta: float, view: Rect2) -> void:
 		for enemy: int in enemies.step_hit_indices:
 			god.on_player_hit(self, enemy)
 	if player_damage_enabled:
-		_take_hits(enemies.step_hits)
-		_take_hits(hostile.step_hits)
-		_take_hits(hazards.step_hits)
+		_take_hits(enemies.step_hits, damage_taken.contact_sources(enemies.step_hit_types))
+		_take_hits(hostile.step_hits, hostile.step_hit_sources)
+		_take_hits(hazards.step_hits, hazards.step_hit_sources)
 		if is_over():
 			return
 	# 異常狀態的倒數與持續傷害（經由 hits 結算，和普攻、投射物一樣會掉魂晶、記來源）。
@@ -334,7 +343,7 @@ func step(delta: float, view: Rect2) -> void:
 	# 天賦的條件式修正（殘血、霸體期間）與金框：依這一步受傷後的 HP 更新。
 	if talent_runtime != null:
 		talent_runtime.step(self)
-	if combat_enabled:
+	if combat_enabled and basic_attack_enabled:
 		if attack.use_weapon_interval:
 			attack.interval = basic_attack_interval()
 		attack.step(delta, motor.position, motor.radius, calculator, enemies, projectiles, hits)
@@ -411,7 +420,8 @@ func _step_hostile(delta: float) -> void:
 			(motor.position - from).normalized() * speed,
 			enemies.abilities.shot_param(type_index, EnemyAbilities.SHOT_RADIUS),
 			enemies.type_damage[type_index],
-			reach * HOSTILE_RANGE_SLACK / speed
+			reach * HOSTILE_RANGE_SLACK / speed,
+			damage_taken.shot_source(type_index)
 		)
 	if director != null:
 		director.step_bosses(self, delta)
@@ -422,26 +432,31 @@ func _step_hostile(delta: float) -> void:
 
 ## 玩家承受這一步的傷害（接觸、敵方投射物、頭目範圍；03-formulas.md 第 9 節，S1.7-09～10）：
 ## 每一下先擲迴避（成功 = Miss，傷害 0，在玩家頭上顯示 Miss），否則扣固定護甲、乘百分比減傷與
-## 裝備 DEF%，最低 1。
-func _take_hits(raw_hits: PackedFloat32Array) -> void:
+## 裝備 DEF%，最低 1。sources：與 raw_hits 同索引的來源 ID（DamageTakenLog；空 = 不記）。
+func _take_hits(
+	raw_hits: PackedFloat32Array, sources: PackedInt32Array = PackedInt32Array()
+) -> void:
 	if raw_hits.is_empty() or is_over():
 		return
 	var evasion: float = stats.evasion_rate()
 	var armor: float = stats.armor()
 	var reduction: float = stats.damage_reduction()
 	var def_pct: float = stats.def_percent()
-	for raw: float in raw_hits:
+	for k: int in raw_hits.size():
+		var raw: float = raw_hits[k]
 		if combat_rng.chance(evasion):
 			step_misses += 1
 			damage_numbers.spawn(motor.position, 0.0, DamageNumberManager.KIND_MISS)
 			continue
-		# 護盾（神祇馬格尼）先吸收；沒有護盾時 absorb 原樣回傳。
-		var incoming: float = run.absorb(
-			Formulas.damage_taken(
-				raw, armor, reduction, def_pct, stats.damage_reduction_cap, stats.min_damage_taken
-			)
+		var mitigated: float = Formulas.damage_taken(
+			raw, armor, reduction, def_pct, stats.damage_reduction_cap, stats.min_damage_taken
 		)
-		var dealt: float = run.take_hit(incoming)
+		if k < sources.size():
+			damage_taken.record(sources[k], mitigated)
+		# 護盾（神祇馬格尼）先吸收；沒有護盾時 absorb 原樣回傳。
+		var dealt: float = run.take_hit(run.absorb(mitigated))
+		if test_invincible:
+			run.hp = run.max_hp
 		damage_numbers.add_player_hit(motor.position, dealt)
 		step_hits_taken += 1
 		if god != null and dealt > 0.0:
@@ -465,7 +480,8 @@ func _resolve_hits() -> void:
 			if enemies.type_rank[hits.types[k]] >= EnemyManager.RANK_MINIBOSS:
 				run.slain.append(enemies.type_ids[hits.types[k]])
 			kills_this_step += 1
-			pickups.drop(position, _type_xp[hits.types[k]])
+			if xp_enabled:
+				pickups.drop(position, _type_xp[hits.types[k]])
 			if loot_enabled:
 				_drop_loot(position, hits.types[k])
 			if meat_enabled:

@@ -6,6 +6,8 @@ extends RefCounted
 ## 地圖本體（data/world/maps/<ID>.json）還沒做的地圖也可以列在清單裡（例如階段 6 的廢棄礦坑），
 ## 這時視為「尚未開放」：條件都滿足也不能出發。地圖檔標了 "work_in_progress": true 的也一樣
 ## （版面先做好、怪物與頭目還沒做的地圖；用 built_maps 過濾）。
+## 試煉場（proving_id，SX-18）不在清單裡：沒有等級、災主、解鎖條件與掉落，不算預設選擇；
+## 統領介面把它放在清單最後一項。
 
 ## 解鎖狀態的鍵。
 const KEY_UNLOCKED: String = "unlocked"
@@ -15,6 +17,8 @@ const KEY_BUILT: String = "built"
 
 ## 清單中的地圖（data/world/expeditions.json 的 maps，依檔案順序）。
 var entries: Array[Dictionary] = []
+## 試煉場的地圖 ID（expeditions.json 的 proving_grounds；沒有時空字串）。
+var proving_id: String = ""
 
 
 static func from_data(data: Dictionary) -> MapCatalog:
@@ -22,6 +26,7 @@ static func from_data(data: Dictionary) -> MapCatalog:
 	for entry: Variant in data.get("maps", []):
 		if entry is Dictionary:
 			catalog.entries.append(entry)
+	catalog.proving_id = str(data.get("proving_grounds", ""))
 	return catalog
 
 

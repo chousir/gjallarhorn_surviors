@@ -6,6 +6,8 @@ extends Node3D
 ## 直接開場景（沒有登入角色）時可選職業重新開始。Esc 暫停（暫停時不推進戰鬥）。
 ## 每局隨機一個時段與天氣（RunAmbience，純視覺）；室內地圖（地圖檔有 lighting）用固定的光照，
 ## 另外有礦燈與跟著玩家的光源（MapDressing）。
+## 試煉場（地圖檔標 proving_grounds，ProvingGrounds）：左側多一個設定面板，傷害統計預設打開；
+## 結算不存檔、放棄時直接回主城、換職業時重新載入試煉場。
 ##
 ## 邏輯都在 Battle 與它底下的 RefCounted（XZ 平面的 Vector2），
 ## 本腳本只負責輸入、每幀的呼叫順序，以及把邏輯狀態畫出來。
@@ -103,6 +105,9 @@ var ambience: RunAmbience
 var dressing: MapDressing
 ## 這一局的難度滑桿（統領介面指定；沒有指定時是預設難度）。
 var difficulty: DifficultySettings
+## 試煉場（SX-18）與它的設定面板（不是試煉場時 null）。
+var proving: bool = false
+var proving_panel: ProvingPanel = null
 
 var _turn_rate: float = 0.0
 var _swing_show_time: float = 0.0
@@ -169,6 +174,9 @@ func _ready() -> void:
 	# 有波次表的地圖由生成導演接手生成；測試地圖沿用 EnemySpawner 的定時生成。
 	if map_data.has("waves"):
 		battle.director = SpawnDirector.new(battle, map_data, GameData.balance, difficulty)
+	proving = ProvingGrounds.is_proving(map_data)
+	if proving:
+		ProvingGrounds.setup(battle, map_data, GameData.balance)
 	for entry: Variant in map_data.get("bosses", []):
 		if entry is Dictionary and bool((entry as Dictionary).get("calamity", false)):
 			_calamity_id = str((entry as Dictionary).get("id", ""))
@@ -231,6 +239,8 @@ func _ready() -> void:
 	if Session.has_character():
 		hud.player_frame.set_display_name(str(Session.character.get("name", "")))
 	hud.bind_camera(camera)
+	if proving:
+		_build_proving_panel(map_data)
 	var lighting: Dictionary = map_data.get("lighting", {})
 	if lighting.is_empty():
 		_apply_ambience(
@@ -400,8 +410,11 @@ func set_ambience(time_id: String, weather_id: String) -> void:
 	_apply_ambience(RunAmbience.make(_ambience_config(), time_id, weather_id))
 
 
-## 放棄遠征（暫停選單確認後）：戰鬥結束，下一幀顯示結算。
+## 放棄遠征（暫停選單確認後）：戰鬥結束，下一幀顯示結算。試煉場有登入角色時直接回主城。
 func abandon() -> void:
+	if proving and Session.has_character():
+		Session.enter_hub()
+		return
 	if not battle.is_over():
 		battle.run.abandoned = true
 
@@ -416,9 +429,11 @@ static func _ambience_config() -> Dictionary:
 	return GameData.get_balance_section("ambience")
 
 
-## 以 next_class_id 重新開始（重新載入場景，局內狀態全部重置）。
+## 以 next_class_id 重新開始（重新載入場景，局內狀態全部重置）。試煉場重新開始時仍是試煉場。
 func restart(next_class_id: String) -> void:
 	requested_class_id = next_class_id
+	if proving:
+		requested_map_id = map_id
 	get_tree().reload_current_scene()
 
 
@@ -473,8 +488,10 @@ func _process(frame_delta: float) -> void:
 
 ## 遠征結算：有登入角色時把經驗、撿到的裝備與卡片存進存檔（Session.settle_expedition），
 ## 回傳結算摘要加上這一局的戰利品加成（loot_bonus）；沒有角色時回傳空字典（結算畫面顯示重新開始按鈕）。
-## 通關時地上剩下的裝備與卡片全部自動撿起（陣亡、放棄時不算）。
+## 通關時地上剩下的裝備與卡片全部自動撿起（陣亡、放棄時不算）。試煉場不結算（回傳空字典）。
 func settle() -> Dictionary:
+	if proving:
+		return {}
 	if battle.run.cleared:
 		battle.drop_field.collect_all()
 	var summary: Dictionary = Session.settle_expedition(
@@ -489,6 +506,25 @@ func settle() -> Dictionary:
 		summary[ResultPanel.KEY_LOOT_BONUS] = difficulty.loot_bonus()
 		summary[ResultPanel.KEY_MAP_ID] = map_id
 	return summary
+
+
+func _build_proving_panel(map_data: Dictionary) -> void:
+	proving_panel = ProvingPanel.new()
+	proving_panel.name = "ProvingPanel"
+	add_child(proving_panel)
+	proving_panel.setup(battle, ProvingGrounds.config_of(map_data))
+	proving_panel.class_requested.connect(restart)
+	proving_panel.leave_requested.connect(_leave_proving)
+	if not hud.stats_panel.visible:
+		hud.stats_panel.toggle()
+
+
+## 離開試煉場：有登入角色時回主城；沒有時（直接開場景）結束這一局，顯示重新開始。
+func _leave_proving() -> void:
+	if Session.has_character():
+		Session.enter_hub()
+	elif not battle.is_over():
+		battle.run.abandoned = true
 
 
 func _view_lap(stage: int, since: int) -> int:

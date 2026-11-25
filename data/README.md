@@ -20,8 +20,9 @@
 | `monsters/<地圖>.json` | 怪物：`mobs`（一般怪）、`minibosses`（頭目）、`bosses`（災主）。`test.json` 是測試地圖用的怪 |
 | `monsters/abilities.json` | 怪物技能庫：移動方式、技能、特性與它們的預設參數（見下方「怪物技能」） |
 | `world/maps/<地圖 ID>.json` | 地圖：`monsters`（出哪些一般怪）、`bosses`（頭目與災主的出場時間）、`waves`（波次表）、`layout`（地形版面） |
+| `world/maps/map_proving_grounds.json` | 試煉場：`proving`（面板的預設生成距離 `spawn_distance`、數量上限 `max_spawn`、素質與等級上限、測試無敵預設 `test_invincible`）；不寫 `monsters` = 全部怪物 |
 | `world/director.json` | 生成：`spawner`、`director`（同場上限、開場緩衝）、`events`（圍城、菁英小隊、防守）、`elites`、`difficulty`（難度滑桿的倍率範圍） |
-| `world/expeditions.json` | 遠征的地圖清單（順序、建議等級、解鎖條件、掉落的裝備階級）；`balance.expedition` |
+| `world/expeditions.json` | 遠征的地圖清單（順序、建議等級、解鎖條件、掉落的裝備階級）；`proving_grounds`（清單最後一項的試煉場）；`balance.expedition` |
 | `world/hub.json` | 主城版面與 NPC |
 | `classes/<職業>.json` | 職業：`class`（基礎生命、防禦、初始素質、初始裝備、預設武器、普攻、天賦前可用的技能）與 `passives`（普攻的被動，例如橫掃的扇形角度 `arc_deg`） |
 | `classes/player.json` | `balance.player`：移動速度、碰撞半徑、轉身速度（兩職業共用） |

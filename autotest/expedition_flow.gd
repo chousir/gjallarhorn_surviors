@@ -1,7 +1,7 @@
 extends AutoTestScenario
 ## expedition_flow（SV-11、S1.8-01～03、SX-08、S1.1-03）：從主城出發到結算回城的完整流程。
 ## 1. 主城 → 統領 → 選圖介面：灰燼原野可挑戰、廢棄礦坑未解鎖（GS 40 = 初始裝備、還沒通關），
-##    選礦坑看解鎖條件。
+##    選礦坑看解鎖條件；選最後一項試煉場看說明（不能調難度）。
 ## 2. 難度調整：拉滑桿，倍率與戰利品加成即時更新 → 確定 → 出發；遠征的怪物倍率 = 滑桿。
 ## 3. 陣亡 → 結算顯示 Base／Job 經驗與升級提示 → 返回號角堡（等級已更新、已存檔）。
 ## 4. 再找統領：沿用上次的難度 → 出發 → 通關 → 首次通關提示 → 再次遠征（同設定）→ 放棄 → 返回號角堡。
@@ -70,7 +70,8 @@ func _open_panel() -> ExpeditionPanel:
 
 func _map_select() -> void:
 	var panel: ExpeditionPanel = await _open_panel()
-	check_equal(panel.map_buttons.size(), 2, "地圖清單兩張")
+	check_equal(panel.map_buttons.size(), 3, "地圖清單兩張 + 最後一項試煉場")
+	check(panel.has_proving(), "清單有試煉場")
 	check_equal(panel.gs_label.text, tr("UI_EXPEDITION_GS") % 40, "你的戰備值 40（初始裝備）")
 	check_equal(panel.catalog.map_id(panel.selected), ASHEN, "預設選灰燼原野")
 	check_equal(panel.status_labels[0].text, tr("UI_EXPEDITION_OPEN"), "灰燼原野：可挑戰")
@@ -98,7 +99,15 @@ func _map_select() -> void:
 	await screenshot("02_locked_map")
 	await _click(panel.depart_button)
 	check(panel.visible, "按停用的出發沒有反應")
+	await _click(panel.map_buttons[2])
+	check(panel.is_proving(panel.selected), "點最後一項 → 選中試煉場")
+	check(not panel.depart_button.disabled, "試煉場隨時可以出發")
+	check(panel.difficulty_button.disabled, "試煉場不能調難度")
+	check(panel.proving_label.visible and not panel.boss_row.visible, "右側換成試煉場的說明")
+	await wait_seconds(0.2)
+	await screenshot("02b_proving_grounds")
 	await _click(panel.map_buttons[0])
+	check(not panel.difficulty_button.disabled, "回到灰燼原野可以調難度")
 	check_equal(panel.selected, 0, "選回灰燼原野")
 
 

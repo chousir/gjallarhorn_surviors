@@ -17,5 +17,6 @@
 			"gear_tiers": [3, 4]
 		}
 	],
+	"proving_grounds": "map_proving_grounds",
 	"balance": {"expedition": {"slider_step": 0.1}}
 }

@@ -1,0 +1,39 @@
+{
+	"id": "map_proving_grounds",
+	"name": "試煉場",
+	"proving_grounds": true,
+	"proving": {
+		"spawn_distance": 8.0,
+		"min_distance": 2.0,
+		"max_distance": 30.0,
+		"max_spawn": 100,
+		"max_attribute": 300,
+		"max_base_level": 99,
+		"max_run_level": 60,
+		"max_skill_level": 20,
+		"panel_height": 760.0,
+		"test_invincible": true
+	},
+	"lighting": {
+		"label": "AMBIENCE_TIME_NOON",
+		"sun_color": "fff6e6",
+		"sun_energy": 1.15,
+		"sun_pitch_deg": -58.0,
+		"ambient_color": "9ea8bd",
+		"ambient_energy": 0.55,
+		"background": "1f2126",
+		"fog_density": 0.0,
+		"fog_color": "808080"
+	},
+	"layout": {
+		"bounds": {"min": [-40.0, -40.0], "max": [40.0, 40.0]},
+		"cell_size": 1.0,
+		"spawn": [0.0, 0.0],
+		"obstacles": [
+			{"shape": "cylinder", "center": [-16.0, -16.0], "radius": 1.5, "height": 4.0},
+			{"shape": "cylinder", "center": [16.0, -16.0], "radius": 1.5, "height": 4.0},
+			{"shape": "cylinder", "center": [-16.0, 16.0], "radius": 1.5, "height": 4.0},
+			{"shape": "cylinder", "center": [16.0, 16.0], "radius": 1.5, "height": 4.0}
+		]
+	}
+}

@@ -18,6 +18,9 @@ static func entries(data: Object) -> Array[Dictionary]:
 	var run_items: Dictionary = data.get("run_items")
 	for monster: Dictionary in data.get("monsters"):
 		_add(result, monster, EventHud.monster_name_key(str(monster["id"])), "", "monsters")
+	for ability: Dictionary in data.get("monster_abilities"):
+		var ability_key: String = DamageStatsPanel.ability_name_key(str(ability["id"]))
+		_add(result, ability, ability_key, "", "monsters/abilities")
 	for entry: Dictionary in data.get("classes"):
 		var class_key: String = CharacterSelect.class_name_key(str(entry["id"]))
 		_add(result, entry, class_key, class_key.trim_suffix("_NAME") + "_DESC", "classes")

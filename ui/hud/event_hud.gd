@@ -146,6 +146,17 @@ static func monster_name_key(monster_id: String) -> String:
 	return "MONSTER_%s_NAME" % monster_id.to_upper()
 
 
+## 怪物的顯示名稱；菁英版（ID 以 EliteRoster.ELITE_SUFFIX 結尾）是「菁英・原本的名稱」。
+static func monster_label(monster_id: String) -> String:
+	if monster_id.ends_with(EliteRoster.ELITE_SUFFIX):
+		var base: String = monster_id.trim_suffix(EliteRoster.ELITE_SUFFIX)
+		return (
+			TranslationServer.translate("UI_MONSTER_ELITE")
+			% TranslationServer.translate(monster_name_key(base))
+		)
+	return TranslationServer.translate(monster_name_key(monster_id))
+
+
 ## 血條顯示災主（有的話），否則最早登場的頭目。
 func _sync_boss(director: SpawnDirector) -> void:
 	var shown: BossController = null

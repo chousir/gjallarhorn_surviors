@@ -24,6 +24,8 @@ class Hazard:
 	var elapsed: float = 0.0
 	var damage: float = 0.0
 	var resolved: bool = false
+	## 來源 ID（DamageTakenLog；受傷統計用）。
+	var source: int = DamageTakenLog.NONE
 
 	## 預警的進度（0～1）。
 	func progress() -> float:
@@ -57,8 +59,9 @@ class Hazard:
 
 ## 目前的範圍（含結算後還在閃的）。
 var hazards: Array[Hazard] = []
-## 這一步結算時打中玩家的每一下（原始傷害）；每次 step 開頭清空。
+## 這一步結算時打中玩家的每一下（原始傷害）與來源 ID；每次 step 開頭清空。
 var step_hits: PackedFloat32Array = []
+var step_hit_sources: PackedInt32Array = []
 ## 累計結算數、打中玩家的次數。
 var total_resolved: int = 0
 var total_hits: int = 0
@@ -89,6 +92,7 @@ func clear() -> void:
 ## 前進一步：時間到的範圍結算（碰到玩家就記一下傷害），閃完的移除。
 func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 	step_hits.clear()
+	step_hit_sources.clear()
 	if delta <= 0.0:
 		return
 	var kept: Array[Hazard] = []
@@ -99,6 +103,7 @@ func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 			total_resolved += 1
 			if hazard.damage > 0.0 and hazard.touches(player_position, player_radius):
 				step_hits.append(hazard.damage)
+				step_hit_sources.append(hazard.source)
 				total_hits += 1
 		if not hazard.resolved or hazard.elapsed < hazard.windup + LINGER:
 			kept.append(hazard)

@@ -6,6 +6,7 @@ extends Control
 ##   掉落預覽（裝備階級等，階段 5 才真的掉）、解鎖條件（戰備值與前置通關，逐項打勾）。
 ## - 下方：關閉、難度調整（旁邊顯示目前的戰利品加成）、出發（未解鎖時停用）。
 ## 難度調整是蓋在上面的 DifficultyPanel。資料的讀寫在 Hub，這裡只顯示與發訊號。
+## 試煉場（SX-18）是清單最後一項（索引 = catalog.count()）：右側改成說明，不能調難度。
 
 signal depart_requested(map_id: String, difficulty: Dictionary, start_skill: String)
 
@@ -51,6 +52,8 @@ var boss_row: HBoxContainer
 var monster_flow: HFlowContainer
 var loot_label: Label
 var unlock_label: Label
+## 試煉場的說明（選中試煉場時取代頭目、怪物、掉落、解鎖四區）。
+var proving_label: Label
 var close_button: Button
 var difficulty_button: Button
 var loot_bonus_label: Label
@@ -66,6 +69,7 @@ var _list: VBoxContainer
 var _group: ButtonGroup = ButtonGroup.new()
 var _start_group: ButtonGroup = ButtonGroup.new()
 var _start_row: HBoxContainer
+var _detail_sections: Array[Control] = []
 
 
 func _ready() -> void:
@@ -106,6 +110,8 @@ func _ready() -> void:
 	_build_buttons(outer)
 	for i: int in catalog.count():
 		_build_map_button(i)
+	if has_proving():
+		_build_proving_button()
 	difficulty_panel = DifficultyPanel.new()
 	add_child(difficulty_panel)
 	difficulty_panel.confirmed.connect(_on_difficulty_confirmed)
@@ -142,12 +148,30 @@ func close() -> void:
 
 ## 選中一張地圖（鎖定的也可以選來看條件，但不能出發）。
 func select(index: int) -> void:
-	if index < 0 or index >= catalog.count():
+	if index < 0 or index >= map_buttons.size():
 		return
 	selected = index
 	map_buttons[index].set_pressed_no_signal(true)
+	var proving: bool = is_proving(index)
+	for section: Control in _detail_sections:
+		section.visible = not proving
+	proving_label.visible = proving
+	difficulty_button.disabled = proving
+	if proving:
+		_fill_proving_detail()
+		depart_button.disabled = false
+		return
 	_fill_detail(index)
 	depart_button.disabled = not catalog.is_unlocked(index, gear_score, cleared_maps, built_maps)
+
+
+## 清單最後有試煉場（expeditions.json 有寫、地圖檔存在）。
+func has_proving() -> bool:
+	return not catalog.proving_id.is_empty() and GameData.maps.has(catalog.proving_id)
+
+
+func is_proving(index: int) -> bool:
+	return has_proving() and index == catalog.count()
 
 
 ## 打開難度調整。
@@ -159,8 +183,8 @@ func open_difficulty() -> void:
 func depart() -> void:
 	if depart_button.disabled or selected < 0:
 		return
-	var map_id: String = catalog.map_id(selected)
-	var difficulty: Dictionary = settings.to_dict()
+	var map_id: String = catalog.proving_id if is_proving(selected) else catalog.map_id(selected)
+	var difficulty: Dictionary = {} if is_proving(selected) else settings.to_dict()
 	close()
 	depart_requested.emit(map_id, difficulty, start_skill)
 
@@ -254,6 +278,36 @@ func _build_map_button(index: int) -> void:
 	reason_labels.append(_label(column, INFO_FONT_SIZE - 2, LOCKED_COLOR))
 
 
+## 試煉場的按鈕：名稱與一行說明（隨時可以去）。
+func _build_proving_button() -> void:
+	var button: Button = Button.new()
+	button.toggle_mode = true
+	button.button_group = _group
+	button.custom_minimum_size = Vector2(LIST_WIDTH, MAP_BUTTON_HEIGHT * 0.6)
+	button.pressed.connect(select.bind(catalog.count()))
+	_list.add_child(button)
+	map_buttons.append(button)
+	var margin: MarginContainer = MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 16)
+	button.add_child(margin)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(column)
+	_label(column, NAME_FONT_SIZE, FrontTheme.GOLD_COLOR).text = tr(
+		map_name_key(catalog.proving_id)
+	)
+	_label(column, INFO_FONT_SIZE, OPEN_COLOR).text = tr("UI_EXPEDITION_PROVING_INFO")
+
+
+func _fill_proving_detail() -> void:
+	detail_title.text = tr(map_name_key(catalog.proving_id))
+	detail_info.text = tr("UI_EXPEDITION_PROVING_INFO")
+	proving_label.text = tr("UI_EXPEDITION_PROVING_DESC")
+
+
 func _fill_map_button(index: int) -> void:
 	var unlocked: bool = catalog.is_unlocked(index, gear_score, cleared_maps, built_maps)
 	var status: Label = status_labels[index]
@@ -301,21 +355,25 @@ func _build_detail(parent: Control) -> void:
 	detail_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detail_info = _label(column, BODY_FONT_SIZE, MUTED_COLOR)
 	detail_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_heading(column, "UI_EXPEDITION_BOSSES")
+	_detail_sections.append(_heading(column, "UI_EXPEDITION_BOSSES"))
 	boss_row = HBoxContainer.new()
 	boss_row.add_theme_constant_override("separation", 12)
 	boss_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(boss_row)
-	_heading(column, "UI_EXPEDITION_MONSTERS")
+	_detail_sections.append(_heading(column, "UI_EXPEDITION_MONSTERS"))
 	monster_flow = HFlowContainer.new()
 	monster_flow.add_theme_constant_override("h_separation", 24)
 	monster_flow.add_theme_constant_override("v_separation", 8)
 	column.add_child(monster_flow)
-	_heading(column, "UI_EXPEDITION_LOOT")
+	_detail_sections.append(_heading(column, "UI_EXPEDITION_LOOT"))
 	loot_label = _label(column, BODY_FONT_SIZE, FrontTheme.FONT_COLOR)
 	loot_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_heading(column, "UI_EXPEDITION_UNLOCK")
+	_detail_sections.append(_heading(column, "UI_EXPEDITION_UNLOCK"))
 	unlock_label = _label(column, BODY_FONT_SIZE, FrontTheme.FONT_COLOR)
+	_detail_sections.append_array([boss_row, monster_flow, loot_label, unlock_label])
+	proving_label = _label(column, BODY_FONT_SIZE, FrontTheme.FONT_COLOR)
+	proving_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	proving_label.visible = false
 
 
 func _fill_detail(index: int) -> void:
@@ -444,10 +502,11 @@ func _update_loot_bonus() -> void:
 	)
 
 
-func _heading(parent: Control, key: String) -> void:
+func _heading(parent: Control, key: String) -> Label:
 	var heading: Label = _label(parent, HEADING_FONT_SIZE, FrontTheme.GOLD_COLOR)
 	heading.text = tr(key)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return heading
 
 
 static func _mark(ok: bool) -> String:
