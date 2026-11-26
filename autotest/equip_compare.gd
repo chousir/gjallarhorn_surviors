@@ -2,10 +2,11 @@ extends AutoTestScenario
 ## equip_compare（SV-13、SX-09、SX-10、S1.9-03、S1.8-01）：角色面板的裝備頁、背包、比較、穿脫。
 ## 1. 測試角色（劍士 Base Lv.5）進入 → 補發初始裝備（GS 40）。倉庫放 6 件掉落：T2 稀有闊劍、T1 史詩
 ##    雙手巨劍、T2 優良鐵盔、T1 傳說護符、法師的符文法袍（職業不符）、另一個角色穿著的臂環。
-## 2. C → 裝備頁（8 欄、預覽、全身戰備值）→ 背包（新取得、職業不符、別人穿著中）→ 點巨劍：比較表
-##    換下闊劍與鳶盾（DEF 是損失，紅字）→ 排序、篩選。
-## 3. 穿上 T2 闊劍與鐵盔 → 狀態頁的 ATK、DEF 減傷、最大 HP 和 CharacterSheet 一致 → 卸下鐵盔回到原值
-##    → 穿上巨劍：盾牌欄被佔用、盾牌不能裝 → 階級的 tooltip。
+## 2. C → 裝備頁（8 欄分在預覽兩側、全身戰備值）→ 背包（新取得、職業不符、別人穿著中、沒有「穿上」）
+##    → 點巨劍：比較表換下闊劍與鳶盾（DEF 是損失，紅字）→ 排序、篩選。
+## 3. 裝備頁點武器欄 →「此欄位可替換」點 T2 闊劍 →「比較」格 →「裝備」；頭部欄穿上鐵盔（有 2 個插槽）
+##    → 狀態頁的 ATK、DEF 減傷、最大 HP 和 CharacterSheet 一致 → 鐵盔點空的插槽、選卡鑲上 → 卸下鐵盔
+##    → 武器欄換巨劍：盾牌欄被佔用、沒有候選 → 階級的 tooltip。
 ## 4. 關閉 → 角色檔與帳號檔已存（穿著、新取得已清掉）→ 統領的選圖介面顯示新的戰備值
 ##    → 出發：遠征的武器類別是雙手劍、沒有盾、ATK = 巨劍。
 ## 存檔放在 user://autotest_save/equip_compare，每次先清空。
@@ -16,6 +17,7 @@ const ASHEN: String = "map_ashen_marches"
 const NAME: String = "芙蕾雅裝備"
 const OTHER_NAME: String = "洛基借用"
 const EPSILON: float = 0.01
+const CARD: String = "card_mob_boar"
 
 var _hub: Hub
 var _character_id: String = ""
@@ -85,6 +87,9 @@ func _setup_save() -> bool:
 			str(spec[1]), int(spec[2]), int(spec[3]), str(spec[4]), Rng.new(int(spec[5]))
 		)
 		drop_list.append({GearDrops.KEY_KIND: GearDrops.KIND_GEAR, GearDrops.KEY_ITEM: item})
+	# 鐵盔改成 2 個插槽、收藏放 1 張卡（裝備頁鑲卡用）。
+	(drop_list[2][GearDrops.KEY_ITEM] as Dictionary)[GearItem.KEY_CARDS] = ["", ""]
+	CardSockets.collection(account)[CARD] = 1
 	var stored: Array = GearDrops.deposit(account, drop_list)[GearDrops.KEY_GEAR_LIST]
 	var names: Array[String] = ["broadsword", "greatsword", "helm", "amulet", "robe", "ring"]
 	for i: int in names.size():
@@ -133,7 +138,7 @@ func _bag_and_compare() -> void:
 	check(
 		bag.row_buttons[_uids["ring"]].text.contains(tr("UI_GEAR_ROW_WORN_BY_OTHER")), "臂環：別的角色穿著中"
 	)
-	check(bag.equip_button.disabled, "沒選取時不能穿")
+	check(not "equip_button" in bag, "背包沒有「穿上」")
 	await wait_seconds(0.2)
 	await screenshot("02_bag")
 	await _click(bag.row_buttons[_uids["greatsword"]])
@@ -145,24 +150,11 @@ func _bag_and_compare() -> void:
 	var detail: GearDetailBox = bag.detail
 	check(detail.compare_header.text.contains(tr("GEAR_EQ_KITE_SHIELD")), "比較：換下鳶盾")
 	check(detail.compare_header.text.contains(tr("GEAR_EQ_BROADSWORD")), "比較：換下闊劍")
-	check(detail.delta_labels.has("def"), "有 DEF 列")
-	if detail.delta_labels.has("def"):
-		check(detail.delta_labels["def"].text.begins_with("▼"), "DEF 下降（盾牌的）")
-		check_equal(
-			detail.delta_labels["def"].get_theme_color("font_color"), GearText.DOWN_COLOR, "下降是紅字"
-		)
-	check(detail.delta_labels["equipment_atk"].text.begins_with("▲"), "ATK 上升")
-	check_equal(
-		detail.delta_labels["equipment_atk"].get_theme_color("font_color"),
-		GearText.UP_COLOR,
-		"上升是綠字"
-	)
-	check(not bag.equip_button.disabled, "巨劍可以穿")
+	_check_two_handed_rows(detail)
 	await wait_seconds(0.2)
 	await screenshot("03_compare_two_handed")
 	await _click(bag.row_buttons[_uids["ring"]])
-	check(bag.equip_button.disabled, "別人穿著的不能穿")
-	check(detail.note_label.text.contains(OTHER_NAME), "說明誰穿著")
+	check(detail.note_label.text.contains(OTHER_NAME), "別人穿著的：說明誰穿著")
 	await _click(bag.sort_buttons[GearBag.SORT_GEAR_SCORE])
 	var order: Array[Dictionary] = bag.visible_items()
 	var sorted_ok: bool = true
@@ -177,18 +169,49 @@ func _bag_and_compare() -> void:
 	await _click(bag.filter_buttons[GearBag.FILTER_ALL])
 
 
+## 換下闊劍與鳶盾的比較表：DEF 下降紅字、ATK 上升綠字。
+func _check_two_handed_rows(detail: GearDetailBox) -> void:
+	if check(detail.delta_labels.has("def"), "有 DEF 列"):
+		check(detail.delta_labels["def"].text.begins_with("▼"), "DEF 下降（盾牌的）")
+		check_equal(
+			detail.delta_labels["def"].get_theme_color("font_color"), GearText.DOWN_COLOR, "下降是紅字"
+		)
+	if check(detail.delta_labels.has("equipment_atk"), "有 ATK 列"):
+		check(detail.delta_labels["equipment_atk"].text.begins_with("▲"), "ATK 上升")
+		check_equal(
+			detail.delta_labels["equipment_atk"].get_theme_color("font_color"),
+			GearText.UP_COLOR,
+			"上升是綠字"
+		)
+
+
+## 裝備頁：點欄 → 點候選（比較格）→「裝備」。
+func _equip_from_page(page: EquipmentPage, slot: String, name: String) -> void:
+	await _click(page.slot_buttons[slot])
+	var uid: int = _uids[name]
+	if not check(page.candidates.row_buttons.has(uid), "%s 欄的候選有 %s" % [slot, name]):
+		return
+	await _click(page.candidates.row_buttons[uid])
+	check_equal(page.candidate_uid, uid, "比較格顯示 %s" % name)
+	check(page.compare.delta_labels.has(GearBag.STAT_GEAR_SCORE), "比較格有戰備值列")
+	await _click(page.candidates.equip_buttons[uid])
+	check_equal(GearLoadout.uid_in(Session.character, slot), uid, "穿上 %s" % name)
+
+
 func _equip_and_status() -> void:
 	var panel: CharacterPanel = _hub.hud.character_panel
-	var bag: BagPage = panel.bag_page
+	await _click(panel.tab_buttons[CharacterPanel.TAB_EQUIPMENT])
+	var page: EquipmentPage = panel.equipment_page
 	var before: Dictionary = _derived()
-	await _click(bag.row_buttons[_uids["broadsword"]])
-	await _click(bag.equip_button)
-	check_equal(GearLoadout.uid_in(Session.character, "weapon"), _uids["broadsword"], "穿上 T2 闊劍")
-	check(not bag.row_buttons.has(_uids["broadsword"]), "穿上後不在背包")
-	check(bag.row_buttons.has(_uids["starter_sword"]), "換下的初始闊劍回到背包")
-	await _click(bag.row_buttons[_uids["helm"]])
-	await _click(bag.equip_button)
-	check_equal(GearLoadout.uid_in(Session.character, "head"), _uids["helm"], "穿上鐵盔")
+	await _click(page.slot_buttons["weapon"])
+	check(page.candidates.row_buttons.has(_uids["greatsword"]), "武器候選：巨劍")
+	check(not page.candidates.row_buttons.has(_uids["robe"]), "法袍不是武器候選")
+	check(page.compare.delta_labels.is_empty(), "還沒點候選：比較格只有說明")
+	await _equip_from_page(page, "weapon", "broadsword")
+	check(page.candidates.row_buttons.has(_uids["starter_sword"]), "換下的初始闊劍成為候選")
+	await _click(page.slot_buttons["accessory_1"])
+	check(not page.candidates.row_buttons.has(_uids["ring"]), "別人穿著的臂環不是候選")
+	await _equip_from_page(page, "head", "helm")
 	await _click(panel.tab_buttons[CharacterPanel.TAB_STATUS])
 	var after: Dictionary = _derived()
 	var sword: Dictionary = GearLoadout.find(SaveManager.account(), _uids["broadsword"])
@@ -215,9 +238,10 @@ func _equip_and_status() -> void:
 			"狀態頁的 %s = 角色檔 + 裝備" % id
 		)
 	await wait_seconds(0.2)
-	await screenshot("05_status_after_equip")
+	await screenshot("06_status_after_equip")
 	await _click(panel.tab_buttons[CharacterPanel.TAB_EQUIPMENT])
-	var page: EquipmentPage = panel.equipment_page
+	await _click(page.slot_buttons["head"])
+	await _sockets(page)
 	await _click(page.slot_buttons["head"])
 	check(not page.unequip_button.disabled, "頭部可以卸下")
 	await _click(page.unequip_button)
@@ -232,37 +256,55 @@ func _equip_and_status() -> void:
 	check(removed["def"] < after["def"], "DEF 減傷回到沒有頭盔的值")
 
 
+## 鐵盔的插槽：點空的第 1 格 → 列出收藏的卡 → 點卡鑲上；武器欄點巨劍，截圖裝備頁三格。
+func _sockets(page: EquipmentPage) -> void:
+	var helm: Dictionary = GearLoadout.find(SaveManager.account(), _uids["helm"])
+	if not check_equal(page.sockets.socket_buttons.size(), 2, "鐵盔 2 個插槽"):
+		return
+	await _click(page.sockets.socket_buttons[0])
+	check(page.sockets.picker.visible, "點空格：列出收藏的卡")
+	if not check(page.sockets.card_buttons.has(CARD), "列出卡片"):
+		return
+	await wait_seconds(0.2)
+	await screenshot("05a_socket_picker")
+	await _click(page.sockets.card_buttons[CARD])
+	check_equal(CardSockets.slots(helm), PackedStringArray([CARD, ""]), "鑲進第 1 格")
+	check_equal(CardSockets.count(SaveManager.account(), CARD), 0, "收藏扣一張")
+	check(page.sockets.socket_buttons[0].text.contains(CardText.name_of(CARD)), "插槽顯示卡名")
+	await _click(page.slot_buttons["weapon"])
+	await _click(page.candidates.row_buttons[_uids["greatsword"]])
+	await wait_seconds(0.3)
+	await screenshot("05_equipment_three_boxes")
+
+
 func _two_handed() -> void:
 	var panel: CharacterPanel = _hub.hud.character_panel
 	await _click(panel.tab_buttons[CharacterPanel.TAB_EQUIPMENT])
 	var page: EquipmentPage = panel.equipment_page
 	await _click(page.slot_buttons["weapon"])
-	await _click(page.change_button)
-	var bag: BagPage = panel.bag_page
-	check_equal(panel.current_tab, CharacterPanel.TAB_BAG, "更換 → 背包")
-	check_equal(bag.filter_slot, "weapon", "只列武器")
-	await _click(bag.row_buttons[_uids["greatsword"]])
-	# 換下的是 T2 稀有闊劍 + 鳶盾：比較表最長的情況之一，面板不能超出畫面。
+	await _click(page.candidates.row_buttons[_uids["greatsword"]])
+	var header: String = page.compare.compare_header.text
+	check(header.contains(tr("GEAR_EQ_KITE_SHIELD")), "比較格：換下鳶盾")
+	check(header.contains(tr("GEAR_EQ_BROADSWORD")), "比較格：換下闊劍")
+	_check_two_handed_rows(page.compare)
 	var rect: Rect2 = _panel_rect(panel)
 	check(rect.position.y >= 0.0 and rect.end.y <= 1080.0, "面板在畫面內（%s）" % str(rect))
+	var scroll: ScrollContainer = panel.page_holders[page] as ScrollContainer
+	check(await wheel_scrolls(scroll, "裝備頁"), "長比較表時裝備頁要捲動")
 	await wait_seconds(0.2)
-	await screenshot("06_compare_long")
-	await _click(bag.equip_button)
+	await screenshot("07_compare_long")
+	await _click(page.candidates.equip_buttons[_uids["greatsword"]])
+	check_equal(GearLoadout.uid_in(Session.character, "weapon"), _uids["greatsword"], "穿上巨劍")
 	check_equal(GearLoadout.uid_in(Session.character, "shield"), 0, "盾牌卸下")
-	await _click(bag.filter_buttons["shield"])
-	if check(bag.row_buttons.has(_uids["starter_shield"]), "鳶盾在背包"):
-		await _click(bag.row_buttons[_uids["starter_shield"]])
-		check(bag.equip_button.disabled, "雙手武器時不能裝盾")
-		check_equal(bag.detail.note_label.text, tr("UI_GEAR_DENY_SHIELD_BLOCKED"), "說明原因")
-	await move_mouse(bag.detail.summary_label.get_global_rect().get_center())
-	await wait_seconds(1.2)
-	await screenshot("07_shield_blocked_tier_tip")
-	await _click(panel.tab_buttons[CharacterPanel.TAB_EQUIPMENT])
 	check(page.slot_buttons["shield"].text.contains(tr("UI_GEAR_SLOT_BLOCKED")), "盾牌欄被雙手武器佔用")
 	await _click(page.slot_buttons["shield"])
-	check(page.change_button.disabled, "盾牌欄被佔用時不能更換")
-	await wait_seconds(0.2)
-	await screenshot("08_equipment_two_handed")
+	check(page.candidates.row_buttons.is_empty(), "雙手武器時盾牌欄沒有候選")
+	check(page.candidates.empty_label.visible, "候選寫（沒有）")
+	check_equal(page.detail.name_label.text, tr("UI_GEAR_SHIELD_BLOCKED_SLOT"), "說明盾牌欄被佔用")
+	await _click(page.slot_buttons["weapon"])
+	await move_mouse(page.detail.summary_label.get_global_rect().get_center())
+	await wait_seconds(1.2)
+	await screenshot("08_two_handed_tier_tip")
 
 
 func _saved_and_expedition() -> void:
@@ -342,6 +384,13 @@ static func _panel_rect(panel: CharacterPanel) -> Rect2:
 	return Rect2()
 
 
+## 點一個控制項（在捲動容器裡的先捲到看得見；外層的頁面捲動與內層的清單捲動都要）。
 func _click(control: Control) -> void:
+	var parent: Node = control.get_parent()
+	while parent != null:
+		if parent is ScrollContainer:
+			(parent as ScrollContainer).ensure_control_visible(control)
+			await wait_frames(2)
+		parent = parent.get_parent()
 	await click(control.get_global_rect().get_center())
 	await wait_frames(2)

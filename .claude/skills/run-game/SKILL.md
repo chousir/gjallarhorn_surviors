@@ -30,7 +30,7 @@ gdformat <檔案或目錄>                    # 自動排版（check.ps1 只檢�
 - 情境腳本：`autotest/<名稱>.gd`，繼承 `AutoTestScenario`（`autotest/_scenario.gd`），實作 `run()`。底線開頭的檔案不是情境。
 - 離開碼：0 = 通過；1 = 斷言失敗、逾時（預設 120 秒）、執行期間任何引擎錯誤或警告；2 = 環境問題。
 - 輸出在 `.artifacts/<名稱>/`，每次執行前清空：
-  - `<步驟>.png`：截圖，固定 1920×1080（本機螢幕 1600×900，autotest 模式會用 viewport 縮放，不影響截圖尺寸）
+  - `<步驟>.png`：截圖，固定 1920×1080（本機螢幕 1600×900，autotest 模式會用 viewport 縮放，不影響截圖尺寸）。加 `--scale=canvas_items` 改用正常遊玩的縮放，視窗與截圖都是 1600×900（看介面在實際遊玩時的大小）
   - `result.json`：通過與否、`failures`、截圖清單、顯示卡、畫面尺寸
   - `run.log`：Godot 完整輸出
 

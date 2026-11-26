@@ -117,7 +117,9 @@ static func check_equip(
 	return _check_slot(account, character, item, catalog)
 
 
-## 要放進哪一欄。preferred：呼叫端指定的欄（要是這件裝備能放的欄）。
+## 要放進哪一欄。preferred：呼叫端指定的欄（玩家點選的欄；要是這件裝備能放的欄）。
+## 順序：已經穿在身上的那件——指定了欄就換到那欄（飾品換欄），沒指定就留在原欄；
+## 其次第一個空欄；其次指定的欄；都沒有時換掉單件戰備值最低的。
 static func target_slot(
 	account: Dictionary,
 	character: Dictionary,
@@ -130,16 +132,20 @@ static func target_slot(
 	)
 	if slots.is_empty():
 		return ""
-	if preferred in slots:
-		return preferred
+	var has_preferred: bool = preferred in slots
 	var uid: int = int(item.get(GearItem.KEY_UID, 0))
+	for slot: String in slots:
+		if uid_in(character, slot) == uid and uid != 0:
+			return preferred if has_preferred else slot
+	for slot: String in slots:
+		if uid_in(character, slot) == 0:
+			return slot
+	if has_preferred:
+		return preferred
 	var lowest: String = slots[0]
 	var lowest_score: float = INF
 	for slot: String in slots:
-		var worn: int = uid_in(character, slot)
-		if worn == uid or worn == 0:
-			return slot
-		var score: float = GearItem.gear_score(find(account, worn), catalog)
+		var score: float = GearItem.gear_score(find(account, uid_in(character, slot)), catalog)
 		if score < lowest_score:
 			lowest = slot
 			lowest_score = score

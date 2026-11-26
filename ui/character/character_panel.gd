@@ -14,6 +14,8 @@ extends Control
 ## - 右欄：衍生數值總覽（CharacterSheet.derived），配點還沒確定時顯示「目前 → 配點後」。
 ## 「確定配點」把結果寫回角色檔並發 committed 訊號（存檔由 Hub 負責）；沒確定就關閉 = 取消。
 ## 蓋住整個畫面（半透明黑底擋住滑鼠）；Esc 由 Hub 轉交 close()。
+## 面板固定 PANEL_SIZE，六個分頁一樣大；裝備、寵物、狀態、天賦頁包在 ScrollContainer 裡（滾輪與捲軸），
+## 背包與卡片頁本身就有捲動的欄位，撐滿高度。
 
 signal committed
 ## 穿脫裝備、清掉「新取得」、鑲嵌或卸除卡片之後：Hub 存帳號檔與角色檔。
@@ -35,8 +37,8 @@ const OPEN_TABS: Array[String] = [TAB_EQUIPMENT, TAB_BAG, TAB_CARDS, TAB_PETS, T
 const PERCENT_IDS: Array[String] = [
 	"cooldown", "cast_single", "cast_area", "crit_rate", "double_cast", "evasion", "def", "heal"
 ]
-## 面板的寬度（高度依內容；1080 內放得下）。
-const PANEL_WIDTH: float = 1780.0
+## 面板的大小（1920×1080 設計座標；六個分頁相同）。
+const PANEL_SIZE: Vector2 = Vector2(1840.0, 1000.0)
 const LEFT_WIDTH: float = 940.0
 const TITLE_FONT_SIZE: int = 38
 const TAB_FONT_SIZE: int = 26
@@ -95,6 +97,10 @@ var pending_labels: Dictionary[String, Label] = {}
 var reset_button: Button
 var confirm_button: Button
 var close_button: Button
+## 面板本體（固定大小；測試比較各分頁的尺寸用）。
+var panel_box: PanelContainer
+## 分頁的頁面 → 實際放進版面的容器（包了 ScrollContainer 的是捲動容器，否則是頁面本身）。
+var page_holders: Dictionary[Control, Control] = {}
 
 var _class_data: Dictionary = {}
 var _attributes_config: Dictionary = {}
@@ -113,10 +119,11 @@ func _ready() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 	var panel: PanelContainer = PanelContainer.new()
+	panel_box = panel
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
+	panel.custom_minimum_size = PANEL_SIZE
 	# 不透明：3D 名牌（不做深度測試）會透出來。
 	panel.add_theme_stylebox_override("panel", FrontTheme.panel_box(true))
 	add_child(panel)
@@ -135,34 +142,36 @@ func _ready() -> void:
 	close_button = _button(header, "UI_CHARPANEL_CLOSE", close)
 	close_button.custom_minimum_size = Vector2(200.0, 54.0)
 	_build_tabs(column)
-	# 兩頁放在同一個 VBox：隱藏的那一頁不佔空間，面板的高度跟著內容（不會重疊到別的列）。
+	# 各頁放在同一個 VBox：隱藏的那一頁不佔空間，顯示的那一頁撐滿剩下的高度。
 	var pages: VBoxContainer = VBoxContainer.new()
+	pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(pages)
 	status_page = _build_status_page()
-	pages.add_child(status_page)
+	_add_scrolled(pages, status_page)
 	catalog = GearCatalog.from_game_data()
 	equipment_page = EquipmentPage.new()
 	equipment_page.catalog = catalog
 	equipment_page.unequip_requested.connect(_on_unequip_requested)
-	equipment_page.change_requested.connect(_on_change_requested)
-	pages.add_child(equipment_page)
+	equipment_page.equip_requested.connect(_on_equip_requested)
+	equipment_page.candidate_seen.connect(_on_bag_item_selected)
+	equipment_page.cards_changed.connect(_on_cards_changed)
+	_add_scrolled(pages, equipment_page)
 	bag_page = BagPage.new()
 	bag_page.catalog = catalog
 	bag_page.item_selected.connect(_on_bag_item_selected)
-	bag_page.equip_requested.connect(_on_equip_requested)
-	pages.add_child(bag_page)
+	_add_filled(pages, bag_page)
 	cards_page = CardsPage.new()
 	cards_page.catalog = catalog
 	cards_page.cards_changed.connect(_on_cards_changed)
-	pages.add_child(cards_page)
+	_add_filled(pages, cards_page)
 	pets_page = PetsPage.new()
 	pets_page.pet_changed.connect(_on_cards_changed)
-	pages.add_child(pets_page)
+	_add_scrolled(pages, pets_page)
 	talent_page = TalentPage.new()
 	talent_page.talents_changed.connect(_on_talents_changed)
-	pages.add_child(talent_page)
+	_add_scrolled(pages, talent_page)
 	placeholder_page = _build_placeholder_page()
-	pages.add_child(placeholder_page)
+	_add_filled(pages, placeholder_page)
 
 
 ## 以 target（角色檔的內容）打開，預設在「狀態」頁。gear_account：帳號檔（倉庫）；worn：別的角色
@@ -173,12 +182,14 @@ func open(target: Dictionary, gear_account: Dictionary = {}, worn: Dictionary = 
 	worn_by_others = worn
 	equipment_page.account = account
 	equipment_page.character = character
+	equipment_page.worn_by_others = worn_by_others
+	equipment_page.selected_slot = GearSlots.WEAPON
+	equipment_page.candidate_uid = 0
 	bag_page.account = account
 	bag_page.character = character
 	bag_page.worn_by_others = worn_by_others
 	bag_page.selected_uid = 0
 	bag_page.filter_slot = GearBag.FILTER_ALL
-	bag_page.preferred_slot = ""
 	cards_page.account = account
 	cards_page.character = character
 	cards_page.worn_by_others = worn_by_others
@@ -229,6 +240,8 @@ func select_tab(tab: String) -> void:
 	var page_open: bool = OPEN_TABS.has(tab) and not (tab == TAB_JOB and not talent_page.has_tree())
 	talent_page.visible = tab == TAB_JOB and page_open
 	placeholder_page.visible = not page_open
+	for page: Control in page_holders:
+		page_holders[page].visible = page.visible
 	if not page_open:
 		placeholder_label.text = tr("UI_CHARPANEL_%s_SOON" % tab.to_upper())
 	if tab == TAB_EQUIPMENT:
@@ -490,6 +503,24 @@ func _build_derived_column() -> Control:
 	return column
 
 
+## 頁面包進 ScrollContainer（只能上下捲）再放進版面。
+func _add_scrolled(pages: Control, page: Control) -> void:
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(page)
+	pages.add_child(scroll)
+	page_holders[page] = scroll
+
+
+## 頁面自己有捲動的欄位：直接放進版面、撐滿高度。
+func _add_filled(pages: Control, page: Control) -> void:
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pages.add_child(page)
+	page_holders[page] = page
+
+
 func _build_placeholder_page() -> Control:
 	var center: CenterContainer = CenterContainer.new()
 	center.custom_minimum_size = Vector2(0.0, 600.0)
@@ -554,18 +585,11 @@ func _on_unequip_requested(equip_slot: String) -> void:
 	unequip_slot(equip_slot)
 
 
-## 裝備頁的「更換」：到背包、只列那一欄的部位。
-func _on_change_requested(equip_slot: String) -> void:
-	bag_page.selected_uid = 0
-	bag_page.focus_slot(equip_slot)
-	select_tab(TAB_BAG)
-
-
 func _on_equip_requested(uid: int, equip_slot: String) -> void:
 	equip_item(uid, equip_slot)
 
 
-## 背包選取一件：清掉「新取得」，有改變時存檔。
+## 背包或裝備頁的候選選取一件：清掉「新取得」，有改變時存檔。
 func _on_bag_item_selected(uid: int) -> void:
 	if GearBag.mark_seen(GearLoadout.find(account, uid)):
 		gear_changed.emit()

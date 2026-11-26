@@ -307,7 +307,7 @@ user://save/
 
 - `uid` 由帳號檔的 `next_gear_uid` 發號（生成器產生的是 0，加入倉庫時才發號）；角色檔的 `equipped` 是「裝備欄 → uid」，裝備欄的鍵是 `GearSlots.EQUIP_SLOTS`（`weapon`、`head`、`armor`、`shield`、`bottom`、`boots`、`accessory_1`、`accessory_2`）。
 - `value` 是擲出的基礎數值（已含階級成長、未含精煉），`affixes` 的 `value` 已含階級成長；數值都存在實例裡，改資料表不影響已有的裝備。`legendary` 是 `{skill, value}` 或空字典。`cards` 的長度 = 品質的插槽數，空插槽是空字串。
-- `starter`：初始裝備（不可精煉、不可販賣）；`new`：背包的「新取得」標記（掉落時 true，在背包選取或穿上時清掉）；`owner`（只有初始裝備有）：發給哪個角色（WP5.3：只有那個角色看得到，`SaveRepository.delete_character` 一起刪）。
+- `starter`：初始裝備（不可精煉、不可販賣）；`new`：背包的「新取得」標記（掉落時 true，在背包或裝備頁的「此欄位可替換」選取、或穿上時清掉）；`owner`（只有初始裝備有）：發給哪個角色（WP5.3：只有那個角色看得到，`SaveRepository.delete_character` 一起刪）。
 - 角色檔的 `starter_gear_granted`（WP5.3 新增，預設 false）：發過初始裝備了。WP5.3 之前建立的角色讀進來是 false，`Session.select_character`（以及 `Hub`、`Arena.apply_character` 的保險）會補發並存檔；不用「`equipped` 是空的」判斷，玩家卸光時不會再發。這是新增欄位、預設值就是舊檔案的正確意義，所以沒有提高版本。
 - 數值修正：`GearItem.modifiers` 產生 FLAT 修正，來源 ID `gear:<uid>`、來源種類 `EQUIPMENT`；傳說詞綴的數值 ID 是 `StatIds.skill_damage(技能)`（`skill_damage:<技能 ID>`）。**WP5.3 起由 `GearLoadout.apply(stats, 穿著的裝備, catalog, 職業)` 套進 `CharacterStats`**：先以前綴 `gear:` 移除舊的（`StatBlock.remove_by_source_prefix`），再加上新的，同時決定 `weapon_class`（武器基底的 `weapon_class`；沒有武器時是職業的 `default_weapon`）與 `has_shield`。`data/classes/` 的暫用武器 `starter_weapon` 已刪除。
 
@@ -315,7 +315,7 @@ user://save/
 - 核心：`GearLoadout`（穿著的裝備、穿戴與卸下的規則、初始裝備的發放與移除、套進 `CharacterStats`、全身 GS）、`GearBag`（背包清單、篩選、排序、新取得、比較、別的角色穿著中的 uid）。帳號檔與角色檔都由呼叫端傳入，存檔也由呼叫端負責。
 - 數值的三條路：(1) 角色面板的狀態頁與裝備頁：`CharacterSheet.stats_of(角色, 職業, balance, 帳號檔, catalog)`；(2) 有角色的遠征：`Arena.apply_character(battle, 角色, 帳號檔)`；(3) 沒有角色的遠征與 headless 測試：`Battle._init` 穿 `data/classes/` 的 `starter_gear`（沒有這個欄位的測試資料不穿，自訂的武器數值寫在 `test_weapon`，由 `tests/unit/gear_fixture.gd` 加上）。
 - 詞綴的讀取端：`Battle.refresh_stats` 同步移動速度（`PlayerMotor.base_move_speed`）、普攻的 `gear_pierce`、每個技能的 `pierce_bonus` 與 `gear_damage_bonus`（學會技能時也同步）。
-- 介面：`CharacterPanel` 的裝備頁 `EquipmentPage`、背包頁 `BagPage`，共用 `GearDetailBox`（詳細資料 + 比較表）與 `GearText`（顯示文字）。面板直接改帳號檔與角色檔，發 `gear_changed`，`Hub` 存兩個檔（直接開主城場景時是只在記憶體的帳號）。別的角色穿著中的 uid 由 `Session.worn_by_others()`（讀全部角色檔）提供。主城的戰備值 `Hub.gear_score()` 給選圖介面。
+- 介面：`CharacterPanel` 的裝備頁 `EquipmentPage`（下方三格：已裝備與卡片插槽 `SocketStrip`、比較、候選清單 `EquipCandidates`；穿上只在這裡）、背包頁 `BagPage`（只看與比較），共用 `GearDetailBox`（詳細資料 + 比較表）與 `GearText`（顯示文字）。面板直接改帳號檔與角色檔，發 `gear_changed`，`Hub` 存兩個檔（直接開主城場景時是只在記憶體的帳號）。別的角色穿著中的 uid 由 `Session.worn_by_others()`（讀全部角色檔）提供。主城的戰備值 `Hub.gear_score()` 給選圖介面。
 
 **精煉礦石 `ores`**（WP5.5 新增，預設 `{}`）：礦石 ID → 個數（`SaveSchema.INT_MAP_FIELDS`）。新增欄位、預設值就是舊檔案的正確意義，所以沒有提高版本。
 

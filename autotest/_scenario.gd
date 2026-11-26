@@ -114,6 +114,22 @@ func move_mouse(canvas_position: Vector2) -> void:
 	await wait_frames(1)
 
 
+## 捲動容器的內容比容器高時，滾輪往下捲得動（從頂端開始，檢查完回到頂端）；放得下時不檢查。
+## 回傳是否需要捲動。
+func wheel_scrolls(scroll: ScrollContainer, what: String) -> bool:
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	if bar.max_value - bar.page <= 1.0:
+		return false
+	scroll.scroll_vertical = 0
+	await wait_frames(2)
+	for k: int in 3:
+		await click(scroll.get_global_rect().get_center(), MOUSE_BUTTON_WHEEL_DOWN)
+	await wait_frames(2)
+	check(scroll.scroll_vertical > 0, "%s：滾輪往下捲（%d）" % [what, scroll.scroll_vertical])
+	scroll.scroll_vertical = 0
+	return true
+
+
 ## 把滑鼠移到指定位置並點一下。
 func click(canvas_position: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	await move_mouse(canvas_position)

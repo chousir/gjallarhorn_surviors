@@ -185,7 +185,8 @@ func test_every_stat_has_display_text() -> void:
 			assert_false(line.is_empty() or line.contains("GEAR_"), "詳細資料：%s" % line)
 
 
-## 角色面板：背包選取清掉新取得、穿上、裝備頁卸下、更換跳到背包，都發 gear_changed。
+## 角色面板：背包選取清掉新取得；裝備頁點欄 →「此欄位可替換」選一件看比較 →「裝備」穿上；卸下；
+## 都發 gear_changed。背包沒有「穿上」。
 func test_panel_equip_flow() -> void:
 	var account: Dictionary = {}
 	var hero: Dictionary = _hero(account)
@@ -199,24 +200,27 @@ func test_panel_equip_flow() -> void:
 	panel.select_tab(CharacterPanel.TAB_BAG)
 	assert_true(panel.bag_page.visible and not panel.status_page.visible, "背包頁")
 	assert_true(panel.bag_page.row_buttons.has(uid), "列出頭盔")
-	assert_true(panel.bag_page.equip_button.disabled, "沒選取時不能穿")
+	assert_false("equip_button" in panel.bag_page, "背包沒有穿上")
 	panel.bag_page.select_item(uid)
 	assert_false(bool(drop[GearItem.KEY_NEW]), "選取後不再是新取得")
 	assert_signal_emit_count(panel, "gear_changed", 1, "清掉新取得要存檔")
-	assert_false(panel.bag_page.equip_button.disabled, "可以穿")
 	assert_true(panel.bag_page.detail.delta_labels.has(GearBag.STAT_GEAR_SCORE), "顯示比較")
-	panel.bag_page.equip_button.pressed.emit()
+	panel.select_tab(CharacterPanel.TAB_EQUIPMENT)
+	var page: EquipmentPage = panel.equipment_page
+	page.select_slot("head")
+	assert_true(page.candidates.row_buttons.has(uid), "此欄位可替換列出頭盔")
+	assert_true(page.compare.delta_labels.is_empty(), "還沒選候選時沒有比較表")
+	page.candidates.row_buttons[uid].pressed.emit()
+	assert_eq(page.candidate_uid, uid)
+	assert_true(page.compare.delta_labels.has(GearBag.STAT_GEAR_SCORE), "比較格顯示")
+	page.candidates.equip_buttons[uid].pressed.emit()
 	assert_eq(GearLoadout.uid_in(hero, "head"), uid, "穿上了")
 	assert_signal_emit_count(panel, "gear_changed", 2)
-	panel.select_tab(CharacterPanel.TAB_EQUIPMENT)
-	panel.equipment_page.select_slot("head")
-	assert_false(panel.equipment_page.unequip_button.disabled)
-	panel.equipment_page.unequip_button.pressed.emit()
+	assert_false(page.candidates.row_buttons.has(uid), "穿上的不再是候選")
+	assert_eq(page.candidate_uid, 0, "比較格清空")
+	assert_false(page.unequip_button.disabled)
+	page.unequip_button.pressed.emit()
 	assert_eq(GearLoadout.uid_in(hero, "head"), 0, "卸下了")
 	assert_signal_emit_count(panel, "gear_changed", 3)
-	panel.equipment_page.select_slot("weapon")
-	assert_true(panel.equipment_page.unequip_button.disabled, "武器不能卸")
-	panel.equipment_page.change_button.pressed.emit()
-	assert_eq(panel.current_tab, CharacterPanel.TAB_BAG, "更換 → 背包")
-	assert_eq(panel.bag_page.filter_slot, "weapon", "只列武器")
-	assert_eq(panel.bag_page.preferred_slot, "weapon")
+	page.select_slot("weapon")
+	assert_true(page.unequip_button.disabled, "武器不能卸")

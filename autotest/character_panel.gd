@@ -128,6 +128,7 @@ func _allocate() -> void:
 	check(panel.pets_page.empty_label.visible, "還沒有寵物：寫怎麼取得")
 	await wait_seconds(0.2)
 	await screenshot("05_pets_tab")
+	await _same_size_tabs(panel)
 	await tap_action(&"pause")
 	await wait_frames(SETTLE_FRAMES)
 	check(not panel.visible, "Esc 關閉角色面板")
@@ -189,6 +190,34 @@ func _abandon_and_return(arena: Arena) -> void:
 	_hub = get_tree().current_scene as Hub
 	check(_hub != null, "返回號角堡")
 	await wait_frames(SETTLE_FRAMES)
+
+
+## 六個分頁輪流點：面板外框的位置與大小都一樣；內容比面板高的頁面用滾輪往下捲得動。
+func _same_size_tabs(panel: CharacterPanel) -> void:
+	var expected: Rect2 = panel.panel_box.get_global_rect()
+	check_equal(expected.size, CharacterPanel.PANEL_SIZE, "面板固定大小")
+	for tab: String in CharacterPanel.TABS:
+		await _click(panel.tab_buttons[tab])
+		await wait_frames(2)
+		check_equal(panel.panel_box.get_global_rect(), expected, "%s 頁的面板大小與位置不變" % tab)
+		var holder: Control = panel.page_holders.get(_page_of(panel, tab), null)
+		if holder is ScrollContainer:
+			await wheel_scrolls(holder as ScrollContainer, tab)
+	await _click(panel.tab_buttons[CharacterPanel.TAB_EQUIPMENT])
+	await wait_seconds(0.2)
+	await screenshot("05b_equipment_tab")
+
+
+static func _page_of(panel: CharacterPanel, tab: String) -> Control:
+	var pages: Dictionary[String, Control] = {
+		CharacterPanel.TAB_EQUIPMENT: panel.equipment_page,
+		CharacterPanel.TAB_BAG: panel.bag_page,
+		CharacterPanel.TAB_CARDS: panel.cards_page,
+		CharacterPanel.TAB_PETS: panel.pets_page,
+		CharacterPanel.TAB_STATUS: panel.status_page,
+		CharacterPanel.TAB_JOB: panel.talent_page,
+	}
+	return pages.get(tab, null)
 
 
 func _click(control: Control) -> void:

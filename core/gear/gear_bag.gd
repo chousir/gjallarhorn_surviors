@@ -135,6 +135,25 @@ static func new_count(list: Array[Dictionary]) -> int:
 	return count
 
 
+## 裝備頁「此欄位可替換」：背包裡能放進 equip_slot、這個角色現在就能穿的（職業合、別的角色沒穿著、
+## 盾牌欄沒被雙手武器佔住），戰備值大的在前。
+static func candidates(
+	account: Dictionary,
+	character: Dictionary,
+	equip_slot: String,
+	catalog: GearCatalog,
+	others: Dictionary = {}
+) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for item: Dictionary in filter(
+		items(account, character), GearSlots.type_of(equip_slot), catalog
+	):
+		var uid: int = int(item.get(GearItem.KEY_UID, 0))
+		if GearLoadout.check_equip(account, character, uid, catalog, others) == GearLoadout.OK:
+			result.append(item)
+	return sorted(result, SORT_GEAR_SCORE, catalog)
+
+
 ## 穿上 item 會換下哪些裝備（GearLoadout.target_slot 與 displaced_slots 的結果）。
 static func replaced_items(
 	account: Dictionary,

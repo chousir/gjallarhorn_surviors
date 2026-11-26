@@ -96,10 +96,17 @@ func _run_pass() -> void:
 	await screenshot("01_selfcheck")
 	var shots: Array[Dictionary] = get_screenshots()
 	if check_equal(shots.size(), 1, "截圖數量"):
-		var base_width: int = ProjectSettings.get_setting(SETTING_BASE_WIDTH)
-		var base_height: int = ProjectSettings.get_setting(SETTING_BASE_HEIGHT)
-		check_equal(shots[0]["width"], base_width, "截圖寬度等於基準解析度")
-		check_equal(shots[0]["height"], base_height, "截圖高度等於基準解析度")
+		var expected: Vector2i = Vector2i(
+			ProjectSettings.get_setting(SETTING_BASE_WIDTH),
+			ProjectSettings.get_setting(SETTING_BASE_HEIGHT)
+		)
+		var what: String = "基準解析度"
+		# --scale=canvas_items（正常遊玩的縮放）：截圖是視窗大小。
+		if get_arg(AutoTest.KEY_SCALE) == AutoTest.SCALE_CANVAS_ITEMS:
+			expected = get_window().size
+			what = "視窗大小"
+		check_equal(shots[0]["width"], expected.x, "截圖寬度等於" + what)
+		check_equal(shots[0]["height"], expected.y, "截圖高度等於" + what)
 		check(FileAccess.file_exists(output_dir.path_join(str(shots[0]["file"]))), "截圖檔案存在")
 
 	layer.queue_free()

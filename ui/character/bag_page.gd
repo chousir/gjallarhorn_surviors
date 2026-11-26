@@ -5,11 +5,10 @@ extends VBoxContainer
 ## - 左欄：裝備清單（GearBag.items：這個角色看得到、自己沒穿著的）。每列是名稱（品質色）、階級、部位、
 ##   單件戰備值；還沒看過的標「新」，別的角色穿著中、職業不能穿的標示原因。
 ## - 右欄：選取的裝備詳細資料，以及與目前穿著的比較（GearBag.compare：換上的 vs 被換下的；雙手武器
-##   換下盾牌時一起算），下方「穿上」（不能穿時停用並說明）。
-## 選取時清掉「新取得」（面板存檔）；穿上由面板處理（這裡只發訊號）。
+##   換下盾牌時一起算）；不能穿時說明原因。
+## 背包只用來看與比較；穿上在裝備頁（點一欄 →「此欄位可替換」）。選取時清掉「新取得」（面板存檔）。
 
 signal item_selected(uid: int)
-signal equip_requested(uid: int, equip_slot: String)
 
 const LIST_SIZE: Vector2 = Vector2(980.0, 620.0)
 ## 右欄（詳細資料 + 比較表）的高度：比較表很長時（史詩換史詩 + 盾牌）在這裡捲動，面板不會超出畫面。
@@ -20,7 +19,6 @@ const SORT_SIZE: Vector2 = Vector2(120.0, 48.0)
 const ROW_FONT_SIZE: int = 22
 const BUTTON_FONT_SIZE: int = 22
 const NOTE_FONT_SIZE: int = 20
-const EQUIP_BUTTON_SIZE: Vector2 = Vector2(240.0, 58.0)
 const NOTE_COLOR: Color = Color(0.65, 0.66, 0.7)
 const NEW_COLOR: Color = Color(1.0, 0.85, 0.3)
 const DIM_MODULATE: Color = Color(1.0, 1.0, 1.0, 0.55)
@@ -33,9 +31,8 @@ var worn_by_others: Dictionary = {}
 ## 目前的篩選（GearBag.FILTER_ALL 或部位）與排序。
 var filter_slot: String = GearBag.FILTER_ALL
 var sort_key: String = GearBag.SORT_TIER
-## 選取的 uid（0 = 沒有）；從裝備頁「更換」過來時指定的裝備欄（飾品選哪一欄）。
+## 選取的 uid（0 = 沒有）。
 var selected_uid: int = 0
-var preferred_slot: String = ""
 
 var filter_buttons: Dictionary[String, Button] = {}
 var sort_buttons: Dictionary[String, Button] = {}
@@ -44,7 +41,6 @@ var list_box: VBoxContainer
 var row_buttons: Dictionary[int, Button] = {}
 var count_label: Label
 var detail: GearDetailBox
-var equip_button: Button
 
 
 func _init() -> void:
@@ -76,35 +72,17 @@ func _init() -> void:
 	detail = GearDetailBox.new()
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_scroll.add_child(detail)
-	equip_button = Button.new()
-	equip_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	equip_button.text = tr("UI_GEAR_EQUIP")
-	equip_button.focus_mode = Control.FOCUS_NONE
-	equip_button.custom_minimum_size = EQUIP_BUTTON_SIZE
-	equip_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	equip_button.add_theme_font_size_override("font_size", BUTTON_FONT_SIZE)
-	equip_button.pressed.connect(_on_equip_pressed)
-	right.add_child(equip_button)
 
 
-## 只列某個部位（GearBag.FILTER_ALL = 全部）；換篩選時清掉選取與指定的裝備欄。
+## 只列某個部位（GearBag.FILTER_ALL = 全部）；換篩選時清掉看不到的選取。
 func set_filter(slot_type: String) -> void:
 	filter_slot = slot_type
-	preferred_slot = ""
 	_drop_hidden_selection()
 	refresh()
 
 
 func set_sort(key: String) -> void:
 	sort_key = key
-	refresh()
-
-
-## 從裝備頁的「更換」過來：只列那一欄的部位，穿上時放進那一欄。
-func focus_slot(equip_slot: String) -> void:
-	filter_slot = GearSlots.type_of(equip_slot)
-	preferred_slot = equip_slot
-	_drop_hidden_selection()
 	refresh()
 
 
@@ -136,31 +114,30 @@ func refresh() -> void:
 	if item.is_empty() or not _contains(list, selected_uid):
 		selected_uid = 0
 		detail.show_empty(tr("UI_GEAR_BAG_EMPTY") if list.is_empty() else tr("UI_GEAR_BAG_PICK"))
-		equip_button.disabled = true
 		return
 	var reason: String = GearLoadout.check_equip(
 		account, character, selected_uid, catalog, worn_by_others
 	)
-	var replaced: Array[Dictionary] = GearBag.replaced_items(
-		account, character, item, catalog, preferred_slot
-	)
+	var replaced: Array[Dictionary] = GearBag.replaced_items(account, character, item, catalog)
 	var added: Array[Dictionary] = [item]
-	var target: String = GearLoadout.target_slot(account, character, item, catalog, preferred_slot)
+	var target: String = GearLoadout.target_slot(account, character, item, catalog)
 	# 不能穿時不顯示比較表。
 	var rows: Array[Dictionary] = []
 	if reason == GearLoadout.OK:
 		rows = GearBag.compare(added, replaced, catalog)
-	detail.show_item(item, catalog, rows, _compare_title(target, replaced), _deny_text(reason))
-	equip_button.disabled = reason != GearLoadout.OK
+	detail.show_item(item, catalog, rows, compare_title(target, replaced), _deny_text(reason))
 
 
-func _compare_title(target: String, replaced: Array[Dictionary]) -> String:
+## 比較表的標題：「與目前穿著的比較（換下：…）」；換下的是空的時寫那一欄目前是空的。
+static func compare_title(target: String, replaced: Array[Dictionary]) -> String:
 	if replaced.is_empty():
-		return tr("UI_GEAR_COMPARE_EMPTY") % GearText.equip_slot_name(target)
+		return (
+			TranslationServer.translate("UI_GEAR_COMPARE_EMPTY") % GearText.equip_slot_name(target)
+		)
 	var names: PackedStringArray = []
 	for worn: Dictionary in replaced:
 		names.append(GearText.name_of(worn))
-	return tr("UI_GEAR_COMPARE_REPLACE") % "、".join(names)
+	return TranslationServer.translate("UI_GEAR_COMPARE_REPLACE") % "、".join(names)
 
 
 func _deny_text(reason: String) -> String:
@@ -293,11 +270,6 @@ func _toolbar_button(parent: Control, minimum: Vector2, handler: Callable) -> Bu
 	button.pressed.connect(handler)
 	parent.add_child(button)
 	return button
-
-
-func _on_equip_pressed() -> void:
-	if selected_uid > 0:
-		equip_requested.emit(selected_uid, preferred_slot)
 
 
 static func _label(parent: Control, font_size: int) -> Label:

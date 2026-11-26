@@ -19,6 +19,10 @@ const EXIT_ENVIRONMENT: int = 2
 const ARG_PREFIX: String = "--"
 const KEY_SCENARIO: String = "autotest"
 const KEY_TIMEOUT: String = "autotest-timeout"
+## --scale=canvas_items：照正常遊玩的縮放（canvas_items、視窗 NORMAL_WINDOW_SIZE），不強制 viewport。
+const KEY_SCALE: String = "scale"
+const SCALE_CANVAS_ITEMS: String = "canvas_items"
+const NORMAL_WINDOW_SIZE: Vector2i = Vector2i(1600, 900)
 ## 情境逾時（實際秒數，不受 Engine.time_scale 影響）。
 const DEFAULT_TIMEOUT_SEC: float = 120.0
 
@@ -105,7 +109,7 @@ func _start(args: Dictionary[String, String]) -> void:
 	OS.add_logger(_problem_logger)
 
 	var base_size: Vector2i = _get_base_size()
-	_prepare_window(base_size)
+	_prepare_window(base_size, args.get(KEY_SCALE, "") == SCALE_CANVAS_ITEMS)
 	for i: int in SETTLE_FRAMES:
 		await get_tree().process_frame
 	var viewport_size: Vector2i = Vector2i(get_viewport().get_visible_rect().size)
@@ -165,17 +169,22 @@ func _instantiate_scenario(script_path: String) -> AutoTestScenario:
 ## 視窗改成無邊框並縮到螢幕放得下的最大等比例尺寸，畫面則以 viewport 縮放模式固定用基準解析度算繪，
 ## 再縮放顯示到視窗上。截圖取的是算繪結果，所以一定是基準解析度。
 ## （本機螢幕 1600×900，直接開 1920×1080 視窗會被系統縮成 1604×881。）
-func _prepare_window(base_size: Vector2i) -> void:
+## normal_play：照正常遊玩的 canvas_items 縮放（專案設定），視窗 NORMAL_WINDOW_SIZE；
+## 畫布座標仍是基準解析度，截圖則是視窗的實際像素。
+func _prepare_window(base_size: Vector2i, normal_play: bool) -> void:
 	var window: Window = get_window()
 	var screen: int = window.current_screen
 	var screen_size: Vector2i = DisplayServer.screen_get_size(screen)
+	var target: Vector2i = NORMAL_WINDOW_SIZE if normal_play else base_size
 	var fit: float = minf(
-		1.0, minf(float(screen_size.x) / base_size.x, float(screen_size.y) / base_size.y)
+		1.0, minf(float(screen_size.x) / target.x, float(screen_size.y) / target.y)
 	)
 	window.mode = Window.MODE_WINDOWED
 	window.borderless = true
-	window.size = Vector2i((Vector2(base_size) * fit).round())
+	window.size = Vector2i((Vector2(target) * fit).round())
 	window.position = DisplayServer.screen_get_position(screen)
+	if normal_play:
+		return
 	window.content_scale_size = base_size
 	window.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP

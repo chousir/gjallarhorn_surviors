@@ -189,7 +189,8 @@ func test_weapon_cannot_be_unequipped() -> void:
 	assert_false(GearLoadout.unequip(hero, "head"), "頭部本來就空")
 
 
-## 飾品兩欄：先放空的；都滿時換掉單件戰備值低的；可以指定欄；同一件換欄。
+## 飾品兩欄：先放空的（點選了有裝備的那欄也一樣）；都滿時換掉點選的那欄，沒點選就換單件戰備值低的；
+## 同一件換欄。
 func test_accessory_slots() -> void:
 	var account: Dictionary = {}
 	var hero: Dictionary = _granted(SWORDSMAN, account)
@@ -200,9 +201,15 @@ func test_accessory_slots() -> void:
 	var c: int = _store(account, _plain("eq_arm_ring", 3.0))
 	assert_eq(GearLoadout.equip(account, hero, a, _catalog), GearLoadout.OK)
 	assert_eq(GearLoadout.uid_in(hero, "accessory_1"), a, "第一欄")
-	assert_eq(GearLoadout.equip(account, hero, b, _catalog), GearLoadout.OK)
-	assert_eq(GearLoadout.uid_in(hero, "accessory_2"), b, "第二欄是空的")
 	var third: Dictionary = GearLoadout.find(account, c)
+	assert_eq(
+		GearLoadout.target_slot(account, hero, third, _catalog, "accessory_1"),
+		"accessory_2",
+		"有空欄就放空欄，即使點選的是有裝備的那欄"
+	)
+	assert_eq(GearLoadout.equip(account, hero, b, _catalog, {}, "accessory_1"), GearLoadout.OK)
+	assert_eq(GearLoadout.uid_in(hero, "accessory_2"), b, "第二欄是空的")
+	assert_eq(GearLoadout.uid_in(hero, "accessory_1"), a, "點選的那欄不動")
 	assert_eq(
 		GearLoadout.target_slot(account, hero, third, _catalog),
 		"accessory_2",
@@ -211,7 +218,7 @@ func test_accessory_slots() -> void:
 	assert_eq(
 		GearLoadout.target_slot(account, hero, third, _catalog, "accessory_1"),
 		"accessory_1",
-		"指定的欄"
+		"兩欄都有時換掉點選的那欄"
 	)
 	assert_eq(GearLoadout.equip(account, hero, c, _catalog, {}, "accessory_1"), GearLoadout.OK)
 	assert_eq(GearLoadout.uid_in(hero, "accessory_1"), c)

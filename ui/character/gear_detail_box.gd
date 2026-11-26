@@ -20,6 +20,8 @@ var lines_box: VBoxContainer
 var note_label: Label
 var compare_header: Label
 var compare_grid: GridContainer
+## 顯示「卡片：…」那一行（裝備頁的已裝備格關掉：插槽另外用按鈕顯示）。
+var show_cards_line: bool = true
 ## 比較表每一列的升降文字（情境與測試讀）：數值 ID → Label。
 var delta_labels: Dictionary[String, Label] = {}
 
@@ -74,7 +76,7 @@ func show_item(
 	score.add_theme_color_override("font_color", FrontTheme.GOLD_COLOR)
 	# 鑲著的卡片：「卡片：荒原野豬卡片、（空）」；沒有插槽時不顯示。
 	var sockets: PackedStringArray = CardSockets.slots(item)
-	if not sockets.is_empty():
+	if show_cards_line and not sockets.is_empty():
 		var names: PackedStringArray = []
 		for card_id: String in sockets:
 			names.append(
@@ -102,6 +104,12 @@ func show_empty(text: String) -> void:
 	note_label.text = ""
 	note_label.visible = false
 	_show_compare([], "")
+
+
+## 只顯示比較表（裝備頁的「比較」格）：上方一行 heading（換成哪一件、或還沒選時的說明），下面是比較表。
+func show_compare_only(heading: String, rows: Array[Dictionary], title: String) -> void:
+	show_empty(heading)
+	_show_compare(rows, title)
 
 
 func _show_compare(rows: Array[Dictionary], title: String) -> void:
