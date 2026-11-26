@@ -316,6 +316,8 @@ func move_player(input_direction: Vector2, delta: float) -> void:
 	if is_over() or awaiting_draft():
 		return
 	motor.speed_scale = player_statuses.speed_multiplier()
+	if map_hazards != null:
+		motor.speed_scale *= map_hazards.speed_multiplier()
 	motor.step(input_direction, delta)
 
 

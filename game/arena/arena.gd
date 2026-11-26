@@ -83,6 +83,8 @@ var pet_view: PetView = null
 var threat_view: ThreatView
 ## 靈異礦車（地圖有 hazards.ghost_carts 時；否則 null）。
 var cart_view: GhostCartView = null
+## 灰燼風暴的畫面（地圖有 hazards.ash_storm 時；否則 null）。
+var storm_view: AshStormView = null
 ## 戰鬥邏輯。下面幾個是 battle 底下的物件，方便情境直接取用。
 var battle: Battle
 ## 地圖邏輯。
@@ -236,6 +238,12 @@ func _ready() -> void:
 			MapHazards.KEY_GHOST_CARTS, {}
 		)
 		cart_view.setup(battle.map_hazards.carts, str(cart_config.get("color", "")))
+	if battle.map_hazards != null and battle.map_hazards.storm != null:
+		storm_view = AshStormView.new()
+		storm_view.name = "AshStorm"
+		add_child(storm_view)
+		var storm_config: Dictionary = map_data.get("hazards", {}).get(MapHazards.KEY_ASH_STORM, {})
+		storm_view.setup(self, battle.map_hazards.storm, storm_config, _environment, _sun)
 	_damage_number_view.setup(battle.damage_numbers)
 	_skill_view.setup(battle)
 	if OS.is_debug_build():
@@ -484,6 +492,8 @@ func _process(frame_delta: float) -> void:
 	threat_view.sync()
 	if cart_view != null:
 		cart_view.sync(delta)
+	if storm_view != null:
+		storm_view.sync()
 	clock = _view_lap(VIEW_TIMING_PICKUPS, clock)
 	_damage_number_view.sync()
 	clock = _view_lap(VIEW_TIMING_DAMAGE_NUMBERS, clock)

@@ -260,6 +260,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
   - `Rockfall`（`rockfall`）：在 `HazardField` 加圓（`Hazard.percent` 標成百分比傷害，`ThreatView` 畫成紅色），結算後由這裡判定玩家與圈裡的怪。
   - 每一步的順序：`HazardField` 推進 → `MapHazards.step`（打中的怪用 `HitLog.strike_flat` 記成 `TYPE_HAZARD`，在玩家的直接命中之前，所以不觸發 on_hit）→ 玩家受傷時 `apply_player_hits`。`_resolve_hits` 對 `TYPE_HAZARD` 不記技能傷害、不吸血，擊殺與掉落照常。
   - 怪物的最大 HP = 種類最大 HP × `EnemyManager.hp_scales[index]`（生成當下的 HP 倍率）。
+  - `AshStorm`（`ash_storm`，WP6A.17）：用生成導演的時鐘，順延借 `EventDirector.postponed`，公告走 `SpawnDirector.announce`（`EventHud` 的橫幅）；`Battle.move_player` 把 `MapHazards.speed_multiplier()` 乘進玩家的移速。`AshStormView` 在強度改變時先重新套用這一局的 `RunAmbience`，再疊上風暴的霧與光（所以情境改時段天氣也不會留下殘影）。
 - **障礙物索引的查詢**（WP6.3）：`ArenaMap.build_obstacle_index(reach)` 之後，`resolve_circle_indexed`、`overlaps_circle_indexed`、`segment_clear_indexed` 只看所在格附近的障礙物；半徑（加線段長度）超過 reach 時退回逐一檢查，結果與逐一檢查完全相同。投射物撞牆與生成點檢查用索引版；視線（`line_of_sight`）的線段很長，仍是逐一檢查。
 - 可行走格不存檔，由 `ArenaMap.build_blocked_cells(單位半徑)` 依障礙物外擴算出，所以不同體型的單位可以各自建一份。`cell_size` 不得假設為 1。
 - `core/arena_map.gd`（`ArenaMap`）：解析、圓形碰撞（沿法線推出 → 沿牆滑動、不卡角）、線段檢查。`core/grid_path_finder.gd`（`GridPathFinder`）：點地移動的格狀尋路（`AStarGrid2D`，禁止斜切障礙物角）+ 拉直；直線走得到就不走格子。

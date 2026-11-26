@@ -336,7 +336,11 @@ func test_live_deeps_rails_and_hazards() -> void:
 			"礦車不在玩家旁邊出發"
 		)
 	assert_not_null(hazards.rockfall)
-	assert_null(MapHazards.from_map(map, GameData.get_map("map_ashen_marches"), 1), "灰燼原野沒有礦車與落石")
+	var ashen: MapHazards = MapHazards.from_map(map, GameData.get_map("map_ashen_marches"), 1)
+	assert_not_null(ashen, "灰燼原野有灰燼風暴")
+	assert_null(ashen.carts, "灰燼原野沒有礦車")
+	assert_null(ashen.rockfall, "灰燼原野沒有落石")
+	assert_null(hazards.storm, "礦坑沒有灰燼風暴")
 
 
 func test_formula_vectors() -> void:

@@ -234,6 +234,8 @@ tooltip 的冷卻那一行寫實際秒數，比基礎值短時加上縮短的百
 - 怪物：只打一般怪與菁英（頭目、災主免疫）；「生成當下的 HP 倍率」是 `EnemyManager.hp_scales`（生成導演的 hp_scale 隨時間成長，早生成的怪最大 HP 比較低）。
 - 比例在地圖檔的 `hazards.<種類>.hit_ratio`、`mob_hit_ratio`（礦坑的礦車與落石都是 0.2／0.3）。
 
+灰燼風暴（`hazards.ash_storm`）不扣血：玩家移速 × `move_multiplier`（0.8），和異常狀態的緩速相乘（`PlayerStatuses.speed_multiplier() × MapHazards.speed_multiplier()`）；怪物不受影響。
+
 測試向量（`test_map_hazards.test_formula_vectors`）：最大 HP 500、比例 0.2 → 100；1234、0.3 → 370.2；比例 1.5 以 1 計 → 500；比例 −0.1 以 0 計 → 0。實機：劍士最大 HP 119.7 被落石與礦車各打一下，各記 23.9（`deeps_hazards`）。
 
 ## 10. 生命回復【規格】

@@ -22,7 +22,7 @@ const ZERO_OK_PARAMS: Array[String] = [
 ## 空間雜湊格的格寬要比「兩隻最大的怪剛好相碰」的距離再多這麼多，
 ## 推擠才能只看相鄰的格子（含讓路的判定距離與一幀內的移動量）。
 const HASH_CELL_SLACK: float = 0.1
-## 地圖危險的種類 → 一定要有的欄位（灰燼風暴之後加在這裡）。
+## 地圖危險的種類 → 一定要有的欄位（新的種類加在這裡）。
 const HAZARD_KEYS: Dictionary = {
 	"ghost_carts":
 	[
@@ -36,6 +36,19 @@ const HAZARD_KEYS: Dictionary = {
 		"color"
 	],
 	"rockfall": ["interval", "count", "radius", "windup", "scatter", "hit_ratio", "mob_hit_ratio"],
+	"ash_storm":
+	[
+		"first_time",
+		"interval",
+		"duration",
+		"warning_time",
+		"move_multiplier",
+		"fade",
+		"fog_density",
+		"fog_color",
+		"ambient_scale",
+		"sun_scale",
+	],
 }
 const SHAPES: Array[String] = ["box", "cylinder"]
 const CLASS_IDS: Array[String] = ["swordsman", "mage"]
@@ -657,7 +670,9 @@ func _check_rules_and_hazards(map_id: String, data: Dictionary) -> void:
 		var config: Dictionary = hazards[kind]
 		for key: String in HAZARD_KEYS.get(kind, []):
 			assert_true(config.has(key), "%s 的 hazards.%s 有 %s" % [map_id, kind, key])
-		for key: String in ["hit_ratio", "mob_hit_ratio"]:
+		for key: String in ["hit_ratio", "mob_hit_ratio", "move_multiplier"]:
+			if not config.has(key):
+				continue
 			assert_between(
 				float(config.get(key, -1.0)), 0.0, 1.0, "%s 的 %s.%s 在 0～1" % [map_id, kind, key]
 			)
@@ -680,6 +695,16 @@ func _check_rules_and_hazards(map_id: String, data: Dictionary) -> void:
 			)
 		for key: String in ["radius", "windup"]:
 			_assert_positive(rock, key, "%s 的 rockfall" % map_id)
+	if hazards.has(MapHazards.KEY_ASH_STORM):
+		var storm: Dictionary = hazards[MapHazards.KEY_ASH_STORM]
+		for key: String in ["first_time", "interval", "duration"]:
+			_assert_positive(storm, key, "%s 的 ash_storm" % map_id)
+		assert_gt(
+			float(storm.get("interval", 0.0)),
+			float(storm.get("duration", 0.0)),
+			"%s 的風暴間隔比持續時間長" % map_id
+		)
+		assert_true(str(storm.get("fog_color", "")).is_valid_html_color(), "%s 的風暴霧色" % map_id)
 
 
 func _check_layout(map_id: String, layout: Dictionary) -> void:

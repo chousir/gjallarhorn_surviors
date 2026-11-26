@@ -57,6 +57,7 @@
 
 - `ghost_carts`（靈異礦車，要有軌道 `=`）：`count` 台數、`speed` 每秒幾單位、`radius` 車身半徑、`hit_ratio` 撞到玩家扣最大 HP 的比例、`mob_hit_ratio` 撞到一般怪與菁英扣牠最大 HP 的比例、`hit_cooldown` 同一台撞到後幾秒不再判定、`warn_length` 前方預警光帶長度、`color` 發光顏色。
 - `rockfall`（落石）：`interval` 間隔秒數 `[最短, 最長]`、`count` 每次幾顆 `[最少, 最多]`、`radius` 圈半徑、`windup` 預警秒數、`scatter` 其他石頭離玩家最遠多遠、`hit_ratio`、`mob_hit_ratio`。
+- `ash_storm`（灰燼風暴，不扣血）：`first_time` 第一次的時間、`interval` 每隔幾秒（從上一次開始算）、`duration` 持續幾秒、`warning_time` 開始前幾秒預告、`move_multiplier` 玩家移速倍率、`fade` 前後漸變秒數、`fog_density`／`fog_color` 風暴最濃時的霧、`ambient_scale`／`sun_scale` 環境光與太陽亮度的倍率。頭目與災主登場前後順延（`world/director.json` 的 `events.quiet_around_boss`）。
 - 打中玩家不吃迴避、護甲與減傷（護盾照常吸收）；頭目與災主不受地圖傷害。公式在 `docs/design/03-formulas.md` 第 9.3 節。
 
 ### 只影響測試地圖的欄位

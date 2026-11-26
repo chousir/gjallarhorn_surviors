@@ -5,24 +5,24 @@
 
 ## 目前位置
 
-- **階段**：6A 試玩回饋與資料重整（16／17 完成），插在 WP6.3 與 WP6.4 之間，做完回到 WP6.4。階段 1～5（含 3A、3B）與 WP6.1～6.3 都已完成。
-- **下一個工作包**：**WP6A.17 灰燼原野：灰燼風暴**（`phase-06a-playtest-fixes.md` 的 WP6A.17；地圖檔 `hazards.ash_storm`，接 `MapHazards`）。階段 6A 最後一包：三種模式重跑 `stress_600`，礦坑比 WP6A.16 的數字（待審稿第 50 項）。凍結快照還是 WP6A.8 之前的資料（第 48 項）。
-- 頭目：`BossController`（選招、階段、連招）、`MonsterCast`、`HazardField`、`PlayerStatuses`、`data/monsters/elements.json`；情境 `boss_ai`、`boss_fight`。
-- 卡片部位與素質重置（WP6A.14）：卡片資料 `slots`（`CardCatalog.fits`），帳號存檔 v2 的遷移把鑲錯部位的卡退回收藏（之後再改 `slots` 不會自動退卡）；素質重置在 `AttributeReset`；天賦的加點條件在 `TalentConditions`。
+- **階段**：6（成就、寵物、第二張地圖）。階段 1～5（含 3A、3B）、WP6.1～6.3、階段 6A（試玩回饋，17 個工作包）都已完成。
+- **下一個工作包**：**WP6.4 廢棄礦坑的怪物、頭目、災主**（`docs/plans/phase-06-achievements-pets-map2.md`）。礦坑的版面與地圖危險已在 WP6A.16 改過（死路、軌道網、礦車、落石），效能看待審稿第 50 項；凍結快照還是 WP6A.8 之前的資料（第 48 項）。
+- 頭目 `BossController`、`MonsterCast`、`HazardField`、`PlayerStatuses`（元素 `elements.json`）。
+- 卡片部位 `slots`（存檔 v2 遷移退回鑲錯的卡；之後改 `slots` 不會自動退）、`AttributeReset`、`TalentConditions`。
 - 鐵匠 `SmithInfo`（失敗退卡 `returned_cards`）；施法條 `CastBarHud`（職業資料 `cast_bars`）。
-- 地圖危險（WP6A.16）：`MapHazards`（礦車 `GhostCarts`、落石 `Rockfall`、軌道 `RailNetwork`），地圖檔 `hazards`、`rules`；情境 `deeps_hazards`。
+- 地圖危險：`MapHazards`（礦車 `GhostCarts`、落石 `Rockfall`、軌道 `RailNetwork`、灰燼風暴 `AshStorm`），地圖檔 `hazards`、`rules`；情境 `deeps_hazards`、`ash_storm`。
 - 角色面板：固定 `PANEL_SIZE`；裝備頁 `EquipmentPage`、`SocketStrip`、`EquipCandidates`。情境加 `--scale=canvas_items` 看 1600×900。
-- 玩家構築（WP6A.9）：神祇只能一位（`GodSlot`）；新技能卡的品質加成在 `SkillQuality`。`test_bot_run` 用種子 4（原因在 `docs/reports/phase-06a-balance.md`）。
+- `GodSlot`（神祇一位）、`SkillQuality`；`test_bot_run` 用種子 4（`phase-06a-balance.md`）。
 - 平衡數字 `docs/reports/phase-06a-balance.md`（災主戰 `CalamityPhase`）；試煉場 `ProvingGrounds`（`-- --map=map_proving_grounds`）。
 - 資料檔（怪物技能庫、素質算式、新增方式）看 `data/README.md`；改了 `name`／`desc` 要跑 `tools/sync_strings.gd`。
 - 測試分兩種資料（WP6A.4）：機制與平衡測試在凍結快照 `tests/fixtures/data_baseline/` 上跑，資料閘門讀現行資料；寫法與重新產生快照的時機見 `docs/dev-notes.md` 第 2 節。平衡變化看 `tools/balance_report.gd` 產生的 `docs/reports/balance-latest.md`。
 - 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。
 - 3D 模型：使用者下載的放 `art_source/downloads/<模型或包名>/`（附 `來源.txt`），不進版控；WP7.0 檢視。
-- 展示圖 `art_source/mockups/` 不進版控，可以打開參考版面；UI 的寫實材質方向在 `05-art-direction.md` 第 2.1 節。
+- 展示圖 `art_source/mockups/`（不進版控）；UI 材質方向在 `05-art-direction.md` 第 2.1 節。
 
 ## 待使用者審稿
 
-45. **階段 6A 的【提案】**（`phase-06a-playtest-fixes.md` 第 3 節；沒有回覆就照做，數值都在資料檔）：生成率與 HP／傷害的成長表、災主戰 30 隻、菁英一次 1／2／3 隻、掉落機率、吸血削弱幅度、技能品質 +0～20%、素質重置每點 2 碎銀（「點」是返還的素質點，不是素質值：STR 12 + AGI 3 返還 27 點 → 54 碎銀）、卡片可插的部位、鐵匠右邊拿掉裝備詳細（詞綴與卡片只在左邊格子的滑鼠提示，WP6A.15）、礦坑落石與礦車（速度、預警光帶長度、扣玩家 20%／怪 30%、落石 12～18 秒）、灰燼風暴的時間、試煉場入口、五隻頭目的招式表與元素（WP6A.11；霜鬃撲擊 90 → 82，強度檢查見規劃書）。
+45. **階段 6A 的【提案】**（`phase-06a-playtest-fixes.md` 第 3 節；沒有回覆就照做，數值都在資料檔）：生成率與 HP／傷害的成長表、災主戰 30 隻、菁英一次 1／2／3 隻、掉落機率、吸血削弱幅度、技能品質 +0～20%、素質重置每點 2 碎銀（「點」是返還的素質點，不是素質值：STR 12 + AGI 3 返還 27 點 → 54 碎銀）、卡片可插的部位、鐵匠右邊拿掉裝備詳細（詞綴與卡片只在左邊格子的滑鼠提示，WP6A.15）、礦坑落石與礦車（速度、預警光帶長度、扣玩家 20%／怪 30%、落石 12～18 秒）、灰燼風暴（3:00 起每 120 秒、20 秒、移速 −20%、霧與光的濃淡）、試煉場入口、五隻頭目的招式表與元素（WP6A.11；霜鬃撲擊 90 → 82，強度檢查見規劃書）。
 46. **`assets/branding/logo_source.jpg` 的來源**：從你的「遊戲登入畫面.jpg」搬來的 Logo，授權表暫記「使用者自有（製作方式與授權待確認）」。請告訴我怎麼做的（Gemini 生成、自己畫……），我改正確的來源與授權。
 47. **3D 參考圖**（詳細在 `docs/proposals/asset-prompts-pilot.md` 的 A0）：
    1. 浮水印：`head_f`、`hair_f_03`、`mob_draugr` 三張換好、確認條款後告訴我，我登記授權。
@@ -39,7 +39,7 @@
    3. 魔法師在 Lv.15 也只有 1／3 活下來（最大 HP 137）；要不要在 WP6A.9 一起看魔法師的生存。
 49. **頭目 AI 的解讀與數值（WP6A.10，沒有回覆就照做）**：「依權重挑」我做成不用亂數的平滑加權輪替（次數照權重比例，權重相同就依序輪流）；要真的隨機請說。元素的狀態（`elements.json`）：火燃燒 30%／3 秒、冰緩速 40%／2.5 秒、毒中毒 40%／4 秒、土定身 0.4 秒、暗侵蝕 30%／3 秒、風緩速 30%／2 秒；貼身距離 1.2；持續傷害不算「被打中」（不觸發受擊類神祇）。WP6A.11：霜鬃第二段讓災主戰變難，要不要放寬（Lv.15 bot 的 A/B 見 `phase-06a-balance.md`）。
 
-50. **礦坑新版面的效能沒過門檻**（WP6A.16，`docs/reports/phase-06a-data.md`）：`stress_600 --map=deeps` 最低 FPS 41～42（門檻 45）、1% low 52～54（舊版面約 60）。地圖危險開關前後相同；是死路版面讓怪群擠得比較密（成對處理 1.54 → 1.93 ms）。請選：接受成新的礦坑基準；加寬通道（重跑地圖規則與流動）；或另外優化怪群的成對處理（記進 backlog）。
+50. **礦坑新版面的效能沒過門檻**（WP6A.16，`docs/reports/phase-06a-data.md`）：`stress_600 --map=deeps` 最低 FPS 41～42（門檻 45）、1% low 52～54（舊版面約 60）。地圖危險開關前後相同；是死路版面讓怪群擠得比較密（成對處理 1.54 → 1.93 ms）。請選：接受成新的礦坑基準；加寬通道（重跑地圖規則與流動）；或另外優化怪群的成對處理（記進 backlog）。階段結束重跑（WP6A.17）：礦坑仍沒過；預設沒有退步；mob-skills 和改動前交錯跑範圍重疊、判斷是雜訊但無法證明；灰燼原野颳不颳風暴相同。
 
 ## 未決事項
 
@@ -57,6 +57,7 @@
 - 真正打死頭目後的首殺紀錄、真正精煉成功的通知（情境直接寫資料）。
 - 完整 12 分鐘後的結算（情境直接給經驗）；一局實際掉幾件裝備。
 - 從主城出發進礦坑（WP6.4 拿掉 `work_in_progress` 後才走得到）；礦坑施法光源在暗處的效果；魔法師在礦坑的視線判定。
+- 灰燼風暴的暗度與移速 −20% 的感覺；遠處的怪在濃霧裡變淡（近處與紅色預警圈看得清楚）。
 - 礦坑：死路讓溜怪變多難、礦車與落石的預警夠不夠、扣 20% 會不會太痛；新材質第一次出現時可能卡一下（壓力測試第一次跑有一幀 638 ms，之後沒再出現，原因未驗證）。
 
 **效能量測的雜訊**：同一台機器前後跑 `stress_600` 差很多；比較看各段耗時（`battle_avg_ms`），最低 FPS 每種模式至少跑兩次、每次都記。`--mob-skills=on` 的最低 FPS 一半左右的次數低於門檻（`docs/reports/phase-06a-data.md`）。

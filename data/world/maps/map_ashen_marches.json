@@ -11,6 +11,20 @@
 		"mob_ash_wolf",
 		"mob_troll_whelp"
 	],
+	"hazards": {
+		"ash_storm": {
+			"first_time": 180.0,
+			"interval": 120.0,
+			"duration": 20.0,
+			"warning_time": 3.0,
+			"move_multiplier": 0.8,
+			"fade": 2.0,
+			"fog_density": 0.03,
+			"fog_color": "5e534c",
+			"ambient_scale": 0.55,
+			"sun_scale": 0.45
+		}
+	},
 	"bosses": [
 		{"id": "mini_boar_king", "time": 150.0},
 		{"id": "mini_draugr_captain", "time": 300.0},

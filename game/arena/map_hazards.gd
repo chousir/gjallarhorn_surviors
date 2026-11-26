@@ -1,6 +1,7 @@
 class_name MapHazards
 extends RefCounted
-## 地圖危險（SX-22）：地圖檔 hazards 裡的靈異礦車（GhostCarts）與落石（Rockfall）。Battle 每一步呼叫一次
+## 地圖危險（SX-22）：地圖檔 hazards 裡的靈異礦車（GhostCarts）、落石（Rockfall）與灰燼風暴（AshStorm：
+## 只讓玩家變慢、畫面變暗，不扣血，見 speed_multiplier）。Battle 每一步呼叫一次
 ## step（在敵方投射物與預警範圍之後、玩家這一步的直接命中之前），這裡把結果變成兩種傷害：
 ## - 玩家：扣目前最大 HP 的比例（hit_ratio），不擲迴避、不扣護甲、不乘減傷與 DEF%，只能靠走位躲
 ##   （03-formulas.md 第 9.3 節）；由 apply_player_hits 套用：護盾照常吸收、試煉場的無敵照常補滿、
@@ -11,6 +12,7 @@ extends RefCounted
 
 const KEY_GHOST_CARTS: String = "ghost_carts"
 const KEY_ROCKFALL: String = "rockfall"
+const KEY_ASH_STORM: String = "ash_storm"
 const KEY_HIT_RATIO: String = "hit_ratio"
 const KEY_MOB_HIT_RATIO: String = "mob_hit_ratio"
 ## 受傷統計（DamageTakenLog）的來源：怪物 ID 欄寫這個，招式是礦車或落石。
@@ -22,6 +24,7 @@ const HIT_SOURCE: String = "map_hazard"
 
 var carts: GhostCarts = null
 var rockfall: Rockfall = null
+var storm: AshStorm = null
 var rng: Rng
 ## 玩家與怪各被扣多少比例。
 var cart_ratio: float = 0.0
@@ -36,7 +39,7 @@ var total_player_hits: int = 0
 var total_mob_hits: int = 0
 
 
-## 依地圖檔建立；沒有 hazards（或有礦車卻沒有軌道、兩種都沒有）時回傳 null。
+## 依地圖檔建立；沒有 hazards（或有礦車卻沒有軌道、一種都沒有）時回傳 null。
 static func from_map(
 	map: ArenaMap, map_data: Dictionary, seed_value: int, avoid: Vector2 = Vector2.ZERO
 ) -> MapHazards:
@@ -55,7 +58,10 @@ static func from_map(
 		hazards.rockfall = Rockfall.new(rock_config, hazards.rng)
 		hazards.rock_ratio = _ratio(rock_config, KEY_HIT_RATIO)
 		hazards.rock_mob_ratio = _ratio(rock_config, KEY_MOB_HIT_RATIO)
-	if hazards.carts == null and hazards.rockfall == null:
+	var storm_config: Dictionary = config.get(KEY_ASH_STORM, {})
+	if not storm_config.is_empty():
+		hazards.storm = AshStorm.new(storm_config)
+	if hazards.carts == null and hazards.rockfall == null and hazards.storm == null:
 		return null
 	return hazards
 
@@ -105,6 +111,13 @@ func step(battle: Battle, delta: float) -> void:
 			step_player_sources.append(rock_source)
 		_hit_mobs(battle, rockfall.step_mob_hits, rock_mob_ratio)
 	total_player_hits += step_player_ratios.size()
+	if storm != null:
+		storm.step(battle)
+
+
+## 玩家移速的倍率（灰燼風暴期間變慢；沒有風暴時 1）。
+func speed_multiplier() -> float:
+	return storm.speed_multiplier() if storm != null else 1.0
 
 
 ## 把這一步打中玩家的地圖傷害套用到玩家（Battle 在 player_damage_enabled 時呼叫）。
