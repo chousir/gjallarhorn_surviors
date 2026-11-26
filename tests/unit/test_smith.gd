@@ -320,3 +320,19 @@ func test_success_keeps_worn_item() -> void:
 	assert_true(result[Smith.KEY_SUCCESS], "成功")
 	assert_eq(GearItem.refine(helm), 5, "+5")
 	assert_eq(GearLoadout.uid_in(hero, GearSlots.HEAD), _uid(helm), "照樣穿著")
+
+
+## 安全等級（介面的「+1～+n 不會失敗」）從成功率表算：從 +1 起連續 100% 的最後一級。成功率表自己給。
+func test_safe_level_from_rates() -> void:
+	var cases: Array = [
+		[[1.0, 1.0, 1.0, 1.0, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1], 4, "+1～+4 是 100%"],
+		[[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], 10, "全部 100%：上限"],
+		[[0.9, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], 0, "+1 就可能失敗：0"],
+		[[1.0, 1.0, 0.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], 2, "中間斷掉就停"],
+	]
+	for case: Array in cases:
+		var config: Dictionary = _smith.config.duplicate(true)
+		config["success_rates"] = case[0]
+		var smith: Smith = Smith.new(_catalog, config, _smith.trader)
+		assert_eq(smith.max_level(), 10, "上限 +10")
+		assert_eq(smith.safe_level(), case[1], case[2])
