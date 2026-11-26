@@ -6,7 +6,7 @@
 ## 目前位置
 
 - **階段**：6（成就、寵物、第二張地圖）。階段 1～5（含 3A、3B）、WP6.1～6.4、階段 6A（試玩回饋）都已完成。
-- **下一個工作包**：**WP6.5 bot 平衡模擬**（`phase-06-achievements-pets-map2.md`；`tools/balance_report.gd`）。基準先等第 48 項；凍結快照還是 WP6A.8 之前的，階段結束重新產生。
+- **下一個工作包**：**WP6.5 bot 平衡模擬**（`phase-06-achievements-pets-map2.md`；`tools/balance_report.gd`）。**卡在第 48 項**（新角色 bot 在礦坑 12 局都在 5 分鐘內陣亡，`phase-06-deeps.md` 第 7 節）；凍結快照還是 WP6A.8 之前的，階段結束重新產生。
 - 頭目 `BossController`、`MonsterCast`、`HazardField`、`PlayerStatuses`（元素 `elements.json`）。
 - 卡片部位 `slots`（存檔 v2 遷移退回鑲錯的卡；之後改 `slots` 不會自動退）、`AttributeReset`、`TalentConditions`。
 - 鐵匠 `SmithInfo`（失敗退卡 `returned_cards`）；施法條 `CastBarHud`（職業資料 `cast_bars`）。
