@@ -7,8 +7,8 @@ const CONFIG_PATH: String = "res://tools/balance_profiles.json"
 const CHARACTER_ID: String = "bot"
 
 
-static func load_config() -> Dictionary:
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CONFIG_PATH))
+static func load_config(path: String = CONFIG_PATH) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return parsed if parsed is Dictionary else {}
 
 

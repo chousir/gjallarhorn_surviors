@@ -2,7 +2,7 @@
 
 > 由 `tools/balance_matrix.gd --merge=1` 產生，不要手改。bot 帶進度範本的角色（`tools/balance_profiles.json`）跑**現行資料**；分析在 `phase-06-balance.md`。
 
-- 產生時間：2026-11-27 01:05:16；108 局
+- 產生時間：2026-11-27 01:39:31；108 局
 - 每局跑到打倒災主、陣亡或災主登場後 300 秒；五個難度滑桿都放在同一個位置（0 = 預設難度）。
 
 ## 角色
@@ -11,13 +11,13 @@
 | --- | --- | ---: | ---: | ---: | --- | ---: | --- |
 | sw_weapon | map_ashen_marches | 15 | 15 | 15 | — | 100 | sw_bash |
 | sw_fury | map_ashen_marches | 15 | 15 | 15 | — | 100 | sw_whirlwind |
-| sw_guard | map_ashen_marches | 15 | 15 | 15 | — | 100 | sw_provoke |
+| sw_guard | map_ashen_marches | 15 | 15 | 15 | — | 100 | sw_shield_slam |
 | mg_fire | map_ashen_marches | 15 | 15 | 15 | — | 100 | mg_fire_bolt |
 | mg_frost | map_ashen_marches | 15 | 15 | 15 | — | 100 | mg_frost_bolt |
 | mg_arcane | map_ashen_marches | 15 | 15 | 15 | — | 100 | mg_einherjar_bolts |
 | sw_weapon | map_nidavellir_deeps | 25 | 35 | 35 | tal_sw_break_formation | 200 | sw_bash |
 | sw_fury | map_nidavellir_deeps | 25 | 35 | 35 | tal_sw_blade_dance | 200 | sw_whirlwind |
-| sw_guard | map_nidavellir_deeps | 25 | 35 | 35 | tal_sw_citadel | 200 | sw_provoke |
+| sw_guard | map_nidavellir_deeps | 25 | 35 | 35 | tal_sw_citadel | 200 | sw_shield_slam |
 | mg_fire | map_nidavellir_deeps | 25 | 35 | 35 | tal_mg_wildfire | 200 | mg_fire_bolt |
 | mg_frost | map_nidavellir_deeps | 25 | 35 | 35 | tal_mg_shatter | 200 | mg_frost_bolt |
 | mg_arcane | map_nidavellir_deeps | 25 | 35 | 35 | tal_mg_arcane_torrent | 200 | mg_einherjar_bolts |
@@ -30,7 +30,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | sw_weapon | 2／3（陣亡 8:44） | 0／3（陣亡 8:35） | 0／3（陣亡 4:55） | 1／3（陣亡 12:07） | 0／3（陣亡 6:40） | 0／3（陣亡 4:04） |
 | sw_fury | 3／3 | 3／3 | 0／3（陣亡 8:30） | 3／3 | 2／3（陣亡 11:20） | 3／3 |
-| sw_guard | 1／3（陣亡 13:30） | 0／3（陣亡 9:09） | 0／3（陣亡 5:43） | 0／3（陣亡 8:10） | 0／3（陣亡 4:13） | 0／3（陣亡 3:16） |
+| sw_guard | 2／3（陣亡 13:53） | 0／3（陣亡 9:37） | 0／3（陣亡 4:49） | 1／3（陣亡 8:21） | 0／3（陣亡 4:06） | 0／3（陣亡 3:43） |
 | mg_fire | 1／3（陣亡 10:47） | 0／3（陣亡 5:36） | 0／3（陣亡 2:53） | 0／3（陣亡 7:25） | 0／3（陣亡 4:35） | 0／3（陣亡 1:53） |
 | mg_frost | 0／3（陣亡 11:43） | 0／3（陣亡 5:49） | 0／3（陣亡 3:09） | 0／3（陣亡 9:33） | 0／3（陣亡 4:17） | 0／3（陣亡 2:27） |
 | mg_arcane | 3／3 | 0／3（陣亡 7:22） | 0／3（陣亡 2:24） | 2／3（活到上限 1） | 0／3（陣亡 5:22） | 0／3（陣亡 2:37） |
@@ -41,7 +41,7 @@
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | sw_weapon | 3 | 238 | 2:22 | 5:52 | 10:52（2） | Lv.31、Lv.31 | 12:15、12:20 | 3373 | 41% | god_surtr、god_tyr |
 | sw_fury | 3 | 238 | 2:13 | 5:45 | 10:24（2） | Lv.32、Lv.27、Lv.33 | 12:31、12:34、12:39 | 3452 | 51% | god_vidar、god_fenrir_blood |
-| sw_guard | 3 | 310 | 3:06 | 5:59（2） | 10:37（1） | Lv.32、Lv.18、Lv.27 | 13:51 | 2591 | 1% | god_vidar、god_magni、god_fenrir_blood |
+| sw_guard | 3 | 310 | 2:59 | 6:13（2） | 12:08（2） | Lv.28、Lv.18、Lv.31 | 13:52、13:40 | 2557 | 19% | god_fenrir_blood、god_magni、god_vidar |
 | mg_fire | 3 | 149 | 2:13 | 5:48 | 10:55（2） | Lv.32、Lv.31 | 12:16 | 3464 | 6% | god_muspel、god_baldr |
 | mg_frost | 3 | 152 | 2:11 | 5:52 | 10:52（2） | Lv.32、Lv.32 | — | 3698 | 5% | god_skadi、god_ymir |
 | mg_arcane | 3 | 149 | 2:15 | 5:55 | 10:59 | Lv.31、Lv.31、Lv.32 | 12:21、12:11、12:19 | 3920 | 32% | god_freyja、god_odin、god_thor |
@@ -54,7 +54,7 @@
 | --- | --- |
 | sw_weapon | sw_flame_burst 34%、sw_sword_wave 27%、sw_bash 20%、sw_whirlwind 12%、sw_basic 6%、sw_provoke 1% |
 | sw_fury | sw_basic 46%、sw_whirlwind 35%、sw_bash 12%、sw_blood_flurry 8% |
-| sw_guard | sw_whirlwind 40%、sw_basic 30%、sw_shield_slam 17%、sw_provoke 11%、sw_bash 2% |
+| sw_guard | sw_whirlwind 56%、sw_shield_slam 19%、sw_basic 17%、sw_provoke 7%、sw_bash 2% |
 | mg_fire | mg_fire_ball 41%、mg_fire_wall 17%、mg_basic 17%、mg_einherjar_bolts 13%、mg_fire_bolt 11%、mg_frost_bolt 1% |
 | mg_frost | mg_blizzard 34%、mg_frost_bolt 21%、mg_einherjar_bolts 18%、mg_basic 16%、mg_frost_nova 9%、mg_fire_bolt 3% |
 | mg_arcane | mg_basic 47%、mg_einherjar_bolts 28%、mg_chain_lightning 15%、mg_thunderstorm 8%、mg_frost_bolt 1%、mg_fire_bolt 1% |
@@ -65,7 +65,7 @@
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | sw_weapon | 3 | 347 | 2:39 | 6:10 | 11:05（2） | Lv.34 | 14:31 | 2499 | 4% | god_fenrir_blood、god_tyr、god_surtr |
 | sw_fury | 3 | 347 | 2:33 | 5:53 | 10:52 | Lv.34、Lv.36、Lv.36 | 14:30、14:56、14:34 | 2960 | 34% | god_vidar、god_tyr、god_fenrir_blood |
-| sw_guard | 3 | 456 | 2:53 | 6:32（2） | — | — | — | 1000 | 1% | god_magni、god_vidar |
+| sw_guard | 3 | 456 | 2:44 | 6:48（2） | 12:20（1） | Lv.32 | 16:19 | 1488 | 2% | god_fenrir_blood、god_tyr、god_vidar |
 | mg_fire | 3 | 216 | 2:38（2） | 6:04（1） | 11:17（1） | Lv.35 | — | 1256 | 8% | god_loki、god_odin、god_muspel |
 | mg_frost | 3 | 236 | 2:42 | 6:06 | 10:28（1） | — | — | 1568 | 8% | god_skadi、god_ymir |
 | mg_arcane | 3 | 216 | 2:38 | 6:55 | 11:29（2） | Lv.35、Lv.35 | 14:11、14:10 | 2671 | 33% | god_odin |
@@ -78,7 +78,7 @@
 | --- | --- |
 | sw_weapon | sw_sword_wave 30%、sw_spear_thrust 27%、sw_flame_burst 16%、sw_bash 16%、sw_basic 7%、sw_whirlwind 5% |
 | sw_fury | sw_basic 54%、sw_whirlwind 32%、sw_bash 8%、sw_blood_flurry 6% |
-| sw_guard | sw_whirlwind 40%、sw_basic 33%、sw_shield_slam 25%、sw_bash 2% |
+| sw_guard | sw_whirlwind 43%、sw_basic 29%、sw_shield_slam 24%、sw_provoke 2%、sw_bash 1% |
 | mg_fire | mg_fire_ball 28%、mg_einherjar_bolts 27%、mg_basic 20%、mg_fire_bolt 10%、mg_fire_wall 9%、mg_fire_orbit 4% |
 | mg_frost | mg_blizzard 28%、mg_basic 24%、mg_frost_bolt 20%、mg_einherjar_bolts 17%、mg_frost_nova 6%、mg_fire_bolt 4% |
 | mg_arcane | mg_basic 55%、mg_einherjar_bolts 20%、mg_chain_lightning 16%、mg_thunderstorm 7%、mg_frost_bolt 2%、mg_fire_bolt 0% |
@@ -89,26 +89,26 @@
 
 | 職業 | 地圖 | 技能 | 學到的局 | 平均等級 | 平均傷害佔比 |
 | --- | --- | --- | ---: | ---: | ---: |
-| swordsman | ashen_marches | sw_bash | 21／27 | 5.7 | 18.5% |
+| swordsman | ashen_marches | sw_bash | 21／27 | 5.7 | 19.2% |
 | swordsman | ashen_marches | sw_berserk_roar | 9／27 | 4.0 | 0.0% |
 | swordsman | ashen_marches | sw_blood_flurry | 9／27 | 9.9 | 8.2% |
-| swordsman | ashen_marches | sw_endure | 9／27 | 5.1 | 0.0% |
+| swordsman | ashen_marches | sw_endure | 9／27 | 4.8 | 0.0% |
 | swordsman | ashen_marches | sw_flame_burst | 8／27 | 9.8 | 34.7% |
-| swordsman | ashen_marches | sw_provoke | 12／27 | 5.4 | 9.6% |
-| swordsman | ashen_marches | sw_shield_slam | 9／27 | 10.9 | 19.6% |
+| swordsman | ashen_marches | sw_provoke | 12／27 | 5.3 | 5.7% |
+| swordsman | ashen_marches | sw_shield_slam | 9／27 | 9.9 | 20.2% |
 | swordsman | ashen_marches | sw_spear_thrust | 0／27 | — | — |
 | swordsman | ashen_marches | sw_sword_wave | 9／27 | 6.4 | 26.3% |
-| swordsman | ashen_marches | sw_whirlwind | 21／27 | 6.2 | 31.2% |
-| swordsman | nidavellir_deeps | sw_bash | 20／27 | 4.7 | 14.6% |
+| swordsman | ashen_marches | sw_whirlwind | 21／27 | 6.1 | 34.9% |
+| swordsman | nidavellir_deeps | sw_bash | 20／27 | 4.7 | 14.3% |
 | swordsman | nidavellir_deeps | sw_berserk_roar | 9／27 | 5.7 | 0.0% |
 | swordsman | nidavellir_deeps | sw_blood_flurry | 9／27 | 13.1 | 7.9% |
-| swordsman | nidavellir_deeps | sw_endure | 9／27 | 2.9 | 0.0% |
+| swordsman | nidavellir_deeps | sw_endure | 9／27 | 3.6 | 0.0% |
 | swordsman | nidavellir_deeps | sw_flame_burst | 6／27 | 6.8 | 28.7% |
-| swordsman | nidavellir_deeps | sw_provoke | 9／27 | 4.4 | 0.0% |
-| swordsman | nidavellir_deeps | sw_shield_slam | 9／27 | 7.3 | 25.8% |
+| swordsman | nidavellir_deeps | sw_provoke | 9／27 | 5.1 | 3.2% |
+| swordsman | nidavellir_deeps | sw_shield_slam | 9／27 | 8.3 | 24.7% |
 | swordsman | nidavellir_deeps | sw_spear_thrust | 9／27 | 6.1 | 25.5% |
 | swordsman | nidavellir_deeps | sw_sword_wave | 9／27 | 6.6 | 27.7% |
-| swordsman | nidavellir_deeps | sw_whirlwind | 18／27 | 7.9 | 35.1% |
+| swordsman | nidavellir_deeps | sw_whirlwind | 18／27 | 8.1 | 34.6% |
 | mage | ashen_marches | mg_blizzard | 9／27 | 6.4 | 37.9% |
 | mage | ashen_marches | mg_chain_lightning | 9／27 | 9.1 | 15.3% |
 | mage | ashen_marches | mg_einherjar_bolts | 21／27 | 5.6 | 23.7% |
@@ -136,6 +136,6 @@
 
 | 地圖 | 局數 | 本局經驗 | 結算 Base | 結算 Job | 起點 | 範本 | Base 要幾局 | Job 要幾局 |
 | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: |
-| map_ashen_marches | 18 | 7292 | 2949 | 2949 | Base 1／Job 0 | Base 15／Job 15 | 3.1 | 4.0 |
-| map_nidavellir_deeps | 18 | 6772 | 2697 | 2697 | Base 15／Job 15 | Base 25／Job 35 | 8.9 | 30.4 |
+| map_ashen_marches | 18 | 7305 | 2983 | 2983 | Base 1／Job 0 | Base 15／Job 15 | 3.1 | 4.0 |
+| map_nidavellir_deeps | 18 | 7241 | 2915 | 2915 | Base 15／Job 15 | Base 25／Job 35 | 8.2 | 28.2 |
 

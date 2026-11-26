@@ -20,7 +20,7 @@ const START_LEVELS: Dictionary = {
 
 static func main(options: Dictionary) -> int:
 	var builder: GDScript = load(PROFILE_PATH)
-	var config: Dictionary = builder.load_config()
+	var config: Dictionary = builder.load_config(str(options.get("config", builder.CONFIG_PATH)))
 	var out_dir: String = ProjectSettings.globalize_path(
 		"res://" + str(options.get("out", DEFAULT_OUT))
 	)

@@ -63,7 +63,7 @@
 
 | 規格 ID | 內容摘要 | 階段 | 驗證方式 | 狀態 |
 | --- | --- | --- | --- | --- |
-| S1.1-01～02 | 本局從 Lv.1 開始、局內內容重置 | 3 | 整合測試 | 部分實作：S1.1-01 的「Lv.1 開局、重新開始時局內狀態重置」已在階段 1 實作（`test_run_state`；情境 `combat_basic` 重新開始後檢查等級、擊殺、計時、魂晶歸零）；技能、詞條、寶箱道具的重置與正式流程在階段 3 |
+| S1.1-01～02 | 本局從 Lv.1 開始、局內內容重置 | 3 | 整合測試 | 已實作：S1.1-01 的「Lv.1 開局、重新開始時局內狀態重置」已在階段 1 實作（`test_run_state`；情境 `combat_basic` 重新開始後檢查等級、擊殺、計時、魂晶歸零）；重新開始是重新載入場景（`Arena.restart`），技能、詞條、寶箱道具隨新的 `Battle` 重置 |
 | S1.1-03 | 結算保留永久進度 | 4、5 | 整合測試 | 部分實作（WP4.4：Base／Job 經驗，死亡、放棄、通關都結算並存檔，通關記在帳號檔——`test_expedition` 的 `test_session_settlement_saves`、情境 `expedition_flow` 的 `05`、`07`；WP5.2：撿到的裝備與卡片在死亡、放棄、通關時寫進帳號檔，`test_gear_drops` 的 `test_deposit_*`、情境 `loot_drops` 的 `03`（通關，地上剩下的自動撿起）、`04`（陣亡只存撿到的）；盟約印記、成就在階段 5、6） |
 | S1.1-04～05、SX-01 | 角色獨立與帳號共用存檔 | 4 | 單元測試 | 已實作（WP4.1 存檔層：`test_save_repository` 的欄位劃分、兩角色獨立與碎銀共用、上限 10、刪除與順序；`test_save_store` 原子寫入與備份還原；`test_save_migrator` 遷移）；選角畫面 WP4.2：情境 `create_character`（10 格、建立、刪除的二次確認、重新讀檔後角色還在、進入時記住上次的角色），存檔的提示顯示在主場景上方；已分配素質點 WP4.5：`test_character_sheet` 的配點寫回、存檔讀回、確定後不能退回，情境 `character_panel` 從存檔重新讀出 |
 | S1.2-01、D-06 | 創角外觀與 8 髮型（男女各 4） | 4（灰盒）、7（模型） | 截圖 | 灰盒已實作（WP4.2：名稱、性別、髮型以幾何體組合表示、髮色 8、服裝色 8，資料在 `data/engine/appearance.json`；`test_character_creation`、情境 `create_character` 的 `04`～`06` 截圖）；模型在階段 7 |
@@ -78,7 +78,7 @@
 | SX-04 | 天賦重置 | 5 | 單元測試 | 已實作（WP5.7：全部重置、每點 5 碎銀，`test_talent_tree.test_reset_costs_silver`；情境 `talent_swordsman` 的 `04`，按兩次確認） |
 | S1.4-01 | 三種移動方式 | 1 | 截圖 + 手動 | 已實作（`test_player_motor`、`test_grid_path_finder`、`test_arena_map`、`test_input_map`；情境 `move_basic`；手動試玩待使用者） |
 | S1.4-02 | 傷害統計面板 | 2 | 單元測試 + 截圖 | 已實作（WP2.6：`test_damage_report`、情境 `hud_stats`；K 鍵與右上角按鈕開關；小地圖旁的按鈕位置等小地圖在階段 3 做出來再移） |
-| S1.4-03～04 | Esc、數字鍵選卡 | 3 | 截圖 | 部分實作：S1.4-04 滑鼠點擊與數字鍵 1／2／3（含數字鍵盤）選卡，升級（WP3.1，情境 `levelup_ui`）與寶箱（WP3.2，情境 `chest_ui`、`gods_showcase`）都已實作；S1.4-03 的 Esc 暫停在 WP3.6 |
+| S1.4-03～04 | Esc、數字鍵選卡 | 3 | 截圖 | 已實作：S1.4-04 滑鼠點擊與數字鍵 1／2／3（含數字鍵盤）選卡，升級（WP3.1，情境 `levelup_ui`）與寶箱（WP3.2，情境 `chest_ui`、`gods_showcase`）；S1.4-03 的 Esc 暫停（WP3.6，情境 `hud_full` 的暫停選單） |
 | S1.4-05、SV-01 | NPC 互動與主城快捷鍵 | 4 | 截圖 | 已實作（WP4.3：`HubLayout`、`Hub`、`HubHud`；`test_hub` 的互動範圍（最近的一位、邊界、一樣近取前面的）、5 位 NPC 從出生點走得到且走到後可交談、NPC 擋路；情境 `hub_walk` 點地與鍵盤走到 NPC、提示「與 〇〇 交談 [空白鍵]」與金色名牌、Space 開視窗、視窗開著時不能移動、C 角色面板（佔位，WP4.5）、X 回選角畫面、Esc 選項選單，右上三個按鈕可點；灰盒，外觀在 WP7.5） |
 | S1.4-06～09 | 自動施放、詠唱鎖定、預警、索敵優先 | 2 | 單元測試 + 截圖 | 已實作（WP2.3：`test_skill_framework` 的施放流程、鎖定、預警、索敵優先；`test_basic_attack`；情境 `skills_showcase` 的金色預警截圖）。WP3A.2：S1.4-06 改為「射程內有看得到的敵人」（D-10），`test_line_of_sight` |
 | S1.4-10 | 小地圖 | 3 | 截圖 | 已驗證（WP3.6：`MinimapHud`；`test_hud_logic` 座標換算、座標文字、縮放上下限、寶箱／菁英／頭目標記；情境 `hud_full` 地圖名與座標、＋／－ 放大縮小到底、DPS 按鈕，截圖三張）。WP6.3：室內地圖（格子版面）改成「通道亮、岩壁暗」，縮到最小看得到整張礦坑的牆體輪廓（情境 `deeps_layout` 的 `02_minimap`） |
@@ -95,7 +95,7 @@
 | S1.6-08、SV-08 | 五種抽選特權 | 3（局內）、6（局外升級） | 單元測試 + 截圖 | 局內已驗證（WP3.4：`test_draft_privileges` 每種特權、放逐後抽樣一萬次、專注的頻率；情境 `privileges_ui` 按鈕、剩餘次數、×3、變換神祇卡）；局外升級已實作（WP6.1：`PrivilegeShop` 用傳頌點數升級、存在帳號檔，有角色的遠征開局套用；`test_achievements.test_privilege_upgrade`、`test_apply_to_battle`；情境 `skald_ui` 的 `04` 與出發後的次數） |
 | S1.7-01～08 | 素質、ATK／MATK、急速 | 2 | 單元測試 | 已實作（`core/stats/`，WP6A.5 起算式在 `data/stats/attributes.json`；`test_formulas`、`test_formulas_stats`、`test_stat_block`，WP2.1）；接上角色與技能在 WP2.2～2.3 |
 | S1.7-09～10 | 承傷公式 | 2 | 單元測試 | 已實作（公式 WP2.1；承傷流程與 Miss 為 WP2.2：`test_damage_pipeline`、情境 `status_showcase`）。WP3A.5：玩家受傷時頭上跳紅色數字，0.25 秒內合併（`test_damage_number_manager`、`test_damage_pipeline`、情境 `combat_basic` 的 `04b_player_hit`） |
-| S1.7-11～14 | 四種回復與保底 | 2、3 | 單元測試 | 部分實作：S1.7-11 自然回復（WP2.2，`test_damage_pipeline`）；S1.7-12 烤肉回復量的公式（WP2.1）；S1.7-14 升級回復 30%（WP1.3）；回復祝福（每 5 秒回復最大 HP 的比例）已在 WP3.2 實作（`test_run_items`）；S1.7-12 掉肉（一般 1.5%、菁英 1、災主 2）與 S1.7-13 45 秒保底在 WP3.6（`test_meat_supply`；情境 `hud_full` 吃烤肉的回復量）。四項都已實作 |
+| S1.7-11～14 | 四種回復與保底 | 2、3 | 單元測試 | 已實作：S1.7-11 自然回復（WP2.2，`test_damage_pipeline`）；S1.7-12 烤肉回復量的公式（WP2.1）；S1.7-14 升級回復 30%（WP1.3）；回復祝福（每 5 秒回復最大 HP 的比例）已在 WP3.2 實作（`test_run_items`）；S1.7-12 掉肉（一般 1.5%、菁英 1、災主 2）與 S1.7-13 45 秒保底在 WP3.6（`test_meat_supply`；情境 `hud_full` 吃烤肉的回復量）。四項都已實作 |
 | S1.8-01、SX-08 | GS 解鎖地圖 | 4、5 | 單元測試 | 已實作（WP4.4：`MapCatalog` 的 GS 門檻 + 前置通關 + 地圖本體存在，`test_expedition` 的 `test_unlock_rules`；情境 `expedition_flow` 的 `02`、`08` 顯示鎖定原因與逐項打勾）；GS 的來源（裝備）在階段 5：WP5.1 已有單件與全身戰備值（`GearItem.gear_score`／`total_gear_score`，`test_gear_item`）；WP5.3 接到選圖介面（`Hub.gear_score()` = 穿著的全身 GS，有小數時捨去；新角色是初始裝備的 40；情境 `equip_compare` 的 `09`、`expedition_flow` 的 40／150） |
 | S1.8-02～03 | 難度滑桿與戰利品加成 | 4 | 單元測試 | 已實作（WP3.5：`DifficultySettings`、`test_spawn_director`、`test_run_director`；WP4.4 滑桿 UI：每一項的倍率與戰利品加成、合計即時顯示，`test_expedition` 的 `test_slider_loot_bonus`、`test_difficulty_round_trip`，情境 `expedition_flow` 的 `03` 與「出發後怪物倍率 = 滑桿」的檢查）；戰利品加成影響的裝備掉落上限在階段 5 |
 | S1.8-04～05 | 裝備與卡片掉落（無上限，戰利品加成乘在機率上） | 5、6A | 單元測試 + 模擬 | 已實作（WP5.2：`GearDrops`；情境 `loot_drops`）。WP6A.8 取消上限（S1.8-04 修訂）：`test_gear_drops` 強制必掉時每隻都掉、每隻災主掉 1 件、加成 0／0.5／1 時掉落數 ≈ 機率 × (1 + 加成) × 擊殺數、超過 1 時必掉；校正後的機率以活到災主戰的擊殺組成擲 1000 局平均 2.70 件、0.77 張（`docs/reports/phase-06a-balance.md`） |

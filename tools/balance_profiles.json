@@ -42,7 +42,7 @@
 			"id": "sw_guard",
 			"class": "swordsman",
 			"gear": ["eq_broadsword", "eq_kite_shield", "eq_iron_helm", "eq_chain_mail", "eq_chain_greaves", "eq_iron_boots", "eq_amulet", "eq_arm_ring"],
-			"start_skill": "sw_provoke",
+			"start_skill": "sw_shield_slam",
 			"preferred": ["sw_provoke", "sw_endure", "sw_shield_slam"],
 			"talents": [
 				["tal_sw_endure", 1], ["tal_sw_sturdy", 5], ["tal_sw_shield_wall", 3], ["tal_sw_mending", 2],
