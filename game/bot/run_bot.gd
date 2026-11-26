@@ -86,9 +86,15 @@ const ITEM_SCORES: Dictionary[String, float] = {
 }
 ## HP 比例低於這個值時不去撿魂晶與碎銀（只吃烤肉、躲怪）。
 const LOOT_HP_RATIO: float = 0.5
+## 有偏好技能時（平衡矩陣的流派）：偏好的新技能加分、其他新技能的分數，偏好技能的強化卡倍數。
+const SCORE_PREFERRED_BONUS: float = 20.0
+const SCORE_OTHER_SKILL: float = 45.0
+const PREFERRED_AFFIX_FACTOR: float = 1.3
 
 ## 這一局選過的卡（報告用）：「種類:技能或道具:詞條」。
 var picks: PackedStringArray = []
+## 偏好的技能（含普攻）；空 = 沒有偏好（整合測試與平衡報告的 bot）。
+var preferred_skills: PackedStringArray = []
 
 var _directions: PackedVector2Array = []
 var _scores: PackedFloat32Array = []
@@ -154,7 +160,7 @@ func card_score(battle: Battle, card: DraftCard) -> float:
 	var quality: float = float(maxi(card.quality, 0)) * SCORE_PER_QUALITY
 	match card.kind:
 		DraftCard.Kind.NEW_SKILL:
-			return SCORE_NEW_SKILL
+			return _new_skill_score(card.skill_id)
 		DraftCard.Kind.GOD:
 			return SCORE_GOD_REFINE if card.upgrade else SCORE_GOD
 		DraftCard.Kind.GOD_BLESSING:
@@ -166,9 +172,19 @@ func card_score(battle: Battle, card: DraftCard) -> float:
 			var base: float = ITEM_SCORES.get(stat, SCORE_ITEM_DEFAULT)
 			return base + quality + (SCORE_ITEM_UPGRADE if card.upgrade else 0.0)
 	var affix: float = AFFIX_SCORES.get(card.affix_id, SCORE_ITEM_DEFAULT)
-	if card.skill_id == battle.attack.id:
+	if preferred_skills.has(card.skill_id):
+		affix *= PREFERRED_AFFIX_FACTOR
+	elif card.skill_id == battle.attack.id:
 		affix *= BASIC_AFFIX_FACTOR
 	return affix + quality
+
+
+func _new_skill_score(skill_id: String) -> float:
+	if preferred_skills.is_empty():
+		return SCORE_NEW_SKILL
+	if preferred_skills.has(skill_id):
+		return SCORE_NEW_SKILL + SCORE_PREFERRED_BONUS
+	return SCORE_OTHER_SKILL
 
 
 ## 這一幀要去的地方；沒有時回傳 Vector2.INF。

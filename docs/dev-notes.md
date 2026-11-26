@@ -31,6 +31,7 @@
 - **怪物索引**：死掉的怪下一次 `step` 才移除，移除後索引會變，不要跨幀保存索引；回收也會搬走怪。
 - **驗證測試真的抓得到問題**：暫時在被測函式開頭加 `if OS.has_environment("XXX_PROBE_OFF"): return …`，設環境變數跑測試、確認新測試失敗，再移除探針。
 - **參數掃描**：暫時新增 `tests/integration/test_zz_probe.gd`，固定種子跑、印指標，跑完刪掉。單一種子對參數很敏感，一律用多個種子比較。
+- **平衡矩陣**（`tools/balance_matrix.gd`）：bot 的角色由 `tools/balance_profile.gd` 用正式的 API 建（`SaveSchema`、`AttributeAllocation`、`GearGenerator` + `GearLoadout.equip`、`TalentTree.raise`），再走 `Arena.apply_character`，所以天賦、裝備、存檔規則改了會直接反映；`--check=1` 與 `test_balance_profiles` 檢查角色建得出來（改天賦節點 ID 或武器限制後先跑這個）。`RunBot.preferred_skills` 空的時候選卡行為不變（整合測試與 `balance_report.gd` 的 bot 不設）。
 - **改戰鬥數值尺度**：先讓同一場戰鬥數值完全不變（傷害與 HP 同比例），確認整合測試一模一樣，再一次加一種新行為。整合測試翻盤時先掃種子，分清是數值還是 bot 的問題。
 - 技能資料的 `is_basic_skill` 每個檔都有：判斷普攻用 `bool(data.get("is_basic_skill", false))`，不要用 `has()`。
 

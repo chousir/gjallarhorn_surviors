@@ -94,6 +94,11 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/hub/hub.tscn
 # 平衡報告（現行資料上跑 bot，寫到 docs/reports/balance-latest.md）；重新產生測試用的凍結資料快照（只在改資料格式或重定基準時）
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/balance_report.gd
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/freeze_baseline.gd
+# 平衡矩陣（六流派 × 兩地圖 × 滑桿 0／0.5／1 × 種子 1～3；角色範本在 tools/balance_profiles.json）：
+# 分 5 個程序平行跑（108 局共約 20 分鐘），結果寫 .artifacts/balance_matrix/，再合併成 docs/reports/balance-matrix.md
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/balance_matrix.gd -- --shard=0/5   # 0/5～4/5 各開一個
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/balance_matrix.gd -- --merge=1
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/balance_matrix.gd -- --check=1   # 只檢查角色建得出來
 # 資料的 name／desc 同步到翻譯表
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/sync_strings.gd
 

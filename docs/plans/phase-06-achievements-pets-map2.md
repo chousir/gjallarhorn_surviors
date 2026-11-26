@@ -73,6 +73,8 @@ S1.6-08（局外升級）、S1.10-06～07、SX-12、D-04。
 - Base／Job 經驗曲線校正：粗估通關兩張地圖並把一個職業練到可用所需的局數，與使用者確認是否符合期待。
 - 完成條件：報告完成；調整後重跑矩陣確認改善。
 
+> **2026-11-27 第一輪**：bot 擴充（`RunBot.preferred_skills`）、角色範本與六流派（`tools/balance_profiles.json`、`tools/balance_profile.gd`）、矩陣（`tools/balance_matrix.gd`，產生 `docs/reports/balance-matrix.md`）、報告 `docs/reports/phase-06-balance.md`（含經驗曲線的局數估算）都完成；**數值沒調**，等待審稿第 48 項（基準與怪物傷害）與第 52 項（範本、Job 曲線、調整方向）。剩下：照決定調整 `data/` → 重跑矩陣（`--shard=0/5`～`4/5` 再 `--merge=1`）→ 重新產生凍結快照、改 `test_bot_run` 門檻 → 階段結束的 `stress_600` 與 `check.ps1`。
+
 ## 階段驗收清單
 
 - [x] 成就會觸發、發點數；特權可升級並影響局內次數（WP6.1，`test_achievements`、情境 `skald_ui`）
