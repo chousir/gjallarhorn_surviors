@@ -489,7 +489,15 @@ UI_CHARPANEL_JOB,Job Lv.%d
 UI_CHARPANEL_XP,經驗 %d／%d
 UI_CHARPANEL_MAX_LEVEL,已達上限
 UI_CHARPANEL_POINTS,剩餘素質點：%d
-UI_CHARPANEL_RESET,重置
+UI_CHARPANEL_RESET,取消配點
+UI_ATTR_RESET_BUTTON,重置素質（%d 碎銀）
+UI_ATTR_RESET_TITLE,重置素質
+UI_ATTR_RESET_BODY,六項素質全部回到 %d，返還 %d 素質點。\n花費 %d 碎銀（持有 %d）。重置後要重新配點並按「確定配點」。
+UI_ATTR_RESET_CANCEL,取消
+UI_ATTR_RESET_OK,確定重置
+UI_ATTR_RESET_DENY_EMPTY,素質都在初始值，沒有可以重置的。
+UI_ATTR_RESET_DENY_SILVER,碎銀不夠。
+UI_ATTR_RESET_DENY_PENDING,先確定或取消這次的配點，才能重置素質。
 UI_CHARPANEL_CONFIRM,確定配點
 UI_CHARPANEL_ATTR_NOTE,素質點來自 Base 升級（升到 Lv.n 得 n÷5 取整 + 3 點）。素質越高，再加 1 點的消耗越多。按「確定配點」才會存檔，確定後不能退回；沒確定就關閉面板會取消。
 UI_CHARPANEL_DERIVED,衍生數值
@@ -641,7 +649,7 @@ UI_GEAR_CANDIDATES_NONE,（沒有）
 UI_GEAR_SOCKET_EMPTY,＋ 空的卡片插槽
 UI_GEAR_SOCKET_REMOVE_TIP,點一下卸下這張卡（免費，卡片回到收藏）
 UI_GEAR_SOCKET_PICK,選一張卡鑲進這一格：
-UI_GEAR_SOCKET_NONE,收藏中沒有可以鑲的卡片
+UI_GEAR_SOCKET_NONE,收藏中沒有可以鑲進%s的卡片
 UI_GEAR_SOCKET_CARD_ROW,%s　×%d
 UI_GEAR_BAG_COUNT,共 %d 件（新取得 %d 件）
 UI_GEAR_BAG_EMPTY,背包裡沒有這類裝備
@@ -678,23 +686,26 @@ CARD_TARGET_BOSS,災主
 UI_GEAR_CARDS_LINE,卡片：%s
 UI_GEAR_CARD_EMPTY,（空）
 UI_CARD_PAGE_SUMMARY,收藏 %d 種　共 %d 張
-UI_CARD_PAGE_RULE,只有穿著中的裝備上的卡片生效。任何卡片都能鑲進任何部位的空插槽；卸下免費，卡片回到收藏。
-UI_CARD_PAGE_COLLECTION,收藏
-UI_CARD_PAGE_GEAR,可鑲嵌的裝備（穿著中的在前）
+UI_CARD_PAGE_RULE,只有穿著中的裝備上的卡片生效。每張卡只能鑲進指定的部位；鑲嵌與卸下在「裝備」頁點裝備的卡片插槽。
 UI_CARD_PAGE_ROW,%s　收藏 ×%d　鑲嵌中 ×%d
 UI_CARD_PAGE_EMPTY,還沒有任何卡片。遠征中擊敗怪物有機會掉落。
-UI_CARD_PAGE_NO_GEAR,沒有可鑲嵌的裝備：優良以上的裝備才有卡片插槽。
-UI_CARD_PAGE_IN_BAG,背包
+UI_CARD_PAGE_EMPTY_SLOT,這個部位還沒有可以鑲的卡片。
+UI_CARD_PAGE_TAB,%s (%d)
+UI_CARD_PAGE_EFFECTS,效果：%s
+UI_CARD_PAGE_SLOTS,可插部位：%s
+UI_CARD_PAGE_COUNTS,收藏 ×%d　鑲嵌中 ×%d
+UI_CARD_PAGE_HOLDERS,鑲在：
+UI_CARD_PAGE_HOLDER_ROW,・%s（%s）
+UI_CARD_PAGE_NOT_SOCKETED,目前沒有鑲在任何裝備上。
+UI_CARD_PAGE_WORN_BY,%s 穿著中
+UI_CARD_PAGE_IN_STORAGE,倉庫
 UI_CARD_PAGE_WORN,穿著中・%s
-UI_CARD_PAGE_PICK,先在左邊選一張卡，再按裝備的「＋ 鑲嵌」。按已鑲的卡可以卸下。
-UI_CARD_PAGE_SELECTED,已選取：%s　→ 按裝備的「＋ 鑲嵌」放進空插槽。
-UI_CARD_SOCKET_EMPTY,＋ 鑲嵌
-UI_CARD_SOCKET_FILLED,%s　✕
-UI_CARD_SOCKET_REMOVE_TIP,按下卸除（免費，卡片回到收藏）
+UI_CARD_PAGE_PICK,點左邊的卡片看詳細資料。
 UI_CARD_DENY_NONE_LEFT,%s 已經全部鑲在裝備上了。
 UI_CARD_DENY_UNKNOWN,這張卡片已經沒有效果，不能鑲嵌。
 UI_CARD_DENY_NO_SLOT,這件裝備沒有這個插槽。
 UI_CARD_DENY_FILLED,這個插槽已經有卡片了，先卸下。
+UI_CARD_DENY_WRONG_SLOT,這張卡不能鑲進這個部位。
 UI_TRADER_PAGE_SELL,販賣
 UI_TRADER_PAGE_BUY,購買
 UI_TRADER_SELL,販賣
@@ -890,22 +901,27 @@ TAL_SW_STONE_WALL_DESC,霸體期間百分比減傷再 +%s
 TAL_SW_CITADEL_NAME,堅城
 TAL_SW_CITADEL_DESC,每 1 點固定護甲使傷害 +1.5%（含霸體的暫時護甲）
 UI_TALENT_POINTS,剩餘天賦點數 %d（可用 %d：Job Lv.%d 每級 1 點，上限 %d）
-UI_TALENT_NOTE,左鍵加點、右鍵拿回還沒確定的點；分支每投入 5 點開下一列，箭頭的前置要點滿。確定後只能全部重置。
 UI_TALENT_CANCEL,取消
 UI_TALENT_CONFIRM,確定
 UI_TALENT_RESET,重置（%d 碎銀）
 UI_TALENT_RESET_CONFIRM,再按一次重置（%d 碎銀）
 UI_TALENT_DEBUG_JOB,（除錯）Job +5
 UI_TALENT_BRANCH,%s　%d 點　%s
-UI_TALENT_DETAIL_HINT,滑鼠停在節點上看效果與條件。
+UI_TALENT_DETAIL_HINT,滑鼠停在節點上看效果與加點條件。左鍵加點、右鍵拿回還沒確定的點；分支每投入 5 點開下一列，箭頭的前置要點滿。確定後只能全部重置。
+UI_TALENT_CONDITIONS,加點條件：%s
+UI_TALENT_COND_OK,✓ %s
+UI_TALENT_COND_NG,✗ %s
+UI_TALENT_COND_POINTS,剩餘點數 %d
+UI_TALENT_COND_ROW,列門檻 已投入 %d／需要 %d
+UI_TALENT_COND_PREREQ,前置「%s」%d／%d 點滿
+UI_TALENT_COND_NOT_MAXED,未滿級 %d／%d
+UI_TALENT_COND_MAXED,已滿級 %d／%d
 UI_TALENT_DETAIL_TITLE,%s（%s）　%d／%d
 UI_TALENT_FRAME_NORMAL,被動
 UI_TALENT_FRAME_SKILL,學會技能
 UI_TALENT_FRAME_CORE,最終天賦
 UI_TALENT_NOW,目前：%s
 UI_TALENT_NEXT,下一級：%s
-UI_TALENT_NEED_ROW,需要這條分支前面的列投入 %d 點（目前 %d）
-UI_TALENT_NEED_PREREQ,前置：%s 點滿（%d 級）
 UI_TALENT_WEAPON_ACTIVE,限 %s（生效中）
 UI_TALENT_WEAPON_INACTIVE,限 %s（目前的裝備不符，未生效）
 UI_TALENT_WEAPON_ONE_HAND_SWORD,單手劍

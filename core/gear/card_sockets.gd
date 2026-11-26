@@ -1,14 +1,14 @@
 class_name CardSockets
 extends RefCounted
-## 卡片的收藏、鑲嵌與卸除（S1.9-05、SV-13 的卡片頁）。不依賴場景樹；帳號檔由呼叫端傳入、
+## 卡片的收藏、鑲嵌與卸除（S1.9-05；鑲嵌在裝備頁）。不依賴場景樹；帳號檔由呼叫端傳入、
 ## 存檔也由呼叫端負責。
 ##
 ## - 收藏 = 帳號檔的 cards（卡片 ID → 張數），**只算沒有鑲在裝備上的**（04-architecture.md 第 10 節）。
 ##   鑲嵌時從收藏扣一張、寫進裝備實例 cards 的那一格；卸除時放回收藏。
 ## - 卸除免費，卡片回到收藏（規劃書：以免鼓勵囤積；【提案】）。
-## - 任何卡片可以鑲進任何部位的空插槽【提案】；插槽數看品質（普通 0，初始裝備是普通 = 沒有插槽）。
+## - 每張卡只能鑲進資料 slots 列出的部位（CardCatalog.slots_of）；插槽數看品質（普通 0，初始裝備是
+##   普通 = 沒有插槽）。
 ## - 只有穿著中的裝備上的卡片生效（S1.9-05）：GearLoadout.apply 只拿穿著的裝備，對每一件呼叫 modifiers。
-## - 能在卡片頁鑲嵌的裝備：這個角色看得到、沒有被別的角色穿著、有插槽（socketable_items）。
 
 const KEY_COLLECTION: String = "cards"
 ## 數值修正的來源 ID 前綴：card:<uid>:<插槽>（GearLoadout.apply 先移除這個前綴的全部，再加穿著的）。
@@ -20,6 +20,7 @@ const DENY_UNKNOWN: String = "unknown"
 const DENY_NONE_LEFT: String = "none_left"
 const DENY_NO_SLOT: String = "no_slot"
 const DENY_FILLED: String = "filled"
+const DENY_WRONG_SLOT: String = "wrong_slot"
 
 
 ## 收藏（帳號檔的 cards）；沒有時建立空字典放回帳號檔。
@@ -69,12 +70,15 @@ static func first_empty(item: Dictionary) -> int:
 	return slots(item).find("")
 
 
-## 能不能把 card_id 鑲進 item 的第 slot_index 格（OK 或 DENY_*）。
+## 能不能把 card_id 鑲進 item 的第 slot_index 格（OK 或 DENY_*）。部位看 catalog（裝備基底），
+## 卡片資料看 catalog.cards。
 static func check_insert(
-	account: Dictionary, item: Dictionary, slot_index: int, card_id: String, catalog: CardCatalog
+	account: Dictionary, item: Dictionary, slot_index: int, card_id: String, catalog: GearCatalog
 ) -> String:
-	if not catalog.has_card(card_id):
+	if not catalog.cards.has_card(card_id):
 		return DENY_UNKNOWN
+	if not catalog.cards.fits(card_id, catalog.slot_of(GearItem.base_id(item))):
+		return DENY_WRONG_SLOT
 	if count(account, card_id) <= 0:
 		return DENY_NONE_LEFT
 	var current: PackedStringArray = slots(item)
@@ -87,7 +91,7 @@ static func check_insert(
 
 ## 鑲嵌：從收藏扣一張、寫進那一格。回傳 OK 或 DENY_*。
 static func insert(
-	account: Dictionary, item: Dictionary, slot_index: int, card_id: String, catalog: CardCatalog
+	account: Dictionary, item: Dictionary, slot_index: int, card_id: String, catalog: GearCatalog
 ) -> String:
 	var reason: String = check_insert(account, item, slot_index, card_id, catalog)
 	if reason != OK:
@@ -139,17 +143,32 @@ static func modifiers(item: Dictionary, catalog: CardCatalog) -> Array[Modifier]
 	return result
 
 
-## 卡片頁可以鑲嵌的裝備：先列這個角色穿著的（依裝備欄順序），再列背包裡的（倉庫順序）；
-## 只列有插槽、這個角色看得到、沒有被別的角色穿著的。worn_by_others：別的角色穿著中的 uid（鍵）。
-static func socketable_items(
-	account: Dictionary, character: Dictionary, worn_by_others: Dictionary = {}
-) -> Array[Dictionary]:
+## 倉庫裡鑲著 card_id 的裝備（不論誰穿著；同一件鑲兩張時列一次）。
+static func holders(account: Dictionary, card_id: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for item: Dictionary in GearLoadout.worn_items(account, character):
-		if not slots(item).is_empty():
-			result.append(item)
-	for item: Dictionary in GearBag.items(account, character):
-		if slots(item).is_empty() or worn_by_others.has(int(item.get(GearItem.KEY_UID, 0))):
-			continue
-		result.append(item)
+	for entry: Variant in GearLoadout.storage(account):
+		if entry is Dictionary and slots(entry).has(card_id):
+			result.append(entry)
 	return result
+
+
+## 鑲在不允許部位的卡退回收藏（存檔遷移、帳號檔第 2 版）。倉庫裡的每一件都檢查，不論誰穿著；
+## 資料裡沒有的卡、認不得的基底不動。回傳退回的張數。
+static func return_misplaced(account: Dictionary, catalog: GearCatalog) -> int:
+	var returned: int = 0
+	for entry: Variant in GearLoadout.storage(account):
+		if not entry is Dictionary:
+			continue
+		var item: Dictionary = entry
+		var slot_type: String = catalog.slot_of(GearItem.base_id(item))
+		if slot_type.is_empty():
+			continue
+		var current: PackedStringArray = slots(item)
+		for k: int in current.size():
+			var card_id: String = current[k]
+			if card_id.is_empty() or not catalog.cards.has_card(card_id):
+				continue
+			if not catalog.cards.fits(card_id, slot_type):
+				remove(account, item, k)
+				returned += 1
+	return returned

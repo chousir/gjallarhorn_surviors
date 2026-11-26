@@ -106,11 +106,11 @@ func test_insert_and_remove_bookkeeping() -> void:
 	var account: Dictionary = {"cards": {BOAR: 2}}
 	var helm: Dictionary = _store(account, "eq_iron_helm", 5.0, 2)
 	assert_eq(CardSockets.first_empty(helm), 0, "第一個空插槽")
-	assert_eq(CardSockets.insert(account, helm, 1, BOAR, _cards), CardSockets.OK, "鑲進第 2 格")
+	assert_eq(CardSockets.insert(account, helm, 1, BOAR, _catalog), CardSockets.OK, "鑲進第 2 格")
 	assert_eq(CardSockets.slots(helm), PackedStringArray(["", BOAR]), "寫進那一格")
 	assert_eq(CardSockets.count(account, BOAR), 1, "收藏扣一張")
 	assert_eq(CardSockets.socketed_count(account, BOAR), 1, "鑲嵌中一張")
-	assert_eq(CardSockets.insert(account, helm, 0, BOAR, _cards), CardSockets.OK, "最後一張")
+	assert_eq(CardSockets.insert(account, helm, 0, BOAR, _catalog), CardSockets.OK, "最後一張")
 	assert_false((account["cards"] as Dictionary).has(BOAR), "用完時從收藏移除這個鍵")
 	assert_eq(CardSockets.owned_ids(account, _cards), PackedStringArray([BOAR]), "全鑲上了仍列出")
 	assert_eq(CardSockets.first_empty(helm), -1, "沒有空插槽")
@@ -127,24 +127,24 @@ func test_insert_denials() -> void:
 	var hero: Dictionary = _granted(SWORDSMAN, account)
 	var ring: Dictionary = _store(account, "eq_amulet", 2.0, 1)
 	assert_eq(
-		CardSockets.insert(account, ring, 0, "card_mob_nothing", _cards),
+		CardSockets.insert(account, ring, 0, "card_mob_nothing", _catalog),
 		CardSockets.DENY_UNKNOWN,
 		"資料裡沒有的卡"
 	)
 	assert_eq(
-		CardSockets.insert(account, ring, 0, RAVEN, _cards), CardSockets.DENY_NONE_LEFT, "收藏沒有"
+		CardSockets.insert(account, ring, 0, RAVEN, _catalog), CardSockets.DENY_NONE_LEFT, "收藏沒有"
 	)
-	assert_eq(CardSockets.insert(account, ring, 1, BOAR, _cards), CardSockets.DENY_NO_SLOT, "超出")
-	assert_eq(CardSockets.insert(account, ring, -1, BOAR, _cards), CardSockets.DENY_NO_SLOT, "負數")
+	assert_eq(CardSockets.insert(account, ring, 1, BOAR, _catalog), CardSockets.DENY_NO_SLOT, "超出")
+	assert_eq(CardSockets.insert(account, ring, -1, BOAR, _catalog), CardSockets.DENY_NO_SLOT, "負數")
 	var starter: Dictionary = GearLoadout.find(account, GearLoadout.uid_in(hero, "weapon"))
 	assert_eq(
-		CardSockets.insert(account, starter, 0, BOAR, _cards),
+		CardSockets.insert(account, starter, 0, BOAR, _catalog),
 		CardSockets.DENY_NO_SLOT,
 		"初始裝備（普通）沒有插槽"
 	)
 	account["cards"][BOAR] = 2
-	CardSockets.insert(account, ring, 0, BOAR, _cards)
-	assert_eq(CardSockets.insert(account, ring, 0, BOAR, _cards), CardSockets.DENY_FILLED, "已經有卡")
+	CardSockets.insert(account, ring, 0, BOAR, _catalog)
+	assert_eq(CardSockets.insert(account, ring, 0, BOAR, _catalog), CardSockets.DENY_FILLED, "已經有卡")
 	assert_eq(CardSockets.count(account, BOAR), 1, "被拒絕時不扣")
 
 
@@ -156,7 +156,7 @@ func test_cards_apply_only_when_worn() -> void:
 	var hero: Dictionary = _granted(SWORDSMAN, account)
 	var helm: Dictionary = _store(account, "eq_iron_helm", 5.0, 1)
 	var bare: Dictionary = _derived(hero, account)
-	CardSockets.insert(account, helm, 0, BOAR, _cards)
+	CardSockets.insert(account, helm, 0, BOAR, _catalog)
 	var unworn: Dictionary = _derived(hero, account)
 	for id: String in bare:
 		assert_almost_eq(unworn[id], bare[id], EPSILON, "未穿著：卡片不生效（%s）" % id)
@@ -178,7 +178,7 @@ func test_cards_apply_only_when_worn() -> void:
 	# 穿著中卸下卡片 → 立刻不生效；卸下裝備 → 回到原值。
 	CardSockets.remove(account, helm, 0)
 	assert_almost_eq(_derived(hero, account)["atk"], bare["atk"], EPSILON, "卸下卡片")
-	CardSockets.insert(account, helm, 0, BOAR, _cards)
+	CardSockets.insert(account, helm, 0, BOAR, _catalog)
 	GearLoadout.unequip(hero, "head")
 	var removed: Dictionary = _derived(hero, account)
 	for id: String in bare:
@@ -190,8 +190,8 @@ func test_apply_replaces_card_modifiers() -> void:
 	var account: Dictionary = {"cards": {BOAR: 2}}
 	var hero: Dictionary = _granted(SWORDSMAN, account)
 	var helm: Dictionary = _store(account, "eq_iron_helm", 5.0, 2)
-	CardSockets.insert(account, helm, 0, BOAR, _cards)
-	CardSockets.insert(account, helm, 1, BOAR, _cards)
+	CardSockets.insert(account, helm, 0, BOAR, _catalog)
+	CardSockets.insert(account, helm, 1, BOAR, _catalog)
 	GearLoadout.equip(account, hero, _uid(helm), _catalog)
 	var stats: CharacterStats = CharacterStats.new(
 		GameData.get_class_data(SWORDSMAN), {}, GameData.balance
@@ -215,7 +215,7 @@ func test_compare_counts_cards() -> void:
 	var account: Dictionary = {"cards": {BOAR: 1}}
 	var with_card: Dictionary = _store(account, "eq_iron_helm", 5.0, 1)
 	var plain: Dictionary = _store(account, "eq_iron_helm", 5.0, 1)
-	CardSockets.insert(account, with_card, 0, BOAR, _cards)
+	CardSockets.insert(account, with_card, 0, BOAR, _catalog)
 	var rows: Array[Dictionary] = GearBag.compare([plain], [with_card], _catalog)
 	var str_row: Dictionary = {}
 	for row: Dictionary in rows:
@@ -226,22 +226,89 @@ func test_compare_counts_cards() -> void:
 	assert_almost_eq(float(str_row.get(GearBag.KEY_AFTER, -1.0)), 0.0, EPSILON, "換上的沒有")
 
 
-func test_socketable_items() -> void:
-	var account: Dictionary = {}
-	var hero: Dictionary = _granted(SWORDSMAN, account)
-	var other: Dictionary = _granted(MAGE, account, "other")
-	var bag_ring: Dictionary = _store(account, "eq_amulet", 2.0, 1)
-	var worn_helm: Dictionary = _store(account, "eq_iron_helm", 5.0, 1)
-	var others_ring: Dictionary = _store(account, "eq_arm_ring", 2.0, 1)
-	_store(account, "eq_amulet", 2.0, 0)
-	GearLoadout.equip(account, hero, _uid(worn_helm), _catalog)
-	GearLoadout.equip(account, other, _uid(others_ring), _catalog)
-	var worn_by_others: Dictionary = {_uid(others_ring): "測試other"}
-	var list: Array[Dictionary] = CardSockets.socketable_items(account, hero, worn_by_others)
+## 自建卡片資料的目錄（快照的卡沒有 slots = 不限部位）：野豬只能武器、渡鴉頭部或飾品、樹精不寫 slots。
+func _slotted_catalog() -> GearCatalog:
+	var catalog: GearCatalog = GearCatalog.from_game_data()
+	catalog.cards = (
+		CardCatalog
+		. new(
+			{
+				"cards":
+				[
+					{"id": BOAR, "slots": ["weapon"], "effects": [{"stat": "str", "value": 3}]},
+					{
+						"id": RAVEN,
+						"slots": ["head", "accessory"],
+						"effects": [{"stat": "luk", "value": 2}]
+					},
+					{"id": TWIG, "effects": [{"stat": "kill_heal", "value": 0.5}]},
+				]
+			}
+		)
+	)
+	return catalog
+
+
+func test_card_slots_from_data() -> void:
+	var cards: CardCatalog = _slotted_catalog().cards
+	assert_eq(cards.slots_of(BOAR), PackedStringArray(["weapon"]), "野豬：武器")
+	assert_eq(cards.slots_of(RAVEN), PackedStringArray(["head", "accessory"]), "渡鴉：兩個部位")
+	assert_eq(cards.slots_of(TWIG), GearSlots.SLOT_TYPES, "沒寫 slots：不限部位")
+	assert_eq(cards.slots_of("card_mob_nothing"), GearSlots.SLOT_TYPES, "資料裡沒有的卡：不限（鑲嵌另外擋）")
+	assert_true(cards.fits(RAVEN, GearSlots.ACCESSORY), "渡鴉可以進飾品")
+	assert_false(cards.fits(BOAR, GearSlots.HEAD), "野豬不能進頭部")
+
+
+func test_insert_checks_slot_type() -> void:
+	var catalog: GearCatalog = _slotted_catalog()
+	var account: Dictionary = {"cards": {BOAR: 2, RAVEN: 1, TWIG: 1}}
+	var helm: Dictionary = _store(account, "eq_iron_helm", 5.0, 2)
+	var sword: Dictionary = _store(account, "eq_broadsword", 5.0, 2)
+	assert_eq(
+		CardSockets.insert(account, helm, 0, BOAR, catalog), CardSockets.DENY_WRONG_SLOT, "野豬不能鑲頭盔"
+	)
+	assert_eq(int(account["cards"][BOAR]), 2, "被擋時收藏不變")
+	assert_eq(CardSockets.slots(helm), PackedStringArray(["", ""]), "被擋時插槽不變")
+	assert_eq(CardSockets.insert(account, helm, 0, RAVEN, catalog), CardSockets.OK, "渡鴉可以鑲頭盔")
+	assert_eq(CardSockets.insert(account, helm, 1, TWIG, catalog), CardSockets.OK, "沒寫 slots 的卡不限")
+	assert_eq(CardSockets.insert(account, sword, 0, BOAR, catalog), CardSockets.OK, "野豬可以鑲武器")
+
+
+func test_holders() -> void:
+	var account: Dictionary = {"cards": {BOAR: 3}}
+	var sword: Dictionary = _store(account, "eq_broadsword", 5.0, 2)
+	var other_sword: Dictionary = _store(account, "eq_broadsword", 5.0, 1)
+	_store(account, "eq_broadsword", 5.0, 1)
+	CardSockets.insert(account, sword, 0, BOAR, _catalog)
+	CardSockets.insert(account, sword, 1, BOAR, _catalog)
+	CardSockets.insert(account, other_sword, 0, BOAR, _catalog)
 	var uids: Array[int] = []
-	for item: Dictionary in list:
+	for item: Dictionary in CardSockets.holders(account, BOAR):
 		uids.append(_uid(item))
-	assert_eq(uids, [_uid(worn_helm), _uid(bag_ring)], "穿著的在前、背包在後；沒有插槽、別人穿著的、初始裝備不列")
+	assert_eq(uids, [_uid(sword), _uid(other_sword)], "鑲兩張的那件列一次，沒鑲的不列")
+	assert_true(CardSockets.holders(account, RAVEN).is_empty(), "沒鑲的卡：空的")
+
+
+func test_return_misplaced() -> void:
+	var catalog: GearCatalog = _slotted_catalog()
+	var account: Dictionary = {"cards": {RAVEN: 1}}
+	var helm: Dictionary = _store(account, "eq_iron_helm", 5.0, 3)
+	var sword: Dictionary = _store(account, "eq_broadsword", 5.0, 1)
+	var unknown_base: Dictionary = _store(account, "eq_removed_base", 5.0, 1)
+	helm[GearItem.KEY_CARDS] = [BOAR, RAVEN, "card_mob_deleted"]
+	sword[GearItem.KEY_CARDS] = [BOAR]
+	unknown_base[GearItem.KEY_CARDS] = [BOAR]
+	assert_eq(CardSockets.return_misplaced(account, catalog), 1, "退回 1 張")
+	assert_eq(
+		CardSockets.slots(helm),
+		PackedStringArray(["", RAVEN, "card_mob_deleted"]),
+		"頭盔：野豬退回，渡鴉與資料裡沒有的卡留著"
+	)
+	assert_eq(CardSockets.slots(sword), PackedStringArray([BOAR]), "武器上的野豬不動")
+	assert_eq(CardSockets.slots(unknown_base), PackedStringArray([BOAR]), "認不得的基底不動")
+	assert_eq(int(account["cards"][BOAR]), 1, "野豬回到收藏")
+	assert_eq(int(account["cards"][RAVEN]), 1, "渡鴉收藏不變")
+	assert_eq(CardSockets.return_misplaced(account, catalog), 0, "再跑一次沒有可退的")
 
 
 func test_unknown_cards_are_skipped() -> void:
@@ -263,7 +330,7 @@ func test_battle_applies_worn_cards() -> void:
 	var account: Dictionary = {"cards": {BOAR: 1}}
 	var hero: Dictionary = _granted(SWORDSMAN, account)
 	var helm: Dictionary = _store(account, "eq_iron_helm", 5.0, 1)
-	CardSockets.insert(account, helm, 0, BOAR, _cards)
+	CardSockets.insert(account, helm, 0, BOAR, _catalog)
 	var battle: Battle = _battle(SWORDSMAN)
 	Arena.apply_character(battle, hero, account)
 	var bare_str: float = battle.stats.attribute(StatIds.STR)

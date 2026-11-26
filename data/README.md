@@ -30,7 +30,7 @@
 | `skills/<職業>/<技能 ID>.json` | 技能：倍率 `base_multiplier`、冷卻 `base_cooldown`、詠唱 `base_cast`、射程 `range`、數量、詞條池 `affix_pool`、新技能卡的品質加成加在哪裡 `quality_stat`（`damage` 倍率、`duration` 持續時間與命中時的異常狀態時間、`strength` 增益的數值）等 |
 | `talents/<職業>.json` | 天賦樹：`branches`（分支）、`nodes`（節點：位置、上限、前置、`effects`） |
 | `talents/rules.json` | 天賦的共用規則（點數、列解鎖門檻） |
-| `stats/attributes.json` | 素質的算式（見「算式」）：`balance.attributes`（加點消耗、每級點數、上限、創角點數）、`balance.attribute_formulas`（ATK、急速、爆擊、最大 HP、普攻間隔、詠唱……）；`balance.combat_stats`（爆傷基礎、防禦常數） |
+| `stats/attributes.json` | 素質的算式（見「算式」）：`balance.attributes`（加點消耗、每級點數、上限、創角點數、重置素質每點的碎銀 `reset_silver_per_point`）、`balance.attribute_formulas`（ATK、急速、爆擊、最大 HP、普攻間隔、詠唱……）；`balance.combat_stats`（爆傷基礎、防禦常數） |
 | `stats/combat.json` | `balance.combat`、`cooldown_points`（冷卻縮減的點數換算）、`cooldown_curve`（急速換算冷卻的基準 100）、`damage_taken`（減傷上限 60%、最低傷害 1）、`statuses`（持續傷害間隔、擊退） |
 | `stats/quality.json` | `balance.quality`：品質機率（普通～傳說的權重與發現率的位移）。**升級卡與裝備掉落共用** |
 | `draft/level_up.json` | 升級卡：`tags`（每種技能標籤允許的詞條）、`behaviors`（技能行為的清單）、`affixes`（技能強化詞條的數值範圍；`max_stacks` 是同一個技能最多幾張，0 = 不設上限；數量卡的 `quality_damage` 是各品質另給的技能傷害）、`balance.draft`（一次幾張卡；`new_skill_quality_bonus` 是新技能卡普通～傳說的品質加成） |
@@ -40,7 +40,7 @@
 | `equipment/weapons.json` | 武器基底；`balance.weapon_classes`（武器類別的攻擊間隔等） |
 | `equipment/armor.json` | 防具基底（頭、身、盾……） |
 | `equipment/affixes.json` | 裝備詞綴：`quality_structure`（各品質幾條詞綴）、`affixes`；`balance.gear`（戰備值、插槽、精煉加成） |
-| `cards/<地圖>.json` | 魔物卡片：`cards`（`id` = `card_` + 怪物 ID，`effects` 是加成） |
+| `cards/<地圖>.json` | 魔物卡片：`cards`（`id` = `card_` + 怪物 ID，`slots` 是可以鑲的部位，`effects` 是加成） |
 | `cards/rules.json` | `families`（怪物種族）、`rank_targets`（「對某種怪的傷害」可指定的階級） |
 | `economy/loot.json` | `balance.loot`（裝備與卡片的掉落率，依階級；沒有上限）、`silver`、`magnet`、`meat`、`pickups` |
 | `economy/trader.json` | `balance.trader`：行商的收購價 |
@@ -64,6 +64,10 @@
 **某隻怪的血量**：`monsters/<地圖>.json` 找到那隻怪的 `id`（或 `name`），改 `max_hp`。同一筆還有移動速度 `move_speed`、接觸傷害 `contact_damage`、經驗 `xp`。移動方式、技能、特性在 `move`、`skills`、`traits`（見「怪物技能」）。
 
 **某張卡加 STR**：`cards/<地圖>.json` 找到 `card_<怪物 ID>`，改 `effects` 裡 `{"stat": "str", "value": 3}` 的 `value`；要多加一項就在 `effects` 多放一筆。`stat` 可用的值是 `core/stats/stat_ids.gd` 的數值 ID（`str`、`agi`、`vit`、`int`、`dex`、`luk`、`hp_pct`、`armor`、`damage_vs:<種族>`……）。
+
+**某張卡能鑲的部位**：同一筆的 `slots`，可以寫多個，例如 `["head", "accessory"]`。部位 ID：`weapon` 武器、`head` 頭部、`armor` 護甲、`shield` 盾牌、`bottom` 下衣、`boots` 鞋子、`accessory` 飾品（兩個飾品欄都算）。每張卡都要寫，至少一個（資料閘門會檢查）。改了之後，已經鑲在別的部位的卡不會自動退下。
+
+**重置素質的花費**：`stats/attributes.json` 的 `balance.attributes.reset_silver_per_point`（返還的每 1 素質點收幾碎銀）。
 
 **某個素質的加成**（例如 1 點 STR 加多少 ATK）：`stats/attributes.json` 的 `attribute_formulas`，例如 `atk_melee` 的 `3 * strength`。寫法見下一節「算式」。素質點數的花費與上限在同一個檔的 `balance.attributes`。
 
@@ -180,7 +184,7 @@
 2. 讓它出場：一般怪加進 `world/maps/<地圖>.json` 的 `monsters` 與 `waves`；頭目與災主加進 `bosses`（含出場時間）。
 3. 每隻怪（`mob_test_*` 除外）都要一張卡：在 `cards/<地圖>.json` 加 `card_<怪物 ID>`。
 
-**一張卡**：在 `cards/<地圖>.json` 的 `cards` 加 `{"id": "card_<怪物 ID>", "effects": [{"stat": "…", "value": …}]}`。卡片的名稱跟著怪物的名稱。
+**一張卡**：在 `cards/<地圖>.json` 的 `cards` 加 `{"id": "card_<怪物 ID>", "slots": ["weapon"], "effects": [{"stat": "…", "value": …}]}`。卡片的名稱跟著怪物的名稱。
 
 **一件裝備（基底）**：在 `equipment/weapons.json` 或 `armor.json` 的 `bases` 加一筆，`id` 前綴 `eq_`。`slot` 是部位，`class` 空字串 = 兩職業都能用，`min`／`max` 是 Tier 1 的數值範圍（更高 Tier 依 `balance.gear` 成長）。武器另外要 `weapon_class`（`balance.weapon_classes` 的鍵）。
 

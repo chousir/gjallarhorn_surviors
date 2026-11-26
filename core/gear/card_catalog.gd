@@ -4,13 +4,16 @@ extends RefCounted
 ## （GearDrops.card_id）。不依賴場景樹；資料由呼叫端傳入（遊戲裡用 from_game_data），所以可以直接測試。
 ##
 ## data/cards/：
-## - cards：[{id, effects: [{stat, value}]}]。stat 是 StatIds 的數值 ID（含 damage_vs:<目標>、kill_heal、
-##   skill_damage:<技能>），value 是加在 StatBlock 上的固定值（百分比類存小數）。依檔案順序 = 卡片頁的順序。
+## - cards：[{id, slots, effects: [{stat, value}]}]。slots 是可以鑲進的部位（GearSlots.SLOT_TYPES，可以多個；
+##   沒寫時不限部位，現行資料由閘門要求一定要寫）。stat 是 StatIds 的數值 ID（含 damage_vs:<目標>、
+##   kill_heal、skill_damage:<技能>），value 是加在 StatBlock 上的固定值（百分比類存小數）。
+##   依檔案順序 = 卡片頁的順序。
 ## - families：怪物的種族（data/monsters/ 的 family）；rank_targets：「對某種怪的傷害」也能指定的階級。
 ## 不在資料裡的卡（例如之後刪掉的怪）：has_card 是 false，卡片頁與數值都略過。
 
 const KEY_CARDS: String = "cards"
 const KEY_ID: String = "id"
+const KEY_SLOTS: String = "slots"
 const KEY_EFFECTS: String = "effects"
 const KEY_STAT: String = "stat"
 const KEY_VALUE: String = "value"
@@ -43,6 +46,22 @@ func has_card(card_id: String) -> bool:
 ## 全部卡片 ID（檔案順序）。
 func ids() -> PackedStringArray:
 	return PackedStringArray(cards.keys())
+
+
+## 可以鑲進的部位（依 GearSlots.SLOT_TYPES 的順序）；資料沒寫 slots 時是全部部位。
+func slots_of(card_id: String) -> PackedStringArray:
+	var listed: Variant = cards.get(card_id, {}).get(KEY_SLOTS, [])
+	var allowed: Array = listed if listed is Array else []
+	var result: PackedStringArray = []
+	for slot_type: String in GearSlots.SLOT_TYPES:
+		if allowed.is_empty() or allowed.has(slot_type):
+			result.append(slot_type)
+	return result
+
+
+## 這張卡能不能鑲進 slot_type 部位的裝備。
+func fits(card_id: String, slot_type: String) -> bool:
+	return slots_of(card_id).has(slot_type)
 
 
 ## 一張卡的效果 [{stat, value}]；不在資料裡時是空的。

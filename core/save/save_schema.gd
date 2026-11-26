@@ -7,7 +7,8 @@ extends RefCounted
 const KIND_ACCOUNT: String = "account"
 const KIND_CHARACTER: String = "character"
 ## 目前的版本。提高時要在 SaveMigrator.for_kind 加上舊版 → 新版的步驟。
-const ACCOUNT_VERSION: int = 1
+## 帳號檔第 2 版：卡片依部位限制，鑲在不允許部位的卡退回收藏。
+const ACCOUNT_VERSION: int = 2
 const CHARACTER_VERSION: int = 1
 const VERSION_KEY: String = "version"
 

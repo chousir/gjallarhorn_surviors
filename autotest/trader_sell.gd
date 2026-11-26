@@ -1,12 +1,12 @@
 extends AutoTestScenario
 ## trader_sell（S1.10-02～04、SX-11）：侏儒行商的販賣與購買。
 ## 1. 兩個測試角色：劍士「芙蕾雅行商」（進入時補發初始裝備）與魔法師「洛基」（穿著一件臂環）。倉庫放掉落：
-##    T1 普通鐵盔、T1 優良鐵靴、T2 史詩護符（鑲一張荒原野豬卡）、T2 稀有長劍、洛基穿著的 T1 優良臂環。
-##    收藏：荒原野豬 ×3、巨牙野豬王 ×1。帳號碎銀 30、盟約印記 0。
+##    T1 普通鐵盔、T1 優良鐵靴、T2 史詩護符（鑲一張食腐渡鴉卡）、T2 稀有長劍、洛基穿著的 T1 優良臂環。
+##    收藏：食腐渡鴉 ×3、巨牙野豬王 ×1。帳號碎銀 30、盟約印記 0。
 ## 2. 站到行商前 Space → 販賣頁：8 類 + 全部；初始裝備（穿著中）與洛基的臂環鎖定。
-## 3. 標記：點鐵盔、點野豬卡三下（3 張）再右鍵一下（2 張）、點鎖定的初始長劍（不會標記）→ 截圖。
-## 4. 一鍵標記低於稀有（鐵靴），再點護符 → 販賣 → 確認視窗列出會卸下放回收藏的野豬卡 → 截圖。
-## 5. 確定 → 碎銀與印記加上、三件裝備從倉庫移除、野豬卡收藏 3 − 2 + 1 = 2、左上的碎銀更新 → 截圖。
+## 3. 標記：點鐵盔、點渡鴉卡三下（3 張）再右鍵一下（2 張）、點鎖定的初始長劍（不會標記）→ 截圖。
+## 4. 一鍵標記低於稀有（鐵靴），再點護符 → 販賣 → 確認視窗列出會卸下放回收藏的渡鴉卡 → 截圖。
+## 5. 確定 → 碎銀與印記加上、三件裝備從倉庫移除、渡鴉卡收藏 3 − 2 + 1 = 2、左上的碎銀更新 → 截圖。
 ## 6. 購買頁：沼鐵礦 ×1、×10（碎銀不足的按鈕停用）→ 截圖。
 ## 7. Esc 關閉 → 帳號檔已存（碎銀、印記、礦石、倉庫、收藏）。
 ## 存檔放在 user://autotest_save/trader_sell，每次先清空。
@@ -15,7 +15,7 @@ const SAVE_ROOT: String = "user://autotest_save/trader_sell"
 const SETTLE_FRAMES: int = 3
 const NAME: String = "芙蕾雅行商"
 const OTHER_NAME: String = "洛基"
-const BOAR: String = "card_mob_boar"
+const RAVEN: String = "card_mob_raven"
 const BOAR_KING: String = "card_mini_boar_king"
 const START_SILVER: int = 30
 
@@ -83,18 +83,16 @@ func _setup_save() -> bool:
 		)
 		drop_list.append({GearDrops.KEY_KIND: GearDrops.KIND_GEAR, GearDrops.KEY_ITEM: item})
 		names.append(str(spec[0]))
-	for card: String in [BOAR, BOAR, BOAR, BOAR, BOAR_KING]:
+	for card: String in [RAVEN, RAVEN, RAVEN, RAVEN, BOAR_KING]:
 		drop_list.append({GearDrops.KEY_KIND: GearDrops.KIND_CARD, GearDrops.KEY_CARD: card})
 	var stored: Array = GearDrops.deposit(account, drop_list)[GearDrops.KEY_GEAR_LIST]
 	for i: int in names.size():
 		_uids[names[i]] = int((stored[i] as Dictionary)[GearItem.KEY_UID])
-	# 護符鑲一張野豬卡（收藏 4 → 3）。
+	# 護符鑲一張渡鴉卡（收藏 4 → 3）。
 	check_equal(
-		CardSockets.insert(
-			account, GearLoadout.find(account, _uids["amulet"]), 0, BOAR, _catalog.cards
-		),
+		CardSockets.insert(account, GearLoadout.find(account, _uids["amulet"]), 0, RAVEN, _catalog),
 		CardSockets.OK,
-		"護符鑲上野豬卡"
+		"護符鑲上渡鴉卡"
 	)
 	GearLoadout.grant_starter_gear(account, other, GameData.get_class_data("mage"), generator)
 	check_equal(
@@ -107,7 +105,7 @@ func _setup_save() -> bool:
 	Session.select_character(created)
 	_uids["starter_sword"] = GearLoadout.uid_in(created, "weapon")
 	check(SaveManager.save_account(), "存帳號檔")
-	check_equal(CardSockets.count(account, BOAR), 3, "野豬卡收藏 3")
+	check_equal(CardSockets.count(account, RAVEN), 3, "渡鴉卡收藏 3")
 	return true
 
 
@@ -156,10 +154,10 @@ func _mark_items() -> void:
 	await _click(panel.gear_tiles[_uids["helm"]])
 	check(panel.selection.is_gear_marked(_uids["helm"]), "點鐵盔 → 標記")
 	for i: int in 3:
-		await _click(panel.card_tiles[BOAR])
-	check_equal(panel.selection.card_count(BOAR), 3, "野豬卡點三下 = 3 張")
-	await _click(panel.card_tiles[BOAR], MOUSE_BUTTON_RIGHT)
-	check_equal(panel.selection.card_count(BOAR), 2, "右鍵減一張 = 2 張")
+		await _click(panel.card_tiles[RAVEN])
+	check_equal(panel.selection.card_count(RAVEN), 3, "渡鴉卡點三下 = 3 張")
+	await _click(panel.card_tiles[RAVEN], MOUSE_BUTTON_RIGHT)
+	check_equal(panel.selection.card_count(RAVEN), 2, "右鍵減一張 = 2 張")
 	await _click(panel.gear_tiles[_uids["starter_sword"]])
 	check(not panel.selection.is_gear_marked(_uids["starter_sword"]), "鎖定的初始長劍不會標記")
 	await _click(panel.gear_tiles[_uids["ring"]])
@@ -167,11 +165,11 @@ func _mark_items() -> void:
 	var trader: Trader = _hub.trader
 	var account: Dictionary = SaveManager.account()
 	var helm: Dictionary = GearLoadout.find(account, _uids["helm"])
-	var silver: int = trader.gear_silver(helm) + trader.card_silver(BOAR) * 2
-	var marks: int = trader.gear_marks(helm) + trader.card_marks(BOAR) * 2
+	var silver: int = trader.gear_silver(helm) + trader.card_silver(RAVEN) * 2
+	var marks: int = trader.gear_marks(helm) + trader.card_marks(RAVEN) * 2
 	check_equal(panel.total_label.text, tr("UI_TRADER_TOTAL") % [1, 2, silver, marks], "預計取得的碎銀與印記")
 	check(not panel.sell_button.disabled, "有標記時販賣可以按")
-	check(panel.card_tiles[BOAR].text.contains(tr("UI_TRADER_CARD_COUNT") % [3, 2]), "卡片格顯示 2／3")
+	check(panel.card_tiles[RAVEN].text.contains(tr("UI_TRADER_CARD_COUNT") % [3, 2]), "卡片格顯示 2／3")
 	await wait_seconds(0.2)
 	await screenshot("02_marked")
 
@@ -192,7 +190,7 @@ func _confirm() -> void:
 	check_equal(summary[Trader.KEY_GEAR_COUNT], 3, "裝備 3 件")
 	await _click(panel.sell_button)
 	check(panel.confirm_layer.visible, "販賣 → 確認視窗")
-	check(panel.confirm_label.text.contains(CardText.name_of(BOAR) + " ×1"), "確認視窗列出會放回收藏的野豬卡")
+	check(panel.confirm_label.text.contains(CardText.name_of(RAVEN) + " ×1"), "確認視窗列出會放回收藏的渡鴉卡")
 	check(GearLoadout.find(account, _uids["amulet"]).size() > 0, "確認前還沒賣")
 	await wait_seconds(0.2)
 	await screenshot("03_confirm")
@@ -208,7 +206,7 @@ func _sold() -> void:
 	for key: String in ["helm", "boots", "amulet"]:
 		check(GearLoadout.find(account, _uids[key]).is_empty(), "%s 從倉庫移除" % key)
 	check(not GearLoadout.find(account, _uids["sword"]).is_empty(), "長劍還在")
-	check_equal(CardSockets.count(account, BOAR), 2, "野豬卡：3 − 2 + 卸下的 1 = 2")
+	check_equal(CardSockets.count(account, RAVEN), 2, "渡鴉卡：3 − 2 + 卸下的 1 = 2")
 	check_equal(CardSockets.count(account, BOAR_KING), 1, "野豬王卡沒賣")
 	check(_hub.hud.currency_label.text.contains(str(_expected_silver)), "左上的碎銀更新")
 	check(panel.selection.is_empty(), "成交後清空標記")
@@ -259,7 +257,7 @@ func _saved() -> void:
 	check_equal(int(account["marks"]), _expected_marks, "帳號檔：盟約印記")
 	check(Trader.ore_count(account, trader.ore_ids()[0]) >= 1, "帳號檔：礦石")
 	check(GearLoadout.find(account, _uids["amulet"]).is_empty(), "帳號檔：護符已賣")
-	check_equal(int(account["cards"].get(BOAR, 0)), 2, "帳號檔：野豬卡 2")
+	check_equal(int(account["cards"].get(RAVEN, 0)), 2, "帳號檔：渡鴉卡 2")
 
 
 func _click(control: Control, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:

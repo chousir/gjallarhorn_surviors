@@ -248,3 +248,44 @@ func _by_id(rows: Array[Dictionary]) -> Dictionary:
 	for row: Dictionary in rows:
 		result[str(row[CharacterSheet.KEY_ID])] = row[CharacterSheet.KEY_VALUE]
 	return result
+
+
+## 狀態頁的「重置素質」（SX-23）：有沒確定的配點、碎銀不夠時停用並寫出原因；確認視窗列出返還與花費，
+## Esc 只關確認視窗；確定後素質回到初始值、返還點數、扣碎銀，發 attributes_reset。
+func test_panel_attribute_reset() -> void:
+	var panel: CharacterPanel = CharacterPanel.new()
+	add_child_autofree(panel)
+	panel._attributes_config = panel._attributes_config.duplicate()
+	panel._attributes_config["reset_silver_per_point"] = 2
+	var character: Dictionary = _mage({"int": 12, "dex": 3}, 4, 5)
+	var account: Dictionary = {"silver": 53}
+	watch_signals(panel)
+	panel.open(character, account)
+	assert_eq(panel.attr_reset_button.text, tr("UI_ATTR_RESET_BUTTON") % 54, "花費 (23 + 4) × 2")
+	assert_true(panel.attr_reset_button.disabled, "差 1 碎銀：停用")
+	assert_eq(panel.attr_reset_note.text, tr(AttributeReset.DENY_SILVER), "寫出原因")
+	assert_eq(panel.request_attribute_reset(), AttributeReset.DENY_SILVER)
+	assert_false(panel.reset_dialog.visible, "不開確認視窗")
+	account["silver"] = 60
+	panel.raise_attribute("int")
+	assert_true(panel.attr_reset_button.disabled, "有沒確定的配點：停用")
+	assert_eq(panel.attr_reset_note.text, tr(CharacterPanel.DENY_ATTR_PENDING))
+	panel.reset()
+	assert_false(panel.attr_reset_button.disabled, "取消配點後可以按")
+	assert_eq(panel.request_attribute_reset(), AttributeReset.OK)
+	assert_true(panel.reset_dialog.visible, "打開確認視窗")
+	assert_eq(panel.reset_dialog.body_label.text, tr("UI_ATTR_RESET_BODY") % [1, 27, 54, 60])
+	panel.close()
+	assert_false(panel.reset_dialog.visible, "Esc 先關確認視窗")
+	assert_true(panel.visible, "面板還開著")
+	panel.request_attribute_reset()
+	panel.reset_dialog.confirm_button.pressed.emit()
+	assert_signal_emitted(panel, "attributes_reset")
+	assert_false(panel.reset_dialog.visible, "確定後關閉")
+	assert_eq(int(account["silver"]), 6, "60 − 54")
+	assert_eq(int(character["attributes"]["int"]), 1, "INT 回到 1")
+	assert_eq(int(character["attributes"]["dex"]), 1, "DEX 回到 1")
+	assert_eq(int(character["unspent_points"]), 32, "5 + 27")
+	assert_eq(panel.allocation.remaining, 32, "配點狀態跟著更新")
+	assert_true(panel.attr_reset_button.disabled, "都在初始值：停用")
+	assert_eq(panel.attr_reset_note.text, tr(AttributeReset.DENY_EMPTY))

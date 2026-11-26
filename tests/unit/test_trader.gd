@@ -157,7 +157,7 @@ func test_sale_list_and_locks() -> void:
 func test_sale_cards_only_collection() -> void:
 	var account: Dictionary = {"cards": {BOAR: 1, RAVEN: 0, "card_mob_nothing": 2}}
 	var helm: Dictionary = _store(account, "eq_iron_helm", 1, GearItem.QUALITY_EPIC)
-	assert_eq(CardSockets.insert(account, helm, 0, BOAR, _catalog.cards), CardSockets.OK, "鑲上")
+	assert_eq(CardSockets.insert(account, helm, 0, BOAR, _catalog), CardSockets.OK, "鑲上")
 	assert_eq(_trader.sale_cards(account).size(), 0, "鑲著的不能賣、0 張與資料裡沒有的不列")
 	account["cards"][RAVEN] = 2
 	assert_eq(_trader.sale_cards(account), PackedStringArray([RAVEN]), "收藏中的才列")
@@ -264,8 +264,8 @@ func test_sell_returns_socketed_cards() -> void:
 	var account: Dictionary = {"cards": {BOAR: 1, RAVEN: 1}}
 	var hero: Dictionary = _granted(account)
 	var helm: Dictionary = _store(account, "eq_iron_helm", 1, GearItem.QUALITY_EPIC)
-	assert_eq(CardSockets.insert(account, helm, 0, BOAR, _catalog.cards), CardSockets.OK, "鑲 1")
-	assert_eq(CardSockets.insert(account, helm, 1, RAVEN, _catalog.cards), CardSockets.OK, "鑲 2")
+	assert_eq(CardSockets.insert(account, helm, 0, BOAR, _catalog), CardSockets.OK, "鑲 1")
+	assert_eq(CardSockets.insert(account, helm, 1, RAVEN, _catalog), CardSockets.OK, "鑲 2")
 	var selection: TraderSelection = TraderSelection.new()
 	selection.toggle_gear(_uid(helm))
 	assert_eq(_trader.socketed_in_marked(selection, account, hero), {BOAR: 1, RAVEN: 1}, "確認畫面要列的卡")
@@ -284,7 +284,7 @@ func test_sell_cards_before_returning() -> void:
 	var account: Dictionary = {"cards": {BOAR: 2}}
 	var hero: Dictionary = _granted(account)
 	var helm: Dictionary = _store(account, "eq_iron_helm", 1, GearItem.QUALITY_RARE)
-	CardSockets.insert(account, helm, 0, BOAR, _catalog.cards)
+	CardSockets.insert(account, helm, 0, BOAR, _catalog)
 	var selection: TraderSelection = TraderSelection.new()
 	selection.toggle_gear(_uid(helm))
 	selection.set_card(BOAR, 1)

@@ -17,13 +17,23 @@ func _init(version: int) -> void:
 	current_version = version
 
 
-## 帳號檔或角色檔的遷移器（目前兩者都是第 1 版，還沒有任何步驟）。
+## 帳號檔或角色檔的遷移器。帳號檔：1 → 2 卡片依部位限制。角色檔還是第 1 版。
+## 用到資料的步驟在執行時才讀 GameData（autoload 順序 GameData 在 SaveManager 之前）。
 static func for_kind(kind: String) -> SaveMigrator:
 	var migrator: SaveMigrator = SaveMigrator.new(SaveSchema.current_version(kind))
-	# 之後的版本在這裡登記，例如：
-	# if kind == SaveSchema.KIND_CHARACTER:
-	# 	migrator.add_step(1, _character_v1_to_v2)
+	if kind == SaveSchema.KIND_ACCOUNT:
+		migrator.add_step(
+			1,
+			func(data: Dictionary) -> Dictionary:
+				return account_v1_to_v2(data, GearCatalog.from_game_data())
+		)
 	return migrator
+
+
+## 帳號檔 1 → 2：鑲在不允許部位的卡退回收藏（CardSockets.return_misplaced）。
+static func account_v1_to_v2(data: Dictionary, catalog: GearCatalog) -> Dictionary:
+	CardSockets.return_misplaced(data, catalog)
+	return data
 
 
 ## 登記從 from_version 升到 from_version + 1 的步驟。step 收一份資料（可以直接改），回傳新資料。

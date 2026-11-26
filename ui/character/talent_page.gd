@@ -1,12 +1,15 @@
 class_name TalentPage
 extends VBoxContainer
 ## 角色面板的「天賦」頁（S1.3-01～08、SX-04；07-talents.md 第 5 節）：
-## - 上方：剩餘點數（可用 = Job 等級，上限 50）、操作說明、「取消」「確定」「重置（花費 n 碎銀）」。
+## - 上方：剩餘點數（可用 = Job 等級，上限 50）、「取消」「確定」「重置（花費 n 碎銀）」。
 ## - 中間：三條分支並列。每條分支上方是名稱、說明、已投入點數；左側是各列的開列門檻（0／5／10…）與
 ##   橫線；節點是 7 列 × 4 欄的格子，框色分一般（灰）、綠框（綠）、金框（金），右下角「目前／上限」，
-##   左上角武器限制；前置用直線箭頭（前置點滿時亮起）。沒開的列、前置沒滿的節點變暗；穿著的武器不符的
-##   節點寫「未生效」。
-## - 下方：滑鼠停在節點上（或剛點過的節點）的說明：目前效果、下一級效果、開列與前置條件、武器限制；
+##   左上角武器限制；前置用直線箭頭（前置點滿時亮起）。節點依狀態（node_state）分樣式：可以加點正常、
+##   沒開的列或前置沒滿變暗、只差點數時不變暗但等級字變橘、已滿級等級字變金；穿著的武器不符的節點寫
+##   「未生效」。剩餘點數是 0 時頁首的點數變紅。
+## - 下方：上一次被拒絕的原因（沒有時不佔高度），與滑鼠停在節點上（或剛點過的節點）的說明（沒有時是
+##   操作說明）：目前效果、下一級效果、加點的各項條件
+##   （TalentConditions.of：剩餘點數、列門檻、前置、未滿級，逐項 ✓／✗）、武器限制；
 ##   綠框另外列出技能說明。
 ## 左鍵加 1 點（暫存）、右鍵拿回暫存的點（TalentTree.can_lower 的規則）；「確定」寫回角色檔並發
 ## talents_changed（Hub 存檔），「取消」或關閉面板 = 放棄暫存。重置按兩次（第一次變成確認文字），
@@ -34,12 +37,19 @@ const CELL_COLOR: Color = Color(0.17, 0.18, 0.21)
 const LEARNED_COLOR: Color = Color(0.26, 0.24, 0.17)
 const PENDING_COLOR: Color = Color(0.45, 0.85, 0.45)
 const INACTIVE_COLOR: Color = Color(0.9, 0.4, 0.35)
+const NO_POINTS_COLOR: Color = Color(0.95, 0.55, 0.25)
+const MAXED_COLOR: Color = Color(0.95, 0.75, 0.3)
 const ARROW_DIM: Color = Color(0.4, 0.41, 0.45)
 const ARROW_LIT: Color = Color(0.95, 0.75, 0.3)
 const ROW_LINE_COLOR: Color = Color(0.3, 0.31, 0.35)
 const LOCKED_MODULATE: Color = Color(1.0, 1.0, 1.0, 0.4)
 ## 除錯按鈕一次加的 Job 等級。
 const DEBUG_JOB_STEP: int = 5
+## 節點的狀態（node_state）：可以加點、已滿級、只差點數、沒開的列或前置沒滿。
+const STATE_AVAILABLE: String = "available"
+const STATE_MAXED: String = "maxed"
+const STATE_NO_POINTS: String = "no_points"
+const STATE_LOCKED: String = "locked"
 
 var character: Dictionary = {}
 var account: Dictionary = {}
@@ -87,15 +97,13 @@ func _init() -> void:
 	confirm_button = _button(header, "UI_TALENT_CONFIRM", _on_confirm_pressed)
 	reset_button = _button(header, "", _on_reset_pressed)
 	reset_button.custom_minimum_size = Vector2(320.0, BUTTON_SIZE.y)
-	var note: Label = _label(self, NOTE_FONT_SIZE)
-	note.text = tr("UI_TALENT_NOTE")
-	note.add_theme_color_override("font_color", NOTE_COLOR)
-	message_label = _label(self, NOTE_FONT_SIZE)
-	message_label.add_theme_color_override("font_color", INACTIVE_COLOR)
-	message_label.custom_minimum_size = Vector2(0.0, NOTE_FONT_SIZE * 1.5)
 	_branch_row = HBoxContainer.new()
 	_branch_row.add_theme_constant_override("separation", 18)
 	add_child(_branch_row)
+	# 拒絕的原因放在說明區正上方，沒有時不佔高度（上面的節點不會跳動）。
+	message_label = _label(self, NOTE_FONT_SIZE)
+	message_label.add_theme_color_override("font_color", INACTIVE_COLOR)
+	message_label.visible = false
 	detail_label = _label(self, DETAIL_FONT_SIZE)
 	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail_label.custom_minimum_size = Vector2(0.0, 112.0)
@@ -119,6 +127,7 @@ func open(target: Dictionary, gear_account: Dictionary, weapon: String, shield: 
 	focused_node = ""
 	reset_armed = false
 	message_label.text = ""
+	message_label.visible = false
 	refresh()
 
 
@@ -170,6 +179,7 @@ func lower_node(node_id: String) -> String:
 
 func _show_reason(reason: String) -> void:
 	message_label.text = "" if reason == TalentTree.OK else tr(reason)
+	message_label.visible = not message_label.text.is_empty()
 	reset_armed = false
 	refresh()
 
@@ -204,6 +214,7 @@ func request_reset() -> String:
 		return TalentTree.OK
 	reason = tree.reset(character, account)
 	message_label.text = ""
+	message_label.visible = false
 	reset_armed = false
 	saved = {}
 	pending = {}
@@ -219,6 +230,9 @@ func refresh() -> void:
 	points_label.text = (
 		tr("UI_TALENT_POINTS")
 		% [remaining(), tree.available_points(job_level()), job_level(), tree.max_points]
+	)
+	points_label.add_theme_color_override(
+		"font_color", FrontTheme.GOLD_COLOR if remaining() > 0 else INACTIVE_COLOR
 	)
 	cancel_button.disabled = not has_pending()
 	confirm_button.disabled = not has_pending()
@@ -269,18 +283,7 @@ func detail_text(node_id: String) -> String:
 		lines.append(tr("UI_TALENT_NOW") % TalentText.describe(node_id, node, level, passives))
 	if level < maximum:
 		lines.append(tr("UI_TALENT_NEXT") % TalentText.describe(node_id, node, level + 1, passives))
-	var conditions: PackedStringArray = []
-	var row: int = int(node.get("row", 1))
-	var branch: String = str(node.get("branch", ""))
-	if not tree.row_open(pending, branch, row):
-		conditions.append(
-			tr("UI_TALENT_NEED_ROW") % [tree.row_threshold(row), _points_before(branch, row)]
-		)
-	var requires: String = str(node.get("requires", ""))
-	if not requires.is_empty():
-		conditions.append(
-			tr("UI_TALENT_NEED_PREREQ") % [TalentText.node_name(requires), tree.max_of(requires)]
-		)
+	lines.append(tr("UI_TALENT_CONDITIONS") % "　".join(condition_texts(node_id)))
 	var weapon: String = str(node.get("weapon", ""))
 	if not weapon.is_empty():
 		var key: String = (
@@ -288,9 +291,7 @@ func detail_text(node_id: String) -> String:
 			if TalentLoadout.node_active(node, weapon_class, has_shield)
 			else "UI_TALENT_WEAPON_INACTIVE"
 		)
-		conditions.append(tr(key) % tr("UI_TALENT_WEAPON_" + weapon.to_upper()))
-	if not conditions.is_empty():
-		lines.append("　".join(conditions))
+		lines.append(tr(key) % tr("UI_TALENT_WEAPON_" + weapon.to_upper()))
 	if frame == TalentTree.FRAME_SKILL:
 		for effect: Variant in node.get("effects", []):
 			if effect is Dictionary and str((effect as Dictionary).get("type", "")) == "skill":
@@ -299,13 +300,49 @@ func detail_text(node_id: String) -> String:
 	return "\n".join(lines)
 
 
-## 這條分支在第 row 列之前投入的點數。
-func _points_before(branch: String, row: int) -> int:
-	var sum: int = 0
-	for node_id: String in tree.branch_nodes(branch):
-		if int(tree.nodes[node_id].get("row", 0)) < row:
-			sum += tree.level_of(pending, node_id)
-	return sum
+## 加點的各項條件，每項「✓ 文字」或「✗ 文字」（TalentConditions.of 的順序）。
+func condition_texts(node_id: String) -> PackedStringArray:
+	var result: PackedStringArray = []
+	for condition: Dictionary in TalentConditions.of(tree, pending, node_id, job_level()):
+		var ok: bool = bool(condition[TalentConditions.KEY_OK])
+		var text: String = ""
+		match str(condition[TalentConditions.KEY_KIND]):
+			TalentConditions.COND_POINTS:
+				text = tr("UI_TALENT_COND_POINTS") % int(condition["remaining"])
+			TalentConditions.COND_ROW:
+				text = tr("UI_TALENT_COND_ROW") % [int(condition["have"]), int(condition["need"])]
+			TalentConditions.COND_PREREQ:
+				text = (
+					tr("UI_TALENT_COND_PREREQ")
+					% [
+						TalentText.node_name(str(condition["node"])),
+						int(condition["level"]),
+						int(condition["max"])
+					]
+				)
+			TalentConditions.COND_MAXED:
+				text = (
+					tr("UI_TALENT_COND_NOT_MAXED" if ok else "UI_TALENT_COND_MAXED")
+					% [int(condition["level"]), int(condition["max"])]
+				)
+		result.append(tr("UI_TALENT_COND_OK" if ok else "UI_TALENT_COND_NG") % text)
+	return result
+
+
+## 節點的狀態（STATE_*）：滿級優先，其次列或前置沒滿，最後只差點數。
+func node_state(node_id: String) -> String:
+	if tree.is_maxed(pending, node_id):
+		return STATE_MAXED
+	var no_points: bool = false
+	for condition: Dictionary in TalentConditions.of(tree, pending, node_id, job_level()):
+		if bool(condition[TalentConditions.KEY_OK]):
+			continue
+		var kind: String = str(condition[TalentConditions.KEY_KIND])
+		if kind == TalentConditions.COND_ROW or kind == TalentConditions.COND_PREREQ:
+			return STATE_LOCKED
+		if kind == TalentConditions.COND_POINTS:
+			no_points = true
+	return STATE_NO_POINTS if no_points else STATE_AVAILABLE
 
 
 func _refresh_node(node_id: String) -> void:
@@ -315,11 +352,16 @@ func _refresh_node(node_id: String) -> void:
 	var saved_level: int = tree.level_of(saved, node_id)
 	var label: Label = _level_labels[node_id]
 	label.text = "%d/%d" % [level, tree.max_of(node_id)]
-	label.add_theme_color_override(
-		"font_color", PENDING_COLOR if level > saved_level else FrontTheme.FONT_COLOR
-	)
-	var available: bool = tree.can_raise(pending, node_id, job_level()) == TalentTree.OK
-	button.modulate = Color.WHITE if level > 0 or available else LOCKED_MODULATE
+	var state: String = node_state(node_id)
+	var level_color: Color = FrontTheme.FONT_COLOR
+	if level > saved_level:
+		level_color = PENDING_COLOR
+	elif state == STATE_MAXED:
+		level_color = MAXED_COLOR
+	elif state == STATE_NO_POINTS:
+		level_color = NO_POINTS_COLOR
+	label.add_theme_color_override("font_color", level_color)
+	button.modulate = LOCKED_MODULATE if state == STATE_LOCKED and level == 0 else Color.WHITE
 	var inactive: bool = level > 0 and not TalentLoadout.node_active(node, weapon_class, has_shield)
 	var tag: Label = _tag_labels[node_id]
 	var weapon: String = str(node.get("weapon", ""))

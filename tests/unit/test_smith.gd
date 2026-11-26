@@ -249,8 +249,8 @@ func test_failure_removes_item_and_cards_from_save() -> void:
 	var other: Dictionary = _store(account, "eq_iron_helm", GearItem.QUALITY_EPIC, 4)
 	CardSockets.collection(account)[BOAR] = 2
 	CardSockets.collection(account)[RAVEN] = 1
-	assert_eq(CardSockets.insert(account, item, 0, BOAR, _catalog.cards), CardSockets.OK, "鑲野豬")
-	assert_eq(CardSockets.insert(account, item, 1, RAVEN, _catalog.cards), CardSockets.OK, "鑲渡鴉")
+	assert_eq(CardSockets.insert(account, item, 0, BOAR, _catalog), CardSockets.OK, "鑲野豬")
+	assert_eq(CardSockets.insert(account, item, 1, RAVEN, _catalog), CardSockets.OK, "鑲渡鴉")
 	assert_eq(CardSockets.socketed_count(account, BOAR), 1, "野豬鑲著 1 張")
 	var uid: int = _uid(item)
 	var seed_value: int = _seed_for(_smith.success_rate(item), false)

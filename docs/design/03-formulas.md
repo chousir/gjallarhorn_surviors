@@ -29,6 +29,21 @@
 
 測試向量：v=1 → 2；v=10 → 2；v=11 → 3；v=50 → 6；v=98 → 11；48 點全加單一素質可從 1 升到 20（1→11 花 20 點，11→20 花 27 點，剩 1 點）；升到 Lv.2／5／99 得 3／4／22 點。
 
+### 1.1 素質重置（SX-23，WP6A.14）【提案：每點 2 碎銀】
+
+實作：`core/stats/attribute_reset.gd`（`AttributeReset`）；測試 `test_attribute_reset.gd`、`test_character_sheet.gd` 的 `test_panel_attribute_reset`、情境 `character_panel` 第 4 步。
+
+```
+返還 = Σ（每項素質從 initial_value 加到目前值，每一級的 point_cost）
+花費 = 返還 × reset_silver_per_point（碎銀）
+```
+
+- 「每點」指返還的**素質點**，不是素質升了幾級：例如 STR 1 → 12 返還 2 × 10 + 3 = 23 點，花 46 碎銀。
+- 重置後六項素質都是 `initial_value`，返還的點數加進剩餘素質點，可以用同樣的點數配回原本的素質。
+- 不能重置：素質都在初始值、碎銀不夠、狀態頁還有沒確定的配點。
+
+測試向量（`point_cost` 為 `floor((value - 1) / 10) + 2`、每點 2 碎銀）：STR 12、AGI 3 → 返還 23 + 4 = 27 點、花費 54 碎銀；碎銀 53 不能重置，54 可以。
+
 ## 2. ATK 與 MATK【規格】
 
 ```
@@ -443,12 +458,21 @@ tooltip 的冷卻那一行寫實際秒數，比基礎值短時加上縮短的百
 
 ### 16.1 魔物卡片（WP5.4）【效果與數值為提案】
 
-實作：`data/cards/`（`CardCatalog`）、`core/gear/card_sockets.gd`（`CardSockets`：收藏、鑲嵌、卸除、修正值）、`Formulas.target_damage_multiplier`；測試 `test_cards.gd`、`test_data_schema_gear.gd` 的 `test_cards_data`、情境 `card_socket`。
+實作：`data/cards/`（`CardCatalog`）、`core/gear/card_sockets.gd`（`CardSockets`：收藏、鑲嵌、卸除、修正值）、`Formulas.target_damage_multiplier`；測試 `test_cards.gd`、`test_data_schema_gear.gd` 的 `test_cards_data`、`test_save_migrator.gd`、情境 `card_socket`。
 
 - **每種怪物一張卡**（含頭目與災主；`mob_test_*` 沒有），ID = `card_` + 怪物 ID（WP5.2）。廢棄礦坑的災主 `boss_fafnir_shade` 在階段 6 加進 `data/monsters/` 時一起補卡片。
 - **效果全部是數值修正**（StatBlock 的 FLAT，來源 `card:<uid>:<插槽>`、種類 `CARD`），沒有機率觸發的效果（不加新的亂數來源，固定種子的情境不受影響）。四類：素質與一般數值、對某種怪的傷害、擊殺回復、技能相關（持續傷害、技能範圍；「指定技能傷害」只對一個職業有用，這一批先不用）。
 - **生效條件**（S1.9-05）：只有穿著中的裝備上的卡片生效——`GearLoadout.apply` 只拿穿著的裝備；卸下裝備、換成別件、從裝備上卸下卡片都立刻不生效。比較表把裝備上的卡片算進那件裝備（換下有卡的裝備 = 卡片也不生效了）。
-- **鑲嵌**【提案】：任何卡片可以鑲進任何部位的空插槽（插槽數依品質：普通 0、優良與稀有 1、史詩與傳說 2；初始裝備是普通 = 沒有插槽）。**卸除免費**，卡片回到收藏（規劃書：以免鼓勵囤積；若希望有代價再調整）。
+- **鑲嵌**：每張卡只能鑲進資料 `slots` 列出的部位（可以多個；WP6A.14 起，部位表見下）。插槽數依品質：普通 0、優良與稀有 1、史詩與傳說 2；初始裝備是普通 = 沒有插槽。鑲嵌在裝備頁（點裝備的空插槽，只列能鑲進這個部位的卡），卡片頁只用來看。**卸除免費**，卡片回到收藏（規劃書：以免鼓勵囤積；若希望有代價再調整）。
+- **部位表**【提案，WP6A.14】（分法參考同類作品：攻擊類 → 武器、防禦類 → 護甲／盾牌、能力值 → 頭部／飾品、移動 → 鞋子）：
+  - 武器：荒原野豬、巨牙野豬王、屍鬼百夫長
+  - 頭部：腐沼蟾蜍、屍鬼弓手、渡鴉女巫
+  - 護甲：屍鬼遊卒、沼地巨魔幼體
+  - 盾牌：雙頭沼巨魔
+  - 下衣：枯木樹精
+  - 鞋子：灰燼狼
+  - 飾品：食腐渡鴉、霜鬃
+- **舊存檔**：帳號檔第 2 版的遷移把鑲在不允許部位的卡退回收藏（`CardSockets.return_misplaced`）；資料裡沒有的卡、認不得的基底不動。之後在資料檔改 `slots` 不會再自動退卡，已鑲的卡留在原處、照樣生效。
 - **對某種怪的傷害**：數值 ID `damage_vs:<目標>`，目標是怪物的種族（`data/monsters/` 的 `family`：野獸 `beast`、不死 `undead`、植物 `plant`、巨魔 `troll`、人形 `humanoid`）或階級（菁英 `elite`、頭目 `miniboss`、災主 `boss`）。菁英沿用原本那種一般怪的種族。
 
 ```

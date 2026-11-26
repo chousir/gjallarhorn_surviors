@@ -9,8 +9,10 @@ extends Control
 ## 穿著的裝備與上面的卡片。
 ##
 ## 狀態頁：
-## - 左欄：Base／Job 等級與經驗條、剩餘素質點、六項素質的配點（「＋ 消耗 n 點」、退回、重置、確定配點）。
-##   素質點來自 Base 升級（角色檔的 unspent_points）；下限是已存檔的值（AttributeAllocation）。
+## - 左欄：Base／Job 等級與經驗條、剩餘素質點、六項素質的配點（「＋ 消耗 n 點」、退回、取消配點、
+##   確定配點）。素質點來自 Base 升級（角色檔的 unspent_points）；下限是已存檔的值（AttributeAllocation）。
+##   「重置素質」（AttributeReset）：跳確認視窗（AttributeResetDialog），確定後素質回到初始值、返還點數、
+##   扣帳號的碎銀，發 attributes_reset；有沒確定的配點、沒有可重置的、碎銀不夠時停用，原因寫在按鈕旁。
 ## - 右欄：衍生數值總覽（CharacterSheet.derived），配點還沒確定時顯示「目前 → 配點後」。
 ## 「確定配點」把結果寫回角色檔並發 committed 訊號（存檔由 Hub 負責）；沒確定就關閉 = 取消。
 ## 蓋住整個畫面（半透明黑底擋住滑鼠）；Esc 由 Hub 轉交 close()。
@@ -22,6 +24,8 @@ signal committed
 signal gear_changed
 ## 天賦確定或重置（重置會扣帳號的碎銀）：Hub 存角色檔與帳號檔。
 signal talents_changed
+## 素質重置（扣帳號的碎銀）：Hub 存角色檔與帳號檔。
+signal attributes_reset
 
 const TAB_EQUIPMENT: String = "equipment"
 const TAB_BAG: String = "bag"
@@ -59,6 +63,9 @@ const NOTE_COLOR: Color = Color(0.65, 0.66, 0.7)
 const PENDING_COLOR: Color = Color(0.45, 0.85, 0.45)
 const XP_COLOR: Color = Color(0.95, 0.75, 0.3)
 const XP_BACKGROUND: Color = Color(0.08, 0.08, 0.1)
+const DENY_COLOR: Color = Color(0.9, 0.4, 0.35)
+## 「重置素質」停用的原因：還有沒確定的配點（翻譯表的 ID）。
+const DENY_ATTR_PENDING: String = "UI_ATTR_RESET_DENY_PENDING"
 
 ## 目前的角色（角色檔的內容；確定配點、穿脫裝備時直接修改）。
 var character: Dictionary = {}
@@ -96,6 +103,10 @@ var derived_labels: Dictionary[String, Label] = {}
 var pending_labels: Dictionary[String, Label] = {}
 var reset_button: Button
 var confirm_button: Button
+## 「重置素質」按鈕、停用的原因、確認視窗。
+var attr_reset_button: Button
+var attr_reset_note: Label
+var reset_dialog: AttributeResetDialog
 var close_button: Button
 ## 面板本體（固定大小；測試比較各分頁的尺寸用）。
 var panel_box: PanelContainer
@@ -162,7 +173,6 @@ func _ready() -> void:
 	_add_filled(pages, bag_page)
 	cards_page = CardsPage.new()
 	cards_page.catalog = catalog
-	cards_page.cards_changed.connect(_on_cards_changed)
 	_add_filled(pages, cards_page)
 	pets_page = PetsPage.new()
 	pets_page.pet_changed.connect(_on_cards_changed)
@@ -172,6 +182,9 @@ func _ready() -> void:
 	_add_scrolled(pages, talent_page)
 	placeholder_page = _build_placeholder_page()
 	_add_filled(pages, placeholder_page)
+	reset_dialog = AttributeResetDialog.new()
+	reset_dialog.confirmed.connect(_on_attribute_reset_confirmed)
+	add_child(reset_dialog)
 
 
 ## 以 target（角色檔的內容）打開，預設在「狀態」頁。gear_account：帳號檔（倉庫）；worn：別的角色
@@ -194,6 +207,7 @@ func open(target: Dictionary, gear_account: Dictionary = {}, worn: Dictionary = 
 	cards_page.character = character
 	cards_page.worn_by_others = worn_by_others
 	cards_page.selected_card = ""
+	cards_page.filter_slot = CardsPage.FILTER_ALL
 	pets_page.account = account
 	pets_page.character = character
 	_class_data = GameData.get_class_data(str(character.get(CharacterSheet.KEY_CLASS_ID, "")))
@@ -209,6 +223,7 @@ func open(target: Dictionary, gear_account: Dictionary = {}, worn: Dictionary = 
 			tr(CharacterSelect.class_name_key(str(character.get(CharacterSheet.KEY_CLASS_ID, "")))),
 		]
 	)
+	reset_dialog.close()
 	select_tab(TAB_STATUS)
 	refresh()
 	visible = true
@@ -219,8 +234,11 @@ func _worn_stats() -> CharacterStats:
 	return CharacterSheet.stats_of(character, _class_data, GameData.balance, account, catalog)
 
 
-## 關閉（沒確定的配點取消）。
+## 關閉（沒確定的配點取消）；確認視窗開著時只關確認視窗。
 func close() -> void:
+	if reset_dialog.visible:
+		reset_dialog.close()
+		return
 	visible = false
 
 
@@ -304,6 +322,39 @@ func confirm() -> bool:
 	return true
 
 
+## 「重置素質」：可以重置時打開確認視窗。回傳 AttributeReset.OK 或停用的原因。
+func request_attribute_reset() -> String:
+	var reason: String = _attribute_reset_reason()
+	if reason == AttributeReset.OK:
+		reset_dialog.open(
+			int(_attributes_config.get("initial_value", 1)),
+			AttributeReset.refund(character, _attributes_config),
+			AttributeReset.cost(character, _attributes_config),
+			int(account.get(AttributeReset.KEY_SILVER, 0))
+		)
+	return reason
+
+
+## 確認視窗按下「確定重置」：重置並發 attributes_reset。回傳 AttributeReset.OK 或原因。
+func confirm_attribute_reset() -> String:
+	reset_dialog.close()
+	if has_pending():
+		return DENY_ATTR_PENDING
+	var reason: String = AttributeReset.apply(character, account, _attributes_config)
+	if reason == AttributeReset.OK:
+		allocation = CharacterSheet.allocation_of(character, _attributes_config)
+		attributes_reset.emit()
+	refresh()
+	return reason
+
+
+## 「重置素質」停用的原因（OK = 可以按）。
+func _attribute_reset_reason() -> String:
+	if has_pending():
+		return DENY_ATTR_PENDING
+	return AttributeReset.check(character, account, _attributes_config)
+
+
 ## 是否有還沒確定的配點。
 func has_pending() -> bool:
 	return allocation != null and allocation.spent() > 0
@@ -338,6 +389,12 @@ func refresh() -> void:
 		minus_buttons[attribute].disabled = not allocation.can_lower(attribute)
 	reset_button.disabled = not has_pending()
 	confirm_button.disabled = not has_pending()
+	var reason: String = _attribute_reset_reason()
+	attr_reset_button.text = (
+		tr("UI_ATTR_RESET_BUTTON") % AttributeReset.cost(character, _attributes_config)
+	)
+	attr_reset_button.disabled = reason != AttributeReset.OK
+	attr_reset_note.text = tr(reason) if reason != AttributeReset.OK else ""
 	_refresh_derived()
 
 
@@ -440,6 +497,16 @@ func _build_status_page() -> Control:
 	reset_button.custom_minimum_size = Vector2(200.0, 54.0)
 	confirm_button = _button(buttons, "UI_CHARPANEL_CONFIRM", _on_confirm_pressed)
 	confirm_button.custom_minimum_size = Vector2(240.0, 54.0)
+	var reset_row: HBoxContainer = HBoxContainer.new()
+	reset_row.add_theme_constant_override("separation", 20)
+	left.add_child(reset_row)
+	attr_reset_button = _button(reset_row, "", _on_attribute_reset_pressed)
+	attr_reset_button.custom_minimum_size = Vector2(320.0, 54.0)
+	attr_reset_note = _label(reset_row, NOTE_FONT_SIZE)
+	attr_reset_note.add_theme_color_override("font_color", DENY_COLOR)
+	attr_reset_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	attr_reset_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	attr_reset_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var note: Label = _label(left, NOTE_FONT_SIZE)
 	note.text = tr("UI_CHARPANEL_ATTR_NOTE")
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -560,6 +627,14 @@ func _xp_bar(parent: Control) -> ProgressBar:
 
 func _on_confirm_pressed() -> void:
 	confirm()
+
+
+func _on_attribute_reset_pressed() -> void:
+	request_attribute_reset()
+
+
+func _on_attribute_reset_confirmed() -> void:
+	confirm_attribute_reset()
 
 
 func _after_gear_change() -> void:

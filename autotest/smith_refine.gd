@@ -94,7 +94,7 @@ func _setup_save() -> bool:
 		_uids[names[i]] = int((stored[i] as Dictionary)[GearItem.KEY_UID])
 	check_equal(
 		CardSockets.insert(
-			account, GearLoadout.find(account, _uids["greatsword"]), 0, BOAR, _catalog.cards
+			account, GearLoadout.find(account, _uids["greatsword"]), 0, BOAR, _catalog
 		),
 		CardSockets.OK,
 		"雙手劍鑲上野豬卡"

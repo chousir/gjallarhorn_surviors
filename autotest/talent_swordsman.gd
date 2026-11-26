@@ -4,7 +4,8 @@ extends AutoTestScenario
 ## 1. 測試角色（劍士、Job Lv.12、帳號碎銀 500）進入主城 → C → 天賦頁：三條分支、剩餘 12 點。
 ## 2. 武器分支：先點第 2 列的輕刃之道 → 拒絕（列沒開）；鋒刃淬鍊 ×5 → 第 2 列開了；狂擊鑽研 ×5 →
 ##    前兩列 10 點開第 3 列；巨劍之道 1（限雙手劍，穿單手劍 →「未生效」）；右鍵鋒刃淬鍊 → 拒絕（第 3 列
-##    的點靠它）；輕刃之道 1；第 13 點 → 拒絕（點數不夠）；右鍵巨劍之道 → 拿回、再點回去。
+##    的點靠它）；輕刃之道 1；第 13 點 → 拒絕（點數不夠）；點數用完時節點分得出「只差點數」與「列沒開」，
+##    滑鼠停留逐項列出 ✓／✗（截圖）；右鍵巨劍之道 → 拿回、再點回去。
 ## 3. 確定 → 角色檔已存；說明區顯示巨劍之道的「未生效」。
 ## 4. 重置：第一次按 → 確認文字；第二次 → 碎銀 500 − 12 × 5 = 440、天賦清空。
 ## 5. 狂怒分支：迅斬 ×5、橫掃 ×3、狂戰怒吼、鷹眼 ×3 → 確定 → 關閉 → 存檔 → 出發：橫掃 100%、
@@ -122,6 +123,7 @@ func _weapon_branch() -> void:
 	check_equal(page.remaining(), 0, "剩 0 點")
 	await _click(page.node_buttons["tal_sw_sword_wave"])
 	check_equal(page.message_label.text, tr(TalentTree.DENY_NO_POINTS), "點數不夠")
+	await _hints_without_points(page)
 	await click(
 		page.node_buttons["tal_sw_great_blade"].get_global_rect().get_center(), MOUSE_BUTTON_RIGHT
 	)
@@ -135,6 +137,41 @@ func _weapon_branch() -> void:
 	check(page.detail_label.text.contains(tr("UI_TALENT_WEAPON_TWO_HAND_SWORD")), "說明區：限雙手劍、未生效")
 	await wait_seconds(0.2)
 	await screenshot("02_pending")
+
+
+## 點數用完：劍氣只差點數（不變暗、等級字變橘），第 4 列的節點列沒開（變暗）；停留時逐項列出條件。
+func _hints_without_points(page: TalentPage) -> void:
+	check_equal(page.node_state("tal_sw_sword_wave"), TalentPage.STATE_NO_POINTS, "劍氣：只差點數")
+	check_equal(page.node_state("tal_sw_edge"), TalentPage.STATE_MAXED, "鋒刃淬鍊：已滿級")
+	var locked: String = ""
+	for node_id: String in page.tree.branch_nodes("sw_weapon"):
+		if int(page.tree.nodes[node_id].get("row", 0)) == 4:
+			locked = node_id
+			break
+	if not check(not locked.is_empty(), "武器分支有第 4 列"):
+		return
+	check_equal(page.node_state(locked), TalentPage.STATE_LOCKED, "第 4 列：列沒開")
+	check(
+		page.node_buttons["tal_sw_sword_wave"].modulate != page.node_buttons[locked].modulate,
+		"兩種被擋的樣式不同"
+	)
+	check_equal(
+		page.points_label.get_theme_color("font_color"), TalentPage.INACTIVE_COLOR, "0 點：紅字"
+	)
+	await move_mouse(page.node_buttons[locked].get_global_rect().get_center())
+	await wait_frames(2)
+	var points: String = tr("UI_TALENT_COND_NG") % (tr("UI_TALENT_COND_POINTS") % 0)
+	check(page.detail_label.text.contains(points), "說明區：✗ 剩餘點數 0")
+	var row: String = (
+		tr("UI_TALENT_COND_NG")
+		% (
+			tr("UI_TALENT_COND_ROW")
+			% [TalentConditions.points_before(page.tree, page.pending, "sw_weapon", 4), 15]
+		)
+	)
+	check(page.detail_label.text.contains(row), "說明區：✗ 列門檻")
+	await wait_seconds(0.2)
+	await screenshot("02b_hints_no_points")
 
 
 func _confirm() -> void:

@@ -103,7 +103,7 @@ func select_candidate(uid: int) -> void:
 ## 把卡片鑲進目前那一欄裝備的第 slot_index 格。回傳 CardSockets.OK 或 DENY_*。
 func insert_card(slot_index: int, card_id: String) -> String:
 	var item: Dictionary = _worn_item(selected_slot)
-	var reason: String = CardSockets.insert(account, item, slot_index, card_id, catalog.cards)
+	var reason: String = CardSockets.insert(account, item, slot_index, card_id, catalog)
 	if reason == CardSockets.OK:
 		sockets.picking_index = -1
 		cards_changed.emit()
@@ -163,7 +163,7 @@ func _refresh_equipped(item: Dictionary, shield_blocked: bool) -> void:
 	unequip_button.disabled = not GearLoadout.can_unequip(character, selected_slot)
 	hint_label.text = tr("UI_GEAR_WEAPON_LOCKED") if selected_slot == GearSlots.WEAPON else ""
 	hint_label.visible = not hint_label.text.is_empty()
-	sockets.show_item(item, account, catalog.cards)
+	sockets.show_item(item, account, catalog)
 
 
 func _refresh_compare(no_candidates: bool) -> void:

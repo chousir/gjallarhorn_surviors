@@ -206,7 +206,7 @@ func test_balance_pickups() -> void:
 
 func test_balance_attributes_and_combat_stats() -> void:
 	var attributes: Dictionary = GameData.get_balance_section("attributes")
-	for key: String in ["initial_value", "max_value", "creation_points"]:
+	for key: String in ["initial_value", "max_value", "creation_points", "reset_silver_per_point"]:
 		_assert_positive(attributes, key, "balance.attributes")
 	assert_gt(
 		int(attributes.get("max_value", 0)), int(attributes.get("initial_value", 0)), "素質上限高於初始值"

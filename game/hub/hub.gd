@@ -99,6 +99,7 @@ func _ready() -> void:
 	hud.character_panel.committed.connect(_on_attributes_committed)
 	hud.character_panel.gear_changed.connect(_on_gear_changed)
 	hud.character_panel.talents_changed.connect(_on_talents_changed)
+	hud.character_panel.attributes_reset.connect(_on_talents_changed)
 	hud.trader.changed.connect(_on_trade)
 	hud.smith.changed.connect(_on_refine)
 	hud.skald.changed.connect(_on_skald_changed)
@@ -334,7 +335,7 @@ func _on_gear_changed() -> void:
 		SaveManager.save_account()
 
 
-## 天賦確定或重置（重置扣碎銀）：存角色檔與帳號檔、更新左上的碎銀（直接開主城場景時只改記憶體）。
+## 天賦確定或重置、素質重置（重置扣碎銀）：存角色檔與帳號檔、更新左上的碎銀（直接開主城場景時只改記憶體）。
 func _on_talents_changed() -> void:
 	if Session.has_character():
 		SaveManager.save_character(character)

@@ -201,6 +201,95 @@ func test_core_needs_thirty_points() -> void:
 	assert_eq(_tree.can_raise(allocation, "tal_sw_break_formation", 50), TalentTree.OK)
 
 
+## 加點條件逐項列出（天賦頁的提示）：各種配點與 Job 等級下，全部都過 ⇔ can_raise 是 OK。
+func test_raise_conditions_match_can_raise() -> void:
+	var cases: Array[Dictionary] = [
+		{},
+		{EDGE: 4},
+		{EDGE: 5},
+		{BASH_STUDY: 4, EDGE: 1},
+		{BASH_STUDY: 5, EDGE: 5},
+		_weapon_to(29),
+		_full_allocation(),
+	]
+	for allocation: Dictionary in cases:
+		for job_level: int in [0, _tree.total(allocation), _tree.total(allocation) + 1, 50]:
+			for node_id: String in _tree.nodes:
+				var all_ok: bool = true
+				for condition: Dictionary in TalentConditions.of(
+					_tree, allocation, node_id, job_level
+				):
+					all_ok = all_ok and bool(condition[TalentConditions.KEY_OK])
+				assert_eq(
+					all_ok,
+					_tree.can_raise(allocation, node_id, job_level) == TalentTree.OK,
+					"%s（Job %d、%d 點）" % [node_id, job_level, _tree.total(allocation)]
+				)
+
+
+## 點數用完時，其他條件仍然各自判斷（Job 50 點滿的存檔：聚怒被擋的不只是點數）。
+func test_raise_conditions_report_every_condition() -> void:
+	var conditions: Array[Dictionary] = TalentConditions.of(
+		_tree, {BASH_STUDY: 4, EDGE: 1}, BONE_SHAKER, 5
+	)
+	var by_kind: Dictionary = {}
+	for condition: Dictionary in conditions:
+		by_kind[condition[TalentConditions.KEY_KIND]] = condition
+	assert_eq(
+		by_kind.keys(),
+		[
+			TalentConditions.COND_POINTS,
+			TalentConditions.COND_ROW,
+			TalentConditions.COND_PREREQ,
+			TalentConditions.COND_MAXED
+		],
+		"四項，依序"
+	)
+	assert_false(bool(by_kind[TalentConditions.COND_POINTS][TalentConditions.KEY_OK]), "點數用完")
+	assert_eq(int(by_kind[TalentConditions.COND_POINTS]["remaining"]), 0)
+	assert_true(
+		bool(by_kind[TalentConditions.COND_ROW][TalentConditions.KEY_OK]), "第 2 列：已投入 5 點，開了"
+	)
+	assert_eq(int(by_kind[TalentConditions.COND_ROW]["have"]), 5, "已投入 5")
+	assert_eq(int(by_kind[TalentConditions.COND_ROW]["need"]), 5, "需要 5")
+	assert_false(bool(by_kind[TalentConditions.COND_PREREQ][TalentConditions.KEY_OK]), "前置 4／5")
+	assert_eq(str(by_kind[TalentConditions.COND_PREREQ]["node"]), BASH_STUDY)
+	assert_eq(int(by_kind[TalentConditions.COND_PREREQ]["level"]), 4)
+	assert_true(bool(by_kind[TalentConditions.COND_MAXED][TalentConditions.KEY_OK]), "未滿級")
+	var no_prereq: Array[Dictionary] = TalentConditions.of(_tree, {}, EDGE, 1)
+	assert_eq(no_prereq.size(), 3, "沒有前置的節點不列前置")
+	assert_true(TalentConditions.of(_tree, {}, "tal_nothing", 5).is_empty(), "不存在的節點：空的")
+
+
+## 天賦頁：節點依被擋的原因分樣式（滿級、只差點數、列或前置沒滿），停留時逐項列出 ✓／✗。
+func test_talent_page_states_and_hints() -> void:
+	var page: TalentPage = TalentPage.new()
+	add_child_autofree(page)
+	var character: Dictionary = {"class_id": SWORDSMAN, "job_level": 5, "talents": {BASH_STUDY: 5}}
+	page.open(character, {}, "", false)
+	assert_eq(page.node_state(BASH_STUDY), TalentPage.STATE_MAXED, "點滿")
+	assert_eq(page.node_state(BONE_SHAKER), TalentPage.STATE_NO_POINTS, "列與前置都過，只差點數")
+	assert_eq(page.node_state(WIDE_ARC), TalentPage.STATE_LOCKED, "第 3 列沒開")
+	assert_eq(page.points_label.get_theme_color("font_color"), TalentPage.INACTIVE_COLOR, "0 點：紅字")
+	var texts: PackedStringArray = page.condition_texts(WIDE_ARC)
+	assert_eq(texts[0], tr("UI_TALENT_COND_NG") % (tr("UI_TALENT_COND_POINTS") % 0), "✗ 剩餘點數 0")
+	assert_eq(texts[1], tr("UI_TALENT_COND_NG") % (tr("UI_TALENT_COND_ROW") % [5, 10]), "✗ 列門檻")
+	assert_eq(
+		texts[texts.size() - 1],
+		tr("UI_TALENT_COND_OK") % (tr("UI_TALENT_COND_NOT_MAXED") % [0, _tree.max_of(WIDE_ARC)]),
+		"✓ 未滿級"
+	)
+	assert_true(
+		page.detail_text(BONE_SHAKER).contains(
+			tr("UI_TALENT_CONDITIONS") % "　".join(page.condition_texts(BONE_SHAKER))
+		),
+		"說明區列出條件"
+	)
+	character["job_level"] = 6
+	page.refresh()
+	assert_eq(page.node_state(BONE_SHAKER), TalentPage.STATE_AVAILABLE, "多 1 點就可以加")
+
+
 ## 依加點規則一點一點點武器分支（不點限武器的節點），點到 points 點為止。
 func _weapon_to(points: int) -> Dictionary:
 	var order: PackedStringArray = [

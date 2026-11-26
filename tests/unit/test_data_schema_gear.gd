@@ -140,7 +140,7 @@ func test_starter_gear() -> void:
 
 ## data/cards/：每種怪物（含頭目與災主，不含 mob_test_*）一張卡、ID = card_ + 怪物 ID、
 ## 效果的數值 ID 都有讀取端（素質、已知的數值、對某種怪的傷害的目標存在、指定技能存在）；
-## 每種怪物的種族都在 families 裡。
+## 每種怪物的種族都在 families 裡；每張卡都寫了 slots（非空、不重複、都是部位 ID）。
 func test_cards_data() -> void:
 	var cards: CardCatalog = CardCatalog.from_game_data()
 	assert_gt(cards.families.size(), 0, "有種族清單")
@@ -175,6 +175,16 @@ func test_cards_data() -> void:
 	for card_id: String in cards.ids():
 		assert_true(card_id.begins_with(GearDrops.CARD_PREFIX), "卡片 ID 以 card_ 開頭：%s" % card_id)
 		assert_has(monster_ids, GearDrops.card_monster(card_id), "%s 對應的怪物存在" % card_id)
+		var slots: Variant = cards.cards[card_id].get(CardCatalog.KEY_SLOTS)
+		assert_true(slots is Array and not (slots as Array).is_empty(), "%s 寫了 slots" % card_id)
+		if slots is Array:
+			var seen: Array[String] = []
+			for slot_type: Variant in slots:
+				assert_has(
+					GearSlots.SLOT_TYPES, str(slot_type), "%s 的部位合法：%s" % [card_id, slot_type]
+				)
+				assert_does_not_have(seen, str(slot_type), "%s 的部位不重複" % card_id)
+				seen.append(str(slot_type))
 		var effects: Array[Dictionary] = cards.effects(card_id)
 		assert_gt(effects.size(), 0, "%s 有效果" % card_id)
 		for effect: Dictionary in effects:

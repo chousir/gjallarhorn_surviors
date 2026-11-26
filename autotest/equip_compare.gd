@@ -17,7 +17,9 @@ const ASHEN: String = "map_ashen_marches"
 const NAME: String = "芙蕾雅裝備"
 const OTHER_NAME: String = "洛基借用"
 const EPSILON: float = 0.01
-const CARD: String = "card_mob_boar"
+## 頭部的卡（鐵盔能鑲）與武器的卡（鐵盔不能鑲，挑卡清單不列）。
+const CARD: String = "card_mob_draugr_archer"
+const WEAPON_CARD: String = "card_mob_boar"
 
 var _hub: Hub
 var _character_id: String = ""
@@ -90,6 +92,7 @@ func _setup_save() -> bool:
 	# 鐵盔改成 2 個插槽、收藏放 1 張卡（裝備頁鑲卡用）。
 	(drop_list[2][GearDrops.KEY_ITEM] as Dictionary)[GearItem.KEY_CARDS] = ["", ""]
 	CardSockets.collection(account)[CARD] = 1
+	CardSockets.collection(account)[WEAPON_CARD] = 1
 	var stored: Array = GearDrops.deposit(account, drop_list)[GearDrops.KEY_GEAR_LIST]
 	var names: Array[String] = ["broadsword", "greatsword", "helm", "amulet", "robe", "ring"]
 	for i: int in names.size():
@@ -256,15 +259,16 @@ func _equip_and_status() -> void:
 	check(removed["def"] < after["def"], "DEF 減傷回到沒有頭盔的值")
 
 
-## 鐵盔的插槽：點空的第 1 格 → 列出收藏的卡 → 點卡鑲上；武器欄點巨劍，截圖裝備頁三格。
+## 鐵盔的插槽：點空的第 1 格 → 列出收藏中能鑲頭部的卡 → 點卡鑲上；武器欄點巨劍，截圖裝備頁三格。
 func _sockets(page: EquipmentPage) -> void:
 	var helm: Dictionary = GearLoadout.find(SaveManager.account(), _uids["helm"])
 	if not check_equal(page.sockets.socket_buttons.size(), 2, "鐵盔 2 個插槽"):
 		return
 	await _click(page.sockets.socket_buttons[0])
 	check(page.sockets.picker.visible, "點空格：列出收藏的卡")
-	if not check(page.sockets.card_buttons.has(CARD), "列出卡片"):
+	if not check(page.sockets.card_buttons.has(CARD), "列出頭部的卡"):
 		return
+	check(not page.sockets.card_buttons.has(WEAPON_CARD), "武器的卡不列（只能鑲武器）")
 	await wait_seconds(0.2)
 	await screenshot("05a_socket_picker")
 	await _click(page.sockets.card_buttons[CARD])

@@ -68,3 +68,59 @@ func test_real_migrators_match_schema_versions() -> void:
 				migrator.last_result, SaveMigrator.Result.OK, "%s 第 %d 版可以遷移" % [kind, version]
 			)
 			assert_eq(int(data.get("version", 0)), migrator.current_version, "遷移到目前版本")
+
+
+## 帳號檔 1 → 2：鑲在不允許部位的卡退回收藏，其他欄位不動。
+func test_account_v1_to_v2_returns_misplaced_cards() -> void:
+	var catalog: GearCatalog = GearCatalog.from_game_data()
+	catalog.cards = CardCatalog.new(
+		{"cards": [{"id": "card_mob_boar", "slots": ["weapon"], "effects": []}]}
+	)
+	var migrator: SaveMigrator = SaveMigrator.new(2)
+	migrator.add_step(
+		1, func(data: Dictionary) -> Dictionary: return SaveMigrator.account_v1_to_v2(data, catalog)
+	)
+	var source: Dictionary = {
+		"version": 1,
+		"silver": 9,
+		"cards": {"card_mob_boar": 1},
+		"gear_storage":
+		[
+			{"uid": 1, "base": "eq_iron_helm", "cards": ["card_mob_boar", ""]},
+			{"uid": 2, "base": "eq_broadsword", "cards": ["card_mob_boar"]},
+		],
+	}
+	var result: Dictionary = migrator.migrate(source)
+	assert_eq(migrator.last_result, SaveMigrator.Result.OK, "成功")
+	assert_eq(int(result["version"]), 2, "升到第 2 版")
+	assert_eq(int(result["cards"]["card_mob_boar"]), 2, "頭盔上的野豬卡退回收藏")
+	assert_eq(result["gear_storage"][0]["cards"], ["", ""], "頭盔的插槽清空")
+	assert_eq(result["gear_storage"][1]["cards"], ["card_mob_boar"], "武器上的不動")
+	assert_eq(int(result["silver"]), 9, "其他欄位不動")
+
+
+## 真正的遷移器讀現行資料：找一張卡和一個它不能進的部位，第 1 版的帳號檔遷移後卡片回到收藏。
+func test_real_account_migration_uses_live_card_slots() -> void:
+	var catalog: GearCatalog = GearCatalog.from_game_data()
+	var card_id: String = ""
+	var base_id: String = ""
+	for candidate: String in catalog.cards.ids():
+		for slot_type: String in GearSlots.SLOT_TYPES:
+			if catalog.cards.fits(candidate, slot_type):
+				continue
+			var bases: PackedStringArray = catalog.bases_for(slot_type)
+			if not bases.is_empty():
+				card_id = candidate
+				base_id = bases[0]
+				break
+		if not card_id.is_empty():
+			break
+	assert_false(card_id.is_empty(), "現行資料有限制部位的卡")
+	var source: Dictionary = {
+		"version": 1, "cards": {}, "gear_storage": [{"uid": 1, "base": base_id, "cards": [card_id]}]
+	}
+	var migrator: SaveMigrator = SaveMigrator.for_kind(SaveSchema.KIND_ACCOUNT)
+	var result: Dictionary = migrator.migrate(source)
+	assert_eq(int(result["version"]), SaveSchema.ACCOUNT_VERSION, "遷移到目前版本")
+	assert_eq(int(result["cards"].get(card_id, 0)), 1, "%s 退回收藏" % card_id)
+	assert_eq(result["gear_storage"][0]["cards"], [""], "插槽清空")

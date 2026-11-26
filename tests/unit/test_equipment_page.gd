@@ -5,6 +5,7 @@ extends GutTest
 const SWORDSMAN: String = "swordsman"
 const MAGE: String = "mage"
 const BOAR: String = "card_mob_boar"
+const ARCHER: String = "card_mob_draugr_archer"
 
 var _catalog: GearCatalog
 var _generator: GearGenerator
@@ -100,13 +101,26 @@ func test_accessory_compare_follows_target() -> void:
 	assert_eq(GearLoadout.uid_in(hero, "accessory_2"), second)
 
 
-## 卡片插槽：點空格列出收藏的卡、點一張鑲上；點已鑲的那格卸下回到收藏；都發 gear_changed（存檔）。
+## 卡片插槽：點空格列出收藏中能鑲這個部位的卡、點一張鑲上；點已鑲的那格卸下回到收藏；都發 gear_changed
+## （存檔）。卡片資料自己給（弓手只能頭部、野豬只能武器），不讀現行資料的部位。
 func test_sockets_on_equipment_page() -> void:
-	var account: Dictionary = {"cards": {BOAR: 1}}
+	var account: Dictionary = {"cards": {ARCHER: 1, BOAR: 1}}
 	var hero: Dictionary = _hero(account)
 	var helm: int = _store(account, "eq_iron_helm", 3.0, 2)
 	assert_eq(GearLoadout.equip(account, hero, helm, _catalog), GearLoadout.OK)
 	var panel: CharacterPanel = _panel(hero, account)
+	panel.catalog.cards = (
+		CardCatalog
+		. new(
+			{
+				"cards":
+				[
+					{"id": BOAR, "slots": ["weapon"], "effects": [{"stat": "str", "value": 3}]},
+					{"id": ARCHER, "slots": ["head"], "effects": [{"stat": "dex", "value": 3}]},
+				]
+			}
+		)
+	)
 	watch_signals(panel)
 	var page: EquipmentPage = panel.equipment_page
 	page.select_slot("head")
@@ -115,18 +129,23 @@ func test_sockets_on_equipment_page() -> void:
 	assert_false(page.sockets.picker.visible, "還沒點空格")
 	page.sockets.socket_buttons[1].pressed.emit()
 	assert_true(page.sockets.picker.visible, "點空格列出卡片")
-	assert_true(page.sockets.card_buttons.has(BOAR))
-	page.sockets.card_buttons[BOAR].pressed.emit()
+	assert_eq(page.sockets.card_buttons.keys(), [ARCHER], "只列能鑲頭部的卡")
+	page.sockets.card_buttons[ARCHER].pressed.emit()
 	var item: Dictionary = GearLoadout.find(account, helm)
-	assert_eq(CardSockets.slots(item), PackedStringArray(["", BOAR]), "鑲進點的那一格")
-	assert_eq(CardSockets.count(account, BOAR), 0, "收藏扣一張")
+	assert_eq(CardSockets.slots(item), PackedStringArray(["", ARCHER]), "鑲進點的那一格")
+	assert_eq(CardSockets.count(account, ARCHER), 0, "收藏扣一張")
 	assert_false(page.sockets.picker.visible, "鑲完收起")
 	assert_signal_emit_count(panel, "gear_changed", 1)
 	page.sockets.socket_buttons[0].pressed.emit()
-	assert_true(page.sockets.card_buttons.is_empty(), "收藏用完：沒有可鑲的卡")
+	assert_true(page.sockets.card_buttons.is_empty(), "頭部的卡用完：野豬卡也不列")
+	assert_eq(
+		page.sockets.picker_hint.text,
+		tr("UI_GEAR_SOCKET_NONE") % GearText.slot_name(GearSlots.HEAD),
+		"寫出部位"
+	)
 	page.sockets.socket_buttons[1].pressed.emit()
 	assert_eq(CardSockets.slots(item), PackedStringArray(["", ""]), "點已鑲的那格卸下")
-	assert_eq(CardSockets.count(account, BOAR), 1, "回到收藏")
+	assert_eq(CardSockets.count(account, ARCHER), 1, "回到收藏")
 	assert_signal_emit_count(panel, "gear_changed", 2)
 	page.select_slot("weapon")
 	var weapon: Dictionary = GearLoadout.find(account, GearLoadout.uid_in(hero, "weapon"))
