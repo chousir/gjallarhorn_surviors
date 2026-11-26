@@ -1,15 +1,17 @@
 # 下載模型檢視：`art_source/downloads/gemini_build_assets/`（2026-11-27）
 
-WP7.0 開頭「先檢視使用者下載的模型」的部分。只讀：每個資料夾的 `asset_manifest.json` 用 Python 讀成資料，`.glb` 用 Blender 背景模式（`--factory-startup`）匯入量測；`.blend` 沒有開。**沒有複製進 `res://`、沒有登記 `assets/LICENSES.csv`**——來源與授權要你先確認（STATUS 待審稿）。
+WP7.0 開頭「先檢視使用者下載的模型」的部分。只讀：每個資料夾的 `asset_manifest.json` 用 Python 讀成資料，`.glb` 用 Blender 背景模式（`--factory-startup`）匯入量測；`.blend` 沒有開。沒有複製進 `res://`。
+
+**來源（2026-11-27 使用者確認）**：使用者以自己的 Gemini 帳號產生 Blender 腳本建模；授權表以資料夾登記一列，用到時複製進 `assets/` 並逐筆登記實際路徑。資料夾裡補了 `來源.txt`。
 
 ## 總覽
 
-- 70 個資料夾，各有 `.blend`、`.blend1`（59 個）、`.glb`、`asset_manifest.json`；**沒有 `來源.txt`**。manifest 寫的風格是「Photorealistic AAA PC Action RPG (Norse Dark Fantasy PBR)」，有 `blend_path`、烘焙貼圖路徑——看起來是用 Gemini 產生 Blender 腳本建出來的，不是網路上的現成模型。
+- 70 個資料夾，各有 `.blend`、`.blend1`（59 個）、`.glb`、`asset_manifest.json`。manifest 寫的風格是「Photorealistic AAA PC Action RPG (Norse Dark Fantasy PBR)」，有 `blend_path`、烘焙貼圖路徑。
 - 全部是**靜態道具**：沒有骨架、沒有動作。尺寸是真實公尺（長劍約 0.96 m、拱門 3.2 m），原點在底部中心；武器的原點在握柄（最低點在原點下方 0.1～0.8 m）。
 - 貼圖是烘焙好的 PBR：BaseColor、Roughness、Normal 三張，多數 2048²（部分 1024²）；`40_xp_rune_gem` 沒有貼圖。`.glb` 每個 1.7～17 MB，合計 **585 MB**。
 - 面數（三角形）：1,000～94,000。俯視的倖存者類一個畫面同時有很多東西，主城與地圖的大道具 1～1.5 萬、手上的武器 3,000 左右比較合適；超過 3 萬的 11 個要在 WP7.1 的管線減面與做 LOD。貼圖 2K × 3 張對小道具太大（硬幣 7 cm 也用 2K），匯入時降到 512～1K。
 
-## 對到遊戲裡的用途（建議，等你確認來源後在 WP7.x 使用）
+## 對到遊戲裡的用途（建議，WP7.x 使用）
 
 | 遊戲裡 | 候選 |
 | --- | --- |

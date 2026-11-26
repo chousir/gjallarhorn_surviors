@@ -1,4 +1,5 @@
 asset_path,source_name,source_url,author,license,date_downloaded,modifications
 addons/gut,GUT (Godot Unit Test) 9.7.1,https://github.com/bitwes/Gut/releases/tag/v9.7.1,"Tom ""Butch"" Wesley",MIT,2026-11-11,無（只取用壓縮檔內的 addons/gut 目錄）
 assets/icons/skill_placeholder.png,技能圖示佔位（程式產生）,—,本專案（以 Python 標準函式庫一次性產生：灰底、金框、中央方塊）,CC0,2026-11-13,無
-assets/branding/logo_source.jpg,遊戲 Logo（使用者提供的「遊戲登入畫面.jpg」，WP0.1 搬入）,—,使用者,使用者自有（製作方式與授權待使用者確認）,2026-11-11,無（標題畫面以 shader 把白底換成背景色，不改原檔）
+assets/branding/logo_source.jpg,遊戲 Logo（使用者提供的「遊戲登入畫面.jpg」，WP0.1 搬入）,—,使用者（以自己的 Gemini 帳號生成，2026-11-27 確認）,使用者帳號的 AI 生成內容（自用；公開發布前另確認權利）,2026-11-11,無（標題畫面以 shader 把白底換成背景色，不改原檔）
+art_source/downloads/gemini_build_assets,靜態道具 70 個（Blender 檔與 .glb；原始檔不進版控，用到時複製進 assets/ 並逐筆登記實際路徑）,—,使用者（以自己的 Gemini 帳號產生 Blender 腳本建模，2026-11-27 確認）,使用者帳號的 AI 生成內容（自用；公開發布前另確認權利）,2026-11-27,無（檢視報告 docs/reports/downloads-inspection.md）
