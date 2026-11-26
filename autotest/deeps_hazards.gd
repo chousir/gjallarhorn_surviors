@@ -1,18 +1,18 @@
 extends AutoTestScenario
 ## deeps_hazards：廢棄礦坑的地圖危險（SX-22）——靈異礦車與落石。
-## 不生怪（只放一隻野豬在軌道上），玩家站在北平巷的軌道上，用固定的擺放讓畫面可重現：
+## 不生怪（只放一隻墮落侏儒礦工（沒有特性的一般怪）在軌道上），玩家站在北平巷的軌道上，用固定的擺放讓畫面可重現：
 ## 1. 礦車：第 0 台放在玩家西邊 8 格、往東開（前方有預警光帶），其他幾台移到南邊遠處；
 ##    落石：立刻在玩家腳下落一次（紅色預警圈 1.5 秒）。0.9 秒時截圖 01_warning：預警圈、發光的礦車與
 ##    前方的光帶、軌道（含岔路）都在畫面上。
 ## 2. 等到礦車撞到玩家：落石先砸中（1.5 秒）、礦車撞上（從 8 格外開過來，2 秒多），各扣最大 HP 的 20%（試煉無敵：
-##    傷害照常顯示、HP 補滿）；礦車經過野豬時扣牠最大 HP 的 30%。截圖 02_hit：玩家頭上的受傷數字。
+##    傷害照常顯示、HP 補滿）；礦車經過礦工時扣牠最大 HP 的 30%。截圖 02_hit：玩家頭上的受傷數字。
 ## 3. 受傷統計記在「地形・落石」「地形・靈異礦車」名下。
 ## 機制的細節（岔路、冷卻、頭目免疫、百分比不吃護甲）在 tests/unit/test_map_hazards.gd。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const MAP_ID: String = "map_nidavellir_deeps"
 const SEED: int = 20261126
-## 北平巷的軌道（格子第 7 列）：玩家站第 22 欄，礦車從第 14 欄往東開，野豬在第 18 欄。
+## 北平巷的軌道（格子第 7 列）：玩家站第 22 欄，礦車從第 14 欄往東開，礦工在第 18 欄。
 const PLAYER_CELL: Vector2i = Vector2i(22, 7)
 const CART_CELL: Vector2i = Vector2i(14, 7)
 const MOB_CELL: Vector2i = Vector2i(18, 7)
@@ -69,9 +69,9 @@ func _stage(hazards: MapHazards) -> void:
 	for k: int in range(1, carts.count()):
 		carts.place(k, FAR_CELLS[(k - 1) % FAR_CELLS.size()], Vector2i.LEFT)
 	var enemies: EnemyManager = _battle.enemies
-	var boar: int = enemies.type_index_of("mob_boar")
-	enemies.type_speed[boar] = 0.0
-	enemies.spawn(boar, network.point_of(MOB_CELL))
+	var miner: int = enemies.type_index_of("mob_dvergr_miner")
+	enemies.type_speed[miner] = 0.0
+	enemies.spawn(miner, network.point_of(MOB_CELL))
 	var rockfall: Rockfall = hazards.rockfall
 	var rocks: int = rockfall.drop(_battle.hazards, _battle.map, player)
 	rockfall.next_in = INF
@@ -120,17 +120,17 @@ func _check_hits(hazards: MapHazards) -> void:
 	check(log.hit_counts[cart_source] >= 1, "礦車撞到玩家")
 	check(absf(log.maxima[rock_source] - max_hp * 0.2) < EPSILON, "落石扣最大 HP 的 20%")
 	check(absf(log.maxima[cart_source] - max_hp * 0.2) < EPSILON, "礦車扣最大 HP 的 20%")
-	check(hazards.total_mob_hits >= 1, "礦車撞到軌道上的野豬")
+	check(hazards.total_mob_hits >= 1, "礦車撞到軌道上的礦工")
 	if enemies.count > 0:
 		var type: int = enemies.types[0]
 		var expected: float = enemies.type_max_hp[type] * enemies.hp_scales[0] * 0.7
 		print(
 			(
-				"[deeps_hazards] 野豬：HP %.2f、種類最大 HP %.2f、hp_scale %.3f"
+				"[deeps_hazards] 礦工：HP %.2f、種類最大 HP %.2f、hp_scale %.3f"
 				% [enemies.hp[0], enemies.type_max_hp[type], enemies.hp_scale]
 			)
 		)
-		check(absf(enemies.hp[0] - expected) < EPSILON, "野豬剩 70%% HP（%.1f）" % enemies.hp[0])
+		check(absf(enemies.hp[0] - expected) < EPSILON, "礦工剩 70%% HP（%.1f）" % enemies.hp[0])
 	var numbers: DamageNumberManager = _battle.damage_numbers
 	var shown: bool = false
 	for slot: int in numbers.kinds.size():
