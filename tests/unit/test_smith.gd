@@ -1,7 +1,7 @@
 extends "res://tests/fixtures/baseline_test.gd"
 ## 符文鐵匠（S1.9-06、SX-11、S1.10-05）：成功率與費用（03-formulas.md 第 17 節的測試向量）、分頁與
 ## 清單（初始裝備不列、別的角色穿著中與已到上限鎖定）、不能精煉時什麼都不改、+1～+4 一萬次模擬必成功、
-## +5 的成功率接近 60%、失敗時裝備與卡片從存檔移除、碎掉穿著中的裝備（武器改穿初始武器）。
+## +5 的成功率接近 60%、失敗時裝備從存檔移除而卡片退回收藏、碎掉穿著中的裝備（武器改穿初始武器）。
 ## 資料檔的檢查在 test_data_schema_gear 的 test_refine_data。
 
 const SWORDSMAN: String = "swordsman"
@@ -238,8 +238,8 @@ func test_success_costs_and_level() -> void:
 	assert_false((account[Trader.KEY_ORES] as Dictionary).has("ore_bog_iron"), "用完的礦石從帳號檔移除")
 
 
-## 失敗：裝備與卡片從存檔移除，收藏不變，費用照扣。存檔來回一次確認。
-func test_failure_removes_item_and_cards_from_save() -> void:
+## 失敗：裝備從存檔移除，鑲在上面的卡片退回收藏，費用照扣。存檔來回一次確認。
+func test_failure_removes_item_and_returns_cards() -> void:
 	SaveStore.remove_tree(ROOT)
 	var repo: SaveRepository = SaveRepository.new(ROOT, GameData.get_balance_section("save"))
 	var account: Dictionary = repo.load_account()
@@ -260,17 +260,18 @@ func test_failure_removes_item_and_cards_from_save() -> void:
 	assert_false(result[Smith.KEY_SUCCESS], "失敗")
 	assert_true(result[Smith.KEY_DESTROYED], "碎掉")
 	assert_eq(result[Smith.KEY_LEVEL], 4, "碎掉前是 +4")
-	assert_eq(result[Smith.KEY_LOST_CARDS], PackedStringArray([BOAR, RAVEN]), "失去的卡片")
+	assert_eq(result[Smith.KEY_RETURNED_CARDS], PackedStringArray([BOAR, RAVEN]), "退回的卡片")
+	assert_true(Smith.cards_on(result[Smith.KEY_ITEM]).is_empty(), "碎掉的那件上面已經沒有卡")
 	assert_true(repo.save_account(), "存檔")
 	var loaded: Dictionary = (
 		SaveRepository.new(ROOT, GameData.get_balance_section("save")).load_account()
 	)
 	assert_true(GearLoadout.find(loaded, uid).is_empty(), "存檔裡沒有那件裝備")
 	assert_false(GearLoadout.find(loaded, _uid(other)).is_empty(), "另一件還在")
-	assert_eq(CardSockets.socketed_count(loaded, BOAR), 0, "野豬卡跟著消失（鑲嵌中 0）")
-	assert_eq(CardSockets.socketed_count(loaded, RAVEN), 0, "渡鴉卡跟著消失")
-	assert_eq(CardSockets.count(loaded, BOAR), 1, "收藏的野豬卡不變（2 − 鑲上的 1）")
-	assert_eq(CardSockets.count(loaded, RAVEN), 0, "收藏的渡鴉卡不變（1 − 鑲上的 1）")
+	assert_eq(CardSockets.socketed_count(loaded, BOAR), 0, "野豬卡不再鑲著")
+	assert_eq(CardSockets.socketed_count(loaded, RAVEN), 0, "渡鴉卡不再鑲著")
+	assert_eq(CardSockets.count(loaded, BOAR), 2, "野豬卡退回收藏（1 + 退回的 1）")
+	assert_eq(CardSockets.count(loaded, RAVEN), 1, "渡鴉卡退回收藏（0 + 退回的 1）")
 	assert_eq(int(loaded[Trader.KEY_SILVER]), 450, "失敗也扣碎銀 50")
 	assert_eq(Trader.ore_count(loaded, "ore_star_iron"), 2, "失敗也扣星隕鐵 1")
 

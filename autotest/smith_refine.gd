@@ -6,8 +6,10 @@ extends AutoTestScenario
 ## 2. 站到鐵匠前 Space → 武器頁：只有雙手劍（初始長劍不列）；沒有選取時精煉停用 → 截圖。
 ## 3. 防具頁：鐵盔、護符（已達上限）、洛基的臂環（鎖定）；點鐵盔 → +0 → +1、100%、礦石與碎銀 → 精煉（不跳確認）
 ##    → 成功演出 → 截圖。
-## 4. 武器頁點雙手劍 → +4 → +5、60% → 精煉 → 二次確認列出雙手劍、野豬卡、穿著中的武器 → 截圖。
-## 5. 換成會失敗的種子 → 確定 → 失敗演出；雙手劍與野豬卡從倉庫消失、改穿初始長劍、礦石與碎銀照扣 → 截圖。
+## 4. 武器頁點雙手劍 → +4 → +5、60%：右欄的精煉需求、每一級的成功率、風險警告（列出野豬卡會退回）、
+##    精煉與關閉按鈕都在畫面內 → 截圖；精煉 → 二次確認列出雙手劍、穿著中的武器、野豬卡會退回收藏 → 截圖。
+## 5. 換成會失敗的種子 → 確定 → 失敗演出；雙手劍從倉庫消失、野豬卡退回收藏、改穿初始長劍、礦石與碎銀照扣
+##    → 截圖。
 ## 6. Esc 關閉 → 帳號檔與角色檔已存。
 ## 存檔放在 user://autotest_save/smith_refine，每次先清空。
 
@@ -147,7 +149,7 @@ func _open_smith() -> void:
 	check(not panel.gear_tiles.has(_uids["starter_sword"]), "初始長劍不列（不可精煉）")
 	check(panel.gear_tiles[_uids["greatsword"]].text.contains(tr("UI_SMITH_WORN")), "標示穿著中")
 	check(panel.refine_button.disabled, "沒有選取時精煉停用（S1.10-05）")
-	check_equal(panel.level_label.text, tr("UI_SMITH_SELECT_HINT"), "提示先選取")
+	check_equal(panel.info.level_label.text, tr("UI_SMITH_SELECT_HINT"), "提示先選取")
 	await wait_seconds(0.2)
 	await screenshot("01_smith_open")
 
@@ -169,12 +171,14 @@ func _refine_helm() -> void:
 	check_equal(panel.selected_uid, 0, "鎖定的臂環選不到")
 	await _click(panel.gear_tiles[_uids["helm"]])
 	check_equal(panel.selected_uid, _uids["helm"], "點鐵盔 → 選取")
-	check_equal(panel.level_label.text, tr("UI_SMITH_LEVEL") % [0, 1], "+0 → +1")
-	check_equal(panel.rate_label.text, tr("UI_SMITH_RATE") % "100", "成功率 100%")
+	check_equal(panel.info.level_label.text, tr("UI_SMITH_LEVEL") % [0, 1], "+0 → +1")
+	check_equal(panel.info.rate_label.text, tr("UI_SMITH_RATE") % "100", "成功率 100%")
 	check(not panel.refine_button.disabled, "選取後精煉可以按")
-	check(panel.compare_deltas.has(GearBag.STAT_GEAR_SCORE), "成功後的戰備值")
-	check(panel.compare_deltas.has("def"), "成功後的 DEF")
-	check(panel.compare_deltas[GearBag.STAT_GEAR_SCORE].text.begins_with("▲"), "戰備值上升")
+	check(not panel.info.risk_block.visible, "+1 不會失敗：沒有風險警告")
+	check_equal(panel.info.safe_label.text, tr("UI_SMITH_SAFE") % 4, "安全提示 +1～+4")
+	check(panel.info.compare_deltas.has(GearBag.STAT_GEAR_SCORE), "成功後的戰備值")
+	check(panel.info.compare_deltas.has("def"), "成功後的 DEF")
+	check(panel.info.compare_deltas[GearBag.STAT_GEAR_SCORE].text.begins_with("▲"), "戰備值上升")
 	var account: Dictionary = SaveManager.account()
 	var silver_cost: int = _hub.smith.silver_cost(GearLoadout.find(account, _uids["helm"]))
 	await _click(panel.refine_button)
@@ -195,15 +199,32 @@ func _confirm_greatsword() -> void:
 	await _click(panel.tab_buttons[Smith.CATEGORY_WEAPON])
 	check_equal(panel.selected_uid, 0, "換到武器頁時鐵盔不在這一頁 → 取消選取")
 	await _click(panel.gear_tiles[_uids["greatsword"]])
-	check_equal(panel.level_label.text, tr("UI_SMITH_LEVEL") % [4, 5], "+4 → +5")
-	check_equal(panel.rate_label.text, tr("UI_SMITH_RATE") % "60", "成功率 60%")
-	check_equal(panel.risk_label.text, tr("UI_SMITH_RISK"), "警告會碎裂")
+	check_equal(panel.info.level_label.text, tr("UI_SMITH_LEVEL") % [4, 5], "+4 → +5")
+	check_equal(panel.info.rate_label.text, tr("UI_SMITH_RATE") % "60", "成功率 60%")
+	check(panel.info.risk_block.visible, "+5 起有風險警告")
+	check_equal(panel.info.risk_label.text, tr("UI_SMITH_RISK"), "警告：裝備毀損、卡片退回收藏")
+	check(panel.info.risk_cards_label.text.contains(CardText.name_of(BOAR)), "風險警告列出野豬卡")
+	var cells: Array[PanelContainer] = panel.info.rate_cells
+	check_equal(cells.size(), _hub.smith.max_level(), "每一級一格成功率")
+	check(panel.info.rate_cell_labels[3].text.contains("100"), "+4 是 100%")
+	check(panel.info.rate_cell_labels[4].text.contains("60"), "+5 是 60%")
+	check_equal(cells[0].modulate.a, SmithInfo.PASSED_MODULATE.a, "已經過的 +1 變暗")
+	var screen: Rect2 = Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	check(screen.encloses(panel.refine_button.get_global_rect()), "精煉按鈕在畫面內")
+	check(screen.encloses(panel.close_button.get_global_rect()), "關閉按鈕在畫面內")
+	check(screen.encloses(panel.info.risk_block.get_global_rect()), "風險警告在畫面內")
+	# 等鐵盔的成功演出淡出，免得大字蓋住每一級的成功率。
+	await wait_seconds(1.8)
+	await screenshot("03a_risk_warning")
 	await _click(panel.refine_button)
 	check(panel.confirm_layer.visible, "+5 跳出二次確認（SX-11）")
 	var text: String = panel.confirm_label.text
 	var item: Dictionary = GearLoadout.find(SaveManager.account(), _uids["greatsword"])
 	check(text.contains(GearText.name_of(item)), "確認視窗列出雙手劍")
-	check(text.contains(CardText.name_of(BOAR)), "確認視窗列出野豬卡")
+	check(
+		text.contains(tr("UI_SMITH_CONFIRM_CARDS_RETURN") % CardText.name_of(BOAR)),
+		"確認視窗說明野豬卡會退回收藏"
+	)
 	check(text.contains(tr("UI_SMITH_CONFIRM_LOSE_WEAPON")), "確認視窗說明會改穿初始武器")
 	check_equal(item.get(GearItem.KEY_REFINE), 4, "確認前還沒精煉")
 	await wait_seconds(0.2)
@@ -220,8 +241,12 @@ func _destroy_greatsword() -> void:
 	check(not panel.confirm_layer.visible, "確定 → 確認視窗關閉")
 	check(bool(panel.last_result.get(Smith.KEY_DESTROYED, false)), "精煉失敗、碎裂")
 	check(GearLoadout.find(account, _uids["greatsword"]).is_empty(), "雙手劍從倉庫消失")
-	check_equal(CardSockets.socketed_count(account, BOAR), 0, "野豬卡跟著消失")
-	check_equal(CardSockets.count(account, BOAR), 0, "收藏沒有多出野豬卡")
+	check_equal(CardSockets.socketed_count(account, BOAR), 0, "野豬卡不再鑲著")
+	check_equal(CardSockets.count(account, BOAR), 1, "野豬卡退回收藏")
+	check(
+		panel.message_label.text.contains(tr("UI_SMITH_FAIL_CARDS") % CardText.name_of(BOAR)),
+		"訊息說明卡片已退回收藏"
+	)
 	check_equal(
 		GearLoadout.uid_in(Session.character, GearSlots.WEAPON), _uids["starter_sword"], "改穿初始長劍"
 	)
@@ -248,7 +273,8 @@ func _saved() -> void:
 	var account: Dictionary = repo.load_account()
 	check(GearLoadout.find(account, _uids["greatsword"]).is_empty(), "帳號檔：雙手劍已消失")
 	check_equal(GearItem.refine(GearLoadout.find(account, _uids["helm"])), 1, "帳號檔：鐵盔 +1")
-	check_equal(CardSockets.socketed_count(account, BOAR), 0, "帳號檔：野豬卡已消失")
+	check_equal(CardSockets.socketed_count(account, BOAR), 0, "帳號檔：野豬卡不再鑲著")
+	check_equal(CardSockets.count(account, BOAR), 1, "帳號檔：野豬卡在收藏裡")
 	check_equal(int(account["silver"]), _expected_silver, "帳號檔：碎銀")
 	check_equal(Trader.ore_count(account, STAR_IRON), 1, "帳號檔：星隕鐵")
 	var saved: Dictionary = repo.load_character(_character_id)

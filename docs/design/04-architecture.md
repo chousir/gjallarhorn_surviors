@@ -325,8 +325,8 @@ user://save/
 - 介面：`ui/hub/trader_panel.gd`（`TraderPanel`，`HubHud.trader`）。`data/world/hub.json` 的行商 `service` 是 `trader`（`HubLayout.SERVICE_TRADER`），`Hub.talk` 開 `Hub.open_trader`；成交或購買發 `changed` → `Hub._on_trade` 存帳號檔、更新左上的碎銀。左上的碎銀改讀 `Hub.gear_account`（有角色時就是 `SaveManager.account()`）。
 
 **實作現況（WP5.6）**：
-- 核心：`meta/smith/`——`Smith`（分頁與清單、鎖定原因、成功率與費用、成功後的預覽、`check_refine`／`refine`）。費用與成功率在 `平衡區段` 的 `refine`，礦石種類用 `Trader.ore_for_refine`。`refine` 先扣礦石與碎銀再擲 `Rng`；失敗時把那件從 `gear_storage` 刪掉（卡片在裝備裡，一起消失），穿著中的欄位清空、武器改穿初始武器。不能精煉時不改任何東西、也不擲亂數。帳號檔沒有新欄位。
-- 介面：`ui/hub/smith_panel.gd`（`SmithPanel`，`HubHud.smith`）。`data/world/hub.json` 的鐵匠 `service` 是 `smith`（`HubLayout.SERVICE_SMITH`），`Hub.talk` 開 `Hub.open_smith`；精煉後發 `changed` → `Hub._on_refine` 存帳號檔與角色檔、更新左上的碎銀。面板的 `rng` 可以換成固定種子（情境用）。
+- 核心：`meta/smith/`——`Smith`（分頁與清單、鎖定原因、成功率與費用、成功後的預覽、`check_refine`／`refine`）。費用與成功率在 `平衡區段` 的 `refine`，礦石種類用 `Trader.ore_for_refine`。`refine` 先扣礦石與碎銀再擲 `Rng`；失敗時把那件從 `gear_storage` 刪掉，上面的卡片先用 `CardSockets.remove` 退回收藏（WP6A.15；之前是一起消失），穿著中的欄位清空、武器改穿初始武器。不能精煉時不改任何東西、也不擲亂數。帳號檔沒有新欄位。
+- 介面：`ui/hub/smith_panel.gd`（`SmithPanel`，`HubHud.smith`）；右邊的精煉需求、精煉後數值、風險警告在 `ui/hub/smith_info.gd`（`SmithInfo`，WP6A.15）。`data/world/hub.json` 的鐵匠 `service` 是 `smith`（`HubLayout.SERVICE_SMITH`），`Hub.talk` 開 `Hub.open_smith`；精煉後發 `changed` → `Hub._on_refine` 存帳號檔與角色檔、更新左上的碎銀。面板的 `rng` 可以換成固定種子（情境用）。
 - `Trader.ore_count` 改成只讀（以前會在帳號檔建立空的 `ores`，檢查時會改到帳號檔）。
 
 **實作現況（WP5.4）**：

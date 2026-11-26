@@ -8,9 +8,9 @@ extends RefCounted
 ##   （碎掉時要改那個角色的檔案）；已到上限（平衡區段 gear.max_refine）的也鎖定。
 ## - 精煉到 n 級：成功率、礦石（Trader.ore_for_refine(n) 那一種）的個數、碎銀都看 平衡區段 refine
 ##   （03-formulas.md 第 17 節）。先扣礦石與碎銀，再擲成功率（成功失敗都要付）。
-## - 成功：精煉等級 +1。失敗（只有成功率 < 100% 的 +5 起會失敗）：裝備連同上面的卡片從倉庫永久消失
-##   （S1.9-06；卡片在裝備的 cards 裡，不放回收藏）。這個角色穿著時那一欄空出來；如果是武器（武器欄不能空），
-##   改穿這個角色的初始武器。
+## - 成功：精煉等級 +1。失敗（只有成功率 < 100% 的 +5 起會失敗）：裝備從倉庫永久消失，鑲在上面的卡片
+##   先卸下退回收藏（S1.9-06）。這個角色穿著時那一欄空出來；如果是武器（武器欄不能空），改穿這個角色的
+##   初始武器。
 ## - 不能精煉時（DENY_*）什麼都不改，也不擲亂數。
 
 const CATEGORY_WEAPON: String = "weapon"
@@ -40,8 +40,8 @@ const KEY_SUCCESS: String = "success"
 const KEY_DESTROYED: String = "destroyed"
 ## 精煉後（成功）或碎掉前（失敗）的等級。
 const KEY_LEVEL: String = "level"
-## 失敗時隨裝備消失的卡片 ID。
-const KEY_LOST_CARDS: String = "lost_cards"
+## 失敗時從裝備卸下、退回收藏的卡片 ID（依插槽順序）。
+const KEY_RETURNED_CARDS: String = "returned_cards"
 ## 失敗時這個角色空出來的裝備欄（沒穿著時是空字串）。
 const KEY_UNEQUIPPED: String = "unequipped"
 ## 碎掉的是穿著中的武器時，改穿的初始武器 uid（沒有時是 0）。
@@ -144,6 +144,14 @@ func can_fail(item: Dictionary) -> bool:
 	return success_rate(item) < 1.0
 
 
+## 一定成功的最高等級：從 +1 起連續成功率 100% 的最後一級（S1.9-06：+4；沒有時 0）。
+func safe_level() -> int:
+	var level: int = 0
+	while level < max_level() and rate_for(level + 1) >= 1.0:
+		level += 1
+	return level
+
+
 ## 精煉到下一級要用的礦石 ID（沒有對應的礦石時是空字串）。
 func ore_id(item: Dictionary) -> String:
 	return trader.ore_for_refine(target_level(item))
@@ -164,7 +172,7 @@ func preview(item: Dictionary) -> Dictionary:
 	return copy
 
 
-## 失敗時會一起消失的卡片（依插槽順序）。
+## 鑲在這件裝備上的卡片（依插槽順序；失敗時這些會退回收藏）。
 static func cards_on(item: Dictionary) -> PackedStringArray:
 	var result: PackedStringArray = []
 	for card_id: String in CardSockets.slots(item):
@@ -201,8 +209,8 @@ func _check_cost(account: Dictionary, item: Dictionary) -> String:
 	return OK
 
 
-## 精煉 uid 一次：扣礦石與碎銀、擲成功率；成功時等級 +1，失敗時裝備與卡片消失（見檔頭）。
-## 回傳 {reason, success, destroyed, level, lost_cards, unequipped, reequipped, item}；
+## 精煉 uid 一次：扣礦石與碎銀、擲成功率；成功時等級 +1，失敗時裝備消失、卡片退回收藏（見檔頭）。
+## 回傳 {reason, success, destroyed, level, returned_cards, unequipped, reequipped, item}；
 ## reason 不是 OK 時其他鍵沒有意義，帳號檔與角色檔都沒有改。
 func refine(
 	account: Dictionary, character: Dictionary, uid: int, rng: Rng, worn_by_others: Dictionary = {}
@@ -212,7 +220,7 @@ func refine(
 		KEY_SUCCESS: false,
 		KEY_DESTROYED: false,
 		KEY_LEVEL: 0,
-		KEY_LOST_CARDS: PackedStringArray(),
+		KEY_RETURNED_CARDS: PackedStringArray(),
 		KEY_UNEQUIPPED: "",
 		KEY_REEQUIPPED: 0,
 		KEY_ITEM: {},
@@ -236,7 +244,7 @@ func refine(
 		return result
 	result[KEY_DESTROYED] = true
 	result[KEY_LEVEL] = GearItem.refine(item)
-	result[KEY_LOST_CARDS] = cards_on(item)
+	result[KEY_RETURNED_CARDS] = _return_cards(account, item)
 	result[KEY_ITEM] = item
 	GearLoadout.storage(account).erase(item)
 	var slot: String = GearLoadout.slot_of_uid(character, uid)
@@ -246,6 +254,16 @@ func refine(
 		if slot == GearSlots.WEAPON:
 			result[KEY_REEQUIPPED] = _wear_starter_weapon(account, character)
 	return result
+
+
+## 把裝備上的卡片全部卸下、退回收藏。回傳退回的卡片 ID（依插槽順序）。
+static func _return_cards(account: Dictionary, item: Dictionary) -> PackedStringArray:
+	var returned: PackedStringArray = []
+	for index: int in CardSockets.slots(item).size():
+		var card_id: String = CardSockets.remove(account, item, index)
+		if not card_id.is_empty():
+			returned.append(card_id)
+	return returned
 
 
 ## 武器碎掉後改穿這個角色的初始武器（初始裝備不可精煉、不可販賣，一定還在）。回傳穿上的 uid（沒有時 0）。

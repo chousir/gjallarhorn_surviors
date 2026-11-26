@@ -2,11 +2,11 @@ class_name SmithPanel
 extends Control
 ## 符文鐵匠的視窗（S1.9-06、SX-11、S1.10-05）。灰盒版面，結構照 TraderPanel：
 ## - 上方：標題、右上的碎銀與盟約印記；分頁「武器」「防具」「全部」（S1.10-05）。
-## - 左邊：可精煉的裝備格子（初始裝備不列；別的角色穿著中、已到上限的鎖定）。點一下選取。
-## - 右邊：目前等級 → 目標等級、成功率、消耗的礦石與碎銀（持有幾個）、失敗的後果；下方是成功後的樣子與
-##   數值比較（只列會變的：戰備值與基礎數值）與這件裝備的詳細資料（GearDetailBox）。
+## - 左邊：可精煉的裝備清單（初始裝備不列；別的角色穿著中、已到上限的鎖定）。點一下選取。
+## - 右邊（SmithInfo，可以捲動）：裝備名稱與 +n → +n+1，下面分成「精煉需求」（礦石、碎銀、成功率、每一級的
+##   成功率、安全提示）、「精煉後數值」（只列會變的）與 +5 起的風險警告（裝備毀損、卡片退回收藏）。
 ## - 「精煉」：沒有選取或不能精煉時停用（S1.10-05）。會失敗的（+5 起）先跳二次確認，列出會失去的裝備、卡片
-##   與穿著中的欄位（S1.9-06、SX-11）；+1～+4 直接精煉。
+##   與穿著中的欄位、會退回收藏的卡片（S1.9-06、SX-11）；+1～+4 直接精煉。
 ## - 成功與失敗的回饋（灰盒）：全畫面閃一下金色／紅色 + 中央大字；失敗時面板晃動。
 ## 規則與帳號檔的修改在 Smith；這裡只顯示。精煉後發 changed（Hub 存帳號檔與角色檔、更新左上的碎銀）。
 ## Esc 由 Hub 轉交 close()（確認視窗開著時先關確認視窗）。
@@ -14,15 +14,13 @@ extends Control
 signal changed
 
 const PANEL_WIDTH: float = 1520.0
-const GRID_SIZE: Vector2 = Vector2(860.0, 600.0)
-const GRID_COLUMNS: int = 2
+const GRID_SIZE: Vector2 = Vector2(440.0, 600.0)
+const GRID_COLUMNS: int = 1
 const TILE_SIZE: Vector2 = Vector2(414.0, 112.0)
-const DETAIL_HEIGHT: float = 250.0
 const TITLE_FONT_SIZE: int = 38
 const TAB_FONT_SIZE: int = 26
 const TILE_FONT_SIZE: int = 20
 const ROW_FONT_SIZE: int = 24
-const LEVEL_FONT_SIZE: int = 34
 const NOTE_FONT_SIZE: int = 20
 const BUTTON_FONT_SIZE: int = 28
 const FEEDBACK_FONT_SIZE: int = 64
@@ -30,7 +28,6 @@ const DIM_COLOR: Color = Color(0.0, 0.0, 0.0, 0.55)
 const NOTE_COLOR: Color = Color(0.65, 0.66, 0.7)
 const LOCK_COLOR: Color = Color(0.85, 0.45, 0.4)
 const DANGER_COLOR: Color = Color(0.95, 0.4, 0.35)
-const SAFE_COLOR: Color = Color(0.45, 0.85, 0.45)
 const LOCKED_MODULATE: Color = Color(1.0, 1.0, 1.0, 0.5)
 const SUCCESS_FLASH: Color = Color(1.0, 0.82, 0.38, 0.4)
 const FAIL_FLASH: Color = Color(0.85, 0.12, 0.08, 0.45)
@@ -61,20 +58,8 @@ var grid: GridContainer
 ## 裝備 uid → 格子（情境點選用）。
 var gear_tiles: Dictionary[int, Button] = {}
 var empty_label: Label
-var level_label: Label
-var rate_label: Label
-var ore_label: Label
-var silver_label: Label
-var risk_label: Label
-## 不能精煉的原因（礦石不足等；可以精煉時隱藏）。
-var deny_label: Label
-## 成功後會改變的數值（戰備值、基礎數值）：標題 + 每列「名稱、目前、→、成功後、升降」。
-var compare_title: Label
-var compare_grid: GridContainer
-## 數值 ID → 升降文字（情境讀）。
-var compare_deltas: Dictionary[String, Label] = {}
-## 目前這件裝備的詳細資料。
-var detail: GearDetailBox
+## 右欄：精煉需求、精煉後數值、風險警告。
+var info: SmithInfo
 var message_label: Label
 var refine_button: Button
 var close_button: Button
@@ -319,107 +304,24 @@ func _lock_text(lock: String, uid: int) -> String:
 
 
 func _build_info(parent: Control) -> void:
-	var info: VBoxContainer = VBoxContainer.new()
-	info.add_theme_constant_override("separation", 6)
-	info.custom_minimum_size = Vector2(GearDetailBox.WIDTH, 0.0)
-	parent.add_child(info)
-	level_label = TraderPanel._label(info, LEVEL_FONT_SIZE)
-	level_label.add_theme_color_override("font_color", FrontTheme.GOLD_COLOR)
-	rate_label = TraderPanel._label(info, ROW_FONT_SIZE)
-	ore_label = TraderPanel._label(info, ROW_FONT_SIZE)
-	silver_label = TraderPanel._label(info, ROW_FONT_SIZE)
-	risk_label = TraderPanel._label(info, NOTE_FONT_SIZE)
-	risk_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	risk_label.custom_minimum_size = Vector2(GearDetailBox.WIDTH, 0.0)
-	deny_label = TraderPanel._label(info, ROW_FONT_SIZE)
-	deny_label.add_theme_color_override("font_color", DANGER_COLOR)
-	compare_title = TraderPanel._label(info, ROW_FONT_SIZE)
-	compare_title.add_theme_color_override("font_color", FrontTheme.GOLD_COLOR)
-	compare_grid = GridContainer.new()
-	compare_grid.columns = 5
-	compare_grid.add_theme_constant_override("h_separation", 10)
-	info.add_child(compare_grid)
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(GearDetailBox.WIDTH + 20.0, DETAIL_HEIGHT)
+	scroll.custom_minimum_size = Vector2(SmithInfo.WIDTH + 12.0, GRID_SIZE.y)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	info.add_child(scroll)
-	detail = GearDetailBox.new()
-	scroll.add_child(detail)
+	parent.add_child(scroll)
+	info = SmithInfo.new()
+	scroll.add_child(info)
 
 
 func _refresh_info() -> void:
 	var item: Dictionary = GearLoadout.find(account, selected_uid)
-	for control: Control in [rate_label, ore_label, silver_label, risk_label, compare_title]:
-		control.visible = not item.is_empty()
-	compare_grid.visible = not item.is_empty()
-	deny_label.visible = false
 	if item.is_empty():
 		selected_uid = 0
-		level_label.text = tr("UI_SMITH_SELECT_HINT")
-		level_label.add_theme_color_override("font_color", NOTE_COLOR)
-		detail.show_empty("")
+		info.show_empty()
 		refine_button.disabled = true
 		return
-	level_label.add_theme_color_override("font_color", FrontTheme.GOLD_COLOR)
-	level_label.text = (tr("UI_SMITH_LEVEL") % [GearItem.refine(item), smith.target_level(item)])
-	var rate: float = smith.success_rate(item)
-	rate_label.text = tr("UI_SMITH_RATE") % GearText.number(rate * 100.0)
-	rate_label.add_theme_color_override("font_color", DANGER_COLOR if rate < 1.0 else SAFE_COLOR)
-	var ore: String = smith.ore_id(item)
-	var ore_have: int = Trader.ore_count(account, ore)
-	var ore_need: int = smith.ore_cost(item)
-	ore_label.text = (
-		tr("UI_SMITH_ORE")
-		% [tr(TraderPanel.ore_name_key(ore)) if not ore.is_empty() else "—", ore_need, ore_have]
-	)
-	ore_label.add_theme_color_override(
-		"font_color", DANGER_COLOR if ore_have < ore_need else Color.WHITE
-	)
-	var silver_have: int = int(account.get(Trader.KEY_SILVER, 0))
-	var silver_need: int = smith.silver_cost(item)
-	silver_label.text = tr("UI_SMITH_SILVER") % [silver_need, silver_have]
-	silver_label.add_theme_color_override(
-		"font_color", DANGER_COLOR if silver_have < silver_need else Color.WHITE
-	)
-	risk_label.text = tr("UI_SMITH_RISK") if smith.can_fail(item) else tr("UI_SMITH_SAFE")
-	risk_label.add_theme_color_override(
-		"font_color", DANGER_COLOR if smith.can_fail(item) else NOTE_COLOR
-	)
-	_show_compare(item)
-	detail.show_item(item, smith.catalog)
 	var reason: String = smith.check_refine(account, selected_uid, worn_by_others)
-	deny_label.visible = reason != Smith.OK
-	deny_label.text = tr("UI_SMITH_DENY_" + reason.to_upper()) if reason != Smith.OK else ""
+	info.show_item(item, smith, account, reason)
 	refine_button.disabled = reason != Smith.OK
-
-
-## 成功後的數值：GearBag.compare（目前 → 成功後）裡有變的列。
-func _show_compare(item: Dictionary) -> void:
-	CardsPage._clear(compare_grid)
-	compare_deltas.clear()
-	compare_title.text = tr("UI_SMITH_COMPARE_TITLE") % smith.target_level(item)
-	var before_list: Array[Dictionary] = [item]
-	var after_list: Array[Dictionary] = [smith.preview(item)]
-	for row: Dictionary in GearBag.compare(after_list, before_list, smith.catalog):
-		var stat: String = str(row[GearBag.KEY_STAT])
-		var before: float = float(row[GearBag.KEY_BEFORE])
-		var after: float = float(row[GearBag.KEY_AFTER])
-		if absf(after - before) < GearText.EPSILON:
-			continue
-		var color: Color = GearText.delta_color(before, after)
-		var cells: PackedStringArray = [
-			GearText.stat_name(stat),
-			GearText.stat_value(stat, before),
-			"→",
-			GearText.stat_value(stat, after),
-			GearText.delta_text(stat, before, after),
-		]
-		for k: int in cells.size():
-			var label: Label = TraderPanel._label(compare_grid, ROW_FONT_SIZE)
-			label.text = cells[k]
-			if k >= 3:
-				label.add_theme_color_override("font_color", color)
-		compare_deltas[stat] = compare_grid.get_child(compare_grid.get_child_count() - 1) as Label
 
 
 # ---- 二次確認 ----
@@ -455,7 +357,7 @@ func _build_confirm() -> void:
 	confirm_button.pressed.connect(func() -> void: confirm_refine())
 
 
-## 二次確認的內文：成功率、失敗時會失去的東西（裝備、卡片、穿著中的欄位）、消耗。
+## 二次確認的內文：成功率、失敗時會失去的東西（裝備、穿著中的欄位）、會退回收藏的卡片、消耗。
 func _confirm_text(item: Dictionary) -> String:
 	var item_name: String = GearText.name_of(item)
 	var level: int = GearItem.refine(item)
@@ -472,16 +374,16 @@ func _confirm_text(item: Dictionary) -> String:
 		tr("UI_SMITH_CONFIRM_LOSE"),
 		tr("UI_SMITH_CONFIRM_LOSE_ITEM") % [item_name, level],
 	]
-	var names: PackedStringArray = []
-	for card_id: String in Smith.cards_on(item):
-		names.append(CardText.name_of(card_id))
-	if not names.is_empty():
-		lines.append(tr("UI_SMITH_CONFIRM_LOSE_CARDS") % "、".join(names))
 	var slot: String = GearLoadout.slot_of_uid(character, int(item.get(GearItem.KEY_UID, 0)))
 	if slot == GearSlots.WEAPON:
 		lines.append(tr("UI_SMITH_CONFIRM_LOSE_WEAPON"))
 	elif not slot.is_empty():
 		lines.append(tr("UI_SMITH_CONFIRM_LOSE_SLOT") % GearText.equip_slot_name(slot))
+	var names: PackedStringArray = []
+	for card_id: String in Smith.cards_on(item):
+		names.append(CardText.name_of(card_id))
+	if not names.is_empty():
+		lines.append(tr("UI_SMITH_CONFIRM_CARDS_RETURN") % "、".join(names))
 	var ore: String = smith.ore_id(item)
 	lines.append(
 		(
@@ -494,10 +396,10 @@ func _confirm_text(item: Dictionary) -> String:
 
 func _failure_message(item_name: String) -> String:
 	var text: String = tr("UI_SMITH_FAIL_MESSAGE") % item_name
-	var lost: PackedStringArray = last_result[Smith.KEY_LOST_CARDS]
-	if not lost.is_empty():
+	var returned: PackedStringArray = last_result[Smith.KEY_RETURNED_CARDS]
+	if not returned.is_empty():
 		var names: PackedStringArray = []
-		for card_id: String in lost:
+		for card_id: String in returned:
 			names.append(CardText.name_of(card_id))
 		text += tr("UI_SMITH_FAIL_CARDS") % "、".join(names)
 	if int(last_result[Smith.KEY_REEQUIPPED]) != 0:
