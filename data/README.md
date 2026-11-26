@@ -154,6 +154,7 @@
 | | `flying`（飛行） | 無視地形直線飛 | — |
 | | `flank`（包抄） | 離玩家遠時從側面繞，`distance` 以內直接衝 | `distance`、`angle_deg`（偏多少度） |
 | | `hop`（跳躍） | 以 `speed_multiplier` 倍速走 `hop_time` 秒、停 `pause` 秒 | `hop_time`、`pause`、`speed_multiplier` |
+| | `burrow`（鑽地） | 離玩家超過 `surface_distance` 時鑽進地下、以 `speed_multiplier` 倍速前進（打不到、不攻擊）；到 `surface_distance` 以內鑽出來，至少待 `surface_time` 秒 | `surface_distance`、`speed_multiplier`、`surface_time` |
 | 技能 | `charge`（衝撞） | 玩家在 `range` 內時停 `windup` 秒，朝玩家衝 `dash_time` 秒 | `range`、`windup`、`dash_time`、`speed_multiplier`、`cooldown` |
 | | `shoot`（遠程射擊） | 攻擊改成射箭（傷害 = `contact_damage`，間隔 = `attack_interval`）；太近就後退 | `range`（射程）、`keep_distance`、`retreat_distance`、`projectile_speed`、`projectile_radius` |
 | | `slam`（重擊） | 地上的圓形預警，`windup` 秒後結算。`target`：`self`（自己腳下）或 `player`（玩家的位置）；`count` > 1 時每隔 `spacing` 秒在玩家位置補一個。`inner_radius` > 0 是環（內圈安全）；`pool_duration` > 0 時每個圓結算後留下毒池（每秒 `pool_damage`） | `windup`、`radius`、`damage`、`target`、`count`、`spacing`、`inner_radius`、`pool_duration`、`pool_damage`、`range`、`cooldown` |
@@ -168,6 +169,9 @@
 | | `blink`（閃離） | 自己腳下的圓形預警，結算時瞬移到離玩家更遠 `distance` 的地方（被擋住就換方向） | `windup`、`radius`、`damage`、`distance`、`range`、`cooldown` |
 | 特性 | `swarm`（成群） | 一次生 `group_size` 隻，散在 `group_spread` 半徑內 | `group_size`、`group_spread` |
 | | `heavy`（沉重） | 不被擊退，控制（緩速、凍結、暈眩）的時間縮短 `cc_resistance` | `cc_resistance`（0～1） |
+| | `armored`（堅甲） | 受到玩家的傷害 × (1 − `reduction`) | `reduction`（0～1） |
+| | `stealth`（隱形） | 生成後隱形（打不到、不攻擊），離玩家 `reveal_distance` 以內或過了 `max_time` 秒現身，之後不再隱形 | `reveal_distance`、`max_time` |
+| | `burning_remains`（餘燼） | 被打死時在原地預警 `windup` 秒，之後留下半徑 `radius` 的火 `duration` 秒，玩家在裡面每秒 `damage`（乘這隻怪的傷害倍率），命中給 `element` 的狀態 | `radius`、`windup`、`duration`、`damage`、`element` |
 
 - 重擊到召喚、彈幕、齊射是**預警招式**：一般怪在冷卻好了、玩家在 `range` 內、沒被控制時放，預備期間原地不動。傷害乘上難度的敵人傷害倍率（菁英的傷害倍率只乘接觸傷害，不乘招式）。
 - 全場同時預備中的一般怪招式最多 `engine/crowd.json` 的 `enemies.cast_limit` 個；超過時那一招這次不放，冷卻照算。

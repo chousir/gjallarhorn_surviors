@@ -8,6 +8,7 @@ extends AutoTestScenario
 ## 最後把災主打死：戰鬥結束、結算顯示「遠征成功」（截圖）。
 ## 玩家無敵、不攻擊（只看頭目）；一般生成全部停止；遊戲速度 ×2（等冷卻）。
 ## --from=<n>：從第 n 隻（1 起算）開始，前面的跳過（只看後面幾隻時用）。
+## 其他地圖的頭目情境（deeps_boss）繼承這個檔，覆寫 _map_id 與 _before_bosses。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const MAP_ID: String = "map_ashen_marches"
@@ -34,7 +35,7 @@ var _battle: Battle
 
 
 func run() -> void:
-	Arena.map_override = MAP_ID
+	Arena.map_override = _map_id()
 	Arena.requested_class_id = "swordsman"
 	Arena.level_up_draft = false
 	Arena.run_loot = false
@@ -42,7 +43,7 @@ func run() -> void:
 	get_tree().change_scene_to_file(ARENA_SCENE)
 	await wait_frames(3)
 	_arena = get_tree().current_scene as Arena
-	if not check(_arena != null, "已載入灰燼原野"):
+	if not check(_arena != null, "已載入 %s" % _map_id()):
 		return
 	_battle = _arena.battle
 	if not check(_battle.director != null, "有生成導演"):
@@ -53,15 +54,26 @@ func run() -> void:
 	_battle.combat_enabled = false
 	_battle.enemies.clear()
 	_arena.debug_panel.set_invincible(true)
+	await _before_bosses()
 	Engine.time_scale = TIME_SCALE
 	var step: int = 1
 	var first: int = maxi(1, get_arg("from", "1").to_int())
-	for entry: Variant in GameData.get_map(MAP_ID)["bosses"]:
+	for entry: Variant in GameData.get_map(_map_id())["bosses"]:
 		if step >= first:
 			await _show_boss(str((entry as Dictionary)["id"]), step)
 		step += 1
 	Engine.time_scale = 1.0
 	await _clear_with_calamity()
+
+
+## 這個情境的地圖（繼承的情境覆寫）。
+func _map_id() -> String:
+	return MAP_ID
+
+
+## 頭目登場之前要看的東西（繼承的情境覆寫；這裡沒有）。
+func _before_bosses() -> void:
+	await wait_frames(1)
 
 
 func _show_boss(monster_id: String, step: int) -> void:
@@ -233,8 +245,11 @@ func _place_player(
 	if absf(boss_at.distance_to(_battle.motor.position) - distance) <= slack:
 		return
 	for turn: float in PLACE_TURNS_DEG:
-		var spot: Vector2 = _battle.map.clamp_to_bounds(
-			boss_at + direction.rotated(deg_to_rad(turn)) * distance, _battle.motor.radius
+		var spot: Vector2 = _battle.map.resolve_circle(
+			_battle.map.clamp_to_bounds(
+				boss_at + direction.rotated(deg_to_rad(turn)) * distance, _battle.motor.radius
+			),
+			_battle.motor.radius
 		)
 		if absf(boss_at.distance_to(spot) - distance) <= slack:
 			_battle.motor.position = spot

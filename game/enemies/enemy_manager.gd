@@ -85,6 +85,8 @@ var type_attack_interval: PackedFloat32Array = []
 var type_attack_range: PackedFloat32Array = []
 ## 怪物階級（RANK_*，索敵優先順序用，S1.4-09）。
 var type_rank: PackedInt32Array = []
+## 受到玩家傷害的倍率（特性 armored；沒有時為 1）。
+var type_damage_taken: PackedFloat32Array = []
 ## 推擠時的重量（半徑平方）：大隻的比較推不動。
 var type_mass: PackedFloat32Array = []
 ## 各種怪的菁英版的種類索引（EliteRoster；沒有菁英版時為 NONE）。
@@ -169,6 +171,7 @@ func _init(
 		type_max_hp.append(float(monster.get("max_hp", 0.0)))
 		type_damage.append(float(monster.get("contact_damage", 0.0)))
 		type_rank.append(maxi(0, RANK_IDS.find(str(monster.get("rank", "normal")))))
+		type_damage_taken.append(float(monster.get(MonsterAbilities.KEY_DAMAGE_TAKEN, 1.0)))
 		type_mass.append(radius * radius)
 		type_elite.append(NONE)
 		# 流場外擴與障礙物索引以「一般怪」的最大半徑為準；菁英、頭目比較大，另外處理。
@@ -344,10 +347,12 @@ func damage(index: int, amount: float) -> bool:
 
 
 ## 身體與「center 為圓心、radius 為半徑的圓」重疊的所有活著的怪物索引。
+## 鑽在地下與隱形中的怪（abilities.hidden）不算：打不到、不會被選為目標。
 func query_circle(center: Vector2, radius: float) -> PackedInt32Array:
 	var result: PackedInt32Array = []
+	var hidden: PackedByteArray = abilities.hidden
 	for index: int in grid.query_circle(center, radius + max_radius):
-		if index >= count or hp[index] <= 0.0:
+		if index >= count or hp[index] <= 0.0 or hidden[index] != 0:
 			continue
 		var reach: float = radius + radii[index]
 		if positions[index].distance_squared_to(center) <= reach * reach:
@@ -370,8 +375,9 @@ func query_segment(
 	var middle: Vector2 = from + half
 	var first: int = NONE
 	var first_along: float = INF
+	var hidden: PackedByteArray = abilities.hidden
 	for index: int in grid.query_circle(middle, half.length() + radius + max_radius):
-		if index >= count or hp[index] <= 0.0:
+		if index >= count or hp[index] <= 0.0 or hidden[index] != 0:
 			continue
 		if skip_count > 0 and _skipped(uids[index], skip, skip_from, skip_count):
 			continue
@@ -599,6 +605,7 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 			and attack_timers[i] <= 0.0
 			and hp[i] > 0.0
 			and can_act
+			and abilities.hidden[i] == 0
 			and (
 				(_near_obstacle[cell] == 0 and distance_sq <= _sight_free_sq)
 				or map.line_of_sight(position, player_position)

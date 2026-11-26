@@ -1,5 +1,5 @@
 {
-	"_doc": "成就（WP6.1；S1.10-06、03-formulas.md 第 18.2 節【提案】）。帳號共用；達成後到吟遊史官領取傳頌點數（每個成就一次）。kind：clear_map（target = 地圖 ID，首次通關）、slay（target = 頭目或災主 ID，首殺）、job_level（任一角色 Job 等級達到 goal）、kills（累積擊殺）、refines（累積精煉成功）、card_kinds（收集過的魔物卡片種類）。順序就是史官介面的順序。第二張地圖的成就在 WP6.4 加。",
+	"_doc": "成就（WP6.1；S1.10-06、03-formulas.md 第 18.2 節【提案】）。帳號共用；達成後到吟遊史官領取傳頌點數（每個成就一次）。kind：clear_map（target = 地圖 ID，首次通關）、slay（target = 頭目或災主 ID，首殺）、job_level（任一角色 Job 等級達到 goal）、kills（累積擊殺）、refines（累積精煉成功）、card_kinds（收集過的魔物卡片種類）。順序就是史官介面的順序。第二張地圖（廢棄礦坑）的成就在 WP6.4 加；ach_cards_13 的目標跟著卡片數（26）。",
 	"achievements": [
 		{
 			"id": "ach_clear_ashen_marches",
@@ -49,6 +49,54 @@
 			"goal": 1,
 			"points": 3
 		},
+		{
+			"id": "ach_clear_nidavellir_deeps",
+			"name": "礦坑的回聲",
+			"kind": "clear_map",
+			"target": "map_nidavellir_deeps",
+			"goal": 1,
+			"points": 5
+		},
+		{
+			"id": "ach_slay_mini_forge_warden",
+			"name": "熄滅的爐火",
+			"kind": "slay",
+			"target": "mini_forge_warden",
+			"goal": 1,
+			"points": 1
+		},
+		{
+			"id": "ach_slay_mini_great_worm",
+			"name": "岩脈平息",
+			"kind": "slay",
+			"target": "mini_great_worm",
+			"goal": 1,
+			"points": 1
+		},
+		{
+			"id": "ach_slay_mini_rune_golem",
+			"name": "符文碎裂",
+			"kind": "slay",
+			"target": "mini_rune_golem",
+			"goal": 1,
+			"points": 1
+		},
+		{
+			"id": "ach_slay_mini_fallen_smith",
+			"name": "鐵砧沉默",
+			"kind": "slay",
+			"target": "mini_fallen_smith",
+			"goal": 1,
+			"points": 1
+		},
+		{
+			"id": "ach_slay_boss_fafnir_shade",
+			"name": "龍影消散",
+			"kind": "slay",
+			"target": "boss_fafnir_shade",
+			"goal": 1,
+			"points": 3
+		},
 		{"id": "ach_job_10", "name": "學徒出師", "kind": "job_level", "goal": 10, "points": 2},
 		{"id": "ach_job_20", "name": "老練的遠征者", "kind": "job_level", "goal": 20, "points": 2},
 		{"id": "ach_job_30", "name": "技藝精通", "kind": "job_level", "goal": 30, "points": 3},
@@ -63,6 +111,6 @@
 		{"id": "ach_refines_100", "name": "符文匠心", "kind": "refines", "goal": 100, "points": 3},
 		{"id": "ach_cards_5", "name": "收藏的開端", "kind": "card_kinds", "goal": 5, "points": 1},
 		{"id": "ach_cards_10", "name": "魔物圖譜", "kind": "card_kinds", "goal": 10, "points": 2},
-		{"id": "ach_cards_13", "name": "九界見聞", "kind": "card_kinds", "goal": 13, "points": 3}
+		{"id": "ach_cards_13", "name": "九界見聞", "kind": "card_kinds", "goal": 26, "points": 3}
 	]
 }

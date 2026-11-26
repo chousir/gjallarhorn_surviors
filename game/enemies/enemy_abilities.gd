@@ -5,7 +5,12 @@ extends RefCounted
 ##
 ## 每種怪：一個移動方式、最多 MAX_SKILLS 個技能。每隻怪：一個行為階段（PHASE_*）與每個技能的冷卻。
 ## - 移動方式：chase（沿流場追玩家，EnemyManager 算好的速度）、flying（無視地形直線飛）、
-##   flank（遠處從側面繞過來）、hop（走一下停一下）。
+##   flank（遠處從側面繞過來）、hop（走一下停一下）、burrow（離玩家遠時鑽進地下加速前進，
+##   到 surface_distance 內鑽出來，至少待 surface_time 秒才再鑽下去）。
+## - 隱形（特性 stealth）：生成後隱形，離玩家 stealth_reveal 以內或過了 stealth_time 秒現身，之後
+##   不再隱形。
+## - 鑽在地下與隱形中的怪 hidden = 1：EnemyManager 的範圍查詢略過它（打不到、不會被選為目標），
+##   它也不攻擊、不放招。
 ## - charge：冷卻好了、離玩家夠近時停下預備，預備結束朝預備開始時的玩家方向直線衝刺。
 ## - shoot：保持距離、太近就後退；攻擊改成射投射物（EnemyManager 記在 step_shots）。
 ## - 預警招式（MonsterAbilities.CAST_SKILLS）：冷卻好了、玩家在 range 內、沒被控制時記下來，
@@ -24,7 +29,8 @@ const MOVE_CHASE: int = 0
 const MOVE_FLYING: int = 1
 const MOVE_FLANK: int = 2
 const MOVE_HOP: int = 3
-const MOVE_IDS: PackedStringArray = ["chase", "flying", "flank", "hop"]
+const MOVE_BURROW: int = 4
+const MOVE_IDS: PackedStringArray = ["chase", "flying", "flank", "hop", "burrow"]
 const SKILL_CHARGE: int = 0
 const SKILL_SHOOT: int = 1
 const SKILL_CAST: int = 2
@@ -39,6 +45,7 @@ const PARAM_STRIDE: int = 5
 const MOVE_PARAM_KEYS: Dictionary = {
 	MOVE_FLANK: ["distance", "angle_deg"],
 	MOVE_HOP: ["hop_time", "pause", "speed_multiplier"],
+	MOVE_BURROW: ["surface_distance", "speed_multiplier", "surface_time"],
 }
 const SKILL_PARAM_KEYS: Dictionary = {
 	SKILL_CHARGE: ["range", "windup", "dash_time", "speed_multiplier", "cooldown"],
@@ -65,6 +72,9 @@ var type_skill_counts: PackedInt32Array = []
 var type_active: PackedByteArray = []
 var type_shot_slot: PackedInt32Array = []
 var type_wall: PackedByteArray = []
+## 隱形：現身距離（0 = 不會隱形）與最長秒數。
+var type_stealth_reveal: PackedFloat32Array = []
+var type_stealth_time: PackedFloat32Array = []
 
 ## 每隻怪：階段、階段剩餘時間、階段的速度（衝刺與指令；單位／秒）、衝撞用的是第幾格、
 ## 各技能的冷卻（每隻 MAX_SKILLS 格）、這一步要開始的預警招式（技能格或 NONE）、放招的狀態。
@@ -75,6 +85,10 @@ var phase_slots: PackedInt32Array = []
 var skill_timers: PackedFloat32Array = []
 var pending: PackedInt32Array = []
 var casts: Array[MonsterCast] = []
+## 鑽在地下或隱形中（1 = 範圍查詢略過、不攻擊、不放招）；鑽地與隱形的計時（負值 = 剛生成，
+## 鑽地：鑽出來後還要待多久；隱形：還能隱形多久，0 = 已現身）。
+var hidden: PackedByteArray = []
+var conceal_timers: PackedFloat32Array = []
 ## 同時預備中的預警招式上限（balance 的 enemies.cast_limit）。
 var cast_limit: int = 0
 ## 預警招式的傷害倍率（難度；生成導演設定）。
@@ -96,6 +110,8 @@ func _init(monsters: Array[Dictionary], capacity: int, config: Dictionary) -> vo
 	skill_timers.resize(capacity * MAX_SKILLS)
 	pending.resize(capacity)
 	casts.resize(capacity)
+	hidden.resize(capacity)
+	conceal_timers.resize(capacity)
 
 
 ## 一種怪的技能參數（第 slot 格技能的第 param 個參數）。
@@ -116,6 +132,8 @@ func reset(index: int) -> void:
 	phase_slots[index] = NONE
 	pending[index] = NONE
 	casts[index] = null
+	hidden[index] = 0
+	conceal_timers[index] = -1.0
 	for slot: int in MAX_SKILLS:
 		skill_timers[index * MAX_SKILLS + slot] = 0.0
 
@@ -129,6 +147,8 @@ func move(from: int, to: int) -> void:
 	pending[to] = pending[from]
 	casts[to] = casts[from]
 	casts[from] = null
+	hidden[to] = hidden[from]
+	conceal_timers[to] = conceal_timers[from]
 	for slot: int in MAX_SKILLS:
 		skill_timers[to * MAX_SKILLS + slot] = skill_timers[from * MAX_SKILLS + slot]
 
@@ -174,8 +194,18 @@ func behave(
 		return _charging(i, first + phase_slots[i], phase, timer, desired)
 	var distance_sq: float = to_player.length_squared()
 	var result: Vector2 = desired
-	if type_move[type_index] != MOVE_CHASE:
+	if type_stealth_reveal[type_index] > 0.0:
+		_stealth(i, type_index, distance_sq, delta)
+	var move_mode: int = type_move[type_index]
+	if move_mode == MOVE_BURROW:
+		result = _burrow(i, type_index * PARAM_STRIDE, desired, distance_sq, delta)
+	elif move_mode != MOVE_CHASE:
 		result = _move(i, type_index, phase, timer, desired, to_player, distance_sq, uid)
+	if hidden[i] != 0:
+		# 地下與隱形中：不放招，冷卻照算。
+		for slot: int in skill_count:
+			skill_timers[own + slot] -= delta
+		return result
 	# 冷卻的倒數和技能的判斷在同一圈（每格先倒數再判斷）。
 	for slot: int in skill_count:
 		var cooldown: float = skill_timers[own + slot] - delta
@@ -286,6 +316,42 @@ func _move(
 	return desired
 
 
+## 鑽地：離玩家超過 surface_distance、而且鑽出來後待滿 surface_time 秒時鑽下去，在地下以
+## speed_multiplier 倍速前進；到 surface_distance 以內鑽出來。剛生成的怪離玩家遠就直接鑽下去。
+func _burrow(i: int, base: int, desired: Vector2, distance_sq: float, delta: float) -> Vector2:
+	var surface: float = type_move_params[base]
+	var near: bool = distance_sq <= surface * surface
+	if hidden[i] != 0:
+		if not near:
+			return desired * type_move_params[base + 1]
+		hidden[i] = 0
+		conceal_timers[i] = type_move_params[base + 2]
+		return desired
+	var timer: float = conceal_timers[i] - delta
+	conceal_timers[i] = timer
+	if timer <= 0.0 and not near:
+		hidden[i] = 1
+		return desired * type_move_params[base + 1]
+	return desired
+
+
+## 隱形：剛生成時開始隱形，離玩家 stealth_reveal 以內或時間到就現身，之後不再隱形。
+func _stealth(i: int, type_index: int, distance_sq: float, delta: float) -> void:
+	var timer: float = conceal_timers[i]
+	if timer < 0.0:
+		hidden[i] = 1
+		conceal_timers[i] = type_stealth_time[type_index]
+		return
+	if hidden[i] == 0:
+		return
+	timer -= delta
+	var reveal: float = type_stealth_reveal[type_index]
+	if timer <= 0.0 or distance_sq <= reveal * reveal:
+		hidden[i] = 0
+		timer = 0.0
+	conceal_timers[i] = timer
+
+
 ## 衝撞的預備與衝刺。slot_index：技能格在 type_skills 的索引。
 func _charging(i: int, slot_index: int, phase: int, timer: float, desired: Vector2) -> Vector2:
 	var base: int = slot_index * PARAM_STRIDE
@@ -321,7 +387,11 @@ func _add_type(monster: Dictionary) -> void:
 			shot_slot = slot
 	type_shot_slot.append(shot_slot)
 	type_skill_counts.append(mini(skills.size(), MAX_SKILLS))
-	type_active.append(1 if big or move_mode != MOVE_CHASE or not skills.is_empty() else 0)
+	var reveal: float = float(monster.get(MonsterAbilities.KEY_STEALTH_REVEAL, 0.0))
+	type_stealth_reveal.append(reveal)
+	type_stealth_time.append(float(monster.get(MonsterAbilities.KEY_STEALTH_TIME, 0.0)))
+	var active: bool = big or move_mode != MOVE_CHASE or not skills.is_empty() or reveal > 0.0
+	type_active.append(1 if active else 0)
 	var wall: int = WALL_NORMAL
 	if move_mode == MOVE_FLYING:
 		wall = WALL_FLYING

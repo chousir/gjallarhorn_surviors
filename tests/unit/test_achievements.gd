@@ -74,7 +74,20 @@ func test_data() -> void:
 
 ## 點數預算（第 18.2 節【提案】）：只靠第一張地圖的成就升不滿全部特權，第二張地圖的成就補上。
 func test_point_budget() -> void:
-	assert_lt(_table.total_points(), PrivilegeShop.total_cost(_config), "第一張地圖不夠升滿")
+	var deeps: int = 0
+	for i: int in _table.size():
+		var target: String = _table.target_of(i)
+		if (
+			target == "map_nidavellir_deeps"
+			or GameData.map_monsters("map_nidavellir_deeps").any(
+				func(m: Dictionary) -> bool: return str(m.get("id", "")) == target
+			)
+		):
+			deeps += _table.points_of(i)
+	var cost: int = PrivilegeShop.total_cost(_config)
+	assert_eq(deeps, 12, "廢棄礦坑：通關 5、頭目各 1、災主 3")
+	assert_lt(_table.total_points() - deeps, cost, "只靠第一張地圖不夠升滿")
+	assert_gte(_table.total_points(), cost, "加上廢棄礦坑就升得滿")
 
 
 # ---- 公式 ----

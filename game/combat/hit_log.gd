@@ -69,7 +69,8 @@ func clear() -> void:
 
 ## 對怪物 index 造成 amount 點傷害並記錄；怪物已經死了就不算，回傳 false。
 ## 目標的易傷在這裡乘上（03-formulas.md 第 3 節的 × (1 + 目標易傷%)），魔物卡片的「對某種怪的傷害」
-## 也在這裡乘上（第 16.1 節）；記錄的是實際造成的傷害。
+## 也在這裡乘上（第 16.1 節），怪物的堅甲（受到的傷害倍率 type_damage_taken）也是；記錄的是實際
+## 造成的傷害。
 func strike(
 	enemies: EnemyManager,
 	index: int,
@@ -91,6 +92,7 @@ func strike(
 	var type_index: int = enemies.types[index]
 	if type_index < type_multipliers.size():
 		amount *= type_multipliers[type_index]
+	amount *= enemies.type_damage_taken[type_index]
 	if direct and (bonus_vs_chilled != 0.0 or bonus_vs_frozen != 0.0 or bonus_vs_burning != 0.0):
 		amount *= 1.0 + status_bonus(statuses, index)
 	positions.append(enemies.positions[index])

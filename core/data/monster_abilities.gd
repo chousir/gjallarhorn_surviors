@@ -6,7 +6,9 @@ extends RefCounted
 ## 怪物的 move、skills、traits 每一項可以寫 id、中文名（name），或 {"id": …, 參數: 值} 覆寫預設值。
 ## 展開後：move 是一個物件、skills 與 traits 是物件陣列，每個物件 = {"id": …} + 全部參數（預設值
 ## 合併覆寫）。特性另外寫成其他程式讀的欄位：heavy → knockback_immune、cc_resistance；
-## swarm → group_size、group_spread。沒有 heavy 的怪 cc_resistance = 0、knockback_immune = false。
+## swarm → group_size、group_spread；armored → damage_taken（受到的傷害倍率 = 1 − reduction）；
+## stealth → stealth_reveal、stealth_time；burning_remains → death_pool（死後留下的火）。
+## 沒有 heavy 的怪 cc_resistance = 0、knockback_immune = false；沒有 armored 的 damage_taken = 1。
 ##
 ## 預警招式（CAST_SKILLS）另外可以寫技能庫沒有的 CAST_EXTRA_PARAMS（元素、追蹤、權重、連招），
 ## range 可以寫成 [最小, 最大]（展開成 min_range 與 range）。怪物的 element 是它每一招的預設元素。
@@ -35,6 +37,14 @@ const CAST_SKILLS: PackedStringArray = [
 ]
 const TRAIT_HEAVY: String = "heavy"
 const TRAIT_SWARM: String = "swarm"
+const TRAIT_ARMORED: String = "armored"
+const TRAIT_STEALTH: String = "stealth"
+const TRAIT_BURNING: String = "burning_remains"
+## 展開後的欄位：受到的傷害倍率、隱形的現身距離與最長秒數、死後留下的火。
+const KEY_DAMAGE_TAKEN: String = "damage_taken"
+const KEY_STEALTH_REVEAL: String = "stealth_reveal"
+const KEY_STEALTH_TIME: String = "stealth_time"
+const KEY_DEATH_POOL: String = "death_pool"
 const SUMMON: String = "summon"
 const SLAM: String = "slam"
 const SLAM_TARGETS: PackedStringArray = ["self", "player"]
@@ -231,6 +241,7 @@ func _entry(raw: Variant, kind: String, where: String) -> Dictionary:
 static func _apply_traits(monster: Dictionary) -> void:
 	monster["cc_resistance"] = 0.0
 	monster["knockback_immune"] = false
+	monster[KEY_DAMAGE_TAKEN] = 1.0
 	for entry: Dictionary in monster["traits"]:
 		match str(entry["id"]):
 			TRAIT_HEAVY:
@@ -239,6 +250,17 @@ static func _apply_traits(monster: Dictionary) -> void:
 			TRAIT_SWARM:
 				monster["group_size"] = int(entry.get("group_size", 1))
 				monster["group_spread"] = float(entry.get("group_spread", 0.0))
+			TRAIT_ARMORED:
+				monster[KEY_DAMAGE_TAKEN] = (
+					1.0 - clampf(float(entry.get("reduction", 0.0)), 0.0, 1.0)
+				)
+			TRAIT_STEALTH:
+				monster[KEY_STEALTH_REVEAL] = maxf(0.0, float(entry.get("reveal_distance", 0.0)))
+				monster[KEY_STEALTH_TIME] = maxf(0.0, float(entry.get("max_time", 0.0)))
+			TRAIT_BURNING:
+				var pool: Dictionary = entry.duplicate()
+				pool.erase("id")
+				monster[KEY_DEATH_POOL] = pool
 
 
 func _check_skills(

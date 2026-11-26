@@ -1,0 +1,823 @@
+{
+	"mobs": [
+		{
+			"id": "mob_bat",
+			"name": "礦坑蝙蝠",
+			"family": "beast",
+			"rank": "normal",
+			"move": "flying",
+			"traits": [
+				{
+					"id": "swarm",
+					"group_size": 6,
+					"group_spread": 1.8
+				}
+			],
+			"max_hp": 30.0,
+			"move_speed": 4.6,
+			"radius": 0.35,
+			"height": 0.8,
+			"contact_damage": 4.0,
+			"attack_interval": 1.2,
+			"attack_range": 1.0,
+			"spawn_weight": 0.0,
+			"greybox_color": "3a3040",
+			"xp": 1.0
+		},
+		{
+			"id": "mob_rock_beetle",
+			"name": "岩甲蟲",
+			"family": "beast",
+			"rank": "normal",
+			"traits": [
+				"armored",
+				"heavy"
+			],
+			"max_hp": 140.0,
+			"move_speed": 1.6,
+			"radius": 0.6,
+			"height": 0.8,
+			"contact_damage": 8.0,
+			"attack_interval": 1.5,
+			"attack_range": 1.0,
+			"spawn_weight": 0.0,
+			"greybox_color": "5a5048",
+			"xp": 3.0
+		},
+		{
+			"id": "mob_dvergr_miner",
+			"name": "墮落侏儒礦工",
+			"family": "humanoid",
+			"rank": "normal",
+			"max_hp": 120.0,
+			"move_speed": 2.6,
+			"radius": 0.5,
+			"height": 1.3,
+			"contact_damage": 8.0,
+			"attack_interval": 1.5,
+			"attack_range": 1.0,
+			"spawn_weight": 0.0,
+			"greybox_color": "7a6a5a",
+			"xp": 3.0
+		},
+		{
+			"id": "mob_dvergr_bolter",
+			"name": "侏儒弩手",
+			"family": "humanoid",
+			"rank": "normal",
+			"skills": [
+				{
+					"id": "shoot",
+					"range": 9.0,
+					"keep_distance": 7.0,
+					"retreat_distance": 4.0,
+					"projectile_speed": 11.0
+				}
+			],
+			"max_hp": 80.0,
+			"move_speed": 2.4,
+			"radius": 0.45,
+			"height": 1.3,
+			"contact_damage": 10.0,
+			"attack_interval": 2.2,
+			"spawn_weight": 0.0,
+			"greybox_color": "8a7a4a",
+			"xp": 4.0
+		},
+		{
+			"id": "mob_slag",
+			"name": "熔渣元素",
+			"family": "construct",
+			"rank": "normal",
+			"traits": [
+				"burning_remains"
+			],
+			"max_hp": 90.0,
+			"move_speed": 2.2,
+			"radius": 0.55,
+			"height": 1.2,
+			"contact_damage": 8.0,
+			"attack_interval": 1.5,
+			"attack_range": 1.0,
+			"spawn_weight": 0.0,
+			"greybox_color": "c0502a",
+			"xp": 3.0
+		},
+		{
+			"id": "mob_vein_worm",
+			"name": "礦脈蠕蟲",
+			"family": "beast",
+			"rank": "normal",
+			"move": "burrow",
+			"skills": [
+				{
+					"id": "slam",
+					"target": "self",
+					"windup": 0.6,
+					"radius": 1.8,
+					"damage": 18.0,
+					"range": 2.5,
+					"cooldown": 5.0
+				}
+			],
+			"max_hp": 100.0,
+			"move_speed": 2.6,
+			"radius": 0.5,
+			"height": 0.9,
+			"contact_damage": 8.0,
+			"attack_interval": 1.5,
+			"attack_range": 1.0,
+			"spawn_weight": 0.0,
+			"greybox_color": "8a6a7a",
+			"xp": 3.0
+		},
+		{
+			"id": "mob_rust_golem",
+			"name": "鐵鏽魔像",
+			"family": "construct",
+			"rank": "normal",
+			"traits": [
+				"heavy"
+			],
+			"max_hp": 480.0,
+			"move_speed": 1.6,
+			"radius": 0.75,
+			"height": 2.4,
+			"contact_damage": 22.0,
+			"attack_interval": 2.0,
+			"attack_range": 1.0,
+			"spawn_weight": 0.0,
+			"greybox_color": "7a4a32",
+			"xp": 9.0
+		},
+		{
+			"id": "mob_shade_draugr",
+			"name": "幽影屍鬼",
+			"family": "undead",
+			"rank": "normal",
+			"traits": [
+				"stealth"
+			],
+			"max_hp": 110.0,
+			"move_speed": 3.2,
+			"radius": 0.5,
+			"height": 1.7,
+			"contact_damage": 10.0,
+			"attack_interval": 1.5,
+			"attack_range": 1.0,
+			"spawn_weight": 0.0,
+			"greybox_color": "4a4a6a",
+			"xp": 3.0
+		}
+	],
+	"minibosses": [
+		{
+			"id": "mini_forge_warden",
+			"name": "熔爐監工",
+			"family": "humanoid",
+			"rank": "miniboss",
+			"element": "fire",
+			"skills": [
+				{
+					"id": "pool",
+					"range": [
+						3.0,
+						14.0
+					],
+					"windup": 0.8,
+					"radius": 2.2,
+					"damage": 14.0,
+					"count": 4,
+					"spread": 3.5,
+					"duration": 6.0,
+					"cooldown": 8.0
+				},
+				{
+					"id": "slam",
+					"range": [
+						0.0,
+						4.0
+					],
+					"target": "self",
+					"windup": 0.8,
+					"radius": 4.0,
+					"damage": 55.0,
+					"cooldown": 4.0
+				},
+				{
+					"id": "line_charge",
+					"range": [
+						4.0,
+						12.0
+					],
+					"windup": 0.8,
+					"length": 10.0,
+					"width": 2.2,
+					"damage": 55.0,
+					"dash_time": 0.5,
+					"cooldown": 6.0
+				}
+			],
+			"phases": [
+				{
+					"hp_below": 0.5,
+					"tempo": 0.85,
+					"skills": [
+						{
+							"id": "slam",
+							"range": [
+								0.0,
+								4.0
+							],
+							"target": "self",
+							"windup": 0.8,
+							"radius": 4.0,
+							"damage": 55.0,
+							"cooldown": 4.0
+						},
+						{
+							"id": "line_charge",
+							"range": [
+								4.0,
+								12.0
+							],
+							"windup": 0.8,
+							"length": 10.0,
+							"width": 2.2,
+							"damage": 55.0,
+							"dash_time": 0.5,
+							"cooldown": 6.0
+						},
+						{
+							"id": "pool",
+							"range": [
+								3.0,
+								14.0
+							],
+							"windup": 0.8,
+							"radius": 2.2,
+							"damage": 14.0,
+							"count": 6,
+							"spread": 3.5,
+							"duration": 6.0,
+							"cooldown": 7.0
+						},
+						{
+							"id": "slam",
+							"range": [
+								0.0,
+								12.0
+							],
+							"target": "player",
+							"windup": 0.9,
+							"radius": 2.8,
+							"damage": 60.0,
+							"pool_duration": 4.0,
+							"pool_damage": 14.0,
+							"cooldown": 9.0,
+							"combo": {
+								"repeat": 3.0,
+								"interval": 0.5
+							}
+						}
+					]
+				}
+			],
+			"traits": [
+				{
+					"id": "heavy",
+					"cc_resistance": 0.8
+				}
+			],
+			"max_hp": 4500.0,
+			"move_speed": 2.4,
+			"radius": 1.2,
+			"height": 2.6,
+			"contact_damage": 25.0,
+			"attack_interval": 1.5,
+			"attack_range": 0.6,
+			"spawn_weight": 0.0,
+			"greybox_color": "b0502a",
+			"xp": 60.0,
+			"attack_cooldown": 2.5
+		},
+		{
+			"id": "mini_great_worm",
+			"name": "巨型岩蟲",
+			"family": "beast",
+			"rank": "miniboss",
+			"element": "earth",
+			"skills": [
+				{
+					"id": "line_charge",
+					"range": [
+						4.0,
+						16.0
+					],
+					"windup": 0.9,
+					"length": 14.0,
+					"width": 2.6,
+					"damage": 70.0,
+					"dash_time": 0.5,
+					"cooldown": 5.0,
+					"track": 0.3
+				},
+				{
+					"id": "pounce",
+					"range": [
+						4.0,
+						14.0
+					],
+					"windup": 1.0,
+					"radius": 3.5,
+					"damage": 65.0,
+					"cooldown": 6.0
+				},
+				{
+					"id": "slam",
+					"range": [
+						0.0,
+						4.5
+					],
+					"target": "self",
+					"windup": 0.7,
+					"radius": 4.5,
+					"damage": 60.0,
+					"cooldown": 4.0
+				}
+			],
+			"phases": [
+				{
+					"hp_below": 0.5,
+					"tempo": 0.85,
+					"skills": [
+						{
+							"id": "slam",
+							"range": [
+								0.0,
+								4.5
+							],
+							"target": "self",
+							"windup": 0.7,
+							"radius": 4.5,
+							"damage": 60.0,
+							"cooldown": 4.0
+						},
+						{
+							"id": "pounce",
+							"range": [
+								4.0,
+								14.0
+							],
+							"windup": 1.0,
+							"radius": 3.5,
+							"damage": 65.0,
+							"cooldown": 6.0
+						},
+						{
+							"id": "line_charge",
+							"range": [
+								4.0,
+								16.0
+							],
+							"windup": 0.8,
+							"length": 14.0,
+							"width": 2.6,
+							"damage": 70.0,
+							"dash_time": 0.5,
+							"cooldown": 7.0,
+							"combo": {
+								"repeat": 3.0,
+								"interval": 0.4
+							}
+						},
+						{
+							"id": "rockfall",
+							"range": [
+								0.0,
+								16.0
+							],
+							"windup": 1.2,
+							"radius": 1.8,
+							"damage": 45.0,
+							"count": 6,
+							"spread": 4.0,
+							"cooldown": 8.0
+						}
+					]
+				}
+			],
+			"traits": [
+				{
+					"id": "heavy",
+					"cc_resistance": 0.8
+				}
+			],
+			"max_hp": 9000.0,
+			"move_speed": 2.6,
+			"radius": 1.4,
+			"height": 2.0,
+			"contact_damage": 30.0,
+			"attack_interval": 1.5,
+			"attack_range": 0.6,
+			"spawn_weight": 0.0,
+			"greybox_color": "8a6a5a",
+			"xp": 80.0,
+			"attack_cooldown": 2.5
+		},
+		{
+			"id": "mini_rune_golem",
+			"name": "符文魔像",
+			"family": "construct",
+			"rank": "miniboss",
+			"element": "frost",
+			"skills": [
+				{
+					"id": "slam",
+					"range": [
+						2.0,
+						8.0
+					],
+					"target": "self",
+					"windup": 1.1,
+					"radius": 8.0,
+					"inner_radius": 3.0,
+					"damage": 70.0,
+					"cooldown": 6.0
+				},
+				{
+					"id": "slam",
+					"range": [
+						0.0,
+						5.0
+					],
+					"target": "self",
+					"windup": 1.0,
+					"radius": 5.0,
+					"damage": 75.0,
+					"cooldown": 5.0
+				},
+				{
+					"id": "barrage",
+					"range": [
+						0.0,
+						14.0
+					],
+					"windup": 0.9,
+					"count": 12,
+					"damage": 35.0,
+					"projectile_speed": 7.0,
+					"projectile_radius": 0.4,
+					"cooldown": 7.0
+				}
+			],
+			"phases": [
+				{
+					"hp_below": 0.5,
+					"tempo": 0.85,
+					"skills": [
+						{
+							"id": "slam",
+							"range": [
+								2.0,
+								8.0
+							],
+							"target": "self",
+							"windup": 1.1,
+							"radius": 8.0,
+							"inner_radius": 3.0,
+							"damage": 70.0,
+							"cooldown": 6.0
+						},
+						{
+							"id": "slam",
+							"range": [
+								0.0,
+								5.0
+							],
+							"target": "self",
+							"windup": 1.0,
+							"radius": 5.0,
+							"damage": 75.0,
+							"cooldown": 5.0
+						},
+						{
+							"id": "slam",
+							"range": [
+								0.0,
+								12.0
+							],
+							"target": "player",
+							"windup": 1.0,
+							"radius": 3.0,
+							"damage": 70.0,
+							"count": 3,
+							"spacing": 0.6,
+							"cooldown": 6.0
+						},
+						{
+							"id": "barrage",
+							"range": [
+								0.0,
+								14.0
+							],
+							"windup": 0.9,
+							"count": 12,
+							"damage": 35.0,
+							"projectile_speed": 7.0,
+							"projectile_radius": 0.4,
+							"waves": 3,
+							"wave_interval": 0.4,
+							"rotate_deg": 15.0,
+							"cooldown": 8.0
+						}
+					]
+				}
+			],
+			"traits": [
+				{
+					"id": "heavy",
+					"cc_resistance": 0.8
+				}
+			],
+			"max_hp": 15000.0,
+			"move_speed": 1.9,
+			"radius": 1.5,
+			"height": 3.0,
+			"contact_damage": 35.0,
+			"attack_interval": 1.5,
+			"attack_range": 0.6,
+			"spawn_weight": 0.0,
+			"greybox_color": "5a7a9a",
+			"xp": 100.0,
+			"attack_cooldown": 2.5
+		},
+		{
+			"id": "mini_fallen_smith",
+			"name": "墮落鍛造師",
+			"family": "humanoid",
+			"rank": "miniboss",
+			"element": "fire",
+			"skills": [
+				{
+					"id": "volley",
+					"range": [
+						4.0,
+						16.0
+					],
+					"windup": 0.6,
+					"count": 3,
+					"spread_deg": 25.0,
+					"damage": 45.0,
+					"projectile_speed": 11.0,
+					"projectile_radius": 0.4,
+					"cooldown": 4.0
+				},
+				{
+					"id": "summon",
+					"windup": 1.0,
+					"monster": "mob_dvergr_miner",
+					"count": 6,
+					"radius": 3.5,
+					"cooldown": 12.0
+				},
+				{
+					"id": "cone",
+					"range": [
+						0.0,
+						4.5
+					],
+					"windup": 0.7,
+					"radius": 4.5,
+					"angle_deg": 130.0,
+					"damage": 70.0,
+					"cooldown": 3.0
+				}
+			],
+			"phases": [
+				{
+					"hp_below": 0.5,
+					"tempo": 0.85,
+					"skills": [
+						{
+							"id": "cone",
+							"range": [
+								0.0,
+								4.5
+							],
+							"windup": 0.7,
+							"radius": 4.5,
+							"angle_deg": 130.0,
+							"damage": 70.0,
+							"cooldown": 3.0
+						},
+						{
+							"id": "volley",
+							"range": [
+								4.0,
+								16.0
+							],
+							"windup": 0.6,
+							"count": 5,
+							"spread_deg": 35.0,
+							"damage": 45.0,
+							"projectile_speed": 11.0,
+							"projectile_radius": 0.4,
+							"cooldown": 4.0
+						},
+						{
+							"id": "summon",
+							"windup": 1.0,
+							"monster": "mob_dvergr_bolter",
+							"count": 4,
+							"radius": 3.5,
+							"cooldown": 14.0
+						},
+						{
+							"id": "slam",
+							"range": [
+								0.0,
+								14.0
+							],
+							"target": "player",
+							"windup": 1.0,
+							"radius": 3.0,
+							"damage": 70.0,
+							"cooldown": 7.0,
+							"combo": {
+								"repeat": 3.0,
+								"interval": 0.5
+							}
+						}
+					]
+				}
+			],
+			"traits": [
+				{
+					"id": "heavy",
+					"cc_resistance": 0.8
+				}
+			],
+			"max_hp": 20000.0,
+			"move_speed": 2.6,
+			"radius": 1.2,
+			"height": 2.6,
+			"contact_damage": 30.0,
+			"attack_interval": 1.5,
+			"attack_range": 0.6,
+			"spawn_weight": 0.0,
+			"greybox_color": "a0806a",
+			"xp": 120.0,
+			"attack_cooldown": 2.2
+		}
+	],
+	"bosses": [
+		{
+			"id": "boss_fafnir_shade",
+			"name": "法夫尼爾之影",
+			"family": "dragon",
+			"rank": "boss",
+			"element": "shadow",
+			"skills": [
+				{
+					"id": "cone",
+					"range": [
+						0.0,
+						10.0
+					],
+					"windup": 1.3,
+					"radius": 10.0,
+					"angle_deg": 60.0,
+					"damage": 110.0,
+					"cooldown": 6.0,
+					"track": 0.4,
+					"element": "fire"
+				},
+				{
+					"id": "slam",
+					"range": [
+						0.0,
+						5.5
+					],
+					"target": "self",
+					"windup": 0.8,
+					"radius": 5.5,
+					"damage": 100.0,
+					"cooldown": 4.0
+				},
+				{
+					"id": "rockfall",
+					"range": [
+						0.0,
+						16.0
+					],
+					"windup": 1.2,
+					"radius": 1.8,
+					"damage": 80.0,
+					"count": 7,
+					"spread": 4.0,
+					"cooldown": 8.0,
+					"element": "earth"
+				},
+				{
+					"id": "summon",
+					"windup": 1.0,
+					"monster": "mob_bat",
+					"count": 8,
+					"radius": 4.0,
+					"cooldown": 15.0
+				}
+			],
+			"phases": [
+				{
+					"hp_below": 0.5,
+					"tempo": 0.85,
+					"skills": [
+						{
+							"id": "slam",
+							"range": [
+								0.0,
+								5.5
+							],
+							"target": "self",
+							"windup": 0.8,
+							"radius": 5.5,
+							"damage": 100.0,
+							"cooldown": 4.0
+						},
+						{
+							"id": "cone",
+							"range": [
+								0.0,
+								12.0
+							],
+							"windup": 1.0,
+							"radius": 12.0,
+							"angle_deg": 60.0,
+							"damage": 110.0,
+							"cooldown": 9.0,
+							"track": 0.4,
+							"element": "fire",
+							"combo": {
+								"repeat": 3.0,
+								"interval": 0.5
+							}
+						},
+						{
+							"id": "rockfall",
+							"range": [
+								0.0,
+								16.0
+							],
+							"windup": 1.2,
+							"radius": 1.8,
+							"damage": 80.0,
+							"count": 10,
+							"spread": 4.5,
+							"cooldown": 8.0,
+							"element": "earth"
+						},
+						{
+							"id": "line_charge",
+							"range": [
+								4.0,
+								16.0
+							],
+							"windup": 0.9,
+							"length": 14.0,
+							"width": 3.0,
+							"damage": 110.0,
+							"dash_time": 0.5,
+							"cooldown": 7.0
+						},
+						{
+							"id": "summon",
+							"windup": 1.0,
+							"monster": "mob_slag",
+							"count": 6,
+							"radius": 4.0,
+							"cooldown": 16.0
+						}
+					]
+				}
+			],
+			"traits": [
+				{
+					"id": "heavy",
+					"cc_resistance": 0.8
+				}
+			],
+			"max_hp": 75000.0,
+			"move_speed": 3.0,
+			"radius": 2.0,
+			"height": 3.2,
+			"contact_damage": 45.0,
+			"attack_interval": 1.5,
+			"attack_range": 0.6,
+			"spawn_weight": 0.0,
+			"greybox_color": "8a64b4",
+			"xp": 300.0,
+			"attack_cooldown": 2.0
+		}
+	]
+}

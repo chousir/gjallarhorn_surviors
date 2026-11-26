@@ -180,6 +180,9 @@ var unlocked_skills: PackedStringArray = []
 var talents: TalentLoadout = null
 var talent_runtime: TalentRuntime = null
 
+## 死後留火（特性 burning_remains；這張地圖沒有這種怪時為 null）。
+var death_fire: DeathFire = null
+
 ## 種類索引 → 掉落的經驗值。
 var _type_xp: PackedFloat32Array = []
 ## 種類索引 → 階級 ID（data/monsters/ 的 rank）、卡片對應的怪物 ID（菁英 = 原本的一般怪）。
@@ -240,6 +243,7 @@ func _init(
 		map, roster, _section(balance, "enemies"), _section(balance, "statuses")
 	)
 	damage_taken = DamageTakenLog.new(enemies.type_ids)
+	death_fire = DeathFire.from_roster(roster, damage_taken)
 	spawner = EnemySpawner.new(enemies, map, rng, roster, _section(balance, "spawner"))
 	spawner.setup_elites(elite_config if elite_config is Dictionary else {}, loot_rng)
 	projectiles = ProjectileManager.new(map, _section(balance, "projectiles"))
@@ -536,6 +540,11 @@ func _resolve_hits() -> void:
 				_drop_loot(position, hits.types[k])
 			if meat_enabled:
 				meat.on_kill(position, enemies.type_rank[hits.types[k]])
+			if death_fire != null:
+				var scale: float = enemies.damage_scales[hits.indices[k]]
+				death_fire.drop(
+					self, hits.types[k], position, scale * enemies.abilities.damage_scale
+				)
 	var lifesteal: float = stats.bonus(StatIds.LIFESTEAL)
 	if lifesteal > 0.0 and direct_damage > 0.0:
 		run.heal(direct_damage * lifesteal)
