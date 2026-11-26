@@ -7,16 +7,16 @@
 
 - **階段**：6A 試玩回饋與資料重整（14／17 完成），插在 WP6.3 與 WP6.4 之間，做完回到 WP6.4。階段 1～5（含 3A、3B）與 WP6.1～6.3 都已完成。
 - **下一個工作包**：**WP6A.15 鐵匠介面、精煉失敗退卡**（`docs/plans/phase-06a-playtest-fixes.md` 的 G 類共同規則與 WP6A.15）。凍結快照還是 WP6A.8 之前的資料（見待審稿第 48 項）。
-- 頭目（WP6A.10、6A.11）：選招、階段、連招在 `BossController`，招式（含環、落石、毒池、閃離、多波彈幕）在 `MonsterCast`、`HazardField`，玩家異常狀態在 `PlayerStatuses`，元素在 `data/monsters/elements.json`；寫法見 `data/README.md`「怪物技能」，情境 `boss_ai`、`boss_fight`。快照上的頭目照舊。
+- 頭目：`BossController`（選招、階段、連招）、`MonsterCast`、`HazardField`、`PlayerStatuses`、`data/monsters/elements.json`；情境 `boss_ai`、`boss_fight`。
 - 卡片部位與素質重置（WP6A.14）：卡片資料 `slots`（`CardCatalog.fits`），帳號存檔 v2 的遷移把鑲錯部位的卡退回收藏（之後再改 `slots` 不會自動退卡）；素質重置在 `AttributeReset`；天賦的加點條件在 `TalentConditions`。
 - 施法條（WP6A.12）：`CastBarHud`，職業資料 `cast_bars`，情境 `mage_cast_bars`。
 - 角色面板（WP6A.13）：固定 `PANEL_SIZE`，頁面包在 `ScrollContainer`；裝備頁的三格是 `EquipmentPage`、`SocketStrip`、`EquipCandidates`，穿上只在裝備頁。情境加 `--scale=canvas_items` 看 1600×900 正常遊玩的版面。
 - 玩家構築（WP6A.9）：神祇只能一位（`GodSlot`）；新技能卡的品質加成在 `SkillQuality`。`test_bot_run` 用種子 4（原因在 `docs/reports/phase-06a-balance.md`）。
-- 怪物強度、生成、災主戰、掉落的改動與校正數字在 `docs/reports/phase-06a-balance.md`；災主戰的邏輯在 `CalamityPhase`，情境 `calamity_phase`。
-- 試煉場（WP6A.7）：統領選圖清單最後一項，或 `-- --map=map_proving_grounds`；調平衡時用它看招式與受傷統計。邏輯在 `ProvingGrounds`，面板 `ProvingPanel`。
-- 怪物的行為由 `move`、`skills`、`traits` 組成，技能庫在 `data/monsters/abilities.json`（WP6A.6，寫法見 `data/README.md`「怪物技能」）。
-- 素質換算的算式在 `data/stats/attributes.json`（WP6A.5，寫法見 `data/README.md`「算式」）；`Expression` 的坑見 `docs/dev-notes.md` 第 4 節。
-- 資料檔在 WP6A.3 依類別拆開：每類資料在哪、合併規則、怎麼新增看 `data/README.md`；改了資料的 `name`／`desc` 要跑 `tools/sync_strings.gd`。
+- 怪物強度、生成、災主戰、掉落的數字在 `docs/reports/phase-06a-balance.md`；災主戰 `CalamityPhase`。
+- 試煉場：統領選圖清單最後一項或 `-- --map=map_proving_grounds`（`ProvingGrounds`）。
+- 怪物行為 `move`／`skills`／`traits`，技能庫 `data/monsters/abilities.json`（`data/README.md`「怪物技能」）。
+- 素質算式在 `data/stats/attributes.json`（`data/README.md`「算式」、`dev-notes.md` 第 4 節）。
+- 資料檔的位置與新增方式看 `data/README.md`；改了 `name`／`desc` 要跑 `tools/sync_strings.gd`。
 - 測試分兩種資料（WP6A.4）：機制與平衡測試在凍結快照 `tests/fixtures/data_baseline/` 上跑，資料閘門讀現行資料；寫法與重新產生快照的時機見 `docs/dev-notes.md` 第 2 節。平衡變化看 `tools/balance_report.gd` 產生的 `docs/reports/balance-latest.md`。
 - 踩過的坑與子系統接點在 `docs/dev-notes.md`（需要時查）。
 - 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。
@@ -25,7 +25,7 @@
 
 ## 待使用者審稿
 
-45. **階段 6A 的【提案】**（`phase-06a-playtest-fixes.md` 第 3 節；沒有回覆就照做，數值都在資料檔）：生成率與 HP／傷害的成長表、災主戰 30 隻、菁英一次 1／2／3 隻、掉落機率、吸血削弱幅度、技能品質 +0～20%、素質重置每點 2 碎銀、卡片可插的部位、礦坑落石與礦車、灰燼風暴的時間、試煉場入口、五隻頭目的招式表與元素（WP6A.11；霜鬃撲擊 90 → 82，強度檢查見規劃書）。
+45. **階段 6A 的【提案】**（`phase-06a-playtest-fixes.md` 第 3 節；沒有回覆就照做，數值都在資料檔）：生成率與 HP／傷害的成長表、災主戰 30 隻、菁英一次 1／2／3 隻、掉落機率、吸血削弱幅度、技能品質 +0～20%、素質重置每點 2 碎銀（「點」是返還的素質點，不是素質值：STR 12 + AGI 3 返還 27 點 → 54 碎銀）、卡片可插的部位、礦坑落石與礦車、灰燼風暴的時間、試煉場入口、五隻頭目的招式表與元素（WP6A.11；霜鬃撲擊 90 → 82，強度檢查見規劃書）。
 46. **`assets/branding/logo_source.jpg` 的來源**：從你的「遊戲登入畫面.jpg」搬來的 Logo，授權表暫記「使用者自有（製作方式與授權待確認）」。請告訴我怎麼做的（Gemini 生成、自己畫……），我改正確的來源與授權。
 47. **3D 參考圖**（詳細在 `docs/proposals/asset-prompts-pilot.md` 的 A0）：
    1. 浮水印：`head_f`、`hair_f_03`、`mob_draugr` 三張換好、確認條款後告訴我，我登記授權。
