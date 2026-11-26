@@ -8,6 +8,10 @@ extends Node3D
 const RAIL_GAUGE: float = 0.9
 const RAIL_WIDTH: float = 0.12
 const RAIL_HEIGHT: float = 0.05
+## 枕木：比軌距寬多少、沿軌道方向的厚度、比鐵軌暗多少。
+const SLEEPER_OVERHANG: float = 0.4
+const SLEEPER_DEPTH: float = 0.25
+const SLEEPER_DARKEN: float = 0.45
 ## 礦燈的灰盒：吊在空中的發光小球。
 const LAMP_RADIUS: float = 0.22
 const LAMP_GLOW: float = 2.5
@@ -38,42 +42,67 @@ func setup(map: ArenaMap, map_data: Dictionary, player_root: Node3D) -> void:
 		player_root.add_child(player_light)
 
 
+## 軌道：每格從中心往每個有軌道的相鄰方向（RailNetwork 的出口）各畫半格的一對鐵軌與一根枕木，
+## 所以直線、轉角、岔路與死路都連得起來。鐵軌多伸出半個軌距，轉角的內外軌才會接上。
 func _build_rails(tiles: TileLayout, color: Color) -> void:
-	var points: PackedVector2Array = tiles.decor_points("rail")
-	if points.is_empty():
+	var network: RailNetwork = RailNetwork.from_tiles(tiles)
+	if network.size() == 0:
 		return
 	var tile: float = tiles.tile_size
-	var lookup: Dictionary[Vector2, bool] = {}
-	for point: Vector2 in points:
-		lookup[point] = true
+	var arms: Array[Transform3D] = []
+	var sleepers: Array[Transform3D] = []
+	for cell: Vector2i in network.cells():
+		var center2: Vector2 = network.point_of(cell)
+		var center: Vector3 = Vector3(center2.x, RAIL_HEIGHT * 0.5, center2.y)
+		for direction: Vector2i in network.exits(cell):
+			var forward: Vector3 = Vector3(direction.x, 0.0, direction.y)
+			var side: Vector3 = Vector3(-forward.z, 0.0, forward.x)
+			# 盒子的長軸是 Z；轉到 forward 方向。
+			var basis: Basis = Basis.looking_at(forward, Vector3.UP)
+			var arm_length: float = tile * 0.5 + RAIL_GAUGE * 0.5
+			var middle: Vector3 = center + forward * (arm_length * 0.5 - RAIL_GAUGE * 0.5)
+			for offset: float in [0.5, -0.5]:
+				arms.append(
+					Transform3D(
+						basis.scaled(Vector3(1.0, 1.0, arm_length / tile)),
+						middle + side * RAIL_GAUGE * offset
+					)
+				)
+			sleepers.append(
+				Transform3D(
+					basis, center + forward * tile * 0.25 - Vector3(0.0, RAIL_HEIGHT * 0.4, 0.0)
+				)
+			)
+	var rail_material: StandardMaterial3D = StandardMaterial3D.new()
+	rail_material.albedo_color = color
+	rail_material.metallic = 0.6
+	rail_material.roughness = 0.5
+	var sleeper_material: StandardMaterial3D = StandardMaterial3D.new()
+	sleeper_material.albedo_color = color.darkened(SLEEPER_DARKEN)
+	sleeper_material.roughness = 0.9
+	_add_boxes("Rails", Vector3(RAIL_WIDTH, RAIL_HEIGHT, tile), rail_material, arms)
+	_add_boxes(
+		"Sleepers",
+		Vector3(RAIL_GAUGE + SLEEPER_OVERHANG, RAIL_HEIGHT * 0.6, SLEEPER_DEPTH),
+		sleeper_material,
+		sleepers
+	)
+
+
+func _add_boxes(
+	node_name: String, size: Vector3, material: Material, transforms: Array[Transform3D]
+) -> void:
 	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = Vector3(RAIL_WIDTH, RAIL_HEIGHT, tile)
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = color
-	material.metallic = 0.6
-	material.roughness = 0.5
+	mesh.size = size
 	mesh.material = material
 	var multimesh: MultiMesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = mesh
-	multimesh.instance_count = points.size() * 2
-	for k: int in points.size():
-		var point: Vector2 = points[k]
-		# 左右有軌道 = 東西向；否則南北向。
-		var along_x: bool = (
-			lookup.has(point + Vector2(tile, 0.0)) or lookup.has(point - Vector2(tile, 0.0))
-		)
-		var basis: Basis = Basis(Vector3.UP, PI * 0.5) if along_x else Basis.IDENTITY
-		var side: Vector3 = Vector3(0.0, 0.0, 1.0) if along_x else Vector3(1.0, 0.0, 0.0)
-		var center: Vector3 = Vector3(point.x, RAIL_HEIGHT * 0.5, point.y)
-		multimesh.set_instance_transform(
-			k * 2, Transform3D(basis, center + side * RAIL_GAUGE * 0.5)
-		)
-		multimesh.set_instance_transform(
-			k * 2 + 1, Transform3D(basis, center - side * RAIL_GAUGE * 0.5)
-		)
+	multimesh.instance_count = transforms.size()
+	for k: int in transforms.size():
+		multimesh.set_instance_transform(k, transforms[k])
 	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	instance.name = "Rails"
+	instance.name = node_name
 	instance.multimesh = multimesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)

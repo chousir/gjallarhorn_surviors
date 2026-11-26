@@ -22,6 +22,21 @@ const ZERO_OK_PARAMS: Array[String] = [
 ## 空間雜湊格的格寬要比「兩隻最大的怪剛好相碰」的距離再多這麼多，
 ## 推擠才能只看相鄰的格子（含讓路的判定距離與一幀內的移動量）。
 const HASH_CELL_SLACK: float = 0.1
+## 地圖危險的種類 → 一定要有的欄位（灰燼風暴之後加在這裡）。
+const HAZARD_KEYS: Dictionary = {
+	"ghost_carts":
+	[
+		"count",
+		"speed",
+		"radius",
+		"hit_ratio",
+		"mob_hit_ratio",
+		"hit_cooldown",
+		"warn_length",
+		"color"
+	],
+	"rockfall": ["interval", "count", "radius", "windup", "scatter", "hit_ratio", "mob_hit_ratio"],
+}
 const SHAPES: Array[String] = ["box", "cylinder"]
 const CLASS_IDS: Array[String] = ["swordsman", "mage"]
 ## 普攻的技能 ID 前綴（02-naming.md）。
@@ -627,6 +642,44 @@ func test_maps_have_ids_matching_file_names() -> void:
 func test_map_layouts() -> void:
 	for map_id: String in GameData.maps:
 		_check_layout(map_id, GameData.get_map(map_id).get("layout", {}))
+		_check_rules_and_hazards(map_id, GameData.get_map(map_id))
+
+
+## 地圖的 rules（規則 2 的門檻）與 hazards（地圖危險；認得的種類才可以寫，數值要合理）。
+func _check_rules_and_hazards(map_id: String, data: Dictionary) -> void:
+	var rules: Dictionary = data.get("rules", {})
+	for key: String in rules:
+		assert_has(["max_detour_p95", "max_detour"], key, "%s 的 rules.%s 認得" % [map_id, key])
+		assert_gt(float(rules[key]), 1.0, "%s 的 rules.%s > 1" % [map_id, key])
+	var hazards: Dictionary = data.get("hazards", {})
+	for kind: String in hazards:
+		assert_has(HAZARD_KEYS, kind, "%s 的 hazards.%s 認得" % [map_id, kind])
+		var config: Dictionary = hazards[kind]
+		for key: String in HAZARD_KEYS.get(kind, []):
+			assert_true(config.has(key), "%s 的 hazards.%s 有 %s" % [map_id, kind, key])
+		for key: String in ["hit_ratio", "mob_hit_ratio"]:
+			assert_between(
+				float(config.get(key, -1.0)), 0.0, 1.0, "%s 的 %s.%s 在 0～1" % [map_id, kind, key]
+			)
+	if hazards.has(MapHazards.KEY_GHOST_CARTS):
+		var tiles: TileLayout = ArenaMap.from_layout(data.get("layout", {})).tiles
+		var network: RailNetwork = RailNetwork.from_tiles(tiles)
+		assert_gt(network.size(), 0, "%s 有礦車就要有軌道" % map_id)
+		assert_true(network.is_single_network(), "%s 的軌道是一張相連的網" % map_id)
+		var carts: Dictionary = hazards[MapHazards.KEY_GHOST_CARTS]
+		assert_gt(int(carts.get("count", 0)), 0, "%s 的礦車數量 > 0" % map_id)
+		assert_gt(float(carts.get("speed", 0.0)), 0.0, "%s 的礦車速度 > 0" % map_id)
+		assert_true(str(carts.get("color", "")).is_valid_html_color(), "%s 的礦車顏色" % map_id)
+	if hazards.has(MapHazards.KEY_ROCKFALL):
+		var rock: Dictionary = hazards[MapHazards.KEY_ROCKFALL]
+		for key: String in ["interval", "count"]:
+			var span: Variant = rock.get(key)
+			assert_true(
+				_is_pair(span) and float(span[0]) > 0.0 and float(span[1]) >= float(span[0]),
+				"%s 的 rockfall.%s 是 [最小, 最大]" % [map_id, key]
+			)
+		for key: String in ["radius", "windup"]:
+			_assert_positive(rock, key, "%s 的 rockfall" % map_id)
 
 
 func _check_layout(map_id: String, layout: Dictionary) -> void:

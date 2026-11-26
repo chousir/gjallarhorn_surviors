@@ -1,9 +1,10 @@
 extends GutTest
 ## 地圖規範（core/map_rules.gd、04-architecture.md 第 9 節）。
 ## data/world/maps/ 中沒有標 "rules_exempt": true 的地圖都要通過三條規則；規則本身用小地圖驗證
-## （一張合格、每條規則各一張不合格）。
+## （一張合格、每條規則各一張不合格）。規則 2 的門檻每張地圖可以在地圖檔的 rules 自己設
+## （max_detour_p95、max_detour；沒寫時用下面的預設：礦坑要有死路與袋狀空間，放寬到 2.6／4.0）。
 
-## 規則 2：相距 10～40 單位的點對，路徑 ÷ 直線的第 95 百分位與最大值。
+## 規則 2：相距 10～40 單位的點對，路徑 ÷ 直線的第 95 百分位與最大值（預設；地圖檔的 rules 可以改）。
 const PAIR_DISTANCE: Vector2 = Vector2(10.0, 40.0)
 const MAX_P95_RATIO: float = 2.0
 const MAX_RATIO: float = 3.0
@@ -54,15 +55,27 @@ func _ratio_stats(map: ArenaMap) -> Vector2:
 	return Vector2(ratios[int(ratios.size() * 0.95)], ratios[ratios.size() - 1])
 
 
-## 三條規則都檢查；回傳不合格的描述（空 = 合格）。
-func _violations(map: ArenaMap) -> PackedStringArray:
+## 地圖檔的 rules 裡的規則 2 門檻：[第 95 百分位, 最大值]。
+static func detour_limits(map_data: Dictionary) -> Vector2:
+	var rules: Dictionary = map_data.get("rules", {})
+	return Vector2(
+		float(rules.get("max_detour_p95", MAX_P95_RATIO)), float(rules.get("max_detour", MAX_RATIO))
+	)
+
+
+## 三條規則都檢查；回傳不合格的描述（空 = 合格）。limits：規則 2 的 [第 95 百分位, 最大值]。
+func _violations(
+	map: ArenaMap, limits: Vector2 = Vector2(MAX_P95_RATIO, MAX_RATIO)
+) -> PackedStringArray:
 	var result: PackedStringArray = []
 	var cut_off: int = MapRules.disconnected_cells(map, _agent_radius())
 	if cut_off > 0:
 		result.append("有 %d 格可行走格與主要區域不連通" % cut_off)
 	var stats: Vector2 = _ratio_stats(map)
-	if stats.x > MAX_P95_RATIO or stats.y > MAX_RATIO:
-		result.append("路徑 ÷ 直線：第 95 百分位 %.2f、最大 %.2f" % [stats.x, stats.y])
+	if stats.x > limits.x or stats.y > limits.y:
+		result.append(
+			"路徑 ÷ 直線：第 95 百分位 %.2f、最大 %.2f（門檻 %.2f／%.2f）" % [stats.x, stats.y, limits.x, limits.y]
+		)
 	var gaps: PackedStringArray = MapRules.narrow_gaps(map, MIN_GAP)
 	if not gaps.is_empty():
 		result.append("縫隙太窄：%s" % ", ".join(gaps))
@@ -79,14 +92,38 @@ func test_data_maps_follow_rules() -> void:
 			continue
 		checked += 1
 		var map: ArenaMap = ArenaMap.from_layout(data.get("layout", {}))
-		var problems: PackedStringArray = _violations(map)
+		var limits: Vector2 = detour_limits(data)
+		var problems: PackedStringArray = _violations(map, limits)
 		var stats: Vector2 = _ratio_stats(map)
-		gut.p("%s：路徑 ÷ 直線 第 95 百分位 %.2f、最大 %.2f" % [map_id, stats.x, stats.y])
+		gut.p(
+			(
+				"%s：路徑 ÷ 直線 第 95 百分位 %.2f、最大 %.2f（門檻 %.2f／%.2f）"
+				% [map_id, stats.x, stats.y, limits.x, limits.y]
+			)
+		)
 		assert_eq(problems.size(), 0, "%s 符合地圖規範：%s" % [map_id, "; ".join(problems)])
 	assert_true(
 		bool(GameData.get_map("map_test_arena").get("rules_exempt", false)), "測試地圖（長牆是測試用的）標為豁免"
 	)
 	gut.p("地圖規範：檢查 %d 張、豁免 %d 張" % [checked, exempt])
+
+
+## 規則 2 的門檻：沒寫 rules 的地圖用預設，礦坑放寬（死路與袋狀空間）；灰燼原野維持預設。
+func test_detour_limits_per_map() -> void:
+	assert_eq(detour_limits({}), Vector2(MAX_P95_RATIO, MAX_RATIO), "沒寫時用預設 2.0／3.0")
+	assert_eq(
+		detour_limits({"rules": {"max_detour_p95": 2.6, "max_detour": 4.0}}),
+		Vector2(2.6, 4.0),
+		"地圖檔自己設"
+	)
+	assert_eq(
+		detour_limits(GameData.get_map("map_nidavellir_deeps")), Vector2(2.6, 4.0), "礦坑 2.6／4.0"
+	)
+	assert_eq(
+		detour_limits(GameData.get_map("map_ashen_marches")),
+		Vector2(MAX_P95_RATIO, MAX_RATIO),
+		"灰燼原野維持原本的門檻"
+	)
 
 
 func test_open_map_with_scattered_props_passes() -> void:

@@ -54,6 +54,8 @@ var velocities: PackedVector2Array = []
 var hp: PackedFloat32Array = []
 ## 生成時定下的傷害倍率（接觸、射擊、招式都乘它；隨時間成長，頭目與災主是 1）。
 var damage_scales: PackedFloat32Array = []
+## 生成當下的 HP 倍率（這隻怪的最大 HP = 種類最大 HP × 它；地圖危險依此扣比例）。
+var hp_scales: PackedFloat32Array = []
 ## 怪物種類的索引（對應 type_* 陣列）。
 var types: PackedInt32Array = []
 var radii: PackedFloat32Array = []
@@ -203,6 +205,7 @@ func _init(
 	_blockers.resize(capacity)
 	hp.resize(capacity)
 	damage_scales.resize(capacity)
+	hp_scales.resize(capacity)
 	types.resize(capacity)
 	radii.resize(capacity)
 	flash_timers.resize(capacity)
@@ -241,6 +244,7 @@ func spawn(type_index: int, position: Vector2) -> int:
 	_desired[index] = Vector2.ZERO
 	hp[index] = type_max_hp[type_index] * hp_scale
 	damage_scales[index] = damage_scale
+	hp_scales[index] = hp_scale
 	types[index] = type_index
 	radii[index] = radius
 	max_radius = maxf(max_radius, radius)
@@ -692,6 +696,7 @@ func _flush_removals() -> void:
 			_desired[index] = _desired[last]
 			hp[index] = hp[last]
 			damage_scales[index] = damage_scales[last]
+			hp_scales[index] = hp_scales[last]
 			types[index] = types[last]
 			radii[index] = radii[last]
 			flash_timers[index] = flash_timers[last]

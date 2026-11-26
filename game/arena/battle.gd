@@ -42,6 +42,8 @@ const MEAT_SEED_OFFSET: int = 31337
 const GEAR_SEED_OFFSET: int = 40961
 ## 寵物蛋的亂數偏移：和裝備、卡片分開，加了寵物蛋不改變其他掉落的序列。
 const PET_SEED_OFFSET: int = 52517
+## 地圖危險（礦車、落石）的亂數種子差。
+const HAZARD_SEED_OFFSET: int = 60013
 ## current_draft() 顯示的是哪一種三選一。
 const DRAFT_LEVEL: int = 0
 const DRAFT_CHEST: int = 1
@@ -76,6 +78,8 @@ var director: SpawnDirector = null
 ## 敵方投射物（遠程怪、頭目的彈幕）與頭目的預警範圍。
 var hostile: HostileProjectiles
 var hazards: HazardField = HazardField.new()
+## 地圖檔 hazards 的礦車與落石（MapHazards.attach；沒有時是 null）。
+var map_hazards: MapHazards = null
 ## 玩家的異常狀態（怪物招式的元素命中時給）與元素表（平衡區段 elements：元素 ID → color、status）。
 var player_statuses: PlayerStatuses = PlayerStatuses.new({})
 var element_table: Dictionary = {}
@@ -343,6 +347,8 @@ func step(delta: float, view: Rect2) -> void:
 		_take_hits(enemies.step_hits, damage_taken.contact_sources(enemies.step_hit_types))
 		_take_hits(hostile.step_hits, hostile.step_hit_sources, hostile.step_hit_elements)
 		_take_hits(hazards.step_hits, hazards.step_hit_sources, hazards.step_hit_elements)
+		if map_hazards != null:
+			map_hazards.apply_player_hits(self)
 	_take_status_ticks(delta)
 	if player_damage_enabled and is_over():
 		return
@@ -440,6 +446,9 @@ func _step_hostile(delta: float) -> void:
 	enemies.abilities.step_casts(self, delta)
 	hostile.step(delta, motor.position, motor.radius)
 	hazards.step(delta, motor.position, motor.radius)
+	# 地圖危險：礦車撞到、落石砸到的怪直接記進 hits（在玩家的直接命中之前），玩家的由 step 套用。
+	if map_hazards != null:
+		map_hazards.step(self, delta)
 
 
 ## 玩家承受這一步的傷害（接觸、敵方投射物、頭目範圍；03-formulas.md 第 9 節，S1.7-09～10）：
@@ -508,8 +517,10 @@ func _resolve_hits() -> void:
 		var position: Vector2 = hits.positions[k]
 		var amount: float = hits.amounts[k]
 		damage_numbers.spawn(position, amount, _number_kind(k))
-		run.record_damage(hits.sources[k], amount)
-		if hits.damage_types[k] != HitLog.TYPE_DOT:
+		# 地圖危險打的不算技能傷害、不吸血（持續傷害也不吸血）。
+		if hits.damage_types[k] != HitLog.TYPE_HAZARD:
+			run.record_damage(hits.sources[k], amount)
+		if hits.damage_types[k] != HitLog.TYPE_DOT and hits.damage_types[k] != HitLog.TYPE_HAZARD:
 			direct_damage += hits.dealt[k]
 		if hits.killed[k] != 0:
 			run.kills += 1
@@ -943,6 +954,8 @@ func reseed_combat() -> void:
 	gear_rng.seed = rng.seed + GEAR_SEED_OFFSET
 	if pet_eggs != null:
 		pet_eggs.rng.seed = rng.seed + PET_SEED_OFFSET
+	if map_hazards != null:
+		map_hazards.rng.seed = rng.seed + HAZARD_SEED_OFFSET
 
 
 static func _section(balance: Dictionary, key: String) -> Dictionary:

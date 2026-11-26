@@ -116,7 +116,7 @@ func _place(k: int, hazard: HazardField.Hazard) -> void:
 	var fill: MeshInstance3D = _fills[k]
 	var progress: float = hazard.progress()
 	var yaw: float = -atan2(hazard.direction.y, hazard.direction.x)
-	var mark: bool = hazard.damage <= 0.0 and hazard.tick_damage <= 0.0
+	var mark: bool = hazard.damage <= 0.0 and hazard.tick_damage <= 0.0 and hazard.percent <= 0.0
 	# 有元素的招用元素的顏色（elements 平衡區段的 color），透明度照預設的外框與填色。
 	var area_color: Color = AREA_COLOR
 	var fill_color: Color = FILL_COLOR

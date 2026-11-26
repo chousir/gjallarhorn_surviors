@@ -81,6 +81,8 @@ var loot_view: LootView
 var pet_view: PetView = null
 ## 敵方投射物、頭目的預警範圍、定點防守的烽火圈。
 var threat_view: ThreatView
+## 靈異礦車（地圖有 hazards.ghost_carts 時；否則 null）。
+var cart_view: GhostCartView = null
 ## 戰鬥邏輯。下面幾個是 battle 底下的物件，方便情境直接取用。
 var battle: Battle
 ## 地圖邏輯。
@@ -174,6 +176,7 @@ func _ready() -> void:
 	# 有波次表的地圖由生成導演接手生成；測試地圖沿用 EnemySpawner 的定時生成。
 	if map_data.has("waves"):
 		battle.director = SpawnDirector.new(battle, map_data, GameData.balance, difficulty)
+	MapHazards.attach(battle, map_data)
 	proving = ProvingGrounds.is_proving(map_data)
 	if proving:
 		ProvingGrounds.setup(battle, map_data, GameData.balance)
@@ -225,6 +228,14 @@ func _ready() -> void:
 	threat_view.name = "Threats"
 	add_child(threat_view)
 	threat_view.setup(battle, map.bounds)
+	if battle.map_hazards != null and battle.map_hazards.carts != null:
+		cart_view = GhostCartView.new()
+		cart_view.name = "GhostCarts"
+		add_child(cart_view)
+		var cart_config: Dictionary = map_data.get("hazards", {}).get(
+			MapHazards.KEY_GHOST_CARTS, {}
+		)
+		cart_view.setup(battle.map_hazards.carts, str(cart_config.get("color", "")))
 	_damage_number_view.setup(battle.damage_numbers)
 	_skill_view.setup(battle)
 	if OS.is_debug_build():
@@ -471,6 +482,8 @@ func _process(frame_delta: float) -> void:
 	if pet_view != null:
 		pet_view.sync(delta)
 	threat_view.sync()
+	if cart_view != null:
+		cart_view.sync(delta)
 	clock = _view_lap(VIEW_TIMING_PICKUPS, clock)
 	_damage_number_view.sync()
 	clock = _view_lap(VIEW_TIMING_DAMAGE_NUMBERS, clock)

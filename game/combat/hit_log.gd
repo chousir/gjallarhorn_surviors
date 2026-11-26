@@ -11,6 +11,8 @@ extends RefCounted
 const TYPE_PHYSICAL: int = 0
 const TYPE_MAGIC: int = 1
 const TYPE_DOT: int = 2
+## 地圖危險（礦車、落石）打中怪：固定扣牠最大 HP 的比例，不乘易傷與卡片、不吸血、不記在技能的累計傷害。
+const TYPE_HAZARD: int = 3
 
 var positions: PackedVector2Array = []
 ## 被打的怪物索引（只在這一步內有效：下一次 EnemyManager.step 之後索引會變）。
@@ -98,6 +100,24 @@ func strike(
 	sources.append(source_id)
 	crits.append(1 if is_crit else 0)
 	damage_types.append(damage_type)
+	splash.append(0)
+	dealt.append(minf(amount, enemies.hp[index]))
+	killed.append(1 if enemies.damage(index, amount) else 0)
+	return true
+
+
+## 地圖危險打中怪物 index：固定 amount 點（不乘易傷、卡片與異常狀態加成）。怪物已經死了就不算。
+func strike_flat(enemies: EnemyManager, index: int, amount: float, source_id: String) -> bool:
+	if not enemies.is_alive(index) or amount <= 0.0:
+		return false
+	base_amounts.append(amount)
+	positions.append(enemies.positions[index])
+	indices.append(index)
+	types.append(enemies.types[index])
+	amounts.append(amount)
+	sources.append(source_id)
+	crits.append(0)
+	damage_types.append(TYPE_HAZARD)
 	splash.append(0)
 	dealt.append(minf(amount, enemies.hp[index]))
 	killed.append(1 if enemies.damage(index, amount) else 0)

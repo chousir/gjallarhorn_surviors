@@ -71,6 +71,7 @@ static func create(
 	battle.god_table = data.get("gods")
 	if map_data.has("waves"):
 		battle.director = SpawnDirector.new(battle, map_data, balance, settings)
+	MapHazards.attach(battle, map_data)
 	var passives: Variant = class_data.get("pre_talent_passives", {})
 	if passives is Dictionary:
 		battle.attack.apply_passives(data.get("passives"), passives)

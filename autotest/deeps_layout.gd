@@ -51,6 +51,10 @@ func run() -> void:
 	_arena.debug_panel.set_invincible(true)
 	_battle.enemies.clear()
 	_battle.director._backlog = -1.0e9
+	# 地圖危險（礦車、落石）另有 deeps_hazards 情境；這裡只看版面與流動，關掉免得礦車撞死怪。
+	_battle.map_hazards = null
+	if _arena.cart_view != null:
+		_arena.cart_view.visible = false
 	await _check_hall()
 	await _check_flow()
 	await _check_against_wall()

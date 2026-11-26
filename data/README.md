@@ -20,7 +20,7 @@
 | `monsters/<地圖>.json` | 怪物：`mobs`（一般怪）、`minibosses`（頭目）、`bosses`（災主）。`test.json` 是測試地圖用的怪 |
 | `monsters/abilities.json` | 怪物技能庫：移動方式、技能、特性與它們的預設參數（見下方「怪物技能」） |
 | `monsters/elements.json` | 元素（預警顏色、命中時給玩家的異常狀態）與玩家異常狀態的參數（見下方「怪物技能」） |
-| `world/maps/<地圖 ID>.json` | 地圖：`monsters`（出哪些一般怪）、`bosses`（頭目與災主的出場時間）、`waves`（波次表）、`layout`（地形版面） |
+| `world/maps/<地圖 ID>.json` | 地圖：`monsters`（出哪些一般怪）、`bosses`（頭目與災主的出場時間）、`waves`（波次表）、`layout`（地形版面）、`rules`（地圖規則的路徑倍率門檻 `max_detour_p95`、`max_detour`，沒寫用 2.0／3.0）、`hazards`（地圖危險，見下方「地圖危險」） |
 | `world/maps/map_proving_grounds.json` | 試煉場：`proving`（面板的預設生成距離 `spawn_distance`、數量上限 `max_spawn`、素質與等級上限、測試無敵預設 `test_invincible`）；不寫 `monsters` = 全部怪物 |
 | `world/director.json` | 生成：`spawner`、`director`（同場上限、開場緩衝、災主戰 `calamity`）、`events`（圍城、菁英小隊、防守）、`elites`（菁英的體型、HP、傷害、經驗倍率）、`difficulty`（難度滑桿的倍率範圍）。見下方「出怪與災主戰」 |
 | `world/expeditions.json` | 遠征的地圖清單（順序、建議等級、解鎖條件、掉落的裝備階級）；`proving_grounds`（清單最後一項的試煉場）；`balance.expedition` |
@@ -50,6 +50,14 @@
 | `pets.json` | 寵物、配件、進化、寵物蛋的來源（`rules` 是親密度與花費） |
 | `engine/*.json` | 不影響平衡的引擎參數：鏡頭 `camera`、怪群 `crowd`、投射物與傷害數字 `effects`、小地圖與時段天氣 `hud`、存檔與設定 `system`、創角外觀 `appearance` |
 | `strings/zh_TW.csv` | 所有顯示文字（翻譯表） |
+
+### 地圖危險（`hazards`）
+
+依種類分區塊，沒寫的種類就沒有；新增種類時 `tests/unit/test_data_schema.gd` 的 `HAZARD_KEYS` 要加一列。比例都是 0～1。
+
+- `ghost_carts`（靈異礦車，要有軌道 `=`）：`count` 台數、`speed` 每秒幾單位、`radius` 車身半徑、`hit_ratio` 撞到玩家扣最大 HP 的比例、`mob_hit_ratio` 撞到一般怪與菁英扣牠最大 HP 的比例、`hit_cooldown` 同一台撞到後幾秒不再判定、`warn_length` 前方預警光帶長度、`color` 發光顏色。
+- `rockfall`（落石）：`interval` 間隔秒數 `[最短, 最長]`、`count` 每次幾顆 `[最少, 最多]`、`radius` 圈半徑、`windup` 預警秒數、`scatter` 其他石頭離玩家最遠多遠、`hit_ratio`、`mob_hit_ratio`。
+- 打中玩家不吃迴避、護甲與減傷（護盾照常吸收）；頭目與災主不受地圖傷害。公式在 `docs/design/03-formulas.md` 第 9.3 節。
 
 ### 只影響測試地圖的欄位
 

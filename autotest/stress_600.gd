@@ -23,6 +23,7 @@ extends AutoTestScenario
 ##   灰燼原野 8 種）。大部分格子都「附近有牆」，視線與碰撞的捷徑幾乎都失效，量的是室內地圖的成本。
 ##   礦坑裡畫面外走得到的生成點有限，一口氣死很多隻時補不回 600，所以這個模式的
 ##   負載檢查改看平均（≥ 目標的 95%），最少與平均都寫進 perf.json。
+## - --hazards=off：關掉地圖危險（廢棄礦坑的礦車與落石；預設照地圖檔開著），對照地圖危險自己的成本。
 ## - --loot=on：開啟碎銀、磁鐵與烤肉的掉落（正式遊玩的設定；寶箱由菁英掉落，這裡沒有菁英），
 ##   量測拾取物多一倍的成本。預設關閉。
 ## - --talents=on：套用一組魔法師天賦（STRESS_TALENTS：依目標狀態增傷 M5 三種、碎冰、燎原、
@@ -114,6 +115,7 @@ var _talents_on: bool = false
 var _ashen_types: PackedInt32Array = []
 var _max_silver: int = 0
 var _mob_skills_on: bool = false
+var _hazards_on: bool = true
 var _max_hazards: int = 0
 var _extra_count: int = 0
 var _max_projectiles: int = 0
@@ -135,6 +137,7 @@ func run() -> void:
 	_loot_on = get_arg("loot", "off") == "on"
 	_talents_on = get_arg("talents", "off") == "on"
 	_mob_skills_on = get_arg("mob-skills", "off") == "on"
+	_hazards_on = get_arg("hazards", "on") == "on"
 	if _mob_skills_on:
 		_give_mob_skills()
 	DisplayServer.window_set_vsync_mode(
@@ -156,6 +159,10 @@ func run() -> void:
 	_arena.battle.reseed_combat()
 	_battle.spawner.enabled = false
 	_battle.player_damage_enabled = false
+	if not _hazards_on:
+		_battle.map_hazards = null
+		if _arena.cart_view != null:
+			_arena.cart_view.visible = false
 	if _battle.director != null:
 		_battle.director.spawning_enabled = false
 	if _ashen:
@@ -393,6 +400,7 @@ func _report(duration: float, vsync: bool) -> void:
 		"homing": _homing_on,
 		"map": _formal_map if _ashen else "map_test_arena",
 		"loot": _loot_on,
+		"map_hazards": _battle.map_hazards != null,
 		"talents": _talents_on,
 		"mob_skills": _mob_skills_on,
 		"max_hazards": _max_hazards,

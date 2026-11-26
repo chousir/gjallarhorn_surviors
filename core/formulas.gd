@@ -124,6 +124,11 @@ static func damage_taken(
 	return maxf(minimum, (raw_damage - armor) * (1.0 - capped) * (1.0 - clampf(def_pct, 0.0, 1.0)))
 
 
+## 地圖危險的傷害（第 9.3 節）：最大 HP × 比例（0～1）。不擲迴避、不扣護甲、不乘減傷與 DEF%。
+static func max_hp_percent_damage(max_hp: float, ratio: float) -> float:
+	return maxf(0.0, max_hp) * clampf(ratio, 0.0, 1.0)
+
+
 # ==== 第 10 節：生命回復【規格】 ====
 # 自然回復與治療量倍率是 data/stats/attributes.json 的算式 regen、heal_multiplier。
 

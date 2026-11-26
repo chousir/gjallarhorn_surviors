@@ -99,6 +99,11 @@ func take_hit(raw_damage: float) -> float:
 	return dealt
 
 
+## 地圖危險的傷害量：目前最大 HP 的 ratio（03-formulas.md 第 9.3 節；扣血照 absorb 與 take_hit）。
+func max_hp_percent(ratio: float) -> float:
+	return Formulas.max_hp_percent_damage(max_hp, ratio)
+
+
 ## 護盾先吸收一部分傷害，回傳剩下要扣 HP 的量（沒有護盾時原樣回傳）。
 func absorb(damage: float) -> float:
 	if shield <= 0.0 or damage <= 0.0:

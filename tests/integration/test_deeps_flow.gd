@@ -12,8 +12,11 @@ extends "res://tests/fixtures/baseline_test.gd"
 ##    塞滿到上限而停止生成），比較礦坑與灰燼原野的生成數與抽不到位置的次數。
 ##    室內大部分是岩壁，畫面外的環帶能生的點比較少；礦坑的生成數 ≥ 灰燼原野的 80%。
 ## 數字都用 gut.p 印出，寫進 docs/reports/phase-06-deeps.md。
+## 礦坑的版面（layout）讀現行的地圖檔（版面改了要重驗流動）；怪物、波次與平衡數值照快照。
+## 地圖危險（礦車、落石）不開：這裡只看流場。
 
 const DEEPS: String = "map_nidavellir_deeps"
+const LIVE_DEEPS_PATH: String = "res://data/world/maps/map_nidavellir_deeps.json"
 const ASHEN: String = "map_ashen_marches"
 const DELTA: float = 1.0 / 60.0
 const SEED: int = 20261122
@@ -44,8 +47,11 @@ const WAYPOINT_REACH: float = 1.0
 
 func _battle(map_id: String, combat: bool) -> Battle:
 	var map_data: Dictionary = GameData.get_map(map_id)
+	var layout: Dictionary = map_data.get("layout", {})
+	if map_id == DEEPS:
+		layout = GameData.load_json_dictionary(LIVE_DEEPS_PATH).get("layout", {})
 	var battle: Battle = Battle.new(
-		ArenaMap.from_layout(map_data.get("layout", {})),
+		ArenaMap.from_layout(layout),
 		GameData.get_class_data("swordsman"),
 		GameData.map_monsters(map_id),
 		GameData.balance,

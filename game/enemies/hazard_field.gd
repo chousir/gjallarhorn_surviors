@@ -42,6 +42,9 @@ class Hazard:
 	var tick: float = 0.0
 	var tick_damage: float = 0.0
 	var ticks_done: int = 0
+	## 最大 HP 百分比的傷害（地圖危險的落石；0～1）。由 MapHazards 結算，這裡不扣，只讓顯示端畫成
+	## 有傷害的紅色（不是紫色的預告）。
+	var percent: float = 0.0
 
 	## 結算後還在持續中（毒池）。
 	func persisting() -> bool:
