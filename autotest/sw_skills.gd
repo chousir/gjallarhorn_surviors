@@ -5,7 +5,7 @@ extends AutoTestScenario
 ## 等到這個技能發動就截圖，並檢查效果：有傷害的技能傷害記在自己的 ID 底下且等於 ATK × 倍率 × 命中數；
 ## 增益技能的數值提高；挑釁把怪拉近並施加易傷；長矛貫刺要拿長矛、盾牌猛擊要持盾。
 ## 揮砍只打一隻（D-09）。第 2 段是被動橫掃（SX-14，不是主動技能）：從除錯面板的欄位設成 2 級，
-## 揮砍的主目標受 ATK × 1.0、40° 扇形內的其他怪各受 75%，扇形外、背後與射程外的不受傷，並亮起扇形。
+## 揮砍的主目標受 ATK × 1.0、40° 扇形內的其他怪各受橫掃比例（職業檔 passive_cleave，2 級 60%），扇形外、背後與射程外的不受傷，並亮起扇形。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261116
@@ -202,11 +202,15 @@ func _check_special(skill_id: String, atk: float) -> void:
 			)
 			check(splashed >= 3, "橫掃：扇形內波及多隻怪（%d 隻）" % splashed)
 			check(attack.last_targets.size() == 1, "橫掃：主目標仍然只有一個")
-			var expected: float = atk * (1.0 + 0.75 * splashed) * swings
+			var ratio: float = float(GameData.passives[PASSIVE_CLEAVE]["values"][PASSIVE_LEVEL - 1])
+			var expected: float = atk * (1.0 + ratio * splashed) * swings
 			var gained: float = dealt - _before_damage
 			check(
 				absf(gained - expected) < EPSILON,
-				"橫掃 2 級：主目標 ATK × 1.0 + 其他每隻 75%%（共 %.1f，預期 %.1f）" % [gained, expected]
+				(
+					"橫掃 2 級：主目標 ATK × 1.0 + 其他每隻 %.0f%%（共 %.1f，預期 %.1f）"
+					% [ratio * 100.0, gained, expected]
+				)
 			)
 			var untouched: int = 0
 			for index: int in _battle.enemies.count:

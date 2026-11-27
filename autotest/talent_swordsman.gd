@@ -8,7 +8,7 @@ extends AutoTestScenario
 ##    滑鼠停留逐項列出 ✓／✗（截圖）；右鍵巨劍之道 → 拿回、再點回去。
 ## 3. 確定 → 角色檔已存；說明區顯示巨劍之道的「未生效」。
 ## 4. 重置：第一次按 → 確認文字；第二次 → 碎銀 500 − 12 × 5 = 440、天賦清空。
-## 5. 狂怒分支：迅斬 ×5、橫掃 ×3、狂戰怒吼、鷹眼 ×3 → 確定 → 關閉 → 存檔 → 出發：橫掃 100%、
+## 5. 狂怒分支：迅斬 ×5、橫掃 ×3、狂戰怒吼、鷹眼 ×3 → 確定 → 關閉 → 存檔 → 出發：橫掃 3 級（職業檔的比例，80%）、
 ##    卡池只有狂戰怒吼一個綠框、爆擊率 +6%。
 ## 存檔放在 user://autotest_save/talent_swordsman，每次先清空。
 
@@ -238,7 +238,11 @@ func _fury_and_expedition() -> void:
 		return
 	var battle: Battle = arena.battle
 	battle.director.spawning_enabled = false
-	check(absf(battle.attack.cleave_ratio - 1.0) < EPSILON, "遠征：橫掃 3 級（100%）")
+	var full_cleave: float = float(GameData.passives["passive_cleave"]["values"][2])
+	check(
+		absf(battle.attack.cleave_ratio - full_cleave) < EPSILON,
+		"遠征：橫掃 3 級（%.0f%%）" % (full_cleave * 100.0)
+	)
 	check_equal(Array(battle.draft_context().unlocked), ["sw_berserk_roar"], "卡池的綠框只有狂戰怒吼")
 	check(
 		(
