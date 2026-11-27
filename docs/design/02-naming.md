@@ -30,6 +30,10 @@
 | 肉（Meat） | 烤肉 | `meat` | 回復道具 |
 | 經驗寶石 | 魂晶 | `soul_shard` | 局內經驗掉落物 |
 | 無盡之塔（v1.1） | 世界樹之根 | `yggdrasil_roots` | 終局模式 |
+| 尋寶率（Magic Find） | 發現率 | `discovery` | 提高高品質的機率（SX-27） |
+| Flee | 迴避 | `evasion` | 上限 50%（SX-25） |
+| Double Cast | 二重詠唱 | `double_cast` | |
+| +投射物／+目標／+脈衝 | 投射物、目標、脈衝 | `projectiles`、`targets`、`pulses` | 升級卡的整數詞條（WP6B.2，S1.5-04） |
 
 ## NPC
 
@@ -139,6 +143,18 @@
 
 NPC「命運女神・烏爾德」（`npc_norn`，v1.1）是諾倫三女神之一，兩者不衝突。
 
+## 雙效神祇（WP6B.8，SX-30【名稱為提案】）
+
+一張卡同時給兩項局內收益，不轉化技能。名稱取自北歐神話中和財富、豐收、寶藏有關的神。
+
+| 神祇 | 英文 ID | 效果 |
+| --- | --- | --- |
+| 尼約德（海與財富之神） | `god_njord` | 發現率 + 碎銀 |
+| 弗雷（豐收之神） | `god_freyr` | 經驗 + 碎銀 |
+| 芙拉（掌管寶匣的女神） | `god_fulla` | 發現率 + 經驗 |
+
+弗雷（Freyr）和連鎖閃電的芙蕾雅（Freyja）是兄妹，兩者不同人。
+
 ## 寶箱道具（WP3.2）
 
 ID 前綴：靈藥 `elx_`、祝福 `bls_`、料理 `dish_`。靈藥與祝福沿用規格書的功能性名稱（「傷害靈藥」等，不是專有名稱）；料理是原創的北地家常菜。
@@ -157,6 +173,8 @@ ID 前綴：靈藥 `elx_`、祝福 `bls_`、料理 `dish_`。靈藥與祝福沿�
 祝福：`bls_damage` 傷害祝福、`bls_regen` 回復祝福、`bls_haste` 冷卻祝福、`bls_lifesteal` 吸血祝福、`bls_double_cast` 二重詠唱祝福、`bls_harvest` 豐收祝福、`bls_cast` 詠唱祝福、`bls_area` 範圍祝福、`bls_range` 射程祝福、`bls_wisdom` 智慧祝福。
 
 戰場拾取物：碎銀 `silver`、磁鐵 `magnet`；寶箱 `chest`。
+
+限時藥水（WP6B.8，SX-31【名稱為提案】；菁英與頭目掉落，不是寶箱道具）：`pot_discovery` 洞察藥水（發現率）、`pot_xp` 歷練藥水（經驗）、`pot_silver` 聚財藥水（碎銀）。
 
 精煉礦石（WP5.5，向侏儒行商購買；【提案，待審稿】）：`ore_bog_iron` 沼鐵礦（精煉到 +1～+4）、`ore_star_iron` 星隕鐵（+5～+7）、`ore_rune_steel` 符文鋼錠（+8～+10）。
 
