@@ -58,7 +58,7 @@ SKILL_SW_SPEAR_THRUST_DESC,（限長矛）向前直刺，貫穿直線上的所�
 SKILL_SW_WHIRLWIND_DESC,原地旋轉斬擊，持續傷害周圍的敵人，可以邊轉邊移動。
 SKILL_SW_BERSERK_ROAR_DESC,怒吼提升自身傷害與急速。
 SKILL_SW_BLOOD_FLURRY_DESC,對單一敵人連斬三下，造成流血並吸取生命。
-SKILL_SW_PROVOKE_DESC,挑釁周圍的敵人，把它們拉近並使其受到更多傷害。
+SKILL_SW_PROVOKE_DESC,挑釁周圍的敵人並造成傷害，把它們拉近、使其受到更多傷害。
 SKILL_SW_ENDURE_DESC,短時間內大幅提升護甲與減傷。
 SKILL_SW_SHIELD_SLAM_DESC,（限持盾）以盾牌猛擊敵人，使其暈眩並擊退。
 UI_DEBUG_WEAPON,武器類別（影響普攻間隔與技能限制）
@@ -873,7 +873,7 @@ TAL_SW_FRENZY_DESC,爆擊率 +%s、爆擊傷害 +%s
 TAL_SW_BLOOD_RAGE_NAME,血怒
 TAL_SW_BLOOD_RAGE_DESC,HP 每少最大 HP 的 10%：傷害 +3%、急速 +3（HP 10% 以下時最多 +27%、+27）
 TAL_SW_BLADE_DANCE_NAME,迴旋刃舞
-TAL_SW_BLADE_DANCE_DESC,橫掃的扇形變成整圈，波及傷害再 +25%
+TAL_SW_BLADE_DANCE_DESC,橫掃的扇形變成整圈，波及傷害再 +10%
 TAL_SW_STURDY_NAME,強健體魄
 TAL_SW_STURDY_DESC,最大 HP +%s
 TAL_SW_ENDURE_NAME,霸體
@@ -907,7 +907,7 @@ TAL_SW_UNBROKEN_DESC,最大 HP +%s
 TAL_SW_STONE_WALL_NAME,堅壁
 TAL_SW_STONE_WALL_DESC,霸體期間百分比減傷再 +%s
 TAL_SW_CITADEL_NAME,堅城
-TAL_SW_CITADEL_DESC,每 1 點固定護甲使傷害 +1.5%（含霸體的暫時護甲）
+TAL_SW_CITADEL_DESC,每 1 點固定護甲使傷害 +3.5%（含霸體的暫時護甲）
 UI_TALENT_POINTS,剩餘天賦點數 %d（可用 %d：Job Lv.%d 每級 1 點，上限 %d）
 UI_TALENT_CANCEL,取消
 UI_TALENT_CONFIRM,確定

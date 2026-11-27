@@ -7,6 +7,7 @@
 	"behavior": "zone",
 	"scaling": "matk",
 	"base_multiplier": 0.55,
+	"quality_stat": "damage",
 	"base_cooldown": 9.0,
 	"base_cast": 1.2,
 	"cast_threshold": "area",

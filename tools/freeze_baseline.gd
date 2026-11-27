@@ -1,5 +1,6 @@
 extends SceneTree
-## 產生凍結的資料快照 tests/fixtures/data_baseline/：data/ 的整份複製（不含翻譯表與說明檔）。
+## 產生凍結的資料快照 tests/fixtures/data_baseline/：data/ 的整份複製（不含翻譯表與說明檔），
+## 加上 bot 的角色範本 tools/balance_profiles.json → tests/fixtures/balance_profiles.json（test_bot_run 用）。
 ## 平衡校正類的整合測試在快照上跑，使用者改 data/ 不會讓它們變紅。
 ## 什麼時候重新產生：改資料格式的工作包（先產生、確認數字不變再改平衡）與刻意重定基準的工作包。
 ## 用法：Godot --headless --path . --script res://tools/freeze_baseline.gd
@@ -9,6 +10,8 @@ const TARGET: String = "res://tests/fixtures/data_baseline"
 ## 不複製的：翻譯表會被 Godot 匯入成第二份翻譯；說明檔只給人看。
 const SKIP_DIRS: PackedStringArray = ["strings"]
 const SKIP_FILES: PackedStringArray = ["README.md"]
+const PROFILES_SOURCE: String = "res://tools/balance_profiles.json"
+const PROFILES_TARGET: String = "res://tests/fixtures/balance_profiles.json"
 
 var _done: bool = false
 
@@ -19,6 +22,10 @@ func _process(_delta: float) -> bool:
 	_done = true
 	_remove_tree(ProjectSettings.globalize_path(TARGET))
 	var count: int = _copy_dir(SOURCE, TARGET)
+	if DirAccess.copy_absolute(PROFILES_SOURCE, PROFILES_TARGET) == OK:
+		count += 1
+	else:
+		push_error("[freeze_baseline] 複製失敗：%s" % PROFILES_SOURCE)
 	print("[freeze_baseline] FINISHED 複製 %d 個檔到 %s" % [count, TARGET])
 	quit(0 if count > 0 else 1)
 	return true

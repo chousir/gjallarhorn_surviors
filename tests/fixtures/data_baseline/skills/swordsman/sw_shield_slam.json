@@ -7,6 +7,7 @@
 	"behavior": "single",
 	"scaling": "atk",
 	"base_multiplier": 1.8,
+	"quality_stat": "damage",
 	"base_cooldown": 6.0,
 	"base_cast": 0.0,
 	"cast_threshold": "single",

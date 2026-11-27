@@ -510,7 +510,7 @@
 			"frame": "normal",
 			"requires": "",
 			"weapon": "",
-			"effects": [{"type": "stat", "stat": "kill_heal", "kind": "flat", "per_level": 1.0}]
+			"effects": [{"type": "stat", "stat": "kill_heal", "kind": "flat", "per_level": 0.5}]
 		},
 		{
 			"id": "tal_sw_blood_flurry",
@@ -646,7 +646,7 @@
 					"type": "stat",
 					"stat": "lifesteal",
 					"kind": "flat",
-					"per_level": 0.02,
+					"per_level": 0.01,
 					"percent": true,
 					"condition": "low_hp"
 				}
@@ -729,7 +729,7 @@
 		{
 			"id": "tal_sw_blade_dance",
 			"name": "迴旋刃舞",
-			"desc": "橫掃的扇形變成整圈，波及傷害再 +25%",
+			"desc": "橫掃的扇形變成整圈，波及傷害再 +10%",
 			"class": "swordsman",
 			"branch": "sw_fury",
 			"row": 7,
@@ -738,7 +738,7 @@
 			"frame": "core",
 			"requires": "tal_sw_cleave",
 			"weapon": "",
-			"effects": [{"type": "keystone", "keystone": "blade_dance", "arc_deg": 360.0, "ratio_bonus": 0.25}]
+			"effects": [{"type": "keystone", "keystone": "blade_dance", "arc_deg": 360.0, "ratio_bonus": 0.1}]
 		},
 		{
 			"id": "tal_sw_sturdy",
@@ -1025,7 +1025,7 @@
 		{
 			"id": "tal_sw_citadel",
 			"name": "堅城",
-			"desc": "每 1 點固定護甲使傷害 +1.5%（含霸體的暫時護甲）",
+			"desc": "每 1 點固定護甲使傷害 +3.5%（含霸體的暫時護甲）",
 			"class": "swordsman",
 			"branch": "sw_guard",
 			"row": 7,
@@ -1034,7 +1034,7 @@
 			"frame": "core",
 			"requires": "tal_sw_unbroken",
 			"weapon": "",
-			"effects": [{"type": "keystone", "keystone": "citadel", "damage_per_armor": 0.015}]
+			"effects": [{"type": "keystone", "keystone": "citadel", "damage_per_armor": 0.035}]
 		}
 	]
 }

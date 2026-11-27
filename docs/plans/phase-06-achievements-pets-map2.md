@@ -75,14 +75,16 @@ S1.6-08（局外升級）、S1.10-06～07、SX-12、D-04。
 
 > **2026-11-27 第一輪**：bot 擴充（`RunBot.preferred_skills`）、角色範本與六流派（`tools/balance_profiles.json`、`tools/balance_profile.gd`）、矩陣（`tools/balance_matrix.gd`，產生 `docs/reports/balance-matrix.md`）、報告 `docs/reports/phase-06-balance.md`（含經驗曲線的局數估算）都完成；**數值沒調**，等待審稿第 48 項（基準與怪物傷害）與第 52 項（範本、Job 曲線、調整方向）。剩下：照決定調整 `data/` → 重跑矩陣（`--shard=0/5`～`4/5` 再 `--merge=1`）→ 重新產生凍結快照、改 `test_bot_run` 門檻 → 階段結束的 `stress_600` 與 `check.ps1`。
 
+> **2026-11-27 完成**：使用者決定第 48、52 項（維持 ×2、基準改練過的角色、Job 曲線不變、照第一輪方向調）。調整：橫掃 40／60／80%、迴旋刃舞 +10%、挑釁 ATK × 1.2、堅城 3.5%、魔法師 HP 80／+5、霜甲 5%、冰晶護體 +1；`RunBot` 會躲落石與礦車；凍結快照重新產生，`test_bot_run` 改用範本角色。細節在 `docs/reports/phase-06-balance.md`。
+
 ## 階段驗收清單
 
 - [x] 成就會觸發、發點數；特權可升級並影響局內次數（WP6.1，`test_achievements`、情境 `skald_ui`）
 - [x] 寵物可取得（使用者審稿改成怪物掉寵物蛋）、培養、解鎖配件、進化、出戰跟隨（WP6.2，`test_pets`、情境 `pet_ui`、`pet_follow`）
 - [x] 第二張地圖可解鎖、可通關（WP6.3 版面與流動：`test_map_rules`、`test_deeps_flow`、情境 `deeps_layout`；WP6.4 怪物、頭目、災主、解鎖：`test_deeps_run`、`test_expedition`、情境 `deeps_boss`；報告 `docs/reports/phase-06-deeps.md`）
-- [ ] 平衡報告完成，六個流派都能通關第二張地圖
+- [x] 平衡報告完成，六個流派都能通關第二張地圖（WP6.5：預設難度礦坑 5 局 2～4／5，`docs/reports/phase-06-balance.md`）
 - [ ] 追溯表中所有非 `[v1.1]`、非美術類的規格 ID 皆為「已驗證」
-- [ ] `stress_600` 效能未退步；`tools/check.ps1` 全綠
+- [x] `stress_600` 效能未退步（2026-11-27：最低 60.6／53.1 FPS；同一段另有一次機器變慢的 25.8，各段耗時一起慢 2.3 倍）；`tools/check.ps1` 全綠
 
 ## 使用者試玩清單（約 60 分鐘）
 

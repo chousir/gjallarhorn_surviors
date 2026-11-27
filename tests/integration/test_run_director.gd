@@ -116,10 +116,10 @@ func _quadrants(battle: Battle, from: int, to: int) -> PackedInt32Array:
 
 func test_grace_period() -> void:
 	var director: SpawnDirector = _battle.director
-	# 0～30 秒的波次表 2.5 隻／秒× 0.2 = 15 隻左右（成群的樹精一次 5 隻，會有出入）；
-	# 緩和期之後是 1.1～1.2 隻／秒 × 1，所以緩和期每秒的生成量仍不到之後的一半。
+	# 0～30 秒的波次表 4 隻／秒 × 0.2 = 24 隻左右（成群的樹精一次 5 隻，會有出入）；
+	# 緩和期之後是 2.0～2.4 隻／秒 × 1，所以緩和期每秒的生成量仍不到之後的一半。
 	gut.p("緩和期 30 秒生成 %d 隻" % _grace_spawned)
-	assert_between(_grace_spawned, 8, 22, "緩和期生成量少（S1.4-11）")
+	assert_between(_grace_spawned, 15, 32, "緩和期生成量少（S1.4-11）")
 	assert_true(_grace_speed_ok, "緩和期移速 ×0.6")
 	assert_almost_eq(_battle.enemies.speed_scale, 1.0, 1e-6, "之後恢復")
 	assert_gt(director.spawned_total, 300, "一局正常生成很多怪")
@@ -207,23 +207,21 @@ func test_elites_in_range_and_squads_add_more() -> void:
 	var waves: Dictionary = _map_data["waves"]
 	var squad_elites: int = director.events.squad_elites
 	var scheduled: int = director.elites_spawned - squad_elites
-	# 表訂：第一隻 first_elite 秒，之後每段的 elite_interval ± elite_jitter。
-	var low: int = 1
-	var high: int = 1
+	# 表訂：第一次 first_elite 秒，之後每段的 elite_interval ± elite_jitter；每次出該段的 elite_count 隻。
 	var jitter: float = float(waves["elite_jitter"])
+	var segments: Array = waves["segments"]
 	var t_low: float = float(waves["first_elite"])
 	var t_high: float = t_low
-	var segments: Array = waves["segments"]
+	var low: int = 0
+	var high: int = 0
 	while t_low < RUN_SECONDS:
-		var interval: float = float(segments[_battle.director.segment_at(t_low)]["elite_interval"])
-		t_low += interval - jitter
-		if t_low < RUN_SECONDS:
-			high += 1
+		var segment: Dictionary = segments[_battle.director.segment_at(t_low)]
+		high += int(segment.get("elite_count", 1))
+		t_low += float(segment["elite_interval"]) - jitter
 	while t_high < RUN_SECONDS:
-		var interval: float = float(segments[_battle.director.segment_at(t_high)]["elite_interval"])
-		t_high += interval + jitter
-		if t_high < RUN_SECONDS:
-			low += 1
+		var segment: Dictionary = segments[_battle.director.segment_at(t_high)]
+		low += int(segment.get("elite_count", 1))
+		t_high += float(segment["elite_interval"]) + jitter
 	gut.p(
 		(
 			"750 秒菁英：照表 %d（表訂 %d～%d）、菁英小隊 %d 次 %d 隻、定點防守 %d 次"

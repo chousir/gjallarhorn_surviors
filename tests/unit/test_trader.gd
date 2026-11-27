@@ -4,6 +4,7 @@ extends "res://tests/fixtures/baseline_test.gd"
 ## 成交（倉庫、收藏、碎銀、盟約印記、賣掉的裝備上的卡片放回收藏）、購買礦石。資料檔的檢查在
 ## test_data_schema_gear 的 test_trader_data。
 
+const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
 const SWORDSMAN: String = "swordsman"
 const BOAR: String = "card_mob_boar"
 const RAVEN: String = "card_mob_raven"
@@ -16,7 +17,8 @@ var _generator: GearGenerator
 
 func before_all() -> void:
 	super()
-	_catalog = GearCatalog.from_game_data()
+	# 卡片不限部位（部位限制在 test_cards 另外測）。
+	_catalog = GearFixture.unslotted_catalog()
 	_trader = Trader.from_game_data(_catalog)
 	_generator = GearGenerator.new(_catalog)
 

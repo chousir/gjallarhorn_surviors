@@ -451,7 +451,7 @@
 			"frame": "normal",
 			"requires": "",
 			"weapon": "",
-			"effects": [{"type": "stat", "stat": "hp_pct", "kind": "flat", "per_level": 0.03, "percent": true}]
+			"effects": [{"type": "stat", "stat": "hp_pct", "kind": "flat", "per_level": 0.05, "percent": true}]
 		},
 		{
 			"id": "tal_mg_bone_freeze",
@@ -532,7 +532,7 @@
 			"frame": "normal",
 			"requires": "",
 			"weapon": "",
-			"effects": [{"type": "stat", "stat": "armor", "kind": "flat", "per_level": 0.5}]
+			"effects": [{"type": "stat", "stat": "armor", "kind": "flat", "per_level": 1.0}]
 		},
 		{
 			"id": "tal_mg_biting_cold",

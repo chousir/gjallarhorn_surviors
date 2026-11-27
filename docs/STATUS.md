@@ -5,15 +5,16 @@
 
 ## 目前位置
 
-- **階段**：6（成就、寵物、第二張地圖）。階段 1～5（含 3A、3B）、WP6.1～6.4、階段 6A（試玩回饋）都已完成。
-- **下一個工作包**：**WP6.5 的數值調整**（`phase-06-achievements-pets-map2.md`）。平衡矩陣與第一輪報告已完成（`tools/balance_matrix.gd`、`docs/reports/phase-06-balance.md`）；**卡在第 48、52 項**。凍結快照還是 WP6A.8 之前的、階段結束的 `stress_600` 還沒跑，都在調整之後。
+- **階段**：6 的工作包都完成（WP6.1～6.5；階段 1～5、3A、3B、6A 也已完成）。階段 6 驗收清單只剩「追溯表的規格 ID 都是已驗證」，要使用者試玩（`phase-06-regression.md`）。
+- **下一個工作包**：**WP7.0 樣品確認**（`phase-07-art-3d.md`）。開工前要你：買 Tripo **API** 積分（約 150 積分）、處理第 47 項的參考圖；開工第一件事是給你一份「請生成／下載」的清單。
+- WP6.5 定案：平衡報告 `docs/reports/phase-06-balance.md`（範本角色、矩陣、`RunBot` 會躲落石與礦車）；`test_bot_run` 用範本角色 `sw_weapon`／`mg_fire` 種子 2，角色檔凍結在 `tests/fixtures/balance_profiles.json`。
 - 頭目 `BossController`、`MonsterCast`、`HazardField`、`PlayerStatuses`（元素 `elements.json`）。
 - 卡片部位 `slots`（存檔 v2 遷移退回鑲錯的卡；之後改 `slots` 不會自動退）、`AttributeReset`、`TalentConditions`。
 - 鐵匠 `SmithInfo`（失敗退卡 `returned_cards`）；施法條 `CastBarHud`（職業資料 `cast_bars`）。
 - 礦坑的怪物特性（SX-24）：`EnemyAbilities.hidden`（鑽地、隱形）、`type_damage_taken`（堅甲）、`DeathFire`（餘燼）；情境 `deeps_boss`。
 - 地圖危險：`MapHazards`（礦車 `GhostCarts`、落石 `Rockfall`、軌道 `RailNetwork`、灰燼風暴 `AshStorm`），地圖檔 `hazards`、`rules`；情境 `deeps_hazards`、`ash_storm`。
 - 角色面板：固定 `PANEL_SIZE`；裝備頁 `EquipmentPage`、`SocketStrip`、`EquipCandidates`。情境加 `--scale=canvas_items` 看 1600×900。
-- `GodSlot`（神祇一位）、`SkillQuality`；`test_bot_run` 用種子 4（`phase-06a-balance.md`）。
+- `GodSlot`（神祇一位）、`SkillQuality`。
 - 平衡數字 `docs/reports/phase-06a-balance.md`（災主戰 `CalamityPhase`）；試煉場 `ProvingGrounds`（`-- --map=map_proving_grounds`）。
 - 資料檔（怪物技能庫、素質算式、新增方式）看 `data/README.md`；改了 `name`／`desc` 要跑 `tools/sync_strings.gd`。
 - 測試分兩種資料（WP6A.4）：機制與平衡測試在凍結快照 `tests/fixtures/data_baseline/` 上跑，資料閘門讀現行資料（`docs/dev-notes.md` 第 2 節）。平衡變化看 `docs/reports/balance-latest.md`。
@@ -24,7 +25,7 @@
 
 45. **階段 6A 的【提案】**（`phase-06a-playtest-fixes.md` 第 3 節；沒有回覆就照做，數值都在資料檔）：生成率與 HP／傷害的成長表、災主戰 30 隻、菁英一次 1／2／3 隻、掉落機率、吸血削弱幅度、技能品質 +0～20%、素質重置每點 2 碎銀（「點」是返還的素質點，不是素質值：STR 12 + AGI 3 返還 27 點 → 54 碎銀）、卡片可插的部位、鐵匠右邊拿掉裝備詳細（詞綴與卡片只在左邊格子的滑鼠提示，WP6A.15）、礦坑落石與礦車（速度、預警光帶長度、扣玩家 20%／怪 30%、落石 12～18 秒）、灰燼風暴（3:00 起每 120 秒、20 秒、移速 −20%、霧與光的濃淡）、試煉場入口、五隻頭目的招式表與元素（WP6A.11；霜鬃撲擊 90 → 82，強度檢查見規劃書）。
 51. **廢棄礦坑的【提案】（WP6.4，沒有回覆就照做）**：`data/monsters/nidavellir_deeps.json` 的數值與招式（頭目 4500～20000、災主 75000）、波次表、卡片 13 張、成就名稱、新種族「構造體」「龍族」、新特性（堅甲、鑽地、隱形、餘燼，01-spec SX-24）。鍛造師第 2 段的重擊從 2 處改成連 3 下（情境截圖要連招）；「強化小怪」沒做（backlog）。寵物蛋礦坑要不要掉請決定。
-47. **3D 參考圖**（詳細在 `docs/proposals/asset-prompts-pilot.md` 的 A0）：
+47. **3D 參考圖**（詳細在 `docs/proposals/asset-prompts-pilot.md` 的 A0；來源已確認是你的 Gemini，剩下浮水印與條款）：
    1. 浮水印：`head_f`、`hair_f_03`、`mob_draugr` 三張換好、確認條款後告訴我，我登記授權。
    2. `hair_f_03` 的馬尾要不要縮短由你決定；`set_robe_f_sheet_v3` 整套紅色（靴子也是），染色遮罩會一起染靴子（鞋子改成獨立部件後，靴子可以另外生成）。
    3. `body_f` 有更高解析度的版本更好（現在 1168 × 784）。
@@ -32,20 +33,16 @@
    5. 圖示表與配樂還沒檢視。「只畫部件」的圖送 Tripo 要到 WP7.0 才驗證（想提早可買約 120 積分）。
    6. 根目錄的 `AI_3D_Modeling_Pipeline_Plan.md` 已併入 `08-asset-pipeline.md`，原稿留不留你決定。
 
-48. **新角色撐不到災主**（WP6A.8，`docs/reports/phase-06a-balance.md`）：怪物傷害 ×2 之後，新角色 bot（Base Lv.1、初始裝備、沒有天賦）12 局全在 3～10 分陣亡，多在 5:00 屍鬼百夫長前後；只改傷害也一樣。Base Lv.15、約 60 點素質的 bot 劍士 3／3、魔法師 1／3 打倒災主。加灰燼風暴後仍全陣亡（`balance-latest.md`）。請決定：
-   1. 新角色第一次去灰燼原野大概 5 分鐘陣亡，是不是你要的難度？只調我提案的部分（時間成長表、生成率）救不回來：拆解 C（生成、成長、上限全用舊的，只留傷害 ×2）新角色 8 局仍有 6 局陣亡。可以選：接受這個難度（新角色先練等、改用練過的角色當基準）；前期或灰燼原野的傷害倍率低一點（等於部分收回 ×2）；或你指定別的做法。
-   2. 整合測試與平衡報告的 bot 要不要改用「Base Lv.15 的角色」當基準？決定後我重新產生凍結快照、更新整合測試的門檻（現在快照仍是 WP6A.8 之前的資料，整合測試照舊通過）。
-   3. 魔法師在 Lv.15 也只有 1／3 活下來（最大 HP 137）；要不要在 WP6A.9 一起看魔法師的生存。
 49. **頭目 AI 的解讀與數值（WP6A.10，沒有回覆就照做）**：「依權重挑」做成不用亂數的平滑加權輪替；要真的隨機請說。元素的狀態（`elements.json`）：火燃燒 30%／3 秒、冰緩速 40%／2.5 秒、毒中毒 40%／4 秒、土定身 0.4 秒、暗侵蝕 30%／3 秒、風緩速 30%／2 秒；貼身距離 1.2；持續傷害不算「被打中」（不觸發受擊類神祇）。WP6A.11：霜鬃第二段讓災主戰變難，要不要放寬（Lv.15 bot 的 A/B 見 `phase-06a-balance.md`）。
 
 50. **礦坑的效能門檻**：換成礦坑自己的怪後 `stress_600 --map=deeps` 兩次都過（最低 52.4／49.0，`phase-06-deeps.md` 第 7 節），我認為不必再處理，請確認。
 
-52. **WP6.5 第一輪平衡矩陣**（`docs/reports/phase-06-balance.md`，數值沒調）：練過的 bot（灰燼 Base 15／Job 15／GS 100、礦坑 Base 25／Job 35／GS 200；範本與配點是【提案】）預設難度打倒災主：狂怒 3／3、3／3，奧術 3／3、2／3，武器 2／3、1／3，守護 2／3、1／3，火、冰 0～1／3。請決定：(1) 範本合不合理；(2) Job 15→35 要約 28 局礦坑（Base 15→25 只要 8 局），Job 曲線要不要放緩、期待幾局；(3) 報告第 3 節的方向（削狂怒、補守護的傷害、補火冰的生存）同意就在第 48 項決定後照做、重跑。
-
 
 ## 未決事項
 
-**情境 `bot_run` 失敗（等待審稿第 48 項）**：新角色劍士 bot 沒進災主戰，和平衡報告一致，不是程式錯誤。其餘 42 個情境 2026-11-27 全跑通過（`phase-06-regression.md`）。
+**平衡的觀察項**（WP6.5，等試玩回饋）：冰流派在礦坑最弱（2／5）；狂怒在高滑桿遙遙領先（礦坑滑桿 1 只有它通關）；挑釁加了傷害後佔守護 37～51%。
+
+**情境**：43 個 2026-11-27 全跑通過（`phase-06-regression.md`；`bot_run` 改用範本角色後重跑通過）。
 
 **災主戰的清場是瞬間消失**，沒有淡出演出；列入試玩。
 

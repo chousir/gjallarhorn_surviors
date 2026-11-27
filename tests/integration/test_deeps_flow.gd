@@ -45,15 +45,17 @@ const ROUTE_TILES: PackedVector2Array = [
 const WAYPOINT_REACH: float = 1.0
 
 
-func _battle(map_id: String, combat: bool) -> Battle:
-	var map_data: Dictionary = GameData.get_map(map_id)
-	var layout: Dictionary = map_data.get("layout", {})
+## waves_from：怪物與波次表用哪張地圖的（空 = 同 map_id；版面一定是 map_id 的）。
+func _battle(map_id: String, combat: bool, waves_from: String = "") -> Battle:
+	var source: String = map_id if waves_from.is_empty() else waves_from
+	var map_data: Dictionary = GameData.get_map(source)
+	var layout: Dictionary = GameData.get_map(map_id).get("layout", {})
 	if map_id == DEEPS:
 		layout = GameData.load_json_dictionary(LIVE_DEEPS_PATH).get("layout", {})
 	var battle: Battle = Battle.new(
 		ArenaMap.from_layout(layout),
 		GameData.get_class_data("swordsman"),
-		GameData.map_monsters(map_id),
+		GameData.map_monsters(source),
 		GameData.balance,
 		Rng.new(SEED),
 		GameData.skills
@@ -197,10 +199,11 @@ func test_crowd_flows_through_corridors() -> void:
 	assert_lte(corner_mean, MAX_CORNER_SHARE, "堆在轉角的怪平均 %.1f%% ≤ 2.5%%" % (corner_mean * 100.0))
 
 
+## 兩張都用灰燼原野的怪與波次表（兩張地圖的生成率表不同），只比較版面抽不抽得到生成位置。
 func test_spawns_keep_up_with_open_map() -> void:
 	var counts: Dictionary[String, Vector2i] = {}
 	for map_id: String in [ASHEN, DEEPS]:
-		var battle: Battle = _battle(map_id, false)
+		var battle: Battle = _battle(map_id, false, ASHEN)
 		for step: int in roundi(SPAWN_SECONDS / DELTA):
 			battle.step(DELTA, _view(battle))
 			if (step + 1) % roundi(CULL_INTERVAL / DELTA) == 0:

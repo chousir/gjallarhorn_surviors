@@ -354,7 +354,7 @@ func test_fenrir_blood_low_hp_whirlwind() -> void:
 	var index: int = _dummy(Vector2(1.0, 0.0))
 	var before: float = _battle.run.hp
 	_hit(index, 100.0, "sw_whirlwind")
-	assert_almost_eq(_battle.run.hp - before, 3.0, EPSILON, "回復傷害的 3%")
+	assert_almost_eq(_battle.run.hp - before, 1.5, EPSILON, "回復傷害的 1.5%（WP6A.9）")
 	_battle.god.refine = 10
 	assert_almost_eq(whirl.area(), 2.8 * 2.0, EPSILON, "精煉 10：範圍 × 2.0")
 	_battle.god.refine = 0

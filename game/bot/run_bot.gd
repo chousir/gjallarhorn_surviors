@@ -328,10 +328,11 @@ func _projectile_incoming(battle: Battle, position: Vector2, radius: float) -> b
 
 
 ## 站在預警範圍裡時，離開的方向（圓：背離圓心；扇形與長條：往側邊）；不在範圍裡時回傳 Vector2.ZERO。
+## 礦車前方的預警光帶也算（往側邊離開）。
 func _hazard_escape(battle: Battle, position: Vector2, pad: float) -> Vector2:
 	var escape: Vector2 = Vector2.ZERO
 	for hazard: HazardField.Hazard in battle.hazards.hazards:
-		if hazard.resolved or hazard.damage <= 0.0 or not hazard.touches(position, pad):
+		if not _harmful(hazard) or not hazard.touches(position, pad):
 			continue
 		var offset: Vector2 = position - hazard.origin
 		if hazard.shape == HazardField.SHAPE_CIRCLE:
@@ -339,15 +340,45 @@ func _hazard_escape(battle: Battle, position: Vector2, pad: float) -> Vector2:
 		else:
 			var side: Vector2 = hazard.direction.orthogonal()
 			escape += side if offset.dot(side) >= 0.0 else -side
+	var carts: GhostCarts = _carts(battle)
+	if carts != null:
+		for cart: int in carts.count():
+			if _in_cart_lane(carts, cart, position, pad):
+				var side: Vector2 = carts.heading_vector(cart).orthogonal()
+				escape += side if (position - carts.positions[cart]).dot(side) >= 0.0 else -side
 	return escape.normalized()
 
 
-## 點 point（半徑 pad 的身體）是否在還沒結算的預警範圍裡（有傷害的才算）。
+## 點 point（半徑 pad 的身體）是否在還沒結算的預警範圍或礦車的預警光帶裡（有傷害的才算）。
 func _hazard_at(battle: Battle, point: Vector2, pad: float) -> bool:
 	for hazard: HazardField.Hazard in battle.hazards.hazards:
-		if not hazard.resolved and hazard.damage > 0.0 and hazard.touches(point, pad):
+		if _harmful(hazard) and hazard.touches(point, pad):
 			return true
+	var carts: GhostCarts = _carts(battle)
+	if carts != null:
+		for cart: int in carts.count():
+			if _in_cart_lane(carts, cart, point, pad):
+				return true
 	return false
+
+
+## 還沒結算、會扣血的預警範圍：固定傷害，或落石這類扣最大 HP 比例的（percent）。
+static func _harmful(hazard: HazardField.Hazard) -> bool:
+	return not hazard.resolved and (hazard.damage > 0.0 or hazard.percent > 0.0)
+
+
+static func _carts(battle: Battle) -> GhostCarts:
+	return battle.map_hazards.carts if battle.map_hazards != null else null
+
+
+## 點 point 是否在第 cart 台礦車的車身到預警光終點之間（寬度 = 車身半徑 + pad）。
+static func _in_cart_lane(carts: GhostCarts, cart: int, point: Vector2, pad: float) -> bool:
+	var start: Vector2 = carts.positions[cart]
+	var closest: Vector2 = Geometry2D.get_closest_point_to_segment(
+		point, start, carts.warn_end(cart)
+	)
+	var reach: float = carts.radius + pad
+	return closest.distance_squared_to(point) < reach * reach
 
 
 func _nearest_pickup(pickups: PickupManager, position: Vector2, radius: float) -> Vector2:

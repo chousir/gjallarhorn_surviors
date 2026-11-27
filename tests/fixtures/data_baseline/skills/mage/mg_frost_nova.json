@@ -7,6 +7,7 @@
 	"behavior": "control",
 	"scaling": "matk",
 	"base_multiplier": 0.6,
+	"quality_stat": "duration",
 	"base_cooldown": 8.0,
 	"base_cast": 0.4,
 	"cast_threshold": "area",

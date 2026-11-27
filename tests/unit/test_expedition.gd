@@ -48,7 +48,7 @@ func test_formula_vectors() -> void:
 	assert_eq(CharacterProgress.job_xp_to_next(0, _config), 100, "平衡區段的 Job 曲線")
 	var gained: Dictionary = CharacterProgress.rewards(5136.0, true, _config)
 	assert_eq(int(gained[CharacterProgress.KEY_BASE_XP]), 2247, "結算 Base 經驗")
-	assert_eq(int(gained[CharacterProgress.KEY_JOB_XP]), 1123, "結算 Job 經驗")
+	assert_eq(int(gained[CharacterProgress.KEY_JOB_XP]), 2247, "結算 Job 經驗（reward_job_ratio 1.0）")
 
 
 ## 一次結算可以連升好幾級，多的經驗留著；Base 每一級的素質點加到 unspent_points。

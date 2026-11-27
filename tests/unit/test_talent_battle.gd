@@ -96,13 +96,13 @@ func test_weapon_restriction() -> void:
 	assert_eq(no_spear.unlocked_skills.size(), 0, "沒穿長矛時長矛貫刺不進卡池（R6）")
 
 
-## 橫掃（SX-14）由天賦給；迴旋刃舞把扇形變整圈、波及 +25%。
+## 橫掃（SX-14）由天賦給（扇形 40°）；迴旋刃舞把扇形變整圈、波及 +10%。
 func test_cleave_and_blade_dance() -> void:
 	_apply({"tal_sw_swift_cut": 5, "tal_sw_cleave": 2})
-	assert_almost_eq(_battle.attack.cleave_ratio, 0.75, EPSILON)
-	assert_almost_eq(_battle.attack.cleave_half_arc, deg_to_rad(75.0), EPSILON)
+	assert_almost_eq(_battle.attack.cleave_ratio, 0.6, EPSILON)
+	assert_almost_eq(_battle.attack.cleave_half_arc, deg_to_rad(20.0), EPSILON)
 	_apply({"tal_sw_swift_cut": 5, "tal_sw_cleave": 3, "tal_sw_blade_dance": 1})
-	assert_almost_eq(_battle.attack.cleave_ratio, 1.25, EPSILON)
+	assert_almost_eq(_battle.attack.cleave_ratio, 0.9, EPSILON)
 	assert_almost_eq(_battle.attack.cleave_half_arc, PI, EPSILON, "整圈")
 	_apply({})
 	assert_eq(_battle.attack.cleave_ratio, 0.0, "拿掉天賦就沒有橫掃")
@@ -157,7 +157,7 @@ func test_low_hp_condition() -> void:
 	_battle.run.hp = _battle.run.max_hp * 0.4
 	_battle.talent_runtime.step(_battle)
 	assert_almost_eq(_battle.stats.haste(), haste + 18.0, EPSILON, "40%：急速 +18")
-	assert_almost_eq(_battle.stats.bonus(StatIds.LIFESTEAL), 0.06, EPSILON, "飲血 3 級")
+	assert_almost_eq(_battle.stats.bonus(StatIds.LIFESTEAL), 0.03, EPSILON, "飲血 3 級（WP6A.9）")
 	_battle.run.hp = _battle.run.max_hp
 	_battle.talent_runtime.step(_battle)
 	assert_almost_eq(_battle.stats.haste(), haste, EPSILON, "回血後移除")
@@ -194,13 +194,13 @@ func test_blood_rage() -> void:
 	)
 
 
-## 堅城（K4）：傷害 + 護甲 × 1.5%。
+## 堅城（K4）：傷害 + 護甲 × 3.5%。
 func test_citadel() -> void:
 	_apply({"tal_sw_citadel": 1})
 	_battle.talent_runtime.step(_battle)
 	assert_almost_eq(
 		_battle.stats.block.total_of(StatIds.DAMAGE_BONUS, Modifier.Kind.FLAT),
-		_battle.stats.armor() * 0.015,
+		_battle.stats.armor() * 0.035,
 		EPSILON
 	)
 

@@ -7,6 +7,7 @@
 	"behavior": "chain",
 	"scaling": "matk",
 	"base_multiplier": 1.3,
+	"quality_stat": "damage",
 	"base_cooldown": 3.5,
 	"base_cast": 0.4,
 	"cast_threshold": "single",

@@ -3,6 +3,7 @@ extends "res://tests/fixtures/baseline_test.gd"
 ## 卡片生效（未穿著、穿著、換裝後）、比較表算進卡片、可鑲嵌的裝備清單、資料裡沒有的卡、戰鬥裡的讀取端
 ## （素質、對某種怪的傷害、擊殺回復）與公式 03-formulas.md 第 16.1 節。資料檔的檢查在 test_data_schema_gear。
 
+const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
 const SWORDSMAN: String = "swordsman"
 const MAGE: String = "mage"
 const EPSILON: float = 0.0001
@@ -17,7 +18,8 @@ var _generator: GearGenerator
 
 func before_all() -> void:
 	super()
-	_catalog = GearCatalog.from_game_data()
+	# 卡片不限部位（部位限制在 test_cards 另外測）。
+	_catalog = GearFixture.unslotted_catalog()
 	_cards = _catalog.cards
 	_generator = GearGenerator.new(_catalog)
 
@@ -87,7 +89,7 @@ func test_catalog_reads_cards() -> void:
 	assert_almost_eq(values[StatIds.DISCOVERY], 0.05, EPSILON, "渡鴉：發現率 +5%")
 	assert_true(_cards.stat_values("card_mob_nothing").is_empty(), "沒有的卡沒有效果")
 	assert_true(_cards.is_target("beast") and _cards.is_target("boss"), "種族與階級都能當目標")
-	assert_false(_cards.is_target("dragon"), "沒有的目標")
+	assert_false(_cards.is_target("no_such_family"), "沒有的目標")
 	# 直接建立的 GearCatalog（測試資料）沒有卡片資料 = 不套卡片。
 	assert_null(GearCatalog.new({}, {}, {}, {}, []).cards, "測試資料的 catalog 沒有卡片")
 
@@ -226,7 +228,7 @@ func test_compare_counts_cards() -> void:
 	assert_almost_eq(float(str_row.get(GearBag.KEY_AFTER, -1.0)), 0.0, EPSILON, "換上的沒有")
 
 
-## 自建卡片資料的目錄（快照的卡沒有 slots = 不限部位）：野豬只能武器、渡鴉頭部或飾品、樹精不寫 slots。
+## 自建卡片資料的目錄（_catalog 拿掉了 slots = 不限部位）：野豬只能武器、渡鴉頭部或飾品、樹精不寫 slots。
 func _slotted_catalog() -> GearCatalog:
 	var catalog: GearCatalog = GearCatalog.from_game_data()
 	catalog.cards = (

@@ -1,12 +1,9 @@
 {
 	"balance": {
 		"loot": {
-			"drop_cap_base": 4.0,
-			"drop_cap_per_bonus": 4.0,
-			"calamity_drop_cap": 1,
-			"gear_chance": {"normal": 0.001, "elite": 0.08, "miniboss": 0.5, "boss": 1.0},
+			"gear_chance": {"normal": 0.0001, "elite": 0.01, "miniboss": 0.15, "boss": 1.0},
 			"gear_min_quality": {"normal": 0, "elite": 0, "miniboss": 1, "boss": 2},
-			"card_chance": {"normal": 0.0005, "elite": 0.01, "miniboss": 0.1, "boss": 0.2},
+			"card_chance": {"normal": 0.00005, "elite": 0.003, "miniboss": 0.05, "boss": 0.2},
 			"top_tier_chance": 0.3,
 			"field_capacity": 24,
 			"drop_scatter": 0.8,

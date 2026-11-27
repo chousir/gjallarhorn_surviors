@@ -41,6 +41,7 @@ const OPEN_MAP: Dictionary = {
 	"obstacles": [],
 }
 ## 橫掃的測試站位（玩家在原點、主目標在右方；慢而硬半徑 0.75，玩家半徑 0.45）。
+## 站位照 150 度的扇形設計，幾何測試用 _wide_cleave()（資料的張角 40 度另外驗證）。
 const CLEAVE_POINTS: Array[Vector2] = [
 	Vector2(1.6, 0.0),  # 0：主目標（最近）
 	Vector2(1.5, 2.0),  # 1：右下 53 度左右，在扇形內
@@ -89,6 +90,13 @@ func _passive(id: String) -> Dictionary:
 	return GameData.passives[id]
 
 
+## 橫掃的資料，但扇形 150 度（CLEAVE_POINTS 的站位用）。
+func _wide_cleave() -> Dictionary:
+	var data: Dictionary = _passive("passive_cleave").duplicate()
+	data["arc_deg"] = 150.0
+	return data
+
+
 # ---- 預設與設定 ----
 
 
@@ -109,12 +117,12 @@ func test_set_passive_levels_and_wrong_class() -> void:
 	attack.set_passive(_passive("passive_pierce"), 3)
 	assert_eq(attack.pierce_bonus, 0.0, "貫穿魔彈不是揮砍的被動：沒有效果")
 	assert_eq(attack.passive_levels.size(), 0, "也不記等級")
-	var ratios: PackedFloat32Array = [0.5, 0.75, 1.0]
+	var ratios: PackedFloat32Array = [0.4, 0.6, 0.8]
 	for level: int in [1, 2, 3]:
 		attack.set_passive(_passive("passive_cleave"), level)
 		assert_almost_eq(attack.cleave_ratio, ratios[level - 1], EPSILON, "橫掃 %d 級的比例" % level)
 		assert_eq(attack.passive_levels["passive_cleave"], level, "記下等級")
-	assert_almost_eq(attack.cleave_half_arc, deg_to_rad(75.0), EPSILON, "扇形 150 度")
+	assert_almost_eq(attack.cleave_half_arc, deg_to_rad(20.0), EPSILON, "扇形 40 度")
 	attack.set_passive(_passive("passive_cleave"), 9)
 	assert_eq(attack.passive_levels["passive_cleave"], 3, "超過上限以 3 級計")
 	attack.set_passive(_passive("passive_cleave"), 0)
@@ -122,20 +130,20 @@ func test_set_passive_levels_and_wrong_class() -> void:
 	assert_false(attack.passive_levels.has("passive_cleave"), "不再記等級")
 	# 一次套用一組（data/classes/ 的 pre_talent_passives 的格式）。
 	attack.apply_passives(GameData.passives, {"passive_cleave": 2, "passive_pierce": 1})
-	assert_almost_eq(attack.cleave_ratio, 0.75, EPSILON, "套用一組：橫掃 2 級")
+	assert_almost_eq(attack.cleave_ratio, 0.6, EPSILON, "套用一組：橫掃 2 級")
 	assert_eq(attack.pierce_bonus, 0.0, "別的職業的被動略過")
 
 
 # ---- 橫掃 ----
 
 
-## 1／2／3 級：主目標受一次 ATK × 1.0，扇形內的其他怪各受 ATK × 50%／75%／100%；
+## 1／2／3 級：主目標受一次 ATK × 1.0，扇形內的其他怪各受 ATK × 40%／60%／80%；
 ## 背後的、射程外的不受傷。0 級時只打主目標。
 func test_cleave_splashes_others_in_the_arc() -> void:
-	var ratios: PackedFloat32Array = [0.0, 0.5, 0.75, 1.0]
+	var ratios: PackedFloat32Array = [0.0, 0.4, 0.6, 0.8]
 	for level: int in 4:
 		_make(SWORDSMAN)
-		_battle.attack.set_passive(_passive("passive_cleave"), level)
+		_battle.attack.set_passive(_wide_cleave(), level)
 		for point: Vector2 in CLEAVE_POINTS:
 			_dummy(point)
 		_run(DELTA)
@@ -161,19 +169,19 @@ func test_cleave_splashes_others_in_the_arc() -> void:
 ## 貼在玩家身上的怪不論方向都會被波及（揮刀的人身邊沒有死角，同原本的扇形判定）。
 func test_cleave_hits_enemy_touching_the_player_from_behind() -> void:
 	_make(SWORDSMAN)
-	_battle.attack.set_passive(_passive("passive_cleave"), 1)
+	_battle.attack.set_passive(_wide_cleave(), 1)
 	# 主目標在前方、中心距離 1.0（最近）；背後那隻中心距離 1.15，在貼身的範圍（0.75 + 0.45 = 1.2）內。
 	var target: int = _dummy(Vector2(1.0, 0.0))
 	var touching: int = _dummy(Vector2(-1.15, 0.0))
 	_run(DELTA)
 	assert_almost_eq(_lost(target), POWER, EPSILON, "較近的是主目標")
-	assert_almost_eq(_lost(touching), POWER * 0.5, EPSILON, "貼身的怪在背後也被波及")
+	assert_almost_eq(_lost(touching), POWER * 0.4, EPSILON, "貼身的怪在背後也被波及")
 
 
 ## 有數量卡時：額外的目標照舊各受一次完整傷害；扇形只跟著第一個目標，已經打過的怪不重複。
 func test_cleave_with_count_affix_never_hits_twice() -> void:
 	_make(SWORDSMAN)
-	_battle.attack.set_passive(_passive("passive_cleave"), 2)
+	_battle.attack.set_passive(_wide_cleave(), 2)
 	_battle.attack.add_affix(SkillInstance.AFFIX_COUNT, 1.0)
 	# 中心距離：1.6、2.42、2.5、3.04。前兩近的是數量卡的兩個目標；第三隻在扇形內；第四隻在背後。
 	var first: int = _dummy(Vector2(1.6, 0.0))
@@ -184,7 +192,7 @@ func test_cleave_with_count_affix_never_hits_twice() -> void:
 	assert_eq(_battle.hits.size(), 3, "兩個主目標 + 扇形內的另一隻")
 	assert_almost_eq(_lost(first), POWER, EPSILON, "第一個目標：一次完整傷害")
 	assert_almost_eq(_lost(second), POWER, EPSILON, "數量卡的第二個目標：一次完整傷害，不再被波及")
-	assert_almost_eq(_lost(third), POWER * 0.75, EPSILON, "扇形內的第三隻：75%")
+	assert_almost_eq(_lost(third), POWER * 0.6, EPSILON, "扇形內的第三隻：60%")
 	assert_eq(_lost(behind), 0.0, "背後的不受傷")
 
 
@@ -193,7 +201,7 @@ func test_vidar_counts_only_primary_hits() -> void:
 	_make(SWORDSMAN)
 	_battle.god_table = GameData.gods
 	assert_true(_battle.add_god("god_vidar"), "取得維達")
-	_battle.attack.set_passive(_passive("passive_cleave"), 3)
+	_battle.attack.set_passive(_wide_cleave(), 3)
 	for point: Vector2 in [Vector2(1.6, 0.0), Vector2(1.5, 2.0), Vector2(0.3, -2.4)]:
 		var index: int = _dummy(point)
 		_battle.enemies.hp[index] = 1.0e9
@@ -215,7 +223,7 @@ func test_cleave_tooltip_line() -> void:
 	assert_false("\n".join(SkillTooltip.basic_lines(_battle)).contains("橫掃"), "沒有被動時不寫")
 	_battle.attack.set_passive(_passive("passive_cleave"), 2)
 	assert_string_contains(
-		"\n".join(SkillTooltip.basic_lines(_battle)), "橫掃：扇形內其他敵人 75%", "tooltip 的橫掃那一行"
+		"\n".join(SkillTooltip.basic_lines(_battle)), "橫掃：扇形內其他敵人 60%", "tooltip 的橫掃那一行"
 	)
 
 

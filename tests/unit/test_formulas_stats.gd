@@ -270,8 +270,8 @@ func test_max_hp() -> void:
 	assert_eq(float(swordsman.get("base_hp", 0.0)), 100.0, "劍士基礎 100")
 	assert_eq(float(swordsman.get("hp_per_base_level", 0.0)), 5.0, "劍士每級 5")
 	assert_eq(float(swordsman.get("base_armor", 0.0)), 2.0, "劍士基礎護甲 2")
-	assert_eq(float(mage.get("base_hp", 0.0)), 60.0, "魔法師基礎 60")
-	assert_eq(float(mage.get("hp_per_base_level", 0.0)), 3.0, "魔法師每級 3")
+	assert_eq(float(mage.get("base_hp", 0.0)), 80.0, "魔法師基礎 80（WP6.5）")
+	assert_eq(float(mage.get("hp_per_base_level", 0.0)), 5.0, "魔法師每級 5（WP6.5）")
 	assert_eq(float(mage.get("base_armor", -1.0)), 0.0, "魔法師基礎護甲 0（S1.2-05）")
 	assert_almost_eq(
 		_eval("max_hp", {}, [100.0, 5.0, 1, 0.0, 0.0]), 105.0, TOLERANCE, "劍士 Base 1、VIT 0"

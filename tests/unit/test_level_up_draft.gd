@@ -178,14 +178,16 @@ func test_cooldown_points_by_quality() -> void:
 		)
 
 
-## 揮砍的數量卡最多 3 張（S1.5-05）；魔法師普攻不出數量卡（S1.5-06，見 test_draft_pool）。
-func test_basic_attack_count_card_caps_at_three() -> void:
+## 揮砍的數量卡不設上限（S1.5-05）。
+func test_basic_attack_count_card_has_no_cap() -> void:
 	_battle = _make("swordsman")
 	for k: int in 3:
 		_battle.apply_card(_card("sw_basic", "count", 1.0))
 	assert_eq(_battle.attack.target_count(), 4, "三張：一次打四個")
+	var offered: bool = false
 	for card: DraftCard in DraftPool.candidates(_battle.draft_context()):
-		assert_false(card.skill_id == "sw_basic" and card.affix_id == "count", "三張之後不再出揮砍的數量卡")
+		offered = offered or (card.skill_id == "sw_basic" and card.affix_id == "count")
+	assert_true(offered, "三張之後仍會出揮砍的數量卡")
 
 
 func test_projectile_area_scales_hit_radius() -> void:

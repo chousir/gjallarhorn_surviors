@@ -1,0 +1,98 @@
+{
+	"_doc": "平衡矩陣的 bot 設定（tools/balance_matrix.gd）。templates：每張地圖的進度範本（Base、Job 等級、裝備階級與品質）；profiles：六個流派（天賦依 talents 的順序一點一點加到目標等級，點數用完為止）。素質從職業的 default_attributes 起，升級得到的點依 attribute_weights 的比例分配。都是 bot 的設定，不是遊戲數值。",
+	"templates": {
+		"map_ashen_marches": {"base_level": 15, "job_level": 15, "gear_tier": 1, "gear_quality": 1},
+		"map_nidavellir_deeps": {"base_level": 25, "job_level": 35, "gear_tier": 2, "gear_quality": 1}
+	},
+	"attribute_weights": {
+		"swordsman": {"str": 10, "vit": 14, "agi": 4},
+		"mage": {"int": 12, "vit": 12, "dex": 5, "agi": 2}
+	},
+	"gear_seed": 6501,
+	"profiles": [
+		{
+			"id": "sw_weapon",
+			"class": "swordsman",
+			"gear": ["eq_war_spear", "eq_iron_helm", "eq_chain_mail", "eq_chain_greaves", "eq_iron_boots", "eq_amulet", "eq_arm_ring"],
+			"start_skill": "sw_bash",
+			"preferred": ["sw_bash", "sw_sword_wave", "sw_flame_burst", "sw_spear_thrust"],
+			"talents": [
+				["tal_sw_sword_wave", 1], ["tal_sw_bash_study", 5], ["tal_sw_flame_burst", 1], ["tal_sw_bone_shaker", 3],
+				["tal_sw_wave_split", 3], ["tal_sw_wide_arc", 5], ["tal_sw_burst_study", 3], ["tal_sw_long_haft", 3],
+				["tal_sw_spear_thrust", 1], ["tal_sw_thrust_study", 3], ["tal_sw_battle_tempo", 2], ["tal_sw_break_formation", 1],
+				["tal_sw_thousand_edges", 1], ["tal_sw_ember_spread", 2], ["tal_sw_battle_tempo", 5], ["tal_sw_edge", 5],
+				["tal_sw_steel_resonance", 2]
+			]
+		},
+		{
+			"id": "sw_fury",
+			"class": "swordsman",
+			"gear": ["eq_greatsword", "eq_iron_helm", "eq_chain_mail", "eq_chain_greaves", "eq_iron_boots", "eq_amulet", "eq_arm_ring"],
+			"start_skill": "sw_whirlwind",
+			"preferred": ["sw_basic", "sw_whirlwind", "sw_berserk_roar", "sw_blood_flurry"],
+			"talents": [
+				["tal_sw_berserk_roar", 1], ["tal_sw_swift_cut", 5], ["tal_sw_cleave", 3], ["tal_sw_heavy_edge", 2],
+				["tal_sw_blood_flurry", 1], ["tal_sw_whirl_study", 3], ["tal_sw_hawk_eye", 5], ["tal_sw_back_to_wall", 3],
+				["tal_sw_flurry_study", 3], ["tal_sw_drink_blood", 3], ["tal_sw_gale", 2], ["tal_sw_frenzy", 3],
+				["tal_sw_blade_dance", 1], ["tal_sw_heavy_edge", 5], ["tal_sw_rend", 3], ["tal_sw_blood_harvest", 3],
+				["tal_sw_roar_echo", 2], ["tal_sw_fleet_step", 2]
+			]
+		},
+		{
+			"id": "sw_guard",
+			"class": "swordsman",
+			"gear": ["eq_broadsword", "eq_kite_shield", "eq_iron_helm", "eq_chain_mail", "eq_chain_greaves", "eq_iron_boots", "eq_amulet", "eq_arm_ring"],
+			"start_skill": "sw_shield_slam",
+			"preferred": ["sw_provoke", "sw_endure", "sw_shield_slam"],
+			"talents": [
+				["tal_sw_endure", 1], ["tal_sw_sturdy", 5], ["tal_sw_shield_wall", 3], ["tal_sw_mending", 2],
+				["tal_sw_shield_slam", 1], ["tal_sw_giant_blood", 3], ["tal_sw_provoke_call", 3], ["tal_sw_daunt", 2],
+				["tal_sw_slam_study", 3], ["tal_sw_gathered_wrath", 3], ["tal_sw_fortitude", 3], ["tal_sw_unbroken", 2],
+				["tal_sw_citadel", 1], ["tal_sw_iron_skin", 5], ["tal_sw_bulwark", 2], ["tal_sw_unmoving", 3],
+				["tal_sw_stone_wall", 2], ["tal_sw_giant_blood", 5], ["tal_sw_mending", 5]
+			]
+		},
+		{
+			"id": "mg_fire",
+			"class": "mage",
+			"gear": ["eq_oak_staff", "eq_linen_hood", "eq_rune_robe", "eq_wool_trousers", "eq_leather_boots", "eq_amulet", "eq_arm_ring"],
+			"start_skill": "mg_fire_bolt",
+			"preferred": ["mg_fire_bolt", "mg_fire_ball", "mg_fire_wall", "mg_fire_orbit"],
+			"talents": [
+				["tal_mg_fire_ball", 1], ["tal_mg_ember_heart", 5], ["tal_mg_staff_way", 3], ["tal_mg_fire_wall", 1],
+				["tal_mg_blast", 3], ["tal_mg_fire_ball_study", 2], ["tal_mg_kindle", 3], ["tal_mg_fire_orbit", 1],
+				["tal_mg_lingering_fire", 3], ["tal_mg_fire_ball_study", 3], ["tal_mg_twin_blast", 1], ["tal_mg_scorch", 5],
+				["tal_mg_molten_core", 1], ["tal_mg_wildfire", 1], ["tal_mg_molten_core", 3], ["tal_mg_blazing_ring", 3], ["tal_mg_heat_wave", 5],
+				["tal_mg_flame_barrier", 2], ["tal_mg_fire_bolt_study", 5]
+			]
+		},
+		{
+			"id": "mg_frost",
+			"class": "mage",
+			"gear": ["eq_oak_staff", "eq_linen_hood", "eq_rune_robe", "eq_wool_trousers", "eq_leather_boots", "eq_amulet", "eq_arm_ring"],
+			"start_skill": "mg_frost_bolt",
+			"preferred": ["mg_frost_bolt", "mg_frost_nova", "mg_blizzard"],
+			"talents": [
+				["tal_mg_frost_nova", 1], ["tal_mg_frost_bolt_study", 5], ["tal_mg_deep_cold", 3], ["tal_mg_ice_ward", 1],
+				["tal_mg_blizzard", 1], ["tal_mg_ice_heart", 3], ["tal_mg_frost_mail", 1], ["tal_mg_blizzard_study", 3],
+				["tal_mg_crack_ice", 3], ["tal_mg_nova_reach", 2], ["tal_mg_ice_lock", 1], ["tal_mg_deep_winter", 2],
+				["tal_mg_bitter_frost", 3], ["tal_mg_frost_mail", 2], ["tal_mg_shatter", 1], ["tal_mg_frost_mail", 5], ["tal_mg_ice_ward", 3],
+				["tal_mg_bone_freeze", 3], ["tal_mg_chill", 5], ["tal_mg_biting_cold", 3]
+			]
+		},
+		{
+			"id": "mg_arcane",
+			"class": "mage",
+			"gear": ["eq_rune_book", "eq_linen_hood", "eq_rune_robe", "eq_wool_trousers", "eq_leather_boots", "eq_amulet", "eq_arm_ring"],
+			"start_skill": "mg_einherjar_bolts",
+			"preferred": ["mg_basic", "mg_einherjar_bolts", "mg_chain_lightning", "mg_thunderstorm"],
+			"talents": [
+				["tal_mg_chain_lightning", 1], ["tal_mg_mana_echo", 5], ["tal_mg_rune_way", 3], ["tal_mg_pierce", 3],
+				["tal_mg_thunderstorm", 1], ["tal_mg_quick_mind", 2], ["tal_mg_arc", 3], ["tal_mg_chain_study", 3],
+				["tal_mg_storm_study", 3], ["tal_mg_twin_chant", 3], ["tal_mg_storm_field", 2], ["tal_mg_bolt_study", 1],
+				["tal_mg_arcane_torrent", 1], ["tal_mg_bolt_study", 3], ["tal_mg_arcane_sigil", 3], ["tal_mg_bolts_study", 5], ["tal_mg_host_array", 1],
+				["tal_mg_focus", 5], ["tal_mg_quick_mind", 3]
+			]
+		}
+	]
+}

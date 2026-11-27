@@ -15,6 +15,12 @@
 			"params": {"hop_time": 0.35, "pause": 0.75, "speed_multiplier": 3.0}
 		},
 		{
+			"id": "burrow",
+			"name": "鑽地",
+			"kind": "move",
+			"params": {"surface_distance": 4.0, "speed_multiplier": 1.8, "surface_time": 3.0}
+		},
+		{
 			"id": "charge",
 			"name": "衝撞",
 			"kind": "skill",
@@ -49,6 +55,9 @@
 				"target": "self",
 				"count": 1,
 				"spacing": 0.0,
+				"inner_radius": 0.0,
+				"pool_duration": 0.0,
+				"pool_damage": 0.0,
 				"range": 2.5,
 				"cooldown": 6.0
 			}
@@ -116,6 +125,9 @@
 				"damage": 6.0,
 				"projectile_speed": 7.0,
 				"projectile_radius": 0.3,
+				"waves": 1,
+				"wave_interval": 0.0,
+				"rotate_deg": 0.0,
 				"range": 8.0,
 				"cooldown": 8.0
 			}
@@ -136,11 +148,69 @@
 			}
 		},
 		{
+			"id": "rockfall",
+			"name": "落石",
+			"kind": "skill",
+			"params": {
+				"windup": 1.2,
+				"radius": 1.8,
+				"damage": 10.0,
+				"count": 5,
+				"spread": 3.0,
+				"range": 8.0,
+				"cooldown": 8.0
+			}
+		},
+		{
+			"id": "pool",
+			"name": "毒池",
+			"kind": "skill",
+			"params": {
+				"windup": 0.8,
+				"radius": 2.0,
+				"damage": 4.0,
+				"count": 3,
+				"spread": 3.0,
+				"duration": 6.0,
+				"range": 8.0,
+				"cooldown": 9.0
+			}
+		},
+		{
+			"id": "blink",
+			"name": "閃離",
+			"kind": "skill",
+			"params": {
+				"windup": 0.5,
+				"radius": 2.5,
+				"damage": 10.0,
+				"distance": 6.0,
+				"range": 3.0,
+				"cooldown": 6.0
+			}
+		},
+		{
 			"id": "swarm",
 			"name": "成群",
 			"kind": "trait",
 			"params": {"group_size": 5, "group_spread": 1.6}
 		},
-		{"id": "heavy", "name": "沉重", "kind": "trait", "params": {"cc_resistance": 0.3}}
-	]
+		{"id": "heavy", "name": "沉重", "kind": "trait", "params": {"cc_resistance": 0.3}},
+		{"id": "armored", "name": "堅甲", "kind": "trait", "params": {"reduction": 0.5}},
+		{
+			"id": "burning_remains",
+			"name": "餘燼",
+			"kind": "trait",
+			"params": {"radius": 1.6, "windup": 0.5, "duration": 4.0, "damage": 5.0, "element": "fire"}
+		},
+		{
+			"id": "stealth",
+			"name": "隱形",
+			"kind": "trait",
+			"params": {"reveal_distance": 5.0, "max_time": 6.0}
+		}
+	],
+	"balance": {
+		"boss_ai": {"close_reach": 1.2}
+	}
 }

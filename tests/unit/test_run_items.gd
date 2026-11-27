@@ -228,11 +228,13 @@ func test_exact_values() -> void:
 	assert_almost_eq(_flame_burst_area(battle), base_area * 1.3, 1e-5, "範圍靈藥 + 範圍祝福相加 = +30%")
 	var later: SkillInstance = battle.learn_skill(GameData.get_skill("sw_whirlwind"))
 	assert_almost_eq(later.area_bonus, 0.3, 1e-6, "之後學的技能也有範圍加成")
+	var damage_battle: Battle = _battle()
+	damage_battle.add_item("elx_damage", 0.2, LEGENDARY)
+	damage_battle.add_item("bls_damage", 0.4, LEGENDARY)
+	assert_almost_eq(damage_battle.stats.damage_bonus(), 0.6, 1e-6, "傷害靈藥 + 傷害祝福 = +60%")
 	battle.add_item("elx_damage", 0.2, LEGENDARY)
-	battle.add_item("bls_damage", 0.4, LEGENDARY)
-	assert_almost_eq(battle.stats.damage_bonus(), 0.6, 1e-6, "傷害靈藥 + 傷害祝福 = +60%")
-	assert_eq(battle.inventory.count(), 5, "五件")
-	assert_false(battle.add_item("bls_haste", 10.0, LEGENDARY), "第六件取得失敗")
+	assert_eq(battle.inventory.count(), 4, "四件（道具欄 4 格，WP6A）")
+	assert_false(battle.add_item("bls_haste", 10.0, LEGENDARY), "第五件取得失敗")
 	assert_almost_eq(battle.draft_context().discovery, 0.0, 1e-6, "沒有發現率道具時 0")
 
 
@@ -322,11 +324,11 @@ func test_upgrade_does_not_take_slot() -> void:
 
 func test_full_slots_reject_new_item() -> void:
 	var battle: Battle = _battle()
-	for item_id: String in ["elx_crit", "elx_damage", "elx_hp", "elx_area", "dish_str"]:
+	for item_id: String in ["elx_crit", "elx_damage", "elx_hp", "dish_str"]:
 		assert_true(battle.add_item(item_id, _max_of(item_id), 0), "取得 %s" % item_id)
-	assert_false(battle.add_item("bls_haste", 4.0, 0), "第六件新道具取得失敗")
+	assert_false(battle.add_item("bls_haste", 4.0, 0), "第五件新道具取得失敗")
 	assert_true(battle.add_item("dish_str", 1.0, 0), "已持有的仍可升級")
-	assert_eq(battle.inventory.count(), 5, "仍是五件")
+	assert_eq(battle.inventory.count(), 4, "仍是四件")
 
 
 # ---- 文字 ----

@@ -238,7 +238,7 @@
 		}
 	],
 	"balance": {
-		"run_items": {"slots": 5, "item_weight": 1.0, "periodic_heal_interval": 5.0},
+		"run_items": {"slots": 4, "item_weight": 1.0, "periodic_heal_interval": 5.0},
 		"chest_price": {"base": 30.0, "linear": 26.0, "quadratic": 1.0},
 		"chests": {"radius": 0.8, "open_radius": 1.4, "cards": 3, "max_on_field": 6, "overflow_silver": 15.0}
 	}

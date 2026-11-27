@@ -1,13 +1,17 @@
 extends AutoTestScenario
 ## bot_run：RunBot 在灰燼原野加速玩完整局（正式遊玩的設定：三選一、寶箱、烤肉、神祇），
 ## 輸出等級曲線、擊殺數、通關與否、各技能傷害到 <輸出目錄>/bot_run.json，並在幾個時間點截圖。
-## 參數：--class=swordsman|mage、--speed=<時間倍率，預設 3>、--count=<敵人數量滑桿 0～1，預設 0>、
-## --until=<最多玩到幾秒，預設 780>、--seed=<種子>。
+## 角色：練過的角色（灰燼原野的進度範本，審稿第 48 項），由 tools/balance_profile.gd 照
+## tools/balance_profiles.json 建好後套用（和平衡矩陣同一條路）；流派預設是起手技能等於職業預設的那一個。
+## 參數：--class=swordsman|mage、--profile=<流派，預設劍士 sw_weapon、魔法師 mg_fire>、
+## --speed=<時間倍率，預設 3>、--count=<敵人數量滑桿 0～1，預設 0>、--until=<最多玩到幾秒，預設 780>、--seed=<種子>。
 ## 一局 12～13 分鐘遊戲時間，3 倍速要 4～5 分鐘，要加 --autotest-timeout=480。
 ## 通過條件：活著進入災主戰（整局 bot 的完成條件）、開過寶箱、最後顯示結算。
 ## 視窗模式每幀時間不同，結果不可逐幀重現；可重現的版本是 headless 的 test_bot_run。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
+const BUILDER_PATH: String = "res://tools/balance_profile.gd"
+const DEFAULT_PROFILES: Dictionary[String, String] = {"swordsman": "sw_weapon", "mage": "mg_fire"}
 const MAP_ID: String = "map_ashen_marches"
 const DEFAULT_SEED: int = 20261118
 ## 截圖前恢復 1 倍速，截完等這麼多幀再加速（截圖的長幀 × 倍率會讓怪一步走很遠）。
@@ -30,6 +34,7 @@ var _speed: float = 3.0
 var _shots_done: Dictionary[String, bool] = {}
 ## 等著截的圖：名稱 → 遊戲時間。
 var _pending_shots: Dictionary[String, float] = {}
+var _preferred: PackedStringArray = []
 
 
 func run() -> void:
@@ -49,6 +54,8 @@ func run() -> void:
 	_battle = _arena.battle
 	_arena.rng.seed = int(get_arg("seed", str(DEFAULT_SEED)))
 	_battle.reseed_combat()
+	if not _apply_profile(get_arg("profile", DEFAULT_PROFILES.get(class_id, ""))):
+		return
 	_arena.set_ambience("noon", "clear")
 	var count: float = float(get_arg("count", "0"))
 	if count > 0.0:
@@ -60,12 +67,33 @@ func run() -> void:
 			_battle, GameData.get_map(MAP_ID), GameData.balance, settings
 		)
 	_tracker = BotRun.new(_battle)
+	_tracker.bot.preferred_skills = _preferred
 	_arena.autopilot = _tracker.bot
 	print("[bot_run] 職業 %s、倍速 %.1f、敵人數量滑桿 %.2f" % [class_id, _speed, count])
 	Engine.time_scale = _speed
 	await _play(until)
 	Engine.time_scale = 1.0
 	await _finish()
+
+
+## 套用流派的角色、起手技能（情境沒有登入角色，場景本身不帶起手技能）。
+func _apply_profile(profile_id: String) -> bool:
+	var builder: GDScript = load(BUILDER_PATH)
+	var config: Dictionary = builder.load_config()
+	var built: Dictionary = builder.build(config, profile_id, MAP_ID)
+	var problems: PackedStringArray = built["problems"]
+	if not check(problems.is_empty(), "建角色 %s %s" % [profile_id, problems]):
+		return false
+	if not check(
+		Arena.apply_character(_battle, built["character"], built["account"]),
+		"套用 %s（Base %d）" % [profile_id, _battle.base_level]
+	):
+		return false
+	var entry: Dictionary = builder.profile(config, profile_id)
+	_battle.learn_skill(GameData.get_skill(str(entry.get("start_skill", ""))))
+	_preferred = PackedStringArray(entry.get("preferred", []))
+	print("[bot_run] 流派 %s、最大 HP %.0f" % [profile_id, _battle.run.max_hp])
+	return true
 
 
 func _play(until: float) -> void:

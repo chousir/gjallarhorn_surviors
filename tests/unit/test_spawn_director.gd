@@ -140,7 +140,7 @@ func test_segments_choose_types_and_groups() -> void:
 		assert_true(allowed.has(monster_id), "%s 在第一時段的權重表裡" % monster_id)
 	assert_eq(director.segment_at(0.0), 0, "0 秒是第一時段")
 	assert_eq(director.segment_at(130.0), 1, "130 秒是第二時段")
-	assert_eq(director.segment_at(700.0), 3, "700 秒是第四時段")
+	assert_eq(director.segment_at(700.0), 4, "700 秒是第五時段")
 	# 枯木樹精成群出現（group_size 5）。
 	var twig: int = battle.enemies.type_index_of("mob_twig")
 	battle.enemies.clear()
@@ -154,18 +154,18 @@ func test_segments_choose_types_and_groups() -> void:
 
 func test_normal_cap_leaves_room_for_events() -> void:
 	var battle: Battle = _make()
-	assert_eq(battle.director.normal_cap(), 150, "200 × 75%")
+	assert_eq(battle.director.normal_cap(), 180, "200 × 90%")
 	var settings: DifficultySettings = _difficulty()
 	settings.set_position(DifficultySettings.ENEMY_COUNT, 1.0)
 	var crowded: Battle = _make(settings)
-	assert_eq(crowded.director.normal_cap(), 450, "敵人數量 ×3：600 × 75%")
+	assert_eq(crowded.director.normal_cap(), 540, "敵人數量 ×3：600 × 90%")
 	battle.director.elapsed = 380.0
-	# 只看平時的生成：圍攻潮（事件）、頭目與它的召喚都會超過 75%，這裡關掉。
+	# 只看平時的生成：圍攻潮（事件）、頭目與它的召喚都會超過 90%，這裡關掉。
 	battle.director.events.next_siege_at = INF
 	battle.director._boss_spawned.fill(true)
 	_run(battle, 60.0)
-	assert_lte(battle.enemies.count, 150, "平時的生成不超過 150")
-	assert_gte(battle.enemies.count, 140, "高生成率時很快接近上限")
+	assert_lte(battle.enemies.count, 180, "平時的生成不超過 180")
+	assert_gte(battle.enemies.count, 168, "高生成率時很快接近上限")
 
 
 func test_hp_grows_with_time_but_not_for_bosses() -> void:
@@ -173,7 +173,7 @@ func test_hp_grows_with_time_but_not_for_bosses() -> void:
 	var director: SpawnDirector = battle.director
 	director.elapsed = 479.999
 	_run(battle, DELTA)
-	assert_almost_eq(battle.enemies.hp_scale, 2.2, 1e-3, "480 秒 HP ×2.2")
+	assert_almost_eq(battle.enemies.hp_scale, 2.6, 1e-3, "480 秒 HP ×2.6")
 	var draugr: int = battle.enemies.type_index_of("mob_draugr")
 	var index: int = battle.enemies.spawn(draugr, Vector2(20.0, 0.0))
 	assert_almost_eq(battle.enemies.hp[index], 74.0 * battle.enemies.hp_scale, 0.01, "新生成的怪套用")

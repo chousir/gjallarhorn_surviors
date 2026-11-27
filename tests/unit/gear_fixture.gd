@@ -19,3 +19,15 @@ static func equip(stats: CharacterStats, class_data: Dictionary) -> void:
 				Modifier.SourceKind.EQUIPMENT
 			)
 		)
+
+
+## 裝備目錄，但卡片不限部位（拿掉每張卡的 slots）：只測鑲嵌的帳目、生效與退卡，不管部位的測試用。
+## 部位限制本身由 test_cards 的 test_card_slots_from_data 與 _slotted_catalog 驗證。
+static func unslotted_catalog() -> GearCatalog:
+	var catalog: GearCatalog = GearCatalog.from_game_data()
+	var data: Dictionary = GameData.cards.duplicate(true)
+	for entry: Variant in data.get("cards", []):
+		if entry is Dictionary:
+			(entry as Dictionary).erase("slots")
+	catalog.cards = CardCatalog.new(data)
+	return catalog

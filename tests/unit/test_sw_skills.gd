@@ -140,7 +140,7 @@ func test_blood_flurry_hits_three_times_and_heals() -> void:
 	_run(DELTA * 2.0)
 	var dealt: float = ATK * 0.9 * 3.0
 	assert_almost_eq(_damage_of("sw_blood_flurry"), dealt, EPSILON, "連斬三下：3 × ATK × 0.9")
-	assert_almost_eq(_battle.run.hp, 50.0 + dealt * 0.3, 0.05, "回復造成傷害的 30%")
+	assert_almost_eq(_battle.run.hp, 50.0 + dealt * 0.15, 0.05, "回復造成傷害的 15%（WP6A.9）")
 	assert_ne(_battle.enemies.statuses.flags[index] & EnemyStatuses.FLAG_BLEED, 0, "附加流血")
 
 
@@ -154,7 +154,7 @@ func test_provoke_pulls_and_makes_vulnerable() -> void:
 	assert_almost_eq(_battle.enemies.positions[far].x, 2.5, 0.05, "被拉近 2.5")
 	assert_true(_battle.enemies.positions[near].length() >= 1.4 - 0.05, "已經很近的不會被拉進玩家身體")
 	assert_almost_eq(_battle.enemies.statuses.vulnerability(far), 0.25, EPSILON, "易傷 25%")
-	assert_eq(_damage_of("sw_provoke"), 0.0, "挑釁本身沒有傷害")
+	assert_almost_eq(_damage_of("sw_provoke"), ATK * 1.2 * 2.0, EPSILON, "兩隻各受 ATK × 1.2（WP6.5）")
 
 
 func test_shield_slam_requires_shield_and_stuns() -> void:

@@ -4,6 +4,7 @@ extends "res://tests/fixtures/baseline_test.gd"
 ## +5 的成功率接近 60%、失敗時裝備從存檔移除而卡片退回收藏、碎掉穿著中的裝備（武器改穿初始武器）。
 ## 資料檔的檢查在 test_data_schema_gear 的 test_refine_data。
 
+const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
 const SWORDSMAN: String = "swordsman"
 const BOAR: String = "card_mob_boar"
 const RAVEN: String = "card_mob_raven"
@@ -18,7 +19,8 @@ var _generator: GearGenerator
 
 func before_all() -> void:
 	super()
-	_catalog = GearCatalog.from_game_data()
+	# 卡片不限部位（部位限制在 test_cards 另外測）。
+	_catalog = GearFixture.unslotted_catalog()
 	_smith = Smith.from_game_data(_catalog)
 	_generator = GearGenerator.new(_catalog)
 

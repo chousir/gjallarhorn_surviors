@@ -12,7 +12,7 @@
 			"move_speed": 2.0,
 			"radius": 0.55,
 			"height": 1.3,
-			"contact_damage": 2.0,
+			"contact_damage": 4.0,
 			"attack_interval": 1.5,
 			"attack_range": 1.0,
 			"spawn_weight": 0.0,
@@ -29,7 +29,7 @@
 			"move_speed": 2.4,
 			"radius": 0.45,
 			"height": 0.9,
-			"contact_damage": 2.0,
+			"contact_damage": 4.0,
 			"attack_interval": 1.5,
 			"attack_range": 1.0,
 			"spawn_weight": 0.0,
@@ -46,7 +46,7 @@
 			"move_speed": 4.2,
 			"radius": 0.35,
 			"height": 1.2,
-			"contact_damage": 1.0,
+			"contact_damage": 2.0,
 			"attack_interval": 1.2,
 			"attack_range": 1.0,
 			"spawn_weight": 0.0,
@@ -65,7 +65,7 @@
 			"move_speed": 2.6,
 			"radius": 0.35,
 			"height": 1.0,
-			"contact_damage": 1.0,
+			"contact_damage": 2.0,
 			"attack_interval": 1.5,
 			"attack_range": 1.0,
 			"spawn_weight": 0.0,
@@ -81,7 +81,7 @@
 			"move_speed": 2.6,
 			"radius": 0.5,
 			"height": 1.7,
-			"contact_damage": 2.0,
+			"contact_damage": 4.0,
 			"attack_interval": 1.5,
 			"attack_range": 1.0,
 			"spawn_weight": 0.0,
@@ -100,7 +100,7 @@
 			"move_speed": 2.4,
 			"radius": 0.45,
 			"height": 1.7,
-			"contact_damage": 3.0,
+			"contact_damage": 6.0,
 			"attack_interval": 2.5,
 			"spawn_weight": 0.0,
 			"greybox_color": "b8b07a",
@@ -116,7 +116,7 @@
 			"move_speed": 4.0,
 			"radius": 0.5,
 			"height": 1.1,
-			"contact_damage": 2.0,
+			"contact_damage": 4.0,
 			"attack_interval": 1.2,
 			"attack_range": 1.0,
 			"spawn_weight": 0.0,
@@ -135,7 +135,7 @@
 			"move_speed": 1.7,
 			"radius": 0.75,
 			"height": 2.2,
-			"contact_damage": 7.0,
+			"contact_damage": 14.0,
 			"attack_interval": 2.0,
 			"attack_range": 1.0,
 			"spawn_weight": 0.0,
@@ -149,21 +149,86 @@
 			"name": "巨牙野豬王",
 			"family": "beast",
 			"rank": "miniboss",
+			"element": "earth",
 			"skills": [
 				{
 					"id": "line_charge",
-					"windup": 1.0,
-					"length": 14.0,
+					"range": [4.0, 14.0],
+					"windup": 0.9,
+					"length": 12.0,
 					"width": 2.4,
-					"damage": 18.0,
-					"dash_time": 0.5
+					"damage": 45.0,
+					"dash_time": 0.5,
+					"cooldown": 5.0,
+					"track": 0.3
 				},
 				{
 					"id": "slam",
+					"range": [0.0, 3.5],
 					"target": "self",
-					"windup": 0.9,
-					"radius": 4.0,
-					"damage": 14.0
+					"windup": 0.7,
+					"radius": 3.5,
+					"damage": 35.0,
+					"cooldown": 4.0
+				},
+				{
+					"id": "cone",
+					"range": [0.0, 4.0],
+					"windup": 0.6,
+					"radius": 3.5,
+					"angle_deg": 120.0,
+					"damage": 30.0,
+					"cooldown": 3.0
+				}
+			],
+			"phases": [
+				{
+					"hp_below": 0.5,
+					"tempo": 0.85,
+					"skills": [
+						{
+							"id": "slam",
+							"range": [0.0, 3.5],
+							"target": "self",
+							"windup": 0.7,
+							"radius": 3.5,
+							"damage": 35.0,
+							"cooldown": 4.0
+						},
+						{
+							"id": "cone",
+							"range": [0.0, 4.0],
+							"windup": 0.6,
+							"radius": 3.5,
+							"angle_deg": 120.0,
+							"damage": 30.0,
+							"cooldown": 3.0
+						},
+						{
+							"id": "line_charge",
+							"range": [4.0, 16.0],
+							"windup": 0.8,
+							"length": 12.0,
+							"width": 2.4,
+							"damage": 45.0,
+							"dash_time": 0.5,
+							"cooldown": 7.0,
+							"combo": {
+								"repeat": 3.0,
+								"interval": 0.35
+							}
+						},
+						{
+							"id": "rockfall",
+							"range": [0.0, 16.0],
+							"windup": 1.2,
+							"radius": 1.8,
+							"damage": 30.0,
+							"count": 5,
+							"spread": 3.5,
+							"cooldown": 8.0
+						}
+					]
 				}
 			],
 			"traits": [
@@ -176,7 +241,7 @@
 			"move_speed": 2.4,
 			"radius": 1.2,
 			"height": 2.2,
-			"contact_damage": 6.0,
+			"contact_damage": 15.0,
 			"attack_interval": 1.5,
 			"attack_range": 0.6,
 			"spawn_weight": 0.0,
@@ -189,20 +254,79 @@
 			"name": "屍鬼百夫長",
 			"family": "undead",
 			"rank": "miniboss",
+			"element": "shadow",
 			"skills": [
 				{
 					"id": "summon",
 					"windup": 1.0,
 					"monster": "mob_draugr",
-					"count": 8,
-					"radius": 3.5
+					"count": 6,
+					"radius": 3.5,
+					"cooldown": 12.0
 				},
 				{
 					"id": "cone",
+					"range": [0.0, 4.5],
+					"windup": 0.7,
+					"radius": 4.5,
+					"angle_deg": 140.0,
+					"damage": 40.0,
+					"cooldown": 3.0
+				},
+				{
+					"id": "line_charge",
+					"range": [4.0, 12.0],
 					"windup": 0.8,
-					"radius": 5.5,
-					"angle_deg": 100.0,
-					"damage": 16.0
+					"length": 10.0,
+					"width": 2.0,
+					"damage": 40.0,
+					"dash_time": 0.5,
+					"cooldown": 6.0
+				}
+			],
+			"phases": [
+				{
+					"hp_below": 0.5,
+					"tempo": 0.85,
+					"skills": [
+						{
+							"id": "cone",
+							"range": [0.0, 4.5],
+							"windup": 0.7,
+							"radius": 4.5,
+							"angle_deg": 140.0,
+							"damage": 40.0,
+							"cooldown": 3.0
+						},
+						{
+							"id": "line_charge",
+							"range": [4.0, 12.0],
+							"windup": 0.8,
+							"length": 10.0,
+							"width": 2.0,
+							"damage": 40.0,
+							"dash_time": 0.5,
+							"cooldown": 6.0
+						},
+						{
+							"id": "slam",
+							"range": [2.0, 8.0],
+							"target": "self",
+							"windup": 1.0,
+							"radius": 7.0,
+							"inner_radius": 3.0,
+							"damage": 45.0,
+							"cooldown": 7.0
+						},
+						{
+							"id": "summon",
+							"windup": 1.0,
+							"monster": "mob_draugr_archer",
+							"count": 4,
+							"radius": 3.5,
+							"cooldown": 14.0
+						}
+					]
 				}
 			],
 			"traits": [
@@ -215,7 +339,7 @@
 			"move_speed": 2.4,
 			"radius": 1.2,
 			"height": 2.6,
-			"contact_damage": 8.0,
+			"contact_damage": 20.0,
 			"attack_interval": 1.5,
 			"attack_range": 0.6,
 			"spawn_weight": 0.0,
@@ -228,22 +352,81 @@
 			"name": "雙頭沼巨魔",
 			"family": "troll",
 			"rank": "miniboss",
+			"element": "poison",
 			"skills": [
 				{
 					"id": "slam",
+					"range": [0.0, 10.0],
 					"target": "player",
 					"windup": 1.1,
 					"radius": 3.2,
-					"damage": 24.0,
+					"damage": 60.0,
 					"count": 2,
-					"spacing": 0.6
+					"spacing": 0.6,
+					"cooldown": 4.0
 				},
 				{
 					"id": "slam",
+					"range": [0.0, 5.0],
 					"target": "self",
-					"windup": 1.3,
+					"windup": 1.0,
 					"radius": 5.0,
-					"damage": 20.0
+					"damage": 50.0,
+					"cooldown": 5.0
+				},
+				{
+					"id": "pool",
+					"range": [3.0, 12.0],
+					"windup": 0.8,
+					"radius": 2.0,
+					"damage": 8.0,
+					"count": 3,
+					"spread": 3.0,
+					"duration": 6.0,
+					"cooldown": 9.0
+				}
+			],
+			"phases": [
+				{
+					"hp_below": 0.5,
+					"tempo": 0.85,
+					"skills": [
+						{
+							"id": "slam",
+							"range": [0.0, 5.0],
+							"target": "self",
+							"windup": 1.0,
+							"radius": 5.0,
+							"damage": 50.0,
+							"cooldown": 5.0
+						},
+						{
+							"id": "pool",
+							"range": [3.0, 12.0],
+							"windup": 0.8,
+							"radius": 2.0,
+							"damage": 8.0,
+							"count": 3,
+							"spread": 3.0,
+							"duration": 6.0,
+							"cooldown": 9.0
+						},
+						{
+							"id": "slam",
+							"range": [0.0, 12.0],
+							"target": "player",
+							"windup": 0.9,
+							"radius": 3.2,
+							"damage": 60.0,
+							"pool_duration": 4.0,
+							"pool_damage": 8.0,
+							"cooldown": 8.0,
+							"combo": {
+								"repeat": 3.0,
+								"interval": 0.5
+							}
+						}
+					]
 				}
 			],
 			"traits": [
@@ -256,7 +439,7 @@
 			"move_speed": 2.0,
 			"radius": 1.4,
 			"height": 2.8,
-			"contact_damage": 10.0,
+			"contact_damage": 25.0,
 			"attack_interval": 1.5,
 			"attack_range": 0.6,
 			"spawn_weight": 0.0,
@@ -269,30 +452,94 @@
 			"name": "渡鴉女巫",
 			"family": "humanoid",
 			"rank": "miniboss",
+			"element": "wind",
 			"skills": [
 				{
 					"id": "barrage",
+					"range": [0.0, 14.0],
 					"windup": 0.8,
 					"count": 16,
-					"damage": 8.0,
+					"damage": 20.0,
 					"projectile_speed": 7.0,
-					"projectile_radius": 0.35
+					"projectile_radius": 0.35,
+					"cooldown": 6.0
 				},
 				{
 					"id": "volley",
+					"range": [5.0, 16.0],
 					"windup": 0.6,
 					"count": 5,
 					"spread_deg": 40.0,
-					"damage": 10.0,
+					"damage": 25.0,
 					"projectile_speed": 10.0,
-					"projectile_radius": 0.3
+					"projectile_radius": 0.3,
+					"cooldown": 4.0
 				},
 				{
 					"id": "summon",
 					"windup": 0.8,
 					"monster": "mob_raven",
 					"count": 8,
-					"radius": 3.0
+					"radius": 3.0,
+					"cooldown": 14.0
+				},
+				{
+					"id": "blink",
+					"range": [0.0, 3.0],
+					"windup": 0.5,
+					"radius": 2.5,
+					"damage": 25.0,
+					"distance": 6.0,
+					"cooldown": 6.0
+				}
+			],
+			"phases": [
+				{
+					"hp_below": 0.5,
+					"tempo": 0.85,
+					"skills": [
+						{
+							"id": "volley",
+							"range": [5.0, 16.0],
+							"windup": 0.6,
+							"count": 5,
+							"spread_deg": 40.0,
+							"damage": 25.0,
+							"projectile_speed": 10.0,
+							"projectile_radius": 0.3,
+							"cooldown": 4.0
+						},
+						{
+							"id": "summon",
+							"windup": 0.8,
+							"monster": "mob_raven",
+							"count": 8,
+							"radius": 3.0,
+							"cooldown": 14.0
+						},
+						{
+							"id": "blink",
+							"range": [0.0, 3.0],
+							"windup": 0.5,
+							"radius": 2.5,
+							"damage": 25.0,
+							"distance": 6.0,
+							"cooldown": 6.0
+						},
+						{
+							"id": "barrage",
+							"range": [0.0, 14.0],
+							"windup": 0.8,
+							"count": 12,
+							"damage": 20.0,
+							"projectile_speed": 7.0,
+							"projectile_radius": 0.35,
+							"waves": 3,
+							"wave_interval": 0.4,
+							"rotate_deg": 15.0,
+							"cooldown": 7.0
+						}
+					]
 				}
 			],
 			"traits": [
@@ -305,7 +552,7 @@
 			"move_speed": 2.8,
 			"radius": 1.1,
 			"height": 2.6,
-			"contact_damage": 8.0,
+			"contact_damage": 20.0,
 			"attack_interval": 1.5,
 			"attack_range": 0.6,
 			"spawn_weight": 0.0,
@@ -320,27 +567,99 @@
 			"name": "霜鬃・巨狼之裔",
 			"family": "beast",
 			"rank": "boss",
+			"element": "frost",
 			"skills": [
 				{
 					"id": "pounce",
+					"range": [4.0, 14.0],
 					"windup": 1.0,
 					"radius": 3.5,
-					"damage": 30.0,
-					"leap_time": 0.2
+					"damage": 82.0,
+					"cooldown": 5.0
 				},
 				{
 					"id": "cone",
+					"range": [0.0, 8.0],
 					"windup": 1.2,
 					"radius": 8.0,
 					"angle_deg": 70.0,
-					"damage": 26.0
+					"damage": 78.0,
+					"cooldown": 6.0,
+					"track": 0.3
+				},
+				{
+					"id": "slam",
+					"range": [0.0, 4.5],
+					"target": "self",
+					"windup": 0.7,
+					"radius": 4.5,
+					"damage": 70.0,
+					"cooldown": 4.0
 				},
 				{
 					"id": "summon",
 					"windup": 1.0,
 					"monster": "mob_ash_wolf",
 					"count": 6,
-					"radius": 4.0
+					"radius": 4.0,
+					"cooldown": 15.0
+				}
+			],
+			"phases": [
+				{
+					"hp_below": 0.5,
+					"tempo": 0.85,
+					"skills": [
+						{
+							"id": "cone",
+							"range": [0.0, 8.0],
+							"windup": 1.2,
+							"radius": 8.0,
+							"angle_deg": 70.0,
+							"damage": 78.0,
+							"cooldown": 6.0,
+							"track": 0.3
+						},
+						{
+							"id": "slam",
+							"range": [0.0, 4.5],
+							"target": "self",
+							"windup": 0.7,
+							"radius": 4.5,
+							"damage": 70.0,
+							"cooldown": 4.0
+						},
+						{
+							"id": "summon",
+							"windup": 1.0,
+							"monster": "mob_ash_wolf",
+							"count": 6,
+							"radius": 4.0,
+							"cooldown": 15.0
+						},
+						{
+							"id": "pounce",
+							"range": [4.0, 16.0],
+							"windup": 0.8,
+							"radius": 3.5,
+							"damage": 82.0,
+							"cooldown": 8.0,
+							"combo": {
+								"repeat": 3.0,
+								"interval": 0.4
+							}
+						},
+						{
+							"id": "rockfall",
+							"range": [0.0, 16.0],
+							"windup": 1.2,
+							"radius": 1.6,
+							"damage": 50.0,
+							"count": 8,
+							"spread": 4.0,
+							"cooldown": 8.0
+						}
+					]
 				}
 			],
 			"traits": [
@@ -353,7 +672,7 @@
 			"move_speed": 3.2,
 			"radius": 1.6,
 			"height": 2.6,
-			"contact_damage": 12.0,
+			"contact_damage": 36.0,
 			"attack_interval": 1.5,
 			"attack_range": 0.6,
 			"spawn_weight": 0.0,

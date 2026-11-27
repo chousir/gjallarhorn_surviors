@@ -10,6 +10,8 @@ const DEFAULT_OUT: String = ".artifacts/balance_matrix"
 ## 災主登場後最多再打這麼多秒；打倒災主就提早結束。
 const CLEAR_MARGIN: float = 300.0
 const DELTA: float = 1.0 / 30.0
+## 受到的傷害記前幾名的來源（怪物／招式、總量、次數、單次最大）。
+const TAKEN_ROWS: int = 8
 const CURVE_LEVELS: PackedInt32Array = [5, 10, 20, 30]
 ## 經驗估算：從這個等級練到範本的等級要幾局（第一張地圖從新角色開始）。
 const START_LEVELS: Dictionary = {
@@ -112,6 +114,23 @@ static func play(
 	record["damage"] = summary["damage"]
 	record["lowest_hp"] = summary["lowest_hp"]
 	record["max_hp"] = summary["max_hp"]
+	record["raw_taken"] = summary["raw_taken"]
+	record["recent_taken"] = summary["recent_taken"]
+	record["near_at_end"] = summary["near_at_end"]
+	var taken_rows: Array = []
+	for row: Dictionary in battle.damage_taken.rows(battle.run.elapsed).slice(0, TAKEN_ROWS):
+		(
+			taken_rows
+			. append(
+				[
+					"%s/%s" % [row[DamageTakenLog.KEY_MONSTER], row[DamageTakenLog.KEY_ABILITY]],
+					roundi(row[DamageTakenLog.KEY_TOTAL]),
+					row[DamageTakenLog.KEY_HITS],
+					roundi(row[DamageTakenLog.KEY_MAX]),
+				]
+			)
+		)
+	record["taken"] = taken_rows
 	record["kills_by_rank"] = Array(battle.kills_by_rank)
 	record["total_xp"] = roundi(battle.run.total_xp)
 	var curve: Dictionary = {}

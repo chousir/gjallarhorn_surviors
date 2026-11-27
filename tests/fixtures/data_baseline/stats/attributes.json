@@ -2,12 +2,13 @@
 	"_doc": "素質與衍生數值。算式的寫法、可用的輸入名與函式見 data/README.md「算式」。對照 docs/design/03-formulas.md 第 1～8、10 節。",
 	"balance": {
 		"attributes": {
-			"_doc": "加點：value 是素質目前的值（升到 value + 1 的消耗），level 是 Base 升到的等級。",
+			"_doc": "加點：value 是素質目前的值（升到 value + 1 的消耗），level 是 Base 升到的等級。重置素質的花費 = 返還的素質點 × reset_silver_per_point 碎銀。",
 			"initial_value": 1,
 			"max_value": 99,
 			"creation_points": 48,
 			"point_cost": "floor((value - 1) / 10) + 2",
-			"points_per_level": "floor(level / 5) + 3"
+			"points_per_level": "floor(level / 5) + 3",
+			"reset_silver_per_point": 2
 		},
 		"attribute_formulas": {
 			"_doc": "每條都可用 strength、agility、vitality、intelligence、dexterity、luck，另加各自的輸入（見 data/README.md）。",

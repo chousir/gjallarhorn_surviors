@@ -7,6 +7,7 @@
 	"behavior": "projectile",
 	"scaling": "matk",
 	"base_multiplier": 1.6,
+	"quality_stat": "damage",
 	"base_cooldown": 3.5,
 	"base_cast": 0.5,
 	"cast_threshold": "single",
