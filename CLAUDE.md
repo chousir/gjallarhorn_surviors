@@ -110,6 +110,7 @@ D:\blender\blender.exe --background --factory-startup --python tools\blender\<�
 
 - 環境變數 `GODOT_BIN` 可覆寫 Godot 執行檔位置；gdtoolkit 4.5.0 裝在全域 Python。
 - MCP：godot-mcp 與 blender-mcp 目前**未啟用**（原因見 `docs/STATUS.md`）；Godot 與 Blender 一律透過上列指令操作。
+- Tripo Studio MCP（`tripo`）裝在使用者層級、已登入（2026-11-28，D-20），階段 7 生成 3D 用；用法看 `08-asset-pipeline.md` 8.2 與 skill `tripo-studio-mcp`。會花積分的呼叫一律先列呼叫清單與參考積分給使用者確認，這些工具不加進允許清單。
 
 ## 專案 Skill
 
