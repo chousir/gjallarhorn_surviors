@@ -224,9 +224,12 @@ WP6.2 補的 ID（`data/pets.json`）：進化形態 `pet_storm_raven`、`pet_fr
 | 基底身體 | `body_m`、`body_f` | 光頭、赤腳、只穿內衣褲（男：三角褲；女：裹胸與三角褲）；沒穿裝備時的樣子 |
 | 頭 | `head_m`、`head_f` | 每個性別一張臉 |
 | 髮型 | `hair_m_01`～`04`、`hair_f_01`～`04` | 男：短髮、後梳、及頸、髮髻；女：辮冠、鮑伯、高馬尾、雙辮 |
-| 上衣（裝備的護甲欄） | `top_plate`、`top_robe` | 板甲（劍士）、符文法袍（魔法師） |
-| 下衣（裝備的下衣欄） | `bottom_plate`、`bottom_robe` | 同上，含鞋 |
-| 整套服裝的參考圖 | `set_plate`、`set_robe` | 一張圖切成上衣與下衣 |
+| 上衣（裝備的護甲欄） | `top_plate_m／_f`、`top_robe_m／_f` | 板甲（劍士）、符文法袍（魔法師）；到腰帶 |
+| 下衣（裝備的下衣欄） | `bottom_plate_m／_f`、`bottom_robe_m／_f` | 同上；腰帶以下到腳踝（2026-11-24 起不含鞋） |
+| 鞋子（裝備的鞋子欄） | `shoes_plate_m／_f`、`shoes_robe_m／_f` | 腳踝以下；沒穿時是基底身體的赤腳（2026-11-24） |
+| 整套服裝的參考圖 | `set_plate`、`set_robe` | 一張圖切成上衣、下衣、鞋子三件；`art_source/ref3d/` 目前的實際檔名見 `08-asset-pipeline.md` 第 7 節 |
+
+ID 的格式照 `08-asset-pipeline.md` 4.2（`top_<名稱>_m／_f`、`bottom_<名稱>_m／_f`、`shoes_<名稱>_m／_f`；2026-11-28 對齊，原本這裡沒有性別結尾、也沒有鞋子）。
 
 ## 裝備命名規則
 
