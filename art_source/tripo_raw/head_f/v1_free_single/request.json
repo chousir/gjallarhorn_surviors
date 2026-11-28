@@ -1,0 +1,20 @@
+{
+  "purpose": "P1 女性頭（免費版、單圖）；2026-11-28 使用者同意",
+  "tool": "tripo_image_to_model",
+  "idempotency_key": "head_f-gen-free-v2",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "input": "input_front.png（head_f_sheet_v1.jpg 的正面，裁成 1600x1600）",
+  "task_id": "01a220e0-39b8-7af7-b417-b2898e7278a4",
+  "status": "第一次（head_f-gen-free-v1，task 01a22076-cbff-…）被拒、沒有扣積分（餘額 170 → 140 只扣了 body_f）。改用新 key 重送",
+  "model_id": "01a220e1-f1d6-7635-ba19-ae7342413eb0",
+  "reference_credits": 30,
+  "duration_s": 113,
+  "result": "model_meshopt.glb：969,624 三角面、496,476 頂點；臉和參考圖一致；脖子底下多一塊白色底座（從脖子切開時一起去掉）"
+}

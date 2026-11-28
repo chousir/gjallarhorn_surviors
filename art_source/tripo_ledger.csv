@@ -1,0 +1,9 @@
+date,idempotency_key,tool,task_id,model_id,reference_credits,balance_before,balance_after,note
+2026-11-28,_test_draugr_free_20261128,tripo_image_to_model,,,30,200,170,免費版；屍鬼單圖測試
+2026-11-28,body_f-gen-free-v1,tripo_image_to_model,01a22076-c583-770f-960c-f44b1f6786d5,01a22077-bf8c-7e88-a95e-ddcefafc9aa9,30,170,140,免費版；單圖
+2026-11-28,head_f-gen-free-v1,tripo_image_to_model,01a22076-cbff-7bc8-9b45-8233362a9f60,,0,140,140,免費版；和身體同時送被拒、沒扣
+2026-11-28,head_f-gen-free-v2,tripo_image_to_model,01a220e0-39b8-7af7-b417-b2898e7278a4,01a220e1-f1d6-7635-ba19-ae7342413eb0,30,140,110,免費版；單圖
+2026-11-28,(訂閱),,,,,110,3110,專業版首月 3000；免費的 110 併入
+2026-11-28,body_f-gen-mv-v1,tripo_multiview_to_model,01a22118-0d58-7646-8476-a08e63973e1b,01a22119-93a6-771e-9aac-57115b46f0ca,55,3110,,試作第一批；三筆一起送，送完的餘額待使用者回報
+2026-11-28,head_f-gen-mv-v1,tripo_multiview_to_model,01a2211a-80aa-71a5-956b-0b4d7e6aa748,01a2211c-c3b4-7b97-9fb4-ef6679936820,55,,,試作第一批
+2026-11-28,hair_f_01-gen-mv-v1,tripo_multiview_to_model,01a2211b-bb00-7479-83f3-f61c5f4149fc,01a2211e-638b-7a57-abc4-b5374852885f,40,,,試作第一批；參考合計 150，預期餘額 2960

@@ -1,0 +1,27 @@
+{
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": {
+    "front": "input/front.png",
+    "left": "input/left.png（角色自己的左側）",
+    "back": "input/back.png"
+  },
+  "date": "2026-11-28",
+  "idempotency_key": "hair_f_01-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/hair_f_01_sheet_v2.jpg",
+  "split": "tools/tripo/split_sheet.py（input/split.json）",
+  "task_id": "01a2211b-bb00-7479-83f3-f61c5f4149fc",
+  "model_id": "01a2211e-638b-7a57-abc4-b5374852885f",
+  "reference_credits": 40,
+  "duration_s": 174,
+  "output_orientation": "正面朝 +X（Blender 與 glTF 座標），高度正規化成 1",
+  "result": "999,252 三角面；編辮、髮髻清楚，內側是空的（戴在頭上的那一面）；貼圖是灰色（之後由遊戲染色）",
+  "review": "review/（tools/blender/review_render.py）"
+}

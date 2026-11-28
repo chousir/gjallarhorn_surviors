@@ -1,0 +1,28 @@
+{
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": true,
+    "delight": true,
+    "geometry_quality": "detailed"
+  },
+  "views": {
+    "front": "input/front.png",
+    "left": "input/left.png（角色自己的左側）",
+    "back": "input/back.png"
+  },
+  "date": "2026-11-28",
+  "idempotency_key": "body_f-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/body_f_sheet_v2.jpg",
+  "split": "tools/tripo/split_sheet.py（input/split.json）",
+  "task_id": "01a22118-0d58-7646-8476-a08e63973e1b",
+  "model_id": "01a22119-93a6-771e-9aac-57115b46f0ca",
+  "reference_credits": 55,
+  "duration_s": 100,
+  "output_orientation": "正面朝 +X（Blender 與 glTF 座標），高度正規化成 1",
+  "result": "1,985,366 三角面；手指五根分開、有指甲，腳趾分明；身體上的臉的眼睛周圍有破碎的尖刺（頭會換成 head_f，不影響）",
+  "review": "review/（tools/blender/review_render.py）"
+}

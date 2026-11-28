@@ -1,0 +1,12 @@
+{
+  "purpose": "P1 女性基底身體（免費版、單圖）；2026-11-28 使用者同意",
+  "tool": "tripo_image_to_model",
+  "idempotency_key": "body_f-gen-free-v1",
+  "params": {"family": "hd", "model_version": "v3.1-20260211", "texture": true, "texture_quality": "standard", "pbr": true, "delight": true},
+  "input": "input_front.png（body_f_sheet_v1.jpg 的正面，裁成 840x840）",
+  "task_id": "01a22076-c583-770f-960c-f44b1f6786d5",
+  "model_id": "01a22077-bf8c-7e88-a95e-ddcefafc9aa9",
+  "reference_credits": 30,
+  "duration_s": 64,
+  "result": "model_meshopt.glb：926,240 三角面、475,402 頂點"
+}
