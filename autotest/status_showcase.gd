@@ -155,7 +155,11 @@ func _crit_and_miss() -> void:
 	stats.block.add_modifier(Modifier.flat(StatIds.CRIT_BONUS, 1.0, "showcase"))
 	stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, 1.0, "showcase"))
 	check(stats.crit_rate() >= 1.0, "爆擊率 100%")
-	check(absf(stats.evasion_rate() - 0.75) < EPSILON, "迴避率 75%（上限）")
+	var evasion_cap: float = stats.caps.limit(StatCaps.EVASION)
+	check(
+		absf(stats.evasion_rate() - evasion_cap) < EPSILON,
+		"迴避率 %.0f%%（上限，caps.evasion）" % (evasion_cap * 100.0)
+	)
 	_battle.combat_enabled = true
 	_battle.player_damage_enabled = true
 	var enemies: EnemyManager = _battle.enemies

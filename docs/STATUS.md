@@ -51,7 +51,7 @@
 
 **平衡的觀察項**（WP6.5，等試玩回饋）：冰流派在礦坑最弱（2／5）；狂怒在高滑桿遙遙領先（礦坑滑桿 1 只有它通關）；挑釁加了傷害後佔守護 37～51%。
 
-**情境**：43 個 2026-11-27 全跑通過（`phase-06-regression.md`）。WP6.5 改數值之後重跑並通過的有 12 個：`bot_run`、`sw_skills`、`talent_swordsman`（這兩個原本把橫掃 75%／100% 寫死，已改成讀資料）、`talent_mage`、`skills_showcase`、`combat_basic`、`gods_showcase`、`boss_fight`、`proving_grounds`、`mage_cast_bars`、`status_showcase`、`stress_600`；其餘 31 個沒有重跑。
+**情境**：43 個 2026-11-27 全跑通過（`phase-06-regression.md`）。WP6.5 改數值之後重跑並通過的有 12 個：`bot_run`、`sw_skills`、`talent_swordsman`（這兩個原本把橫掃 75%／100% 寫死，已改成讀資料）、`talent_mage`、`skills_showcase`、`combat_basic`、`gods_showcase`、`boss_fight`、`proving_grounds`、`mage_cast_bars`、`status_showcase`、`stress_600`；其餘 31 個沒有重跑。WP6B.3 切換現行資料（DEF 80、迴避 50%、承傷取整、吸血額度）後重跑並通過的有 7 個：`character_panel`（含 `--attr-curve=soft_cap`）、`status_showcase`（迴避上限改讀 `caps`）、`equip_compare`、`boss_ai`、`hud_stats`、`proving_grounds`、`combat_basic`。
 
 **災主戰的清場是瞬間消失**，沒有淡出演出；列入試玩。
 
