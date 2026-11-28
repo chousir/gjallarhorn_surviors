@@ -38,3 +38,6 @@ export/
 # 個人化設定
 .claude/settings.local.json
 .vscode/
+
+# Python 位元碼
+__pycache__/
