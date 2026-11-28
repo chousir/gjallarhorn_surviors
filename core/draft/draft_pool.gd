@@ -6,9 +6,11 @@ extends RefCounted
 ## - 新技能卡：本職業的技能中，「基礎技能（SX-03）或已解鎖」、還沒學會、目前武器能施放、沒被放逐；
 ##   技能欄滿 4 格後不再出現（SX-06）。
 ## - 強化卡：已學會的技能與普攻，各自資料 affix_pool 裡的每個詞條；達到張數上限的詞條不再出現
-##   （資料的 max_stacks，0 = 不設上限；數量卡不設上限，S1.5-05）；貫穿機率合計達 75% 後不再出現（S1.5-07）。
-##   魔法師普攻的 affix_pool 沒有數量，所以不會出現「+投射物數量」（S1.5-06）。
+##   （資料的 max_stacks，0 = 不設上限）；貫穿機率合計達 75% 後不再出現（S1.5-07）。
 ##   數量拆成投射物、目標、脈衝三個詞條（SkillInstance.COUNT_AFFIXES），每個技能只會有其中幾種。
+##   數量的上限（S1.5-05）：詞條的 cap 指向 caps 的鍵（card_projectiles 3、card_targets 4、card_pulses 4），
+##   只算卡片給的量（context.card_counts）；到了就不再出現，剩下的量不足卡面數值時夾成剩下的量（count_room）。
+##   詞條有 fixed_quality 時照擲品質、再改成那個品質（+投射物永遠普通 +1）。
 ## 權重【提案】：每個新技能 1；每個已有技能（含普攻）的強化卡合計 1，平均分給它可抽的詞條；
 ## 專注的技能 ×3。
 ## 抽三張【提案】：依權重不放回抽，同一個技能只出一張；不同技能不夠三個時，用同技能的其他詞條補，
@@ -39,6 +41,8 @@ const AFFIX_PIERCE: String = "pierce"
 const SCALE_LINEAR: String = "linear"
 const SCALE_MULTIPLIER: String = "multiplier"
 const SCALE_INTEGER: String = "integer"
+## 詞條的 fixed_quality：這個詞條的卡固定是這個品質序號。
+const FIXED_QUALITY: String = "fixed_quality"
 
 
 ## 建立候選池（每張卡已含權重，還沒有品質）。
@@ -199,7 +203,13 @@ static func finish(context: DraftContext, rng: Rng, card: DraftCard) -> void:
 		card.value = new_skill_bonus(context.config, card.quality)
 	elif card.kind == DraftCard.Kind.AFFIX:
 		card.quality = roll_quality(context, rng)
+		var spec: Dictionary = context.affix_table.get(card.affix_id, {})
+		if spec.has(FIXED_QUALITY):
+			card.quality = int(spec[FIXED_QUALITY])
 		card.value = affix_value(context, card.affix_id, card.quality)
+		var room: float = count_room(context, card.skill_id, card.affix_id)
+		if room >= 0.0:
+			card.value = minf(card.value, room)
 	elif card.kind == DraftCard.Kind.ITEM:
 		var data: Dictionary = {}
 		for entry: Dictionary in context.items:
@@ -323,7 +333,7 @@ static func _by_quality(list: Variant, quality: int) -> float:
 ## - linear：第 13 節，最小值 + (最大值 − 最小值) × 品質 ÷ 4。
 ## - multiplier：base × quality 區段的 upgrade_multipliers[品質]；傳說依 legendary_upgrade_mode
 ##   （dual_epic_plus_rare = base × (史詩倍率 + 稀有倍率)，QualityModel.upgrade_factor）。
-## - integer：quality 區段的 integer_upgrades[品質]（整數）。
+## - integer：quality 區段的 integer_upgrades[品質]（整數；傳說 dual = 史詩值 + 稀有值）。
 static func affix_value(context: DraftContext, affix_id: String, quality: int) -> float:
 	var spec: Dictionary = context.affix_table.get(affix_id, {})
 	match str(spec.get("scale", SCALE_LINEAR)):
@@ -332,23 +342,37 @@ static func affix_value(context: DraftContext, affix_id: String, quality: int) -
 				float(spec.get("base", 0.0)) * QualityModel.upgrade_factor(context.config, quality)
 			)
 		SCALE_INTEGER:
-			return float(roundi(_by_quality(context.config.get("integer_upgrades", []), quality)))
+			return float(QualityModel.integer_upgrade(context.config, quality))
 	return Formulas.quality_value(float(spec.get("min", 0.0)), float(spec.get("max", 0.0)), quality)
 
 
-## 傳說 dual 的強化卡的兩個組成值 [史詩值, 稀有值]（卡面列出「史詩 + 稀有」用）；不是 multiplier 尺度、
-## 不是傳說或模式不是 dual 時回傳空陣列。
+## 傳說 dual 的強化卡的兩個組成值 [史詩值, 稀有值]（卡面列出「史詩 + 稀有」用）；不是 multiplier 或
+## integer 尺度、不是傳說或模式不是 dual 時回傳空陣列。
 static func legendary_parts(
 	context: DraftContext, affix_id: String, quality: int
 ) -> PackedFloat32Array:
 	var spec: Dictionary = context.affix_table.get(affix_id, {})
-	if str(spec.get("scale", SCALE_LINEAR)) != SCALE_MULTIPLIER:
+	var scale: String = str(spec.get("scale", SCALE_LINEAR))
+	if scale == SCALE_INTEGER:
+		return QualityModel.integer_parts(context.config, quality)
+	if scale != SCALE_MULTIPLIER:
 		return PackedFloat32Array()
 	var parts: PackedFloat32Array = QualityModel.legendary_parts(context.config, quality)
 	var base: float = float(spec.get("base", 0.0))
 	for index: int in parts.size():
 		parts[index] *= base
 	return parts
+
+
+## 這個詞條在這個技能還能給多少（詞條的 cap 指向 context.caps 的鍵，只算卡片給的量）；
+## 沒有上限時回傳 -1。
+static func count_room(context: DraftContext, skill_id: String, affix_id: String) -> float:
+	var spec: Dictionary = context.affix_table.get(affix_id, {})
+	var cap: float = context.caps.limit(str(spec.get("cap", "")))
+	if cap <= 0.0:
+		return -1.0
+	var given: Dictionary = context.card_counts.get(skill_id, {})
+	return maxf(0.0, cap - float(given.get(affix_id, 0.0)))
 
 
 static func _offers_new_skill(context: DraftContext, skill: Dictionary) -> bool:
@@ -371,6 +395,8 @@ static func _affix_available(context: DraftContext, skill_id: String, affix: Str
 	var stacks: Dictionary = context.affix_stacks.get(skill_id, {})
 	var max_stacks: int = int((context.affix_table[affix] as Dictionary).get("max_stacks", 0))
 	if max_stacks > 0 and int(stacks.get(affix, 0)) >= max_stacks:
+		return false
+	if is_zero_approx(count_room(context, skill_id, affix)):
 		return false
 	if affix == AFFIX_PIERCE:
 		return float(context.pierce_totals.get(skill_id, 0.0)) < context.pierce_cap

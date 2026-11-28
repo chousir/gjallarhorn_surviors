@@ -399,18 +399,17 @@ func _check_basic_attack(class_id: String, attack: Dictionary) -> void:
 			assert_lte(float(params.get("max_spread_deg", 0.0)), 120.0, "%s 的總張角不超過 120 度" % label)
 
 
-## 新技能卡的品質加成與數量卡的品質傷害（SX-17、S1.5-05）：每個品質一個值、不為負、不遞減。
+## 新技能卡的品質加成與詞條的品質傷害（SX-17；有寫 quality_damage 的詞條）：每個品質一個值、不為負、不遞減。
 func test_quality_bonus_tables() -> void:
 	var tables: Dictionary = {
 		"new_skill_quality_bonus":
 		GameData.get_balance_section("draft").get("new_skill_quality_bonus", []),
-		"projectiles.quality_damage":
-		(GameData.affixes.get("projectiles", {}) as Dictionary).get("quality_damage", []),
-		"targets.quality_damage":
-		(GameData.affixes.get("targets", {}) as Dictionary).get("quality_damage", []),
-		"pulses.quality_damage":
-		(GameData.affixes.get("pulses", {}) as Dictionary).get("quality_damage", []),
 	}
+	# quality_damage 是可選的（數量卡在數量上限加回後拿掉了）；有寫的詞條才檢查。
+	for affix_id: Variant in GameData.affixes:
+		var spec: Dictionary = GameData.affixes[affix_id]
+		if spec.has("quality_damage"):
+			tables["%s.quality_damage" % affix_id] = spec["quality_damage"]
 	for key: String in tables:
 		var values: Array = tables[key]
 		assert_eq(values.size(), 5, "%s 有五個品質的值" % key)

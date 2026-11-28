@@ -14,6 +14,10 @@ var affix_stacks: Dictionary = {}
 var pierce_totals: Dictionary = {}
 ## 貫穿機率的上限（平衡區段 caps.pierce_chance）：到了就不再出貫穿詞條。1 = 沒有上限。
 var pierce_cap: float = 1.0
+## 技能 ID（含普攻）→ {數量詞條 ID: 卡片給的合計}（S1.5-05 的上限只算升級卡給的，天賦另計）。
+var card_counts: Dictionary = {}
+## 硬上限表（平衡區段 caps）：詞條的 cap 欄位指向這裡的鍵（card_projectiles 等）。預設不設上限。
+var caps: StatCaps = StatCaps.new()
 ## 技能欄已用幾格、上限幾格（S1.5-03）。
 var slots_used: int = 0
 var max_slots: int = 4

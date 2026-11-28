@@ -9,7 +9,8 @@ extends RefCounted
 ##   權重歸 0 再正規化）。缺少時是 clamp。
 ## - 強化倍率：scale = multiplier 的詞條值 = base × upgrade_factor。傳說依 legendary_upgrade_mode：
 ##   dual_epic_plus_rare = 史詩倍率 + 稀有倍率（同一個詞條）；multiplier_3x 與 none = 傳說自己的倍率。
-##   整數詞條（數量卡）還沒有 dual；要接時用 legendary_parts 的同一套索引。
+## - 整數詞條（scale = integer，數量卡）的值 = integer_upgrades[品質]；傳說 dual 同樣是史詩值 + 稀有值
+##   （integer_parts），multiplier_3x 與 none = 傳說自己的值。
 
 const MODEL_SHIFT: String = "shift"
 const MODEL_EXPONENTIAL: String = "exponential"
@@ -72,11 +73,31 @@ static func upgrade_factor(config: Dictionary, quality: int) -> float:
 
 ## 傳說 dual 的兩個組成倍率 [史詩, 稀有]；不是傳說或模式不是 dual 時回傳空陣列。
 static func legendary_parts(config: Dictionary, quality: int) -> PackedFloat32Array:
+	return _dual_parts(config, quality, "upgrade_multipliers")
+
+
+## scale = integer 的詞條在某品質的值（integer_upgrades，取整數；傳說 dual = 史詩值 + 稀有值）。
+static func integer_upgrade(config: Dictionary, quality: int) -> int:
+	var parts: PackedFloat32Array = integer_parts(config, quality)
+	if not parts.is_empty():
+		return roundi(parts[0] + parts[1])
+	return roundi(_by_quality(config.get("integer_upgrades", []), quality))
+
+
+## 整數詞條的傳說 dual 組成 [史詩值, 稀有值]（取整數）；不是傳說或模式不是 dual 時回傳空陣列。
+static func integer_parts(config: Dictionary, quality: int) -> PackedFloat32Array:
+	var parts: PackedFloat32Array = _dual_parts(config, quality, "integer_upgrades")
+	for index: int in parts.size():
+		parts[index] = float(roundi(parts[index]))
+	return parts
+
+
+static func _dual_parts(config: Dictionary, quality: int, key: String) -> PackedFloat32Array:
 	if quality < QUALITY_LEGENDARY:
 		return PackedFloat32Array()
 	if str(config.get("legendary_upgrade_mode", LEGENDARY_NONE)) != LEGENDARY_DUAL:
 		return PackedFloat32Array()
-	var list: Variant = config.get("upgrade_multipliers", [])
+	var list: Variant = config.get(key, [])
 	return PackedFloat32Array([_by_quality(list, QUALITY_EPIC), _by_quality(list, QUALITY_RARE)])
 
 

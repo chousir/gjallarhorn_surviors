@@ -8,6 +8,8 @@ extends AutoTestScenario
 ## 第 1 與第 2 步之間：指定一組含有烈焰爆斬（詠唱 0.6 秒）的新技能卡，確認卡片寫詠唱與冷卻（截圖），選它。
 ## 第 2 與第 3 步之間：指定三張傳說強化卡（SX-27）：品質行寫「傳說・史詩 +x + 稀有 +y」、效果行寫合計
 ## （傷害 +35%、冷卻 +21）（截圖），選第一張後技能的詞條加上合計值。
+## 接著指定三張數量卡（S1.5-05）：揮砍 +目標傳說（+3，品質行寫「史詩 +2 + 稀有 +1」）、單體技 +目標傳說
+## （卡片已給 3、上限 4：夾成 +1，品質行只寫「傳說」）、揮砍 +目標史詩（+2）（截圖），選第一張。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261119
@@ -40,6 +42,7 @@ func run() -> void:
 	await _cast_card()
 	await _full_slots()
 	await _legendary_cards()
+	await _count_cards()
 	await _resumes()
 
 
@@ -201,6 +204,53 @@ func _legendary_cards() -> void:
 		is_equal_approx(float(skill.affixes.get(cards[0].affix_id, 0.0)), before + cards[0].value),
 		"選了第一張：%s +%s" % [cards[0].affix_id, cards[0].value]
 	)
+	check(not panel.visible, "介面關閉")
+
+
+## 指定三張數量卡（不經過卡池；數值與夾值走 DraftPool 的同一套函式）。
+func _count_cards() -> void:
+	var panel: LevelUpPanel = _arena.hud.level_up
+	var single: SkillInstance = null
+	for skill: SkillInstance in _battle.skills.skills:
+		if single == null and (skill.data.get("affix_pool", []) as Array).has("targets"):
+			single = skill
+	if not check(single != null, "技能欄有卡池含目標的技能"):
+		return
+	# 前面隨機選的卡可能已經給過目標：固定成揮砍 0、另一個技能 3。
+	_battle.attack.affixes[SkillInstance.AFFIX_TARGETS] = 0.0
+	single.affixes[SkillInstance.AFFIX_TARGETS] = 3.0
+	var context: DraftContext = _battle.draft_context()
+	var specs: Array = [
+		[_battle.attack.id, QualityModel.QUALITY_LEGENDARY],
+		[single.id, QualityModel.QUALITY_LEGENDARY],
+		[_battle.attack.id, QualityModel.QUALITY_EPIC],
+	]
+	var cards: Array[DraftCard] = []
+	for spec: Array in specs:
+		var card: DraftCard = DraftCard.affix(str(spec[0]), SkillInstance.AFFIX_TARGETS, 1.0)
+		card.quality = int(spec[1])
+		card.value = DraftPool.affix_value(context, card.affix_id, card.quality)
+		var room: float = DraftPool.count_room(context, card.skill_id, card.affix_id)
+		if room >= 0.0:
+			card.value = minf(card.value, room)
+		cards.append(card)
+	check(is_equal_approx(cards[0].value, 3.0), "揮砍傳說目標 +3（%s）" % cards[0].value)
+	check(is_equal_approx(cards[1].value, 1.0), "%s 只剩 1：夾成 +1（%s）" % [single.id, cards[1].value])
+	check(is_equal_approx(cards[2].value, 2.0), "史詩目標 +2（%s）" % cards[2].value)
+	_battle.draft_cards = cards
+	await _give_levels(1)
+	check(panel.visible, "出現指定的數量卡")
+	var first: String = str(panel.card_texts[0]["quality"])
+	check(first.contains(tr("QUALITY_EPIC")) and first.contains("+2"), "傳說 dual 列出組成：%s" % first)
+	check(str(panel.card_texts[0]["body"]).contains("+3"), "效果行 +3")
+	var clamped: String = str(panel.card_texts[1]["quality"])
+	check(not clamped.contains(tr("QUALITY_EPIC")), "夾過的卡只寫品質：%s" % clamped)
+	check(str(panel.card_texts[1]["body"]).contains("+1"), "夾過的卡效果行 +1")
+	await screenshot("02c_count_cards")
+	await wait_frames(SETTLE_FRAMES)
+	await tap_action(&"pick_card_1")
+	await wait_frames(3)
+	check_equal(_battle.attack.target_count(), 4, "選了揮砍 +3：一次打 4 個目標")
 	check(not panel.visible, "介面關閉")
 
 

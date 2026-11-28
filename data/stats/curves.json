@@ -23,10 +23,10 @@
 			"lifesteal_per_second": 0.03,
 			"chest_discount": 0.6,
 			"pierce_chance": 0.75,
-			"pierce_targets": 0,
-			"card_projectiles": 0,
-			"card_targets": 0,
-			"card_pulses": 0
+			"pierce_targets": 8,
+			"card_projectiles": 3,
+			"card_targets": 4,
+			"card_pulses": 4
 		}
 	}
 }

@@ -8,6 +8,8 @@ extends AutoTestScenario
 ## 第 13、14 段是魔力彈 2 發與 4 發（數量卡）：全部鎖定同一隻，沿途留下白點（只存在於情境中）
 ## 看得出「扇形散開後收攏」；第 15 段是被動「貫穿魔彈」（從除錯面板的欄位設 3 級，那一顆強制 100%）
 ## 穿過一排怪。
+## 第 16 段是火球術的「目標」詞條 +1（SX-29）：必定穿過第一隻、停在第二隻，兩處都爆炸（各自旁邊、
+## 不在彈道上的怪受傷），第三隻沒受傷。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261117
@@ -89,6 +91,7 @@ func run() -> void:
 	await _fan_showcase(SKILLS.size() + 2, 2)
 	await _fan_showcase(SKILLS.size() + 3, 4)
 	await _passive_pierce_showcase(SKILLS.size() + 4)
+	await _fire_ball_targets_showcase(SKILLS.size() + 5)
 	check(_max_lights > 0, "施法時有動態光源亮起（同時最多 %d 盞）" % _max_lights)
 
 
@@ -351,3 +354,36 @@ func _passive_pierce_showcase(number: int) -> void:
 	check_equal(_battle.enemies.hp[off_line], full_hp, "貫穿魔彈：線外的沒受傷")
 	box.value = 0.0
 	check_equal(attack.pierce_chance(), 0.0, "貫穿魔彈：欄位設回 0 後不再貫穿")
+
+
+## 火球術 +1 目標：一直線三隻（間隔 3.5，比爆炸範圍遠）、前兩隻旁邊各一隻（離彈道 1.6）。
+func _fire_ball_targets_showcase(number: int) -> void:
+	_reset_for("mg_fire_ball")
+	_clear_trails()
+	var ball: SkillInstance = _battle.skills.get_skill("mg_fire_ball")
+	ball.add_affix(SkillInstance.AFFIX_TARGETS, 1.0)
+	check_equal(ProjectileBehavior.sure_pierces(ball), 1, "火球術目標 +1：每發必定穿 1 隻")
+	await wait_seconds(PAUSE)
+	_battle.damage_numbers.clear()
+	_battle.effects.clear()
+	var center: Vector2 = _battle.motor.position
+	var line: Array[int] = []
+	for x: float in [-3.5, -7.0, -10.5]:
+		line.append(_stunned_brute(center + Vector2(x, 0.0)))
+	var beside: Array[int] = [
+		_stunned_brute(center + Vector2(-3.5, 1.6)), _stunned_brute(center + Vector2(-7.0, 1.6))
+	]
+	var full_hp: float = _battle.enemies.hp[line[0]]
+	check(await _wait_for_cast("mg_fire_ball"), "火球術目標：施放")
+	var waited: float = 0.0
+	while _battle.enemies.hp[line[1]] >= full_hp and waited < WAIT_LIMIT:
+		await wait_frames(1)
+		waited += get_process_delta_time()
+	await wait_frames(2)
+	await screenshot("%02d_mg_fire_ball_targets" % number)
+	await wait_frames(SETTLE_FRAMES)
+	check(_battle.enemies.hp[line[0]] < full_hp, "火球術目標：第一隻受傷（穿過）")
+	check(_battle.enemies.hp[line[1]] < full_hp, "火球術目標：第二隻受傷（停下）")
+	check_equal(_battle.enemies.hp[line[2]], full_hp, "火球術目標：第三隻沒受傷")
+	for k: int in beside.size():
+		check(_battle.enemies.hp[beside[k]] < full_hp, "火球術目標：第 %d 處爆炸波及旁邊" % (k + 1))

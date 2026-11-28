@@ -269,7 +269,8 @@ static func _affix_quality(card: DraftCard, target: Battle) -> String:
 	var parts: PackedFloat32Array = DraftPool.legendary_parts(
 		target.draft_context(), card.affix_id, card.quality
 	)
-	if parts.is_empty():
+	# 被數量上限夾過的卡（S1.5-05）：組成對不上卡面的數值，只寫品質。
+	if parts.is_empty() or not is_equal_approx(parts[0] + parts[1], card.value):
 		return quality
 	return (
 		_tr("UI_CARD_QUALITY_DUAL")

@@ -16,7 +16,16 @@ const BEHAVIOR_READS: Dictionary = {
 	"single": ["multiplier", "cooldown", "reach", "count", "pierce"],
 	"multi": ["multiplier", "cooldown", "reach", "count"],
 	"projectile":
-	["multiplier", "cooldown", "reach", "count", "speed", "projectile_radius", "pierce"],
+	[
+		"multiplier",
+		"cooldown",
+		"reach",
+		"count",
+		"speed",
+		"projectile_radius",
+		"pierce",
+		"sure_pierces"
+	],
 	"area": ["multiplier", "cooldown", "reach", "area"],
 	"control": ["multiplier", "cooldown", "reach", "area"],
 	"zone": ["multiplier", "cooldown", "reach", "area", "duration"],
@@ -59,6 +68,7 @@ func _signature(battle: Battle, skill: SkillInstance) -> Dictionary:
 		"duration": skill.duration(),
 		"speed": skill.speed(),
 		"pierce": skill.pierce_chance(),
+		"sure_pierces": ProjectileBehavior.sure_pierces(skill),
 		"projectile_radius": _scaled(skill, "radius", SkillInstance.AFFIX_AREA),
 		"orbit_radius": _scaled(skill, "orbit_radius", SkillInstance.AFFIX_AREA),
 		"angular_speed": _scaled(skill, "angular_speed", SkillInstance.AFFIX_SPEED),

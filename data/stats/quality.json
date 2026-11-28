@@ -6,7 +6,7 @@
 			"quality_shift_split": [2.0, 1.5, 1.0, 0.5],
 			"discovery_model": "exponential",
 			"upgrade_multipliers": [1.0, 1.25, 1.5, 2.0, 3.0],
-			"integer_upgrades": [1, 1, 1, 1, 1],
+			"integer_upgrades": [1, 1, 1, 2, 3],
 			"legendary_upgrade_mode": "dual_epic_plus_rare"
 		}
 	}

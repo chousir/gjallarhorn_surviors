@@ -482,6 +482,16 @@ tools/gen_balance_guide.gd        【新增】產生 BALANCE_GUIDE.md；--check
 - **測試**：大量抽樣（+投射物卡永遠普通 +1、卡片給的不超過 3；目標、脈衝不超過 4）；目標的必定穿透；8 隻上限；英靈彈穿過後的方向。
 - **畫面**：情境 `mg_skills`（火球術多穿）、`stress_600 --extra-count=10`（投射物上限後的畫面）。
 
+**實作紀錄（WP6B.6 完成，後續工作包要知道的）**
+
+- `battle.gd` 的強化卡套用搬到 `BattleDraft`（`game/arena/battle_draft.gd`，靜態）：`apply_affix`、`fill_counts`（卡池快照的 `card_counts` 與 `caps`）。`battle.gd` 現在 987 行。
+- 卡池：`DraftContext.card_counts`（技能 → 數量詞條 → 卡片給的合計，來自 `affixes`，天賦在 `talent_affixes` 不算）、`DraftContext.caps`；`DraftPool.count_room`（詞條的 `cap` 指向 `caps` 的鍵；沒有上限回傳 −1）。`finish` 先照擲品質再套 `fixed_quality`（亂數用量不變），值夾到剩下的量。
+- 整數：`QualityModel.integer_upgrade`／`integer_parts`；`DraftPool.legendary_parts` 對 `integer` 也回傳組成。卡面在「組成合計 ≠ 卡面數值」（被夾過）時只寫品質。
+- 「目標」：`SkillInstance.count()` 對 `behavior: projectile`（劍氣斬、火球術、英靈彈）不加 `targets`；`ProjectileBehavior.sure_pierces(skill)`；`ProjectileManager.set_last_pierce(chance, ramp, sure)`、`sure_pierces`、`pierce_limit`（Battle 依 `caps.pierce_targets` 設定，魔力彈也受限）。穿過第 8 隻後打到的那隻停下（最多打到 9 隻）；火矢、冰矢的直線貫穿在 `SingleTargetBehavior._pierce` 讀 `battle.stats.caps`。
+- `quality_damage` 的程式路徑保留（凍結快照的數量詞條還帶著），現行資料拿掉了；WP6B.11 重定基準後可以刪程式。
+- `stress_600 --extra-count=N` 夾到 `caps.card_projectiles`（正式遊玩最多拿得到的量）。
+- 情境：`levelup_ui` 多一步 `02c_count_cards`、`mg_skills` 多一段 `16_mg_fire_ball_targets`。測試：`tests/unit/test_count_cards.gd`。
+
 #### WP6B.7 卡池順序與技能標示
 
 - **新技能優先**：`new_skill_priority: true` 時，技能欄未滿 4 格，三張卡先從學得到的新技能抽（不重複），不足 3 張才補強化卡。起手技、專注、放逐、重抽照舊。
@@ -592,7 +602,7 @@ WP6B.0 已在 `01-spec.md` 加上新條目與修訂說明（標「WP6B.x 起生�
 - [x] 承傷取整、DEF 80、迴避 50%、吸血額度、素質有效點數（WP6B.3）
 - [x] 範圍 soft cap、射程與移速雙曲、冷卻卡併入急速（WP6B.4）
 - [x] 品質權重、指數發現率、強化倍率與 dual、武器品質倍率、頭目排除普通（WP6B.5）
-- [ ] 數量卡上限、+投射物永遠普通 +1、整數依品質、「目標」、貫穿 8 隻（WP6B.6）
+- [x] 數量卡上限、+投射物永遠普通 +1、整數依品質、「目標」、貫穿 8 隻（WP6B.6）
 - [ ] 新技能優先、技能標示（WP6B.7）
 - [ ] 雙效神祇、限時藥水、經驗等級差（WP6B.8）
 - [ ] respones 第十節全部通過（WP6B.9）

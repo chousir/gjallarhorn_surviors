@@ -121,26 +121,26 @@ func test_caps_remove_count_and_pierce() -> void:
 		)
 
 
-## 魔力彈的數量卡（和其他技能一樣每張 +1，S1.5-05）：張數上限照資料的 max_stacks（0 = 不設上限）。
+## 魔力彈的數量卡（S1.5-05）：抽到的卡每張 +1 發（投射物卡固定普通）；卡片給的量到資料的上限
+## （詞條的 cap 指向 caps；沒有 cap 時不設上限）後不再出現。
 func test_magic_bolt_count_cards_follow_data_cap() -> void:
 	assert_has(GameData.get_skill("mg_basic").get("affix_pool", []), "projectiles", "魔力彈的卡池有投射物")
-	var cap: int = int((GameData.affixes["projectiles"] as Dictionary).get("max_stacks", 0))
-	for stacks: int in [0, 1, 2, 3, 10]:
+	var caps: StatCaps = StatCaps.from_balance(GameData.balance)
+	var spec: Dictionary = GameData.affixes["projectiles"]
+	var cap: int = int(caps.limit(str(spec.get("cap", ""))))
+	var rng: Rng = Rng.new(3)
+	for given: int in [0, 1, 2, 3, 10]:
 		var context: DraftContext = _context("mage", [], [])
-		context.affix_stacks = {"mg_basic": {"projectiles": stacks}}
+		context.caps = caps
+		context.card_counts = {"mg_basic": {"projectiles": float(given)}}
 		var offered: bool = false
 		for card: DraftCard in DraftPool.candidates(context):
 			if card.skill_id == "mg_basic" and card.affix_id == "projectiles":
 				offered = true
-		for quality: int in 5:
-			assert_almost_eq(
-				DraftPool.affix_value(context, "projectiles", quality),
-				1.0,
-				EPSILON,
-				"每張 +1 發（不分品質）"
-			)
-		var expected: bool = cap <= 0 or stacks < cap
-		assert_eq(offered, expected, "已拿 %d 張數量卡時%s出數量卡" % [stacks, "" if expected else "不"])
+				DraftPool.finish(context, rng, card)
+				assert_almost_eq(card.value, 1.0, EPSILON, "每張 +1 發")
+		var expected: bool = cap <= 0 or given < cap
+		assert_eq(offered, expected, "卡片已給 %d 發時%s出數量卡" % [given, "" if expected else "不"])
 
 
 func test_fewer_than_three_and_zero() -> void:
@@ -179,6 +179,12 @@ func test_sampling_respects_all_rules() -> void:
 			if card.kind == DraftCard.Kind.NEW_SKILL:
 				if not card.skill_id in ["mg_fire_bolt", "mg_einherjar_bolts", "mg_blizzard"]:
 					fail_test("新技能卡只能是基礎技能或已解鎖的：%s" % card.skill_id)
+			elif (GameData.affixes.get(card.affix_id, {}) as Dictionary).has("fixed_quality"):
+				# 固定品質的詞條（+投射物永遠普通）不算進品質分布。
+				if card.quality != int(GameData.affixes[card.affix_id]["fixed_quality"]):
+					fail_test("%s 應該是固定品質" % card.affix_id)
+				if card.skill_id == "mg_basic" and card.affix_id == "projectiles":
+					basic_count_cards += 1
 			else:
 				affix_cards += 1
 				quality_counts[card.quality] += 1

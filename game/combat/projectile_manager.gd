@@ -6,6 +6,7 @@ extends RefCounted
 ## 每一步，每個投射物從目前位置直線走到下一個位置，以線段判定沿途第一個碰到的怪物
 ## （EnemyManager.query_segment），所以截圖造成的長幀也不會穿過小隻的怪。
 ## 命中一隻怪就消失；有貫穿機率的投射物每穿過一隻怪重新擲骰（03-formulas.md 第 12 節），成功就繼續飛。
+## 必定穿透（目標詞條，SX-29）先用、不擲骰；每顆穿過的總數到 pierce_limit 後，下一次命中就消失。
 ## 碰到障礙物、離開地圖或飛完射程也消失。
 ## 容量滿了再發射的投射物直接放棄（fire 回傳 false）。
 ## 移除時把最後一個搬到空位，所以索引不穩定，外部不要保存索引。不依賴場景樹。
@@ -44,6 +45,10 @@ var homing_gains: PackedFloat32Array = []
 var pierce_chances: PackedFloat32Array = []
 var pierced: PackedInt32Array = []
 var pierced_counts: PackedInt32Array = []
+## 每顆還剩幾次必定穿透（不擲骰）。
+var sure_pierces: PackedInt32Array = []
+## 每顆最多穿過幾隻（caps.pierce_targets；Battle 設定）。0 = 不限。
+var pierce_limit: int = 0
 ## 天賦金框「秘法洪流」（K8）：每貫穿一隻，之後的命中傷害 × (1 + 這個值 × 已貫穿的隻數)。
 var pierce_ramps: PackedFloat32Array = []
 ## 貫穿擲骰用的亂數（Battle 給戰鬥亂數）；只有貫穿機率 > 0 的投射物會擲。
@@ -79,6 +84,7 @@ func _init(map: ArenaMap, config: Dictionary) -> void:
 	pierce_chances.resize(capacity)
 	pierced.resize(capacity * PIERCE_MEMORY)
 	pierced_counts.resize(capacity)
+	sure_pierces.resize(capacity)
 	pierce_ramps.resize(capacity)
 
 
@@ -113,6 +119,7 @@ func fire(
 	homing_gains[count] = 0.0
 	pierce_chances[count] = 0.0
 	pierced_counts[count] = 0
+	sure_pierces[count] = 0
 	pierce_ramps[count] = 0.0
 	count += 1
 	total_fired += 1
@@ -130,12 +137,14 @@ func set_last_homing(uid: int, turn_rate: float, delay: float = 0.0, gain: float
 	homing_gains[count - 1] = gain
 
 
-## 讓最後發射的那一顆有貫穿機率 chance（每穿過一隻怪重新擲骰）；ramp：每貫穿一隻之後的傷害加成（K8）。
-func set_last_pierce(chance: float, ramp: float = 0.0) -> void:
+## 讓最後發射的那一顆有貫穿機率 chance（每穿過一隻怪重新擲骰）；ramp：每貫穿一隻之後的傷害加成（K8）；
+## sure：必定穿透幾隻（先用，不擲骰）。
+func set_last_pierce(chance: float, ramp: float = 0.0, sure: int = 0) -> void:
 	if count == 0:
 		return
 	pierce_chances[count - 1] = chance
 	pierce_ramps[count - 1] = ramp
+	sure_pierces[count - 1] = maxi(0, sure)
 
 
 func clear() -> void:
@@ -157,7 +166,8 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 		var radius: float = radii[i]
 		var chance: float = pierce_chances[i]
 		var target: int = EnemyManager.NONE
-		if chance > 0.0:
+		# 穿過一隻之後還在牠身體裡：必定穿透用完的那幾顆也要跳過記住的怪。
+		if chance > 0.0 or sure_pierces[i] > 0 or pierced_counts[i] > 0:
 			target = enemies.query_segment(
 				from, to, radius, pierced, i * PIERCE_MEMORY, mini(pierced_counts[i], PIERCE_MEMORY)
 			)
@@ -169,7 +179,7 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 			var damage: float = damages[i] * (1.0 + pierce_ramps[i] * float(pierced_counts[i]))
 			hit_log.strike(enemies, target, damage, sources[i], crits[i] != 0, damage_types[i])
 			total_hits += 1
-			gone = not (chance > 0.0 and rng != null and rng.chance(chance))
+			gone = not _passes_through(i, chance)
 			if not gone:
 				pierced[i * PIERCE_MEMORY + pierced_counts[i] % PIERCE_MEMORY] = uid
 				pierced_counts[i] += 1
@@ -187,6 +197,16 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 			continue
 		positions[i] = to
 		i += 1
+
+
+## 第 i 顆能不能穿過剛打到的怪：到上限就不能；有必定穿透先用（不擲骰）；否則擲貫穿機率。
+func _passes_through(i: int, chance: float) -> bool:
+	if pierce_limit > 0 and pierced_counts[i] >= pierce_limit:
+		return false
+	if sure_pierces[i] > 0:
+		sure_pierces[i] -= 1
+		return true
+	return chance > 0.0 and rng != null and rng.chance(chance)
 
 
 ## 追蹤彈：朝目標轉向（每秒最多 turn_rate 弧度）。目標死亡、或貫穿過目標之後就直線飛（不換目標）。
@@ -243,6 +263,7 @@ func _remove(index: int) -> void:
 		homing_gains[index] = homing_gains[last]
 		pierce_chances[index] = pierce_chances[last]
 		pierced_counts[index] = pierced_counts[last]
+		sure_pierces[index] = sure_pierces[last]
 		pierce_ramps[index] = pierce_ramps[last]
 		for k: int in PIERCE_MEMORY:
 			pierced[index * PIERCE_MEMORY + k] = pierced[last * PIERCE_MEMORY + k]

@@ -34,7 +34,8 @@ extends AutoTestScenario
 ## - --mob-skills=on：每種一般怪都帶上 MOB_SKILLS（衝撞、重擊、遠程射擊；原本就有的不重複），
 ##   量測技能分派、預警範圍與敵方投射物的成本。重擊改成打玩家的位置、在射程內就放，
 ##   預警範圍才會多到碰到上限（balance 的 enemies.cast_limit）。預設關閉。
-## - --extra-count=N：搭配 --skills=on，每個技能與普攻各多 N 張數量卡（數量卡不設上限之後的上限檢查）；
+## - --extra-count=N：搭配 --skills=on，每個技能與普攻各多 N 發投射物（夾到卡片的上限
+##   caps.card_projectiles，0 = 不夾：正式遊玩最多拿得到的量）；
 ##   perf.json 多記同時存在的投射物最多幾顆、池子滿而丟掉幾顆。搭配 --projectiles=0 量技能自己的投射物。
 ## 結果寫進 <輸出目錄>/perf.json，供 docs/reports/phase-01-perf.md 引用。
 
@@ -192,6 +193,12 @@ func run() -> void:
 		)
 		check(_battle.hits.bonus_vs_chilled > 0.0, "天賦：依目標狀態增傷")
 	if _skills_on:
+		var cap_key: String = str(
+			GameData.affixes.get(SkillInstance.AFFIX_PROJECTILES, {}).get("cap", "")
+		)
+		var cap: int = int(_battle.stats.caps.limit(cap_key))
+		if cap > 0:
+			_extra_count = mini(_extra_count, cap)
 		for skill_id: String in STRESS_SKILLS:
 			var skill: SkillInstance = _battle.learn_skill(GameData.get_skill(skill_id))
 			if skill != null and _extra_count > 0:

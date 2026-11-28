@@ -1,7 +1,7 @@
 class_name SkillTooltip
 extends RefCounted
 ## 技能的拆解 tooltip（SV-05）：每擊傷害、總傷害、冷卻（冷卻點數併入急速時另列急速合計）、
-## 射程與範圍加成（曲線前後）、數量、爆擊、二重詠唱、強化來源、天賦來源。
+## 射程與範圍加成（曲線前後）、數量、必定穿透、爆擊、二重詠唱、強化來源、天賦來源。
 ## 全部由目前的數值即時算出（CharacterStats、SkillInstance 的詞條、RunState），所以和實際傷害一致。
 ## 文字走翻譯表；本類別只組字串，不建立介面。不依賴場景樹。
 
@@ -67,6 +67,9 @@ static func lines(battle: Battle, skill: SkillInstance) -> PackedStringArray:
 		)
 	)
 	result.append(tr_key("UI_TOOLTIP_COUNT") % skill.count())
+	# 投射物技能的目標詞條是每發的必定穿透（SX-29），不在數量裡。
+	if skill.behavior is ProjectileBehavior and ProjectileBehavior.sure_pierces(skill) > 0:
+		result.append(tr_key("UI_TOOLTIP_SURE_PIERCE") % ProjectileBehavior.sure_pierces(skill))
 	if skill.pierce_chance() > 0.0:
 		result.append(tr_key("UI_TOOLTIP_PIERCE") % (skill.pierce_chance() * 100.0))
 	result.append_array(_shared_lines(battle, skill.crit_bonus()))

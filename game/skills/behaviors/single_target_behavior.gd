@@ -8,7 +8,7 @@ extends SkillBehavior
 ## 打完一個目標後擲貫穿機率，成功就沿「玩家 → 目標」的方向往後找：寬 params.pierce_width、
 ## 到射程 × params.pierce_reach_factor 為止的直線上，目標後方最近、從玩家看得到的一隻，受到同樣的
 ## 傷害（各自判定爆擊，命中效果照常）；再擲一次，直到失敗或沒有怪。同一次施放每隻怪只被打一次；
-## 數量卡的每一發各自判定。
+## 數量卡的每一發各自判定。每一發在主目標之後最多再穿 caps.pierce_targets 隻（S1.5-07；0 = 不限）。
 ## 灰盒特效：從玩家到目標（有貫穿時到最後一隻）的一道光。
 
 ## 一次貫穿最多連續幾隻（防呆，不是平衡數值：75% 機率連中 64 次的機率可以忽略）。
@@ -75,7 +75,11 @@ func _pierce(
 	)
 	var radius: float = skill.param("pierce_width") * 0.5
 	var at: Vector2 = start
-	for k: int in MAX_PIERCE:
+	var steps: int = MAX_PIERCE
+	var limit_count: int = int(battle.stats.caps.limit(StatCaps.PIERCE_TARGETS))
+	if limit_count > 0:
+		steps = mini(steps, limit_count)
+	for k: int in steps:
 		if (limit - at).dot(direction) <= 0.0:
 			break
 		if not battle.combat_rng.chance(chance):

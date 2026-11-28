@@ -12,7 +12,8 @@ extends RefCounted
 ##   邊際遞減），和角色急速相乘（03-formulas.md 第 4 節）。
 ## - 詞條的來源曲線（curves.by_source 的 card、talent）：卡片與天賦各自加總、先過自己的曲線再相加。
 ## - 數量（projectiles 投射物、targets 目標、pulses 脈衝；COUNT_AFFIXES）：直接加上（取整數）。
-##   每個技能的卡池只會有其中一種（data/draft/level_up.json 的 tags 與技能的 affix_pool）。
+##   投射物技能（behavior = projectile）的 targets 不加數量，是每發的必定穿透（SX-29，
+##   ProjectileBehavior.sure_pierces）。
 ## - pierce：相加，上限 75%（第 12 節；投射物每穿過一隻怪重新擲骰，ProjectileManager）。
 ## 不依賴場景樹。
 
@@ -27,6 +28,8 @@ const AFFIX_TARGETS: String = "targets"
 const AFFIX_PULSES: String = "pulses"
 ## 整數的數量詞條（卡面與 tooltip 顯示整數）。
 const COUNT_AFFIXES: PackedStringArray = [AFFIX_PROJECTILES, AFFIX_TARGETS, AFFIX_PULSES]
+## targets 是必定穿透（不加數量）的行為。
+const BEHAVIOR_PROJECTILE: String = "projectile"
 ## 技能參數裡的基礎數量（params.count）。
 const PARAM_COUNT: String = "count"
 const AFFIX_PIERCE: String = "pierce"
@@ -184,10 +187,13 @@ func reach() -> float:
 
 
 ## 數量（投射物、目標、環繞物……）= 參數 count + 數量詞條的合計（投射物、目標、脈衝；強化卡與天賦）。
+## 投射物技能的目標詞條不算在這裡（每發的必定穿透）。
 func count() -> int:
 	var bonus: float = 0.0
+	var pierces: bool = str(data.get("behavior", "")) == BEHAVIOR_PROJECTILE
 	for affix_id: String in COUNT_AFFIXES:
-		bonus += affix(affix_id)
+		if not (pierces and affix_id == AFFIX_TARGETS):
+			bonus += affix(affix_id)
 	return maxi(1, int(param(PARAM_COUNT, 1.0)) + int(bonus))
 
 

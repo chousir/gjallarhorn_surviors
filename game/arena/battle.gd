@@ -248,6 +248,7 @@ func _init(
 	spawner = EnemySpawner.new(enemies, map, rng, roster, _section(balance, "spawner"))
 	spawner.setup_elites(elite_config if elite_config is Dictionary else {}, loot_rng)
 	projectiles = ProjectileManager.new(map, _section(balance, "projectiles"))
+	projectiles.pierce_limit = int(stats.caps.limit(StatCaps.PIERCE_TARGETS))
 	boss_close_reach = float(_section(balance, "boss_ai").get("close_reach", 0.0))
 	player_statuses = PlayerStatuses.new(_section(balance, "player_statuses"))
 	element_table = _section(balance, "elements")
@@ -668,22 +669,7 @@ func apply_card(card: DraftCard) -> void:
 			learned.quality = card.quality
 			learned.quality_bonus = card.value
 		return
-	var stacks: Dictionary = affix_stacks.get(card.skill_id, {})
-	stacks[card.affix_id] = int(stacks.get(card.affix_id, 0)) + 1
-	affix_stacks[card.skill_id] = stacks
-	var extra_damage: float = DraftPool.affix_quality_damage(
-		affix_table, card.affix_id, card.quality
-	)
-	if card.skill_id == attack.id:
-		attack.add_affix(card.affix_id, card.value)
-		if extra_damage > 0.0:
-			attack.add_quality_damage(extra_damage)
-		return
-	var skill: SkillInstance = skills.get_skill(card.skill_id)
-	if skill != null:
-		skill.add_affix(card.affix_id, card.value)
-		skill.affix_quality_damage += extra_damage
-		skill.level += 1
+	BattleDraft.apply_affix(self, card)
 
 
 ## 建立卡池需要的狀態快照。
@@ -701,6 +687,7 @@ func draft_context() -> DraftContext:
 		context.owned.append(skill.id)
 		context.pierce_totals[skill.id] = skill.pierce_chance()
 	context.pierce_cap = stats.caps.limit_or(StatCaps.PIERCE_CHANCE, 1.0)
+	BattleDraft.fill_counts(self, context)
 	context.slots_used = skills.skills.size()
 	context.max_slots = SkillCaster.MAX_SLOTS
 	context.affix_stacks = affix_stacks
