@@ -22,6 +22,7 @@
 ## 2. 測試
 
 - **快照或現行資料**：用數值驗證機制、平衡的測試 `extends "res://tests/fixtures/baseline_test.gd"`，在凍結快照 `tests/fixtures/data_baseline/` 上跑（使用者改 `data/` 不會變紅）；同檔裡要檢查現行資料完整性的測試（每一筆有翻譯、引用存在……）開頭呼叫 `use_live_data()`。資料閘門（`test_data_schema*`、`test_talent_data`、`tests/gates`）讀現行資料，只檢查範圍與引用，不寫死現行數值。新測試寫了現行數值的期望值，就放快照。找出寫死數值的測試：一次改一批 `data/` 數值跑全部測試，看哪些變紅（跑完 `git checkout data/`）。
+- **讀現行資料、又寫死數值的舊測試**（`extends GutTest`）：切換現行資料前先查這幾個——`test_draft_pool`（品質分布、數量上限）、`test_gear_drops`（發現率對品質）、`test_gear_bag.test_compare_rows`、`test_gear_item.test_modifiers_sum_base_and_affixes`（武器 ATK）。改法是期望值由模型或倍率算（`QualityModel.weights`、`GearItem.quality_power`），或改用明確參數，不要把新數值寫死進去。
 - **重新產生快照**（`tools/freeze_baseline.gd`）：只在改資料格式或刻意重定基準時。先產生、確認整合測試的數字不變，再做平衡改動。
 - 測試檔也要全面靜態型別（`untyped_declaration` 是錯誤）。測試檔有語法錯誤時 GUT 只印警告並略過；`run_tests.ps1` 已把它判為失敗。
 - `.gutconfig.json` 把 `push_error` 當失敗：預期的錯誤用 `assert_push_error("關鍵字")` 承接；讀 JSON 用 `JSON.new().parse()`（`JSON.parse_string` 失敗會印錯誤）。
