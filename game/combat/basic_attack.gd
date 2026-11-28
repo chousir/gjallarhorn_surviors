@@ -65,8 +65,10 @@ var affixes: Dictionary[String, float] = {}
 ## 沒有詞條時的倍率與射程。
 var base_multiplier: float = 0.0
 var base_reach: float = 0.0
-## 射程的外部加成（射程祝福，只給近戰）：和射程詞條相加。
+## 射程的外部加成（射程祝福，只給近戰）：和射程詞條相加後過 curves.attack_range。
 var reach_bonus: float = 0.0
+## 射程曲線與詞條的來源曲線（CharacterStats.scales；Battle 建立普攻時同步）。預設全部 linear。
+var scales: ScaleCurves = ScaleCurves.new()
 ## 普攻的被動：被動 ID → 等級（0 級不記）。
 var passive_levels: Dictionary[String, int] = {}
 ## 橫掃：扇形內其他怪受到的傷害比例（0 = 沒有這個被動）與扇形的半角（弧度）。
@@ -191,9 +193,14 @@ func set_damage_bonus(bonus: float) -> void:
 	_recompute()
 
 
-## 詞條合計（強化卡 + 天賦）。
+## 詞條合計（強化卡 + 天賦；各自先過 curves.by_source 的 card、talent 曲線）。
 func affix_total(affix: String) -> float:
-	return affixes.get(affix, 0.0) + float(talent_affixes.get(affix, 0.0))
+	return (
+		_card_affix(affix)
+		+ scales.source_affix(
+			ScaleCurves.SOURCE_TALENT, affix, float(talent_affixes.get(affix, 0.0))
+		)
+	)
 
 
 ## 設定射程的外部加成（Battle 在道具改變時呼叫）。
@@ -234,16 +241,25 @@ func apply_passives(table: Dictionary, levels: Dictionary) -> void:
 ## 貫穿機率（第 12 節：詞條、被動、永久裝備相加，上限 75%）。
 func pierce_chance() -> float:
 	return Formulas.pierce_chance(
-		affixes.get(SkillInstance.AFFIX_PIERCE, 0.0) + pierce_bonus + gear_pierce, pierce_cap
+		_card_affix(SkillInstance.AFFIX_PIERCE) + pierce_bonus + gear_pierce, pierce_cap
 	)
 
 
+## 射程 = 基礎 × (1 + curves.attack_range(射程詞條 + 射程祝福))。
 func _recompute() -> void:
 	multiplier = (
 		base_multiplier
-		* (1.0 + affixes.get(SkillInstance.AFFIX_DAMAGE, 0.0) + quality_damage + skill_damage_bonus)
+		* (1.0 + _card_affix(SkillInstance.AFFIX_DAMAGE) + quality_damage + skill_damage_bonus)
 	)
-	reach = base_reach * (1.0 + affixes.get(SkillInstance.AFFIX_RANGE, 0.0) + reach_bonus)
+	reach = (
+		base_reach
+		* (1.0 + scales.attack_range(_card_affix(SkillInstance.AFFIX_RANGE) + reach_bonus))
+	)
+
+
+## 強化卡給的詞條合計（過 curves.by_source.card 的曲線；預設照原值）。
+func _card_affix(affix: String) -> float:
+	return scales.source_affix(ScaleCurves.SOURCE_CARD, affix, affixes.get(affix, 0.0))
 
 
 ## 前進一步；冷卻完成且射程內有敵人就出手。回傳這一步是否出手。

@@ -79,6 +79,15 @@ static func actual_cooldown(
 	)
 
 
+## 冷卻卡併入急速（curves.cooldown.card_points = haste_pool；SX-25，D-14 作廢）：
+## 實際冷卻 = 基礎冷卻 × 曲線(急速 + 這個技能的冷卻點數)。curve 是 curves.cooldown（inverse：
+## 1 / (1 + x / 100)），所以急速 100 → 50%、300 → 25%，沒有獨立的 25% 上限。
+static func pooled_cooldown(
+	base_cooldown: float, haste: float, cooldown_points: float, curve: Dictionary
+) -> float:
+	return base_cooldown * Curves.apply(curve, haste + cooldown_points)
+
+
 ## 最大 HP 的本局等級倍率 = 1 + 每級加成 × (本局等級 − 1)【規格】；每級加成 0.005 在平衡區段
 ## run_level.hp_per_level。每次都由基礎值重算，不是每升一級乘上 1.005（那樣會複利）。
 ## 最大 HP 本身（第 8 節）是 data/stats/attributes.json 的算式 max_hp。

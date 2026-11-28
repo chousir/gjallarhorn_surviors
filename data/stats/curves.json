@@ -4,11 +4,11 @@
 		"curves": {
 			"_doc": "每條是 {type, 參數…}。type：linear、soft_cap（threshold、cap）、hyperbolic（cap）、ratio（constant）、inverse（base）、saturating（cap、half）、halving（base、floor）。",
 			"attribute": {"type": "linear", "threshold": 50, "cap": 150, "source": "total"},
-			"cooldown": {"type": "inverse", "base": 100.0, "card_points": "separate", "separate_cap": 0.25, "separate_half": 20.0},
+			"cooldown": {"type": "inverse", "base": 100.0, "card_points": "haste_pool", "separate_cap": 0.25, "separate_half": 20.0},
 			"def": {"type": "ratio", "constant": 80.0},
-			"area": {"type": "linear", "threshold": 0.7, "cap": 2.0},
-			"attack_range": {"type": "linear", "cap": 2.0},
-			"move_speed": {"type": "linear", "cap": 2.0},
+			"area": {"type": "soft_cap", "threshold": 0.7, "cap": 2.0},
+			"attack_range": {"type": "hyperbolic", "cap": 2.0},
+			"move_speed": {"type": "hyperbolic", "cap": 2.0},
 			"exp_level": {"type": "halving", "base": 0.5, "floor": 0.01, "enabled": false},
 			"by_source": {"card": {}, "run_item": {}, "talent": {}, "potion": {}}
 		},

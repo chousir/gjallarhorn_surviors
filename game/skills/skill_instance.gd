@@ -4,9 +4,13 @@ extends RefCounted
 ## 數值一律從 data/skills/<職業>/<id>.json 讀；詞條（S1.5-04）只改變這裡算出來的有效值，行為腳本不必知道詞條。
 ##
 ## 詞條的套用方式【提案】（數值本身在階段 3 的 data/draft/level_up.json 的 affixes）：
-## - damage、range、area、duration、speed：相加後乘上 (1 + 合計)。
-## - cooldown：冷卻縮減點數，相加後換成縮減比例（上限 25%、邊際遞減），和角色急速相乘
-##   （03-formulas.md 第 4 節）。
+## - damage、duration、speed：相加後乘上 (1 + 合計)。
+## - range：射程 = 基礎 × (1 + curves.attack_range(合計))；area：範圍詞條和角色的範圍加成、破陣
+##   加總後過一次 curves.area（ScaleCurves）。
+## - cooldown：冷卻點數。curves.cooldown.card_points = haste_pool 時加進這個技能的急速
+##   （冷卻 = 基礎 × 1 / (1 + (急速 + 點數) / 100)）；separate 時換成獨立的縮減比例（上限 25%、
+##   邊際遞減），和角色急速相乘（03-formulas.md 第 4 節）。
+## - 詞條的來源曲線（curves.by_source 的 card、talent）：卡片與天賦各自加總、先過自己的曲線再相加。
 ## - 數量（projectiles 投射物、targets 目標、pulses 脈衝；COUNT_AFFIXES）：直接加上（取整數）。
 ##   每個技能的卡池只會有其中一種（data/draft/level_up.json 的 tags 與技能的 affix_pool）。
 ## - pierce：相加，上限 75%（第 12 節；投射物每穿過一隻怪重新擲骰，ProjectileManager）。
@@ -51,6 +55,9 @@ var pierce_bonus: float = 0.0
 var gear_damage_bonus: float = 0.0
 ## 貫穿機率的上限（平衡區段 caps.pierce_chance；Battle 同步）。1 = 沒有上限。
 var pierce_cap: float = 1.0
+## 範圍與射程的曲線、詞條的來源曲線（CharacterStats.scales；Battle 同步）。預設全部 linear。
+## 冷卻不讀這裡：cooldown(stats) 讀 stats.scales（預覽用的實例沒有經過 Battle 同步）。
+var scales: ScaleCurves = ScaleCurves.new()
 ## 天賦給這個技能的詞條（TalentLoadout.skill_affixes；M3）：和強化卡的詞條相加（affix()），
 ## 但不算張數（卡池的張數上限只看 Battle.affix_stacks）。學會技能與套用天賦時由 Battle 設定。
 var talent_affixes: Dictionary = {}
@@ -95,8 +102,14 @@ func add_affix(affix: String, amount: float) -> void:
 	affixes[affix] = affixes.get(affix, 0.0) + amount
 
 
+## 詞條合計 = 強化卡 + 天賦（各自先過 curves.by_source 的 card、talent 曲線；預設照原值）。
 func affix(affix_id: String) -> float:
-	return affixes.get(affix_id, 0.0) + float(talent_affixes.get(affix_id, 0.0))
+	return (
+		scales.source_affix(ScaleCurves.SOURCE_CARD, affix_id, affixes.get(affix_id, 0.0))
+		+ scales.source_affix(
+			ScaleCurves.SOURCE_TALENT, affix_id, float(talent_affixes.get(affix_id, 0.0))
+		)
+	)
 
 
 ## 資料 params 裡的數值（有神祇時乘上神祇的倍率、再加上神祇的加值）。
@@ -138,8 +151,13 @@ func crit_damage_bonus() -> float:
 	return 0.0 if god == null else god.crit_damage_bonus()
 
 
-## 實際冷卻（第 4 節）：基礎冷卻 × 100 ÷ (100 + 急速) × (1 − 冷卻縮減點數的縮減比例)。
+## 實際冷卻（第 4 節）。冷卻點數併入急速（stats.scales.pools_cooldown_points）時：
+## 基礎冷卻 × 1 / (1 + (急速 + 冷卻點數) / 100)；否則基礎冷卻 × 100 ÷ (100 + 急速) × (1 − 縮減比例)。
 func cooldown(stats: CharacterStats) -> float:
+	if stats.scales.pools_cooldown_points:
+		return Formulas.pooled_cooldown(
+			base_cooldown(), stats.haste(), affix(AFFIX_COOLDOWN), stats.scales.cooldown_curve
+		)
 	return Formulas.actual_cooldown(
 		base_cooldown(),
 		stats.haste(),
@@ -160,9 +178,9 @@ func cast_time(stats: CharacterStats) -> float:
 	return stats.cast_time(float(data.get("base_cast", 0.0)), area)
 
 
-## 觸發距離（射程）。
+## 觸發距離（射程）= 基礎 × (1 + curves.attack_range(射程詞條))。
 func reach() -> float:
-	return float(data.get("range", 0.0)) * (1.0 + affix(AFFIX_RANGE))
+	return float(data.get("range", 0.0)) * (1.0 + scales.attack_range(affix(AFFIX_RANGE)))
 
 
 ## 數量（投射物、目標、環繞物……）= 參數 count + 數量詞條的合計（投射物、目標、脈衝；強化卡與天賦）。
@@ -178,10 +196,10 @@ func area() -> float:
 	return param("radius") * area_multiplier()
 
 
-## 範圍倍率 = 1 + 範圍詞條（含天賦）+ 角色的範圍加成 + 破陣的加成（半徑、投射物判定、環繞半徑、
-## 火牆長度都用它）。
+## 範圍倍率 = 1 + curves.area(範圍詞條（含天賦）+ 角色的範圍加成 + 破陣的加成)：所有來源先加總、
+## 只過一次曲線（半徑、投射物判定、環繞半徑、火牆長度都用它）。
 func area_multiplier() -> float:
-	return 1.0 + affix(AFFIX_AREA) + area_bonus + burst_area
+	return 1.0 + scales.area(affix(AFFIX_AREA) + area_bonus + burst_area)
 
 
 func duration() -> float:

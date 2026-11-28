@@ -33,6 +33,9 @@ var cooldown_points_cap: float = 0.0
 var cooldown_points_half: float = 0.0
 ## 冷卻曲線的基準值（平衡區段 curves.cooldown.base；第 4 節）。
 var haste_base: float = 0.0
+## 範圍、射程、移速、冷卻卡併入急速、來源曲線（平衡區段 curves；ScaleCurves）。
+## Battle 把同一個參考給技能與普攻。
+var scales: ScaleCurves = ScaleCurves.new()
 ## 承傷的百分比減傷上限與最低傷害（平衡區段 caps 的 damage_reduction、min_damage_taken；第 9 節）。
 var damage_reduction_cap: float = 0.0
 var min_damage_taken: float = 0.0
@@ -59,6 +62,7 @@ var _cache_version: int = -1
 var _cache: Dictionary[StringName, float] = {}
 var _attribute_values: Array = []
 var _interval_input: float = NAN
+var _interval_extra_haste: float = NAN
 var _interval_value: float = 0.0
 
 
@@ -78,6 +82,7 @@ func _init(class_data: Dictionary, attributes: Dictionary, balance: Dictionary) 
 	cooldown_points_cap = float(cooldown.get("separate_cap", 0.0))
 	cooldown_points_half = float(cooldown.get("separate_half", 0.0))
 	haste_base = float(cooldown.get("base", 0.0))
+	scales = ScaleCurves.from_curves(curves)
 	caps = StatCaps.from_balance(balance)
 	damage_reduction_cap = caps.limit_or(StatCaps.DAMAGE_REDUCTION, 1.0)
 	min_damage_taken = caps.limit(StatCaps.MIN_DAMAGE_TAKEN)
@@ -203,13 +208,20 @@ func max_hp(base_level: int, run_level: int) -> float:
 	)
 
 
-## 普攻間隔（第 5 節）：weapon_interval 是武器的基礎間隔（已乘上冷卻縮減點數）。
-## Battle 每一幀都會問，所以同一個輸入、同一版數值只算一次。
-func attack_interval(weapon_interval: float) -> float:
-	if _cached(&"attack_interval") and weapon_interval == _interval_input:
+## 普攻間隔（第 5 節）：weapon_interval 是武器的基礎間隔（冷卻卡走舊曲線時已乘上縮減比例）；
+## extra_haste 是併入急速的普攻冷卻點數（curves.cooldown.card_points = haste_pool），
+## 加在算式的 haste 上。Battle 每一幀都會問，所以同一組輸入、同一版數值只算一次（冷卻卡在普攻的
+## 詞條裡、不在 block，所以兩個輸入都要當快取的鍵）。
+func attack_interval(weapon_interval: float, extra_haste: float = 0.0) -> float:
+	if (
+		_cached(&"attack_interval")
+		and weapon_interval == _interval_input
+		and extra_haste == _interval_extra_haste
+	):
 		return _interval_value
 	_interval_input = weapon_interval
-	_interval_value = _evaluate("attack_interval", [weapon_interval, haste()])
+	_interval_extra_haste = extra_haste
+	_interval_value = _evaluate("attack_interval", [weapon_interval, haste() + extra_haste])
 	_cache[&"attack_interval"] = _interval_value
 	return _interval_value
 

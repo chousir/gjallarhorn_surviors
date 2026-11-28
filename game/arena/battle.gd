@@ -281,6 +281,7 @@ func _init(
 	else:
 		attack = BasicAttack.new(attack_config if attack_config is Dictionary else {})
 	attack.pierce_cap = stats.caps.limit_or(StatCaps.PIERCE_CHANCE, 1.0)
+	attack.scales = stats.scales
 	_cast_light = bool(class_data.get("cast_light", false))
 	_cast_light_color = Color(str(class_data.get("cast_light_color", "ffffff")))
 	var weapons: Dictionary = _section(balance, "weapon_classes")
@@ -572,13 +573,14 @@ func _number_kind(hit: int) -> int:
 	return DamageNumberManager.KIND_NORMAL
 
 
-## 普攻間隔（03-formulas.md 第 5 節）：目前武器類別的基礎間隔 × (1 − 普攻冷卻縮減點數的縮減比例)，
-## 再代入資料檔的算式 attack_interval（急速、DEX、下限）。
+## 普攻間隔（03-formulas.md 第 5 節，資料的算式 attack_interval）：冷卻點數併入急速（haste_pool）時加在
+## 算式的急速上；否則武器的基礎間隔先乘 (1 − 冷卻縮減點數的縮減比例)。
 func basic_attack_interval() -> float:
+	var points: float = attack.affix_total(SkillInstance.AFFIX_COOLDOWN)
+	if stats.scales.pools_cooldown_points:
+		return stats.attack_interval(basic_attack_base_interval(), points)
 	var reduction: float = Formulas.cooldown_reduction_ratio(
-		attack.affix_total(SkillInstance.AFFIX_COOLDOWN),
-		stats.cooldown_points_cap,
-		stats.cooldown_points_half
+		points, stats.cooldown_points_cap, stats.cooldown_points_half
 	)
 	return stats.attack_interval(basic_attack_base_interval() * (1.0 - reduction))
 
@@ -602,7 +604,7 @@ func learn_skill(data: Dictionary) -> SkillInstance:
 	if skill != null:
 		if talents != null:
 			skill.talent_affixes = talents.affixes_for(skill.id)
-		skill.area_bonus = stats.bonus(StatIds.AREA_BONUS)
+		skill.area_bonus = stats.scales.stat_bonus(stats.block, StatIds.AREA_BONUS)
 		_sync_skill_bonuses(skill)
 		if god != null and god.skill_id == skill.id:
 			skill.god = god
@@ -774,10 +776,11 @@ func add_item(item_id: String, value: float, quality: int) -> bool:
 
 
 ## 道具或一般神祇改變後：範圍加成給每個技能、射程加成給近戰普攻、重算最大 HP
-## （最大 HP 增加的部分同時補進目前 HP）。
+## （最大 HP 增加的部分同時補進目前 HP）。範圍與射程加成的道具、天賦部分先過來源曲線（by_source）。
 func _refresh_item_effects() -> void:
-	attack.set_reach_bonus(stats.bonus(StatIds.MELEE_RANGE_BONUS) if attack.is_melee() else 0.0)
-	var area: float = stats.bonus(StatIds.AREA_BONUS)
+	var reach: float = stats.scales.stat_bonus(stats.block, StatIds.MELEE_RANGE_BONUS)
+	attack.set_reach_bonus(reach if attack.is_melee() else 0.0)
+	var area: float = stats.scales.stat_bonus(stats.block, StatIds.AREA_BONUS)
 	for skill: SkillInstance in skills.skills:
 		skill.area_bonus = area
 	var before: float = run.max_hp
@@ -888,7 +891,7 @@ func _step_periodic_heal(delta: float) -> void:
 		run.heal(run.max_hp * ratio)
 
 
-## 角色數值改變（增益、除錯面板改素質、套用角色檔）後重算最大 HP，並把永久裝備的詞綴（移動速度、
+## 角色數值改變（增益、除錯面板改素質、套用角色檔）後重算最大 HP，並把永久裝備的詞綴（移動速度：過曲線、
 ## 貫穿、指定技能傷害）同步到移動與技能、魔物卡片的「對某種怪的傷害」同步到 HitLog。
 func refresh_stats() -> void:
 	run.refresh_max_hp(stats.max_hp(base_level, 1))
@@ -896,7 +899,8 @@ func refresh_stats() -> void:
 	var pickup_scale: float = 1.0 + stats.bonus(StatIds.PICKUP_RADIUS)
 	pickups.radius_scale = pickup_scale
 	silver_pickups.radius_scale = pickup_scale
-	motor.move_speed = motor.base_move_speed * (1.0 + stats.bonus(StatIds.MOVE_SPEED_BONUS))
+	var move_bonus: float = stats.scales.stat_bonus(stats.block, StatIds.MOVE_SPEED_BONUS)
+	motor.move_speed = motor.base_move_speed * (1.0 + stats.scales.move_speed(move_bonus))
 	attack.gear_pierce = stats.bonus(StatIds.PIERCE_BONUS)
 	attack.pierce_cap = stats.caps.limit_or(StatCaps.PIERCE_CHANCE, 1.0)
 	attack.set_damage_bonus(stats.bonus(StatIds.skill_damage(attack.id)))
@@ -967,8 +971,9 @@ func _refresh_type_multipliers() -> void:
 	hits.frozen_crit_multiplier = stats.crit_damage() if shatter else 0.0
 
 
-## 永久裝備給這個技能的貫穿與傷害加成。
+## 永久裝備給這個技能的貫穿與傷害加成，以及範圍與射程的曲線（stats.scales）。
 func _sync_skill_bonuses(skill: SkillInstance) -> void:
+	skill.scales = stats.scales
 	skill.pierce_bonus = stats.bonus(StatIds.PIERCE_BONUS)
 	skill.pierce_cap = stats.caps.limit_or(StatCaps.PIERCE_CHANCE, 1.0)
 	skill.gear_damage_bonus = stats.bonus(StatIds.skill_damage(skill.id))

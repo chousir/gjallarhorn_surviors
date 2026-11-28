@@ -95,6 +95,11 @@ UI_TOOLTIP_COUNT,數量 %d
 UI_TOOLTIP_CRIT,爆擊率 %.1f%%
 UI_TOOLTIP_DOUBLE_CAST,二重詠唱 %.1f%%
 UI_TOOLTIP_PIERCE,貫穿機率 %.0f%%
+UI_TOOLTIP_HASTE_POOL,急速 %s + 冷卻點數 %s = %s
+UI_TOOLTIP_RANGE,射程加成 +%.0f%%
+UI_TOOLTIP_RANGE_CURVED,射程加成 +%.0f%%（曲線後 +%.0f%%）
+UI_TOOLTIP_AREA,範圍加成 +%.0f%%
+UI_TOOLTIP_AREA_CURVED,範圍加成 +%.0f%%（曲線後 +%.0f%%）
 UI_TOOLTIP_CLEAVE,橫掃：扇形內其他敵人 %.0f%%
 UI_TOOLTIP_AFFIXES,強化來源：%s
 UI_TOOLTIP_TALENTS,天賦來源：%s

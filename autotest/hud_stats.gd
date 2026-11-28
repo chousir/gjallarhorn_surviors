@@ -63,9 +63,12 @@ func _tooltip() -> void:
 	var bash_slot: Control = bar.slots[
 		1 + _battle.skills.skills.find(_battle.skills.get_skill("sw_bash"))
 	]
-	# 狂擊先拿 30 點冷卻縮減（−15%，上限 25%），tooltip 的冷卻寫實際秒數與總縮短比例。
+	# 狂擊先拿 30 點冷卻點數，tooltip 的冷卻寫實際秒數與總縮短比例。現行資料的點數併入急速；
+	# 舊設定（card_points = separate）是獨立的縮減曲線，上限 25%。
 	var bash: SkillInstance = _battle.skills.get_skill("sw_bash")
 	bash.add_affix(SkillInstance.AFFIX_COOLDOWN, 30.0)
+	# 射程 +133%：現行資料過射程曲線（hyperbolic，上限 +200%）→ +80%，tooltip 寫曲線前後。
+	bash.add_affix(SkillInstance.AFFIX_RANGE, 1.33)
 	await move_mouse(bash_slot.get_global_rect().get_center())
 	await wait_frames(3)
 	check(bar.tooltip.visible, "滑鼠停在狂擊上顯示 tooltip")
@@ -75,7 +78,31 @@ func _tooltip() -> void:
 	check(
 		bar.tooltip_label.text.contains(cooldown_text), "tooltip 的冷卻含 30 點冷卻縮減（%s）" % cooldown_text
 	)
-	check(bash.cooldown(_battle.stats) > bash.base_cooldown() * 0.75 * 0.9, "冷卻縮減點數不超過 25%%（急速另計）")
+	var stats: CharacterStats = _battle.stats
+	if stats.scales.pools_cooldown_points:
+		var pooled: float = bash.base_cooldown() / (1.0 + (stats.haste() + 30.0) / 100.0)
+		check(
+			absf(bash.cooldown(stats) - pooled) < 0.0001,
+			"冷卻點數併入急速：基礎 × 1 / (1 + (急速 + 30) / 100) = %.2f" % pooled
+		)
+		var pool_line: String = (
+			tr("UI_TOOLTIP_HASTE_POOL")
+			% [
+				SkillTooltip.points_text(stats.haste()),
+				"30",
+				SkillTooltip.points_text(stats.haste() + 30.0)
+			]
+		)
+		check(bar.tooltip_label.text.contains(pool_line), "tooltip 寫急速合計（%s）" % pool_line)
+	else:
+		check(bash.cooldown(stats) > bash.base_cooldown() * 0.75 * 0.9, "冷卻縮減點數不超過 25%%（急速另計）")
+	var range_curved: float = bash.scales.attack_range(1.33)
+	var range_line: String = (
+		tr("UI_TOOLTIP_RANGE_CURVED") % [133.0, range_curved * 100.0]
+		if absf(range_curved - 1.33) >= 0.0005
+		else tr("UI_TOOLTIP_RANGE") % 133.0
+	)
+	check(bar.tooltip_label.text.contains(range_line), "tooltip 寫射程加成（%s）" % range_line)
 	var per_hit: float = SkillTooltip.per_hit(_battle, bash.scaling(), bash.multiplier())
 	check(
 		bar.tooltip_label.text.contains(tr("UI_TOOLTIP_PER_HIT") % per_hit),

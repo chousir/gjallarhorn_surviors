@@ -5,8 +5,8 @@
 
 ## 目前位置
 
-- **階段**：**6B 數值引擎與調參工作台**（`phase-06b-balance-engine.md`，4／12：WP6B.0～6B.3 完成）。階段 6 的工作包都完成（驗收清單只剩「追溯表的規格 ID 都是已驗證」，要使用者試玩 `phase-06-regression.md`）；階段 1～5、3A、3B、6A 也已完成。
-- **下一個工作包**：**WP6B.4 技能尺度與冷卻**（規劃書第 7 節 B；現行資料切換範圍 soft cap、射程與移速雙曲、冷卻卡併入急速）。前面留下的接點見規劃書 WP6B.1～6B.3 的「實作紀錄」；平衡前後數字記在 `docs/reports/phase-06b-balance.md`。
+- **階段**：**6B 數值引擎與調參工作台**（`phase-06b-balance-engine.md`，5／12：WP6B.0～6B.4 完成）。階段 6 的工作包都完成（驗收清單只剩「追溯表的規格 ID 都是已驗證」，要使用者試玩 `phase-06-regression.md`）；階段 1～5、3A、3B、6A 也已完成。
+- **下一個工作包**：**WP6B.5 品質與發現率**（規劃書第 7 節 B；指數發現率、強化倍率與傳說 dual、武器品質倍率、頭目排除低品質）。前面留下的接點見規劃書 WP6B.1～6B.4 的「實作紀錄」（`battle.gd` 已到 1000 行上限）；平衡前後數字記在 `docs/reports/phase-06b-balance.md`。
 - 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
 - 階段 7 規劃書已依 D-19 重寫（2026-11-28，`phase-07-art-3d.md`）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產；排在 WP6B.11 之後。第一次花 Tripo 積分在 WP7.5（約 40～60；六個閘門合計約 320～370）。開工前要你：處理第 47 項、把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
 - WP6.5 定案：平衡報告 `docs/reports/phase-06-balance.md`（範本角色、矩陣、`RunBot` 會躲落石與礦車）；`test_bot_run` 用範本角色 `sw_weapon`／`mg_fire` 種子 2，角色檔凍結在 `tests/fixtures/balance_profiles.json`。
@@ -51,7 +51,7 @@
 
 **平衡的觀察項**（WP6.5，等試玩回饋）：冰流派在礦坑最弱（2／5）；狂怒在高滑桿遙遙領先（礦坑滑桿 1 只有它通關）；挑釁加了傷害後佔守護 37～51%。
 
-**情境**：43 個 2026-11-27 全跑通過（`phase-06-regression.md`）。WP6.5 改數值之後重跑並通過的有 12 個：`bot_run`、`sw_skills`、`talent_swordsman`（這兩個原本把橫掃 75%／100% 寫死，已改成讀資料）、`talent_mage`、`skills_showcase`、`combat_basic`、`gods_showcase`、`boss_fight`、`proving_grounds`、`mage_cast_bars`、`status_showcase`、`stress_600`；其餘 31 個沒有重跑。WP6B.3 切換現行資料（DEF 80、迴避 50%、承傷取整、吸血額度）後重跑並通過的有 7 個：`character_panel`（含 `--attr-curve=soft_cap`）、`status_showcase`（迴避上限改讀 `caps`）、`equip_compare`、`boss_ai`、`hud_stats`、`proving_grounds`、`combat_basic`。
+**情境**：43 個 2026-11-27 全跑通過（`phase-06-regression.md`）。WP6.5 之後重跑並通過的 12 個見 git log；其餘 31 個沒有重跑。WP6B.3 後重跑通過 7 個：`character_panel`、`status_showcase`、`equip_compare`、`boss_ai`、`hud_stats`、`proving_grounds`、`combat_basic`。WP6B.4 後重跑通過 9 個：`hud_stats`、`sw_skills`、`mg_skills`、`skills_showcase`、`talent_swordsman`、`talent_mage`、`levelup_ui`、`move_basic`、`ash_storm`。
 
 **災主戰的清場是瞬間消失**，沒有淡出演出；列入試玩。
 
@@ -71,6 +71,7 @@
 **效能量測的雜訊**：`stress_600` 前後跑差很多；看各段耗時（`battle_avg_ms`），最低 FPS 每種模式至少跑兩次、每次都記；`--mob-skills=on` 一半左右的次數低於門檻（`phase-06a-data.md`）。
 
 **介面細節**：
+- `levelup_ui/01b_cast_card.png`：烈焰爆斬的說明有三行時，卡片底部的「普通」超出卡框、壓到重抽列（WP6B.4 收尾時看到，應該是原本就有，沒有查）。
 - 捲動只靠程式結構、沒截圖：成就清單到底、行商／鐵匠格子很多時。
 - 天賦頁滑鼠快速移動時說明區是否閃爍；裝備頁選了詳細內容很長的裝備時，卡片插槽要往下捲才看得到；鐵匠確認視窗開著按 Esc 沒有情境走過。
 - 主城點 NPC 會走到旁邊停下，沒有直接交談（規格沒要求）。

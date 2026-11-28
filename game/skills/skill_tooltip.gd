@@ -1,6 +1,7 @@
 class_name SkillTooltip
 extends RefCounted
-## 技能的拆解 tooltip（SV-05）：每擊傷害、總傷害、冷卻、數量、爆擊、二重詠唱、強化來源、天賦來源。
+## 技能的拆解 tooltip（SV-05）：每擊傷害、總傷害、冷卻（冷卻點數併入急速時另列急速合計）、
+## 射程與範圍加成（曲線前後）、數量、爆擊、二重詠唱、強化來源、天賦來源。
 ## 全部由目前的數值即時算出（CharacterStats、SkillInstance 的詞條、RunState），所以和實際傷害一致。
 ## 文字走翻譯表；本類別只組字串，不建立介面。不依賴場景樹。
 
@@ -52,8 +53,20 @@ static func lines(battle: Battle, skill: SkillInstance) -> PackedStringArray:
 		tr_key("UI_TOOLTIP_PER_HIT") % per_hit(battle, skill.scaling(), skill.multiplier()),
 		tr_key("UI_TOOLTIP_TOTAL") % float(battle.run.damage_by_source.get(skill.id, 0.0)),
 		cooldown_line(skill.cooldown(stats), skill.base_cooldown()),
-		tr_key("UI_TOOLTIP_COUNT") % skill.count(),
 	]
+	var range_raw: float = skill.affix(SkillInstance.AFFIX_RANGE)
+	var area_raw: float = (
+		skill.affix(SkillInstance.AFFIX_AREA) + skill.area_bonus + skill.burst_area
+	)
+	result.append_array(
+		_scale_lines(
+			stats,
+			skill.affix(SkillInstance.AFFIX_COOLDOWN),
+			[range_raw, skill.scales.attack_range(range_raw)],
+			[area_raw, skill.area_multiplier() - 1.0]
+		)
+	)
+	result.append(tr_key("UI_TOOLTIP_COUNT") % skill.count())
 	if skill.pierce_chance() > 0.0:
 		result.append(tr_key("UI_TOOLTIP_PIERCE") % (skill.pierce_chance() * 100.0))
 	result.append_array(_shared_lines(battle, skill.crit_bonus()))
@@ -71,8 +84,20 @@ static func basic_lines(battle: Battle) -> PackedStringArray:
 		tr_key("UI_TOOLTIP_PER_HIT") % per_hit(battle, attack.scaling, attack.multiplier),
 		tr_key("UI_TOOLTIP_TOTAL") % float(battle.run.damage_by_source.get(attack.id, 0.0)),
 		cooldown_line(attack.interval, battle.basic_attack_base_interval()),
-		tr_key("UI_TOOLTIP_COUNT") % attack.count(),
 	]
+	var reach_raw: float = attack.affixes.get(SkillInstance.AFFIX_RANGE, 0.0) + attack.reach_bonus
+	var reach_curved: float = (
+		attack.reach / attack.base_reach - 1.0 if attack.base_reach > 0.0 else 0.0
+	)
+	result.append_array(
+		_scale_lines(
+			battle.stats,
+			attack.affix_total(SkillInstance.AFFIX_COOLDOWN),
+			[reach_raw, reach_curved],
+			[0.0, 0.0]
+		)
+	)
+	result.append(tr_key("UI_TOOLTIP_COUNT") % attack.count())
 	# 普攻的被動：橫掃的波及比例、魔力彈的貫穿機率。
 	if attack.cleave_ratio > 0.0:
 		result.append(tr_key("UI_TOOLTIP_CLEAVE") % (attack.cleave_ratio * 100.0))
@@ -101,6 +126,40 @@ static func cooldown_line(actual: float, base: float) -> String:
 	if reduced <= 0:
 		return tr_key("UI_TOOLTIP_COOLDOWN") % actual
 	return tr_key("UI_TOOLTIP_COOLDOWN_REDUCED") % [actual, reduced]
+
+
+## 冷卻點數併入急速時的急速合計（「急速 66.3 + 冷卻點數 6 = 72.3」），以及射程、範圍加成
+## （曲線前後；曲線沒有壓縮時只寫一個數）。range_pair、area_pair：[曲線前, 曲線後]，0 不列。
+static func _scale_lines(
+	stats: CharacterStats, cooldown_points: float, range_pair: Array, area_pair: Array
+) -> PackedStringArray:
+	var result: PackedStringArray = []
+	if stats.scales.pools_cooldown_points:
+		var haste: float = stats.haste()
+		result.append(
+			(
+				tr_key("UI_TOOLTIP_HASTE_POOL")
+				% [
+					points_text(haste),
+					points_text(cooldown_points),
+					points_text(haste + cooldown_points)
+				]
+			)
+		)
+	result.append_array(_curved_line("UI_TOOLTIP_RANGE", range_pair))
+	result.append_array(_curved_line("UI_TOOLTIP_AREA", area_pair))
+	return result
+
+
+## 「射程加成 +30%」或「範圍加成 +133%（曲線後 +112%）」；加成 0 時不列。
+static func _curved_line(key: String, pair: Array) -> PackedStringArray:
+	var raw: float = float(pair[0])
+	var curved: float = float(pair[1])
+	if is_zero_approx(raw):
+		return []
+	if absf(raw - curved) < 0.0005:
+		return [tr_key(key) % (raw * 100.0)]
+	return [tr_key(key + "_CURVED") % [raw * 100.0, curved * 100.0]]
 
 
 ## 點數的寫法：整數不帶小數（6），否則一位小數（7.5）。

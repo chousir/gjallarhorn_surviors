@@ -439,6 +439,17 @@ tools/gen_balance_guide.gd        【新增】產生 BALANCE_GUIDE.md；--check
 - **測試**：錨點（範圍 +133% → +112.4%、射程 +133% → +79.9%、99 AGI → 剩 60.1%、急速 100 → 50%、300 → 25%）；範圍 69／70／71% 的邊際增量；冷卻卡 6 點與 99 AGI 合算；普攻間隔；負的移速加成不被壓縮。
 - **畫面**：情境 `sw_skills` 或 `skills_showcase` 看 tooltip 的冷卻與範圍文字。
 
+**實作紀錄（WP6B.4 完成，後續工作包要知道的）**
+
+- `ScaleCurves`（`core/stats/scale_curves.gd`）：`CharacterStats.scales` 一份，`SkillInstance.scales`、`BasicAttack.scales` 持有同一個參考（`Battle._sync_skill_bonuses`、建立普攻時同步；沒有同步的實例是 linear）。曲線在建立時解析成數字（環繞火焰每幀問半徑）。
+- 冷卻：`SkillInstance.cooldown(stats)` 讀 `stats.scales`（卡片預覽的實例沒經過 Battle 也對）；`Formulas.pooled_cooldown`。普攻：`CharacterStats.attack_interval(武器間隔, extra_haste)`，快取的鍵含兩個輸入（冷卻卡在普攻的詞條裡、不改 `block.version`）。
+- 「普攻的範圍」解讀成射程：普攻沒有範圍詞條，橫掃的扇形半徑就是射程，走 `attack_range` 曲線（射程詞條 + `melee_range_bonus` 加總後過一次）。神祇對技能參數的倍率（`param_scale`）不算範圍加成，照舊另外乘。
+- `by_source`：`card`（升級卡給技能與普攻的詞條，`SkillInstance.affix`、`BasicAttack.affix_total`）、`talent`（天賦詞條；數值修正 FLAT）、`run_item`（道具的數值修正 FLAT）。數值修正只在範圍加成、近戰射程加成、移速加成三處走 `ScaleCurves.stat_bonus`（`CharacterStats.bonus` 沒改，避免熱路徑多算）。**`potion` 還沒接**：WP6B.8 的藥水修正要給來源種類（BUFF + 來源 ID 前綴）並在 `ScaleCurves.STAT_SOURCE_KINDS` 或另一條路徑接上。數量詞條（整數）沒有過來源曲線。
+- tooltip：`UI_TOOLTIP_HASTE_POOL`（「急速 2.7 + 冷卻點數 30 = 32.7」，只在 haste_pool）、`UI_TOOLTIP_RANGE`／`_CURVED`、`UI_TOOLTIP_AREA`／`_CURVED`（曲線沒有壓縮時只寫一個數）。普攻的 tooltip 也有急速合計與射程那兩行。
+- `battle.gd` 剛好 1000 行（gdlint 上限），之後要加東西得先搬出去。
+- 情境 `hud_stats` 改成兩種模式都能檢查（狂擊 30 點冷卻 + 射程 +133%）。
+- 測試：`tests/unit/test_skill_scales.gd`（明確參數，快照複製一份只換 `curves`）。
+
 #### WP6B.5 品質與發現率
 
 - **發現率**：`Formulas.quality_weights` 依 `discovery_model` 分兩條；`exponential`：d = 發現率，e = d/(1+d)，W_i = W_base_i × (1+e)^i 正規化。升級卡、寶箱卡、裝備掉落（發現率 = 滑桿戰利品加成 + 發現率，同現在）三處共用。
@@ -569,7 +580,7 @@ WP6B.0 已在 `01-spec.md` 加上新條目與修訂說明（標「WP6B.x 起生�
 - [x] 所有曲線與上限在 `data/stats/curves.json`；`formulas.gd` 沒有平衡常數（WP6B.1）
 - [x] 格式變更後整合測試數字一模一樣（WP6B.1、6B.2）
 - [x] 承傷取整、DEF 80、迴避 50%、吸血額度、素質有效點數（WP6B.3）
-- [ ] 範圍 soft cap、射程與移速雙曲、冷卻卡併入急速（WP6B.4）
+- [x] 範圍 soft cap、射程與移速雙曲、冷卻卡併入急速（WP6B.4）
 - [ ] 品質權重、指數發現率、強化倍率與 dual、武器品質倍率、頭目排除普通（WP6B.5）
 - [ ] 數量卡上限、+投射物永遠普通 +1、整數依品質、「目標」、貫穿 8 隻（WP6B.6）
 - [ ] 新技能優先、技能標示（WP6B.7）
