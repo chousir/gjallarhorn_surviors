@@ -5,9 +5,9 @@
 
 ## 目前位置
 
-- **階段**：**6B 數值引擎與調參工作台**（`phase-06b-balance-engine.md`，9／12：WP6B.0～6B.8 完成）。階段 6 的工作包都完成（驗收清單只剩「追溯表的規格 ID 都是已驗證」，要使用者試玩 `phase-06-regression.md`）；階段 1～5、3A、3B、6A 也已完成。
+- **階段**：**6B 數值引擎與調參工作台**（`phase-06b-balance-engine.md`，10／12：WP6B.0～6B.9 完成）。階段 6 的工作包都完成（驗收清單只剩「追溯表的規格 ID 都是已驗證」，要使用者試玩 `phase-06-regression.md`）；階段 1～5、3A、3B、6A 也已完成。
 - **階段 6C**（`phase-06c-review-fixes.md`，2026-11-28 依第 45、51 項的審稿回覆建立）：WP6C.1～6C.4 插在 **WP6B.10 與 WP6B.11 之間**。
-- **下一個工作包**：**WP6B.9 驗收測試套件**（規劃書第 7 節 C：respones 第十節的錨點、邊界、連續性、卡池規則，`tests/fixtures/balance_anchors.json`）。接點見規劃書各工作包的「實作紀錄」（`battle.gd` 948 行，輔助類別 `BattleLoot`、`BattleDraft`）；平衡數字在 `phase-06b-balance.md`。
+- **下一個工作包**：**WP6B.10 調參工作台**（規劃書第 7 節 D：`tools/balance_workbench.html`，瀏覽器直接開檔；`tools/build_workbench.gd` 產生 `wb_data.js`、`wb_golden.js`；`node tools/workbench/test_wb.js` 進 `check.ps1`）。錨點直接讀 `tests/fixtures/balance_anchors.json`（WP6B.9）；接點見規劃書各工作包的「實作紀錄」；平衡數字在 `phase-06b-balance.md`。
 - 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
 - 階段 7（`phase-07-art-3d.md`，D-19）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產；排在 WP6B.11 之後。Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
 - WP6.5 定案：平衡報告 `docs/reports/phase-06-balance.md`（範本角色、矩陣、`RunBot` 會躲落石與礦車）；`test_bot_run` 用範本角色 `sw_weapon`／`mg_fire` 種子 2，角色檔凍結在 `tests/fixtures/balance_profiles.json`。

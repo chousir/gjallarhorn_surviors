@@ -550,6 +550,13 @@ tools/gen_balance_guide.gd        【新增】產生 BALANCE_GUIDE.md；--check
 
 錨點用現行資料與明確參數各測一次（快照是舊設定，不拿快照測錨點）。
 
+**實作紀錄（WP6B.9 完成）**
+
+- `tests/fixtures/balance_anchors.json`：`curve_anchors`（曲線鍵、明確參數、輸入、精確期望值、respones 原文）、`agi_cooldown`、`damage_taken`、`discovery`（精確值 36.26／24.70／19.35／14.62／5.06，respones 的四捨五入值另列）、`boundaries`、`continuity`（範圍多測 0.72，才看得出門檻後「嚴格遞減」）、`coverage`（第十節各項由哪些測試負責）。工作台（WP6B.10）直接讀這個檔。
+- `tests/unit/test_balance_anchors.gd`（16 項）：錨點各用明確參數與現行資料算一次；所有現行曲線（含 `by_source`）在 0、−1、±999999、±∞、NaN 都是有限數字；冷卻 0 < 冷卻 ≤ 基礎；承傷 256 種極端組合都 ≥ 1；上限表每個上界與實際路徑（迴避、爆擊、二重詠唱、減傷、貫穿、吸血）；頭目與災主各 1000 次（發現率 0 與極大）沒有普通；素質與範圍的連續性；現行資料的 +投射物卡（發現率極大仍普通 +1，剛好 3 張後不再出現）；3 種藥水 × 3 位雙效神祇的疊加。
+- **現行資料那一半是規格鎖**：資料偏離 respones 就變紅（例外於「寫了現行數值的測試放快照」，同 `test_gate_formulas.test_spec_values_are_locked`）。驗證過：DEF 常數改 100、範圍門檻改 0.8、+投射物 `fixed_quality` 改 2，各自變紅。調參工作台匯出新的曲線時，若錨點本來就要變，改 fixture 並和使用者確認。
+- 8 類技能的詞條、明確參數的數量上限、同種藥水不疊加，已有的測試涵蓋（見 `coverage`），沒有重寫。
+
 ### D. 工具
 
 #### WP6B.10 調參工作台
@@ -629,7 +636,7 @@ WP6B.0 已在 `01-spec.md` 加上新條目與修訂說明（標「WP6B.x 起生�
 - [x] 數量卡上限、+投射物永遠普通 +1、整數依品質、「目標」、貫穿 8 隻（WP6B.6）
 - [x] 新技能優先、技能標示（WP6B.7）
 - [x] 雙效神祇、限時藥水、經驗等級差（WP6B.8）
-- [ ] respones 第十節全部通過（WP6B.9）
+- [x] respones 第十節全部通過（WP6B.9，`test_balance_anchors` 與 fixture 的 `coverage` 列的測試）
 - [ ] 工作台：6 個曲線子頁、承傷計算機、素質模擬器、總覽、匯出；公式一致性進 `check.ps1`（WP6B.10）
 - [ ] `BALANCE_GUIDE.md`、03-formulas、data/README、追溯表；重定基準；平衡回歸與 `stress_600` 沒有退步（WP6B.11）
 

@@ -21,7 +21,7 @@
 
 ## 2. 測試
 
-- **快照或現行資料**：用數值驗證機制、平衡的測試 `extends "res://tests/fixtures/baseline_test.gd"`，在凍結快照 `tests/fixtures/data_baseline/` 上跑（使用者改 `data/` 不會變紅）；同檔裡要檢查現行資料完整性的測試（每一筆有翻譯、引用存在……）開頭呼叫 `use_live_data()`。資料閘門（`test_data_schema*`、`test_talent_data`、`tests/gates`）讀現行資料，只檢查範圍與引用，不寫死現行數值。新測試寫了現行數值的期望值，就放快照。找出寫死數值的測試：一次改一批 `data/` 數值跑全部測試，看哪些變紅（跑完 `git checkout data/`）。
+- **快照或現行資料**：用數值驗證機制、平衡的測試 `extends "res://tests/fixtures/baseline_test.gd"`，在凍結快照 `tests/fixtures/data_baseline/` 上跑（使用者改 `data/` 不會變紅）；同檔裡要檢查現行資料完整性的測試（每一筆有翻譯、引用存在……）開頭呼叫 `use_live_data()`。資料閘門（`test_data_schema*`、`test_talent_data`、`tests/gates`）讀現行資料，只檢查範圍與引用，不寫死現行數值。新測試寫了現行數值的期望值，就放快照（例外：`test_balance_anchors` 的現行資料那一半是 respones 的規格鎖，故意讀現行資料）。找出寫死數值的測試：一次改一批 `data/` 數值跑全部測試，看哪些變紅（跑完 `git checkout data/`）。
 - **把 `Battle` 的私有函式搬到輔助類別時**，先 `grep` 測試有沒有直接呼叫（WP6B.8 搬 `_drop_loot` 時 `test_monster_growth` 直接呼叫它，只在完整測試時才炸）。變數名也會撞禁用名稱清單（例如英文的複數掉落），閘門會擋。
 - **讀現行資料、又寫死數值的舊測試**（`extends GutTest`）：切換現行資料前先查這幾個——`test_draft_pool`（品質分布、數量上限）、`test_gear_drops`（發現率對品質）、`test_gear_bag.test_compare_rows`、`test_gear_item.test_modifiers_sum_base_and_affixes`（武器 ATK）。改法是期望值由模型或倍率算（`QualityModel.weights`、`GearItem.quality_power`），或改用明確參數，不要把新數值寫死進去。另外三個寫死規則的：`test_level_up_draft` 的 `BEHAVIOR_READS` 與 `_signature`（每個卡池詞條都要改變行為讀到的值：行為多讀一個新值就要加鍵，例如 `sure_pierces`）、`test_data_schema.test_quality_bonus_tables`（只檢查有寫的 `quality_damage`）、`test_draft_pool.test_sampling_respects_all_rules`（品質分布排除 `fixed_quality` 的詞條）。
 - **重新產生快照**（`tools/freeze_baseline.gd`）：只在改資料格式或刻意重定基準時。先產生、確認整合測試的數字不變，再做平衡改動。

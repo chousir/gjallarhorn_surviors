@@ -1,0 +1,62 @@
+{
+	"_doc": "respones（2026-11-27）第十節的驗收錨點（WP6B.9）。GUT（tests/unit/test_balance_anchors.gd）與調參工作台（WP6B.10，node）共用。每個錨點用 params 的明確參數算一次、用現行資料 data/ 的同名曲線再算一次；現行資料算不出錨點就是資料偏離了 respones 的規格（和 test_gate_formulas 的規格鎖一樣），要嘛改回資料、要嘛和使用者確認後改這個檔。expected 是我們的公式算出的精確值；respones 寫的是四捨五入的值（respones 欄），兩者都在誤差內。",
+	"relative_tolerance": 0.005,
+	"curve_anchors": [
+		{"id": "area_133", "curve": "area", "params": {"type": "soft_cap", "threshold": 0.7, "cap": 2.0}, "input": 1.33, "expected": 1.1244, "respones": "Area +133% → +112%"},
+		{"id": "range_133", "curve": "attack_range", "params": {"type": "hyperbolic", "cap": 2.0}, "input": 1.33, "expected": 0.7988, "respones": "AtkRange +133% → +80%"},
+		{"id": "move_speed_133", "curve": "move_speed", "params": {"type": "hyperbolic", "cap": 2.0}, "input": 1.33, "expected": 0.7988, "respones": "Speed +133% → +80%"},
+		{"id": "def_67", "curve": "def", "params": {"type": "ratio", "constant": 80.0}, "input": 67.0, "expected": 0.4558, "respones": "DEF 67 → 45.6%"},
+		{"id": "def_20", "curve": "def", "params": {"type": "ratio", "constant": 80.0}, "input": 20.0, "expected": 0.2, "respones": "DEF 20 → 20%（承傷錨點用）"},
+		{"id": "cooldown_100", "curve": "cooldown", "params": {"type": "inverse", "base": 100.0}, "input": 100.0, "expected": 0.5, "respones": "CDR 100 → 50%（剩餘冷卻比例）"},
+		{"id": "cooldown_300", "curve": "cooldown", "params": {"type": "inverse", "base": 100.0}, "input": 300.0, "expected": 0.25, "respones": "CDR 300 → 25%"},
+		{"id": "exp_plus_3", "curve": "exp_level", "params": {"type": "halving", "base": 0.5, "floor": 0.01}, "input": 3.0, "expected": 0.125, "respones": "EXP +3 Lv → 12.5%"},
+		{"id": "exp_plus_20", "curve": "exp_level", "params": {"type": "halving", "base": 0.5, "floor": 0.01}, "input": 20.0, "expected": 0.01, "respones": "EXP +20 Lv → 1% 保底"},
+		{"id": "exp_monster_higher", "curve": "exp_level", "params": {"type": "halving", "base": 0.5, "floor": 0.01}, "input": -5.0, "expected": 1.0, "respones": "MonsterLv > PlayerLv → 100%"}
+	],
+	"agi_cooldown": {
+		"_doc": "99 AGI → 急速（attributes.json 的算式 haste）→ 冷卻曲線的剩餘比例。respones：約 −40%。",
+		"agi": 99,
+		"haste": 66.33,
+		"remaining": 0.6012,
+		"respones": "99 AGI → ~40% CDR"
+	},
+	"damage_taken": {
+		"_doc": "Hit 80、Armor 4、DR 10%、DEF 20（ratio 常數 80 → 20%）、迴避 5%；取整 round。單擊 = round(76 × 0.9 × 0.8) = 55，平均 = 55 × 0.95 = 52.25。",
+		"hit": 80.0,
+		"armor": 4.0,
+		"reduction": 0.1,
+		"def": 20.0,
+		"evasion": 0.05,
+		"rounding": "round",
+		"expected_hit": 55.0,
+		"expected_average": 52.25,
+		"absolute_tolerance": 0.1,
+		"respones": "承傷 → 單擊 55 / 平均 52.3"
+	},
+	"discovery": {
+		"_doc": "發現率 +100% 的五階機率（百分比，指數模型）。respones 寫 36.3／24.7／19.3／~14.7／~5.0，四捨五入後後兩階差 0.5～1.2%，所以比對我們的精確值。",
+		"params": {"quality_base": [54.4, 24.7, 12.9, 6.5, 1.5], "discovery_model": "exponential"},
+		"discovery": 1.0,
+		"expected_percent": [36.26, 24.70, 19.35, 14.62, 5.06],
+		"respones": [36.3, 24.7, 19.3, 14.7, 5.0]
+	},
+	"boundaries": {
+		"_doc": "第十節第 2 項：每條曲線與承傷輸入這些值都不能產生 NaN 或 ∞；冷卻 > 0；傷害 ≥ 下限；上限夾得住；頭目掉落 samples 次沒有普通。",
+		"inputs": [0.0, -1.0, -999999.0, 999999.0],
+		"boss_samples": 1000
+	},
+	"continuity": {
+		"_doc": "第十節第 3 項。素質：現行資料是 linear（不遞減，respones 第二節缺公式），所以另用測試參數（門檻 50、上限 150）驗門檻前常數、門檻後嚴格遞減。範圍用現行資料（0.72 多測一點，才看得出門檻後「嚴格遞減」）。每個點的增量是 f(x) − f(x − step)。",
+		"attribute_params": {"type": "soft_cap", "threshold": 50.0, "cap": 150.0},
+		"attribute_points": [49.0, 50.0, 51.0, 100.0],
+		"area_points": [0.69, 0.70, 0.71, 0.72],
+		"area_step": 0.01
+	},
+	"coverage": {
+		"_doc": "第十節各項由哪些測試負責（test_balance_anchors 以外的已在 WP6B.1～6B.8 寫好，這裡只登記）。",
+		"1 錨點": ["test_balance_anchors", "test_curves.test_anchors", "test_defense_rules.test_damage_taken_anchor", "test_quality_rules.test_exponential_anchor", "test_exp_level.test_anchors", "test_formulas_stats.test_haste_from_agi"],
+		"2 邊界": ["test_balance_anchors", "test_curves.test_nan_infinite_and_negative", "test_quality_rules.test_min_quality_never_common", "test_defense_rules.test_rounding_half_up_and_minimum"],
+		"3 連續性": ["test_balance_anchors", "test_defense_rules.test_effective_points_marginal_gain", "test_curves.test_soft_cap_slope_is_continuous", "test_skill_scales.test_area_marginal_around_threshold"],
+		"4 卡池": ["test_balance_anchors", "test_draft_priority.test_eight_skill_types_only_offer_legal_affixes", "test_count_cards.test_count_cards_respect_caps", "test_run_potions.test_pickup_timer_and_refresh", "test_fortune_gods.test_cards_accumulate"]
+	}
+}
