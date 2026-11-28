@@ -62,7 +62,7 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 - **EnemyManager**：一般怪以「結構陣列」儲存（位置、速度、HP、類型、狀態旗標各一個 Packed 陣列），不為每隻怪建立節點。
 - **空間雜湊格**：固定格寬，每幀重建；用於怪物互相推擠、技能命中查詢、接觸傷害。
 - **尋路**：以玩家所在格為起點的流場（Dijkstra 距離圖），每秒更新數次；怪物沿流場方向前進，因此室內地圖的牆壁與戶外的樹石都能繞行。飛行怪直接朝玩家前進。
-- **渲染**：每種怪一個 `MultiMeshInstance3D`，動畫用頂點動畫貼圖在 shader 內播放，每個實例以 custom data 傳入動畫時間與受擊閃白。灰盒階段用膠囊體走同一條路徑。
+- **渲染**：每種怪一個 `MultiMeshInstance3D`，動畫用頂點動畫貼圖在 shader 內播放，每個實例以 custom data 傳入動畫時間與受擊閃白。灰盒階段用膠囊體走同一條路徑。階段 7 的細節（層級切換、陰影、屍體池、頭目的顯示節點）在 5.5。
 - **菁英**（WP3B.4 修訂）：菁英是「強化版一般怪」，行為和一般怪相同，所以**留在 EnemyManager 裡**：`EliteRoster.extend` 替每種一般怪加一個菁英版的種類（ID 加 `_elite`、階級 `elite`、體型／HP／傷害乘上 `平衡區段` 的 `elites` 倍率），每幀迴圈、空間雜湊格、MultiMesh 都沿用，只多一道黃色外框的材質。範圍查詢用的 `max_radius` 在第一隻菁英生成時才調高；流場與障礙物索引照一般怪的最大半徑，菁英對障礙物的碰撞半徑夾在這個值以內。原本這裡寫的是「菁英用完整節點」，改掉的理由：菁英一場會出現十幾隻以上（D-13：寶箱的來源），又沒有自己的行為，不值得另一套系統。
 - **頭目、災主**（WP3.5 修訂）：也留在 EnemyManager 裡（階級 `miniboss`／`boss`、行為 `boss`），招式由每隻一個的 `BossController` 下指令（見 5.4）。原本這裡寫「完整節點與骨架動畫」；邏輯放進怪群管理器後，技能的範圍查詢、異常狀態、傷害數字不必另外接一套，階段 7 若需要骨架動畫只另做顯示節點。
 - **ProjectileManager、PickupManager、DamageNumberManager**：同樣以陣列 + 物件池實作。
@@ -131,6 +131,33 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 - **`DifficultySettings`**（`core/difficulty.gd`）：五個滑桿的位置與倍率、戰利品加成；`SpawnDirector` 建立時套用（`scale_types`、生成率、事件）。滑桿 UI 在階段 4。
 - **顯示**：`ThreatView`（`game/enemies/threat_view.gd`，Node3D）畫敵方投射物（一個 MultiMesh）、預警範圍（每個範圍一個外框 + 隨進度放大的內圈，物件池）、定點防守的烽火圈。`EventHud`（`ui/hud/event_hud.gd`）：橫幅、圍攻潮預告時畫面邊緣閃紅（shader）、頭目名稱與 HP 條（災主優先）、定點防守的進度。
 - **通關**：`RunState.cleared`；擊殺災主時由 `SpawnDirector.step_bosses` 設定，`Battle.is_over` 視為結束，結算標題換成「遠征成功」。
+
+### 5.5 階段 7 的顯示（2026-11-28 規劃，D-19）
+
+標【需實測】的項目在 WP7.4、WP7.7 驗證；邏輯（5.1～5.4）都不動。
+
+- **一般怪的 VAT**：`EnemyView` 換成正式網格後，動畫用頂點動畫貼圖（VAT）在 shader 內播放。用 UV2 定址頂點，不用 `VERTEX_ID`（匯入時頂點可能被重排）。
+  - 實例資料：custom data 目前 x = 閃白、y = 異常狀態旗標、z = 隱形、w 空著。動畫片段與開始時間打包進 w；不夠時開 `use_colors`（每個實例 16 → 20 個 float），在 WP7.4 量 CPU 成本。
+  - 朝向：變換矩陣目前只寫位移。正式模型要每幀寫朝向（依速度方向，轉向要平滑），要量成本。
+  - 屍體池：怪死掉當幀就從 `EnemyManager` 移除（索引會變），所以死亡動作由另一個 MultiMesh 的屍體池播放。池裡記位置、朝向、種類、開始時間，播完回收。
+- **怪群的層級**：MultiMesh 的 LOD 是整個節點一起選，依包圍盒最靠近鏡頭的點（Godot 官方文件）。`custom_aabb` 是整張地圖，所以自動 LOD 永遠是 LOD0。對策：
+  - 每種怪準備兩個網格：LOD0（菁英用）與怪群層級（約 1,200 面）。`EnemyView` 依該種類的在場數量切換 `MultiMesh.mesh`，門檻寫在資料裡。
+  - 怪群層級的來源：匯入後處理腳本取出 Godot 自動產生的 LOD1 索引，另存成網格【需實測：API】。如果層級只換索引、頂點相同，VAT 可以共用【需實測】。做不到時由 `conform.py` 直接輸出兩個網格，各自烘焙 VAT。
+  - VAT 網格要關掉匯入選項 `meshes/create_shadow_meshes`：影子網格可能沒有 UV2，陰影會停在靜止姿勢【需實測】。
+- **陰影**：怪群 MultiMesh 目前會投影。WP7.4 比較三種：
+  1. 調整後的太陽陰影分割，照常投影
+  2. 關掉投影，改用腳下的圓形影子（另一個 MultiMesh）
+  3. 只投影用的低模代理（`SHADOW_CASTING_SETTING_SHADOWS_ONLY`）
+
+  掉落物、投射物、傷害數字、地圖裝飾維持不投影。
+- **掉落物**：`PickupView` 每個階級一個 MultiMesh。換成正式網格時固定用約 300 面的層級（同樣是明確指定）。
+- **頭目與災主（`BossView`）**：
+  - 邏輯留在 `EnemyManager`（5.4 不變）；顯示改成每隻一個有骨架的場景（25,000～45,000 面，不走 VAT）。
+  - `BossView` 依識別碼同步位置與朝向；`EnemyView` 對頭目種類不畫。
+  - `BossController`／`MonsterCast` 的「預備」「出招」「硬直」轉成動作狀態，前搖的長度對齊預警的預備秒數。
+  - 閃白與異常狀態的顏色用同一套 shader 參數。
+- **玩家**：用 `MeshInstance3D` 組裝部件、共用骨架。自動 LOD 對它有效：近拍畫 LOD0，戰鬥鏡頭自動降層。
+- **效能監看**：`perf.json` 補 `Performance` 的 VRAM、Draw Call、總面數（`06-acceptance.md` 第 3 節）。
 
 ## 6. Stat 系統
 
@@ -390,3 +417,5 @@ Godot 4.7.2 實測：鍵盤事件的 `device` 預設為 16、滑鼠為 32，內�
 | 渲染 | 8 ms |
 
 階段 1 實測（WP1.4，`stress_600`，灰盒）：怪物 1.85 ms、投射物 0.90 ms、其他邏輯與顯示同步約 0.73 ms、算繪 GPU 2.1 ms（皆為平均）；平均 167 FPS、最慢一幀 13 ms。詳見 `docs/reports/phase-01-perf.md`。
+
+階段 7 起，渲染的 8 ms 以 `stress_600 --map=deeps` 的 GPU 時間監看（`06-acceptance.md` 第 3 節【提案】）。

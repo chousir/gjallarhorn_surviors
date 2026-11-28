@@ -44,6 +44,16 @@
 | 2026-11-16 | 3B | 與 WP3B.4 前的 commit 同時段交替量測（預設與 `--skills=on` 各兩次）：平均 FPS 與怪物邏輯互有高低，沒有退步。當天機器偏慢（同一份程式前一天 139～153 FPS、怪物邏輯 2.2～2.3 ms，當天 119～133 FPS、2.45～2.7 ms），「最低 FPS ≥ 45」改動前後各失敗一次；有菁英在場的成本未量 | `docs/reports/phase-03b-review.md` |
 | 2026-11-19 | 3（收尾，WP3.7） | 垂直同步關：預設 平均 138.3／138.9、最低 58.4／55.1、1% low 77；`--loot=on` 133.1／60.6；`--map=ashen`（8 種正式怪的行為）121.5／60.1、怪物邏輯 2.94 ms；`--map=ashen --loot=on --skills=on` 113.8／54.4。門檻全部達標；預設模式比階段 2 慢約 15%（各工作包新增功能的成本，逐一量過），是否接受列在待審稿第 29 項 | `docs/reports/phase-03-wp37.md` 第 5 節 |
 
+**階段 7 起的監看指標**（2026-11-28【提案】，D-19）：正式資產會把壓力從 CPU 移到 GPU，所以加量下面這些。數字從 WP7.1 起寫進 `docs/reports/phase-07-perf.md`，`perf.json` 會補欄位。
+
+| 指標 | 情境 | 監看門檻 |
+| --- | --- | --- |
+| GPU 時間 | `stress_600 --map=deeps`（目前最緊的情境，最低 49～52 FPS） | 平均 ≤ 8 ms、最大 ≤ 14 ms（`04-architecture.md` 第 13 節的渲染預算） |
+| 陰影的成本 | 同上，太陽陰影開與關的差 | 記錄，用來決定怪群陰影的做法（WP7.4） |
+| VRAM | 同上 | 記錄；持續上升要查 |
+| Draw Call、總面數 | 同上 | 記錄；新資產造成明顯增加時要說明原因 |
+| 讀取：主城 → 遠征 | 正式資產 | 仍是 ≤ 5 秒（上表） |
+
 ## 4. v1.0 交付標準
 
 - [ ] **完整循環**：創角 → 主城 → 選圖與滑桿 → 遠征 → 升級與寶箱 → 擊殺災主 → 結算 → 裝備／精煉／卡片／天賦／寵物 → 提高難度 → 解鎖並通關第二張地圖。
@@ -66,10 +76,10 @@
 | S1.1-01～02 | 本局從 Lv.1 開始、局內內容重置 | 3 | 整合測試 | 已實作：S1.1-01 的「Lv.1 開局、重新開始時局內狀態重置」已在階段 1 實作（`test_run_state`；情境 `combat_basic` 重新開始後檢查等級、擊殺、計時、魂晶歸零）；重新開始是重新載入場景（`Arena.restart`），技能、詞條、寶箱道具隨新的 `Battle` 重置 |
 | S1.1-03 | 結算保留永久進度 | 4、5 | 整合測試 | 部分實作（WP4.4：Base／Job 經驗，死亡、放棄、通關都結算並存檔，通關記在帳號檔——`test_expedition` 的 `test_session_settlement_saves`、情境 `expedition_flow` 的 `05`、`07`；WP5.2：撿到的裝備與卡片在死亡、放棄、通關時寫進帳號檔，`test_gear_drops` 的 `test_deposit_*`、情境 `loot_drops` 的 `03`（通關，地上剩下的自動撿起）、`04`（陣亡只存撿到的）；盟約印記、成就在階段 5、6） |
 | S1.1-04～05、SX-01 | 角色獨立與帳號共用存檔 | 4 | 單元測試 | 已實作（WP4.1 存檔層：`test_save_repository` 的欄位劃分、兩角色獨立與碎銀共用、上限 10、刪除與順序；`test_save_store` 原子寫入與備份還原；`test_save_migrator` 遷移）；選角畫面 WP4.2：情境 `create_character`（10 格、建立、刪除的二次確認、重新讀檔後角色還在、進入時記住上次的角色），存檔的提示顯示在主場景上方；已分配素質點 WP4.5：`test_character_sheet` 的配點寫回、存檔讀回、確定後不能退回，情境 `character_panel` 從存檔重新讀出 |
-| S1.2-01、D-06 | 創角外觀與 8 髮型（男女各 4） | 4（灰盒）、7（模型） | 截圖 | 灰盒已實作（WP4.2：名稱、性別、髮型以幾何體組合表示、髮色 8、服裝色 8，資料在 `data/engine/appearance.json`；`test_character_creation`、情境 `create_character` 的 `04`～`06` 截圖）；模型在階段 7 |
+| S1.2-01、D-06 | 創角外觀與 8 髮型（男女各 4） | 4（灰盒）、7（模型） | 截圖 | 灰盒已實作（WP4.2：名稱、性別、髮型以幾何體組合表示、髮色 8、服裝色 8，資料在 `data/engine/appearance.json`；`test_character_creation`、情境 `create_character` 的 `04`～`06` 截圖）；模型在階段 7（P1 首筆閘門 WP7.6、量產 WP7.9，D-19） |
 | S1.2-02～03 | 48 點與遞增消耗顯示 | 4 | 單元測試 + 截圖 | 已實作（WP4.2：`AttributeAllocation`，`test_attribute_allocation` 含 03-formulas 第 1 節的測試向量；加點按鈕顯示「消耗 n 點」、點數不足時停用、可退回、重置、套用推薦配點，情境 `create_character` 的 `04`、`05` 截圖）；角色面板的配點 WP4.5：`CharacterSheet.allocation_of`（下限 = 已存檔的值、點數 = Base 升級的素質點），`test_character_sheet`、情境 `character_panel` 的 `02`～`04`（「消耗 n 點」、待定的 +n、確定後存檔） |
 | S1.2-04～05 | 兩職業特性 | 2 | 單元測試 | 已實作（職業數值 WP2.1；劍士 11 個技能 WP2.4：`test_sw_skills`、`sw_skills`；魔法師 11 個技能 WP2.5：`test_mg_skills`、`mg_skills`，含火牆阻擋非災主怪物）；霸體的免疫擊退與硬直要等玩家有這些機制 |
-| S1.2-06 | 金屬反光、動態光源 | 7、8 | 截圖 | 部分實作：魔法師施法的動態點光源已在灰盒階段實作（WP2.5，`test_mg_skills`、情境 `mg_skills` 截圖可見地面被照亮；`stress_600 --skills=on` 實測同時 3 盞、GPU 時間 2.16 → 2.18 ms）；金屬反光與正式特效在階段 7、8。WP6.3：廢棄礦坑是室內固定光照（太陽 0.12、環境光 0.32），礦燈 28 盞與玩家身上的光源；情境 `deeps_layout` 用魔法師，魔力彈普攻在礦坑點起施法光源（計數 1 盞，截圖 `05_cast_light`：命中點在玩家旁邊，與玩家光源疊在一起，單看截圖分不太出來；暗處凸顯的效果列入試玩） |
+| S1.2-06 | 金屬反光、動態光源 | 7、8 | 截圖 | 部分實作：魔法師施法的動態點光源已在灰盒階段實作（WP2.5，`test_mg_skills`、情境 `mg_skills` 截圖可見地面被照亮；`stress_600 --skills=on` 實測同時 3 盞、GPU 時間 2.16 → 2.18 ms）；金屬反光與正式特效在階段 7、8。WP6.3：廢棄礦坑是室內固定光照（太陽 0.12、環境光 0.32），礦燈 28 盞與玩家身上的光源；情境 `deeps_layout` 用魔法師，魔力彈普攻在礦坑點起施法光源（計數 1 盞，截圖 `05_cast_light`：命中點在玩家旁邊，與玩家光源疊在一起，單看截圖分不太出來；暗處凸顯的效果列入試玩）。2026-11-28：金屬反光要有反射來源（目前背景是純色），天空或反射探針排在 WP7.2 的光照基準 A/B（D-19） |
 | SX-02 | 等級上限與素質點 | 4 | 單元測試 | 已實作（WP4.4：Base 1～99、Job 0～50 的經驗曲線與上限、Base 升級的素質點，`test_expedition`；素質點的分配 WP4.5：角色面板，`test_character_sheet`、情境 `character_panel`） |
 | S1.3-01～08 | 天賦樹規則與四種節點 | 5 | 單元測試 + 截圖 | 已實作（WP5.7：規則引擎 `TalentTree`，拒絕表逐條在 `test_talent_tree`；四種節點的效果在 `test_talent_battle`；介面在情境 `talent_swordsman`，截圖 01～05。WP5.8：魔法師的武器限制（法杖、符文書）在 `test_talent_mage.test_weapon_restriction`、情境 `talent_mage/02` 的紅字「未生效」。WP6A.14：加點條件逐項 ✓／✗（剩餘點數、列門檻、前置、未滿級）在 `TalentConditions`，`test_talent_tree.test_raise_conditions_match_can_raise` 逐節點、逐狀態比對全部條件都過 ⇔ `can_raise` 是 OK；點數不夠（橘色等級字）與還沒解鎖（變暗）分開顯示、剩餘 0 點時紅字在 `test_talent_page_states_and_hints`；情境 `talent_swordsman/02b`（1920×1080 與 1600×900 都看過）） |
 | S1.3-09～10、SX-05 | 兩職業各三分支內容 | 5 | 資料測試 + 截圖 | 已實作（劍士 WP5.7、魔法師 WP5.8：`data/talents/` 兩職業各三分支 53 個節點，`test_talent_data` 依職業檢查位置、前置、列容量（劍士 50／49／49、魔法師 48／49／49）、綠框、翻譯；魔法師的效果與新機制 M5、K5～K8 在 `test_talent_mage` 13 項；情境 `talent_swordsman`、`talent_mage`） |
@@ -124,8 +134,9 @@
 | D-09（修訂）、SX-14（修訂）、SX-16 | 魔力彈同目標扇形追蹤；橫掃與貫穿魔彈為普攻被動 | 3B、5 | 單元測試 + 截圖 | 機制已實作（WP3B.2：`test_magic_missile` 10 項——基礎 1 發、兩發 ±12° 鎖定同一隻、間隔與 90° 上限、先直飛再轉向、各種距離 4 發全中、橫移目標全中、目標死後不轉向；`test_basic_passives` 10 項——預設關閉、橫掃 0～3 級的精確傷害、背後與射程外不受傷、數量卡不重複、維達只算主目標、貫穿魔彈 0～3 級與上限 75%、必定貫穿時穿過一排；牆後不受波及在 `test_line_of_sight`；資料檢查 `test_data_schema.test_passives`；情境 `sw_skills/02_passive_cleave`、`mg_skills/13～15` 的截圖）。主動技能橫掃已移除。橫掃的天賦節點已實作（WP5.7：狂怒第 2 列、3 級；迴旋刃舞變整圈，`test_talent_battle.test_cleave_and_blade_dance`）；貫穿魔彈的節點已實作（WP5.8：奧術第 2 列、3 級，前置魔力共鳴；秘法洪流讓貫穿後的傷害累加，`test_talent_mage.test_pierce_passive`、`test_arcane_torrent`） |
 | S1.6-08（補充）、S1.5-04（補充） | 重抽可得相同詞條；火矢、冰矢可抽貫穿 | 3B | 抽樣測試 + 截圖 | 強化卡與貫穿已實作（WP3B.1：`test_draft_privileges` 重抽 2000 次、`test_mg_skills` 貫穿直線／牆後／不在線上；截圖 `mg_skills`）；一般神祇卡的重抽已實作（WP3B.3：`test_god_blessings` 重抽 2000 次都是同一位、原詞條約一半；截圖 `blessings_ui/04_after_reroll`） |
 | 03-formulas 第 11 節 | 本局經驗曲線校正（預設約 1:10 Lv.5、災主時約 Lv.30；×3 約 1:10 Lv.10） | 3 | bot 模擬 | 預設難度已驗證（WP3.7：`test_bot_run` 兩職業 Lv.5 在 50～100 秒、災主登場時 Lv.26～34，實測 70.8／73.5 秒、Lv.29）；×3 未達標（Lv.10 約 98～131 秒，待審稿第 29 項） |
-| D-06（修訂）、D-08（修訂）、D-16 | 髮型各 4 種；資產來源與授權、預算 | 7、8 | 文件 + 授權表 | 文件已改（2026-11-14）；實作在階段 7、8 |
-| D-17 | 玩家外觀模組化（男女基底 + 可混搭的上衣、下衣）；怪物一體成形或現成模型 | 7 | 截圖（`character_gallery`） | 文件已改（2026-11-15：`08-asset-pipeline.md`、提示詞；同日補充基底只穿內衣褲、披肩欄改下衣欄；再補充髮型與服裝的參考圖只畫部件本身、先做女性、避免穿模的規則 `08-asset-pipeline.md` 4.4）；實作在階段 7，做法在 WP7.0 樣品驗證 |
+| D-06（修訂）、D-08（修訂）、D-16 | 髮型各 4 種；資產來源與授權、預算 | 7、8 | 文件 + 授權表 | 文件已改（2026-11-14；2026-11-28 D-08 補修訂、Tripo 預算重算【提案】，`05-art-direction.md` 第 4 節）；實作在階段 7、8 |
+| D-17 | 玩家外觀模組化（男女基底 + 可混搭的上衣、下衣）；怪物一體成形或現成模型 | 7 | 截圖（`character_gallery`） | 文件已改（2026-11-15：`08-asset-pipeline.md`、提示詞；同日補充基底只穿內衣褲、披肩欄改下衣欄；再補充髮型與服裝的參考圖只畫部件本身、先做女性、避免穿模的規則 `08-asset-pipeline.md` 4.4）；實作在階段 7，做法在 WP7.6（P1 首筆閘門）驗證。2026-11-28：鞋子獨立的三件切法統一到 `05`、`02`（D-19） |
+| D-19 | 3D 資產六條管線、首筆閘門與 `LOCKED`、面數與層級／陰影／光源預算、AGY 協作、Tripo 路線與預算 | 7 | 文件 + 每一類首筆的五合一驗收包 + 效能（第 3 節監看指標） | 文件已改（2026-11-28：`phase-07-art-3d.md`、`05-art-direction.md`、`08-asset-pipeline.md`、`10-agy-props-addendum.md`、`04-architecture.md` 5.5）；實作在 WP7.0～7.13；路線、預算、面數表是【提案】 |
 | （規範）原創性界線、顯示文字走翻譯表、檔案規範 | 禁用名稱、翻譯鍵與寫死的中文、BOM、`.gdignore`、授權登記、snake_case 檔名 | 6A | 閘門測試 | 已實作（WP6A.1：`tests/gates/` 的 `test_gate_names`、`test_gate_strings`、`test_gate_files`，各有自我測試；手動放入含禁用名稱的檔案時 `check.ps1` 回傳 1） |
 | （規範）註解與交接檔 | 程式註解不寫估算、量測數字、工作包編號；STATUS ≤ 12 KB | 6A | 閘門測試 | 已實作（WP6A.2：`test_gate_comments`（字串裡的 # 不算，單獨的「約」不禁）、`test_gate_status`，各有自我測試；清理前後去掉註解的程式逐字相同） |
 | （規範）資料檔與名稱 | 資料依類別分檔、合併規則、名稱以資料檔為準；README 說明每類資料在哪裡改 | 6A | 單元測試 + 閘門測試 + 傾印比對 | 已實作（WP6A.3：`core/data/data_loader.gd`（同目錄合併、平衡區段與 ID 重複報錯，`test_data_loader`）、`GameData.load_from`、`tools/sync_strings.gd` 與 `test_gate_strings` 的名稱一致檢查、根目錄與 `data/` 的 README；搬移前後 `GameData` 全部欄位傾印比對相同。順手修正：品質機率合成 `balance.quality`、被動的分支名改成天賦的 ID、刪掉沒有定義的 `targets` 標籤詞條） |

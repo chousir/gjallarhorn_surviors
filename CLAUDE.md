@@ -33,8 +33,9 @@
 | `docs/design/05-art-direction.md` | 美術方向與資產管線 |
 | `docs/design/06-acceptance.md` | 完成定義、交付標準、規格追溯表 |
 | `docs/design/07-talents.md` | 天賦樹：規則、各分支節點表、要新寫的機制 |
-| `docs/design/08-asset-pipeline.md` | 3D 資產管線：分類與路徑、參考圖規格、玩家模組化部件、免費模型的採用條件 |
+| `docs/design/08-asset-pipeline.md` | 3D 資產管線：六條分類管線（P1～P6）、首筆閘門與 `LOCKED`、參考圖規格、玩家模組化部件、AGY 協作與收件體檢、免費模型的採用條件 |
 | `docs/design/09-pets.md` | 寵物：規則、親密度與花費、四隻的效果、介面（WP6.2） |
+| `docs/design/10-agy-props-addendum.md` | AGY 物件管線的遊戲版增補（v3.0 = 外部 v2.1 + 本檔）：spec_packet、交件規範；由使用者複製到 AGY 工作區 |
 | `docs/dev-notes.md` | 開發筆記：踩過的坑、子系統的接點（需要時查） |
 | `README.md`、`data/README.md` | 給使用者的總覽；每個資料檔管什麼、合併規則、怎麼新增怪物／卡片／裝備／技能 |
 | `docs/backlog-v1.1.md` | 延後項目；新想法一律記在這裡 |
