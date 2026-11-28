@@ -4,6 +4,9 @@ date,idempotency_key,tool,task_id,model_id,reference_credits,balance_before,bala
 2026-11-28,head_f-gen-free-v1,tripo_image_to_model,01a22076-cbff-7bc8-9b45-8233362a9f60,,0,140,140,免費版；和身體同時送被拒、沒扣
 2026-11-28,head_f-gen-free-v2,tripo_image_to_model,01a220e0-39b8-7af7-b417-b2898e7278a4,01a220e1-f1d6-7635-ba19-ae7342413eb0,30,140,110,免費版；單圖
 2026-11-28,(訂閱),,,,,110,3110,專業版首月 3000；免費的 110 併入
-2026-11-28,body_f-gen-mv-v1,tripo_multiview_to_model,01a22118-0d58-7646-8476-a08e63973e1b,01a22119-93a6-771e-9aac-57115b46f0ca,55,3110,,試作第一批；三筆一起送，送完的餘額待使用者回報
+2026-11-28,body_f-gen-mv-v1,tripo_multiview_to_model,01a22118-0d58-7646-8476-a08e63973e1b,01a22119-93a6-771e-9aac-57115b46f0ca,55,3110,2990,試作第一批；三筆合計實扣 120（參考 150），差 30 的原因待查
 2026-11-28,head_f-gen-mv-v1,tripo_multiview_to_model,01a2211a-80aa-71a5-956b-0b4d7e6aa748,01a2211c-c3b4-7b97-9fb4-ef6679936820,55,,,試作第一批
-2026-11-28,hair_f_01-gen-mv-v1,tripo_multiview_to_model,01a2211b-bb00-7479-83f3-f61c5f4149fc,01a2211e-638b-7a57-abc4-b5374852885f,40,,,試作第一批；參考合計 150，預期餘額 2960
+2026-11-28,hair_f_01-gen-mv-v1,tripo_multiview_to_model,01a2211b-bb00-7479-83f3-f61c5f4149fc,01a2211e-638b-7a57-abc4-b5374852885f,40,,,試作第一批；參考合計 150
+2026-11-28,top_robe_f-gen-mv-v1,tripo_multiview_to_model,01a22153-3506-78dd-88a9-a8a30727d80c,01a22155-f824-7230-9d53-a6f85682493b,55,2990,,試作第二批（法袍），參數同 body_f
+2026-11-28,bottom_robe_f-gen-mv-v1,tripo_multiview_to_model,01a22153-3dd9-7563-b7be-37683934b6b5,01a22156-0c5e-7bc7-adf9-3d03a48bcc37,55,,,試作第二批
+2026-11-28,shoes_robe_f-gen-mv-v1,tripo_multiview_to_model,01a22153-46a4-7375-88c4-e65ee365488f,01a22155-4469-79d9-8d5f-7a96a99f3d2d,40,,,試作第二批；參數同 hair_f_01
