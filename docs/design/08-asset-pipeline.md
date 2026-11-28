@@ -391,7 +391,7 @@ ID 一律用 `02-naming.md` 的英文 ID；玩家部件的前綴是 `body_`、`h
 - 官方 skill `tripo-studio-mcp`：`npx skills add Tripo-Developer/Tripo-Studio-MCP --skill tripo-studio-mcp -g`，裝在使用者目錄、不進版控。積分表、錯誤處理、下載的注意事項以它為準。
 - 來源：[Tripo-Developer/Tripo-Studio-MCP](https://github.com/Tripo-Developer/Tripo-Studio-MCP)。`studio.tripo3d.ai/mcp` 擋自動讀取，方案內容以使用者 2026-11-28 提供的截圖為準。
 
-**方案**：專業版每月 3,000 積分，網頁與 MCP 共用；首月 8 美元，之後每月 20 美元；10 個並行任務。網頁版的免費重試與 AI 3D Lab 折扣不適用於 MCP。當月沒用完的積分能不能累積：未查證。訂閱時機與預算在 `05-art-direction.md` 第 4 節。
+**方案**：專業版每月 3,000 積分，網頁與 MCP 共用；首月 8 美元，之後每月 20 美元；10 個並行任務。網頁版的免費重試與 AI 3D Lab 折扣不適用於 MCP。當月沒用完的積分不能留到下個月（使用者 2026-11-28 確認）。訂閱時機與預算在 `05-art-direction.md` 第 4 節。
 
 **參考單價**（官方 skill 的 `credit-rules.md`；不是帳戶的實際扣款，WP7.5 以 Studio 餘額的變化確認）：
 
@@ -409,7 +409,7 @@ ID 一律用 `02-naming.md` 的英文 ID；玩家部件的前綴是 `body_`、`h
 | 文字生成動作 | 20（單位沒寫清楚） |
 | 套用動作（`tripo_retarget_model`）、匯入模型、讀取 GLB | 0 |
 
-`delight` 的價格沒有列在表上，以實際花費為準。
+`delight` 不另外收費（2026-11-28 實測，見下方的測試）。
 
 **工具與參數**（2026-11-28 讀過工具的 schema）：
 
@@ -434,9 +434,10 @@ ID 一律用 `02-naming.md` 的英文 ID；玩家部件的前綴是 `body_`、`h
 
 **2026-11-28 免費積分的測試**：
 
-- 內容：屍鬼參考圖的正面（單圖），HD v3.1、2K 貼圖、PBR、`delight`；參考積分 30。
+- 內容：屍鬼參考圖的正面（單圖），HD v3.1、2K 貼圖、PBR、`delight`；參考積分 30，實際扣 30（餘額 200 → 170）。
 - 結果：約 85 秒完成；三角面 968,146、頂點 509,780；BaseColor、ORM、法線（OpenGL）三張貼圖；預覽圖和參考圖吻合。
-- 檔案在 `art_source/tripo_raw/_test_draugr_free_20261128/`。只當測試，不進遊戲。
+- 檔案在 `art_source/tripo_raw/_test_draugr_free_20261128/`。使用者覺得效果不錯，當 WP7.5 屍鬼的候選原始模型；它是單圖生成、背面是推測的，WP7.5 看過背面再決定直接用或改用多視角重生。
+- MCP 生成的模型在帳戶裡（`tripo_list_model_assets` 列得到），但使用者在網頁的資產頁看不到（原因未查明，不影響流程：檔案都下載到本機）。
 
 ## 9. 從通用版刪掉的內容
 
