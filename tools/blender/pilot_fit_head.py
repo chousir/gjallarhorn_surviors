@@ -23,6 +23,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+sys.dont_write_bytecode = True  # 不在 tools/ 留下 __pycache__（檔名閘門會擋）
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import review_render as rr  # noqa: E402
 
