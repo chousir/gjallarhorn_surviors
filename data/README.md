@@ -17,13 +17,13 @@
 
 | 檔案 | 內容 |
 | --- | --- |
-| `monsters/<地圖>.json` | 怪物：`mobs`（一般怪）、`minibosses`（頭目）、`bosses`（災主）。`level` 是怪物等級（結算的經驗等級差用，`curves.exp_level`）。`test.json` 是測試地圖用的怪 |
+| `monsters/<地圖>.json` | 怪物：`mobs`（一般怪）、`minibosses`（頭目）、`bosses`（災主）。`level` 是怪物等級（結算的經驗等級差用，`curves.exp_level`：`enabled` 開關、Base 等級每高怪物一級 × `base`，最低 `floor`）。`test.json` 是測試地圖用的怪 |
 | `monsters/abilities.json` | 怪物技能庫：移動方式、技能、特性與它們的預設參數（見下方「怪物技能」） |
 | `monsters/elements.json` | 元素（預警顏色、命中時給玩家的異常狀態）與玩家異常狀態的參數（見下方「怪物技能」） |
 | `world/maps/<地圖 ID>.json` | 地圖：`monsters`（出哪些一般怪）、`bosses`（頭目與災主的出場時間）、`waves`（波次表）、`layout`（地形版面）、`rules`（地圖規則的路徑倍率門檻 `max_detour_p95`、`max_detour`，沒寫用 2.0／3.0）、`hazards`（地圖危險，見下方「地圖危險」） |
 | `world/maps/map_proving_grounds.json` | 試煉場：`proving`（面板的預設生成距離 `spawn_distance`、數量上限 `max_spawn`、素質與等級上限、測試無敵預設 `test_invincible`）；不寫 `monsters` = 全部怪物 |
 | `world/director.json` | 生成：`spawner`、`director`（同場上限、開場緩衝、災主戰 `calamity`）、`events`（圍城、菁英小隊、防守）、`elites`（菁英的體型、HP、傷害、經驗倍率）、`difficulty`（難度滑桿的倍率範圍）。見下方「出怪與災主戰」 |
-| `world/expeditions.json` | 遠征的地圖清單（順序、建議等級、解鎖條件、掉落的裝備階級）；`proving_grounds`（清單最後一項的試煉場）；`balance.expedition` |
+| `world/expeditions.json` | 遠征的地圖清單（順序、建議等級、解鎖條件、掉落的裝備階級）；`proving_grounds`（清單最後一項的試煉場）；`balance.expedition`（`settlement_uses_xp_gain`：經驗加成要不要算進結算的 Base／Job 經驗，false = 只加局內經驗；鍵缺少時 true） |
 | `world/hub.json` | 主城版面與 NPC |
 | `classes/<職業>.json` | 職業：`class`（基礎生命、防禦、初始素質、初始裝備、預設武器、普攻、天賦前可用的技能、頭上要不要顯示施法條 `cast_bars`）與 `passives`（普攻的被動，例如橫掃的扇形角度 `arc_deg`） |
 | `classes/player.json` | `balance.player`：移動速度、碰撞半徑、轉身速度（兩職業共用） |
@@ -43,7 +43,7 @@
 | `equipment/affixes.json` | 裝備詞綴：`quality_structure`（各品質幾條詞綴）、`affixes`；`balance.gear`（戰備值、插槽、精煉加成、武器 ATK／MATK 的品質倍率 `weapon_power_by_quality`） |
 | `cards/<地圖>.json` | 魔物卡片：`cards`（`id` = `card_` + 怪物 ID，`slots` 是可以鑲的部位，`effects` 是加成） |
 | `cards/rules.json` | `families`（怪物種族）、`rank_targets`（「對某種怪的傷害」可指定的階級） |
-| `economy/potions.json` | 限時藥水 `potions`（加成的數值、量、秒數、`diminish`）；`balance.potion_drops`（菁英、頭目、災主掉一瓶的機率；拾取半徑） |
+| `economy/potions.json` | 限時藥水 `potions`（加成的數值、量、秒數、`diminish`）；`balance.potion_drops`（菁英、頭目、災主掉一瓶的機率；`capacity` 每種同時留在地上的瓶數；磁吸、拾取半徑與飛行速度） |
 | `economy/loot.json` | `balance.loot`（裝備與卡片的掉落率，依階級；沒有上限；`min_quality_mode` 是最低品質的套法 `clamp`／`exclude`）、`silver`、`magnet`、`meat`、`pickups` |
 | `economy/trader.json` | `balance.trader`：行商的收購價 |
 | `economy/refine.json` | 礦石 `ores`；`balance.refine`（精煉成功率與費用） |

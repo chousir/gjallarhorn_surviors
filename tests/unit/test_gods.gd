@@ -161,8 +161,8 @@ func test_implemented_gods_per_class() -> void:
 	assert_eq(GameData.gods.size(), 24, "加上 6 位一般神祇（另見 test_god_blessings）與 3 位雙效神祇")
 
 
-## 雙效神祇（SX-30）：三位、各兩個詞條；寶箱權重 0 時卡池不出（效果尚未實作）。
-func test_fortune_gods_are_recognized_but_never_drawn() -> void:
+## 雙效神祇（SX-30）：三位、各兩個詞條；卡池行為在 test_fortune_gods。
+func test_fortune_gods_are_recognized() -> void:
 	use_live_data()
 	var fortune: PackedStringArray = []
 	for god_id: String in GameData.gods:
@@ -172,15 +172,11 @@ func test_fortune_gods_are_recognized_but_never_drawn() -> void:
 			assert_eq(RunBlessings.affixes_of(data).size(), 2, "%s 有兩個詞條" % god_id)
 			assert_false(RunBlessings.is_blessing(data), "%s 不是一般神祇" % god_id)
 			assert_false(RunBlessings.is_transform(data), "%s 不是轉化神祇" % god_id)
+			assert_false(GodModifier.is_implemented(data), "%s 不當成轉化神祇建立" % god_id)
 	assert_eq(fortune, PackedStringArray(["god_njord", "god_freyr", "god_fulla"]), "三位雙效神祇")
 	_setup(SWORDSMAN)
 	var context: DraftContext = _battle.draft_context()
 	assert_eq(context.fortune_gods.size(), 3, "卡池的狀態快照認得雙效神祇")
-	assert_eq(context.fortune_weight, 0.0, "權重 0")
-	var rng: Rng = Rng.new(7)
-	for n: int in 2000:
-		for card: DraftCard in DraftPool.draw_items(context, rng, 3):
-			assert_false(card.item_id in fortune, "寶箱不出雙效神祇：%s" % card.item_id)
 
 
 ## 每位神祇的說明在精煉 0 與上限都填好數值（資料的 text 與 GOD_<ID>_DESC 的 %s 數量不合時會漏填）。

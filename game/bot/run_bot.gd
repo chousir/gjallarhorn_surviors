@@ -165,7 +165,7 @@ func card_score(battle: Battle, card: DraftCard) -> float:
 			return _new_skill_score(card.skill_id)
 		DraftCard.Kind.GOD:
 			return SCORE_GOD_REFINE if card.upgrade else SCORE_GOD
-		DraftCard.Kind.GOD_BLESSING:
+		DraftCard.Kind.GOD_BLESSING, DraftCard.Kind.GOD_FORTUNE:
 			if GodSlot.held(battle).is_empty():
 				return SCORE_FIRST_BLESSING + quality
 			return SCORE_BLESSING + quality

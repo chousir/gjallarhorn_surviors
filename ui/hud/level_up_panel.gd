@@ -29,6 +29,10 @@ const ICON_SIZE: Vector2 = Vector2(52.0, 52.0)
 const TITLE_FONT_SIZE: int = 64
 const FONT_SIZE: int = 26
 const NAME_FONT_SIZE: int = 34
+## 名稱放不下時縮到的最小字級、卡片左右留白合計、圖示與名稱的間距。
+const NAME_MIN_FONT_SIZE: int = 22
+const CARD_TEXT_MARGIN: float = 60.0
+const NAME_ROW_GAP: float = 12.0
 const SMALL_FONT_SIZE: int = 22
 ## 技能標示（SX-28：「物理／吃 ATK・近戰・無屬性・單一目標」）的字級與顏色。
 const TRAITS_FONT_SIZE: int = 20
@@ -230,6 +234,8 @@ static func describe(card: DraftCard, target: Battle) -> Dictionary:
 		return describe_god(card, target)
 	if card.kind == DraftCard.Kind.GOD_BLESSING:
 		return describe_blessing(card, target)
+	if card.kind == DraftCard.Kind.GOD_FORTUNE:
+		return describe_fortune(card, target)
 	var data: Dictionary = GameData.get_skill(card.skill_id)
 	var name: String = _tr("SKILL_%s_NAME" % card.skill_id.to_upper())
 	if card.kind == DraftCard.Kind.NEW_SKILL:
@@ -380,6 +386,31 @@ static func describe_blessing(card: DraftCard, target: Battle) -> Dictionary:
 	}
 
 
+## 雙效神祇卡（SX-30）：效果每個詞條一行（兩個同時給）；拿過時每行後面附上選了之後的合計。
+static func describe_fortune(card: DraftCard, target: Battle) -> Dictionary:
+	var data: Dictionary = target.god_table.get(card.item_id, {})
+	var lines: PackedStringArray = []
+	var affixes: Array[Dictionary] = RunBlessings.affixes_of(data)
+	for k: int in mini(affixes.size(), card.values.size()):
+		var affix: Dictionary = affixes[k]
+		var line: String = ItemText.effect_line(affix, card.values[k])
+		var total: float = target.blessings.total_of(card.item_id, str(affix.get("stat", "")))
+		if total > 0.0:
+			line += _tr("UI_CHEST_TOTAL") % ItemText.amount_text(affix, total + card.values[k])
+		lines.append(line)
+	var warning: String = swap_warning(target, card.item_id)
+	var badge: String = _tr("UI_CARD_UPGRADE_BADGE") if card.upgrade else _tr("UI_CARD_NEW")
+	return {
+		"kind": _tr("UI_CARD_KIND_GOD"),
+		"badge": _tr("UI_GOD_SWAP_BADGE") if not warning.is_empty() else badge,
+		"warning": warning,
+		"name": GodModifier.name_of(card.item_id),
+		"subtitle": _tr("UI_GOD_FORTUNE"),
+		"body": "\n".join(lines),
+		"quality": _tr(QUALITY_KEYS[clampi(card.quality, 0, QUALITY_KEYS.size() - 1)]),
+	}
+
+
 ## 變換神祇（SX-07：一局只能一位）：已經有另一位神祇時，寫出被取代的神祇與失去的東西
 ## （轉化神祇：精煉歸零；一般神祇：拿過的張數全部移除）。沒有要取代的時回傳空字串。
 static func swap_warning(target: Battle, god_id: String) -> String:
@@ -447,7 +478,7 @@ func _build_card(index: int, card: DraftCard, texts: Dictionary) -> Button:
 	# 圖示放在名稱左邊（同一列），讓出高度給技能標示的兩行。
 	var name_row: HBoxContainer = HBoxContainer.new()
 	name_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	name_row.add_theme_constant_override("separation", 12)
+	name_row.add_theme_constant_override("separation", int(NAME_ROW_GAP))
 	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(name_row)
 	var icon: TextureRect = TextureRect.new()
@@ -457,7 +488,10 @@ func _build_card(index: int, card: DraftCard, texts: Dictionary) -> Button:
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_row.add_child(icon)
-	name_row.add_child(_label(NAME_FONT_SIZE, str(texts["name"])))
+	# 名稱太長（雙效神祇的全名）時縮小字級，不截斷。
+	var name_label: Label = _label(NAME_FONT_SIZE, str(texts["name"]))
+	_fit_font(name_label, CARD_SIZE.x - CARD_TEXT_MARGIN - ICON_SIZE.x - NAME_ROW_GAP)
+	name_row.add_child(name_label)
 	content.add_child(_label(SMALL_FONT_SIZE, str(texts["subtitle"])))
 	var traits: String = str(texts.get("traits", ""))
 	if not traits.is_empty():
@@ -534,6 +568,18 @@ static func _card_style(background: Color, border: Color, glow: int) -> StyleBox
 	style.shadow_color = Color(border, 0.55)
 	style.shadow_size = glow
 	return style
+
+
+## 單行文字放不下 max_width 時，字級從目前的值往下縮（最小 NAME_MIN_FONT_SIZE）。
+static func _fit_font(label: Label, max_width: float) -> void:
+	var font: Font = label.get_theme_default_font()
+	var fitted: int = label.get_theme_font_size("font_size")
+	while (
+		fitted > NAME_MIN_FONT_SIZE
+		and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > max_width
+	):
+		fitted -= 1
+	label.add_theme_font_size_override("font_size", fitted)
 
 
 func _label(font_size: int, text: String) -> Label:

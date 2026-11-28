@@ -34,6 +34,9 @@ extends RefCounted
 ## - 每位神祇權重 blessing_weight【提案】（和一件道具相同），平均分給它的詞條；一張卡 = 神祇 + 一個詞條。
 ## - 只出這個職業抽得到的（資料的 classes）；不佔道具欄；拿過的照樣出現（數值相加）；和轉化神祇一樣受 SX-07 限制。
 ## - 同一組卡裡同一位只出一張（DraftCard.conflicts_with）。品質照擲，數值依詞條的最小最大值線性取值。
+## 雙效神祇（SX-30）：fortune_candidates，同一個寶箱卡池。
+## - 每位一張卡、權重 fortune_weight（draft 區段 fortune_god_weight）；權重 0 時不進卡池（不影響亂數）。
+## - 一張卡同時給全部詞條，品質擲一次，各詞條依自己的最小最大值線性取值；其餘規則同一般神祇。
 ## 抽選特權（S1.6-08）：放逐的技能、道具、神祇都不出現（已擁有的技能不出強化卡、已持有的道具
 ## 不出升級卡）；專注的權重 × 3。重抽與放逐的換卡用 replacement／replacement_pool（規則見該函式）。
 
@@ -181,11 +184,30 @@ static func blessing_candidates(context: DraftContext) -> Array[DraftCard]:
 	return result
 
 
-## 寶箱的候選池：道具 + 神祇 + 一般神祇。
+## 寶箱的候選雙效神祇：每位一張卡（權重 0 時沒有）。
+static func fortune_candidates(context: DraftContext) -> Array[DraftCard]:
+	var result: Array[DraftCard] = []
+	if context.fortune_weight <= 0.0:
+		return result
+	for data: Dictionary in context.fortune_gods:
+		var god_id: String = str(data.get("id", ""))
+		if not RunInventory.allowed_for(data, context.class_id) or context.banished.has(god_id):
+			continue
+		if not _god_allowed(context, god_id):
+			continue
+		var owned: bool = context.owned_blessings.has(god_id)
+		result.append(
+			DraftCard.fortune(god_id, owned, context.fortune_weight * _focus(context, god_id))
+		)
+	return result
+
+
+## 寶箱的候選池：道具 + 神祇 + 一般神祇 + 雙效神祇。
 static func chest_candidates(context: DraftContext, item_weight: float = 1.0) -> Array[DraftCard]:
 	var pool: Array[DraftCard] = item_candidates(context, item_weight)
 	pool.append_array(god_candidates(context))
 	pool.append_array(blessing_candidates(context))
+	pool.append_array(fortune_candidates(context))
 	return pool
 
 
@@ -245,6 +267,18 @@ static func finish(context: DraftContext, rng: Rng, card: DraftCard) -> void:
 		card.value = Formulas.quality_value(
 			float(affix.get("min", 0.0)), float(affix.get("max", 0.0)), card.quality
 		)
+	elif card.kind == DraftCard.Kind.GOD_FORTUNE:
+		card.quality = roll_quality(context, rng)
+		card.values.clear()
+		for entry: Dictionary in context.fortune_gods:
+			if str(entry.get("id", "")) != card.item_id:
+				continue
+			for affix: Dictionary in RunBlessings.affixes_of(entry):
+				card.values.append(
+					Formulas.quality_value(
+						float(affix.get("min", 0.0)), float(affix.get("max", 0.0)), card.quality
+					)
+				)
 
 
 ## 換掉畫面上第 index 張卡時可以換成的卡：

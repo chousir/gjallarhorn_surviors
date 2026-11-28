@@ -43,6 +43,8 @@ const REWARD_KEYS: PackedStringArray = [
 ## 結算摘要（Session.settle_expedition）裡由 Arena 補上的鍵：戰利品加成、地圖 ID。
 const KEY_LOOT_BONUS: String = "loot_bonus"
 const KEY_MAP_ID: String = "map_id"
+## 經驗等級差的倍率（結算經驗 ÷ 未打折的；只在 curves.exp_level 開啟時有）。
+const KEY_LEVEL_RATIO: String = "level_ratio"
 const LEVEL_UP_COLOR: Color = Color(1.0, 0.85, 0.45)
 ## 裝備與卡片清單最多幾列（多的併成最後一列「另外 N 項」）：每局裝備最多 8 + 災主 1，卡片通常 0～2。
 const MAX_LOOT_ROWS: int = 10
@@ -203,6 +205,10 @@ func present(
 	var expedition: bool = not settlement.is_empty()
 	if expedition and float(settlement.get(KEY_LOOT_BONUS, 0.0)) > 0.0:
 		lines.append(tr("UI_RESULT_LOOT_BONUS") % roundi(float(settlement[KEY_LOOT_BONUS]) * 100.0))
+	if expedition and settlement.has(KEY_LEVEL_RATIO):
+		lines.append(
+			tr("UI_RESULT_LEVEL_RATIO") % level_ratio_text(float(settlement[KEY_LEVEL_RATIO]))
+		)
 	stats_label.text = "\n".join(lines)
 	_fill_ranking(run)
 	_fill_rewards(settlement)
@@ -216,6 +222,12 @@ func present(
 		hub_button.grab_focus()
 	else:
 		restart_buttons[maxi(0, RESTART_CLASSES.find(class_id))].grab_focus()
+
+
+## 經驗等級差的百分比：整數就寫整數（100、50），否則一位小數（12.5）。
+static func level_ratio_text(ratio: float) -> String:
+	var percent: float = snappedf(ratio * 100.0, 0.1)
+	return str(roundi(percent)) if is_equal_approx(percent, roundf(percent)) else "%.1f" % percent
 
 
 ## 升級提示的每一行：Base 升級（含素質點）、Job 升級、首次通關。

@@ -53,8 +53,11 @@
 								"boss": {"description": "災主。", "type": "number", "minimum": 0, "maximum": 1}
 							}
 						},
+						"capacity": {"description": "每種藥水同時留在地上的上限（瓶）；滿了併入既有的一瓶（撿到仍只算一次生效）。缺少時是 0 = 不掉。", "type": "integer", "minimum": 0},
 						"magnet_radius": {"description": "開始被吸過來的距離（公尺）。", "type": "number", "minimum": 0},
-						"collect_radius": {"description": "撿到的距離（公尺）。", "type": "number", "minimum": 0}
+						"collect_radius": {"description": "撿到的距離（公尺）。", "type": "number", "minimum": 0},
+						"attract_speed": {"description": "被吸住後的初速（公尺／秒）。", "type": "number", "minimum": 0},
+						"attract_acceleration": {"description": "被吸住後的加速度（公尺／秒²）。", "type": "number", "minimum": 0}
 					}
 				}
 			}

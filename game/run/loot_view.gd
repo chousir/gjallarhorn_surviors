@@ -2,7 +2,7 @@ class_name LootView
 extends Node3D
 ## 戰利品的灰盒顯示：碎銀（黃色小菱形）、磁鐵（紫色大菱形）、寶箱（木色箱子 + 金色箱蓋，
 ## 上下浮動並緩慢旋轉，05-art-direction.md 的灰盒原則：形狀與顏色可辨識即可）。
-## 烤肉是橘褐色的大菱形。
+## 烤肉是橘褐色的大菱形。限時藥水是中型菱形，顏色依加成的數值（發現率青、經驗綠、碎銀橙）。
 ## 碎銀、磁鐵、烤肉沿用 PickupView（MultiMesh）；寶箱最多幾個（balance 的 chests.max_on_field），
 ## 用一般的 MeshInstance3D，需要時才建立、用不到的藏起來。
 ## 永久裝備與卡片：品質色的光柱 + 浮動旋轉的小方塊（裝備）或薄板（卡片，米金色），
@@ -12,6 +12,15 @@ const SILVER_COLOR: Color = Color(1.0, 0.82, 0.2)
 const MAGNET_COLOR: Color = Color(0.85, 0.35, 1.0)
 const MEAT_COLOR: Color = Color(0.9, 0.42, 0.18)
 const MEAT_SIZE: float = 1.0
+## 藥水的顏色（依 stat）；沒有列出的用 POTION_DEFAULT_COLOR。
+const POTION_COLORS: Dictionary[String, Color] = {
+	"discovery": Color(0.3, 0.9, 1.0),
+	"xp_gain": Color(0.35, 1.0, 0.45),
+	"silver_gain": Color(1.0, 0.55, 0.15),
+}
+const POTION_DEFAULT_COLOR: Color = Color(1.0, 1.0, 1.0)
+const POTION_SIZE: float = 0.85
+const POTION_HOVER: float = 0.7
 const MEAT_HOVER: float = 0.6
 const SILVER_SIZE: float = 0.55
 const MAGNET_SIZE: float = 1.1
@@ -36,6 +45,8 @@ const DROP_SPIN_SPEED: float = 1.8
 var silver_view: PickupView
 var magnet_view: PickupView
 var meat_view: PickupView
+## 每種藥水一個（索引 = RunPotions.table 的索引）。
+var potion_views: Array[PickupView] = []
 ## 寶箱的節點（索引 = ChestField.positions 的索引；多出來的是藏起來的）。
 var chest_nodes: Array[Node3D] = []
 ## 地上的裝備與卡片（索引 = GearDropField.positions 的索引；多出來的是藏起來的）。
@@ -59,6 +70,14 @@ func setup(battle: Battle, bounds: Rect2) -> void:
 	meat_view.name = "Meat"
 	add_child(meat_view)
 	meat_view.setup(battle.meat.pickups, bounds, [MEAT_COLOR], MEAT_SIZE, MEAT_HOVER)
+	for k: int in battle.potions.pickups.size():
+		var view: PickupView = PickupView.new()
+		view.name = "Potion%d" % k
+		add_child(view)
+		var stat: String = str(battle.potions.table[k].get("stat", ""))
+		var color: Color = POTION_COLORS.get(stat, POTION_DEFAULT_COLOR)
+		view.setup(battle.potions.pickups[k], bounds, [color], POTION_SIZE, POTION_HOVER)
+		potion_views.append(view)
 
 
 func sync(delta: float) -> void:
@@ -66,6 +85,8 @@ func sync(delta: float) -> void:
 	silver_view.sync()
 	magnet_view.sync()
 	meat_view.sync()
+	for view: PickupView in potion_views:
+		view.sync()
 	var positions: PackedVector2Array = _battle.chests.positions
 	var shown: int = positions.size() if _battle.loot_enabled else 0
 	while chest_nodes.size() < shown:

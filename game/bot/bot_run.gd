@@ -69,6 +69,9 @@ static func create(
 	battle.meat_enabled = true
 	battle.set_item_table(data.get("run_items"))
 	battle.god_table = data.get("gods")
+	var potions: Variant = data.get("potions")
+	if potions is Dictionary:
+		battle.potions.setup(potions)
 	if map_data.has("waves"):
 		battle.director = SpawnDirector.new(battle, map_data, balance, settings)
 	MapHazards.attach(battle, map_data)

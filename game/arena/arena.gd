@@ -160,6 +160,7 @@ func _ready() -> void:
 	battle.meat_enabled = run_meat
 	battle.set_item_table(GameData.run_items)
 	battle.god_table = GameData.gods
+	battle.potions.setup(GameData.potions)
 	var from_character: bool = (
 		Session.has_character()
 		and apply_character(battle, Session.character, SaveManager.account())
@@ -521,7 +522,7 @@ func settle() -> Dictionary:
 	if battle.run.cleared:
 		battle.drop_field.collect_all()
 	var summary: Dictionary = Session.settle_expedition(
-		battle.run.total_xp,
+		battle.run.settlement_xp,
 		battle.run.cleared,
 		map_id,
 		battle.drop_field.collected,
@@ -531,6 +532,9 @@ func settle() -> Dictionary:
 	if not summary.is_empty():
 		summary[ResultPanel.KEY_LOOT_BONUS] = difficulty.loot_bonus()
 		summary[ResultPanel.KEY_MAP_ID] = map_id
+		# 經驗等級差開啟時，結算畫面寫出打折的比例（03-formulas.md 第 21 節）。
+		if bool(battle.exp_level.get("enabled", false)):
+			summary[ResultPanel.KEY_LEVEL_RATIO] = battle.run.settlement_ratio()
 	return summary
 
 

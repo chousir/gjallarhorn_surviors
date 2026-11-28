@@ -9,7 +9,7 @@
 			"area": {"type": "soft_cap", "threshold": 0.7, "cap": 2.0},
 			"attack_range": {"type": "hyperbolic", "cap": 2.0},
 			"move_speed": {"type": "hyperbolic", "cap": 2.0},
-			"exp_level": {"type": "halving", "base": 0.5, "floor": 0.01, "enabled": false},
+			"exp_level": {"type": "halving", "base": 0.5, "floor": 0.01, "enabled": true},
 			"by_source": {"card": {}, "run_item": {}, "talent": {}, "potion": {}}
 		},
 		"caps": {

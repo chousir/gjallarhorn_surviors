@@ -525,6 +525,18 @@ tools/gen_balance_guide.gd        【新增】產生 BALANCE_GUIDE.md；--check
 - **畫面**：情境 `gods_showcase`（神祇卡）、`blessings_ui` 或 `hud_full`（增益列的藥水）、`result_screen`（結算那一行）。
 - **校正**：Base 1／8／15／25 的角色各跑 bot 一局，記錄結算經驗；數字留到 WP6B.11 校正。
 
+**實作紀錄（WP6B.8 完成，後續工作包要知道的）**
+
+- `battle.gd` 的掉落與拾取（碎銀、磁鐵、寶箱、裝備、寵物蛋、烤肉、回復祝福）搬到 `BattleLoot`（`game/arena/battle_loot.gd`，靜態），`battle.gd` 987 → 948 行。私有欄位改成公開：`type_rank_ids`、`type_card_monsters`、`type_levels`、`loot_rates`（碎銀與磁鐵機率、每筆碎銀、回復祝福間隔）、`periodic_heal_timer`。
+- 雙效神祇：`DraftCard.Kind.GOD_FORTUNE`（加在 enum 最後）、`card.values`（`Array[float]`，資料 affixes 的順序）；`DraftPool.fortune_candidates`（權重 ≤ 0 時空的，不影響亂數）；`RunBlessings.add_fortune`，記在同一個 `RunBlessings`，所以 `GodSlot`、`BlessingBarHud`、`held_god` 不用改。卡面 `LevelUpPanel.describe_fortune`（`UI_GOD_FORTUNE`；拿過時每行「（合計 +x%）」，`ItemText.amount_text`）。試煉場不列雙效神祇（`proving_panel` 只列一般與轉化神祇）。
+- 卡片名稱太長時縮字級（`LevelUpPanel._fit_font`，最小 22）；增益列格子寬 76 → 92（「洞察藥水」四個字放得下）。
+- 藥水：`RunPotions`（`game/run/run_potions.gd`）、`Battle.potions`／`potion_rng`（`POTION_SEED_OFFSET` 70001，`reseed_combat` 會重設）；藥水表要呼叫端給（`battle.potions.setup(GameData.potions)`：`Arena`、`BotRun`）。只在 `loot_enabled` 時掉。`diminish` 在撿到時用 `ScaleCurves.source_affix("potion", stat, value)`（藥水不疊加，等於「來源內加總後過曲線」）；**沒有**把 BUFF 加進 `ScaleCurves.STAT_SOURCE_KINDS`（增益技能也用 BUFF）。`potion_drops` 多了 `capacity`、`attract_speed`、`attract_acceleration`（schema 已補；快照沒有 → 容量 0、機率 0）。
+- 結算經驗：`PickupManager.extras`／`collected_extra`（`drop` 的第三個參數，負值 = 等於經驗）；`RunState.add_xp(amount, settlement, settlement_full)`、`settlement_xp`、`settlement_full_xp`、`settlement_ratio()`；`BattleLoot.level_factor`（`enabled` 由呼叫端判斷）、`BattleLoot.collect_xp`。`Arena.settle` 改傳 `settlement_xp`，`exp_level` 開啟時摘要多 `ResultPanel.KEY_LEVEL_RATIO`（`UI_RESULT_LEVEL_RATIO`）。`balance_matrix_run` 的報酬改用 `settlement_xp`（紀錄多一欄）。
+- `expedition.settlement_uses_xp_gain`（`expeditions.json`）沒有 schema（這個檔不在 schema 閘門裡）。
+- 情境：新增 `fortune_potions`；`expedition_flow` 的放棄那局改成給打 25% 的經驗（`07b_result_level_ratio`）；`gods_showcase` 的轉化神祇篩選改用 `is_transform`。
+- 測試：`test_fortune_gods`、`test_run_potions`、`test_exp_level`；`test_gods` 的舊項目（權重 0 不出）搬進 `test_fortune_gods`。
+- 校正數字（Base 1／8／15／25）在 `docs/reports/phase-06b-balance.md`：Base 15 在灰燼原野只拿到舊值的 2%，WP6B.11 決定要不要放寬。
+
 ### C. 測試
 
 #### WP6B.9 驗收測試套件

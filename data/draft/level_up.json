@@ -39,7 +39,7 @@
 			"cards": 3,
 			"new_skill_quality_bonus": [0.0, 0.05, 0.1, 0.15, 0.2],
 			"new_skill_priority": true,
-			"fortune_god_weight": 0.0
+			"fortune_god_weight": 1.0
 		}
 	}
 }

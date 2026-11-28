@@ -13,8 +13,13 @@ extends RefCounted
 var level: int = 1
 ## 目前這一級已累積的經驗。
 var xp: float = 0.0
-## 本局取得的經驗總和（含加成；遠征結算的 Base／Job 經驗由它換算）。
+## 本局取得的經驗總和（含加成）。
 var total_xp: float = 0.0
+## 遠征結算用的經驗（03-formulas.md 第 21 節）：settlement_xp 是經驗等級差打折後的（Base／Job 經驗由它換算），
+## settlement_full_xp 是同樣規則但不打折的（結算畫面的「等級差：經驗 × n%」= 兩者的比）。
+## 經驗加成是否算進這兩個由 Battle 決定（expedition.settlement_uses_xp_gain）；沒有另外指定時等於局內經驗。
+var settlement_xp: float = 0.0
+var settlement_full_xp: float = 0.0
 ## 升到下一級所需的經驗。
 var xp_to_next: float = 0.0
 ## Lv.1 的最大 HP（職業基礎值）。
@@ -78,18 +83,26 @@ func hp_multiplier_at(at_level: int) -> float:
 	return Formulas.run_level_hp_multiplier(at_level, _hp_per_level)
 
 
-## 取得經驗，回傳這次升了幾級。死亡後不再取得經驗。
-func add_xp(amount: float) -> int:
+## 取得經驗，回傳這次升了幾級。死亡後不再取得經驗（結算經驗也不再累計）。
+## settlement、settlement_full：這次的結算經驗（打折後、未打折）；負值 = 等於 amount。
+func add_xp(amount: float, settlement: float = -1.0, settlement_full: float = -1.0) -> int:
 	if not is_alive() or amount <= 0.0:
 		return 0
 	xp += amount
 	total_xp += amount
+	settlement_xp += amount if settlement < 0.0 else settlement
+	settlement_full_xp += amount if settlement_full < 0.0 else settlement_full
 	var gained: int = 0
 	while xp >= xp_to_next:
 		xp -= xp_to_next
 		_level_up()
 		gained += 1
 	return gained
+
+
+## 經驗等級差的倍率：結算經驗 ÷ 未打折的結算經驗（沒有經驗時是 1）。
+func settlement_ratio() -> float:
+	return settlement_xp / settlement_full_xp if settlement_full_xp > 0.0 else 1.0
 
 
 ## 受到一下傷害（階段 1 不減免），回傳實際扣掉的 HP。HP 歸零即死亡。

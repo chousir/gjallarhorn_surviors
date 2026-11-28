@@ -120,7 +120,7 @@ func _chest_cards() -> void:
 func _transform_gods() -> Dictionary[String, Dictionary]:
 	var table: Dictionary[String, Dictionary] = {}
 	for god_id: String in GameData.gods:
-		if not RunBlessings.is_blessing(GameData.gods[god_id]):
+		if RunBlessings.is_transform(GameData.gods[god_id]):
 			table[god_id] = GameData.gods[god_id]
 	return table
 

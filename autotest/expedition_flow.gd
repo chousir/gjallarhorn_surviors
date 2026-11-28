@@ -5,6 +5,7 @@ extends AutoTestScenario
 ## 2. 難度調整：拉滑桿，倍率與戰利品加成即時更新 → 確定 → 出發；遠征的怪物倍率 = 滑桿。
 ## 3. 陣亡 → 結算顯示 Base／Job 經驗與升級提示 → 返回號角堡（等級已更新、已存檔）。
 ## 4. 再找統領：沿用上次的難度 → 出發 → 通關 → 首次通關提示 → 再次遠征（同設定）→ 放棄 → 返回號角堡。
+##    結算的統計欄有「等級差　經驗 ×n%」（SX-32）：通關那局 100%；放棄那局直接給打 25% 的結算經驗（截圖）。
 ## 5. 選圖介面顯示灰燼原野「已通關」，礦坑的鎖定原因只剩戰備值。
 ## 存檔放在 user://autotest_save/expedition_flow，每次先清空。戰鬥用灰燼原野，生成先關掉、經驗直接給。
 
@@ -17,6 +18,9 @@ const NAME: String = "希爾德測試"
 const DEATH_RUN_XP: float = 800.0
 ## 通關那局給的經驗（結算 Base = floor(2000 × 0.35 × 1.25) = 875）。
 const CLEAR_RUN_XP: float = 2000.0
+## 放棄那局給的經驗與經驗等級差的比例（結算經驗 80 × 25% = 20 → Base floor(20 × 0.35) = 7）。
+const ABANDON_RUN_XP: float = 80.0
+const ABANDON_LEVEL_RATIO: float = 0.25
 
 var _hub: Hub
 var _character_id: String = ""
@@ -224,6 +228,10 @@ func _clear_retry_abandon() -> void:
 	check_equal(result.title.text, tr("UI_RESULT_CLEARED"), "標題：遠征成功")
 	check(result.reward_labels[0].text.contains("+875"), "通關 Base 經驗 +875（×1.25）")
 	check(
+		result.stats_label.text.contains(tr("UI_RESULT_LEVEL_RATIO") % "100"),
+		"等級差 ×100%%（%s）" % result.stats_label.text.replace("\n", "／")
+	)
+	check(
 		result.level_up_label.text.contains(
 			tr("UI_RESULT_FIRST_CLEAR") % tr("MAP_MAP_ASHEN_MARCHES_NAME")
 		),
@@ -241,11 +249,17 @@ func _clear_retry_abandon() -> void:
 	check_equal(arena.map_id, ASHEN, "再次遠征：同一張地圖")
 	check_equal(arena.difficulty.multiplier(DifficultySettings.ENEMY_COUNT), 3.0, "再次遠征：同難度")
 	arena.battle.director.spawning_enabled = false
+	arena.battle.run.add_xp(ABANDON_RUN_XP, ABANDON_RUN_XP * ABANDON_LEVEL_RATIO, ABANDON_RUN_XP)
 	arena.abandon()
 	await wait_frames(10)
 	result = arena.hud.result_panel
 	check_equal(result.title.text, tr("UI_RESULT_ABANDONED"), "放棄遠征也結算")
-	check(result.reward_labels[0].text.contains("+0"), "沒撿經驗：+0")
+	check(result.reward_labels[0].text.contains("+7"), "結算經驗 20：Base +7")
+	check(
+		result.stats_label.text.contains(tr("UI_RESULT_LEVEL_RATIO") % "25"),
+		"等級差 ×25%%（%s）" % result.stats_label.text.replace("\n", "／")
+	)
+	await screenshot("07b_result_level_ratio")
 	check(not result.level_up_label.visible, "沒有升級就沒有提示")
 	check_equal(int(_reload_character().get("base_level", 0)), level_after_clear, "等級不變")
 	await _click(result.hub_button)

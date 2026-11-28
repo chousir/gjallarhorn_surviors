@@ -38,6 +38,8 @@ const DRAFT_SEED_OFFSET: int = 15331
 const LOOT_SEED_OFFSET: int = 27011
 ## 烤肉的亂數偏移。
 const MEAT_SEED_OFFSET: int = 31337
+## 限時藥水的亂數偏移：和碎銀、寶箱分開，藥水的掉落不改變其他掉落的序列。
+const POTION_SEED_OFFSET: int = 70001
 ## 永久裝備與卡片掉落的亂數偏移：和 loot_rng 分開，掉落不影響碎銀、菁英計時與寶箱。
 const GEAR_SEED_OFFSET: int = 40961
 ## 寵物蛋的亂數偏移：和裝備、卡片分開，加了寵物蛋不改變其他掉落的序列。
@@ -158,6 +160,13 @@ var silver_earned: float = 0.0
 ## 烤肉（S1.7-12～13）：預設關閉；Arena 依 Arena.run_meat 開啟。
 var meat_enabled: bool = false
 var meat: MeatSupply
+## 限時藥水（SX-31）：菁英與頭目掉落（只在 loot_enabled 時）；藥水表由 Arena 指定（potions.setup）。
+var potions: RunPotions
+var potion_rng: Rng
+## 結算經驗（03-formulas.md 第 21 節）：經驗加成要不要乘到結算經驗（expedition.settlement_uses_xp_gain；
+## 鍵缺少時 true = 舊行為）與經驗等級差的曲線（curves.exp_level；enabled 為 false 時不打折）。
+var settlement_uses_xp_gain: bool = true
+var exp_level: Dictionary = {}
 ## 永久裝備與卡片：gear_drops 由 Arena 依地圖與難度建立（null = 不掉，headless 測試預設）；
 ## 只在 loot_enabled 時擲。地上的與撿到的在 drop_field。
 var gear_drops: GearDrops = null
@@ -183,11 +192,18 @@ var talent_runtime: TalentRuntime = null
 ## 死後留火（特性 burning_remains；這張地圖沒有這種怪時為 null）。
 var death_fire: DeathFire = null
 
+## 種類索引 → 階級 ID（data/monsters/ 的 rank）、卡片對應的怪物 ID（菁英 = 原本的一般怪）、
+## 怪物等級（level；經驗等級差，菁英 = 原本那種怪的等級）。
+var type_rank_ids: PackedStringArray = []
+var type_card_monsters: PackedStringArray = []
+var type_levels: PackedInt32Array = []
+## 碎銀與磁鐵的掉落機率、每筆碎銀的量、回復祝福的間隔（BattleLoot 讀）。
+var loot_rates: Dictionary = {}
+## 回復祝福（每隔一段時間回復最大 HP 的比例）的計時。
+var periodic_heal_timer: float = 0.0
+
 ## 種類索引 → 掉落的經驗值。
 var _type_xp: PackedFloat32Array = []
-## 種類索引 → 階級 ID（data/monsters/ 的 rank）、卡片對應的怪物 ID（菁英 = 原本的一般怪）。
-var _type_rank_ids: PackedStringArray = []
-var _type_card_monsters: PackedStringArray = []
 ## 種類索引 → 種族（data/monsters/ 的 family；魔物卡片的「對某種怪的傷害」）。
 var _type_families: PackedStringArray = []
 var _weapon_intervals: Dictionary[String, float] = {}
@@ -203,11 +219,6 @@ var _draft_config: Dictionary = {}
 var _chest_config: Dictionary = {}
 var _items_config: Dictionary = {}
 var _gods_config: Dictionary = {}
-var _silver_drop_chance: float = 0.0
-var _silver_value: float = 0.0
-var _magnet_drop_chance: float = 0.0
-## 回復祝福（每隔一段時間回復最大 HP 的比例）的計時。
-var _periodic_heal_timer: float = 0.0
 
 
 ## class_data：data/classes/ 的一個職業（basic_attack 是技能 ID，或測試用的設定字典）；
@@ -262,13 +273,27 @@ func _init(
 	var magnet_config: Dictionary = _section(balance, "magnet")
 	silver_pickups = PickupManager.new(silver_config)
 	magnets = PickupManager.new(magnet_config)
-	_silver_drop_chance = float(silver_config.get("drop_chance", 0.0))
-	_silver_value = float(silver_config.get("value", 0.0))
-	_magnet_drop_chance = float(magnet_config.get("drop_chance", 0.0))
+	loot_rates = {
+		"silver": float(silver_config.get("drop_chance", 0.0)),
+		"silver_value": float(silver_config.get("value", 0.0)),
+		"magnet": float(magnet_config.get("drop_chance", 0.0)),
+	}
 	meat = MeatSupply.new(_section(balance, "meat"), meat_rng)
+	potion_rng = Rng.new(rng.seed + POTION_SEED_OFFSET)
+	var potion_config: Variant = balance.get("potion_drops", {})
+	potions = RunPotions.new(potion_config if potion_config is Dictionary else {}, potion_rng)
+	var expedition: Variant = balance.get("expedition", {})
+	if expedition is Dictionary:
+		settlement_uses_xp_gain = bool(
+			(expedition as Dictionary).get("settlement_uses_xp_gain", true)
+		)
+	var curves: Variant = balance.get("curves", {})
+	if curves is Dictionary and (curves as Dictionary).get("exp_level") is Dictionary:
+		exp_level = (curves as Dictionary)["exp_level"]
 	drop_field = GearDropField.new(_section(balance, "loot"))
 	_chest_config = _section(balance, "chests")
 	_items_config = _section(balance, "run_items")
+	loot_rates["periodic_heal_interval"] = float(_items_config.get("periodic_heal_interval", 0.0))
 	_gods_config = _section(balance, "gods")
 	privileges = DraftPrivileges.new(_section(balance, "privileges"))
 	chests = ChestField.new(_chest_config, _section(balance, "chest_price"))
@@ -293,9 +318,10 @@ func _init(
 			_weapon_intervals[weapon_id] = float((weapon as Dictionary).get("attack_interval", 0.0))
 	for monster: Dictionary in roster:
 		_type_xp.append(float(monster.get("xp", 0.0)))
-		_type_rank_ids.append(str(monster.get("rank", EliteRoster.RANK_NORMAL)))
-		_type_card_monsters.append(str(monster.get(EliteRoster.KEY_BASE, monster.get("id", ""))))
+		type_rank_ids.append(str(monster.get("rank", EliteRoster.RANK_NORMAL)))
+		type_card_monsters.append(str(monster.get(EliteRoster.KEY_BASE, monster.get("id", ""))))
 		_type_families.append(str(monster.get("family", "")))
+		type_levels.append(int(monster.get("level", 1)))
 	timings.resize(TIMING_COUNT)
 
 
@@ -410,16 +436,16 @@ func step(delta: float, view: Rect2) -> void:
 	clock = _lap(TIMING_HITS, clock)
 	pickups.step(delta, motor.position)
 	# 獲得經驗加成（智慧祝福）在拾取時才乘，所以之後拿到的加成也算在地上的魂晶。
-	step_levels_gained = run.add_xp(pickups.collected_xp * (1.0 + stats.bonus(StatIds.XP_GAIN)))
+	step_levels_gained = BattleLoot.collect_xp(self)
 	if draft_enabled:
 		pending_levels += step_levels_gained
 	# 自然回復（S1.7-11）。
 	run.heal(stats.regen() * delta)
-	_step_periodic_heal(delta)
+	BattleLoot.step_periodic_heal(self, delta)
 	if loot_enabled:
-		_step_loot(delta)
+		BattleLoot.step(self, delta)
 	if meat_enabled:
-		_step_meat(delta)
+		BattleLoot.step_meat(self, delta)
 	_lap(TIMING_PICKUPS, clock)
 	run.advance(delta)
 
@@ -547,9 +573,14 @@ func _resolve_hits() -> void:
 				run.slain.append(enemies.type_ids[hits.types[k]])
 			kills_this_step += 1
 			if xp_enabled:
-				pickups.drop(position, _type_xp[hits.types[k]])
+				var xp: float = _type_xp[hits.types[k]]
+				pickups.drop(
+					position,
+					xp,
+					xp * BattleLoot.level_factor(exp_level, base_level, type_levels[hits.types[k]])
+				)
 			if loot_enabled:
-				_drop_loot(position, hits.types[k])
+				BattleLoot.drop(self, position, hits.types[k])
 			if meat_enabled:
 				meat.on_kill(position, enemies.type_rank[hits.types[k]])
 			if death_fire != null:
@@ -647,14 +678,20 @@ func choose_card(index: int) -> bool:
 
 
 ## 套用一張卡：新技能卡學會技能；強化卡替技能（或普攻）加上詞條，技能等級 +1；道具卡取得或升級道具；
-## 一般神祇卡把那個詞條的數值加到角色上。
+## 一般神祇卡把那個詞條的數值加到角色上；雙效神祇卡（SX-30）把兩個詞條同時加上。
 func apply_card(card: DraftCard) -> void:
 	if card.kind == DraftCard.Kind.ITEM:
 		add_item(card.item_id, card.value, card.quality)
 		return
-	if card.kind == DraftCard.Kind.GOD_BLESSING:
+	if card.kind == DraftCard.Kind.GOD_BLESSING or card.kind == DraftCard.Kind.GOD_FORTUNE:
 		GodSlot.prepare_for(self, card.item_id)
-		if blessings.add(god_table.get(card.item_id, {}), card.affix_id, card.value):
+		var data: Dictionary = god_table.get(card.item_id, {})
+		var added: bool = (
+			blessings.add_fortune(data, card.values)
+			if card.kind == DraftCard.Kind.GOD_FORTUNE
+			else blessings.add(data, card.affix_id, card.value)
+		)
+		if added:
 			blessings.apply_to(stats.block, card.item_id)
 			_refresh_item_effects()
 		return
@@ -801,83 +838,6 @@ func try_open_chest() -> bool:
 	return true
 
 
-## 怪物死亡時：依機率掉碎銀與磁鐵；菁英另外在原地掉一個寶箱（D-13），場上的寶箱已滿或在災主戰期間
-## 改掉一筆碎銀。
-## 永久裝備與卡片另外擲（gear_rng）。
-func _drop_loot(position: Vector2, type_index: int) -> void:
-	if gear_drops != null:
-		for drop: Dictionary in gear_drops.roll_kill(
-			_type_rank_ids[type_index],
-			_type_card_monsters[type_index],
-			stats.bonus(StatIds.DISCOVERY)
-		):
-			drop_field.drop(position, drop, map, gear_rng)
-	if pet_eggs != null:
-		var egg: String = pet_eggs.roll(_type_card_monsters[type_index])
-		if not egg.is_empty():
-			drop_field.drop(position, PetEggs.drop_data(egg), map, pet_eggs.rng)
-	if _silver_drop_chance > 0.0 and loot_rng.chance(_silver_drop_chance):
-		silver_pickups.drop(position, _silver_value)
-	if _magnet_drop_chance > 0.0 and loot_rng.chance(_magnet_drop_chance):
-		magnets.drop(position, 1.0)
-	if enemies.type_rank[type_index] != EnemyManager.RANK_ELITE:
-		return
-	var calamity: bool = director != null and director.calamity.active
-	if calamity or not chests.drop_at(position, map):
-		silver_pickups.drop(position, chests.overflow_silver)
-
-
-## 碎銀與磁鐵的拾取、寶箱的接觸。
-func _step_loot(delta: float) -> void:
-	silver_pickups.step(delta, motor.position)
-	if silver_pickups.collected_xp > 0.0:
-		var gained: float = silver_pickups.collected_xp * (1.0 + stats.bonus(StatIds.SILVER_GAIN))
-		silver += gained
-		silver_earned += gained
-	magnets.step(delta, motor.position)
-	if magnets.collected_xp > 0.0:
-		step_magnet = true
-		magnets_collected += roundi(magnets.collected_xp)
-		pickups.attract_all()
-		silver_pickups.attract_all()
-		drop_field.attract_all()
-	drop_field.step(delta, motor.position)
-	var entered: bool = chests.step(motor.position)
-	if chests.touching_index() == ChestField.NONE:
-		return
-	# 站在寶箱上時，碎銀一夠就打開（不必走出去再進來）；碎銀不足的提示只在走進來的那一步。
-	if silver >= float(chests.price()):
-		try_open_chest()
-	elif entered:
-		step_chest_denied = true
-
-
-## 烤肉（S1.7-12～13）：保底計時、拾取；每塊回復 max(30, 最大 HP × 15%) × (1 + 0.02 × VIT)。
-func _step_meat(delta: float) -> void:
-	meat.advance(delta)
-	step_meat_eaten = meat.collect(delta, motor.position)
-	if step_meat_eaten <= 0:
-		return
-	var each: float = Formulas.meat_heal(
-		run.max_hp, stats.heal_multiplier(), meat.heal_ratio, meat.heal_min
-	)
-	meat_healed += run.heal(each * step_meat_eaten)
-
-
-## 回復祝福：每 periodic_heal_interval 秒回復最大 HP × 比例（沒有這項加成時不計時）。
-func _step_periodic_heal(delta: float) -> void:
-	var ratio: float = stats.bonus(StatIds.PERIODIC_HEAL)
-	if ratio <= 0.0:
-		return
-	var interval: float = float(_items_config.get("periodic_heal_interval", 0.0))
-	if interval <= 0.0:
-		return
-	_periodic_heal_timer += delta
-	while _periodic_heal_timer >= interval:
-		_periodic_heal_timer -= interval
-		run.heal(run.max_hp * ratio)
-
-
 ## 角色數值改變（增益、除錯面板改素質、套用角色檔）後重算最大 HP，並把永久裝備的詞綴（移動速度：過曲線、
 ## 貫穿、指定技能傷害）同步到移動與技能、魔物卡片的「對某種怪的傷害」同步到 HitLog。
 func refresh_stats() -> void:
@@ -945,7 +905,7 @@ func _refresh_type_multipliers() -> void:
 	for k: int in _type_families.size():
 		var value: float = Formulas.target_damage_multiplier(
 			stats.bonus(StatIds.damage_vs(_type_families[k])),
-			stats.bonus(StatIds.damage_vs(_type_rank_ids[k]))
+			stats.bonus(StatIds.damage_vs(type_rank_ids[k]))
 		)
 		multipliers[k] = value
 		any = any or value != 1.0
@@ -972,6 +932,7 @@ func reseed_combat() -> void:
 	draft_rng.seed = rng.seed + DRAFT_SEED_OFFSET
 	loot_rng.seed = rng.seed + LOOT_SEED_OFFSET
 	meat_rng.seed = rng.seed + MEAT_SEED_OFFSET
+	potion_rng.seed = rng.seed + POTION_SEED_OFFSET
 	gear_rng.seed = rng.seed + GEAR_SEED_OFFSET
 	if pet_eggs != null:
 		pet_eggs.rng.seed = rng.seed + PET_SEED_OFFSET

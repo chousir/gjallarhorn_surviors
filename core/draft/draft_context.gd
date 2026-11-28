@@ -52,7 +52,7 @@ var blessings: Array[Dictionary] = []
 var owned_blessings: PackedStringArray = []
 var blessing_weight: float = 1.0
 ## 雙效神祇（kind = fortune，SX-30）與它的寶箱權重（draft 區段的 fortune_god_weight）。
-## 卡片效果還沒有實作：權重是 0，寶箱卡池不出它們（DraftPool.chest_candidates 不讀這兩欄）。
+## 權重 0 時寶箱卡池不出它們（DraftPool.fortune_candidates）；拿過的雙效神祇也在 owned_blessings。
 var fortune_gods: Array[Dictionary] = []
 var fortune_weight: float = 0.0
 ## data/draft/level_up.json 的 affixes：詞條 ID → {min, max, max_stacks}。

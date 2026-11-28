@@ -193,10 +193,10 @@ func test_calamity_caps_spawns_mostly_elites_and_halts_events() -> void:
 func test_calamity_elites_drop_silver_instead_of_chests() -> void:
 	var battle: Battle = _make({}, {"calamity": {"max_alive": 30, "elite_share": 0.7}}, true)
 	var elite: int = battle.enemies.type_elite[battle.enemies.type_index_of("mob_draugr")]
-	battle._drop_loot(Vector2(5.0, 0.0), elite)
+	BattleLoot.drop(battle, Vector2(5.0, 0.0), elite)
 	assert_eq(battle.chests.count(), 1, "平時菁英掉寶箱")
 	battle.director.calamity.active = true
 	var silver_before: int = battle.silver_pickups.total_dropped
-	battle._drop_loot(Vector2(-5.0, 0.0), elite)
+	BattleLoot.drop(battle, Vector2(-5.0, 0.0), elite)
 	assert_eq(battle.chests.count(), 1, "災主戰期間不掉寶箱")
 	assert_gt(battle.silver_pickups.total_dropped, silver_before, "改掉碎銀")

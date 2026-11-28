@@ -4,6 +4,7 @@ extends RefCounted
 ## - 資料在 data/draft/gods.json，kind = "blessing"：
 ##   {id, kind, classes, affixes: [{stat, min, max, display}]}。
 ## - 一張卡 = 一位神祇 + 一個詞條 + 品質；選了就把數值**加**到角色上，可以重複拿、沒有上限。
+## - 雙效神祇（kind = "fortune"，SX-30）也記在這裡（add_fortune）：一張卡同時加上全部詞條，其餘同上。
 ## - 不佔道具欄（RunInventory）；和轉化神祇（GodModifier）共用「一局只能有一位神祇」（SX-07，GodSlot）。
 ## - 每位神祇在 StatBlock 裡是一個來源（"god_blessing:<ID>"），每個拿過的詞條一筆 FLAT 修飾器；
 ##   再拿到時整個來源換掉，所以不會重複疊加。和道具加同一項數值時各自相加（例如赫爾莫德的急速 + 冷卻祝福）。
@@ -90,6 +91,26 @@ func add(data: Dictionary, stat: String, value: float) -> bool:
 		_data[god_id] = data
 	counts[god_id] += 1
 	totals[god_id][stat] = total_of(god_id, stat) + value
+	return true
+
+
+## 取得一張雙效神祇卡（SX-30）：values 依資料 affixes 的順序，全部同時加上。
+## 不是雙效神祇或數值個數不合時回傳 false。
+func add_fortune(data: Dictionary, values: Array[float]) -> bool:
+	var god_id: String = str(data.get("id", ""))
+	var affixes: Array[Dictionary] = affixes_of(data)
+	if not is_fortune(data) or affixes.size() != values.size():
+		push_error("[RunBlessings] 不認得的雙效神祇或數值個數不合：%s" % god_id)
+		return false
+	if not has_god(god_id):
+		order.append(god_id)
+		counts[god_id] = 0
+		totals[god_id] = {}
+		_data[god_id] = data
+	counts[god_id] += 1
+	for k: int in affixes.size():
+		var stat: String = str(affixes[k].get("stat", ""))
+		totals[god_id][stat] = total_of(god_id, stat) + values[k]
 	return true
 
 

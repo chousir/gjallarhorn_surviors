@@ -133,6 +133,8 @@ static func play(
 	record["taken"] = taken_rows
 	record["kills_by_rank"] = Array(battle.kills_by_rank)
 	record["total_xp"] = roundi(battle.run.total_xp)
+	# 結算的 Base／Job 經驗用打折後的結算經驗（經驗等級差、settlement_uses_xp_gain；03-formulas.md 第 21 節）。
+	record["settlement_xp"] = roundi(battle.run.settlement_xp)
 	var curve: Dictionary = {}
 	for level: int in CURVE_LEVELS:
 		curve[str(level)] = snappedf(run.time_of_level(level), 0.1)
@@ -552,7 +554,9 @@ static func _xp_table(
 		for record: Dictionary in runs:
 			run_xp += float(record["total_xp"])
 			var reward: Dictionary = CharacterProgress.rewards(
-				float(record["total_xp"]), bool(record["cleared"]), level_config
+				float(record.get("settlement_xp", record["total_xp"])),
+				bool(record["cleared"]),
+				level_config
 			)
 			base_gain += float(reward[CharacterProgress.KEY_BASE_XP])
 			job_gain += float(reward[CharacterProgress.KEY_JOB_XP])

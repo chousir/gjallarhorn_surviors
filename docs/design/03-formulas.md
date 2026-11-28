@@ -766,15 +766,21 @@ W_i = W_base_i × (1 + e)^i  i = 0（普通）… 4（傳說），再正規化
 ```
 升到下一級所需經驗（四捨五入到整數）= a + b × L + c × L²         L = 目前等級
   Base：a = 60、b = 40、c = 4         Job：a = 100、b = 60、c = 4
-結算 Base 經驗 = floor(本局經驗總和 × 0.35 × (通關時 1.25，否則 1))
+結算 Base 經驗 = floor(結算經驗 × 0.35 × (通關時 1.25，否則 1))
 結算 Job 經驗  = floor(結算 Base 經驗 × 1.0)        （WP6A.8 前是 × 0.5）
 ```
 
-- 「本局經驗總和」= 這一局撿到的魂晶經驗（含智慧祝福等加成），`RunState.total_xp`。陣亡、放棄遠征都照算；通關多 25%。所以打得越久、拿得越多，早死只拿一點。
+- 「結算經驗」（`RunState.settlement_xp`，WP6B.8 起）= 這一局撿到的魂晶的結算經驗合計。陣亡、放棄遠征都照算；通關多 25%。所以打得越久、拿得越多，早死只拿一點。WP6B.8 以前直接用局內經驗總和（`total_xp`，含智慧祝福等加成）；凍結快照仍是這個行為。
+- **經驗等級差（SX-32，WP6B.8）**：每隻怪死亡時算 `倍率 = Curves.apply(curves.exp_level, Base 等級 − 怪物等級)`（`halving`：max(1%, 0.5^max(0, 差))，怪物等級較高或同級時 100%；`enabled` 為 false 時一律 1），魂晶同時帶「局內經驗 = 怪物的 xp」與「結算經驗 = xp × 倍率」。魂晶因容量合併時兩者分別相加；撿到才算數，死亡後撿到的不算。
+- **經驗加成（SX-32 2026-11-28，使用者）**：局內經驗 = 撿到的 × (1 + 經驗加成)；結算經驗依 `expedition.settlement_uses_xp_gain`：true（鍵缺少時，舊行為）也乘經驗加成，false（現行資料）不乘。所以智慧祝福、歷練藥水、雙效神祇只加局內經驗。
+- 結算畫面在 `exp_level` 開啟時多一行「等級差　經驗 ×n%」，n = 結算經驗 ÷ 同樣規則但不打折的經驗（`RunState.settlement_full_xp`），整數寫整數、否則一位小數。
+- 怪物等級（`data/monsters/*.json` 的 `level`）：一般怪 = 第一次出現的時段（灰燼原野 3／6／9，礦坑 18～27），頭目依登場順序（灰燼 8／10／12／14、礦坑 23／25／27／29），災主 = 地圖上限（15、30），菁英 = 原本那種怪，測試地圖 1。
 - 一次結算可以連升多級，多的經驗留著；到上限（Base 99、Job 50）後剩下的經驗歸零。
 - Base 每升一級得 `floor(新等級 / 5) + 3` 素質點（第 1 節），加到角色的「未分配點數」，在角色面板分配（WP4.5）。Job 等級換天賦點在階段 5。
 - 局內碎銀**不帶回**帳號（S1.1-03 沒有列碎銀；帳號的碎銀來自販賣，S1.10-04）。
 - 節奏估計（預設難度、災主時約本局 Lv.30 ≈ 本局經驗 5136）：整局陣亡約 Base +1797，通關約 +2247 → 新角色第一次通關到 Base Lv.8；三次通關約 Lv.12。Lv.1 → Lv.10 累計 3480、Lv.99 累計約 147 萬（後面的地圖要有經驗倍率，階段 6 再定）。
+
+測試向量（`tests/unit/test_exp_level.gd`）：Base 13 打 Lv.10 → 12.5%、Base 30 打 Lv.10 → 1%（下限）、同級與怪物較高 → 100%、關閉 → 1；Base 6 打野豬（Lv.3、xp 2）、蟾蜍（Lv.6）、野豬王（Lv.8）→ 結算經驗 = 2 × 0.125 + 蟾蜍 + 野豬王；經驗加成 +50%、魂晶 10（結算 2.5）：乘時結算 3.75、不乘時 2.5。
 
 測試向量（`tests/unit/test_expedition.gd`）：Base Lv.1 → 2 要 104、Lv.10 → 11 要 860；Job Lv.0 → 1 要 100、Lv.10 → 11 要 1100；本局經驗 5136 陣亡 → Base 1797、通關 → 2247、Job 1123；本局經驗 20 → Base 7（不因浮點誤差少給）；Base 經驗 486 從 Lv.1 → Lv.4 剩 10、素質點 9；Lv.4 → Lv.6 的素質點 4 + 4；Lv.98 給大量經驗停在 99、經驗 0、素質點 22。
 
@@ -818,6 +824,7 @@ WP6B.1 時資料是舊語意（行為不變）：`attribute`、`area`、`attack_
 | WP6B.4 | `area` → `soft_cap`(0.7, 2.0)、`attack_range` 與 `move_speed` → `hyperbolic`(2.0)、`cooldown.card_points` → `haste_pool`（第 4、5 節） |
 | WP6B.5 | 品質（`quality.json`，不在 curves.json）：`quality_base` 54.4／24.7／12.9／6.5／1.5、`discovery_model` `exponential`、`upgrade_multipliers` 1／1.25／1.5／2／3、`legendary_upgrade_mode` `dual_epic_plus_rare`；六個詞條改 `multiplier`；`weapon_power_by_quality` 1～1.2；`loot.min_quality_mode` `exclude`（第 13、16 節） |
 | WP6B.6 | `card_projectiles` 3、`card_targets` 4、`card_pulses` 4、`pierce_targets` 8；品質區段的 `integer_upgrades` 1／1／1／2／3；三個數量詞條改 `integer`、帶 `cap`，投射物 `fixed_quality: 0`（第 12 節） |
+| WP6B.8 | `exp_level.enabled` true（第 21 節）；不在 curves.json 的：`draft.fortune_god_weight` 1、`potion_drops.chance` 10%／50%／100%、`expedition.settlement_uses_xp_gain` false（第 21 節、第 24 節） |
 
 **技能尺度（WP6B.4，`core/stats/scale_curves.gd` 的 `ScaleCurves`）**：
 
@@ -838,3 +845,20 @@ WP6B.1 時資料是舊語意（行為不變）：`attribute`、`area`、`attack_
 技能尺度的測試向量（明確參數，`tests/unit/test_skill_scales.gd`）：範圍詞條 0.5 + 天賦 0.2 + 範圍加成 0.33 + 破陣 0.3 = +133% → 倍率 2.1244；範圍 69→70% 邊際 +1%、70→71% 邊際小於 1% 但大於 0.99%；射程詞條 +133% → 射程 × 1.7988；移速 +133% → × 1.7988、−20% → × 0.8；狂擊 30 點 → 基礎 / (1 + (急速 + 30)/100)。
 
 測試向量（明確參數，`tests/unit/test_curves.gd`）：範圍 soft_cap(0.7, 2.0) +133% → +112.4%；射程 hyperbolic(2.0) +133% → +79.9%；DEF ratio(80) 67 → 45.6%、20 → 20%；冷卻 inverse(100) 急速 100 → 50%、300 → 25%、99 AGI（66.33）→ 60.1%；經驗 halving(0.5, 0.01) 高 3 級 → 12.5%、高 20 級 → 1%、怪物較高 → 100%。
+
+## 24. 雙效神祇與限時藥水（SX-30～31，WP6B.8）【提案】
+
+**雙效神祇**（`data/draft/gods.json` 的 `kind: "fortune"`，`RunBlessings.add_fortune`）：
+
+- 一張卡 = 神祇 + 品質（擲一次，同第 13 節含發現率）；兩個詞條**同時**給，各自 = 最小值 + (最大值 − 最小值) × 品質 ÷ 4。可以重複取得，數值相加（FLAT，來源 `god_blessing:<ID>`）。
+- 尼約德：發現率 10～20% + 碎銀 10～30%；弗雷：經驗 10～20% + 碎銀 10～30%；芙拉：發現率 10～20% + 經驗 10～20%。
+- 寶箱卡池：每位一張卡，權重 `draft.fortune_god_weight`（1 = 和一位一般神祇相同；0 = 不進卡池、不用亂數）；放逐、專注（×3）照舊。和轉化神祇、一般神祇共用「一局只能一位」（SX-07）；變換神祇時整位拿掉。
+- 測試向量（`tests/unit/test_fortune_gods.gd`）：尼約德稀有 → 發現率 15%、碎銀 20%；弗雷普通 + 傳說 → 經驗 30%、碎銀 40%。
+
+**限時藥水**（`data/economy/potions.json`，`RunPotions`）：
+
+- 菁英、頭目、災主死亡時擲 `potion_drops.chance`（10%／50%／100%；一般怪不掉；災主戰期間的菁英不掉），中了再平均抽一種。亂數 = 世界種子 + `Battle.POTION_SEED_OFFSET`，機率 0 時不擲。只在戰利品開啟時（`loot_enabled`）。
+- 地上的藥水走 `PickupManager`（磁吸 2.5、拾取 1.0 公尺），磁鐵吸得到。撿到立刻生效：FLAT 修正（`BUFF`，來源 `potion:<ID>`），持續 `duration` 秒；同種再撿從頭計時、**不疊加**。`diminish: true` 時數值 = `Curves.apply(by_source.potion[stat], value)`。
+- 洞察藥水發現率 +50%、歷練藥水經驗 +50%（只加局內經驗）、聚財藥水碎銀 +50%，各 60 秒。
+- 測試向量（`tests/unit/test_run_potions.gd`）：撿到 → 剩 2 秒；過 1 秒剩 1；再撿 → 2 秒、數值仍 +50%；到期移除；diminish 用 soft_cap(0.2, 0.4) → 0.5 變 0.2 + 0.2 × 0.3 / 0.5 = 0.32。
+

@@ -9,9 +9,10 @@ extends HBoxContainer
 ## - 本局的轉化神祇：神祇名（不含稱號），角標 = 精煉層數（「+n」，沒有精煉時不寫）；
 ##   芬里爾之血這類有觸發條件的，條件成立時框線變亮。
 ## - 護盾（神祇馬格尼等）：「護盾」，角標 = 目前護盾量。
+## - 限時藥水（SX-31，RunPotions）：藥水名，角標 = 剩餘秒數，亮框；依取得順序。
 ## - 玩家的異常狀態（PlayerStatuses：緩速、定身、燃燒等）：狀態名，角標 = 剩餘秒數，紅框。
 
-const SLOT_SIZE: Vector2 = Vector2(76.0, 46.0)
+const SLOT_SIZE: Vector2 = Vector2(92.0, 46.0)
 const NAME_FONT_SIZE: int = 15
 const BADGE_FONT_SIZE: int = 15
 const SLOT_COLOR: Color = Color(0.1, 0.12, 0.16, 0.88)
@@ -54,7 +55,7 @@ func refresh(battle: Battle) -> void:
 		slots.append(slot)
 
 
-## 目前生效的增益（順序：增益技能、神祇、護盾、異常狀態）。
+## 目前生效的增益（順序：增益技能、神祇、護盾、藥水、異常狀態）。
 static func entries(battle: Battle) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for skill: SkillInstance in battle.skills.skills:
@@ -89,6 +90,17 @@ static func entries(battle: Battle) -> Array[Dictionary]:
 				{
 					KEY_NAME: SkillTooltip.tr_key("UI_BUFF_SHIELD"),
 					KEY_BADGE: str(ceili(battle.run.shield)),
+					KEY_ACTIVE: true,
+				}
+			)
+		)
+	for potion_id: String in battle.potions.remaining:
+		(
+			list
+			. append(
+				{
+					KEY_NAME: SkillTooltip.tr_key("POTION_%s_NAME" % potion_id.to_upper()),
+					KEY_BADGE: str(ceili(battle.potions.remaining[potion_id])),
 					KEY_ACTIVE: true,
 				}
 			)

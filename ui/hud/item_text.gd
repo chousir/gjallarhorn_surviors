@@ -36,6 +36,13 @@ static func effect_line(data: Dictionary, value: float) -> String:
 	return "%s +%s" % [label, number(value)]
 
 
+## 數值的寫法（不含名稱）：percent「+30%」，其他「+3」（雙效神祇卡的合計）。
+static func amount_text(data: Dictionary, value: float) -> String:
+	if str(data.get("display", "")) == "percent":
+		return "+%s%%" % number(value * 100.0)
+	return "+%s" % number(value)
+
+
 ## 傳說品質的額外效果（豐收祝福的發現率）；沒有時回傳空字串。
 static func extra_line(data: Dictionary, quality: int) -> String:
 	var extra: Variant = data.get("legendary_extra")

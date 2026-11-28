@@ -7,8 +7,11 @@ extends RefCounted
 ## - GOD：神祇，品質固定傳說；已持有的同一位神祇是精煉（upgrade = true）。
 ## - GOD_BLESSING：一般神祇（SX-15）：item_id = 神祇、affix_id = 這張卡的詞條（數值 ID），數值依品質；
 ##   已經拿過這位神祇時 upgrade = true（只影響顯示，數值一律相加）。
+## - GOD_FORTUNE：雙效神祇（SX-30）：item_id = 神祇，一張卡同時給全部詞條；values = 各詞條的數值
+##   （資料 affixes 的順序），品質只擲一次。拿過時 upgrade = true（數值一律相加）。
 
-enum Kind { NEW_SKILL, AFFIX, ITEM, GOD, GOD_BLESSING }
+## 新的種類一律加在最後（RunBot 的選卡紀錄以序號記種類）。
+enum Kind { NEW_SKILL, AFFIX, ITEM, GOD, GOD_BLESSING, GOD_FORTUNE }
 ## 沒有品質（還沒擲）。
 const NO_QUALITY: int = -1
 
@@ -22,6 +25,8 @@ var upgrade: bool = false
 var quality: int = NO_QUALITY
 ## 詞條數值（依品質線性取值）；新技能卡是品質加成。
 var value: float = 0.0
+## 雙效神祇卡的各詞條數值（資料 affixes 的順序）；其他種類是空的。
+var values: Array[float] = []
 ## 抽選權重（建立候選池時決定）。
 var weight: float = 1.0
 
@@ -54,6 +59,12 @@ static func blessing(id: String, stat: String, owned: bool, card_weight: float) 
 	var card: DraftCard = item(id, owned, card_weight)
 	card.kind = Kind.GOD_BLESSING
 	card.affix_id = stat
+	return card
+
+
+static func fortune(id: String, owned: bool, card_weight: float) -> DraftCard:
+	var card: DraftCard = item(id, owned, card_weight)
+	card.kind = Kind.GOD_FORTUNE
 	return card
 
 
