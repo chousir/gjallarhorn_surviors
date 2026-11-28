@@ -161,8 +161,22 @@ func test_loot_bonus_raises_quality() -> void:
 	for k: int in 1000:
 		low_common += 1 if low.roll_quality() == GearItem.QUALITY_COMMON else 0
 		high_common += 1 if high.roll_quality() == GearItem.QUALITY_COMMON else 0
-	assert_between(low_common, 430, 570, "加成 0：普通約 50%%（%d／1000）" % low_common)
-	assert_eq(high_common, 0, "加成 100%%：普通的權重降到 0")
+	var expected_low: float = _common_share(0.0)
+	var expected_high: float = _common_share(1.0)
+	assert_lt(expected_high, expected_low, "加成提高時普通的權重下降")
+	assert_almost_eq(low_common / 1000.0, expected_low, 0.05, "加成 0：普通（%d／1000）" % low_common)
+	assert_almost_eq(
+		high_common / 1000.0, expected_high, 0.05, "加成 100%%：普通（%d／1000）" % high_common
+	)
+
+
+## 發現率 discovery 時普通的比例（QualityModel，依資料的發現率模型）。
+func _common_share(discovery: float) -> float:
+	var weights: PackedFloat32Array = QualityModel.weights(_config(), discovery)
+	var total: float = 0.0
+	for weight: float in weights:
+		total += weight
+	return weights[0] / total
 
 
 func test_same_seed_same_drops() -> void:

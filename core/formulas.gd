@@ -200,6 +200,27 @@ static func quality_weights(
 	return weights
 
 
+## 第 13 節（SX-27）：指數發現率模型。e = d / (1 + d)，第 i 級權重 = 基礎 × (1 + e)^i，
+## 再正規化回基礎權重的總和（單位維持百分點）。d 夾到 ≥ 0。
+static func quality_weights_exponential(
+	discovery: float, base: PackedFloat32Array
+) -> PackedFloat32Array:
+	var d: float = maxf(0.0, discovery) if not is_nan(discovery) else 0.0
+	var growth: float = 1.0 + d / (1.0 + d)
+	var weights: PackedFloat32Array = base.duplicate()
+	var base_total: float = 0.0
+	var total: float = 0.0
+	for index: int in weights.size():
+		base_total += base[index]
+		weights[index] = base[index] * pow(growth, float(index))
+		total += weights[index]
+	if total <= 0.0:
+		return weights
+	for index: int in weights.size():
+		weights[index] *= base_total / total
+	return weights
+
+
 # ==== 第 14 節：寶箱價格【提案】 ====
 
 

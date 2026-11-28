@@ -6,6 +6,8 @@ extends AutoTestScenario
 ##    顯示 tooltip（截圖）；滑鼠點第一張。
 ## 3. 選完後戰鬥繼續（計時走動）。
 ## 第 1 與第 2 步之間：指定一組含有烈焰爆斬（詠唱 0.6 秒）的新技能卡，確認卡片寫詠唱與冷卻（截圖），選它。
+## 第 2 與第 3 步之間：指定三張傳說強化卡（SX-27）：品質行寫「傳說・史詩 +x + 稀有 +y」、效果行寫合計
+## （傷害 +35%、冷卻 +21）（截圖），選第一張後技能的詞條加上合計值。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261119
@@ -37,6 +39,7 @@ func run() -> void:
 	await _two_levels()
 	await _cast_card()
 	await _full_slots()
+	await _legendary_cards()
 	await _resumes()
 
 
@@ -145,6 +148,59 @@ func _full_slots() -> void:
 	await click(panel.cards[0].get_global_rect().get_center())
 	await wait_frames(3)
 	check(_card_applied(chosen), "滑鼠點第一張")
+	check(not panel.visible, "介面關閉")
+
+
+## 指定三張傳說強化卡（第一個技能的卡池裡 multiplier 尺度的詞條；不經過卡池）。
+func _legendary_cards() -> void:
+	var panel: LevelUpPanel = _arena.hud.level_up
+	var skill: SkillInstance = _battle.skills.skills[0]
+	var context: DraftContext = _battle.draft_context()
+	var cards: Array[DraftCard] = []
+	for affix: Variant in skill.data.get("affix_pool", []):
+		var spec: Dictionary = context.affix_table.get(str(affix), {})
+		if cards.size() < 3 and str(spec.get("scale", "")) == DraftPool.SCALE_MULTIPLIER:
+			var card: DraftCard = DraftCard.new()
+			card.kind = DraftCard.Kind.AFFIX
+			card.skill_id = skill.id
+			card.affix_id = str(affix)
+			card.quality = QualityModel.QUALITY_LEGENDARY
+			card.value = DraftPool.affix_value(context, card.affix_id, card.quality)
+			cards.append(card)
+	if not check(cards.size() >= 2, "%s 有兩個以上 multiplier 詞條" % skill.id):
+		return
+	_battle.draft_cards = cards
+	await _give_levels(1)
+	check(panel.visible, "出現指定的傳說強化卡")
+	for k: int in cards.size():
+		var texts: Dictionary = panel.card_texts[k]
+		var parts: PackedFloat32Array = DraftPool.legendary_parts(
+			context, cards[k].affix_id, cards[k].quality
+		)
+		check_equal(parts.size(), 2, "%s 是 dual" % cards[k].affix_id)
+		var quality: String = str(texts["quality"])
+		check(
+			quality.contains(tr("QUALITY_EPIC")) and quality.contains(tr("QUALITY_RARE")),
+			"品質行列出史詩與稀有：%s" % quality
+		)
+		var total: String = LevelUpPanel.affix_amount(cards[k].affix_id, cards[k].value)
+		check(str(texts["body"]).contains(total), "效果行是合計 %s：%s" % [total, texts["body"]])
+		print("[levelup_ui] 傳說卡：%s／%s" % [texts["body"], quality])
+	var damage: DraftCard = null
+	for card: DraftCard in cards:
+		if card.affix_id == SkillInstance.AFFIX_DAMAGE:
+			damage = card
+	if damage != null:
+		check(is_equal_approx(damage.value, 0.35), "傳說傷害卡 +35%%（%s）" % damage.value)
+	await screenshot("02b_legendary")
+	await wait_frames(SETTLE_FRAMES)
+	var before: float = float(skill.affixes.get(cards[0].affix_id, 0.0))
+	await tap_action(&"pick_card_1")
+	await wait_frames(3)
+	check(
+		is_equal_approx(float(skill.affixes.get(cards[0].affix_id, 0.0)), before + cards[0].value),
+		"選了第一張：%s +%s" % [cards[0].affix_id, cards[0].value]
+	)
 	check(not panel.visible, "介面關閉")
 
 

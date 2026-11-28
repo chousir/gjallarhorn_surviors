@@ -52,12 +52,12 @@ func _ids(cards: Array[DraftCard], kind: DraftCard.Kind) -> PackedStringArray:
 # ---- 品質 ----
 
 
+## 舊的移轉模型（discovery_model = shift）的測試向量，用明確參數（現行資料是指數模型，見 test_quality_rules）。
 func test_quality_weights_shift_with_discovery() -> void:
-	var config: Dictionary = GameData.get_balance_section("quality")
-	var base: PackedFloat32Array = PackedFloat32Array(config.get("quality_base", []))
-	var shift: float = float(config.get("quality_shift_per_10pct", 0.0))
-	var split: PackedFloat32Array = PackedFloat32Array(config.get("quality_shift_split", []))
-	assert_eq(base, PackedFloat32Array([50.0, 28.0, 15.0, 6.0, 1.0]), "發現率 0：50／28／15／6／1")
+	var base: PackedFloat32Array = PackedFloat32Array([50.0, 28.0, 15.0, 6.0, 1.0])
+	var shift: float = 5.0
+	var split: PackedFloat32Array = PackedFloat32Array([2.0, 1.5, 1.0, 0.5])
+	assert_eq(Formulas.quality_weights(0.0, base, shift, split), base, "發現率 0：50／28／15／6／1")
 	var ten: PackedFloat32Array = Formulas.quality_weights(0.1, base, shift, split)
 	for index: int in 5:
 		assert_almost_eq(
@@ -189,12 +189,15 @@ func test_sampling_respects_all_rules() -> void:
 		if cards.size() != 3:
 			fail_test("應該抽到三張，實際 %d 張" % cards.size())
 	assert_gt(basic_count_cards, 0, "魔力彈會出數量卡（S1.5-06 取消，共 %d 張）" % basic_count_cards)
-	# 品質分布接近 50／28／15／6／1（容許 1.5 個百分點）。
-	var expected: PackedFloat32Array = [0.50, 0.28, 0.15, 0.06, 0.01]
+	# 品質分布接近資料的基礎權重（發現率 0；容許 1.5 個百分點）。
+	var weights: PackedFloat32Array = QualityModel.weights(_context("mage", [], []).config, 0.0)
+	var weight_total: float = 0.0
+	for weight: float in weights:
+		weight_total += weight
 	for quality: int in 5:
 		assert_almost_eq(
 			float(quality_counts[quality]) / affix_cards,
-			expected[quality],
+			weights[quality] / weight_total,
 			0.015,
 			"品質 %d 的比例" % quality
 		)

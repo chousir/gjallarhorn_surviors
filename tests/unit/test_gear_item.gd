@@ -99,7 +99,12 @@ func test_modifiers_sum_base_and_affixes() -> void:
 		assert_eq(modifier.source_id, "gear:7", "來源 ID")
 		assert_eq(modifier.source_kind, Modifier.SourceKind.EQUIPMENT, "來源種類是裝備")
 		block.add_modifier(modifier)
-	assert_almost_eq(block.value_of(StatIds.EQUIPMENT_ATK), 33.0, TOLERANCE, "ATK 30 精煉 +2 = ×1.1")
+	assert_almost_eq(
+		block.value_of(StatIds.EQUIPMENT_ATK),
+		33.0 * GearItem.quality_power(item, _catalog),
+		TOLERANCE,
+		"ATK 30 精煉 +2 = ×1.1，再乘傳說武器的品質倍率"
+	)
 	assert_almost_eq(block.value_of(StatIds.STR), 3.0, TOLERANCE, "STR")
 	assert_almost_eq(block.value_of(StatIds.CRIT_BONUS), 0.03, TOLERANCE, "爆擊")
 	assert_almost_eq(block.value_of(StatIds.skill_damage("sw_bash")), 0.15, TOLERANCE, "狂擊傷害")

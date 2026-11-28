@@ -296,19 +296,9 @@ static func without(pool: Array[DraftCard], exclude: Array[DraftCard]) -> Array[
 	return result
 
 
-## 依第 13 節的機率（含發現率）擲品質序號 0～4。
+## 依第 13 節的機率（含發現率）擲品質序號 0～4（QualityModel：發現率模型在 quality 區段）。
 static func roll_quality(context: DraftContext, rng: Rng) -> int:
-	var config: Dictionary = context.config
-	var weights: PackedFloat32Array = (
-		Formulas
-		. quality_weights(
-			context.discovery,
-			PackedFloat32Array(config.get("quality_base", [1.0])),
-			float(config.get("quality_shift_per_10pct", 0.0)),
-			PackedFloat32Array(config.get("quality_shift_split", [])),
-		)
-	)
-	return maxi(0, rng.pick_weighted(weights))
+	return QualityModel.roll(context.config, context.discovery, rng)
 
 
 ## 新技能卡在某品質的加成（draft 區段的 new_skill_quality_bonus；沒有這個欄位時是 0）。
@@ -331,19 +321,34 @@ static func _by_quality(list: Variant, quality: int) -> float:
 
 ## 詞條在某品質的數值，依詞條的 scale（data/draft/level_up.json；沒寫時是 linear）：
 ## - linear：第 13 節，最小值 + (最大值 − 最小值) × 品質 ÷ 4。
-## - multiplier：base × quality 區段的 upgrade_multipliers[品質]。
+## - multiplier：base × quality 區段的 upgrade_multipliers[品質]；傳說依 legendary_upgrade_mode
+##   （dual_epic_plus_rare = base × (史詩倍率 + 稀有倍率)，QualityModel.upgrade_factor）。
 ## - integer：quality 區段的 integer_upgrades[品質]（整數）。
 static func affix_value(context: DraftContext, affix_id: String, quality: int) -> float:
 	var spec: Dictionary = context.affix_table.get(affix_id, {})
 	match str(spec.get("scale", SCALE_LINEAR)):
 		SCALE_MULTIPLIER:
 			return (
-				float(spec.get("base", 0.0))
-				* _by_quality(context.config.get("upgrade_multipliers", []), quality)
+				float(spec.get("base", 0.0)) * QualityModel.upgrade_factor(context.config, quality)
 			)
 		SCALE_INTEGER:
 			return float(roundi(_by_quality(context.config.get("integer_upgrades", []), quality)))
 	return Formulas.quality_value(float(spec.get("min", 0.0)), float(spec.get("max", 0.0)), quality)
+
+
+## 傳說 dual 的強化卡的兩個組成值 [史詩值, 稀有值]（卡面列出「史詩 + 稀有」用）；不是 multiplier 尺度、
+## 不是傳說或模式不是 dual 時回傳空陣列。
+static func legendary_parts(
+	context: DraftContext, affix_id: String, quality: int
+) -> PackedFloat32Array:
+	var spec: Dictionary = context.affix_table.get(affix_id, {})
+	if str(spec.get("scale", SCALE_LINEAR)) != SCALE_MULTIPLIER:
+		return PackedFloat32Array()
+	var parts: PackedFloat32Array = QualityModel.legendary_parts(context.config, quality)
+	var base: float = float(spec.get("base", 0.0))
+	for index: int in parts.size():
+		parts[index] *= base
+	return parts
 
 
 static func _offers_new_skill(context: DraftContext, skill: Dictionary) -> bool:

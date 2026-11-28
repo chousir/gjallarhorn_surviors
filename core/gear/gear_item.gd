@@ -107,13 +107,28 @@ static func legendary(item: Dictionary) -> Dictionary:
 	return value if value is Dictionary else {}
 
 
-## 精煉後的基礎數值（03-formulas.md 第 17 節）。
+## 精煉後的基礎數值（03-formulas.md 第 16、17 節）。武器另外乘品質倍率 gear.weapon_power_by_quality
+## （S1.9-04；讀取時乘，存檔的 value 不變）。角色數值、裝備頁、比較表、鐵匠的預覽都走這裡。
 static func base_value(item: Dictionary, catalog: GearCatalog) -> float:
-	return Formulas.refined_base_value(
-		float(item.get(KEY_VALUE, 0.0)),
-		refine(item),
-		float(catalog.config.get("refine_base_bonus", 0.0))
+	return (
+		Formulas.refined_base_value(
+			float(item.get(KEY_VALUE, 0.0)),
+			refine(item),
+			float(catalog.config.get("refine_base_bonus", 0.0))
+		)
+		* quality_power(item, catalog)
 	)
+
+
+## 武器的品質倍率（gear.weapon_power_by_quality[品質]）；不是武器或沒有這個欄位時是 1。
+static func quality_power(item: Dictionary, catalog: GearCatalog) -> float:
+	if catalog.slot_of(base_id(item)) != GearSlots.WEAPON:
+		return 1.0
+	var list: Variant = catalog.config.get("weapon_power_by_quality", [])
+	if not list is Array or (list as Array).is_empty():
+		return 1.0
+	var values: Array = list
+	return float(values[clampi(quality(item), 0, values.size() - 1)])
 
 
 ## 單件戰備值（03-formulas.md 第 16 節）。

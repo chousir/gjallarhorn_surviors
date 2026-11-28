@@ -461,6 +461,16 @@ tools/gen_balance_guide.gd        【新增】產生 BALANCE_GUIDE.md；--check
 - **測試**：發現率 +100% → 36.26／24.70／19.35／14.62／5.06%；0% 時等於基礎權重；dual 的合計值；頭目 1000 次 0 普通（兩種模式）；武器倍率在每個顯示路徑一致（同一件武器在裝備頁與實際 ATK 相同）。
 - **畫面**：情境 `levelup_ui`（傳說卡的數字）、`equip_compare`（武器 ATK）、`smith_refine`。
 
+**實作紀錄（WP6B.5 完成，後續工作包要知道的）**
+
+- `QualityModel`（`core/stats/quality_model.gd`）是品質的唯一入口：`weights`（依 `discovery_model`）、`roll`（含最低品質；`excludes_below_min`、`without_below`）、`upgrade_factor`、`legendary_parts`。`DraftPool.roll_quality`、`GearDrops.roll_quality(discovery, min_quality)` 都走它；`Formulas.quality_weights_exponential` 正規化回基礎權重的總和（百分點）。clamp 模式和舊程式同一個擲法（凍結快照的數字一位不差）；exclude 排除後沒有權重時退回 clamp。
+- 傳說 dual 只接了 `multiplier` 尺度（`QualityModel.upgrade_factor`）。**整數詞條的 dual 留給 WP6B.6**：`DraftPool.affix_value` 的 `SCALE_INTEGER` 分支改用 `QualityModel.legendary_parts` 的同一組索引（史詩 3 + 稀有 2）即可。`quality_damage` 沒動（WP6B.6 拿掉）。
+- 六個詞條（傷害、冷卻、射程、範圍、持續時間、速度）改成 `base` + `multiplier`，`min`／`max` 拿掉；貫穿與三個數量詞條仍是 `linear`。
+- 卡面：傳說 dual 的強化卡，品質行寫「傳說・史詩 +20% + 稀有 +15%」（`UI_CARD_QUALITY_DUAL`、`LevelUpPanel.affix_amount`），效果行寫合計。技能 tooltip 的「強化來源」是各詞條的加總（沒有逐張紀錄），所以不拆。
+- 武器品質倍率：`GearItem.base_value` 乘 `GearItem.quality_power`（武器才乘；含精煉）。角色數值（`stat_values` → `modifiers`）、裝備頁與比較表（`GearText.detail_lines`）、鐵匠的預覽都經過 `base_value`。戰備值的公式不讀 ATK（階級 × 品質係數 + 精煉），行商的售價走戰備值，都不受影響，沒有改。
+- 武器乘倍率後會有小數：比較表寫 48.3（42 × 1.15），詳細資料四捨五入寫 48（`equip_compare/03`）。精煉本來就會產生小數，所以沒有改成整數。
+- 測試：`tests/unit/test_quality_rules.gd`（明確參數 + 最後一項讀現行資料）；情境 `levelup_ui` 多一步 `02b_legendary`（指定三張傳說強化卡）。
+
 #### WP6B.6 數量卡
 
 - **上限**：卡池記錄每個技能「卡片給的」投射物、目標、脈衝；到 `caps.card_*` 就不再出那張卡；剩下的量不足卡面數值時，卡面顯示夾過的值。
@@ -581,7 +591,7 @@ WP6B.0 已在 `01-spec.md` 加上新條目與修訂說明（標「WP6B.x 起生�
 - [x] 格式變更後整合測試數字一模一樣（WP6B.1、6B.2）
 - [x] 承傷取整、DEF 80、迴避 50%、吸血額度、素質有效點數（WP6B.3）
 - [x] 範圍 soft cap、射程與移速雙曲、冷卻卡併入急速（WP6B.4）
-- [ ] 品質權重、指數發現率、強化倍率與 dual、武器品質倍率、頭目排除普通（WP6B.5）
+- [x] 品質權重、指數發現率、強化倍率與 dual、武器品質倍率、頭目排除普通（WP6B.5）
 - [ ] 數量卡上限、+投射物永遠普通 +1、整數依品質、「目標」、貫穿 8 隻（WP6B.6）
 - [ ] 新技能優先、技能標示（WP6B.7）
 - [ ] 雙效神祇、限時藥水、經驗等級差（WP6B.8）

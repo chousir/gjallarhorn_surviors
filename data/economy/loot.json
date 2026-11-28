@@ -3,7 +3,7 @@
 		"loot": {
 			"gear_chance": {"normal": 0.0001, "elite": 0.01, "miniboss": 0.15, "boss": 1.0},
 			"gear_min_quality": {"normal": 0, "elite": 0, "miniboss": 1, "boss": 2},
-			"min_quality_mode": "clamp",
+			"min_quality_mode": "exclude",
 			"card_chance": {"normal": 0.00005, "elite": 0.003, "miniboss": 0.05, "boss": 0.2},
 			"top_tier_chance": 0.3,
 			"field_capacity": 24,

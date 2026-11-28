@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## - 每隻怪死亡時依階級擲裝備（gear_chance）與卡片（card_chance）；參數在平衡區段 loot。
 ## - 沒有每局上限（S1.8-04）；戰利品加成乘在機率上：機率 × (1 + 戰利品加成)。
-## - 品質：Formulas.quality_weights，發現率 = 戰利品加成 + 角色的發現率加成；再套階級的最低品質。
+## - 品質：QualityModel（發現率 = 戰利品加成 + 角色的發現率加成），再套階級的最低品質（min_quality_mode）。
 ## - 階級：地圖的 gear_tiers（最低, 最高），top_tier_chance 的機率是最高階；災主一律最高階。
 ## - 基底：只出掉落時的職業能穿的（先均勻抽部位，再均勻抽該部位的基底）。
 ## - 卡片：每種怪一張，ID = CARD_PREFIX + 怪物 ID（菁英用原本那種一般怪的卡）；沒有上限。
@@ -103,7 +103,7 @@ func roll_item(min_quality: int, top_tier: bool, discovery: float = 0.0) -> Dict
 	var bases: PackedStringArray = _bases_by_slot[_slots[_rng.randi_range(0, _slots.size() - 1)]]
 	var base_id: String = bases[_rng.randi_range(0, bases.size() - 1)]
 	var tier: int = roll_tier(top_tier)
-	var quality: int = maxi(min_quality, roll_quality(discovery))
+	var quality: int = roll_quality(discovery, min_quality)
 	return _generator.generate(base_id, tier, quality, _class_id, _rng)
 
 
@@ -114,15 +114,10 @@ func roll_tier(top: bool) -> int:
 	return _rng.randi_range(_tiers.x, _tiers.y - 1)
 
 
-## 品質序號 0～4（03-formulas.md 第 13 節的權重；發現率 = 戰利品加成 + discovery）。
-func roll_quality(discovery: float = 0.0) -> int:
-	var weights: PackedFloat32Array = Formulas.quality_weights(
-		loot_bonus + maxf(0.0, discovery),
-		PackedFloat32Array(_config.get("quality_base", [1.0])),
-		float(_config.get("quality_shift_per_10pct", 0.0)),
-		PackedFloat32Array(_config.get("quality_shift_split", []))
-	)
-	return maxi(0, _rng.pick_weighted(weights))
+## 品質序號 0～4（03-formulas.md 第 13 節的權重；發現率 = 戰利品加成 + discovery）。最低品質 min_quality
+## 依 loot 區段的 min_quality_mode（clamp 拉到最低品質；exclude 排除低於最低品質的權重再正規化）。
+func roll_quality(discovery: float = 0.0, min_quality: int = 0) -> int:
+	return QualityModel.roll(_config, loot_bonus + maxf(0.0, discovery), _rng, min_quality)
 
 
 ## 某階級的怪死亡時掉裝備的機率（已乘戰利品加成）。

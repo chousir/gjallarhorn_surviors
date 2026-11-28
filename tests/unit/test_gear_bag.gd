@@ -125,7 +125,12 @@ func test_compare_rows() -> void:
 	assert_almost_eq(float(rows[0][GearBag.KEY_BEFORE]), 20.0, EPSILON, "闊劍 10 + 鳶盾 10")
 	assert_almost_eq(float(rows[0][GearBag.KEY_AFTER]), 50.0, EPSILON, "T2 優良雙手：10×2×1.25×2")
 	assert_almost_eq(float(by_stat["equipment_atk"][GearBag.KEY_BEFORE]), 35.0, EPSILON)
-	assert_almost_eq(float(by_stat["equipment_atk"][GearBag.KEY_AFTER]), 44.0, EPSILON)
+	assert_almost_eq(
+		float(by_stat["equipment_atk"][GearBag.KEY_AFTER]),
+		44.0 * GearItem.quality_power(greatsword, _catalog),
+		EPSILON,
+		"優良武器乘品質倍率（gear.weapon_power_by_quality）"
+	)
 	assert_almost_eq(float(by_stat["def"][GearBag.KEY_BEFORE]), 6.0, EPSILON, "盾的 DEF 是損失")
 	assert_almost_eq(float(by_stat["def"][GearBag.KEY_AFTER]), 0.0, EPSILON)
 	assert_almost_eq(float(by_stat["str"][GearBag.KEY_AFTER]), 3.0, EPSILON)

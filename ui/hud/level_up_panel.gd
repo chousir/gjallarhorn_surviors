@@ -259,8 +259,28 @@ static func describe(card: DraftCard, target: Battle) -> Dictionary:
 		"name": name,
 		"subtitle": _tr("UI_CARD_UPGRADE") % [level, level + 1],
 		"body": _affix_body(card, target),
-		"quality": _tr(QUALITY_KEYS[clampi(card.quality, 0, QUALITY_KEYS.size() - 1)]),
+		"quality": _affix_quality(card, target),
 	}
+
+
+## 強化卡的品質那一行；傳說 dual 時下一行列出組成（「傳說」換行「史詩 +20% + 稀有 +15%」），效果行寫合計（SX-27）。
+static func _affix_quality(card: DraftCard, target: Battle) -> String:
+	var quality: String = _tr(QUALITY_KEYS[clampi(card.quality, 0, QUALITY_KEYS.size() - 1)])
+	var parts: PackedFloat32Array = DraftPool.legendary_parts(
+		target.draft_context(), card.affix_id, card.quality
+	)
+	if parts.is_empty():
+		return quality
+	return (
+		_tr("UI_CARD_QUALITY_DUAL")
+		% [
+			quality,
+			_tr(QUALITY_KEYS[QualityModel.QUALITY_EPIC]),
+			affix_amount(card.affix_id, parts[0]),
+			_tr(QUALITY_KEYS[QualityModel.QUALITY_RARE]),
+			affix_amount(card.affix_id, parts[1]),
+		]
+	)
 
 
 ## 強化卡的效果行；數量卡的品質另給傷害時多一行（例：「數量 +1」下面一行「傷害 +5%」）。
@@ -360,11 +380,16 @@ static func swap_warning(target: Battle, god_id: String) -> String:
 ## 詞條與數值，例如「傷害 +18%」「冷卻縮減 +7.5」「投射物 +1」。
 static func affix_line(affix_id: String, value: float) -> String:
 	var label: String = _tr(SkillTooltip.AFFIX_KEYS.get(affix_id, affix_id))
+	return "%s %s" % [label, affix_amount(affix_id, value)]
+
+
+## 詞條數值的寫法（不含名稱）：數量「+1」、冷卻點數「+7.5」、其餘百分比「+12.5%」。
+static func affix_amount(affix_id: String, value: float) -> String:
 	if affix_id in SkillInstance.COUNT_AFFIXES:
-		return "%s +%d" % [label, roundi(value)]
+		return "+%d" % roundi(value)
 	if affix_id == SkillInstance.AFFIX_COOLDOWN:
-		return "%s +%s" % [label, SkillTooltip.points_text(value)]
-	return "%s +%s%%" % [label, _percent(value)]
+		return "+%s" % SkillTooltip.points_text(value)
+	return "+%s%%" % _percent(value)
 
 
 static func frame_color(card: DraftCard) -> Color:

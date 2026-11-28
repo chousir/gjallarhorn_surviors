@@ -327,9 +327,22 @@ haste_pool 的例子：武器 1.0 秒、急速 0、DEX 0、冷卻卡 6 + 12 點 
 
 例：爆擊靈藥 1／2／3／4／5%；傷害靈藥 10／12.5／15／17.5／20%。
 
-**品質機率**【提案】（發現率 0 時）：普通 50%、優良 28%、稀有 15%、史詩 6%、傳說 1%。發現率每 10% 把 5 個百分點從普通移往較高品質（按 2：1.5：1：0.5 分配）。
+**品質機率**（SX-27，WP6B.5 起；升級卡、寶箱卡、裝備共用）：發現率 0 時普通 54.4%、優良 24.7%、稀有 12.9%、史詩 6.5%、傳說 1.5%（`quality_base`）。發現率 d 的有效係數與權重（`discovery_model: "exponential"`）：
 
-普通降到 0 之後（發現率 100%），再高的發現率不再有效果【提案】。實作：`Formulas.quality_weights`，參數在 `平衡區段` 的 `draft`。
+```
+e = d / (1 + d)            d 夾到 ≥ 0
+W_i = W_base_i × (1 + e)^i  i = 0（普通）… 4（傳說），再正規化
+```
+
+測試向量：d = +100% → 36.26／24.70／19.35／14.62／5.06%；d → ∞ 時 e → 1（傳說最多約 10.4%）。裝備的發現率 = 滑桿的戰利品加成 + 角色的發現率（第 15 節）。
+
+舊模型（`discovery_model: "shift"`，凍結快照用）：基礎 50／28／15／6／1%，發現率每 10% 把 5 個百分點從普通移往較高品質（2：1.5：1：0.5），普通到 0 後不再有效果（`Formulas.quality_weights`）。
+
+實作：`QualityModel`（`core/stats/quality_model.gd`）依 `discovery_model` 選 `Formulas.quality_weights_exponential` 或 `Formulas.quality_weights`；參數在平衡區段 `quality`（`data/stats/quality.json`）。
+
+**最低品質**（頭目優良、災主稀有；`loot.gear_min_quality`）：`min_quality_mode: "exclude"`（WP6B.5 起）把低於最低品質的權重歸 0 再正規化（頭目：優良 24.7 ÷ 45.6 = 54.2%）；`clamp`（舊）是擲完再拉到最低品質（頭目：優良 79.1%）。
+
+**強化倍率**（SX-27，WP6B.5 起）：`scale: "multiplier"` 的詞條值 = `base` × 品質倍率 1／1.25／1.5／2／3（`upgrade_multipliers`）；傳說依 `legendary_upgrade_mode`：`dual_epic_plus_rare` = `base` × (2 + 1.5)，也就是「史詩值 + 稀有值」給同一個詞條（卡面的品質行寫「傳說・史詩 +20% + 稀有 +15%」，效果行寫合計 +35%）；`multiplier_3x`、`none` = `base` × 3。`scale: "linear"` 的詞條（貫穿）照上面的線性取值。
 
 **升級卡的權重與抽法**【提案】（WP3.1）：每個可學的新技能權重 1；每個已有技能（含普攻）的強化卡權重合計 1，平均分給它目前可抽的詞條。三張卡不放回抽、同一組同一個技能只出一張；不同技能不夠三個時才用同技能的其他詞條補。
 
@@ -340,7 +353,7 @@ haste_pool 的例子：武器 1.0 秒、急速 0、DEX 0、冷卻卡 6 + 12 點 
 - `strength`：增益的每個數值 × (1 + 品質加成)（霸體的護甲與減傷、狂戰怒吼的傷害與急速）。
 - 起手技能（出發前選的）沒有經過卡片，沒有品質加成。
 
-**技能詞條的數值範圍**【提案】（`data/draft/level_up.json 的 affixes`，依品質線性取值）：傷害 +10%～+30%、冷卻縮減 +6／+7.5／+9／+10.5／+12 點（依品質；WP3A.5 起，點數制見第 4 節。普通與優良兩個值是參考影片的卡片讀到的，稀有以上是線性外推）、數量 +1（不設上限，WP6A.9）、射程 +10%～+30%、範圍 +10%～+30%、持續時間 +15%～+40%、速度 +10%～+30%、貫穿 2%～10%（第 12 節）。
+**技能詞條的數值**（`data/draft/level_up.json` 的 `affixes`；WP6B.5 起，普通／優良／稀有／史詩／傳說）：傷害 +10／12.5／15／20／35%、冷卻 +6／7.5／9／12／21 點（點數併入急速，第 4 節）、射程與範圍 +10／12.5／15／20／35%（再過曲線，第 23 節）、持續時間 +15／18.75／22.5／30／52.5%、速度 +10／12.5／15／20／35%、貫穿 2%～10% 線性（第 12 節）、數量（投射物、目標、脈衝）+1（WP6B.6 改成依品質的整數）。WP6B.5 以前（凍結快照）全部依品質線性：傷害 +10%～+30%、冷卻 +6～+12 點、持續時間 +15%～+40%，其餘同上限 +30%。
 
 **專注**【規格】：被專注的項目抽選權重 ×3。
 
@@ -464,6 +477,7 @@ haste_pool 的例子：武器 1.0 秒、急速 0、DEX 0、冷卻卡 6 + 12 點 
 ## 16. 裝備數值
 
 - Tier 1 武器：25～45 ATK 或 MATK【規格】。
+- 武器品質倍率（S1.9-04，WP6B.5 起）：武器的基礎 ATK／MATK（含精煉）× 1／1.05／1.1／1.15／1.2（`gear.weapon_power_by_quality`）。讀取時乘（`GearItem.base_value`），存檔的 `value` 不變，所以已有的非普通武器直接變強；角色數值、裝備頁、比較表、鐵匠的預覽都讀這個值。單件戰備值不讀 ATK（階級 × 品質係數），不受影響。
 - 階級成長【規格，解讀為線性】：`Tier n 基礎 = Tier 1 基礎 × (1 + 0.1 × (n − 1))`（0.1 在 `gear.base_tier_growth`，閘門鎖住；詞綴的成長是另一個係數 `affix_tier_growth`）。
 - 階級總數【提案】：10 階。灰燼原野掉 Tier 1～2，廢棄礦坑掉 Tier 3～4，其餘留給 v1.1 地圖。
 - 單件戰備值【提案】：`10 × 階級 × 品質係數 + 2 × 精煉等級`，品質係數 1.0／1.25／1.5／2.0／2.5。全身相加為 GS。
@@ -798,6 +812,7 @@ WP6B.1 時資料是舊語意（行為不變）：`attribute`、`area`、`attack_
 | --- | --- |
 | WP6B.3 | `def.constant` 80、`evasion` 0.5、`damage_rounding` `round`、`lifesteal_per_second` 0.03（`attribute` 維持 `linear`） |
 | WP6B.4 | `area` → `soft_cap`(0.7, 2.0)、`attack_range` 與 `move_speed` → `hyperbolic`(2.0)、`cooldown.card_points` → `haste_pool`（第 4、5 節） |
+| WP6B.5 | 品質（`quality.json`，不在 curves.json）：`quality_base` 54.4／24.7／12.9／6.5／1.5、`discovery_model` `exponential`、`upgrade_multipliers` 1／1.25／1.5／2／3、`legendary_upgrade_mode` `dual_epic_plus_rare`；六個詞條改 `multiplier`；`weapon_power_by_quality` 1～1.2；`loot.min_quality_mode` `exclude`（第 13、16 節） |
 
 **技能尺度（WP6B.4，`core/stats/scale_curves.gd` 的 `ScaleCurves`）**：
 
