@@ -170,6 +170,8 @@ func test_sampling_respects_all_rules() -> void:
 			_context("mage", ["mg_fire_ball", "mg_frost_bolt"], ["mg_blizzard"]), 3
 		)
 		mage.affix_stacks = {"mg_fire_ball": {"projectiles": 3}}
+		# 這裡測品質分布與上限，要新技能與強化卡混著出（新技能優先另見 test_draft_priority）。
+		mage.config[DraftPool.NEW_SKILL_PRIORITY] = false
 		var cards: Array[DraftCard] = DraftPool.draw(mage, rng, 3)
 		var skills: PackedStringArray = []
 		for card: DraftCard in cards:

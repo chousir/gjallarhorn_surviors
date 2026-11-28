@@ -3,9 +3,11 @@ extends Control
 ## 升級三選一的介面（SV-06、SV-07）。灰盒：程式建立、預設字型、品質用外框顏色與光暈。
 ## - 標題「升級！」、本級加成（傷害、最大 HP）、技能欄圖示列（普攻 + 4 格，和下方技能列同一個元件
 ##   SkillBarHud，滑鼠停留顯示 SkillTooltip）、三張卡、提示「選一張卡片（1–3）」。
+## - 技能標示（SX-28，SkillLabels.card_text）：新技能卡與強化卡的副標下面兩行「物理／吃 ATK・近戰」「無屬性・單一目標」。
+## - 圖示在名稱左邊。
 ## - 新技能卡：「技能」標籤、「新！」、名稱、類型・詠唱・冷卻（瞬發不寫詠唱）、說明、
 ##   品質（SX-17：有加成時寫成「優良・傷害 +5%」，普通只寫品質）；
-##   強化卡：「強化」標籤、技能名、等級變化、詞條與數值（數量卡另加品質給的傷害）、品質名稱。品質色：普通白、優良綠、稀有藍、史詩紫、傳說橘（05-art-direction.md）。
+##   強化卡：「強化」標籤、技能名、類型・等級變化、詞條與數值（數量卡另加品質給的傷害）、品質名稱。品質色：普通白、優良綠、稀有藍、史詩紫、傳說橘（05-art-direction.md）。
 ## - 滑鼠點卡片或按 1／2／3（含數字鍵盤）選擇。顯示期間戰鬥停止（Battle.awaiting_draft）。
 ## 每幀由 BattleHud 呼叫 sync()：有待處理的升級就顯示（連續升多級時選完一張接著顯示下一組）。
 ## 寶箱共用這個面板：標題「寶箱」、花費、道具列「道具 n／格數」（取代技能欄圖示列）、三張道具卡
@@ -22,11 +24,15 @@ extends Control
 const CARD_SIZE: Vector2 = Vector2(380.0, 420.0)
 ## 欄位的下緣留給技能列與 HP 條。
 const BOTTOM_RESERVED: float = 220.0
-const ICON_SIZE: Vector2 = Vector2(96.0, 96.0)
+## 圖示在名稱左邊（卡片高度固定，標示要兩行）。
+const ICON_SIZE: Vector2 = Vector2(52.0, 52.0)
 const TITLE_FONT_SIZE: int = 64
 const FONT_SIZE: int = 26
 const NAME_FONT_SIZE: int = 34
 const SMALL_FONT_SIZE: int = 22
+## 技能標示（SX-28：「物理／吃 ATK・近戰・無屬性・單一目標」）的字級與顏色。
+const TRAITS_FONT_SIZE: int = 20
+const TRAITS_COLOR: Color = Color(0.68, 0.76, 0.88)
 const DIM_COLOR: Color = Color(0.0, 0.0, 0.0, 0.6)
 const CARD_COLOR: Color = Color(0.12, 0.13, 0.17, 0.96)
 const CARD_HOVER_COLOR: Color = Color(0.17, 0.18, 0.24, 0.98)
@@ -62,7 +68,7 @@ var footer: Label
 var card_row: HBoxContainer
 ## 目前顯示的卡片按鈕（順序 = 卡片順序）。
 var cards: Array[Button] = []
-## 每張卡的文字（測試與情境用）：{kind, badge, name, subtitle, body, quality, focus, warning}。
+## 每張卡的文字（測試與情境用）：{kind, badge, name, subtitle, traits, body, quality, focus, warning}。
 var card_texts: Array[Dictionary] = []
 ## 每張卡下方的特權按鈕：{特權 ID: Button}（重抽卡片、專注、放逐）。
 var privilege_buttons: Array[Dictionary] = []
@@ -246,6 +252,7 @@ static func describe(card: DraftCard, target: Battle) -> Dictionary:
 			"badge": _tr("UI_CARD_NEW"),
 			"name": name,
 			"subtitle": "・".join(tags),
+			"traits": SkillLabels.card_text(data),
 			"body": _tr("SKILL_%s_DESC" % card.skill_id.to_upper()),
 			"quality": quality,
 		}
@@ -257,7 +264,15 @@ static func describe(card: DraftCard, target: Battle) -> Dictionary:
 		"kind": _tr("UI_CARD_KIND_AFFIX"),
 		"badge": "",
 		"name": name,
-		"subtitle": _tr("UI_CARD_UPGRADE") % [level, level + 1],
+		"subtitle":
+		(
+			"%s・%s"
+			% [
+				_tr("TAG_%s" % str(data.get("skill_type", "")).to_upper()),
+				_tr("UI_CARD_UPGRADE") % [level, level + 1]
+			]
+		),
+		"traits": SkillLabels.card_text(data),
 		"body": _affix_body(card, target),
 		"quality": _affix_quality(card, target),
 	}
@@ -429,15 +444,26 @@ func _build_card(index: int, card: DraftCard, texts: Dictionary) -> Button:
 	var badge: Label = _label(SMALL_FONT_SIZE, str(texts["badge"]))
 	badge.add_theme_color_override("font_color", NEW_BADGE_COLOR)
 	top.add_child(badge)
+	# 圖示放在名稱左邊（同一列），讓出高度給技能標示的兩行。
+	var name_row: HBoxContainer = HBoxContainer.new()
+	name_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	name_row.add_theme_constant_override("separation", 12)
+	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(name_row)
 	var icon: TextureRect = TextureRect.new()
 	icon.texture = ICON
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.custom_minimum_size = ICON_SIZE
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(icon)
-	content.add_child(_label(NAME_FONT_SIZE, str(texts["name"])))
+	name_row.add_child(icon)
+	name_row.add_child(_label(NAME_FONT_SIZE, str(texts["name"])))
 	content.add_child(_label(SMALL_FONT_SIZE, str(texts["subtitle"])))
+	var traits: String = str(texts.get("traits", ""))
+	if not traits.is_empty():
+		var traits_label: Label = _label(TRAITS_FONT_SIZE, traits)
+		traits_label.add_theme_color_override("font_color", TRAITS_COLOR)
+		content.add_child(traits_label)
 	content.add_child(HSeparator.new())
 	var body: Label = _label(FONT_SIZE, str(texts["body"]))
 	body.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY

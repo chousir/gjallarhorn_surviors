@@ -5,6 +5,7 @@ extends GutTest
 ## - schema 的每個欄位都要有 description（調參指南由它產生）。
 ## - 數值核心的資料檔（CORE_FILES）一定要有 schema。
 ## - 技能的跨欄位規則：skill_type = tags[0]；damage_category 和 scaling 一致，不造成傷害的是 none。
+##   格式範例 tests/fixtures/skill_examples/ 也要符合技能的 schema 與這些規則。
 ## 驗證器在 schema_checks.gd。
 
 const SchemaChecks = preload("res://tests/gates/schema_checks.gd")
@@ -34,6 +35,10 @@ const SCALE_FIELDS: Dictionary = {
 	"integer": [],
 }
 const SKILLS_PATTERN: String = "data/skills/*/*.json"
+const SKILL_SCHEMA_PATH: String = "res://docs/schema/skill.schema.json"
+## 技能的格式範例：不在 data/ 底下，另外驗證。
+const SKILL_EXAMPLES_DIR: String = "res://tests/fixtures/skill_examples"
+const SKILL_EXAMPLES: PackedStringArray = ["ex_spell_blade", "ex_sword_dance"]
 ## scaling → damage_category（S1.7-07；不造成傷害的技能是 none）。
 const CATEGORY_BY_SCALING: Dictionary[String, String] = {
 	"atk": "physical", "matk": "magical", "hybrid": "both"
@@ -152,7 +157,40 @@ func test_core_files_have_schemas() -> void:
 func test_skill_explicit_fields_are_consistent() -> void:
 	var skills: PackedStringArray = _matching(SKILLS_PATTERN)
 	assert_gt(skills.size(), 0, "有技能檔")
-	for path: String in skills:
+	_check_explicit_fields(skills)
+
+
+## 格式範例（tests/fixtures/skill_examples/：劍舞、法師混合技；不進遊戲）符合技能的 schema 與跨欄位規則。
+func test_skill_examples_are_valid() -> void:
+	var schema: Dictionary = DataLoader.load_json_dictionary(SKILL_SCHEMA_PATH)
+	var paths: PackedStringArray = []
+	for file: String in DirAccess.get_files_at(SKILL_EXAMPLES_DIR):
+		if file.ends_with(".json"):
+			paths.append(SKILL_EXAMPLES_DIR.path_join(file))
+	assert_eq(paths.size(), SKILL_EXAMPLES.size(), "格式範例的數量")
+	for example_id: String in SKILL_EXAMPLES:
+		assert_has(paths, SKILL_EXAMPLES_DIR.path_join(example_id + ".json"), example_id)
+	for path: String in paths:
+		var data: Dictionary = DataLoader.load_json_dictionary(path)
+		var problems: PackedStringArray = SchemaChecks.validate(data, schema, schema, path)
+		assert_true(problems.is_empty(), "%s：\n%s" % [path, "\n".join(problems)])
+	_check_explicit_fields(paths)
+	var blade: Dictionary = DataLoader.load_json_dictionary(
+		SKILL_EXAMPLES_DIR.path_join("ex_spell_blade.json")
+	)
+	assert_eq(str(blade.get("damage_category", "")), "both", "混合技是 both")
+	var dance: Dictionary = DataLoader.load_json_dictionary(
+		SKILL_EXAMPLES_DIR.path_join("ex_sword_dance.json")
+	)
+	var pulses: Array = (dance.get("params", {}) as Dictionary).get("pulses", [])
+	var multipliers: Array = []
+	for pulse: Variant in pulses:
+		multipliers.append(float((pulse as Dictionary).get("multiplier", 0.0)))
+	assert_eq(multipliers, [1.0, 0.8, 0.8], "劍舞三段的倍率")
+
+
+func _check_explicit_fields(paths: PackedStringArray) -> void:
+	for path: String in paths:
 		var skill: Dictionary = DataLoader.load_json_dictionary(path)
 		var skill_id: String = str(skill.get("id", path))
 		var tags: Array = skill.get("tags", [])

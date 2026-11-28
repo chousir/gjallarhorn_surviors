@@ -1,0 +1,35 @@
+{
+	"_doc": "格式範例（SX-28）：不進遊戲，只由 test_gate_schema 驗證合法。光環型的範圍技，三段向外擴展的脈衝，倍率 1.0／0.8／0.8。params.pulses 是格式示意，目前沒有行為腳本讀它。",
+	"id": "ex_sword_dance",
+	"name": "劍舞",
+	"desc": "以自身為中心連續揮舞三圈，一圈比一圈大。",
+	"class": "swordsman",
+	"tags": ["area"],
+	"behavior": "area",
+	"scaling": "atk",
+	"skill_type": "area",
+	"damage_category": "physical",
+	"range_style": "aura",
+	"element": "neutral",
+	"target_rule": "all_in_area",
+	"base_multiplier": 1.0,
+	"quality_stat": "damage",
+	"base_cooldown": 8.0,
+	"base_cast": 0.0,
+	"cast_threshold": "area",
+	"range": 3.0,
+	"is_basic_skill": false,
+	"affix_pool": ["damage", "cooldown", "area", "pulses"],
+	"god": "",
+	"icon": "res://assets/icons/skill_placeholder.png",
+	"greybox_color": "e0e0e0",
+	"params": {
+		"center": "self",
+		"pulses": [
+			{"radius": 2.0, "multiplier": 1.0, "delay": 0.0},
+			{"radius": 3.0, "multiplier": 0.8, "delay": 0.25},
+			{"radius": 4.0, "multiplier": 0.8, "delay": 0.5}
+		]
+	},
+	"on_hit": []
+}

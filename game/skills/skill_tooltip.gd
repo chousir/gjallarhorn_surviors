@@ -1,6 +1,7 @@
 class_name SkillTooltip
 extends RefCounted
-## 技能的拆解 tooltip（SV-05）：每擊傷害、總傷害、冷卻（冷卻點數併入急速時另列急速合計）、
+## 技能的拆解 tooltip（SV-05）：名稱下兩行是技能標示（SX-28，SkillLabels：類型・物理／吃 ATK・近戰／屬性・目標規則），
+## 接著每擊傷害、總傷害、冷卻（冷卻點數併入急速時另列急速合計）、
 ## 射程與範圍加成（曲線前後）、數量、必定穿透、爆擊、二重詠唱、強化來源、天賦來源。
 ## 全部由目前的數值即時算出（CharacterStats、SkillInstance 的詞條、RunState），所以和實際傷害一致。
 ## 文字走翻譯表；本類別只組字串，不建立介面。不依賴場景樹。
@@ -54,6 +55,7 @@ static func lines(battle: Battle, skill: SkillInstance) -> PackedStringArray:
 		tr_key("UI_TOOLTIP_TOTAL") % float(battle.run.damage_by_source.get(skill.id, 0.0)),
 		cooldown_line(skill.cooldown(stats), skill.base_cooldown()),
 	]
+	result = _with_labels(result, skill.data)
 	var range_raw: float = skill.affix(SkillInstance.AFFIX_RANGE)
 	var area_raw: float = (
 		skill.affix(SkillInstance.AFFIX_AREA) + skill.area_bonus + skill.burst_area
@@ -88,6 +90,7 @@ static func basic_lines(battle: Battle) -> PackedStringArray:
 		tr_key("UI_TOOLTIP_TOTAL") % float(battle.run.damage_by_source.get(attack.id, 0.0)),
 		cooldown_line(attack.interval, battle.basic_attack_base_interval()),
 	]
+	result = _with_labels(result, GameData.get_skill(attack.id))
 	var reach_raw: float = attack.affixes.get(SkillInstance.AFFIX_RANGE, 0.0) + attack.reach_bonus
 	var reach_curved: float = (
 		attack.reach / attack.base_reach - 1.0 if attack.base_reach > 0.0 else 0.0
@@ -109,6 +112,14 @@ static func basic_lines(battle: Battle) -> PackedStringArray:
 	result.append_array(_shared_lines(battle))
 	result.append(tr_key("UI_TOOLTIP_TALENTS") % talent_text(battle.stats, attack.talent_affixes))
 	result.append_array(god_lines(battle, attack.id))
+	return result
+
+
+## 技能標示（SX-28）插在名稱那一行後面。
+static func _with_labels(lines: PackedStringArray, data: Dictionary) -> PackedStringArray:
+	var result: PackedStringArray = lines.slice(0, 1)
+	result.append_array(SkillLabels.tooltip_lines(data))
+	result.append_array(lines.slice(1))
 	return result
 
 

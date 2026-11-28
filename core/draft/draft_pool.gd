@@ -15,6 +15,9 @@ extends RefCounted
 ## 專注的技能 ×3。
 ## 抽三張【提案】：依權重不放回抽，同一個技能只出一張；不同技能不夠三個時，用同技能的其他詞條補，
 ## 仍不夠就少於三張（0 張時 Battle 直接跳過這次升級）。
+## 新技能優先（SX-06 2026-11-27 修訂，draft 區段 new_skill_priority）：開啟時技能欄未滿，先從新技能卡
+## 依權重抽（不重複），不足三張才照上面的規則補強化卡。重抽全部走 draw，同樣優先；重抽單張與放逐的
+## 換卡（replacement_pool）照舊。
 ## 強化卡的品質依第 13 節的機率（含發現率）判定，數值依詞條的 scale 取值（affix_value）。新技能卡也擲品質（SX-17），
 ## 數值是學到時的品質加成（draft 區段的 new_skill_quality_bonus，依品質序號取值）。
 ##
@@ -43,6 +46,8 @@ const SCALE_MULTIPLIER: String = "multiplier"
 const SCALE_INTEGER: String = "integer"
 ## 詞條的 fixed_quality：這個詞條的卡固定是這個品質序號。
 const FIXED_QUALITY: String = "fixed_quality"
+## draft 區段的開關：技能欄未滿時新技能優先（SX-06；鍵缺少時 false = 舊規則）。
+const NEW_SKILL_PRIORITY: String = "new_skill_priority"
 
 
 ## 建立候選池（每張卡已含權重，還沒有品質）。
@@ -83,6 +88,16 @@ static func draw(
 	var pool: Array[DraftCard] = without(candidates(context), exclude)
 	var picked: Array[DraftCard] = []
 	var used_skills: PackedStringArray = []
+	# 新技能優先（SX-06 2026-11-27 修訂）：技能欄未滿時先抽新技能卡（滿欄時卡池沒有新技能卡）。
+	# 關閉時完全不經過這一段（亂數用量和舊規則相同）。
+	if bool(context.config.get(NEW_SKILL_PRIORITY, false)):
+		while picked.size() < count:
+			var card: DraftCard = _pick(_of_kind(pool, DraftCard.Kind.NEW_SKILL), rng)
+			if card == null:
+				break
+			picked.append(card)
+			used_skills.append(card.skill_id)
+			pool.erase(card)
 	# 第一輪：不同技能。
 	while picked.size() < count:
 		var allowed: Array[DraftCard] = []
@@ -422,6 +437,14 @@ static func _weight(context: DraftContext, skill: Dictionary) -> float:
 
 static func _focus(context: DraftContext, target_id: String) -> float:
 	return FOCUS_MULTIPLIER if context.focused.has(target_id) else 1.0
+
+
+static func _of_kind(cards: Array[DraftCard], kind: DraftCard.Kind) -> Array[DraftCard]:
+	var result: Array[DraftCard] = []
+	for card: DraftCard in cards:
+		if card.kind == kind:
+			result.append(card)
+	return result
 
 
 static func _pick(cards: Array[DraftCard], rng: Rng) -> DraftCard:

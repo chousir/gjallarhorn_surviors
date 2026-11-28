@@ -1,9 +1,10 @@
 extends AutoTestScenario
 ## levelup_ui：升級三選一的介面（SV-06～07、S1.5-03、SX-06）。
-## 1. 一次撿到兩級的經驗：出現三張卡（截圖；新技能卡寫詠唱與冷卻），技能欄圖示列只有普攻；選卡期間計時停止；按 2 選第二張，接著出現第二組，
+## 1. 一次撿到兩級的經驗：出現三張卡，技能欄是空的所以三張都是新技能（SX-06 新技能優先）；每張有技能標示
+##    （SX-28「物理／吃 ATK・近戰…」）（截圖；新技能卡寫詠唱與冷卻），技能欄圖示列只有普攻；選卡期間計時停止；按 2 選第二張，接著出現第二組，
 ##    用數字鍵盤的 1 選第一張，介面關閉。
-## 2. 用除錯面板把技能欄裝滿 4 格，再升一級：只出強化卡（品質外框）；滑鼠停在圖示列的第一個技能上
-##    顯示 tooltip（截圖）；滑鼠點第一張。
+## 2. 用除錯面板把技能欄裝滿 4 格，再升一級：只出強化卡（品質外框、技能標示）；滑鼠停在圖示列的第一個技能上
+##    顯示 tooltip，第二、三行是技能標示（截圖）；滑鼠點第一張。
 ## 3. 選完後戰鬥繼續（計時走動）。
 ## 第 1 與第 2 步之間：指定一組含有烈焰爆斬（詠唱 0.6 秒）的新技能卡，確認卡片寫詠唱與冷卻（截圖），選它。
 ## 第 2 與第 3 步之間：指定三張傳說強化卡（SX-27）：品質行寫「傳說・史詩 +x + 稀有 +y」、效果行寫合計
@@ -74,6 +75,14 @@ func _two_levels() -> void:
 	for k: int in panel.card_texts.size():
 		var texts: Dictionary = panel.card_texts[k]
 		check(not str(texts["name"]).is_empty(), "卡片有名稱：%s" % texts["name"])
+		# 新技能優先（SX-06 2026-11-27 修訂）：技能欄是空的，三張都是新技能。
+		check(
+			_battle.draft_cards[k].kind == DraftCard.Kind.NEW_SKILL,
+			"技能欄未滿：第 %d 張是新技能（%s）" % [k + 1, _battle.draft_cards[k].skill_id]
+		)
+		# 技能標示（SX-28）。
+		var data: Dictionary = GameData.get_skill(_battle.draft_cards[k].skill_id)
+		check_equal(str(texts["traits"]), SkillLabels.card_text(data), "第 %d 張的技能標示" % [k + 1])
 		if _battle.draft_cards[k].kind == DraftCard.Kind.NEW_SKILL:
 			check(
 				str(texts["subtitle"]).contains(tr("UI_CARD_COOLDOWN").split(" ")[0]),
@@ -138,6 +147,7 @@ func _full_slots() -> void:
 		check(card.kind == DraftCard.Kind.AFFIX, "滿欄只出強化卡（%s %s）" % [card.skill_id, card.affix_id])
 	for texts: Dictionary in panel.card_texts:
 		check(not str(texts["quality"]).is_empty(), "強化卡標示品質：%s" % texts["quality"])
+		check(str(texts["traits"]).contains("／吃 "), "強化卡有技能標示：%s" % texts["traits"])
 	var slot: Control = panel.skill_bar.slots[1]
 	await move_mouse(slot.get_global_rect().get_center())
 	await wait_frames(3)
@@ -145,6 +155,10 @@ func _full_slots() -> void:
 	var first_name: String = tr("SKILL_%s_NAME" % _battle.skills.skills[0].id.to_upper())
 	var first_line: String = panel.skill_bar.tooltip_label.text.get_slice("\n", 0)
 	check(first_line.contains(first_name), "tooltip 是第一個技能（%s）" % first_line)
+	var label_lines: PackedStringArray = SkillLabels.tooltip_lines(_battle.skills.skills[0].data)
+	var tooltip_text: String = panel.skill_bar.tooltip_label.text
+	check_equal(tooltip_text.get_slice("\n", 1), label_lines[0], "tooltip 第二行是技能標示")
+	check_equal(tooltip_text.get_slice("\n", 2), label_lines[1], "tooltip 第三行是技能標示")
 	await screenshot("02_upgrades")
 	await wait_frames(SETTLE_FRAMES)
 	var chosen: DraftCard = _battle.draft_cards[0]

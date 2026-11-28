@@ -61,6 +61,7 @@
 - 會換場景的輸入：先 `set_input_as_handled()` 再換；換完 `get_viewport()` 是空的。
 - `Camera3D` 進樹前不能 `look_at`，改設 `transform`。`Environment` 是場景的子資源，改了會留到下次載入。
 - Packed 陣列傳進函式會被複製：在輔助函式裡改元素不會改到成員。
+- `const X: Array[PackedStringArray] = [["a", "b"], …]` 這種巢狀字面值常數，迴圈讀出來的內容不對而且沒有錯誤（`SkillLabels` 的標示整行變空）；改用 `Dictionary[String, String]` 就正常（原因沒查）。
 - `Rect2.has_point` 不含右緣與下緣。MultiMesh 的 `buffer` 在 headless 下讀回來是空的。
 - JSON 讀回的數字都是浮點數（存檔用 `SaveSchema` 的預設值型別與 `INT_MAP_FIELDS` 轉回）。
 - 透視鏡頭照到的地面是梯形：夾限用內接矩形（`FollowCamera.view_extents()`）。

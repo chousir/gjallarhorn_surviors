@@ -1,7 +1,7 @@
 {
 	"$schema": "http://json-schema.org/draft-07/schema#",
 	"title": "主動技能與普攻",
-	"description": "data/skills/<職業>/<技能>.json：一個檔一個技能（含普攻，behavior = basic_attack）。新增技能照 .claude/skills/add-skill 的檢查表。skill_type 必須等於 tags[0]、damage_category 和 scaling 一致（test_gate_schema 檢查）。",
+	"description": "data/skills/<職業>/<技能>.json：一個檔一個技能（含普攻，behavior = basic_attack）。新增技能照 .claude/skills/add-skill 的檢查表。skill_type 必須等於 tags[0]、damage_category 和 scaling 一致（test_gate_schema 檢查）。格式範例（劍舞、法師混合技，不進遊戲）在 tests/fixtures/skill_examples/，同一個閘門驗證。",
 	"x-data": ["data/skills/*/*.json"],
 	"x-spec": "S1.5-04、S1.7-07、SX-28",
 	"type": "object",

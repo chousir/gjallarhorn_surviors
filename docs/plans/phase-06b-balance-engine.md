@@ -501,6 +501,17 @@ tools/gen_balance_guide.gd        【新增】產生 BALANCE_GUIDE.md；--check
 - **現行資料切換**：`new_skill_priority` → `true`。
 - **畫面**：情境 `levelup_ui` 看卡面標示，`sw_skills`／`mg_skills` 看 tooltip；新技能優先用單元測試。
 
+**實作紀錄（WP6B.7 完成，後續工作包要知道的）**
+
+- 新技能優先：`DraftPool.draw` 開頭多一段（`NEW_SKILL_PRIORITY`，鍵缺少或 false 時完全不經過，亂數用量和舊規則相同，凍結快照不變）。重抽全部走 `draw(exclude)`，同樣優先；重抽單張、放逐的補位（`replacement_pool`）照舊，所以**放逐新技能卡時補上的可能是強化卡**（即使還有其他新技能可學）。
+- 技能標示：`SkillLabels`（`game/skills/skill_labels.gd`）組「類型・物理／吃 ATK・近戰・無屬性・單一目標」，翻譯鍵 `SKILL_CATEGORY_`／`SKILL_RANGE_`／`SKILL_ELEMENT_`／`SKILL_TARGET_`（schema 的每個 enum 值都有，`test_skill_labels` 檢查）。一行太長會在詞中間斷開，所以卡片與 tooltip 都分兩行：
+  - 升級卡（`SkillLabels.card_text`，`card_texts[k]["traits"]`）：副標下面「物理／吃 ATK・光環」「火屬性・範圍內全部」，不含類型；強化卡的副標改成「類型・Lv.n → Lv.n+1」。
+  - 卡片圖示從名稱上面（96）移到名稱左邊（52）讓出高度；道具、神祇卡共用這個版面。順帶解決了「說明三行時品質行超出卡框」（`levelup_ui/01b_cast_card`）。
+  - tooltip（`SkillLabels.tooltip_lines`）：名稱下兩行「單體・物理／吃 ATK・近戰」「無屬性・單一目標」，普攻也有。
+- tooltip 的截圖證據是 `levelup_ui/02_upgrades`（滑鼠停在技能列），`sw_skills`／`mg_skills` 沒有截 tooltip，沒有另加。
+- 格式範例：`tests/fixtures/skill_examples/ex_sword_dance.json`、`ex_spell_blade.json`；`test_gate_schema.test_skill_examples_are_valid` 用技能的 schema 與跨欄位規則驗證。第 4 節說劍舞的標籤陣列「另外保留近戰」，但 `tags` 只能放 8 類類型（schema 的 enum），所以**沒有寫近戰**；`range_style: "aura"` 照第 4 節。劍舞的 `params.pulses` 只是格式示意，沒有行為腳本讀它。
+- 卡池規則：`test_draft_priority`（新技能優先 7 項 + 8 類技能各抽 2000 次不出 `tags[skill_type]` 以外的詞條，每類都要真的抽到強化卡）。卡池本身不過濾詞條，合法性靠資料（`test_data_schema` 的 `_check_affix_pool`）。
+
 #### WP6B.8 雙效神祇、藥水、經驗等級差
 
 - **雙效神祇**：`kind: "fortune"`；每張卡是「神祇 + 兩個詞條 + 品質」，兩個詞條同時給；可以重複取得並累加；和轉化神祇、一般神祇共用 SX-07 的「只能一位」與「變換神祇」特權。寶箱卡池權重 `fortune_god_weight`（切成和一般神祇相同）。
@@ -603,7 +614,7 @@ WP6B.0 已在 `01-spec.md` 加上新條目與修訂說明（標「WP6B.x 起生�
 - [x] 範圍 soft cap、射程與移速雙曲、冷卻卡併入急速（WP6B.4）
 - [x] 品質權重、指數發現率、強化倍率與 dual、武器品質倍率、頭目排除普通（WP6B.5）
 - [x] 數量卡上限、+投射物永遠普通 +1、整數依品質、「目標」、貫穿 8 隻（WP6B.6）
-- [ ] 新技能優先、技能標示（WP6B.7）
+- [x] 新技能優先、技能標示（WP6B.7）
 - [ ] 雙效神祇、限時藥水、經驗等級差（WP6B.8）
 - [ ] respones 第十節全部通過（WP6B.9）
 - [ ] 工作台：6 個曲線子頁、承傷計算機、素質模擬器、總覽、匯出；公式一致性進 `check.ps1`（WP6B.10）
