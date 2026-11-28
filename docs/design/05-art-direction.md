@@ -171,6 +171,8 @@
 4. `bake_vat.py`：把一般怪的動作烘焙成頂點動畫貼圖（VAT，供 MultiMesh 使用），用 UV2 定址頂點。
 5. `export_gltf.py`：匯出 glTF 到 `assets/`，附加工報告與預覽圖。
 
+2026-11-28 的角色試作已先寫出原型（`08-asset-pipeline.md` 4.6）：`pilot_assemble.py` 是 `normalize.py` 加上「部件對齊到基底」的那一段，`pilot_lod.py` 是 `conform.py` 加上身體隱藏遮罩與給 Mixamo 的 FBX。WP7.0 依它們整理成上面的腳本，並把常數搬進 `pipelines/p1_player.json`。
+
 外部 AGY 工作區的 `PIPELINE_CHARACTER.md`（MPFB2 + Rigify、高跟、披風動態骨架、每件 40～60k 面）和第 4 節、`08-asset-pipeline.md` 4.4 的規則衝突，**P1 不採用**。
 
 ### 面數與貼圖預算【提案】

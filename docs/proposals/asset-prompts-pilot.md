@@ -20,6 +20,7 @@
   2. A2 頭的特寫（上傳該性別的身體圖）。
   3. A3 髮型（上傳該性別的頭的圖當合身依據）、A4 服裝（上傳該性別的身體圖當合身依據）。女性先各生一張當樣品，其餘等 WP7.6 的結果。
 - 生出來的圖請檢查：三個視角是同一個設計、沒有多出來的東西、沒有文字。不合就重生，不用修圖。
+- **送 Tripo 前我會再跑兩個檢查**（2026-11-28 試作後加的）：`tools/tripo/split_sheet.py` 裁成三個視角，`tools/tripo/check_pose.py` 比較服裝和身體的手臂（袖子）、腿（褲管）角度。差超過 5° 就先給你看疊圖，建議重生那張圖；你也可以選擇不重生，組裝時由腳本把袖子轉過去（試作的法袍上衣就是這樣，效果可以，但布料會被稍微扭到）。
 - 放置位置：`art_source/ref3d/<類別>/<檔名>`，檔名寫在每一段的標題下面。重生的版本把 `v1` 改成 `v2`，舊的留著。
 - 圖生好就可以放進去，不佔我的工作包；Tripo 與 Blender 的部分排在階段 7。
 
@@ -135,6 +136,8 @@ empty, and through it only the inside of the hair piece is visible.
 Hair rules: the hair is one neutral light ash-grey color (#b8b8b8) with visible strand detail, matte,
 with no highlights of any other color (it will be tinted later). The hair is made of solid, clumped,
 sculpted-looking volumes: no loose flyaway strands, no thin wisps, no transparency.
+The hair covers the whole top and back of the skull: no bare scalp, no visible skin along the parting or
+at the crown.
 The hair stays close to the skull and inside these limits: nothing hangs below the base of the neck,
 nothing covers the eyebrows or the eyes, and nothing spreads sideways further than a hand's width past
 the ears (so that collars, shoulder armor and headgear never pass through it).
@@ -161,7 +164,8 @@ Hairstyle:
 
 - 先做女性的兩套：板甲（劍士可穿）與法袍（魔法師可穿），共 6 張。P1 首筆閘門（WP7.6）只送其中一套，通過後再送另一套與男性版。
 - 每張的組成：**共用段**（前面那段）→ **部件共用段**（下面）→ **該部件的規則**（上衣、下衣或鞋子三選一）→ **該部件的描述**。
-- 每張都上傳 `body_f` 的身體圖當合身依據（男性版上傳 `body_m`）。
+- 每張都上傳 `body_f` 的身體圖當合身依據（男性版上傳 `body_m`），**而且要放在第一張**；只附風格參考圖、沒附身體圖時，衣服的姿勢會照風格參考圖。
+- **姿勢要和身體圖一模一樣**（2026-11-28 試作的教訓）：法袍上衣的袖子和垂直線夾 22°，身體的手臂是 33°，差了 11°，組裝時要把袖子轉過去。下面的部件共用段已加上手臂與腿的角度要求；生好之後我用 `check_pose.py` 量，差超過 5° 會先告訴你。
 - 檔名：`art_source/ref3d/player/<部件 ID>_sheet_v1.png`，部件 ID 寫在每段描述的標題。
 - 生好請檢查：三個視角是同一件、圖上只有這一個部件、沒有身體或半透明的人形、沒有文字。不合就重生。
 - 這兩套都是長袖、全包的；之後要做無袖、露肚子的，把描述寫成那樣就好（露出的皮膚由基底身體顯示）。
@@ -169,9 +173,12 @@ Hairstyle:
 **部件共用段**
 
 ```text
-Use the attached image only as the fit reference: the garment must fit this exact body in this exact
-A-pose, and it is drawn in the same three views, at the same framing and the same scale as the attached
-image.
+Use the first attached image only as the fit reference: the garment must fit this exact body in this
+exact A-pose, and it is drawn in the same three views, at the same framing and the same scale as the
+attached image.
+Copy the pose exactly: the sleeves hang away from the body at exactly the same angle as the arms in the
+attached image (the same distance between wrist and hip), and the trouser legs stand exactly as wide
+apart as the legs. Do not bring the sleeves closer to the body and do not straighten the legs.
 Subject: ONLY ONE garment piece, shown empty on an invisible mannequin (a "ghost mannequin" product
 shot). It keeps exactly the shape it has when worn on that body, but no body is drawn: no head, no neck,
 no hands, no feet, no skin anywhere, and no faint, ghosted or semi-transparent body. The openings are
