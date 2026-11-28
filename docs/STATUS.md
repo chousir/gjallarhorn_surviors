@@ -8,7 +8,7 @@
 - **階段**：**6B 數值引擎與調參工作台**（`phase-06b-balance-engine.md`，3／12：WP6B.0～6B.2 完成）。階段 6 的工作包都完成（驗收清單只剩「追溯表的規格 ID 都是已驗證」，要使用者試玩 `phase-06-regression.md`）；階段 1～5、3A、3B、6A 也已完成。
 - **下一個工作包**：**WP6B.3 防禦與素質**（規劃書第 7 節 B；快照維持舊行為，現行資料切換 DEF 80、迴避 50%、承傷取整、吸血額度）。WP6B.2 留下的接點見規劃書 WP6B.2 的「實作紀錄」。
 - 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
-- 階段 7 規劃書已依 D-19 重寫（2026-11-28，`phase-07-art-3d.md`）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產；排在 WP6B.11 之後。Tripo 改用 Studio 訂閱的 MCP（D-20，已裝好、登入）：WP7.5 開工才訂閱，六個閘門約 315～355 積分。開工前要你：處理第 47 項、把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
+- 階段 7 規劃書已依 D-19 重寫（2026-11-28，`phase-07-art-3d.md`）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產；排在 WP6B.11 之後。Tripo 改用 Studio 訂閱的 MCP（D-20，已裝好、登入）：WP7.5 開工才訂閱，六個閘門約 460～500 積分。開工前要你：處理第 47 項、把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
 - WP6.5 定案：平衡報告 `docs/reports/phase-06-balance.md`（範本角色、矩陣、`RunBot` 會躲落石與礦車）；`test_bot_run` 用範本角色 `sw_weapon`／`mg_fire` 種子 2，角色檔凍結在 `tests/fixtures/balance_profiles.json`。
 - 頭目 `BossController`、`MonsterCast`、`HazardField`、`PlayerStatuses`（元素 `elements.json`）。
 - 卡片部位 `slots`（存檔 v2 遷移退回鑲錯的卡；之後改 `slots` 不會自動退）、`AttributeReset`、`TalentConditions`。
@@ -27,7 +27,8 @@
 
 55. **階段 7 規劃書的【提案】**（`phase-07-art-3d.md` 第 5 節；沒有回覆就照做，每一項都可以在對應的閘門推翻）：
    - Tripo 路線改成「H 系列高細節 + 專案重拓撲與烘焙」，P2 只當停損。這是我上網查證後的結論，見 `08-asset-pipeline.md` 8.1。
-   - 預算分配（一個月 3,000 = 2,205 + 預備 795）、三種一般怪變體各自生成、生成衝刺（`05-art-direction.md` 第 4 節）。
+   - 預算分配（一個月 3,000 = 2,735 + 預備 265）、三種一般怪變體各自生成、生成衝刺（`05-art-direction.md` 第 4 節）。
+   - 服裝新提示詞（每個部件一張）在 `asset-prompts-pilot.md` A4；非人形怪的提示詞 A5 還沒寫。
    - 免費積分的測試模型在 `art_source/tripo_raw/_test_draugr_free_20261128/`（屍鬼單圖，參考 30 積分），實際扣 30（餘額 170）；當 WP7.5 的候選。
    - 面數表、陰影與層級的對策、GPU 監看門檻。
 
