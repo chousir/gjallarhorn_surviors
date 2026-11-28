@@ -24,6 +24,9 @@ art_source/downloads/
 art_source/tripo_raw/**/*
 !art_source/tripo_raw/**/
 !art_source/tripo_raw/**/request.json
+# Mixamo 的原始檔不能再散布，不進版控（2026-11-28 角色試作）
+art_source/mixamo/**/*.fbx
+art_source/mixamo/**/*.zip
 
 # 匯出產物
 build/

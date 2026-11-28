@@ -4,7 +4,9 @@
 
 做法：
 - 背景色取四個角的中位數；和背景差超過門檻的像素算主體。
-- 依欄位把主體分成左右分開的幾塊，取最寬的三塊（由左到右對應 --views）。
+- 依欄位把主體分成左右分開的幾塊；去掉很窄的雜點後，用最大的幾個空隙把它們分成三組（由左到右對應 --views）。
+  一個視角裡有兩個物件也可以（例如鞋子的正面、背面是左右兩隻）。
+- 上下範圍先取內容多的列再往外延伸到空白列，避開背景上分開的淡污點。
 - 所有視角共用同一個上下範圍與正方形尺寸（保留相對比例與地面高度），四周留邊後貼到背景色的正方形上。
 - 只有一兩個像素高、橫跨好幾塊的細線（地平線）不算主體。
 
@@ -22,6 +24,8 @@ from PIL import Image
 DIFF_THRESHOLD = 24
 MIN_COLUMN_PIXELS = 3
 MERGE_GAP_RATIO = 0.006
+MIN_SEG_RATIO = 0.01
+ROW_CORE_RATIO = 0.05
 MARGIN_RATIO = 0.06
 LINE_MAX_THICKNESS = 4
 
@@ -90,6 +94,34 @@ def runs(flags: list, merge_gap: int) -> list:
     return merged
 
 
+def group_by_gaps(segs: list, n: int) -> list:
+    """用最大的 n-1 個空隙當分界，把左到右排好的區段合成 n 組。"""
+    gaps = sorted(range(len(segs) - 1), key=lambda i: segs[i + 1][0] - segs[i][1], reverse=True)
+    cuts = sorted(gaps[: n - 1])
+    groups = []
+    start = 0
+    for c in cuts + [len(segs) - 1]:
+        groups.append([segs[start][0], segs[c][1]])
+        start = c + 1
+    return groups
+
+
+def row_range(mask: list, segs: list) -> tuple:
+    """主體的上下範圍：先取內容夠多的列（最多那列的 5%），再往外延伸到第一個全空的列。
+
+    背景上很淡、和主體分開的污點（中間隔著空白列）不會被算進來。
+    """
+    counts = [sum(sum(row[x0 : x1 + 1]) for x0, x1 in segs) for row in mask]
+    peak = max(counts)
+    core = [y for y, c in enumerate(counts) if c >= peak * ROW_CORE_RATIO]
+    y0, y1 = core[0], core[-1]
+    while y0 > 0 and counts[y0 - 1] > 0:
+        y0 -= 1
+    while y1 < len(counts) - 1 and counts[y1 + 1] > 0:
+        y1 += 1
+    return y0, y1
+
+
 def split(sheet: pathlib.Path, out_dir: pathlib.Path, views: list) -> dict:
     img = Image.open(sheet).convert("RGB")
     w, h = img.size
@@ -98,14 +130,14 @@ def split(sheet: pathlib.Path, out_dir: pathlib.Path, views: list) -> dict:
     remove_thin_lines(mask)
     col_counts = [sum(mask[y][x] for y in range(h)) for x in range(w)]
     segs = runs([c >= MIN_COLUMN_PIXELS for c in col_counts], int(w * MERGE_GAP_RATIO))
-    segs = sorted(sorted(segs, key=lambda s: s[1] - s[0], reverse=True)[: len(views)])
-    if len(segs) != len(views):
-        raise SystemExit(f"找到 {len(segs)} 塊主體，預期 {len(views)} 塊：{sheet}")
+    segs = [s for s in segs if s[1] - s[0] + 1 >= w * MIN_SEG_RATIO]
+    if len(segs) < len(views):
+        raise SystemExit(f"找到 {len(segs)} 塊主體，預期至少 {len(views)} 塊：{sheet}")
+    segs = group_by_gaps(segs, len(views))
     out_dir.mkdir(parents=True, exist_ok=True)
     result = {"sheet": str(sheet), "background": bg, "views": {}}
     # 所有視角用同一個上下範圍與同一個正方形尺寸，保留視角之間的相對比例與地面高度
-    ys = [y for y in range(h) if any(any(mask[y][x0 : x1 + 1]) for x0, x1 in segs)]
-    y0, y1 = ys[0], ys[-1]
+    y0, y1 = row_range(mask, segs)
     bh = y1 - y0 + 1
     side = int(max([bh] + [x1 - x0 + 1 for x0, x1 in segs]) * (1 + 2 * MARGIN_RATIO))
     for name, (x0, x1) in zip(views, segs):
