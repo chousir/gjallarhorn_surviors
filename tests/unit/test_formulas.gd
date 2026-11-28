@@ -19,7 +19,8 @@ const RUN_LEVEL_DAMAGE_VECTORS: Array[Array] = [
 
 
 func _haste_base() -> float:
-	return float(GameData.get_balance_section("cooldown_curve").get("haste_base", 0.0))
+	var curves: Dictionary = GameData.get_balance_section("curves")
+	return float((curves.get("cooldown", {}) as Dictionary).get("base", 0.0))
 
 
 func _run_level(key: String) -> float:

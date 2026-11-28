@@ -87,6 +87,7 @@
 	"balance": {
 		"gear": {
 			"tier_count": 10,
+			"base_tier_growth": 0.1,
 			"affix_tier_growth": 0.1,
 			"gs_per_tier": 10.0,
 			"gs_per_refine": 2.0,

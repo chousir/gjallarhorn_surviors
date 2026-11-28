@@ -9,25 +9,12 @@ extends RefCounted
 ## - 本檔留下每一下都要算的公式（技能傷害、承傷）與曲線的形狀（冷卻、本局等級、經驗……）；
 ##   它們的係數放在平衡區段，由呼叫端當參數傳進來。本檔不讀檔、不依賴 GameData。
 ## 百分比一律用小數表示（0.2 = 20%）。
-
-# ---- 第 10 節：回復【規格】 ----
-## 烤肉回復最大 HP 的 15%，至少 30 點（S1.7-12）。
-const MEAT_HEAL_RATIO: float = 0.15
-const MEAT_HEAL_MIN: float = 30.0
-
-# ---- 第 12 節：貫穿【規格】 ----
-const PIERCE_CHANCE_CAP: float = 0.75
+## 規格值（烤肉 15%／至少 30、貫穿上限 75%、滑桿每項 20%、階級成長 10%、減傷上限 60%）也在資料檔，
+## 由資料閘門（test_gate_formulas）鎖住；收益遞減曲線在 Curves，硬上限在 StatCaps。
 
 # ---- 第 13 節：品質 ----
 ## 五種品質的最大序號（普通 0 … 傳說 4）。
 const QUALITY_MAX_INDEX: int = 4
-
-# ---- 第 15 節：難度滑桿【規格】 ----
-## 每個滑桿全滿時的戰利品加成。
-const LOOT_BONUS_PER_SLIDER: float = 0.2
-
-# ---- 第 16 節：裝備階級【規格，解讀為線性】 ----
-const TIER_GROWTH: float = 0.1
 
 # ---- 第 21 節：結算經驗 ----
 ## 乘法的浮點誤差（例如 0.35 × 20 = 6.999…）不要讓 floor 少給 1 點。
@@ -63,13 +50,13 @@ static func run_level_damage_multiplier(level: int, per_level: float) -> float:
 # ==== 第 4 節：急速與冷卻【規格】 ====
 
 
-## 冷卻倍率 = 基準 ÷ (基準 + 急速)。基準 100 在平衡區段 cooldown_curve.haste_base。
+## 冷卻倍率 = 基準 ÷ (基準 + 急速)。基準 100 在平衡區段 curves.cooldown.base。
 static func cooldown_multiplier(haste: float, haste_base: float) -> float:
 	return haste_base / (haste_base + haste)
 
 
 ## 冷卻縮減點數的縮減比例（D-14）= 上限 × 點數 ÷ (點數 + 半值點數)：邊際遞減、永遠小於上限。
-## 上限【使用者】0.25、半值點數【提案】20，都在平衡區段 cooldown_points。
+## 上限【使用者】0.25、半值點數【提案】20，在平衡區段 curves.cooldown 的 separate_cap、separate_half。
 static func cooldown_reduction_ratio(points: float, cap: float, half_points: float) -> float:
 	if points <= 0.0 or cap <= 0.0:
 		return 0.0
@@ -102,7 +89,8 @@ static func run_level_hp_multiplier(level: int, per_level: float) -> float:
 # ==== 第 9 節：承傷【規格】 ====
 
 
-## 裝備 DEF% = 總 DEF ÷ (總 DEF + 常數)【提案：常數 100，平衡區段 combat_stats.def_constant】。
+## 裝備 DEF% = 總 DEF ÷ (總 DEF + 常數)【提案：常數 100，平衡區段 curves.def.constant】。
+## 角色身上的 DEF% 由 CharacterStats 依 curves.def 走 Curves（同一條 ratio 曲線）。
 static func def_percent(total_def: float, constant: float) -> float:
 	if total_def <= 0.0:
 		return 0.0
@@ -110,7 +98,7 @@ static func def_percent(total_def: float, constant: float) -> float:
 
 
 ## 未迴避時的最終傷害 = max(最低, (怪物傷害 − 固定護甲) × (1 − 百分比減傷) × (1 − 裝備 DEF%))，
-## 百分比減傷以 reduction_cap 為上限。上限 0.6 與最低 1 在平衡區段 damage_taken。
+## 百分比減傷以 reduction_cap 為上限。上限 0.6 與最低 1 在平衡區段 caps（damage_reduction、min_damage_taken）。
 ## 迴避在呼叫端先判定（成功就是 Miss、傷害 0）。
 static func damage_taken(
 	raw_damage: float,
@@ -133,9 +121,12 @@ static func max_hp_percent_damage(max_hp: float, ratio: float) -> float:
 # 自然回復與治療量倍率是 data/stats/attributes.json 的算式 regen、heal_multiplier。
 
 
-## 烤肉回復量 = max(30, 最大 HP × 15%) × 治療量倍率（CharacterStats.heal_multiplier）。
-static func meat_heal(max_hp_value: float, heal_multiplier: float) -> float:
-	return maxf(MEAT_HEAL_MIN, max_hp_value * MEAT_HEAL_RATIO) * heal_multiplier
+## 烤肉回復量 = max(最低, 最大 HP × 比例) × 治療量倍率（CharacterStats.heal_multiplier）。
+## 比例 15%、最低 30【規格 S1.7-12】在平衡區段 meat 的 heal_ratio、heal_min（MeatSupply 讀）。
+static func meat_heal(
+	max_hp_value: float, heal_multiplier: float, ratio: float, minimum: float
+) -> float:
+	return maxf(minimum, max_hp_value * ratio) * heal_multiplier
 
 
 ## 升級回復量 = 最大 HP × 比例（以升級後的最大 HP 計；比例 0.3 在平衡區段 run_level.heal_ratio）。
@@ -158,9 +149,10 @@ static func run_level_xp_to_next(
 # ==== 第 12 節：貫穿【規格】 ====
 
 
-## 每穿過一個敵人的貫穿機率 = min(75%, 所有來源加總)。
-static func pierce_chance(total: float) -> float:
-	return clampf(total, 0.0, PIERCE_CHANCE_CAP)
+## 每穿過一個敵人的貫穿機率 = min(上限, 所有來源加總)。上限 75%【規格 S1.5-07】在平衡區段
+## caps.pierce_chance（StatCaps.PIERCE_CHANCE）。
+static func pierce_chance(total: float, cap: float) -> float:
+	return clampf(total, 0.0, cap)
 
 
 # ==== 第 13 節：品質 ====
@@ -174,7 +166,7 @@ static func quality_value(minimum: float, maximum: float, quality_index: int) ->
 
 ## 第 13 節【提案】：品質機率（權重，五種品質依序為普通、優良、稀有、史詩、傳說）。
 ## 發現率每 10% 從「普通」移走 shift 個百分點，依 split（2：1.5：1：0.5）分給較高的四種品質；
-## 普通降到 0 之後，再高的發現率不再有效果。base、shift、split 在平衡區段 draft。
+## 普通降到 0 之後，再高的發現率不再有效果。base、shift、split 在平衡區段 quality。
 static func quality_weights(
 	discovery: float, base: PackedFloat32Array, shift_per_10pct: float, split: PackedFloat32Array
 ) -> PackedFloat32Array:
@@ -203,20 +195,22 @@ static func chest_price(
 # ==== 第 15 節：難度滑桿與戰利品 ====
 
 
-## 戰利品加成 = 20% × (t₁ + … + t₅)【規格】；每個 t 夾在 0～1。
-static func loot_bonus(sliders: PackedFloat32Array) -> float:
+## 戰利品加成 = 每項 × (t₁ + … + t₅)；每個 t 夾在 0～1。每項 20%【規格 S1.8-03】在平衡區段
+## difficulty.loot_bonus_per_slider。
+static func loot_bonus(sliders: PackedFloat32Array, per_slider: float) -> float:
 	var total: float = 0.0
 	for position: float in sliders:
 		total += clampf(position, 0.0, 1.0)
-	return LOOT_BONUS_PER_SLIDER * total
+	return per_slider * total
 
 
 # ==== 第 16 節：裝備數值 ====
 
 
-## Tier n 基礎 = Tier 1 基礎 × (1 + 0.1 × (n − 1))【規格，解讀為線性】。
-static func tier_base_value(tier1_value: float, tier: int) -> float:
-	return tier1_value * (1.0 + TIER_GROWTH * float(tier - 1))
+## Tier n 基礎 = Tier 1 基礎 × (1 + 成長 × (n − 1))【規格，解讀為線性】。成長 0.1【規格 S1.9-02】在平衡區段
+## gear.base_tier_growth（詞綴的成長是另一個係數 gear.affix_tier_growth）。
+static func tier_base_value(tier1_value: float, tier: int, growth: float) -> float:
+	return tier1_value * (1.0 + growth * float(tier - 1))
 
 
 ## 第 16 節【提案】：詞綴數值的階級成長 = Tier 1 數值 × (1 + growth × (n − 1))。

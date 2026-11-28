@@ -1,0 +1,200 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "收益遞減曲線與硬上限",
+	"description": "data/stats/curves.json：所有收益遞減曲線（curves）與硬上限（caps）。曲線的計算在 core/curves.gd，上限在 core/stats/stat_caps.gd。",
+	"x-data": ["data/stats/curves.json"],
+	"x-spec": "SX-25",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["balance"],
+	"properties": {
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["curves", "caps"],
+			"properties": {
+				"curves": {
+					"description": "收益遞減曲線。每條是 {type, 參數…}；所有來源加總後過一次曲線。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["attribute", "cooldown", "def", "area", "attack_range", "move_speed", "exp_level", "by_source"],
+					"properties": {
+						"attribute": {
+							"description": "素質的有效點數：有效 = 曲線(點數)。linear = 不遞減。",
+							"x-spec": "SX-26",
+							"x-impact": "改成 soft_cap 時，超過門檻的素質點收益變小；門檻越低、上限越低，堆單一素質越不划算。",
+							"$ref": "#/definitions/attribute_curve"
+						},
+						"cooldown": {
+							"description": "冷卻：剩餘比例 = 1 / (1 + 急速 / base)；冷卻卡的點數依 card_points 併入急速或走舊的縮減曲線。",
+							"x-spec": "S1.7-08、D-14",
+							"$ref": "#/definitions/cooldown_curve"
+						},
+						"def": {
+							"description": "裝備 DEF% = DEF / (DEF + constant)。",
+							"x-spec": "S1.7-10",
+							"x-impact": "constant 調小 → 同樣的 DEF 減傷更多（DEF 堆疊更強）；調大 → DEF 更不值錢。",
+							"$ref": "#/definitions/curve"
+						},
+						"area": {
+							"description": "範圍加成（詞條、裝備與道具的 area_bonus、天賦、神祇加總）過的曲線。",
+							"x-impact": "soft_cap 的 threshold 是開始遞減的加成（0.7 = +70%），cap 是最多能到的加成（2.0 = +200%）。",
+							"$ref": "#/definitions/curve"
+						},
+						"attack_range": {
+							"description": "射程加成過的曲線（負值不過曲線）。",
+							"x-impact": "hyperbolic 的 cap 是射程加成的極限（2.0 = +200%）。",
+							"$ref": "#/definitions/curve"
+						},
+						"move_speed": {
+							"description": "移動速度加成過的曲線（緩速等負值不過曲線，另外相乘）。",
+							"x-impact": "hyperbolic 的 cap 是移速加成的極限（2.0 = +200%）。",
+							"$ref": "#/definitions/curve"
+						},
+						"exp_level": {
+							"description": "經驗等級差：結算經驗 × max(floor, base^(Base 等級 − 怪物等級))。enabled = false 時不打折。",
+							"x-spec": "SX-32",
+							"x-impact": "base 越小，打比自己低等的怪結算經驗掉得越快；floor 是最少保留的比例。",
+							"$ref": "#/definitions/exp_level_curve"
+						},
+						"by_source": {
+							"description": "來源曲線：某個來源（卡片、道具、天賦、藥水）給的某個數值先在來源內加總、過自己的曲線，再和其他來源相加。空 = 不遞減。",
+							"type": "object",
+							"additionalProperties": false,
+							"properties": {
+								"card": {"description": "升級卡給技能的詞條（詞條 ID → 曲線）。", "$ref": "#/definitions/source_curves"},
+								"run_item": {"description": "局內道具給的數值（StatIds → 曲線）。", "$ref": "#/definitions/source_curves"},
+								"talent": {"description": "天賦給的數值（StatIds → 曲線）。", "$ref": "#/definitions/source_curves"},
+								"potion": {"description": "藥水給的數值（藥水的 diminish 開著時才套用）。", "$ref": "#/definitions/source_curves"}
+							}
+						}
+					}
+				},
+				"caps": {
+					"description": "硬上限。數字 0 = 不設上限。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["damage_reduction", "min_damage_taken", "damage_rounding", "evasion", "crit_rate", "double_cast_rate", "lifesteal_per_second", "chest_discount", "pierce_chance", "pierce_targets", "card_projectiles", "card_targets", "card_pulses"],
+					"properties": {
+						"damage_reduction": {
+							"description": "百分比減傷的上限（比例）。",
+							"x-spec": "S1.7-10（規格值 0.6，閘門鎖住）",
+							"type": "number", "minimum": 0, "maximum": 1
+						},
+						"min_damage_taken": {
+							"description": "每一下承傷的最低值（點數；這是下限）。",
+							"type": "number", "minimum": 0
+						},
+						"damage_rounding": {
+							"description": "承傷的取整：none = 不取整，round = 四捨五入。",
+							"x-spec": "S1.7-10",
+							"enum": ["none", "round"]
+						},
+						"evasion": {
+							"description": "迴避率上限（比例）。",
+							"x-spec": "S1.7-09",
+							"x-impact": "調低 → AGI／LUK 堆迴避的上限變低，坦度更依賴護甲與 HP。",
+							"type": "number", "minimum": 0, "maximum": 1
+						},
+						"crit_rate": {"description": "爆擊率上限（比例）。", "type": "number", "minimum": 0, "maximum": 1},
+						"double_cast_rate": {"description": "二重詠唱機率上限（比例）。", "type": "number", "minimum": 0, "maximum": 1},
+						"lifesteal_per_second": {
+							"description": "吸血每秒額度：最大 HP 的比例（令牌桶的容量與每秒回補）。0 = 不限。",
+							"x-impact": "調低 → 吸血流在怪多時回得少，更需要其他回復。",
+							"type": "number", "minimum": 0, "maximum": 1
+						},
+						"chest_discount": {
+							"description": "寶箱價格折扣的上限（比例）。遊戲裡目前沒有折扣來源，只登記。",
+							"type": "number", "minimum": 0, "maximum": 1
+						},
+						"pierce_chance": {
+							"description": "貫穿機率上限（比例）。",
+							"x-spec": "S1.5-07（規格值 0.75，閘門鎖住）",
+							"type": "number", "minimum": 0, "maximum": 1
+						},
+						"pierce_targets": {
+							"description": "每一發最多穿過幾隻（必定的「目標」加機率貫穿合計）。0 = 不限。",
+							"x-spec": "S1.5-07",
+							"type": "integer", "minimum": 0
+						},
+						"card_projectiles": {
+							"description": "卡片給一個技能的 +投射物 最多幾個（神祇、天賦另計）。0 = 不限。",
+							"x-spec": "D-09",
+							"type": "integer", "minimum": 0
+						},
+						"card_targets": {"description": "卡片給一個技能的 +目標 最多幾個。0 = 不限。", "type": "integer", "minimum": 0},
+						"card_pulses": {"description": "卡片給一個技能的 +脈衝 最多幾個。0 = 不限。", "type": "integer", "minimum": 0}
+					}
+				}
+			}
+		}
+	},
+	"definitions": {
+		"curve_type": {
+			"description": "曲線種類。",
+			"enum": ["linear", "soft_cap", "hyperbolic", "ratio", "inverse", "saturating", "halving"]
+		},
+		"curve": {
+			"description": "一條曲線。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["type"],
+			"properties": {
+				"type": {"description": "種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。", "$ref": "#/definitions/curve_type"},
+				"threshold": {"description": "soft_cap 開始遞減的門檻（和輸入同單位）。", "type": "number", "minimum": 0},
+				"cap": {"description": "soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。", "type": "number", "minimum": 0},
+				"constant": {"description": "ratio 的常數 K：y = x / (x + K)。", "type": "number", "minimum": 0},
+				"base": {"description": "inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。", "type": "number", "minimum": 0},
+				"half": {"description": "saturating 到上限一半所需的輸入。", "type": "number", "minimum": 0},
+				"floor": {"description": "halving 的下限。", "type": "number", "minimum": 0, "maximum": 1}
+			}
+		},
+		"attribute_curve": {
+			"description": "素質曲線（多一個 source）。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["type"],
+			"properties": {
+				"type": {"description": "種類（同 curve）。", "$ref": "#/definitions/curve_type"},
+				"threshold": {"description": "soft_cap 開始遞減的素質點數。", "type": "number", "minimum": 0},
+				"cap": {"description": "soft_cap 趨近的有效點數上限。", "type": "number", "minimum": 0},
+				"source": {"description": "曲線套在哪裡：total = 配點 + 加成一起過曲線；allocated = 只有配點過曲線，再加回加成。", "enum": ["total", "allocated"]}
+			}
+		},
+		"cooldown_curve": {
+			"description": "冷卻曲線（inverse，多出冷卻卡點數的處理）。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["type", "base", "card_points"],
+			"properties": {
+				"type": {"description": "種類，固定 inverse。", "enum": ["inverse"]},
+				"base": {
+					"description": "急速的基準 B：剩餘冷卻 = 1 / (1 + 急速 / B)。",
+					"x-impact": "調大 → 同樣的急速縮得更少。",
+					"type": "number", "minimum": 1
+				},
+				"card_points": {"description": "冷卻卡的點數：haste_pool = 加進這個技能的急速；separate = 舊的獨立縮減曲線（separate_cap、separate_half）。", "enum": ["haste_pool", "separate"]},
+				"separate_cap": {"description": "separate 模式：冷卻縮減點數最多縮減的比例。", "type": "number", "minimum": 0, "maximum": 1},
+				"separate_half": {"description": "separate 模式：縮減到上限一半所需的點數。", "type": "number", "minimum": 0}
+			}
+		},
+		"exp_level_curve": {
+			"description": "經驗等級差曲線（halving，多一個 enabled）。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["type", "enabled"],
+			"properties": {
+				"type": {"description": "種類，固定 halving。", "enum": ["halving"]},
+				"base": {"description": "每高一級的倍率（0.5 = 每高一級減半）。", "type": "number", "minimum": 0, "maximum": 1},
+				"floor": {"description": "最少保留的比例。", "type": "number", "minimum": 0, "maximum": 1},
+				"enabled": {"description": "是否套用經驗等級差。", "type": "boolean"}
+			}
+		},
+		"source_curves": {
+			"description": "數值 ID → 曲線。",
+			"type": "object",
+			"additionalProperties": {"$ref": "#/definitions/curve"}
+		}
+	}
+}

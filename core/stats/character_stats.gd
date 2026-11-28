@@ -19,29 +19,35 @@ const SCALING_MATK: String = "matk"
 const SCALING_HYBRID: String = "hybrid"
 
 var block: StatBlock = StatBlock.new()
-## 近戰（melee）或遠程（ranged），決定 ATK 公式（03-formulas.md 第 2 節）。
+## 職業的近戰（melee）或遠程（ranged）。ATK 公式（03-formulas.md 第 2 節）依「目前武器類別」的
+## attack_type（平衡區段 weapon_classes）決定；武器類別沒有寫時才用這個（S1.7-01、S1.7-05）。
 var attack_type: String = ""
 ## 目前的武器類別（平衡區段 weapon_classes 的 ID）與是否持盾；決定普攻間隔與技能的武器限制。
 ## 有永久裝備時由 GearLoadout.apply 依穿著的武器與盾牌決定；建立時是 data/classes/ 的 default_weapon／
 ## default_shield（沒有裝備的測試資料用；除錯面板可切換）。
 var weapon_class: String = ""
 var has_shield: bool = false
-## 冷卻縮減點數的上限與半值點數（平衡區段 cooldown_points；第 4 節，D-14）。
-## 技能與普攻算冷卻時讀這裡（Formulas 不讀檔）。
+## 冷卻縮減點數的上限與半值點數（平衡區段 curves.cooldown 的 separate_cap、separate_half；
+## 第 4 節，D-14）。技能與普攻算冷卻時讀這裡（Formulas 不讀檔）。
 var cooldown_points_cap: float = 0.0
 var cooldown_points_half: float = 0.0
-## 冷卻曲線的基準值（平衡區段 cooldown_curve；第 4 節）。
+## 冷卻曲線的基準值（平衡區段 curves.cooldown.base；第 4 節）。
 var haste_base: float = 0.0
-## 承傷的百分比減傷上限與最低傷害（平衡區段 damage_taken；第 9 節）。
+## 承傷的百分比減傷上限與最低傷害（平衡區段 caps 的 damage_reduction、min_damage_taken；第 9 節）。
 var damage_reduction_cap: float = 0.0
 var min_damage_taken: float = 0.0
+## 硬上限表（平衡區段 caps）：爆擊、二重詠唱、迴避在算式算完後由這裡夾上界；貫穿由 Battle 讀。
+var caps: StatCaps
 ## 資料檔的角色數值算式。
 var formulas: FormulaSet
 
 var _base_hp: float = 0.0
 var _hp_per_level: float = 0.0
 var _crit_damage_base: float = 0.0
-var _def_constant: float = 0.0
+## DEF% 的曲線（平衡區段 curves.def，ratio）。
+var _def_curve: Dictionary = {}
+## 武器類別 ID → 近戰／遠程（平衡區段 weapon_classes 的 attack_type）。
+var _weapon_attack_types: Dictionary[String, String] = {}
 var _hp_per_run_level: float = 0.0
 ## 衍生數值的快取（對應 block.version）；_attribute_values 是六項素質，算式輸入的前六個。
 var _cache_version: int = -1
@@ -60,14 +66,20 @@ func _init(class_data: Dictionary, attributes: Dictionary, balance: Dictionary) 
 	_hp_per_level = float(class_data.get("hp_per_base_level", 0.0))
 	var combat: Dictionary = _section(balance, "combat_stats")
 	_crit_damage_base = float(combat.get("crit_damage_base", 1.0))
-	_def_constant = float(combat.get("def_constant", 1.0))
-	var cooldown_points: Dictionary = _section(balance, "cooldown_points")
-	cooldown_points_cap = float(cooldown_points.get("cap", 0.0))
-	cooldown_points_half = float(cooldown_points.get("half_points", 0.0))
-	haste_base = float(_section(balance, "cooldown_curve").get("haste_base", 0.0))
-	var taken: Dictionary = _section(balance, "damage_taken")
-	damage_reduction_cap = float(taken.get("reduction_cap", 0.0))
-	min_damage_taken = float(taken.get("min_damage", 0.0))
+	var curves: Dictionary = _section(balance, "curves")
+	_def_curve = _section(curves, "def")
+	var cooldown: Dictionary = _section(curves, "cooldown")
+	cooldown_points_cap = float(cooldown.get("separate_cap", 0.0))
+	cooldown_points_half = float(cooldown.get("separate_half", 0.0))
+	haste_base = float(cooldown.get("base", 0.0))
+	caps = StatCaps.from_balance(balance)
+	damage_reduction_cap = caps.limit_or(StatCaps.DAMAGE_REDUCTION, 1.0)
+	min_damage_taken = caps.limit(StatCaps.MIN_DAMAGE_TAKEN)
+	var weapons: Dictionary = _section(balance, "weapon_classes")
+	for weapon_id: Variant in weapons:
+		var weapon: Variant = weapons[weapon_id]
+		if weapon is Dictionary and (weapon as Dictionary).has("attack_type"):
+			_weapon_attack_types[str(weapon_id)] = str((weapon as Dictionary)["attack_type"])
 	_hp_per_run_level = float(_section(balance, "run_level").get("hp_per_level", 0.0))
 	formulas = FormulaSet.for_character(balance)
 	for stat_id: StringName in StatIds.ATTRIBUTES:
@@ -94,12 +106,14 @@ func attribute(stat_id: StringName) -> float:
 	return block.value_of(stat_id)
 
 
-## ATK（第 2 節）：近戰用算式 atk_melee，遠程用 atk_ranged。
+## ATK（第 2 節）：近戰用算式 atk_melee，遠程用 atk_ranged；近戰或遠程看目前的武器類別。
+## 快取的鍵就是算式 ID，所以換武器類別（不一定改到 block）也不會拿到另一種的舊值。
 func atk() -> float:
-	if _cached(&"atk"):
-		return _cache[&"atk"]
-	var id: String = "atk_melee" if attack_type == ATTACK_TYPE_MELEE else "atk_ranged"
-	return _store(&"atk", _evaluate(id, [block.value_of(StatIds.EQUIPMENT_ATK)]))
+	var type: String = _weapon_attack_types.get(weapon_class, attack_type)
+	var id: StringName = &"atk_melee" if type == ATTACK_TYPE_MELEE else &"atk_ranged"
+	if _cached(id):
+		return _cache[id]
+	return _store(id, _evaluate(String(id), [block.value_of(StatIds.EQUIPMENT_ATK)]))
 
 
 func matk() -> float:
@@ -143,7 +157,8 @@ func haste() -> float:
 func crit_rate() -> float:
 	if _cached(&"crit_rate"):
 		return _cache[&"crit_rate"]
-	return _store(&"crit_rate", _evaluate("crit_rate", [block.value_of(StatIds.CRIT_BONUS)]))
+	var value: float = _evaluate("crit_rate", [block.value_of(StatIds.CRIT_BONUS)])
+	return _store(&"crit_rate", caps.clamp_value(StatCaps.CRIT_RATE, value))
 
 
 ## 爆擊傷害倍率 = 基礎（平衡區段）+ 各來源加成。
@@ -155,14 +170,16 @@ func double_cast_rate() -> float:
 	if _cached(&"double_cast_rate"):
 		return _cache[&"double_cast_rate"]
 	var bonus_value: float = block.value_of(StatIds.DOUBLE_CAST_BONUS)
-	return _store(&"double_cast_rate", _evaluate("double_cast_rate", [bonus_value]))
+	var value: float = _evaluate("double_cast_rate", [bonus_value])
+	return _store(&"double_cast_rate", caps.clamp_value(StatCaps.DOUBLE_CAST_RATE, value))
 
 
 func evasion_rate() -> float:
 	if _cached(&"evasion_rate"):
 		return _cache[&"evasion_rate"]
 	var bonus_value: float = block.value_of(StatIds.EVASION_BONUS)
-	return _store(&"evasion_rate", _evaluate("evasion_rate", [bonus_value]))
+	var value: float = _evaluate("evasion_rate", [bonus_value])
+	return _store(&"evasion_rate", caps.clamp_value(StatCaps.EVASION, value))
 
 
 ## 最大 HP（第 8 節）= 算式 max_hp × 本局等級倍率（平衡區段 run_level.hp_per_level）。
@@ -204,8 +221,9 @@ func damage_reduction() -> float:
 	return block.value_of(StatIds.DAMAGE_REDUCTION)
 
 
+## 裝備 DEF%（第 9 節）：總 DEF 過曲線 curves.def（ratio：DEF ÷ (DEF + 常數)）。
 func def_percent() -> float:
-	return Formulas.def_percent(block.value_of(StatIds.DEF), _def_constant)
+	return Curves.apply(_def_curve, block.value_of(StatIds.DEF))
 
 
 ## 自然回復（HP／秒）。

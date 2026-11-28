@@ -5,8 +5,9 @@
 
 ## 目前位置
 
-- **階段**：**6B 數值引擎與調參工作台**（`phase-06b-balance-engine.md`，1／12：WP6B.0 完成）。階段 6 的工作包都完成（驗收清單只剩「追溯表的規格 ID 都是已驗證」，要使用者試玩 `phase-06-regression.md`）；階段 1～5、3A、3B、6A 也已完成。
-- **下一個工作包**：**WP6B.1 曲線、上限、素質、技能欄位**（規劃書第 7 節 A；只改格式，行為不變，做完重凍快照）。
+- **階段**：**6B 數值引擎與調參工作台**（`phase-06b-balance-engine.md`，2／12：WP6B.0～6B.1 完成）。階段 6 的工作包都完成（驗收清單只剩「追溯表的規格 ID 都是已驗證」，要使用者試玩 `phase-06-regression.md`）；階段 1～5、3A、3B、6A 也已完成。
+- **下一個工作包**：**WP6B.2 卡池與經濟的格式**（規劃書第 7 節 A；舊語意填值，行為不變，做完重凍快照）。
+- 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
 - WP7.0 樣品確認（`phase-07-art-3d.md`）順延到 WP6B.11 之後。開工前要你：買 Tripo **API** 積分（約 150 積分）、處理第 47 項的參考圖。
 - WP6.5 定案：平衡報告 `docs/reports/phase-06-balance.md`（範本角色、矩陣、`RunBot` 會躲落石與礦車）；`test_bot_run` 用範本角色 `sw_weapon`／`mg_fire` 種子 2，角色檔凍結在 `tests/fixtures/balance_profiles.json`。
 - 頭目 `BossController`、`MonsterCast`、`HazardField`、`PlayerStatuses`（元素 `elements.json`）。

@@ -19,7 +19,7 @@ const CONTENT_DIRS: PackedStringArray = [
 ## 掃檔名時另外加上的目錄。
 const NAME_ONLY_DIRS: PackedStringArray = ["res://assets"]
 const TEXT_EXTS: PackedStringArray = [
-	"gd", "json", "csv", "md", "txt", "tscn", "tres", "cfg", "gdshader", "ps1", "py"
+	"gd", "json", "csv", "md", "txt", "tscn", "tres", "cfg", "gdshader", "ps1", "py", "html", "js"
 ]
 
 

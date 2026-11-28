@@ -43,6 +43,8 @@ var area_bonus: float = 0.0
 ## Battle 在學會技能與 refresh_stats 時同步。
 var pierce_bonus: float = 0.0
 var gear_damage_bonus: float = 0.0
+## 貫穿機率的上限（平衡區段 caps.pierce_chance；Battle 同步）。1 = 沒有上限。
+var pierce_cap: float = 1.0
 ## 天賦給這個技能的詞條（TalentLoadout.skill_affixes；M3）：和強化卡的詞條相加（affix()），
 ## 但不算張數（卡池的張數上限只看 Battle.affix_stacks）。學會技能與套用天賦時由 Battle 設定。
 var talent_affixes: Dictionary = {}
@@ -186,7 +188,7 @@ func speed() -> float:
 
 ## 貫穿機率（第 12 節：所有來源加總，上限 75%）：詞條 + 永久裝備。
 func pierce_chance() -> float:
-	return Formulas.pierce_chance(affix(AFFIX_PIERCE) + pierce_bonus)
+	return Formulas.pierce_chance(affix(AFFIX_PIERCE) + pierce_bonus, pierce_cap)
 
 
 ## 武器限制（S1.3-08 的精神；資料的 requires_weapon、requires_shield）：不符合時技能留在欄位上但不會施放。

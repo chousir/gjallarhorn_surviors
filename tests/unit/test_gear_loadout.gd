@@ -284,7 +284,7 @@ func test_status_values_follow_equipment() -> void:
 		"最大 HP +20（× VIT 的百分比）"
 	)
 	assert_almost_eq(after["crit_rate"] - before["crit_rate"], 0.03, EPSILON, "爆擊 +3%")
-	var def_constant: float = float(GameData.get_balance_section("combat_stats")["def_constant"])
+	var def_constant: float = float(GameData.get_balance_section("curves")["def"]["constant"])
 	assert_almost_eq(
 		after["def"], Formulas.def_percent(19.0 + 6.0, def_constant), EPSILON, "DEF 19 + 6"
 	)
@@ -372,7 +372,9 @@ func test_affix_consumers_in_battle() -> void:
 	var base_multiplier: float = float(GameData.skills["mg_fire_bolt"]["base_multiplier"])
 	assert_almost_eq(bolt.multiplier(), multiplier + base_multiplier * 0.15, EPSILON, "火矢傷害 +15%")
 	var later: SkillInstance = battle.learn_skill(GameData.skills["mg_frost_bolt"])
-	assert_almost_eq(later.pierce_chance(), Formulas.pierce_chance(0.04), EPSILON, "之後學的技能也有")
+	assert_almost_eq(
+		later.pierce_chance(), Formulas.pierce_chance(0.04, later.pierce_cap), EPSILON, "之後學的技能也有"
+	)
 	assert_almost_eq(
 		later.multiplier(),
 		float(GameData.skills["mg_frost_bolt"]["base_multiplier"]),

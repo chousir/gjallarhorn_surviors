@@ -2,7 +2,7 @@ class_name MeatSupply
 extends RefCounted
 ## 烤肉（S1.7-12～13；03-formulas.md 第 10 節）：怪物死亡時的掉落判定、45 秒保底、地上的烤肉。
 ## 不依賴場景樹，也不持有 Battle；Battle 在擊殺時呼叫 on_kill、每一步呼叫 advance 與 collect，
-## 回復量由 Battle 依 Formulas.meat_heal 計算。
+## 回復量由 Battle 依 Formulas.meat_heal 計算（比例與最低值是這裡的 heal_ratio、heal_min）。
 ##
 ## 規則（數值在平衡區段 meat）：
 ## - 一般怪每擊殺擲一次 drop_chance（1.5%）。
@@ -17,6 +17,9 @@ extends RefCounted
 var pickups: PickupManager
 var drop_chance: float = 0.0
 var pity_time: float = 0.0
+## 每塊回復最大 HP 的比例與最低回復量（15%、30【規格 S1.7-12】）。
+var heal_ratio: float = 0.0
+var heal_min: float = 0.0
 ## 距離上一次掉落的秒數（保底計時）。
 var since_last_drop: float = 0.0
 ## 本局累計：掉落幾塊、其中保底幾次、吃了幾塊。
@@ -36,6 +39,8 @@ func _init(config: Dictionary, rng: Rng) -> void:
 	pickups = PickupManager.new(config)
 	drop_chance = float(config.get("drop_chance", 0.0))
 	pity_time = float(config.get("pity_time", 0.0))
+	heal_ratio = float(config.get("heal_ratio", 0.0))
+	heal_min = float(config.get("heal_min", 0.0))
 	_spread = float(config.get("drop_spread", 0.0))
 	_rank_drops.resize(EnemyManager.RANK_IDS.size())
 	var drop_list: Variant = config.get("rank_drops", {})

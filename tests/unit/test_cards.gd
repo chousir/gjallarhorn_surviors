@@ -164,9 +164,8 @@ func test_cards_apply_only_when_worn() -> void:
 		assert_almost_eq(unworn[id], bare[id], EPSILON, "未穿著：卡片不生效（%s）" % id)
 	GearLoadout.equip(account, hero, _uid(helm), _catalog)
 	var worn: Dictionary = _derived(hero, account)
-	var helm_def: float = Formulas.def_percent(
-		19.0 + 5.0, float(GameData.get_balance_section("combat_stats")["def_constant"])
-	)
+	var def_curve: Dictionary = GameData.get_balance_section("curves")["def"]
+	var helm_def: float = Formulas.def_percent(19.0 + 5.0, float(def_curve["constant"]))
 	assert_almost_eq(worn["def"], helm_def, EPSILON, "頭盔本身的 DEF")
 	assert_almost_eq(worn["atk"] - bare["atk"], 9.0, EPSILON, "穿著：STR +3 → ATK +9")
 	# 換裝：同一欄換上另一頂沒有卡的頭盔 → 卡片跟著舊頭盔回到背包、不再生效。

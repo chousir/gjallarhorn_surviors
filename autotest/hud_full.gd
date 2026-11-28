@@ -59,7 +59,9 @@ func _eat_meat() -> void:
 	var run: RunState = _battle.run
 	run.take_hit(run.max_hp * 0.6)
 	var before: float = run.hp
-	var heal: float = Formulas.meat_heal(run.max_hp, _battle.stats.heal_multiplier())
+	var heal: float = Formulas.meat_heal(
+		run.max_hp, _battle.stats.heal_multiplier(), _battle.meat.heal_ratio, _battle.meat.heal_min
+	)
 	_battle.meat.pickups.drop(_battle.motor.position + Vector2(0.3, 0.0), 1.0)
 	await wait_frames(3)
 	check_equal(_battle.meat.total_eaten, 1, "吃到烤肉")

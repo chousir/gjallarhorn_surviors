@@ -1,0 +1,37 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "戰鬥常數",
+	"description": "data/stats/combat.json：揮砍顯示與異常狀態的共用常數。",
+	"x-data": ["data/stats/combat.json"],
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["balance"],
+	"properties": {
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["combat", "statuses"],
+			"properties": {
+				"combat": {
+					"description": "戰鬥的呈現常數。",
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"swing_show_time": {"description": "揮砍特效顯示的秒數。", "type": "number", "minimum": 0}
+					}
+				},
+				"statuses": {
+					"description": "異常狀態的共用常數（03-formulas.md 第 19 節）。",
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"dot_tick_interval": {"description": "持續傷害每跳的間隔（秒）。", "type": "number", "minimum": 0.01},
+						"knockback_duration": {"description": "擊退的位移時間（秒）。", "type": "number", "minimum": 0},
+						"max_knock_step_ratio": {"description": "擊退每一步最多移動擊退距離的比例（避免穿牆）。", "type": "number", "minimum": 0, "maximum": 1}
+					}
+				}
+			}
+		}
+	}
+}

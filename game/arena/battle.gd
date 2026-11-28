@@ -279,6 +279,7 @@ func _init(
 		_attack_color = Color(str(attack_data.get("greybox_color", "ffffff")))
 	else:
 		attack = BasicAttack.new(attack_config if attack_config is Dictionary else {})
+	attack.pierce_cap = stats.caps.limit_or(StatCaps.PIERCE_CHANCE, 1.0)
 	_cast_light = bool(class_data.get("cast_light", false))
 	_cast_light_color = Color(str(class_data.get("cast_light_color", "ffffff")))
 	var weapons: Dictionary = _section(balance, "weapon_classes")
@@ -688,6 +689,7 @@ func draft_context() -> DraftContext:
 	for skill: SkillInstance in skills.skills:
 		context.owned.append(skill.id)
 		context.pierce_totals[skill.id] = skill.pierce_chance()
+	context.pierce_cap = stats.caps.limit_or(StatCaps.PIERCE_CHANCE, 1.0)
 	context.slots_used = skills.skills.size()
 	context.max_slots = SkillCaster.MAX_SLOTS
 	context.affix_stacks = affix_stacks
@@ -854,7 +856,9 @@ func _step_meat(delta: float) -> void:
 	step_meat_eaten = meat.collect(delta, motor.position)
 	if step_meat_eaten <= 0:
 		return
-	var each: float = Formulas.meat_heal(run.max_hp, stats.heal_multiplier())
+	var each: float = Formulas.meat_heal(
+		run.max_hp, stats.heal_multiplier(), meat.heal_ratio, meat.heal_min
+	)
 	meat_healed += run.heal(each * step_meat_eaten)
 
 
@@ -882,6 +886,7 @@ func refresh_stats() -> void:
 	silver_pickups.radius_scale = pickup_scale
 	motor.move_speed = motor.base_move_speed * (1.0 + stats.bonus(StatIds.MOVE_SPEED_BONUS))
 	attack.gear_pierce = stats.bonus(StatIds.PIERCE_BONUS)
+	attack.pierce_cap = stats.caps.limit_or(StatCaps.PIERCE_CHANCE, 1.0)
 	attack.set_damage_bonus(stats.bonus(StatIds.skill_damage(attack.id)))
 	for skill: SkillInstance in skills.skills:
 		_sync_skill_bonuses(skill)
@@ -953,6 +958,7 @@ func _refresh_type_multipliers() -> void:
 ## 永久裝備給這個技能的貫穿與傷害加成。
 func _sync_skill_bonuses(skill: SkillInstance) -> void:
 	skill.pierce_bonus = stats.bonus(StatIds.PIERCE_BONUS)
+	skill.pierce_cap = stats.caps.limit_or(StatCaps.PIERCE_CHANCE, 1.0)
 	skill.gear_damage_bonus = stats.bonus(StatIds.skill_damage(skill.id))
 
 

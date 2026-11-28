@@ -4,7 +4,19 @@ extends GutTest
 
 const Checks = preload("res://tests/gates/gate_checks.gd")
 const TEXT_EXTS: PackedStringArray = [
-	"gd", "json", "md", "csv", "tscn", "tres", "cfg", "gdshader", "txt", "ps1", "godot"
+	"gd",
+	"json",
+	"md",
+	"csv",
+	"tscn",
+	"tres",
+	"cfg",
+	"gdshader",
+	"txt",
+	"ps1",
+	"godot",
+	"html",
+	"js"
 ]
 ## 不查 BOM 的目錄：外部套件、參考資料、使用者的原稿。點開頭的（.godot、.git、.artifacts）本來就略過。
 const BOM_SKIP_DIRS: PackedStringArray = ["res://addons", "res://_reference", "res://art_source"]

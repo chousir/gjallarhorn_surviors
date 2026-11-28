@@ -11,14 +11,14 @@
 			"reset_silver_per_point": 2
 		},
 		"attribute_formulas": {
-			"_doc": "每條都可用 strength、agility、vitality、intelligence、dexterity、luck，另加各自的輸入（見 data/README.md）。",
+			"_doc": "上限（爆擊、二重詠唱、迴避）不寫在算式裡，由 curves.json 的 caps 夾。每條都可用 strength、agility、vitality、intelligence、dexterity、luck，另加各自的輸入（見 data/README.md）。",
 			"atk_melee": "equipment_atk + 3 * strength",
 			"atk_ranged": "equipment_atk + 1 * strength + 3 * dexterity",
 			"matk": "equipment_matk + 3 * intelligence",
 			"haste": "0.67 * agility + bonus",
-			"crit_rate": "min(1.0, 0.003 * luck + bonus)",
-			"double_cast_rate": "min(1.0, 0.001 * dexterity + 0.0005 * luck + bonus)",
-			"evasion_rate": "min(0.75, 0.002 * agility + 0.001 * luck + bonus)",
+			"crit_rate": "0.003 * luck + bonus",
+			"double_cast_rate": "0.001 * dexterity + 0.0005 * luck + bonus",
+			"evasion_rate": "0.002 * agility + 0.001 * luck + bonus",
 			"max_hp": "(class_base + class_growth * base_level + flat_bonus) * (1 + 0.02 * vitality + hp_pct_bonus)",
 			"regen": "0.1 * vitality + bonus",
 			"heal_multiplier": "1 + 0.02 * vitality",
@@ -27,8 +27,7 @@
 			"cast_time_area": "base_cast * max(0.0, 1 - dexterity / 150) * 100 / (100 + cast_speed)"
 		},
 		"combat_stats": {
-			"crit_damage_base": 1.5,
-			"def_constant": 100.0
+			"crit_damage_base": 1.5
 		}
 	}
 }

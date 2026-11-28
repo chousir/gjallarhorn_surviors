@@ -112,6 +112,7 @@ func test_caps_remove_count_and_pierce() -> void:
 	var context: DraftContext = _with_count_cap(_context("mage", ["mg_fire_ball"], []), 3)
 	context.affix_stacks = {"mg_fire_ball": {"count": 3}}
 	context.pierce_totals = {"mg_fire_ball": 0.75}
+	context.pierce_cap = 0.75
 	for card: DraftCard in DraftPool.candidates(context):
 		assert_false(
 			card.skill_id == "mg_fire_ball" and card.affix_id in ["count", "pierce"],

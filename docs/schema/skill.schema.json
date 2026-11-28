@@ -1,0 +1,92 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "主動技能與普攻",
+	"description": "data/skills/<職業>/<技能>.json：一個檔一個技能（含普攻，behavior = basic_attack）。新增技能照 .claude/skills/add-skill 的檢查表。skill_type 必須等於 tags[0]、damage_category 和 scaling 一致（test_gate_schema 檢查）。",
+	"x-data": ["data/skills/*/*.json"],
+	"x-spec": "S1.5-04、S1.7-07、SX-28",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["id", "name", "desc", "class", "tags", "behavior", "scaling", "base_multiplier", "range", "is_basic_skill", "affix_pool", "skill_type", "damage_category", "range_style", "element", "target_rule"],
+	"properties": {
+		"id": {"description": "技能 ID（劍士 sw_、魔法師 mg_）。", "type": "string"},
+		"name": {"description": "顯示名稱（同步到翻譯表）。", "type": "string"},
+		"desc": {"description": "說明（同步到翻譯表）。", "type": "string"},
+		"class": {"description": "職業 ID。", "enum": ["swordsman", "mage"]},
+		"tags": {
+			"description": "技能標籤；第一個是類型，決定合法的升級詞條（level_up.json 的 tags）。",
+			"type": "array", "minItems": 1,
+			"items": {"$ref": "#/definitions/skill_type"}
+		},
+		"behavior": {
+			"description": "行為腳本 ID（level_up.json 的 behaviors；普攻是 basic_attack）。",
+			"enum": ["basic_attack", "single", "multi", "projectile", "area", "control", "zone", "orbit", "buff", "line", "chain", "fire_wall"]
+		},
+		"scaling": {"description": "吃哪個攻擊力：atk、matk，hybrid = 兩者相加（S1.7-07）。", "enum": ["atk", "matk", "hybrid"]},
+		"base_multiplier": {
+			"description": "技能倍率（× 攻擊力）。0 = 不造成傷害（增益）。",
+			"x-impact": "直接決定這個技能的傷害。",
+			"type": "number", "minimum": 0
+		},
+		"quality_stat": {"description": "新技能卡的品質加成加在哪裡：damage（倍率）、duration（持續時間）、strength（增益數值）。", "enum": ["damage", "duration", "strength"]},
+		"base_cooldown": {"description": "基礎冷卻（秒；普攻沒有，用武器間隔或 fixed_interval）。", "type": "number", "minimum": 0},
+		"base_cast": {"description": "基礎詠唱時間（秒；0 = 瞬發）。", "type": "number", "minimum": 0},
+		"cast_threshold": {"description": "DEX 免詠唱門檻用哪一條：single（100 DEX）或 area（150 DEX）。", "enum": ["single", "area"]},
+		"range": {"description": "索敵與施放距離（公尺）。", "type": "number", "minimum": 0},
+		"is_basic_skill": {"description": "是否是普攻。", "type": "boolean"},
+		"affix_pool": {
+			"description": "這個技能的升級卡會出的詞條（必須是 tags[0] 的合法詞條的子集）。",
+			"type": "array",
+			"items": {"enum": ["damage", "cooldown", "count", "range", "area", "duration", "speed", "pierce"]}
+		},
+		"god": {"description": "可以轉化這個技能的神祇 ID（空字串 = 沒有）。", "type": "string"},
+		"icon": {"description": "圖示路徑。", "type": "string"},
+		"greybox_color": {"description": "灰盒特效的顏色（十六進位 RGB）。", "type": "string"},
+		"params": {"description": "行為腳本的參數（依 behavior 而不同，見各行為腳本）。", "type": "object"},
+		"on_hit": {
+			"description": "命中時附加的效果。",
+			"type": "array",
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["status"],
+				"properties": {
+					"status": {"description": "效果種類。", "enum": ["bleed", "burn", "explode", "freeze", "knockback", "pull", "slow", "stun", "vulnerable"]},
+					"amount": {"description": "數值（依種類：易傷比例等）。", "type": "number"},
+					"chance": {"description": "觸發機率（比例）。", "type": "number", "minimum": 0, "maximum": 1},
+					"distance": {"description": "擊退或拉近的距離（公尺）。", "type": "number", "minimum": 0},
+					"duration": {"description": "持續時間（秒）。", "type": "number", "minimum": 0},
+					"factor": {"description": "緩速等的比例。", "type": "number", "minimum": 0, "maximum": 1},
+					"multiplier": {"description": "持續傷害或爆炸的倍率（× 這一下的傷害）。", "type": "number", "minimum": 0},
+					"radius": {"description": "爆炸等的半徑（公尺）。", "type": "number", "minimum": 0}
+				}
+			}
+		},
+		"kind": {"description": "普攻的種類：melee_single（近戰單體）或 projectile（投射物）。", "enum": ["melee_single", "projectile"]},
+		"fixed_interval": {"description": "普攻沒有武器時的間隔（秒）。", "type": "number", "minimum": 0},
+		"use_weapon_interval": {"description": "普攻間隔是否用武器類別的 attack_interval。", "type": "boolean"},
+		"requires_shield": {"description": "要持盾才能施放。", "type": "boolean"},
+		"requires_weapon": {"description": "限定的武器類別（weapon_classes 的 ID）。", "type": "array", "items": {"type": "string"}},
+		"skill_type": {"description": "類型（= tags[0]），介面顯示用。", "x-spec": "SX-28", "$ref": "#/definitions/skill_type"},
+		"damage_category": {
+			"description": "傷害種類：physical（物理／吃 ATK）、magical（魔法／吃 MATK）、both（兩者）、none（不造成傷害）。",
+			"x-spec": "SX-28",
+			"enum": ["physical", "magical", "both", "none"]
+		},
+		"range_style": {"description": "施放距離的種類：melee（近戰）、ranged（遠程）、aura（自身周圍）。", "x-spec": "SX-28", "enum": ["melee", "ranged", "aura"]},
+		"element": {
+			"description": "屬性（只用來顯示；玩家沒有元素傷害系統）。",
+			"x-spec": "SX-28",
+			"enum": ["neutral", "fire", "frost", "lightning", "poison", "earth", "wind", "shadow"]
+		},
+		"target_rule": {
+			"description": "目標規則：single、multi、all_in_area、line、chain、projectile_path、self。",
+			"x-spec": "SX-28",
+			"enum": ["single", "multi", "all_in_area", "line", "chain", "projectile_path", "self"]
+		}
+	},
+	"definitions": {
+		"skill_type": {
+			"enum": ["single", "multi", "projectile", "area", "control", "zone", "orbit", "buff"]
+		}
+	}
+}

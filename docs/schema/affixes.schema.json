@@ -1,0 +1,82 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "裝備詞綴與裝備數值",
+	"description": "data/equipment/affixes.json：品質的詞綴結構、詞綴表、裝備的階級與戰備值（03-formulas.md 第 16 節）。",
+	"x-data": ["data/equipment/affixes.json"],
+	"x-spec": "S1.9-01～S1.9-04",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["quality_structure", "affixes", "balance"],
+	"properties": {
+		"quality_structure": {
+			"description": "五種品質各有幾個主屬性、攻擊、防禦詞綴，傳說是否有技能詞綴（依序普通 … 傳說）。",
+			"type": "array", "minItems": 5, "maxItems": 5,
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["main", "offense", "defense", "legendary"],
+				"properties": {
+					"main": {"description": "主屬性詞綴數。", "type": "integer", "minimum": 0},
+					"offense": {"description": "攻擊詞綴數。", "type": "integer", "minimum": 0},
+					"defense": {"description": "防禦詞綴數。", "type": "integer", "minimum": 0},
+					"legendary": {"description": "是否有傳說詞綴（指定技能傷害）。", "type": "boolean"}
+				}
+			}
+		},
+		"affixes": {
+			"description": "詞綴表。數值在 Tier 1 的 min～max 以 step 為間隔均勻取值，再乘階級成長。",
+			"type": "array",
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["id", "group", "stat", "min", "max", "step"],
+				"properties": {
+					"id": {"description": "詞綴 ID。", "type": "string"},
+					"group": {"description": "組別：main、offense、defense、legendary。", "enum": ["main", "offense", "defense", "legendary"]},
+					"stat": {"description": "加成的數值（StatIds；skill_damage 是指定技能傷害）。", "type": "string"},
+					"min": {"description": "Tier 1 的最小值。", "type": "number", "minimum": 0},
+					"max": {"description": "Tier 1 的最大值。", "type": "number", "minimum": 0},
+					"step": {"description": "取值的間隔。", "type": "number", "minimum": 0},
+					"classes": {"description": "只出現在這些職業。", "type": "array", "items": {"enum": ["swordsman", "mage"]}},
+					"slots": {"description": "只出現在這些部位。", "type": "array", "items": {"type": "string"}},
+					"weapon_classes": {"description": "武器部位只出現在這些武器類別。", "type": "array", "items": {"type": "string"}},
+					"tier_scaled": {"description": "是否隨階級成長（預設是）。", "type": "boolean"}
+				}
+			}
+		},
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["gear"],
+			"properties": {
+				"gear": {
+					"description": "裝備的階級、戰備值、卡片插槽與精煉。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["tier_count", "base_tier_growth", "affix_tier_growth"],
+					"properties": {
+						"tier_count": {"description": "裝備階級數。", "type": "integer", "minimum": 1},
+						"base_tier_growth": {
+							"description": "基礎數值每升一階的成長（Tier n = Tier 1 × (1 + 成長 × (n − 1))）。",
+							"x-spec": "S1.9-02（規格值 0.1，閘門鎖住）",
+							"type": "number", "minimum": 0
+						},
+						"affix_tier_growth": {
+							"description": "詞綴數值每升一階的成長。",
+							"x-impact": "調高 → 高階裝備的詞綴更強。",
+							"type": "number", "minimum": 0
+						},
+						"gs_per_tier": {"description": "戰備值：每階級。", "type": "number", "minimum": 0},
+						"gs_per_refine": {"description": "戰備值：每精煉等級。", "type": "number", "minimum": 0},
+						"quality_gs_coefficients": {"description": "戰備值的品質係數（依序普通 … 傳說）。", "type": "array", "minItems": 5, "maxItems": 5, "items": {"type": "number", "minimum": 0}},
+						"blocks_shield_gs_multiplier": {"description": "佔用盾牌欄的武器的戰備值倍率。", "type": "number", "minimum": 0},
+						"card_slots": {"description": "各品質的卡片插槽數。", "type": "array", "minItems": 5, "maxItems": 5, "items": {"type": "integer", "minimum": 0}},
+						"refine_base_bonus": {"description": "每精煉等級的基礎數值加成（比例）。", "type": "number", "minimum": 0},
+						"max_refine": {"description": "最高精煉等級。", "type": "integer", "minimum": 0}
+					}
+				}
+			}
+		}
+	}
+}

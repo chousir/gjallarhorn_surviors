@@ -1,0 +1,32 @@
+{
+	"_doc": "收益遞減曲線與硬上限（03-formulas.md「收益遞減曲線與上限」、SX-25）。曲線種類與參數見 core/curves.gd 與 docs/schema/curves.schema.json；上限 0 = 不設上限，by_source 空 = 不遞減。",
+	"balance": {
+		"curves": {
+			"_doc": "每條是 {type, 參數…}。type：linear、soft_cap（threshold、cap）、hyperbolic（cap）、ratio（constant）、inverse（base）、saturating（cap、half）、halving（base、floor）。",
+			"attribute": {"type": "linear", "threshold": 50, "cap": 150, "source": "total"},
+			"cooldown": {"type": "inverse", "base": 100.0, "card_points": "separate", "separate_cap": 0.25, "separate_half": 20.0},
+			"def": {"type": "ratio", "constant": 100.0},
+			"area": {"type": "linear", "threshold": 0.7, "cap": 2.0},
+			"attack_range": {"type": "linear", "cap": 2.0},
+			"move_speed": {"type": "linear", "cap": 2.0},
+			"exp_level": {"type": "halving", "base": 0.5, "floor": 0.01, "enabled": false},
+			"by_source": {"card": {}, "run_item": {}, "talent": {}, "potion": {}}
+		},
+		"caps": {
+			"_doc": "硬上限。0 = 不設上限；min_damage_taken 是下限；damage_rounding 是承傷的取整方式（none、round）。",
+			"damage_reduction": 0.6,
+			"min_damage_taken": 1.0,
+			"damage_rounding": "none",
+			"evasion": 0.75,
+			"crit_rate": 1.0,
+			"double_cast_rate": 1.0,
+			"lifesteal_per_second": 0.0,
+			"chest_discount": 0.6,
+			"pierce_chance": 0.75,
+			"pierce_targets": 0,
+			"card_projectiles": 0,
+			"card_targets": 0,
+			"card_pulses": 0
+		}
+	}
+}

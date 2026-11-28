@@ -353,7 +353,7 @@ static func _affix_available(context: DraftContext, skill_id: String, affix: Str
 	if max_stacks > 0 and int(stacks.get(affix, 0)) >= max_stacks:
 		return false
 	if affix == AFFIX_PIERCE:
-		return float(context.pierce_totals.get(skill_id, 0.0)) < Formulas.PIERCE_CHANCE_CAP
+		return float(context.pierce_totals.get(skill_id, 0.0)) < context.pierce_cap
 	return true
 
 

@@ -1,0 +1,43 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "品質",
+	"description": "data/stats/quality.json：五種品質（普通、優良、稀有、史詩、傳說）的機率與發現率的影響。升級卡、寶箱卡、裝備共用。",
+	"x-data": ["data/stats/quality.json"],
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["balance"],
+	"properties": {
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["quality"],
+			"properties": {
+				"quality": {
+					"description": "品質權重（03-formulas.md 第 13 節）。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["quality_base", "quality_shift_per_10pct", "quality_shift_split"],
+					"properties": {
+						"quality_base": {
+							"description": "發現率 0 時五種品質的權重（百分點，依序普通 … 傳說）。",
+							"x-impact": "高品質的權重調高 → 升級卡、寶箱、裝備整體變強。",
+							"type": "array", "minItems": 5, "maxItems": 5,
+							"items": {"type": "number", "minimum": 0}
+						},
+						"quality_shift_per_10pct": {
+							"description": "發現率每 10% 從普通移走幾個百分點。",
+							"x-impact": "調高 → 發現率對品質的影響更大。",
+							"type": "number", "minimum": 0
+						},
+						"quality_shift_split": {
+							"description": "移走的百分點分給優良、稀有、史詩、傳說的比例。",
+							"type": "array", "minItems": 4, "maxItems": 4,
+							"items": {"type": "number", "minimum": 0}
+						}
+					}
+				}
+			}
+		}
+	}
+}

@@ -67,6 +67,7 @@
 			"interval_jitter": 8.0
 		},
 		"difficulty": {
+			"loot_bonus_per_slider": 0.2,
 			"enemy_count": [1.0, 3.0],
 			"enemy_damage": [1.0, 1.5],
 			"enemy_hp": [1.0, 2.0],

@@ -1,9 +1,15 @@
 extends GutTest
 ## 資料檔算式的閘門（data/stats/attributes.json，讀現行資料）：每條算式都能解析、只用到已知的輸入名、
 ## 用範例輸入算得出有限的數字；數值範圍合理（加點消耗 ≥ 1、最大 HP > 0、機率在 0～1……）。
-## 也檢查留在程式裡的公式的係數（冷卻曲線、承傷、本局等級）。
+## 也檢查留在程式裡的公式的係數（冷卻曲線、承傷、本局等級）、收益遞減曲線與上限表（curves.json），
+## 以及搬進資料檔的規格值。
 
 const SAMPLE_VALUE: float = 10.0
+## curves 一定要有的曲線（程式會讀）。
+const CURVE_KEYS: PackedStringArray = [
+	"attribute", "cooldown", "def", "area", "attack_range", "move_speed", "exp_level"
+]
+const ROUNDING_MODES: PackedStringArray = ["none", "round"]
 
 
 func _sample(names: Dictionary[String, Array]) -> Dictionary:
@@ -69,15 +75,69 @@ func test_character_values_are_sane() -> void:
 
 
 func test_code_formula_coefficients() -> void:
-	var curve: Dictionary = GameData.get_balance_section("cooldown_curve")
-	assert_gt(float(curve.get("haste_base", 0.0)), 0.0, "冷卻曲線的基準 > 0")
-	var taken: Dictionary = GameData.get_balance_section("damage_taken")
-	assert_between(float(taken.get("reduction_cap", -1.0)), 0.0, 1.0, "百分比減傷上限在 0～1")
-	assert_gte(float(taken.get("min_damage", -1.0)), 0.0, "承傷最低值不為負")
+	var cooldown: Dictionary = _curves().get("cooldown", {})
+	assert_gt(float(cooldown.get("base", 0.0)), 0.0, "冷卻曲線的基準 > 0")
+	var caps: StatCaps = StatCaps.from_balance(GameData.balance)
+	assert_between(caps.limit(StatCaps.DAMAGE_REDUCTION), 0.0, 1.0, "百分比減傷上限在 0～1")
+	assert_gte(caps.limit(StatCaps.MIN_DAMAGE_TAKEN), 0.0, "承傷最低值不為負")
 	var run_level: Dictionary = GameData.get_balance_section("run_level")
 	assert_gte(float(run_level.get("damage_per_level", -1.0)), 0.0, "本局每級傷害加成不為負")
 	assert_gte(float(run_level.get("hp_per_level", -1.0)), 0.0, "本局每級最大 HP 加成不為負")
 	assert_between(float(run_level.get("heal_ratio", -1.0)), 0.0, 1.0, "升級回復比例在 0～1")
+
+
+## 收益遞減曲線（平衡區段 curves）：每條的種類是 Curves 認得的，參數是有限的數字；
+## 輸入 0～很大都算得出有限值。上限表（caps）的數字不為負，damage_rounding 是 none 或 round。
+func test_curves_and_caps() -> void:
+	var curves: Dictionary = _curves()
+	for key: String in CURVE_KEYS:
+		assert_true(curves.has(key), "curves 有 %s" % key)
+	for key: Variant in curves:
+		var id: String = str(key)
+		if id.begins_with("_") or id == "by_source":
+			continue
+		var definition: Variant = curves[key]
+		assert_true(definition is Dictionary, "curves.%s 是物件" % id)
+		if not definition is Dictionary:
+			continue
+		var type: String = str((definition as Dictionary).get("type", ""))
+		assert_has(Curves.TYPES, type, "curves.%s 的種類" % id)
+		for x: float in [0.0, 0.5, 1.0, 50.0, 1.0e6]:
+			var y: float = Curves.apply(definition, x)
+			assert_false(is_nan(y) or is_inf(y), "curves.%s(%s) 是有限數字" % [id, x])
+	var caps: Dictionary = GameData.get_balance_section(StatCaps.SECTION)
+	for key: Variant in caps:
+		var value: Variant = caps[key]
+		if str(key).begins_with("_") or str(key) == StatCaps.DAMAGE_ROUNDING:
+			continue
+		assert_true(value is float or value is int, "caps.%s 是數字" % key)
+		assert_gte(float(value), 0.0, "caps.%s 不為負" % key)
+	assert_has(
+		ROUNDING_MODES, str(caps.get(StatCaps.DAMAGE_ROUNDING, "")), "caps.damage_rounding 的值"
+	)
+
+
+## 規格值（01-spec.md 標【規格】的數字）搬進資料檔後由這裡鎖住：要改請先改規格。
+func test_spec_values_are_locked() -> void:
+	var caps: StatCaps = StatCaps.from_balance(GameData.balance)
+	assert_almost_eq(caps.limit(StatCaps.PIERCE_CHANCE), 0.75, 1e-9, "貫穿上限 75%（S1.5-07）")
+	assert_almost_eq(caps.limit(StatCaps.DAMAGE_REDUCTION), 0.6, 1e-9, "百分比減傷上限 60%（S1.7-10）")
+	var meat: Dictionary = GameData.get_balance_section("meat")
+	assert_almost_eq(float(meat.get("heal_ratio", 0.0)), 0.15, 1e-9, "烤肉回復 15%（S1.7-12）")
+	assert_almost_eq(float(meat.get("heal_min", 0.0)), 30.0, 1e-9, "烤肉至少 30（S1.7-12）")
+	var difficulty: Dictionary = GameData.get_balance_section("difficulty")
+	assert_almost_eq(
+		float(difficulty.get(DifficultySettings.LOOT_PER_SLIDER_KEY, 0.0)),
+		0.2,
+		1e-9,
+		"滑桿每項戰利品 +20%（S1.8-03）"
+	)
+	var gear: Dictionary = GameData.get_balance_section("gear")
+	assert_almost_eq(float(gear.get("base_tier_growth", 0.0)), 0.1, 1e-9, "裝備階級成長 10%（S1.9-02）")
+
+
+func _curves() -> Dictionary:
+	return GameData.get_balance_section("curves")
 
 
 ## 閘門本身：寫錯的算式都要被抓到。

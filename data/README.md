@@ -30,8 +30,9 @@
 | `skills/<職業>/<技能 ID>.json` | 技能：倍率 `base_multiplier`、冷卻 `base_cooldown`、詠唱 `base_cast`、射程 `range`、數量、詞條池 `affix_pool`、新技能卡的品質加成加在哪裡 `quality_stat`（`damage` 倍率、`duration` 持續時間與命中時的異常狀態時間、`strength` 增益的數值）等 |
 | `talents/<職業>.json` | 天賦樹：`branches`（分支）、`nodes`（節點：位置、上限、前置、`effects`） |
 | `talents/rules.json` | 天賦的共用規則（點數、列解鎖門檻） |
-| `stats/attributes.json` | 素質的算式（見「算式」）：`balance.attributes`（加點消耗、每級點數、上限、創角點數、重置素質每點的碎銀 `reset_silver_per_point`）、`balance.attribute_formulas`（ATK、急速、爆擊、最大 HP、普攻間隔、詠唱……）；`balance.combat_stats`（爆傷基礎、防禦常數） |
-| `stats/combat.json` | `balance.combat`、`cooldown_points`（冷卻縮減的點數換算）、`cooldown_curve`（急速換算冷卻的基準 100）、`damage_taken`（減傷上限 60%、最低傷害 1）、`statuses`（持續傷害間隔、擊退） |
+| `stats/attributes.json` | 素質的算式（見「算式」）：`balance.attributes`（加點消耗、每級點數、上限、創角點數、重置素質每點的碎銀 `reset_silver_per_point`）、`balance.attribute_formulas`（ATK、急速、爆擊、最大 HP、普攻間隔、詠唱……）；`balance.combat_stats`（爆傷基礎）。爆擊、二重詠唱、迴避的上限不寫在算式裡（`stats/curves.json` 的 `caps`） |
+| `stats/curves.json` | 收益遞減曲線與硬上限（SX-25）：`balance.curves`（素質、冷卻〔急速基準 100、冷卻縮減點數的 `separate_cap`／`separate_half`〕、DEF%〔常數〕、範圍、射程、移速、經驗等級差、來源曲線 `by_source`）、`balance.caps`（減傷上限 60%、最低傷害 1、承傷取整、迴避／爆擊／二重詠唱上限、貫穿上限 75%、吸血額度、數量卡上限……；0 = 不設上限）。曲線種類見 `core/curves.gd`，每個欄位的說明在 `docs/schema/curves.schema.json` |
+| `stats/combat.json` | `balance.combat`（揮砍顯示時間）、`statuses`（持續傷害間隔、擊退） |
 | `stats/quality.json` | `balance.quality`：品質機率（普通～傳說的權重與發現率的位移）。**升級卡與裝備掉落共用** |
 | `draft/level_up.json` | 升級卡：`tags`（每種技能標籤允許的詞條）、`behaviors`（技能行為的清單）、`affixes`（技能強化詞條的數值範圍；`max_stacks` 是同一個技能最多幾張，0 = 不設上限；數量卡的 `quality_damage` 是各品質另給的技能傷害）、`balance.draft`（一次幾張卡；`new_skill_quality_bonus` 是新技能卡普通～傳說的品質加成） |
 | `draft/run_items.json` | 寶箱道具（靈藥、祝福、料理）；`balance.run_items`（`slots` 是道具欄格數）、`chest_price`、`chests` |
@@ -135,7 +136,9 @@
 
 寫錯時 `check.ps1` 的閘門 `tests/gates/test_gate_formulas.gd` 會指出是哪一條、什麼問題（解析失敗、用了不認得的名稱、算出不是有限的數字、數值不合理）。
 
-留在程式裡的公式（每一下都要算的傷害與承傷、冷卻曲線、本局等級）只把係數放在資料檔：`stats/combat.json` 的 `cooldown_curve`、`damage_taken`，`progression/levels.json` 的 `run_level`。
+留在程式裡的公式（每一下都要算的傷害與承傷、冷卻曲線、本局等級）只把係數放在資料檔：`stats/curves.json` 的 `curves`、`caps`，`progression/levels.json` 的 `run_level`。規格值（烤肉 15%／至少 30 在 `meat`、滑桿每項 20% 在 `difficulty.loot_bonus_per_slider`、裝備階級成長 10% 在 `gear.base_tier_growth`、貫穿上限 75% 與減傷上限 60% 在 `caps`）由閘門 `test_gate_formulas` 鎖住。
+
+**Schema**：數值核心的資料檔在 `docs/schema/*.schema.json` 有 JSON Schema（每個欄位的意義、單位、範圍、調大調小的影響 `x-impact`、規格 ID `x-spec`）。閘門 `tests/gates/test_gate_schema.gd` 逐檔驗證，**不得有 schema 沒記載的欄位**：新增欄位時先在 schema 補上說明。
 
 ## 怪物技能
 

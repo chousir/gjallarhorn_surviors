@@ -240,14 +240,16 @@ func test_balance_attributes_and_combat_stats() -> void:
 		int(attributes.get("max_value", 0)), int(attributes.get("initial_value", 0)), "素質上限高於初始值"
 	)
 	var combat_stats: Dictionary = GameData.get_balance_section("combat_stats")
-	for key: String in ["crit_damage_base", "def_constant"]:
-		_assert_positive(combat_stats, key, "balance.combat_stats")
+	_assert_positive(combat_stats, "crit_damage_base", "balance.combat_stats")
 	assert_gte(float(combat_stats.get("crit_damage_base", 0.0)), 1.0, "爆擊傷害倍率至少 1")
-	# 冷卻縮減點數（第 4 節，D-14）：上限 0 < cap < 1、半值點數 > 0。
-	var cooldown_points: Dictionary = GameData.get_balance_section("cooldown_points")
-	_assert_positive(cooldown_points, "cap", "balance.cooldown_points")
-	_assert_positive(cooldown_points, "half_points", "balance.cooldown_points")
-	assert_lt(float(cooldown_points.get("cap", 1.0)), 1.0, "冷卻縮減上限小於 100%")
+	# 冷卻縮減點數（第 4 節，D-14；curves.cooldown 的 separate_*）：上限 0 < cap < 1、半值點數 > 0。
+	var curves: Dictionary = GameData.get_balance_section("curves")
+	var cooldown: Dictionary = curves.get("cooldown", {})
+	_assert_positive(cooldown, "separate_cap", "balance.curves.cooldown")
+	_assert_positive(cooldown, "separate_half", "balance.curves.cooldown")
+	assert_lt(float(cooldown.get("separate_cap", 1.0)), 1.0, "冷卻縮減上限小於 100%")
+	_assert_positive(cooldown, "base", "balance.curves.cooldown")
+	_assert_positive(curves.get("def", {}), "constant", "balance.curves.def")
 	var weapons: Dictionary = GameData.get_balance_section("weapon_classes")
 	assert_gt(weapons.size(), 0, "至少一種武器類別")
 	for weapon_id: String in weapons:
@@ -522,7 +524,8 @@ func test_passives() -> void:
 		if effect == BasicAttack.PASSIVE_CLEAVE:
 			assert_between(float(passive.get("arc_deg", 0.0)), 1.0, 360.0, "%s 的張角" % passive_id)
 		if effect == BasicAttack.PASSIVE_PIERCE:
-			assert_lte(previous, Formulas.PIERCE_CHANCE_CAP, "%s 不超過貫穿上限" % passive_id)
+			var cap: float = StatCaps.from_balance(GameData.balance).limit(StatCaps.PIERCE_CHANCE)
+			assert_lte(previous, cap, "%s 不超過貫穿上限" % passive_id)
 		for pattern: String in ["%s_NAME", "%s_DESC"]:
 			var key: String = pattern % passive_id.to_upper()
 			assert_ne(tr(key), key, "%s 有翻譯：%s" % [passive_id, key])

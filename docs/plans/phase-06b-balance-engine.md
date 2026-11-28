@@ -363,6 +363,14 @@ tools/gen_balance_guide.gd        【新增】產生 BALANCE_GUIDE.md；--check
 - `tests/gates/test_gate_schema.gd`：簡易驗證器（type、enum、範圍、required、`additionalProperties: false`、items）；有 schema 的檔案逐一驗證，不得有未記載的欄位。附自我測試（壞樣本擋下、好樣本通過）。
 - `test_gate_names`、`test_gate_files` 的文字副檔名加 `.html`、`.js`（工作台）。
 
+**實作紀錄（WP6B.1 完成，後續工作包要知道的）**
+
+- 曲線的 `area`、`attack_range`、`move_speed` 已經填好目標參數（`threshold`／`cap`），切換時只改 `type`。
+- 程式讀曲線與上限的地方：`CharacterStats`（`haste_base`、`cooldown_points_*`、`_def_curve`、`caps`、`damage_reduction_cap`、`min_damage_taken`）；貫穿上限由 `Battle` 同步到 `SkillInstance.pierce_cap`、`BasicAttack.pierce_cap`、`DraftContext.pierce_cap`。
+- 規格值的新位置：`meat.heal_ratio`／`heal_min`、`difficulty.loot_bonus_per_slider`、`gear.base_tier_growth`（和詞綴的 `affix_tier_growth` 分開）；`test_gate_formulas.test_spec_values_are_locked` 鎖住。
+- Schema 在 `docs/schema/`（11 個），驗證器 `tests/gates/schema_checks.gd`：每個欄位要有 `description`，資料檔不得有 schema 沒記載的欄位。**WP6B.2 起新增任何欄位都要先補 schema**。`params`、`by_source` 不限欄位。
+- 技能的 `damage_category` 規則：`base_multiplier` 0 的是 `none`，其餘由 `scaling` 決定（挑釁、冰霜新星有傷害，所以不是 none）。
+
 **重凍與完成條件**
 
 - 跑 `freeze_baseline.gd` 重凍。整合測試（`test_bot_run`、`test_crowd_pressure`、`test_run_loot` 等）數字一模一樣，平衡報告和開工時相同。
@@ -541,7 +549,7 @@ WP6B.0 已在 `01-spec.md` 加上新條目與修訂說明（標「WP6B.x 起生�
 
 ## 10. 階段驗收清單
 
-- [ ] 所有曲線與上限在 `data/stats/curves.json`；`formulas.gd` 沒有平衡常數（WP6B.1）
+- [x] 所有曲線與上限在 `data/stats/curves.json`；`formulas.gd` 沒有平衡常數（WP6B.1）
 - [ ] 格式變更後整合測試數字一模一樣（WP6B.1、6B.2）
 - [ ] 承傷取整、DEF 80、迴避 50%、吸血額度、素質有效點數（WP6B.3）
 - [ ] 範圍 soft cap、射程與移速雙曲、冷卻卡併入急速（WP6B.4）

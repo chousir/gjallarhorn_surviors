@@ -1,0 +1,82 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "寶箱道具",
+	"description": "data/draft/run_items.json：寶箱的靈藥、祝福、料理（局內道具），以及道具欄、寶箱價格與寶箱的設定。",
+	"x-data": ["data/draft/run_items.json"],
+	"x-spec": "S1.6-01～S1.6-04",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["items", "balance"],
+	"properties": {
+		"items": {
+			"description": "道具清單。數值依品質在 min～max 線性取值。",
+			"type": "array",
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["id", "name", "category", "stat", "min", "max", "display"],
+				"properties": {
+					"id": {"description": "道具 ID（elx_ 靈藥、bls_ 祝福、dish_ 料理）。", "type": "string"},
+					"name": {"description": "顯示名稱（同步到翻譯表）。", "type": "string"},
+					"category": {"description": "種類：elixir（靈藥）、blessing（祝福）、dish（料理）。", "enum": ["elixir", "blessing", "dish"]},
+					"stat": {"description": "加成的數值（StatIds）。", "type": "string"},
+					"min": {"description": "普通品質的值。", "x-impact": "調高 → 低品質的道具也有感。", "type": "number"},
+					"max": {"description": "傳說品質的值。", "x-impact": "調高 → 高品質道具更強。", "type": "number"},
+					"display": {"description": "卡面顯示：flat、percent、percent_reduction（減少 n%）、periodic_heal（每 n 秒回復）。", "enum": ["flat", "percent", "percent_reduction", "periodic_heal"]},
+					"classes": {"description": "只出現在這些職業（沒有 = 都會出）。", "type": "array", "items": {"enum": ["swordsman", "mage"]}},
+					"legendary_extra": {
+						"description": "傳說品質另給的一項加成。",
+						"type": "object",
+						"additionalProperties": false,
+						"required": ["stat", "value"],
+						"properties": {
+							"stat": {"description": "加成的數值（StatIds）。", "type": "string"},
+							"value": {"description": "加成的值。", "type": "number"}
+						}
+					}
+				}
+			}
+		},
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["run_items", "chest_price", "chests"],
+			"properties": {
+				"run_items": {
+					"description": "道具欄。",
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"slots": {"description": "每局最多攜帶幾件道具。", "x-spec": "S1.6-02", "type": "integer", "minimum": 1},
+						"item_weight": {"description": "寶箱卡池裡道具卡的權重。", "type": "number", "minimum": 0},
+						"periodic_heal_interval": {"description": "回復祝福每幾秒回復一次。", "type": "number", "minimum": 0.1}
+					}
+				},
+				"chest_price": {
+					"description": "第 n 個寶箱的價格 = base + linear × n + quadratic × n²（n 從 0 起算，03-formulas.md 第 14 節）。",
+					"x-impact": "調高 → 一局開得起的寶箱變少，道具與神祇來得慢。",
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"base": {"description": "第一個寶箱的價格（碎銀）。", "type": "number", "minimum": 0},
+						"linear": {"description": "每多開一個的線性漲幅。", "type": "number", "minimum": 0},
+						"quadratic": {"description": "每多開一個的平方漲幅。", "type": "number", "minimum": 0}
+					}
+				},
+				"chests": {
+					"description": "地上的寶箱。",
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"radius": {"description": "寶箱的碰撞半徑（公尺）。", "type": "number", "minimum": 0},
+						"open_radius": {"description": "多近可以開（公尺）。", "type": "number", "minimum": 0},
+						"cards": {"description": "開寶箱出幾張卡。", "type": "integer", "minimum": 1},
+						"max_on_field": {"description": "地上最多同時幾個寶箱。", "type": "integer", "minimum": 1},
+						"overflow_silver": {"description": "超過上限時改給的碎銀。", "type": "number", "minimum": 0}
+					}
+				}
+			}
+		}
+	}
+}

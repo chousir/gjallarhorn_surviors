@@ -141,13 +141,13 @@
 | SX-23 | 素質重置：六項素質回到初始值、返還花掉的素質點，花費 = 返還的素質點 × `reset_silver_per_point`（2）碎銀；碎銀不夠、都在初始值、還有沒確定的配點時不能按並寫出原因 | 6A | 單元測試 + 情境 + 截圖 | 已實作（WP6A.14：`AttributeReset`、`AttributeResetDialog`；`test_attribute_reset` 5 項（返還與花費的測試向量、扣碎銀與加回點數、拒絕時不改、返還的點數配得回原本的素質、原因有翻譯）、`test_character_sheet.test_panel_attribute_reset`、資料閘門檢查 `reset_silver_per_point`；情境 `character_panel/07～09`（碎銀不夠的紅字、確認視窗的返還與花費、重置後全部回到 1），1600×900 看過） |
 | S1.1-02、S1.6-02、SV-04、S1.5-05～06、D-09、SX-07、SX-14、SX-15、SX-17 修訂 | 玩家構築：橫掃 40°、道具欄 4 格、數量卡不設上限（品質另給傷害）、吸血只算實際打掉的血、一局只能一位神祇、新技能卡有品質 | 6A | 單元測試 + 情境 + 截圖 + 平衡報告 | 已實作（WP6A.9：`test_player_build` 10 項——數量卡一萬次抽樣沒有上限、+20 張魔力彈仍在 90° 內、數量卡品質傷害、新技能卡擲品質、傷害／持續時間／增益三種品質加成、`quality_stat` 的預設、卡片與 tooltip 文字、嗜血連斬吸血不含溢出；`test_damage_pipeline.test_lifesteal_ignores_overkill`；`test_god_pool.test_one_god_across_kinds` 與 `test_god_blessings` 改寫（轉化與一般神祇共用一個位置、變換神祇時整個拿掉）；`test_line_of_sight` 的橫掃改成 40° 並加空地對照；資料閘門檢查 `quality_stat` 與品質表。情境 `levelup_ui`、`chest_ui`、`blessings_ui`（變換成另一位一般神祇）、`sw_skills`（40° 扇形內 3 隻受傷，扇形外、射程外、背後 4 隻不受傷）、`gods_showcase`、`privileges_ui`、`hud_full`、`proving_grounds` 通過；看過的截圖：`levelup_ui` 01、02（新技能卡的品質加成寫在品質那一行）、`chest_ui` 05（道具 4／4）、`blessings_ui` 03、05、`privileges_ui` 04、`gods_showcase` 01、`sw_skills` 02（`hud_full`、`proving_grounds` 的截圖未看）；數量卡帶品質傷害的卡面只有單元測試；`stress_600 --skills=on --extra-count=10` 投射物最多 225／256、沒有丟棄。平衡見 `docs/reports/phase-06a-balance.md`） |
 | D-18 | 階段 6B 插在 WP7.0 前、玩法凍結點延到 6B 結束 | 6B | 文件 | 已實作（WP6B.0：`phase-06b-balance-engine.md`、`00-master-plan.md` 第 5 節） |
-| SX-25 | 收益遞減曲線與硬上限表（`curves.json`）：範圍 soft cap、射程與移速雙曲、DEF 80、迴避 50%、吸血每秒 3%、卡片數量上限、貫穿 8 隻 | 6B | 單元測試（錨點）+ 資料閘門 + 截圖 | 未開始（WP6B.1～6B.4、6B.6） |
+| SX-25 | 收益遞減曲線與硬上限表（`curves.json`）：範圍 soft cap、射程與移速雙曲、DEF 80、迴避 50%、吸血每秒 3%、卡片數量上限、貫穿 8 隻 | 6B | 單元測試（錨點）+ 資料閘門 + 截圖 | 部分：WP6B.1 已實作 `data/stats/curves.json`（舊語意）、`Curves`、`StatCaps`、規格值閘門（`test_curves`、`test_gate_formulas`、`test_gate_schema`）；切換數值在 WP6B.3～6B.4、6B.6 |
 | SX-26 | 素質有效點數（配點與加成分開、收益遞減機制，預設不遞減） | 6B | 單元測試 + 截圖 | 未開始（WP6B.3） |
 | SX-27 | 品質權重、指數發現率、強化倍率與傳說 dual、武器品質倍率、頭目排除低品質 | 6B | 單元測試（錨點、大量抽樣）+ 截圖 | 未開始（WP6B.5） |
-| SX-28 | 技能的顯性欄位與「物理／吃 ATK」標示 | 6B | 資料閘門 + 截圖 | 未開始（WP6B.1、6B.7） |
+| SX-28 | 技能的顯性欄位與「物理／吃 ATK」標示 | 6B | 資料閘門 + 截圖 | 部分：22 個技能的五個欄位與跨欄位閘門已實作（WP6B.1，`test_gate_schema`）；介面標示在 WP6B.7 |
 | SX-29 | 投射物技能的「目標」詞條（必定穿透） | 6B | 單元測試 + 截圖 | 未開始（WP6B.6） |
 | SX-30～31 | 雙效神祇；限時藥水 | 6B | 單元測試 + 截圖 | 未開始（WP6B.8） |
 | SX-32 | 怪物等級與結算的經驗等級差 | 6B | 單元測試 + 整合測試 + 截圖 | 未開始（WP6B.8） |
 | SX-33 | 調參工作台與調參指南 | 6B | node 一致性測試 + 瀏覽器截圖 + 手動 | 未開始（WP6B.10、6B.11） |
-| D-09、D-14、S1.5-04～07、SX-06、S1.7-01、S1.7-05、S1.7-09～10、S1.9-04 的 2026-11-27 修訂 | 數量卡上限與分類、冷卻卡併入急速、新技能優先、近戰／遠程依武器、迴避 50% 與承傷取整、武器品質倍率 | 6B | 單元測試 + 截圖 | 未開始（WP6B.1～6B.7，對照 `phase-06b-balance-engine.md` 第 8 節） |
+| D-09、D-14、S1.5-04～07、SX-06、S1.7-01、S1.7-05、S1.7-09～10、S1.9-04 的 2026-11-27 修訂 | 數量卡上限與分類、冷卻卡併入急速、新技能優先、近戰／遠程依武器、迴避 50% 與承傷取整、武器品質倍率 | 6B | 單元測試 + 截圖 | 部分：S1.7-01、S1.7-05（近戰／遠程依武器類別 `weapon_classes.attack_type`）已實作（WP6B.1，`test_gate_schema`、整合測試數字不變）；其餘 WP6B.3～6B.7 |
 | S1.10-08～10 | 織髮匠、智者、世界樹之根 | v1.1 | — | 延後 |

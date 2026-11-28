@@ -187,8 +187,9 @@ func test_weapon_base_value_in_spec_range() -> void:
 
 func test_tier_growth_vectors() -> void:
 	# 03-formulas.md 第 16 節的測試向量：Tier 1 為 40 → Tier 2 = 44、Tier 10 = 76。
-	assert_almost_eq(Formulas.tier_base_value(40.0, 2), 44.0, TOLERANCE, "Tier 2")
-	assert_almost_eq(Formulas.tier_base_value(40.0, 10), 76.0, TOLERANCE, "Tier 10")
+	var growth: float = float(GameData.get_balance_section("gear").get("base_tier_growth", 0.0))
+	assert_almost_eq(Formulas.tier_base_value(40.0, 2, growth), 44.0, TOLERANCE, "Tier 2")
+	assert_almost_eq(Formulas.tier_base_value(40.0, 10, growth), 76.0, TOLERANCE, "Tier 10")
 	assert_almost_eq(Formulas.affix_tier_value(5.0, 10, 0.1), 9.5, TOLERANCE, "詞綴 Tier 10")
 	assert_almost_eq(Formulas.affix_tier_value(5.0, 1, 0.1), 5.0, TOLERANCE, "詞綴 Tier 1")
 

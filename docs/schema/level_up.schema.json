@@ -1,0 +1,84 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "升級卡",
+	"description": "data/draft/level_up.json：技能類型的合法詞條（tags）、技能行為的清單、升級卡的詞條數值、卡池設定。",
+	"x-data": ["data/draft/level_up.json"],
+	"x-spec": "S1.5-04",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["tags", "behaviors", "affixes", "balance"],
+	"properties": {
+		"tags": {
+			"description": "8 類技能 → 合法的詞條。技能的 affix_pool 必須是它 tags[0] 的子集。",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"single": {"description": "單體。", "$ref": "#/definitions/affix_list"},
+				"multi": {"description": "多目標。", "$ref": "#/definitions/affix_list"},
+				"projectile": {"description": "投射物。", "$ref": "#/definitions/affix_list"},
+				"area": {"description": "範圍。", "$ref": "#/definitions/affix_list"},
+				"control": {"description": "控制。", "$ref": "#/definitions/affix_list"},
+				"zone": {"description": "區域（持續）。", "$ref": "#/definitions/affix_list"},
+				"orbit": {"description": "環繞。", "$ref": "#/definitions/affix_list"},
+				"buff": {"description": "增益。", "$ref": "#/definitions/affix_list"}
+			}
+		},
+		"behaviors": {
+			"description": "技能行為腳本的 ID（game/skills/behaviors/）。",
+			"type": "array",
+			"items": {"type": "string"}
+		},
+		"affixes": {
+			"description": "升級卡的詞條。",
+			"type": "array",
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["id", "min", "max", "max_stacks"],
+				"properties": {
+					"id": {"description": "詞條 ID。", "$ref": "#/definitions/affix_id"},
+					"min": {"description": "普通品質的數值（比例或點數，依詞條）。", "type": "number", "minimum": 0},
+					"max": {"description": "傳說品質的數值；中間依品質線性取值。", "type": "number", "minimum": 0},
+					"max_stacks": {"description": "同一技能最多拿幾張（0 = 不限）。", "type": "integer", "minimum": 0},
+					"quality_damage": {
+						"description": "數量卡的品質另給的技能傷害（依品質，比例）。",
+						"type": "array", "minItems": 5, "maxItems": 5,
+						"items": {"type": "number", "minimum": 0}
+					}
+				}
+			}
+		},
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["draft"],
+			"properties": {
+				"draft": {
+					"description": "升級卡池。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["cards", "new_skill_quality_bonus"],
+					"properties": {
+						"cards": {"description": "每次升級出幾張卡。", "type": "integer", "minimum": 1},
+						"new_skill_quality_bonus": {
+							"description": "新技能卡依品質給的加成（比例，SX-17）。",
+							"x-spec": "SX-17",
+							"type": "array", "minItems": 5, "maxItems": 5,
+							"items": {"type": "number", "minimum": 0}
+						}
+					}
+				}
+			}
+		}
+	},
+	"definitions": {
+		"affix_id": {
+			"enum": ["damage", "cooldown", "count", "range", "area", "duration", "speed", "pierce"]
+		},
+		"affix_list": {
+			"type": "array",
+			"items": {"$ref": "#/definitions/affix_id"}
+		}
+	}
+}

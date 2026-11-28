@@ -11,16 +11,22 @@ const ENEMY_DAMAGE: String = "enemy_damage"
 const ENEMY_HP: String = "enemy_hp"
 const ENEMY_SPEED: String = "enemy_speed"
 const EVENTS: String = "events"
+## 每項全滿時的戰利品加成（20%【規格 S1.8-03】）在平衡區段 difficulty 的這個鍵。
+const LOOT_PER_SLIDER_KEY: String = "loot_bonus_per_slider"
 ## 滑桿的順序（戰利品加成依這個順序把位置交給 Formulas.loot_bonus）。
 const KEYS: PackedStringArray = [ENEMY_COUNT, ENEMY_DAMAGE, ENEMY_HP, ENEMY_SPEED, EVENTS]
 
 ## 滑桿 ID → 位置（0～1）。
 var positions: Dictionary[String, float] = {}
+## 每個滑桿全滿時的戰利品加成。
+var loot_bonus_per_slider: float = 0.0
 var _ranges: Dictionary[String, Vector2] = {}
 
 
-## config：平衡區段 difficulty（滑桿 ID → [最小倍率, 最大倍率]）。所有滑桿從 0 開始（預設難度）。
+## config：平衡區段 difficulty（滑桿 ID → [最小倍率, 最大倍率]，加上 loot_bonus_per_slider）。
+## 所有滑桿從 0 開始（預設難度）。
 func _init(config: Dictionary = {}) -> void:
+	loot_bonus_per_slider = float(config.get(LOOT_PER_SLIDER_KEY, 0.0))
 	for key: String in KEYS:
 		var range_value: Variant = config.get(key, [1.0, 1.0])
 		var values: Array = range_value if range_value is Array else [1.0, 1.0]
@@ -44,7 +50,7 @@ func multiplier(key: String) -> float:
 
 ## 一個滑桿單獨帶來的戰利品加成（統領介面每一列旁邊的「+n% 戰利品」）。
 func slider_loot_bonus(key: String) -> float:
-	return Formulas.loot_bonus(PackedFloat32Array([positions.get(key, 0.0)]))
+	return Formulas.loot_bonus(PackedFloat32Array([positions.get(key, 0.0)]), loot_bonus_per_slider)
 
 
 ## 目前的位置（滑桿 ID → 0～1），存檔與場景之間傳遞用。
@@ -73,4 +79,4 @@ func loot_bonus() -> float:
 	var sliders: PackedFloat32Array = []
 	for key: String in KEYS:
 		sliders.append(positions[key])
-	return Formulas.loot_bonus(sliders)
+	return Formulas.loot_bonus(sliders, loot_bonus_per_slider)

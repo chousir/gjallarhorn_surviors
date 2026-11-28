@@ -1,0 +1,107 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "局內掉落",
+	"description": "data/economy/loot.json：永久裝備與卡片的掉落機率、地上的拾取物（碎銀、磁鐵、烤肉、魂晶）。",
+	"x-data": ["data/economy/loot.json"],
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["balance"],
+	"properties": {
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["loot", "silver", "magnet", "meat", "pickups"],
+			"properties": {
+				"loot": {
+					"description": "永久裝備與卡片的掉落（S1.8-04）。機率依階級：normal、elite、miniboss、boss。",
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"gear_chance": {
+							"description": "掉裝備的機率（每隻）。",
+							"x-impact": "調高 → 一局拿到的裝備變多，局外成長變快。",
+							"$ref": "#/definitions/rank_chances"
+						},
+						"gear_min_quality": {"description": "掉落裝備的最低品質（序號 0 普通 … 4 傳說）。", "$ref": "#/definitions/rank_quality"},
+						"card_chance": {"description": "掉魔物卡片的機率（每隻）。", "$ref": "#/definitions/rank_chances"},
+						"top_tier_chance": {"description": "裝備是地圖最高階級的機率（其餘是低一階）。", "type": "number", "minimum": 0, "maximum": 1},
+						"field_capacity": {"description": "地上最多同時幾件裝備與卡片。", "type": "integer", "minimum": 1},
+						"drop_scatter": {"description": "掉落位置的散開半徑（公尺）。", "type": "number", "minimum": 0},
+						"magnet_radius": {"description": "開始被吸過來的距離（公尺）。", "type": "number", "minimum": 0},
+						"collect_radius": {"description": "撿到的距離（公尺）。", "type": "number", "minimum": 0},
+						"attract_speed": {"description": "被吸過來的初速（公尺／秒）。", "type": "number", "minimum": 0},
+						"attract_acceleration": {"description": "被吸過來的加速度（公尺／秒²）。", "type": "number", "minimum": 0}
+					}
+				},
+				"silver": {"description": "碎銀（局內貨幣）。", "$ref": "#/definitions/pickup_kind"},
+				"magnet": {"description": "磁鐵（撿到後吸走全場的魂晶）。", "$ref": "#/definitions/pickup_kind"},
+				"meat": {
+					"description": "烤肉（S1.7-12～13）。",
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"heal_ratio": {"description": "每塊回復最大 HP 的比例。", "x-spec": "S1.7-12（規格值 0.15，閘門鎖住）", "type": "number", "minimum": 0, "maximum": 1},
+						"heal_min": {"description": "每塊最少回復的 HP。", "x-spec": "S1.7-12（規格值 30，閘門鎖住）", "type": "number", "minimum": 0},
+						"drop_chance": {"description": "一般怪掉烤肉的機率。", "x-spec": "S1.7-12", "type": "number", "minimum": 0, "maximum": 1},
+						"pity_time": {"description": "保底：距離上一次掉落滿幾秒時，下一次擊殺必掉。", "type": "number", "minimum": 0},
+						"rank_drops": {
+							"description": "菁英以上固定掉幾塊（階級 → 塊數）。",
+							"type": "object",
+							"additionalProperties": false,
+							"properties": {
+								"elite": {"description": "菁英。", "type": "integer", "minimum": 0},
+								"miniboss": {"description": "頭目。", "type": "integer", "minimum": 0},
+								"boss": {"description": "災主。", "type": "integer", "minimum": 0}
+							}
+						},
+						"drop_spread": {"description": "多塊時散開的半徑（公尺）。", "type": "number", "minimum": 0},
+						"capacity": {"description": "地上最多幾塊（滿了併入既有的）。", "type": "integer", "minimum": 1},
+						"magnet_radius": {"description": "開始被吸過來的距離（公尺）。", "type": "number", "minimum": 0},
+						"collect_radius": {"description": "撿到的距離（公尺）。", "type": "number", "minimum": 0},
+						"attract_speed": {"description": "被吸過來的初速（公尺／秒）。", "type": "number", "minimum": 0},
+						"attract_acceleration": {"description": "被吸過來的加速度（公尺／秒²）。", "type": "number", "minimum": 0}
+					}
+				},
+				"pickups": {"description": "魂晶（經驗）。", "$ref": "#/definitions/pickup_kind"}
+			}
+		}
+	},
+	"definitions": {
+		"rank_chances": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"normal": {"description": "一般怪。", "type": "number", "minimum": 0, "maximum": 1},
+				"elite": {"description": "菁英。", "type": "number", "minimum": 0, "maximum": 1},
+				"miniboss": {"description": "頭目。", "type": "number", "minimum": 0, "maximum": 1},
+				"boss": {"description": "災主。", "type": "number", "minimum": 0, "maximum": 1}
+			}
+		},
+		"rank_quality": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"normal": {"description": "一般怪。", "type": "integer", "minimum": 0, "maximum": 4},
+				"elite": {"description": "菁英。", "type": "integer", "minimum": 0, "maximum": 4},
+				"miniboss": {"description": "頭目。", "type": "integer", "minimum": 0, "maximum": 4},
+				"boss": {"description": "災主。", "type": "integer", "minimum": 0, "maximum": 4}
+			}
+		},
+		"pickup_kind": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"drop_chance": {"description": "每隻怪掉落的機率。", "type": "number", "minimum": 0, "maximum": 1},
+				"value": {"description": "每個的價值。", "type": "number", "minimum": 0},
+				"capacity": {"description": "地上最多幾個（滿了併入既有的）。", "type": "integer", "minimum": 1},
+				"magnet_radius": {"description": "開始被吸過來的距離（公尺）。", "type": "number", "minimum": 0},
+				"collect_radius": {"description": "撿到的距離（公尺）。", "type": "number", "minimum": 0},
+				"attract_speed": {"description": "被吸過來的初速（公尺／秒）。", "type": "number", "minimum": 0},
+				"attract_acceleration": {"description": "被吸過來的加速度（公尺／秒²）。", "type": "number", "minimum": 0},
+				"banner_duration": {"description": "撿到時橫幅顯示的秒數。", "type": "number", "minimum": 0},
+				"shard_tiers": {"description": "魂晶合併的價值門檻（越大顯示越大顆）。", "type": "array", "items": {"type": "number", "minimum": 0}}
+			}
+		}
+	}
+}

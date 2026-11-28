@@ -12,6 +12,8 @@ var owned: PackedStringArray = []
 var affix_stacks: Dictionary = {}
 ## 技能 ID（含普攻）→ 目前的貫穿機率合計（第 12 節的上限 75% 用）。
 var pierce_totals: Dictionary = {}
+## 貫穿機率的上限（平衡區段 caps.pierce_chance）：到了就不再出貫穿詞條。1 = 沒有上限。
+var pierce_cap: float = 1.0
 ## 技能欄已用幾格、上限幾格（S1.5-03）。
 var slots_used: int = 0
 var max_slots: int = 4

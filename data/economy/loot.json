@@ -31,6 +31,8 @@
 			"banner_duration": 2.5
 		},
 		"meat": {
+			"heal_ratio": 0.15,
+			"heal_min": 30.0,
 			"drop_chance": 0.015,
 			"pity_time": 45.0,
 			"rank_drops": {"elite": 1, "miniboss": 1, "boss": 2},

@@ -1,0 +1,61 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "武器",
+	"description": "data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近戰或遠程）。",
+	"x-data": ["data/equipment/weapons.json"],
+	"x-spec": "S1.9-01、S1.7-01、S1.7-05",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["bases", "balance"],
+	"properties": {
+		"bases": {
+			"description": "武器基底。基礎數值在 Tier 1 的 min～max 取整數，再乘階級成長。",
+			"type": "array",
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["id", "name", "slot", "class", "weapon_class", "stat", "min", "max"],
+				"properties": {
+					"id": {"description": "基底 ID（eq_）。", "type": "string"},
+					"name": {"description": "顯示名稱（同步到翻譯表）。", "type": "string"},
+					"slot": {"description": "部位，固定 weapon。", "enum": ["weapon"]},
+					"class": {"description": "職業。", "enum": ["swordsman", "mage"]},
+					"weapon_class": {"description": "武器類別（balance.weapon_classes 的 ID）。", "type": "string"},
+					"stat": {"description": "基礎數值：equipment_atk 或 equipment_matk。", "enum": ["equipment_atk", "equipment_matk"]},
+					"min": {"description": "Tier 1 的最小值。", "type": "integer", "minimum": 0},
+					"max": {"description": "Tier 1 的最大值。", "type": "integer", "minimum": 0},
+					"blocks_shield": {"description": "是否佔用盾牌欄（雙手武器、魔法師的武器）。", "type": "boolean"}
+				}
+			}
+		},
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["weapon_classes"],
+			"properties": {
+				"weapon_classes": {
+					"description": "武器類別 ID → 設定。",
+					"type": "object",
+					"additionalProperties": {
+						"type": "object",
+						"additionalProperties": false,
+						"required": ["attack_interval", "attack_type"],
+						"properties": {
+							"attack_interval": {
+								"description": "普攻的基礎間隔（秒）。",
+								"x-impact": "調小 → 這類武器的普攻更快。",
+								"type": "number", "minimum": 0.05
+							},
+							"attack_type": {
+								"description": "近戰（melee：ATK 用 atk_melee）或遠程（ranged：ATK 用 atk_ranged）。",
+								"x-spec": "S1.7-01、S1.7-05",
+								"enum": ["melee", "ranged"]
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

@@ -79,6 +79,8 @@ var last_cleave_hits: int = 0
 var pierce_bonus: float = 0.0
 ## 永久裝備的貫穿機率加成（Battle.refresh_stats 同步）。只有投射物普攻（魔力彈）用得到。
 var gear_pierce: float = 0.0
+## 貫穿機率的上限（平衡區段 caps.pierce_chance；Battle.refresh_stats 同步）。1 = 沒有上限。
+var pierce_cap: float = 1.0
 ## 天賦金框「秘法洪流」（K8）：每貫穿一隻，這一發之後的命中傷害加成。由 Battle.apply_talents 設定。
 var pierce_ramp: float = 0.0
 ## 天賦：給普攻的詞條（迅斬的冷卻縮減點數；不算張數，Battle.basic_attack_interval 相加）
@@ -224,7 +226,7 @@ func apply_passives(table: Dictionary, levels: Dictionary) -> void:
 ## 貫穿機率（第 12 節：詞條、被動、永久裝備相加，上限 75%）。
 func pierce_chance() -> float:
 	return Formulas.pierce_chance(
-		affixes.get(SkillInstance.AFFIX_PIERCE, 0.0) + pierce_bonus + gear_pierce
+		affixes.get(SkillInstance.AFFIX_PIERCE, 0.0) + pierce_bonus + gear_pierce, pierce_cap
 	)
 
 

@@ -1,0 +1,82 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "神祇",
+	"description": "data/draft/gods.json：轉化神祇（effect，轉化一個技能）與一般神祇（kind = blessing，給素質與傷害加成）。一局只能有一位（SX-07）。",
+	"x-data": ["data/draft/gods.json"],
+	"x-spec": "S1.6-05～S1.6-07、SX-07",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["gods", "balance"],
+	"properties": {
+		"gods": {
+			"description": "神祇清單。",
+			"type": "array",
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["id", "name"],
+				"properties": {
+					"id": {"description": "神祇 ID（god_）。", "type": "string"},
+					"name": {"description": "顯示名稱（同步到翻譯表）。", "type": "string"},
+					"desc": {"description": "說明（%s 依序填 text 的數值；同步到翻譯表）。", "type": "string"},
+					"kind": {"description": "種類：blessing = 一般神祇；沒有 = 轉化神祇。", "enum": ["blessing"]},
+					"skill": {"description": "轉化神祇：轉化的技能 ID。", "type": "string"},
+					"class": {"description": "轉化神祇：職業。", "enum": ["swordsman", "mage"]},
+					"classes": {"description": "一般神祇：出現在哪些職業。", "type": "array", "items": {"enum": ["swordsman", "mage"]}},
+					"effect": {
+						"description": "轉化神祇的效果種類（game/gods/ 的腳本）。",
+						"enum": ["crit", "burning_ground", "nth_hit_shock", "params", "reflect", "shield", "low_hp_frenzy", "ring_wall", "second_blast", "shatter", "pulse", "chain", "kill_heal"]
+					},
+					"values": {
+						"description": "效果的數值：名稱 → [基礎值, 每精煉 +n]。",
+						"x-impact": "基礎值決定拿到時的強度，第二個數字決定精煉（重複拿到）的成長。",
+						"type": "object",
+						"additionalProperties": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}
+					},
+					"text": {
+						"description": "說明文字依序要填的數值：[values 的名稱, 格式]；格式 percent、number、int。",
+						"type": "array",
+						"items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string"}}
+					},
+					"param_add": {"description": "effect = params：技能參數 → 加上哪個 values。", "type": "object", "additionalProperties": {"type": "string"}},
+					"param_scale": {"description": "effect = params：技能參數 → 乘上哪個 values。", "type": "object", "additionalProperties": {"type": "string"}},
+					"multiplier_value": {"description": "effect = params：技能倍率乘上哪個 values。", "type": "string"},
+					"attribute": {"description": "一般神祇：對應的素質（卡面與分類用）。", "enum": ["str", "agi", "vit", "int", "dex", "luk"]},
+					"affixes": {
+						"description": "一般神祇的詞條：依品質在 min～max 取值，同時給。",
+						"type": "array",
+						"items": {
+							"type": "object",
+							"additionalProperties": false,
+							"required": ["stat", "min", "max"],
+							"properties": {
+								"stat": {"description": "加成的數值（StatIds）。", "type": "string"},
+								"min": {"description": "普通品質的值。", "type": "number"},
+								"max": {"description": "傳說品質的值。", "type": "number"},
+								"display": {"description": "卡面顯示：flat（數字）或 percent（百分比）。", "enum": ["flat", "percent"]}
+							}
+						}
+					}
+				}
+			}
+		},
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["gods"],
+			"properties": {
+				"gods": {
+					"description": "神祇卡的出現與精煉。",
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"card_weight": {"description": "寶箱卡池裡轉化神祇卡的權重（和道具相比）。", "type": "number", "minimum": 0},
+						"max_refine": {"description": "神祇最多精煉幾次。", "type": "integer", "minimum": 0},
+						"blessing_weight": {"description": "寶箱卡池裡一般神祇卡的權重。", "type": "number", "minimum": 0}
+					}
+				}
+			}
+		}
+	}
+}

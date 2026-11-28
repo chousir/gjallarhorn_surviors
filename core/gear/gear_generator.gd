@@ -27,7 +27,8 @@ func generate(base_id: String, tier: int, quality: int, class_id: String, rng: R
 	var clamped_quality: int = clampi(quality, 0, maxi(0, catalog.quality_count() - 1))
 	var base: Dictionary = catalog.base(base_id)
 	var tier1: float = _roll_step(rng, float(base.get("min", 0)), float(base.get("max", 0)), 1.0)
-	var value: float = roundf(Formulas.tier_base_value(tier1, clamped_tier))
+	var growth: float = float(catalog.config.get("base_tier_growth", 0.0))
+	var value: float = roundf(Formulas.tier_base_value(tier1, clamped_tier, growth))
 	var shape: Dictionary = catalog.structure(clamped_quality)
 	var rolled: Array[Dictionary] = []
 	for group: String in [

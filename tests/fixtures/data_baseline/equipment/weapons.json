@@ -57,11 +57,11 @@
 	],
 	"balance": {
 		"weapon_classes": {
-			"one_hand_sword": {"attack_interval": 1.0},
-			"two_hand_sword": {"attack_interval": 1.25},
-			"spear": {"attack_interval": 1.15},
-			"staff": {"attack_interval": 1.2},
-			"rune_book": {"attack_interval": 1.0}
+			"one_hand_sword": {"attack_interval": 1.0, "attack_type": "melee"},
+			"two_hand_sword": {"attack_interval": 1.25, "attack_type": "melee"},
+			"spear": {"attack_interval": 1.15, "attack_type": "melee"},
+			"staff": {"attack_interval": 1.2, "attack_type": "ranged"},
+			"rune_book": {"attack_interval": 1.0, "attack_type": "ranged"}
 		}
 	}
 }

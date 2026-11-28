@@ -104,7 +104,12 @@ func test_battle_heals_on_pickup() -> void:
 	battle.combat_enabled = false
 	battle.run.take_hit(battle.run.max_hp * 0.8)
 	var before: float = battle.run.hp
-	var expected: float = Formulas.meat_heal(battle.run.max_hp, battle.stats.heal_multiplier())
+	var expected: float = Formulas.meat_heal(
+		battle.run.max_hp,
+		battle.stats.heal_multiplier(),
+		battle.meat.heal_ratio,
+		battle.meat.heal_min
+	)
 	battle.meat.pickups.drop(battle.motor.position + Vector2(0.3, 0.0), 1.0)
 	battle.step(STEP, VIEW)
 	assert_eq(battle.step_meat_eaten, 1, "吃到一塊")
