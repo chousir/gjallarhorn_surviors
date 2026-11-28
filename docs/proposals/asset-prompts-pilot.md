@@ -183,6 +183,18 @@ General rules:
 - Nothing loose or flowing that hides the outline of the arms or legs.
 - All dyeable cloth is one solid mid-blue color (#3f6fa8). No other blue anywhere. Metal, leather and
   fur keep their natural colors.
+Style: fantasy-realistic, elegant and lively rather than stiff, plain or purely historical: layered
+cloth panels, fine filigree embroidery, delicate lace or fur trims, ornate metal clasps and buckles,
+visible stitching, leather straps and lacing, subtle wear. Realistic materials and proportions; no
+cartoon or anime look.
+```
+
+（可選）再上傳一張你喜歡的舊服裝圖當風格參考時，在部件共用段後面多貼這一句：
+
+```text
+The second attached image is only a style and detail reference (ornament, embroidery, trims, color
+mood). Do not copy its capelet, its shoulder cape, its heels or any part that belongs to a different
+garment piece.
 ```
 
 **部件規則：上衣**（三選一，貼在部件共用段後面）
@@ -218,26 +230,28 @@ body. No trousers, no legs, no socks; the boot openings are empty.
 `top_plate_f` — 上衣：
 
 ```text
-Piece: a forged steel breastplate and backplate shaped to the reference body without exaggeration,
-layered steel pauldrons over the shoulders, worn over a riveted chainmail shirt whose mail sleeves reach
-the wrists; leather bracers over the forearms; a mid-blue padded cloth collar and mid-blue padded cloth
-visible at the upper arms under the pauldrons. Slightly worn steel with simple engraved knotwork along the
-edges of the breastplate. A wide dark leather belt with a square iron buckle at the natural waist.
+Piece: an elegant fitted steel cuirass shaped to the reference body, with fine engraved knotwork scrolls
+inlaid with gold along its edges; layered steel pauldrons with curled, engraved rims; a mid-blue quilted
+arming jacket showing at the collar and at the upper arms under the pauldrons; long fitted mail sleeves
+that reach the wrists; leather bracers set with small steel plates and buckled straps. A wide dark
+leather belt with an ornate brass buckle and decorative studs at the natural waist.
 ```
 
 `bottom_plate_f` — 下衣：
 
 ```text
-Piece: fitted dark-grey wool trousers; a short chainmail skirt hanging from the waistband to mid-thigh,
-split at the front and the back so the legs move freely; steel knee guards and steel greaves over the
-shins, strapped with leather. The trouser hems end at the ankle bones.
+Piece: fitted dark-grey trousers. From the waistband hang four overlapping tassets (front, back and both
+sides): engraved steel plates riveted onto mid-blue cloth panels with embroidered gold edges, reaching
+mid-thigh and split between each other so the legs move freely. Engraved steel knee guards with small
+fan-shaped side wings; slim steel greaves over the shins, held with leather straps. The trouser hems end
+at the ankle bones.
 ```
 
 `shoes_plate_f` — 鞋子：
 
 ```text
-Piece: sturdy flat-soled dark leather ankle boots with a steel toe cap and a steel plate over the top of
-each foot, fastened with two leather straps and iron buckles.
+Piece: flat-soled dark leather ankle boots with articulated steel plates over the top of each foot, an
+engraved steel toe cap, and small brass-buckled straps around the ankle.
 ```
 
 **法袍套裝的描述**
@@ -245,28 +259,31 @@ each foot, fastened with two leather straps and iron buckles.
 `top_robe_f` — 上衣：
 
 ```text
-Piece: a fitted robe bodice of heavy mid-blue linen with a low standing collar and long narrow sleeves
-that reach the wrists (not wide bell sleeves); dark-gold rune embroidery along the collar, down the
-centre of the chest and around the cuffs; a narrow band of dark fur along the collar and the shoulder
-seams. A wide woven sash in dark gold with a round bronze clasp at the natural waist.
+Piece: an elegant corset-shaped bodice in mid-blue linen with a cream inner front panel closed by small
+brass buttons, dark leather lacing down both sides, and a low standing collar fastened at the throat with
+a small ornate gold clasp. Long fitted sleeves that widen slightly into embroidered cuffs at the wrists.
+Dark-gold filigree embroidery along the seams, the collar and the cuffs; thin cream lace edging at the
+neckline. A wide brown leather belt with an ornate brass buckle at the natural waist.
 ```
 
 `bottom_robe_f` — 下衣：
 
 ```text
-Piece: a robe skirt made of a front panel and a back panel in the same mid-blue linen, hanging from the
-waistband to the knees and open at both sides, with a band of dark-gold rune embroidery along the hems;
-worn over fitted dark-grey trousers whose hems end at the ankle bones.
+Piece: a layered skirt worn over fitted dark-grey trousers. At the front, a cream apron panel with
+dark-gold floral embroidery and a lace hem, reaching the knees. At the back and at each side, a separate
+longer mid-blue panel with a pointed, dagger-cut hem reaching mid-calf, bordered with dark-gold
+embroidery. The panels are separate from each other and open between them, so the legs stay clearly
+separated. The trouser hems end at the ankle bones.
 ```
 
 `shoes_robe_f` — 鞋子：
 
 ```text
-Piece: soft flat-soled dark leather ankle boots with a folded cuff and leather laces wrapped around the
-ankle.
+Piece: flat-soled dark brown leather ankle boots with a folded mid-blue cuff, small brass buckles and
+fine gold filigree trim on the toe.
 ```
 
-法袍下襬做成前後兩片、到膝蓋，是因為整圈的長裙綁在兩條腿上跑步時會被撕開（管線文件 4.2）。鞋子都只到腳踝：高筒靴會蓋到下衣的範圍，兩件一起穿時會互相穿過（管線文件 4.4）。
+法袍下衣做成分開的幾片（前片到膝蓋、後面與兩側到小腿中段），不是整圈的長裙：整圈的長裙綁在兩條腿上跑步時會被撕開（管線文件 4.2）。風格參考使用者 11-16 的紅、藍法袍（束腰、金色花紋刺繡、蕾絲邊、尖角下襬），但拿掉短披肩與高跟（2026-11-28）。鞋子都只到腳踝：高筒靴會蓋到下衣的範圍，兩件一起穿時會互相穿過（管線文件 4.4）。
 
 ### A5. 怪物（一體成形，不分部件，不用上傳參考圖）
 
