@@ -1,6 +1,6 @@
 # 08 3D 資產管線（AI 協作）
 
-> 2026-11-15 建立。由使用者提供的 `AI_3D_Modeling_Pipeline_Plan.md`（ChatGPT 產生的通用版）精簡而成，只留本專案用得到的部分。
+> 2026-11-15 建立。由使用者提供的 3D 管線通用版原稿精簡而成（原稿依使用者決定不保留，2026-11-28），只留本專案用得到的部分。
 > 視覺方向、面數預算、Tripo 積分預算在 `05-art-direction.md`；要生成的圖與提示詞在 `docs/proposals/asset-prompts-pilot.md`；實作排在階段 7（`phase-07-art-3d.md`）。
 > **整條管線還沒有實際跑過**。第 8 節列出尚未驗證的假設，全部在各類的首筆閘門（WP7.2～7.7）先試。
 > **2026-11-28 修訂**（D-19，使用者 2026-11-27 的要求）：
@@ -316,13 +316,14 @@ assets/models/review/            首筆閘門的驗收品（閘門不准程式�
 
 ID 一律用 `02-naming.md` 的英文 ID；玩家部件的前綴是 `body_`、`head_`、`hair_`、`top_`、`bottom_`、`shoes_`，性別以 `_m`、`_f` 結尾。
 
-**`art_source/ref3d/` 目前的 12 張**（2026-11-27；WP7.0 開頭重新檢視，STATUS 第 47 項）：
+**`art_source/ref3d/` 目前的 10 張**（2026-11-28 使用者處理完第 47 項後；WP7.0 開頭重新檢視）：
 
-- `player/`：`body_f_sheet_v1.jpg`、`head_f_sheet_v1.jpg`、`hair_f_01_sheet_v2.jpg`、`hair_f_03_sheet_v1.jpg`、`set_plate_f_sheets_v1.jpg`、`set_plate_f_shoes_v1.jpg`、`set_robe_f_blue_upper_sheet_v1.jpg`、`set_robe_f_blue_shoes_v1.jpg`、`set_robe_f_red_sheet_v1.jpg`、`set_robe_f_red_shoes_v1.jpg`
+- `player/`：`body_f_sheet_v2.jpg`、`head_f_sheet_v1.jpg`、`hair_f_01_sheet_v2.jpg`、`hair_f_03_sheet_v1.jpg`、`top_robe_f_sheet_v1.jpg`、`bottom_robe_f_sheet_v1.jpg`、`shoes_robe_f_sheet_v1.jpg`（法袍的提示詞在同目錄 `prompts_robe_f.md`）
 - `mob/mob_draugr_sheet_v1.jpg`
-- `prop/prop_horn_monument_sheet_v1.jpg`（原本的 `prob/` 已改成 `prop/`）
+- `prop/prop_horn_monument_sheet_v1.jpg`
+- `_rejected/`：舊的 `body_f` v1、板甲（內容不是板甲）、紅藍兩套整件法袍；不使用。
 
-鞋子已經有獨立的參考圖。紅、藍兩套法袍是換色還是兩個設計，在 WP7.6 確認（影響預算）。`asset-prompts-pilot.md` A0 表的檔名是 2026-11-15 的舊名稱。
+法袍已拆成上衣、下衣、鞋子三張，只有一套（紅藍之分不再成立）；板甲要重畫。
 
 ## 8. 尚未驗證的假設與退路
 

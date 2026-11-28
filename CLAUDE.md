@@ -26,6 +26,7 @@
 | `docs/plans/phase-03b-review-fixes.md` | 階段 3B：第 11～22 項審稿回覆的修正（插在 WP3.4 與 WP3.5 之間） |
 | `docs/plans/phase-06a-playtest-fixes.md` | 階段 6A：試玩回饋與資料重整（插在 WP6.3 與 WP6.4 之間） |
 | `docs/plans/phase-06b-balance-engine.md` | 階段 6B：數值引擎、收益遞減曲線與上限、調參工作台（插在 WP6.5 與 WP7.0 之間；來源 `docs/archive/respones-2026-11-27.md`） |
+| `docs/plans/phase-06c-review-fixes.md` | 階段 6C：第 45、51 項審稿回覆的玩法修正（插在 WP6B.10 與 WP6B.11 之間；來源 `docs/archive/response-2026-11-28.md`） |
 | `docs/design/01-spec.md` | 規格書（唯一規格依據，含規格 ID） |
 | `docs/design/02-naming.md` | 命名對照表（禁用名稱清單在 `tools/gates/forbidden_names.txt`） |
 | `docs/design/03-formulas.md` | 公式、數值、測試向量 |
