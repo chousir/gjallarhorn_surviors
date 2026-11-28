@@ -98,6 +98,8 @@ var points_label: Label
 var value_labels: Dictionary[String, Label] = {}
 var plus_buttons: Dictionary[String, Button] = {}
 var minus_buttons: Dictionary[String, Button] = {}
+## 素質 ID（字串）→ 效果說明；素質曲線不是 linear 時前面加上「有效 n」（SX-26）。
+var effect_labels: Dictionary[String, Label] = {}
 ## 衍生數值 ID → 目前值、配點後的值。
 var derived_labels: Dictionary[String, Label] = {}
 var pending_labels: Dictionary[String, Label] = {}
@@ -459,6 +461,20 @@ func _refresh_derived() -> void:
 		var after_text: String = format_derived(id, float(after[i][CharacterSheet.KEY_VALUE]))
 		derived_labels[id].text = current_text
 		pending_labels[id].text = "" if after_text == current_text else "→ " + after_text
+	_refresh_effective(pending)
+
+
+## 素質曲線有遞減時，在效果說明前面寫配點後的有效點數（含裝備等加成）；不遞減時只有效果說明。
+func _refresh_effective(pending: CharacterStats) -> void:
+	var curved: bool = not EffectiveAttributes.is_linear(pending.attribute_curve)
+	for attribute: String in effect_labels:
+		var effect: String = tr("UI_ATTR_%s_EFFECT" % attribute.to_upper())
+		if curved:
+			var shown: float = EffectiveAttributes.value(
+				pending.block, StringName(attribute), pending.attribute_curve
+			)
+			effect = tr("UI_ATTR_EFFECTIVE") % shown + "　" + effect
+		effect_labels[attribute].text = effect
 
 
 func _build_tabs(parent: Control) -> void:
@@ -538,6 +554,7 @@ func _attribute_row(parent: Control, attribute: String) -> void:
 	value_labels[attribute] = value
 	minus_buttons[attribute] = minus
 	plus_buttons[attribute] = plus
+	effect_labels[attribute] = effect
 
 
 func _build_derived_column() -> Control:

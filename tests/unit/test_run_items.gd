@@ -136,7 +136,8 @@ func _snapshot(battle: Battle) -> Dictionary:
 		stats.damage_reduction(),
 		stats.def_percent(),
 		stats.damage_reduction_cap,
-		stats.min_damage_taken
+		stats.min_damage_taken,
+		stats.damage_rounding
 	)
 	result["periodic_heal"] = _heal_after(battle, 5.5)
 	result["haste"] = battle.basic_attack_interval()

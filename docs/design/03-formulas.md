@@ -21,6 +21,17 @@
 
 素質總值 = 已分配點數 + 裝備 + 卡片 + 料理 + 天賦。
 
+**有效點數**（SX-26，WP6B.3 起）：角色數值算式讀的是有效點數，不是素質總值。曲線在 `curves.attribute`（第 23 節）：
+
+```
+source = total      有效 = 曲線(配點 + 加成)
+source = allocated  有效 = 曲線(配點) + 加成          配點 = 來源種類 ATTRIBUTE 的固定值，加成 = 其他來源
+```
+
+現行資料是 `linear`（不遞減，有效 = 總值）；工作台與測試用的備用參數是 `soft_cap`（門檻 50、上限 150）。曲線不是 `linear` 時，角色面板在每項素質的效果說明前面寫「有效 n」（配點後、含裝備等加成）。實作：`EffectiveAttributes`（`core/stats/effective_attributes.gd`）。
+
+測試向量（soft_cap 50／150）：配點 60 + 加成 20 → total 73.1、allocated 79.1；48→49、49→50 各 +1，50→51 小於 1 但大於 0.98（門檻處斜率連續），99→100 更少。
+
 **加點消耗**【提案】：`balance.attributes` 的算式 `point_cost`（`value` = 素質目前的值，算出升到 value + 1 的消耗，無條件捨去成整數）。初始各素質是 `initial_value`。
 
 **素質上限**【提案】：分配的值最多 `max_value`（裝備等加成不受限）。到上限時加點按鈕顯示「已達上限」。
@@ -139,10 +150,10 @@ tooltip 的冷卻那一行寫實際秒數，比基礎值短時加上縮短的百
 
 - 爆擊率 = 算式 `crit_rate`（LUK 換算 + 裝備、天賦、靈藥），上限 100%。
 - 二重詠唱率 = 算式 `double_cast_rate`（DEX 與 LUK 換算 + 其他來源），上限 100%。觸發時該次施放立即免費再放一次，第二次不會再觸發【提案】。
-- 迴避率 = 算式 `evasion_rate`（AGI 與 LUK 換算 + 其他來源），上限【提案】。
+- 迴避率 = 算式 `evasion_rate`（AGI 與 LUK 換算 + 其他來源），上限 50%（S1.7-09，WP6B.3 起；原本 75%）。
 - 三個上限都在 `caps`（`crit_rate`、`double_cast_rate`、`evasion`；WP6B.1 起不寫在算式裡），由 `CharacterStats` 在算式算完後夾上界（不夾下界）。
 
-測試向量：LUK 50、加成 5% → 爆擊 20%；DEX 100、LUK 40 → 二重詠唱 12%；AGI 100、LUK 50 → 迴避 25%；三者都不超過上限（爆擊 100%、二重詠唱 100%、迴避 75%）。
+測試向量：LUK 50、加成 5% → 爆擊 20%；DEX 100、LUK 40 → 二重詠唱 12%；AGI 100、LUK 50 → 迴避 25%；三者都不超過上限（爆擊 100%、二重詠唱 100%、迴避 50%；凍結快照仍是 75%）。
 
 ## 8. 最大 HP【提案】
 
@@ -159,13 +170,14 @@ tooltip 的冷卻那一行寫實際秒數，比基礎值短時加上縮短的百
 
 ```
 1. 擲迴避：成功 → Miss，傷害 0
-2. 最終傷害 = max(最低, (怪物傷害 − 固定護甲) × (1 − 百分比減傷) × (1 − 裝備 DEF%))
+2. 最終傷害 = max(最低, 取整((怪物傷害 − 固定護甲) × (1 − 百分比減傷) × (1 − 裝備 DEF%)))
    百分比減傷有上限
+3. 計入迴避的平均承傷 = 每下傷害 × (1 − 迴避)            工作台與角色面板用（Formulas.average_damage_taken）
 ```
 
-上限 60% 與最低 1【規格】在 `balance.caps`（`damage_reduction`、`min_damage_taken`）。裝備 DEF% 換算【提案】：`DEF% = 總 DEF ÷ (總 DEF + 常數)`，常數是 `curves.def.constant`（ratio 曲線，第 23 節）。
+上限 60% 與最低 1【規格】在 `balance.caps`（`damage_reduction`、`min_damage_taken`）。取整（S1.7-10，WP6B.3 起）是 `caps.damage_rounding`：`round` 四捨五入（0.5 進位）、`none` 不取整（凍結快照）；先取整再套最低 1。只有這條公式取整：異常狀態的持續傷害、地圖危險的 %HP 傷害不取整。裝備 DEF% 換算：`DEF% = 總 DEF ÷ (總 DEF + 常數)`，常數是 `curves.def.constant` = 80（SX-25，WP6B.3 起；原本 100，ratio 曲線，第 23 節）。
 
-測試向量：怪物 50、護甲 10、減傷 20%、DEF% 0 → 32；怪物 5、護甲 10 → 1；減傷來源合計 90% → 以 60% 計；DEF 100 → 50%。
+測試向量：怪物 50、護甲 10、減傷 20%、DEF% 0 → 32；怪物 5、護甲 10 → 1；減傷來源合計 90% → 以 60% 計；DEF 100 → 50%（常數 100）。WP6B.3（常數 80、round）：怪物 80、護甲 4、減傷 10%、DEF 20（→ 20%）→ 54.72 → 55；迴避 5% → 平均 52.25；3.5 → 4、0.4 → 1。
 
 實作（WP2.2）：`Battle._take_contact_hits` 對每一下接觸傷害依序擲迴避（`Battle.combat_rng`，成功時在玩家頭上顯示 Miss）→ `Formulas.damage_taken`。
 
@@ -259,6 +271,7 @@ tooltip 的冷卻那一行寫實際秒數，比基礎值短時加上縮短的百
 - 掉落率：一般 1.5%、菁英 100%、災主 2 塊。
 - 保底：連續 45 秒未掉落烤肉 → 下一次擊殺必掉。
 - 本局升級回復最大 HP 的 `run_level.heal_ratio`（30%）。
+- **吸血的每秒額度**（SX-25，WP6B.3 起）：角色吸血（`lifesteal`）、嗜血連斬、芬里爾之血共用一個令牌桶，容量與每秒回補都是「目前最大 HP × `caps.lifesteal_per_second`」（3%）；超出的部分不回復。扣的是實際回復的量（滿血時不消耗）。擊殺回復、自然回復、烤肉、升級回復不受限制。值 0 = 不限（凍結快照）。實作：`HealBudget`（`core/stats/heal_budget.gd`），由 `RunState.heal_lifesteal` 申請、`RunState.advance` 回補。測試向量（3%、最大 HP 1000）：一開始一次最多 30；半秒後 15；持續吸血第一秒約 60（滿的 30 + 回補 30），之後每秒 30。
 - **實作（WP3.6，`MeatSupply`）**【標「提案」的是規格沒寫、我補的】：數值在 `平衡區段` 的 `meat`。
   - 一般怪每次擊殺擲 `drop_chance`（1.5%）；菁英以上依 `rank_drops` 固定掉落：菁英 1、**頭目 1【提案】**、災主 2（兩塊沿 X 軸分開 `drop_spread` 放）。
   - 保底：距離上一次掉落滿 `pity_time`（45 秒）時，下一次擊殺必掉一塊；任何來源的掉落（機率、菁英、保底）都把計時歸零。計時只在戰鬥推進時增加（選卡、暫停時不算）。一般怪的機率每次都擲（保底觸發時也擲），所以保底不影響之後的亂數序列；烤肉用自己的亂數（`Battle.meat_rng`）。
@@ -764,6 +777,10 @@ tooltip 的冷卻那一行寫實際秒數，比基礎值短時加上縮短的百
 
 防呆：NaN → 0；±∞ 先夾到 ±10¹²。負值：`linear` 照算；`soft_cap`、`hyperbolic` 不壓縮（緩速等負加成另外相乘）；`ratio`、`saturating` → 0；`inverse` 的 x 夾到 0；`halving` 依定義。
 
-WP6B.1 時資料是舊語意（行為不變）：`attribute`、`area`、`attack_range`、`move_speed` 是 `linear`；`cooldown` 的 `card_points` 是 `separate`（第 4 節）；`def.constant` 100；`exp_level.enabled` false；`damage_rounding` `none`；`evasion` 0.75；吸血額度、每發穿過的隻數、數量卡上限是 0。WP6B.3～6B.8 在現行資料切換。
+WP6B.1 時資料是舊語意（行為不變）：`attribute`、`area`、`attack_range`、`move_speed` 是 `linear`；`cooldown` 的 `card_points` 是 `separate`（第 4 節）；`def.constant` 100；`exp_level.enabled` false；`damage_rounding` `none`；`evasion` 0.75；吸血額度、每發穿過的隻數、數量卡上限是 0。凍結快照維持這些值；WP6B.3～6B.8 在現行資料切換：
+
+| 工作包 | 現行資料 |
+| --- | --- |
+| WP6B.3 | `def.constant` 80、`evasion` 0.5、`damage_rounding` `round`、`lifesteal_per_second` 0.03（`attribute` 維持 `linear`） |
 
 測試向量（明確參數，`tests/unit/test_curves.gd`）：範圍 soft_cap(0.7, 2.0) +133% → +112.4%；射程 hyperbolic(2.0) +133% → +79.9%；DEF ratio(80) 67 → 45.6%、20 → 20%；冷卻 inverse(100) 急速 100 → 50%、300 → 25%、99 AGI（66.33）→ 60.1%；經驗 halving(0.5, 0.01) 高 3 級 → 12.5%、高 20 級 → 1%、怪物較高 → 100%。

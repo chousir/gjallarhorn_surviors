@@ -48,7 +48,7 @@ func fire(battle: Battle, skill: SkillInstance, target: int, _at: Vector2) -> vo
 			end = _pierce(battle, skill, origin, position, hit_uids, hits, chance)
 		battle.effects.add_line(origin, end, effect_color(skill))
 	if lifesteal > 0.0 and _dealt > 0.0:
-		battle.run.heal(_dealt * lifesteal)
+		battle.run.heal_lifesteal(_dealt * lifesteal)
 
 
 func _strike_times(battle: Battle, skill: SkillInstance, index: int, hits: int) -> void:

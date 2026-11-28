@@ -36,6 +36,19 @@ func _make_battle(overrides: Dictionary = {}) -> Battle:
 	return battle
 
 
+## 快照的平衡區段，caps 換成 overrides（承傷取整、吸血額度等新規則用明確參數測）。
+func _make_battle_with_caps(overrides: Dictionary) -> Battle:
+	var balance: Dictionary = GameData.balance.duplicate(true)
+	(balance["caps"] as Dictionary).merge(overrides, true)
+	var class_data: Dictionary = BASE_CLASS.duplicate(true)
+	var map: ArenaMap = ArenaMap.from_layout(GameData.get_map("map_test_arena").get("layout", {}))
+	var battle: Battle = Battle.new(
+		map, class_data, GameData.map_monsters("map_test_arena"), balance, Rng.new(5)
+	)
+	GearFixture.equip(battle.stats, class_data)
+	return battle
+
+
 func _contact(battle: Battle, raws: Array[float]) -> void:
 	battle.enemies.step_hits = PackedFloat32Array(raws)
 	battle._take_hits(battle.enemies.step_hits)
@@ -156,6 +169,45 @@ func test_lifesteal_ignores_overkill() -> void:
 	assert_almost_eq(battle.run.hp, 54.0, EPSILON, "8 × 50% = 4")
 	assert_almost_eq(battle.run.damage_by_source["sw_basic"], 20.0, EPSILON, "累計傷害仍是 20")
 	assert_false(battle.hits.strike(enemies, 0, 20.0, "sw_basic"), "死掉的怪不再記")
+
+
+## 吸血受每秒額度限制（caps.lifesteal_per_second 3%）；擊殺回復不受限制。
+func test_lifesteal_limited_by_budget() -> void:
+	var battle: Battle = _make_battle_with_caps({"lifesteal_per_second": 0.03})
+	battle.stats.block.add_modifier(Modifier.flat(StatIds.LIFESTEAL, 1.0, "test"))
+	battle.run.max_hp = 1000.0
+	battle.run.hp = 500.0
+	var enemies: EnemyManager = battle.enemies
+	enemies.spawn(enemies.type_index_of("mob_test_brute"), Vector2(30.0, 30.0))
+	battle.hits.clear()
+	battle.hits.strike(enemies, 0, 20.0, "sw_basic")
+	battle._resolve_hits()
+	assert_almost_eq(battle.run.hp, 520.0, EPSILON, "額度內：20 全回")
+	battle.hits.clear()
+	battle.hits.strike(enemies, 0, 20.0, "sw_basic")
+	battle._resolve_hits()
+	assert_almost_eq(battle.run.hp, 530.0, EPSILON, "同一瞬間只剩 10（最大 HP 3% = 30）")
+	battle.run.advance(0.5)
+	battle.hits.clear()
+	battle.hits.strike(enemies, 0, 20.0, "sw_basic")
+	battle._resolve_hits()
+	assert_almost_eq(battle.run.hp, 545.0, EPSILON, "半秒回補 15")
+
+
+## 承傷依 caps.damage_rounding 四捨五入；預設（快照）不取整。
+func test_damage_rounding_from_caps() -> void:
+	var battle: Battle = _make_battle_with_caps({"damage_rounding": "round"})
+	battle.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -1.0, "test"))
+	battle.stats.block.add_modifier(Modifier.flat(StatIds.DAMAGE_REDUCTION, 0.1, "test"))
+	var before: float = battle.run.hp
+	_contact(battle, [12.0])
+	assert_almost_eq(before - battle.run.hp, 6.0, EPSILON, "(12 − 5) × 0.9 = 6.3 → 6")
+	var old: Battle = _make_battle()
+	old.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -1.0, "test"))
+	old.stats.block.add_modifier(Modifier.flat(StatIds.DAMAGE_REDUCTION, 0.1, "test"))
+	before = old.run.hp
+	_contact(old, [12.0])
+	assert_almost_eq(before - old.run.hp, 6.3, EPSILON, "快照：不取整")
 
 
 func test_natural_regen() -> void:

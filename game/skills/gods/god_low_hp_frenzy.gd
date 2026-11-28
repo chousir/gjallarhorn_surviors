@@ -26,4 +26,4 @@ func param_scale(key: String) -> float:
 
 func on_hit(battle: Battle, k: int) -> void:
 	if frenzied():
-		battle.run.heal(battle.hits.dealt[k] * value("lifesteal"))
+		battle.run.heal_lifesteal(battle.hits.dealt[k] * value("lifesteal"))

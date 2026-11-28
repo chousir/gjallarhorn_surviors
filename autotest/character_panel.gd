@@ -9,6 +9,9 @@ extends AutoTestScenario
 ## 4. 回主城 → 狀態頁「重置素質」：碎銀不夠時停用並寫原因；給碎銀 → 確認視窗列出返還與花費（截圖）
 ##    → Esc 只關確認視窗 → 再按、確定 → 素質都回到 1、返還點數、扣碎銀，角色檔與帳號檔已存（截圖）。
 ## 存檔放在 user://autotest_save/character_panel，每次先清空。戰鬥用灰燼原野，生成先關掉。
+## 參數 --attr-curve=soft_cap（SX-26）：把素質曲線換成 soft_cap（門檻 --threshold，預設 10；
+## 上限 --cap，預設 30），只走第 1 步再開狀態頁，確認效果說明前面有「有效 n」（截圖 09）後結束。
+## 預設資料（linear）時第 2 步確認效果說明沒有「有效」。
 
 const SAVE_ROOT: String = "user://autotest_save/character_panel"
 const SETTLE_FRAMES: int = 3
@@ -54,6 +57,9 @@ func run() -> void:
 	_character_id = str(created["id"])
 	_int_before = int(created["attributes"]["int"])
 	Session.select_character(created)
+	if has_arg("attr-curve"):
+		await _effective_points()
+		return
 	await _expedition_before()
 	await _allocate()
 	await _expedition_after()
@@ -95,6 +101,7 @@ func _allocate() -> void:
 	check(panel.confirm_button.disabled, "還沒配點時不能確定")
 	check(not panel.minus_buttons["int"].visible or panel.minus_buttons["int"].disabled, "不能低於存檔的值")
 	check_equal(panel.plus_buttons["int"].text, tr("UI_CREATE_ATTR_COST") % 3, "INT 13 → 14 消耗 3")
+	check_equal(panel.effect_labels["int"].text, tr("UI_ATTR_INT_EFFECT"), "素質不遞減：沒有「有效 n」")
 	await wait_seconds(0.2)
 	await screenshot("02_status_page")
 	var expected_remaining: int = UNSPENT
@@ -137,6 +144,38 @@ func _allocate() -> void:
 	check(not panel.visible, "Esc 關閉角色面板")
 	check_equal(int(_reload_character()["attributes"]["luk"]), 1, "沒確定的 LUK 沒有存")
 	check_equal(int(Session.character["attributes"]["luk"]), 1, "記憶體中的角色也沒有改")
+
+
+## 素質曲線換成 soft_cap：狀態頁每項素質的效果說明前面寫有效點數；INT 超過門檻，有效點數比總值低。
+func _effective_points() -> void:
+	var curves: Dictionary = GameData.balance["curves"]
+	var original: Dictionary = (curves["attribute"] as Dictionary).duplicate()
+	var threshold: float = get_arg("threshold", "10").to_float()
+	var cap: float = get_arg("cap", "30").to_float()
+	curves["attribute"] = {
+		"type": get_arg("attr-curve"), "threshold": threshold, "cap": cap, "source": "total"
+	}
+	await _expedition_before()
+	if _hub != null:
+		await tap_action(&"open_character_panel")
+		await wait_frames(SETTLE_FRAMES)
+		var panel: CharacterPanel = _hub.hud.character_panel
+		var effective: float = Curves.soft_cap(float(_int_before), threshold, cap)
+		check(effective < float(_int_before), "INT %d 超過門檻：有效 %.1f" % [_int_before, effective])
+		check_equal(
+			panel.effect_labels["int"].text,
+			tr("UI_ATTR_EFFECTIVE") % effective + "　" + tr("UI_ATTR_INT_EFFECT"),
+			"效果說明前面寫有效點數"
+		)
+		check(
+			panel.effect_labels["str"].text.begins_with(tr("UI_ATTR_EFFECTIVE") % 1.0),
+			"STR 1：有效 1.0"
+		)
+		await wait_seconds(0.2)
+		await screenshot("09_effective_soft_cap")
+		await tap_action(&"pause")
+		await wait_frames(SETTLE_FRAMES)
+	curves["attribute"] = original
 
 
 func _expedition_after() -> void:

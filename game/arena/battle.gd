@@ -227,6 +227,7 @@ func _init(
 	stats = CharacterStats.new(class_data, CharacterStats.default_attributes(class_data), balance)
 	_apply_starter_gear(class_data)
 	run = RunState.new(stats.max_hp(1, 1), _section(balance, "run_level"))
+	run.lifesteal_budget = HealBudget.new(stats.caps.limit(StatCaps.LIFESTEAL_PER_SECOND))
 	combat_rng = Rng.new(rng.seed + COMBAT_SEED_OFFSET)
 	draft_rng = Rng.new(rng.seed + DRAFT_SEED_OFFSET)
 	loot_rng = Rng.new(rng.seed + LOOT_SEED_OFFSET)
@@ -460,7 +461,8 @@ func _step_hostile(delta: float) -> void:
 
 ## 玩家承受這一步的傷害（接觸、敵方投射物、頭目範圍；03-formulas.md 第 9 節，S1.7-09～10）：
 ## 每一下先擲迴避（成功 = Miss，傷害 0，在玩家頭上顯示 Miss），否則扣固定護甲、乘百分比減傷與
-## 裝備 DEF%，最低 1。sources：與 raw_hits 同索引的來源 ID（DamageTakenLog；空 = 不記）。
+## 裝備 DEF%、依 caps.damage_rounding 取整，最低 1。
+## 持續傷害與地圖危險不走這裡、不取整。sources：與 raw_hits 同索引的來源 ID（DamageTakenLog；空 = 不記）。
 ## elements：與 raw_hits 同索引的元素（沒被迴避的那一下給玩家元素的異常狀態，PlayerStatuses）。
 func _take_hits(
 	raw_hits: PackedFloat32Array,
@@ -480,7 +482,13 @@ func _take_hits(
 			damage_numbers.spawn(motor.position, 0.0, DamageNumberManager.KIND_MISS)
 			continue
 		var mitigated: float = Formulas.damage_taken(
-			raw, armor, reduction, def_pct, stats.damage_reduction_cap, stats.min_damage_taken
+			raw,
+			armor,
+			reduction,
+			def_pct,
+			stats.damage_reduction_cap,
+			stats.min_damage_taken,
+			stats.damage_rounding
 		)
 		if k < sources.size():
 			damage_taken.record(sources[k], mitigated)
@@ -516,7 +524,8 @@ func _take_status_ticks(delta: float) -> void:
 
 
 ## 結算這一步的每一下傷害：傷害數字、累計傷害、擊殺數、在死亡位置掉魂晶。
-## 吸血：這一步直接命中的總傷害 × 吸血比例【提案：持續傷害不吸血】。擊殺回復：每擊殺一隻回復固定的 HP。
+## 吸血：這一步直接命中的總傷害 × 吸血比例【提案：持續傷害不吸血】，受每秒額度限制（RunState.heal_lifesteal）。
+## 擊殺回復：每擊殺一隻回復固定的 HP（不受額度限制）。
 func _resolve_hits() -> void:
 	var direct_damage: float = 0.0
 	var kills_this_step: int = 0
@@ -548,7 +557,7 @@ func _resolve_hits() -> void:
 				)
 	var lifesteal: float = stats.bonus(StatIds.LIFESTEAL)
 	if lifesteal > 0.0 and direct_damage > 0.0:
-		run.heal(direct_damage * lifesteal)
+		run.heal_lifesteal(direct_damage * lifesteal)
 	# 魔物卡片的擊殺回復：這一步每擊殺一隻回復固定的 HP。
 	var kill_heal: float = stats.bonus(StatIds.KILL_HEAL)
 	if kill_heal > 0.0 and kills_this_step > 0:

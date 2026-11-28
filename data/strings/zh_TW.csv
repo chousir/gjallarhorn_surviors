@@ -494,6 +494,7 @@ UI_CHARPANEL_MAX_LEVEL,已達上限
 UI_CHARPANEL_POINTS,剩餘素質點：%d
 UI_CHARPANEL_RESET,取消配點
 UI_ATTR_RESET_BUTTON,重置素質（%d 碎銀）
+UI_ATTR_EFFECTIVE,有效 %.1f
 UI_ATTR_RESET_TITLE,重置素質
 UI_ATTR_RESET_BODY,六項素質全部回到 %d，返還 %d 素質點。\n花費 %d 碎銀（持有 %d）。重置後要重新配點並按「確定配點」。
 UI_ATTR_RESET_CANCEL,取消

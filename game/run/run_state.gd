@@ -34,6 +34,8 @@ var cleared: bool = false
 var abandoned: bool = false
 ## 技能 ID → 本局累計造成的傷害（04-architecture.md 第 3 節「每筆傷害都帶來源技能 ID」）。
 var damage_by_source: Dictionary[String, float] = {}
+## 吸血的每秒額度（平衡區段 caps.lifesteal_per_second，由 Battle 建立後設定；預設不限）。
+var lifesteal_budget: HealBudget = HealBudget.new()
 
 var _xp_base: float = 0.0
 var _xp_linear: float = 0.0
@@ -129,15 +131,25 @@ func heal(amount: float) -> float:
 	return healed
 
 
+## 吸血的回復：先向每秒額度（lifesteal_budget）申請，回傳實際回復量。
+## 角色吸血、嗜血連斬、芬里爾之血走這裡；其他回復用 heal。
+func heal_lifesteal(amount: float) -> float:
+	var healed: float = heal(lifesteal_budget.allowance(amount, max_hp))
+	lifesteal_budget.spend(healed)
+	return healed
+
+
 ## 記錄一筆對怪物造成的傷害。
 func record_damage(source_id: String, amount: float) -> void:
 	damage_by_source[source_id] = damage_by_source.get(source_id, 0.0) + amount
 
 
 ## 推進存活時間；死亡後不再增加。
+## 吸血額度依目前最大 HP 回補。
 func advance(delta: float) -> void:
 	if is_alive():
 		elapsed += delta
+		lifesteal_budget.refill(delta, max_hp)
 
 
 func _level_up() -> void:

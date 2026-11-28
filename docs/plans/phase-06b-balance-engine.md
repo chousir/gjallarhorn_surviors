@@ -420,6 +420,14 @@ tools/gen_balance_guide.gd        【新增】產生 BALANCE_GUIDE.md；--check
 - **測試**：承傷錨點（Hit 80、Armor 4、DR 10%、DEF 20 → 55；迴避 5% → 平均 52.25）；`round` 與 `none` 兩種模式；吸血額度（一秒內上限、跨秒回補、0 = 不限）；有效點數在 total／allocated 兩種來源、linear 與 soft_cap 兩種曲線。
 - **畫面**：情境 `character_panel` 加參數把素質曲線換成 soft_cap，截圖確認「有效 n」；預設資料再截一張確認沒有多出文字。
 
+**實作紀錄（WP6B.3 完成，後續工作包要知道的）**
+
+- 承傷：`Formulas.damage_taken` 多一個 `rounding` 參數（預設 `none`），`CharacterStats.damage_rounding` 讀 `caps`；先取整再套最低 1。持續傷害、地圖危險不取整。`Formulas.average_damage_taken` 還沒有介面用（工作台 WP6B.10 用）。
+- 吸血：`HealBudget`（`core/stats/heal_budget.gd`）放在 `RunState.lifesteal_budget`，`Battle` 建立後依 `caps.lifesteal_per_second` 設定；三個吸血點改呼叫 `RunState.heal_lifesteal`，`RunState.advance` 回補。扣實際回復量。
+- 素質：`EffectiveAttributes`（靜態，`CharacterStats` 已經 20 個公開函式）；`CharacterStats.attribute_curve`，`_evaluate` 讀有效點數，`attribute()` 仍是總值。`linear` 時直接回傳總值（凍結快照的數字一位不差）。角色面板 `effect_labels` 前面加「有效 n」（`UI_ATTR_EFFECTIVE`）；曲線換成 soft_cap 時 VIT、DEX、LUK 的說明會折成兩行（只影響非預設資料）。
+- 情境：`character_panel --attr-curve=soft_cap`（`--threshold`、`--cap`，預設 10／30）。
+- 平衡前後數字：`docs/reports/phase-06b-balance.md`。
+
 #### WP6B.4 技能尺度與冷卻
 
 - **範圍**：`SkillInstance.area_multiplier()` = 1 + `curves.area`(詞條 + `area_bonus` + `burst_area` + 神祇)；普攻的範圍（`battle.gd` 的普攻段）同一條。所有來源先加總、只過一次曲線。
@@ -560,7 +568,7 @@ WP6B.0 已在 `01-spec.md` 加上新條目與修訂說明（標「WP6B.x 起生�
 
 - [x] 所有曲線與上限在 `data/stats/curves.json`；`formulas.gd` 沒有平衡常數（WP6B.1）
 - [x] 格式變更後整合測試數字一模一樣（WP6B.1、6B.2）
-- [ ] 承傷取整、DEF 80、迴避 50%、吸血額度、素質有效點數（WP6B.3）
+- [x] 承傷取整、DEF 80、迴避 50%、吸血額度、素質有效點數（WP6B.3）
 - [ ] 範圍 soft cap、射程與移速雙曲、冷卻卡併入急速（WP6B.4）
 - [ ] 品質權重、指數發現率、強化倍率與 dual、武器品質倍率、頭目排除普通（WP6B.5）
 - [ ] 數量卡上限、+投射物永遠普通 +1、整數依品質、「目標」、貫穿 8 隻（WP6B.6）

@@ -36,6 +36,11 @@ var haste_base: float = 0.0
 ## 承傷的百分比減傷上限與最低傷害（平衡區段 caps 的 damage_reduction、min_damage_taken；第 9 節）。
 var damage_reduction_cap: float = 0.0
 var min_damage_taken: float = 0.0
+## 承傷的取整方式（平衡區段 caps.damage_rounding：none、round；缺少時 none）。
+var damage_rounding: String = StatCaps.ROUNDING_NONE
+## 素質有效點數的曲線（平衡區段 curves.attribute；EffectiveAttributes）。算式讀的是有效點數；
+## attribute() 回傳的是素質總值（配點 + 加成）。
+var attribute_curve: Dictionary = {}
 ## 硬上限表（平衡區段 caps）：爆擊、二重詠唱、迴避在算式算完後由這裡夾上界；貫穿由 Battle 讀。
 var caps: StatCaps
 ## 資料檔的角色數值算式。
@@ -68,6 +73,7 @@ func _init(class_data: Dictionary, attributes: Dictionary, balance: Dictionary) 
 	_crit_damage_base = float(combat.get("crit_damage_base", 1.0))
 	var curves: Dictionary = _section(balance, "curves")
 	_def_curve = _section(curves, "def")
+	attribute_curve = _section(curves, "attribute")
 	var cooldown: Dictionary = _section(curves, "cooldown")
 	cooldown_points_cap = float(cooldown.get("separate_cap", 0.0))
 	cooldown_points_half = float(cooldown.get("separate_half", 0.0))
@@ -75,6 +81,7 @@ func _init(class_data: Dictionary, attributes: Dictionary, balance: Dictionary) 
 	caps = StatCaps.from_balance(balance)
 	damage_reduction_cap = caps.limit_or(StatCaps.DAMAGE_REDUCTION, 1.0)
 	min_damage_taken = caps.limit(StatCaps.MIN_DAMAGE_TAKEN)
+	damage_rounding = caps.text(StatCaps.DAMAGE_ROUNDING, StatCaps.ROUNDING_NONE)
 	var weapons: Dictionary = _section(balance, "weapon_classes")
 	for weapon_id: Variant in weapons:
 		var weapon: Variant = weapons[weapon_id]
@@ -261,12 +268,12 @@ func _store(key: StringName, value: float) -> float:
 	return value
 
 
-## 用六項素質 + extra 計算一條角色數值算式。
+## 用六項素質（有效點數）+ extra 計算一條角色數值算式。
 func _evaluate(id: String, extra: Array) -> float:
 	if _attribute_values.is_empty() or block.version != _cache_version:
 		_cached(&"")
 		for stat_id: StringName in StatIds.ATTRIBUTES:
-			_attribute_values.append(attribute(stat_id))
+			_attribute_values.append(EffectiveAttributes.value(block, stat_id, attribute_curve))
 	var inputs: Array = _attribute_values.duplicate()
 	inputs.append_array(extra)
 	return formulas.evaluate(id, inputs)

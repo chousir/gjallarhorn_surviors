@@ -97,8 +97,9 @@ static func def_percent(total_def: float, constant: float) -> float:
 	return total_def / (total_def + constant)
 
 
-## 未迴避時的最終傷害 = max(最低, (怪物傷害 − 固定護甲) × (1 − 百分比減傷) × (1 − 裝備 DEF%))，
-## 百分比減傷以 reduction_cap 為上限。上限 0.6 與最低 1 在平衡區段 caps（damage_reduction、min_damage_taken）。
+## 未迴避時的最終傷害 = max(最低, 取整((怪物傷害 − 固定護甲) × (1 − 百分比減傷) × (1 − 裝備 DEF%)))，
+## 百分比減傷以 reduction_cap 為上限。上限 0.6、最低 1、取整方式在平衡區段 caps
+## （damage_reduction、min_damage_taken、damage_rounding：none 不取整、round 四捨五入，0.5 進位）。
 ## 迴避在呼叫端先判定（成功就是 Miss、傷害 0）。
 static func damage_taken(
 	raw_damage: float,
@@ -106,10 +107,19 @@ static func damage_taken(
 	reduction: float,
 	def_pct: float,
 	reduction_cap: float,
-	minimum: float
+	minimum: float,
+	rounding: String = StatCaps.ROUNDING_NONE
 ) -> float:
 	var capped: float = clampf(reduction, 0.0, reduction_cap)
-	return maxf(minimum, (raw_damage - armor) * (1.0 - capped) * (1.0 - clampf(def_pct, 0.0, 1.0)))
+	var value: float = (raw_damage - armor) * (1.0 - capped) * (1.0 - clampf(def_pct, 0.0, 1.0))
+	if rounding == StatCaps.ROUNDING_ROUND:
+		value = floorf(value + 0.5)
+	return maxf(minimum, value)
+
+
+## 計入迴避的平均承傷 = 每下傷害 × (1 − 迴避)（工作台與角色面板用；迴避夾在 0～1）。
+static func average_damage_taken(hit_damage: float, evasion: float) -> float:
+	return hit_damage * (1.0 - clampf(evasion, 0.0, 1.0))
 
 
 ## 地圖危險的傷害（第 9.3 節）：最大 HP × 比例（0～1）。不擲迴避、不扣護甲、不乘減傷與 DEF%。

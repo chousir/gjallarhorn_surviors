@@ -263,7 +263,8 @@ func test_few_grunts_are_survivable() -> void:
 				stats.damage_reduction(),
 				stats.def_percent(),
 				stats.damage_reduction_cap,
-				stats.min_damage_taken
+				stats.min_damage_taken,
+				stats.damage_rounding
 			)
 	var loss: float = damage / RUN_SECONDS / battle.run.max_hp
 	gut.p("5 隻標準怪貼住劍士：每秒損失最大 HP 的 %.1f%%" % (loss * 100.0))
