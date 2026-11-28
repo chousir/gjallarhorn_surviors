@@ -17,7 +17,7 @@
 
 | 檔案 | 內容 |
 | --- | --- |
-| `monsters/<地圖>.json` | 怪物：`mobs`（一般怪）、`minibosses`（頭目）、`bosses`（災主）。`test.json` 是測試地圖用的怪 |
+| `monsters/<地圖>.json` | 怪物：`mobs`（一般怪）、`minibosses`（頭目）、`bosses`（災主）。`level` 是怪物等級（結算的經驗等級差用，`curves.exp_level`）。`test.json` 是測試地圖用的怪 |
 | `monsters/abilities.json` | 怪物技能庫：移動方式、技能、特性與它們的預設參數（見下方「怪物技能」） |
 | `monsters/elements.json` | 元素（預警顏色、命中時給玩家的異常狀態）與玩家異常狀態的參數（見下方「怪物技能」） |
 | `world/maps/<地圖 ID>.json` | 地圖：`monsters`（出哪些一般怪）、`bosses`（頭目與災主的出場時間）、`waves`（波次表）、`layout`（地形版面）、`rules`（地圖規則的路徑倍率門檻 `max_detour_p95`、`max_detour`，沒寫用 2.0／3.0）、`hazards`（地圖危險，見下方「地圖危險」） |
@@ -33,17 +33,18 @@
 | `stats/attributes.json` | 素質的算式（見「算式」）：`balance.attributes`（加點消耗、每級點數、上限、創角點數、重置素質每點的碎銀 `reset_silver_per_point`）、`balance.attribute_formulas`（ATK、急速、爆擊、最大 HP、普攻間隔、詠唱……）；`balance.combat_stats`（爆傷基礎）。爆擊、二重詠唱、迴避的上限不寫在算式裡（`stats/curves.json` 的 `caps`） |
 | `stats/curves.json` | 收益遞減曲線與硬上限（SX-25）：`balance.curves`（素質、冷卻〔急速基準 100、冷卻縮減點數的 `separate_cap`／`separate_half`〕、DEF%〔常數〕、範圍、射程、移速、經驗等級差、來源曲線 `by_source`）、`balance.caps`（減傷上限 60%、最低傷害 1、承傷取整、迴避／爆擊／二重詠唱上限、貫穿上限 75%、吸血額度、數量卡上限……；0 = 不設上限）。曲線種類見 `core/curves.gd`，每個欄位的說明在 `docs/schema/curves.schema.json` |
 | `stats/combat.json` | `balance.combat`（揮砍顯示時間）、`statuses`（持續傷害間隔、擊退） |
-| `stats/quality.json` | `balance.quality`：品質機率（普通～傳說的權重與發現率的位移）。**升級卡與裝備掉落共用** |
-| `draft/level_up.json` | 升級卡：`tags`（每種技能標籤允許的詞條）、`behaviors`（技能行為的清單）、`affixes`（技能強化詞條的數值範圍；`max_stacks` 是同一個技能最多幾張，0 = 不設上限；數量卡的 `quality_damage` 是各品質另給的技能傷害）、`balance.draft`（一次幾張卡；`new_skill_quality_bonus` 是新技能卡普通～傳說的品質加成） |
+| `stats/quality.json` | `balance.quality`：品質機率（普通～傳說的權重；發現率模型 `discovery_model`：`shift` 用 `quality_shift_*`、`exponential`）、強化倍率 `upgrade_multipliers`、數量卡的整數 `integer_upgrades`、傳說卡的算法 `legendary_upgrade_mode`。**升級卡、寶箱與裝備掉落共用** |
+| `draft/level_up.json` | 升級卡：`tags`（每種技能標籤允許的詞條）、`behaviors`（技能行為的清單）、`affixes`（技能強化詞條；`scale` 決定數值怎麼依品質取：`linear` 用 `min`～`max`、`multiplier` 用 `base` × `quality.upgrade_multipliers`、`integer` 用 `quality.integer_upgrades`；`max_stacks` 是同一個技能最多幾張，0 = 不設上限；`quality_damage` 是各品質另給的技能傷害。數量拆成 `projectiles` 投射物、`targets` 目標、`pulses` 脈衝三個詞條）、`balance.draft`（一次幾張卡；`new_skill_quality_bonus` 是新技能卡普通～傳說的品質加成；`new_skill_priority` 技能欄未滿時新技能優先；`fortune_god_weight` 雙效神祇的寶箱權重，0 = 不出） |
 | `draft/run_items.json` | 寶箱道具（靈藥、祝福、料理）；`balance.run_items`（`slots` 是道具欄格數）、`chest_price`、`chests` |
-| `draft/gods.json` | 神祇（轉化與祝福）；`balance.gods` |
+| `draft/gods.json` | 神祇：轉化神祇（沒寫 `kind`）、一般神祇（`kind: "blessing"`）、雙效神祇（`kind: "fortune"`，兩個詞條同時給）；`balance.gods` |
 | `draft/privileges.json` | `balance.privileges`：重抽、放逐、專注等特權的次數 |
 | `equipment/weapons.json` | 武器基底；`balance.weapon_classes`（武器類別的攻擊間隔等） |
 | `equipment/armor.json` | 防具基底（頭、身、盾……） |
-| `equipment/affixes.json` | 裝備詞綴：`quality_structure`（各品質幾條詞綴）、`affixes`；`balance.gear`（戰備值、插槽、精煉加成） |
+| `equipment/affixes.json` | 裝備詞綴：`quality_structure`（各品質幾條詞綴）、`affixes`；`balance.gear`（戰備值、插槽、精煉加成、武器 ATK／MATK 的品質倍率 `weapon_power_by_quality`） |
 | `cards/<地圖>.json` | 魔物卡片：`cards`（`id` = `card_` + 怪物 ID，`slots` 是可以鑲的部位，`effects` 是加成） |
 | `cards/rules.json` | `families`（怪物種族）、`rank_targets`（「對某種怪的傷害」可指定的階級） |
-| `economy/loot.json` | `balance.loot`（裝備與卡片的掉落率，依階級；沒有上限）、`silver`、`magnet`、`meat`、`pickups` |
+| `economy/potions.json` | 限時藥水 `potions`（加成的數值、量、秒數、`diminish`）；`balance.potion_drops`（菁英、頭目、災主掉一瓶的機率；拾取半徑） |
+| `economy/loot.json` | `balance.loot`（裝備與卡片的掉落率，依階級；沒有上限；`min_quality_mode` 是最低品質的套法 `clamp`／`exclude`）、`silver`、`magnet`、`meat`、`pickups` |
 | `economy/trader.json` | `balance.trader`：行商的收購價 |
 | `economy/refine.json` | 礦石 `ores`；`balance.refine`（精煉成功率與費用） |
 | `progression/levels.json` | `balance.run_level`（本局等級的經驗曲線、每級的傷害與最大 HP 加成、升級回復比例）、`character_level`（Base／Job 經驗曲線、結算比例） |

@@ -123,7 +123,7 @@ func _attack(extra_shots: int = 0, overrides: Dictionary = {}) -> BasicAttack:
 	config.merge(overrides, true)
 	var attack: BasicAttack = BasicAttack.new(config)
 	for k: int in extra_shots:
-		attack.add_affix(SkillInstance.AFFIX_COUNT, 1.0)
+		attack.add_affix(SkillInstance.AFFIX_PROJECTILES, 1.0)
 	return attack
 
 
@@ -356,7 +356,7 @@ func test_data_matches_the_design() -> void:
 	assert_almost_eq(rad_to_deg(attack.max_spread), 90.0, ANGLE_EPSILON, "總張角最多 90°")
 	# 三張數量卡：4 發，全部打在同一隻上（旁邊的不受傷）。
 	for k: int in 3:
-		attack.add_affix(SkillInstance.AFFIX_COUNT, 1.0)
+		attack.add_affix(SkillInstance.AFFIX_PROJECTILES, 1.0)
 	var target: int = _dummy(battle, Vector2(7.0, 0.0))
 	var aside: int = _dummy(battle, Vector2(7.0, 5.5))
 	var full_hp: float = battle.enemies.hp[aside]
@@ -374,7 +374,7 @@ func test_data_matches_the_design() -> void:
 ## 目標在飛行中死亡：還在飛的那幾發不再轉向（方向不變）、不會改追別的怪，直線飛完射程。
 func test_shots_fly_straight_after_the_target_dies() -> void:
 	var battle: Battle = _battle()
-	battle.attack.add_affix(SkillInstance.AFFIX_COUNT, 1.0)
+	battle.attack.add_affix(SkillInstance.AFFIX_PROJECTILES, 1.0)
 	var target: int = _dummy(battle, Vector2(9.0, 0.0))
 	# 另一隻比目標遠（不會先被當成目標），也不在兩發的直線上。
 	var other: int = _dummy(battle, Vector2(4.0, 10.0))

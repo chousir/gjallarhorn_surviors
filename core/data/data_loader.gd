@@ -28,6 +28,7 @@ const MAPS_DIR: String = "world/maps"
 const LEVEL_UP_PATH: String = "draft/level_up.json"
 const RUN_ITEMS_PATH: String = "draft/run_items.json"
 const GODS_PATH: String = "draft/gods.json"
+const POTIONS_PATH: String = "economy/potions.json"
 const ACHIEVEMENTS_PATH: String = "progression/achievements.json"
 const REFINE_PATH: String = "economy/refine.json"
 const EXPEDITIONS_PATH: String = "world/expeditions.json"
@@ -47,6 +48,8 @@ var skill_tags: Dictionary = {}
 var affixes: Dictionary = {}
 var run_items: Dictionary[String, Dictionary] = {}
 var gods: Dictionary[String, Dictionary] = {}
+## 限時藥水（economy/potions.json 的 potions）。
+var potions: Dictionary[String, Dictionary] = {}
 var maps: Dictionary[String, Dictionary] = {}
 var appearance: Dictionary = {}
 var hub: Dictionary = {}
@@ -223,6 +226,9 @@ func _load_draft() -> void:
 		run_items[str(entry.get("id", ""))] = entry
 	for entry: Dictionary in _list_of(_file(GODS_PATH), "gods", GODS_PATH):
 		gods[str(entry.get("id", ""))] = entry
+	if _files.has(_path(POTIONS_PATH)):
+		for entry: Dictionary in _list_of(_file(POTIONS_PATH), "potions", POTIONS_PATH):
+			potions[str(entry.get("id", ""))] = entry
 
 
 ## 目錄裡各檔的頂層鍵合併（balance 除外）：list_keys 的清單依檔名順序接起來，其他鍵不能重複。

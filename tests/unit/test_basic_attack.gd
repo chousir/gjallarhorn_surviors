@@ -195,8 +195,8 @@ func test_melee_prefers_elite() -> void:
 func test_melee_count_affix_hits_more_distinct_targets() -> void:
 	var attack: BasicAttack = BasicAttack.new(MELEE)
 	_spawn([Vector2(1.0, 0.0), Vector2(0.0, 1.5), Vector2(-2.0, 0.0), Vector2(0.0, -2.5)])
-	attack.add_affix(SkillInstance.AFFIX_COUNT, 1.0)
-	attack.add_affix(SkillInstance.AFFIX_COUNT, 1.0)
+	attack.add_affix(SkillInstance.AFFIX_TARGETS, 1.0)
+	attack.add_affix(SkillInstance.AFFIX_TARGETS, 1.0)
 	assert_eq(attack.target_count(), 3, "兩張數量卡：一次打三個")
 	assert_eq(attack.count(), 3, "tooltip 的數量")
 	assert_eq(attack.level, 3, "等級 +2")

@@ -73,6 +73,13 @@
 						"blocks_shield_gs_multiplier": {"description": "佔用盾牌欄的武器的戰備值倍率。", "type": "number", "minimum": 0},
 						"card_slots": {"description": "各品質的卡片插槽數。", "type": "array", "minItems": 5, "maxItems": 5, "items": {"type": "integer", "minimum": 0}},
 						"refine_base_bonus": {"description": "每精煉等級的基礎數值加成（比例）。", "type": "number", "minimum": 0},
+						"weapon_power_by_quality": {
+							"description": "武器的 ATK／MATK 依品質乘的倍率（普通 … 傳說）。",
+							"x-spec": "S1.9-04",
+							"x-impact": "傳說武器的倍率調高 → 刷高品質武器更值得。",
+							"type": "array", "minItems": 5, "maxItems": 5,
+							"items": {"type": "number", "minimum": 0}
+						},
 						"max_refine": {"description": "最高精煉等級。", "type": "integer", "minimum": 0}
 					}
 				}

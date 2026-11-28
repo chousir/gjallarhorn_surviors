@@ -18,7 +18,7 @@
 	"cast_threshold": "single",
 	"range": 11.0,
 	"is_basic_skill": false,
-	"affix_pool": ["damage", "cooldown", "count"],
+	"affix_pool": ["damage", "cooldown", "targets"],
 	"god": "god_freyja",
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "c8e0ff",

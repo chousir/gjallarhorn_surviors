@@ -379,6 +379,15 @@ tools/gen_balance_guide.gd        【新增】產生 BALANCE_GUIDE.md；--check
 
 #### WP6B.2 卡池與經濟的格式
 
+**實作紀錄（WP6B.2 完成，後續工作包要知道的）**
+
+- 詞條數值：`DraftPool.affix_value` 依 `scale` 分三條（`linear`、`multiplier`、`integer`）；`legendary_upgrade_mode` 與 `fixed_quality` 還沒有程式讀（WP6B.5、6B.6）。`quality` 區段已經併進 `Battle._draft_config`，所以 `context.config` 讀得到 `upgrade_multipliers`、`integer_upgrades`。
+- 數量：`SkillInstance.COUNT_AFFIXES`（`AFFIX_PROJECTILES`、`AFFIX_TARGETS`、`AFFIX_PULSES`）；`SkillInstance.count()`（SkillInstance 已經 20 個公開函式，所以寫在 count 裡）、`BasicAttack.count_bonus()` 把三個加總（舊行為）。WP6B.6 的「目標 = 必定穿透」要把 `targets` 從這兩處拿出來另外處理。技能參數的基礎數量仍叫 `params.count`（`PARAM_COUNT`）。`count_quality_damage` 改名 `affix_quality_damage`。
+- 雙效神祇：`RunBlessings.is_fortune`／`is_transform`；`Battle.draft_context` 把它們放進 `DraftContext.fortune_gods`、權重 `fortune_weight`，`DraftPool` 目前不讀（WP6B.8 加卡片與效果）。`test_gods.test_fortune_gods_are_recognized_but_never_drawn` 抽寶箱 2000 次確認不出現。
+- 藥水：`GameData.potions`（`DataLoader.potions`），翻譯鍵 `POTION_<ID>_NAME`；還沒有掉落與效果。
+- 怪物 `level`：灰燼原野一般怪 3～9（依出現的時段每段 +3）、頭目 8／10／12／14、災主 15；礦坑一般怪 18～27、頭目 23／25／27／29、災主 30；測試怪 1。只有資料，沒有程式讀。
+- Schema：`level_up`（`scale`、`base`、`cap`、`fixed_quality`、新的詞條 ID、`draft` 的兩個新欄位）、`quality`、`loot`、`affixes`、`gods`（`kind: fortune`）、新的 `potions.schema.json`；閘門 `test_gate_schema.test_affix_scale_fields` 檢查 `linear` 有 `min`／`max`、`multiplier` 有 `base`。
+
 全部用舊語意填值，做完重凍，整合測試數字一模一樣。
 
 | 改動 | 舊語意的填法 |
@@ -550,7 +559,7 @@ WP6B.0 已在 `01-spec.md` 加上新條目與修訂說明（標「WP6B.x 起生�
 ## 10. 階段驗收清單
 
 - [x] 所有曲線與上限在 `data/stats/curves.json`；`formulas.gd` 沒有平衡常數（WP6B.1）
-- [ ] 格式變更後整合測試數字一模一樣（WP6B.1、6B.2）
+- [x] 格式變更後整合測試數字一模一樣（WP6B.1、6B.2）
 - [ ] 承傷取整、DEF 80、迴避 50%、吸血額度、素質有效點數（WP6B.3）
 - [ ] 範圍 soft cap、射程與移速雙曲、冷卻卡併入急速（WP6B.4）
 - [ ] 品質權重、指數發現率、強化倍率與 dual、武器品質倍率、頭目排除普通（WP6B.5）

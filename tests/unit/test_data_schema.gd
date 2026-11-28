@@ -404,8 +404,12 @@ func test_quality_bonus_tables() -> void:
 	var tables: Dictionary = {
 		"new_skill_quality_bonus":
 		GameData.get_balance_section("draft").get("new_skill_quality_bonus", []),
-		"count.quality_damage":
-		(GameData.affixes.get("count", {}) as Dictionary).get("quality_damage", []),
+		"projectiles.quality_damage":
+		(GameData.affixes.get("projectiles", {}) as Dictionary).get("quality_damage", []),
+		"targets.quality_damage":
+		(GameData.affixes.get("targets", {}) as Dictionary).get("quality_damage", []),
+		"pulses.quality_damage":
+		(GameData.affixes.get("pulses", {}) as Dictionary).get("quality_damage", []),
 	}
 	for key: String in tables:
 		var values: Array = tables[key]

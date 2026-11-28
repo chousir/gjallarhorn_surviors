@@ -286,7 +286,7 @@ func _fan_showcase(number: int, shots: int) -> void:
 	var center: Vector2 = await _prepare_basic()
 	var attack: BasicAttack = _battle.attack
 	while attack.count() < shots:
-		attack.add_affix(SkillInstance.AFFIX_COUNT, 1.0)
+		attack.add_affix(SkillInstance.AFFIX_PROJECTILES, 1.0)
 	var target: int = _stunned_brute(center + Vector2(-11.0, 0.0))
 	var aside: int = _stunned_brute(center + Vector2(-11.5, 4.5))
 	# 4 發共 4 × MATK × 1.6，超過慢而硬的 HP：加高目標的 HP，不讓牠中途死掉。
@@ -314,7 +314,7 @@ func _fan_showcase(number: int, shots: int) -> void:
 func _passive_pierce_showcase(number: int) -> void:
 	var center: Vector2 = await _prepare_basic()
 	var attack: BasicAttack = _battle.attack
-	attack.affixes[SkillInstance.AFFIX_COUNT] = 0.0
+	attack.affixes[SkillInstance.AFFIX_PROJECTILES] = 0.0
 	var box: SpinBox = _arena.debug_panel.passive_boxes.get("passive_pierce")
 	if not check(box != null, "貫穿魔彈：除錯面板有這個被動的欄位"):
 		return

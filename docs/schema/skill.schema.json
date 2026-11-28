@@ -36,7 +36,7 @@
 		"affix_pool": {
 			"description": "這個技能的升級卡會出的詞條（必須是 tags[0] 的合法詞條的子集）。",
 			"type": "array",
-			"items": {"enum": ["damage", "cooldown", "count", "range", "area", "duration", "speed", "pierce"]}
+			"items": {"enum": ["damage", "cooldown", "projectiles", "targets", "pulses", "range", "area", "duration", "speed", "pierce"]}
 		},
 		"god": {"description": "可以轉化這個技能的神祇 ID（空字串 = 沒有）。", "type": "string"},
 		"icon": {"description": "圖示路徑。", "type": "string"},

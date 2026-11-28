@@ -85,7 +85,7 @@ func test_effective_values_and_affixes() -> void:
 	skill.add_affix(SkillInstance.AFFIX_DAMAGE, 0.2)
 	skill.add_affix(SkillInstance.AFFIX_DAMAGE, 0.1)
 	assert_almost_eq(skill.multiplier(), 1.4 * 1.3, EPSILON, "傷害詞條相加")
-	skill.add_affix(SkillInstance.AFFIX_COUNT, 1.0)
+	skill.add_affix(SkillInstance.AFFIX_PROJECTILES, 1.0)
 	assert_eq(skill.count(), 4, "數量 +1")
 	skill.add_affix(SkillInstance.AFFIX_COOLDOWN, 6.0)
 	skill.add_affix(SkillInstance.AFFIX_COOLDOWN, 7.5)

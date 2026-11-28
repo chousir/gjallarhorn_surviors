@@ -224,6 +224,33 @@
 				{"stat": "luk", "min": 1.0, "max": 5.0, "display": "flat"},
 				{"stat": "crit_bonus", "min": 0.01, "max": 0.05, "display": "percent"}
 			]
+		},
+		{
+			"id": "god_njord",
+			"name": "尼約德（海與財富之神）",
+			"kind": "fortune",
+			"affixes": [
+				{"stat": "discovery", "min": 0.1, "max": 0.2, "display": "percent"},
+				{"stat": "silver_gain", "min": 0.1, "max": 0.3, "display": "percent"}
+			]
+		},
+		{
+			"id": "god_freyr",
+			"name": "弗雷（豐收之神）",
+			"kind": "fortune",
+			"affixes": [
+				{"stat": "xp_gain", "min": 0.1, "max": 0.2, "display": "percent"},
+				{"stat": "silver_gain", "min": 0.1, "max": 0.3, "display": "percent"}
+			]
+		},
+		{
+			"id": "god_fulla",
+			"name": "芙拉（掌管寶匣的女神）",
+			"kind": "fortune",
+			"affixes": [
+				{"stat": "discovery", "min": 0.1, "max": 0.2, "display": "percent"},
+				{"stat": "xp_gain", "min": 0.1, "max": 0.2, "display": "percent"}
+			]
 		}
 	],
 	"balance": {"gods": {"card_weight": 2.0, "max_refine": 10, "blessing_weight": 1.0}}

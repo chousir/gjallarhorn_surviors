@@ -2,6 +2,7 @@
 	"mobs": [
 		{
 			"id": "mob_test_brute",
+			"level": 1,
 			"name": "測試重兵",
 			"family": "humanoid",
 			"max_hp": 222.0,
@@ -16,6 +17,7 @@
 		},
 		{
 			"id": "mob_test_grunt",
+			"level": 1,
 			"name": "測試步兵",
 			"family": "humanoid",
 			"max_hp": 74.0,
@@ -30,6 +32,7 @@
 		},
 		{
 			"id": "mob_test_runner",
+			"level": 1,
 			"name": "測試疾兵",
 			"family": "humanoid",
 			"max_hp": 29.6,

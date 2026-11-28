@@ -1,7 +1,7 @@
 {
 	"$schema": "http://json-schema.org/draft-07/schema#",
 	"title": "神祇",
-	"description": "data/draft/gods.json：轉化神祇（effect，轉化一個技能）與一般神祇（kind = blessing，給素質與傷害加成）。一局只能有一位（SX-07）。",
+	"description": "data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神祇（kind = blessing，給素質與傷害加成）與雙效神祇（kind = fortune，發現率／經驗／碎銀擇二；寶箱權重是 level_up.json 的 draft.fortune_god_weight）。一局只能有一位（SX-07）。",
 	"x-data": ["data/draft/gods.json"],
 	"x-spec": "S1.6-05～S1.6-07、SX-07",
 	"type": "object",
@@ -19,7 +19,7 @@
 					"id": {"description": "神祇 ID（god_）。", "type": "string"},
 					"name": {"description": "顯示名稱（同步到翻譯表）。", "type": "string"},
 					"desc": {"description": "說明（%s 依序填 text 的數值；同步到翻譯表）。", "type": "string"},
-					"kind": {"description": "種類：blessing = 一般神祇；沒有 = 轉化神祇。", "enum": ["blessing"]},
+					"kind": {"description": "種類：blessing = 一般神祇（一張卡一個詞條）；fortune = 雙效神祇（一張卡同時給全部詞條，SX-30）；沒有 = 轉化神祇。", "enum": ["blessing", "fortune"]},
 					"skill": {"description": "轉化神祇：轉化的技能 ID。", "type": "string"},
 					"class": {"description": "轉化神祇：職業。", "enum": ["swordsman", "mage"]},
 					"classes": {"description": "一般神祇：出現在哪些職業。", "type": "array", "items": {"enum": ["swordsman", "mage"]}},
@@ -43,7 +43,7 @@
 					"multiplier_value": {"description": "effect = params：技能倍率乘上哪個 values。", "type": "string"},
 					"attribute": {"description": "一般神祇：對應的素質（卡面與分類用）。", "enum": ["str", "agi", "vit", "int", "dex", "luk"]},
 					"affixes": {
-						"description": "一般神祇的詞條：依品質在 min～max 取值，同時給。",
+						"description": "一般神祇與雙效神祇的詞條：依品質在 min～max 取值（一般神祇一張卡一個，雙效神祇一張卡全部）。",
 						"type": "array",
 						"items": {
 							"type": "object",

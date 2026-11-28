@@ -19,7 +19,7 @@
 	"range": 2.8,
 	"is_basic_skill": false,
 	"requires_shield": true,
-	"affix_pool": ["damage", "cooldown", "count", "range"],
+	"affix_pool": ["damage", "cooldown", "targets", "range"],
 	"god": "",
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "9aa4b0",

@@ -34,14 +34,26 @@
 			"items": {
 				"type": "object",
 				"additionalProperties": false,
-				"required": ["id", "min", "max", "max_stacks"],
+				"required": ["id", "scale", "max_stacks"],
 				"properties": {
-					"id": {"description": "詞條 ID。", "$ref": "#/definitions/affix_id"},
-					"min": {"description": "普通品質的數值（比例或點數，依詞條）。", "type": "number", "minimum": 0},
-					"max": {"description": "傳說品質的數值；中間依品質線性取值。", "type": "number", "minimum": 0},
+					"id": {"description": "詞條 ID。數量拆成 projectiles（投射物）、targets（目標）、pulses（脈衝）。", "$ref": "#/definitions/affix_id"},
+					"scale": {
+						"description": "數值怎麼依品質取：linear = min～max 依品質線性；multiplier = base × quality.upgrade_multipliers[品質]；integer = quality.integer_upgrades[品質]。",
+						"x-spec": "SX-27",
+						"x-impact": "linear 改成 multiplier 後，高品質的卡相對普通卡的倍數由 upgrade_multipliers 決定。",
+						"enum": ["linear", "multiplier", "integer"]
+					},
+					"min": {"description": "scale = linear：普通品質的數值（比例或點數，依詞條）。", "type": "number", "minimum": 0},
+					"max": {"description": "scale = linear：傳說品質的數值；中間依品質線性取值。", "type": "number", "minimum": 0},
+					"base": {"description": "scale = multiplier：普通品質的數值，再乘品質倍率。", "type": "number", "minimum": 0},
+					"cap": {
+						"description": "卡片給的量的上限，指向 curves.json caps 的鍵（只算升級卡給的）。",
+						"enum": ["card_projectiles", "card_targets", "card_pulses"]
+					},
+					"fixed_quality": {"description": "這個詞條的卡固定是這個品質序號（0 = 普通）。", "type": "integer", "minimum": 0, "maximum": 4},
 					"max_stacks": {"description": "同一技能最多拿幾張（0 = 不限）。", "type": "integer", "minimum": 0},
 					"quality_damage": {
-						"description": "數量卡的品質另給的技能傷害（依品質，比例）。",
+						"description": "這張卡的品質另給的技能傷害（依品質，比例；任何詞條都可以帶，目前是數量卡）。",
 						"type": "array", "minItems": 5, "maxItems": 5,
 						"items": {"type": "number", "minimum": 0}
 					}
@@ -66,6 +78,16 @@
 							"x-spec": "SX-17",
 							"type": "array", "minItems": 5, "maxItems": 5,
 							"items": {"type": "number", "minimum": 0}
+						},
+						"new_skill_priority": {
+							"description": "true：技能欄未滿時三張卡先從學得到的新技能抽，不足才補強化卡。",
+							"x-impact": "開啟後前期較快湊滿 4 個技能，強化卡出得較晚。",
+							"type": "boolean"
+						},
+						"fortune_god_weight": {
+							"description": "雙效神祇（gods.json 的 kind = fortune）每位在寶箱卡池的權重；0 = 不出。",
+							"x-spec": "SX-30",
+							"type": "number", "minimum": 0
 						}
 					}
 				}
@@ -74,7 +96,7 @@
 	},
 	"definitions": {
 		"affix_id": {
-			"enum": ["damage", "cooldown", "count", "range", "area", "duration", "speed", "pierce"]
+			"enum": ["damage", "cooldown", "projectiles", "targets", "pulses", "range", "area", "duration", "speed", "pierce"]
 		},
 		"affix_list": {
 			"type": "array",

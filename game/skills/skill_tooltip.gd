@@ -9,7 +9,8 @@ const NONE_KEY: String = "UI_TOOLTIP_NONE"
 const AFFIX_KEYS: Dictionary[String, String] = {
 	"damage": "AFFIX_DAMAGE",
 	"cooldown": "AFFIX_COOLDOWN",
-	"count": "AFFIX_COUNT",
+	"projectiles": "AFFIX_PROJECTILES",
+	"pulses": "AFFIX_PULSES",
 	"range": "AFFIX_RANGE",
 	"area": "AFFIX_AREA",
 	"duration": "AFFIX_DURATION",
@@ -121,11 +122,11 @@ static func affix_text(skill: SkillInstance) -> String:
 				]
 			)
 		)
-	if skill.count_quality_damage > 0.0:
+	if skill.affix_quality_damage > 0.0:
 		parts.append(
 			(
 				tr_key("UI_TOOLTIP_COUNT_QUALITY")
-				% LevelUpPanel.affix_line(SkillInstance.AFFIX_DAMAGE, skill.count_quality_damage)
+				% LevelUpPanel.affix_line(SkillInstance.AFFIX_DAMAGE, skill.affix_quality_damage)
 			)
 		)
 	var ids: Array = skill.affixes.keys()
@@ -137,7 +138,7 @@ static func affix_text(skill: SkillInstance) -> String:
 		if key == SkillInstance.AFFIX_COOLDOWN:
 			if value != 0.0:
 				parts.append("%s +%s" % [label, points_text(value)])
-		elif key == SkillInstance.AFFIX_COUNT or key == SkillInstance.AFFIX_TARGETS:
+		elif key in SkillInstance.COUNT_AFFIXES:
 			parts.append("%s +%d" % [label, int(value)])
 		elif value != 0.0:
 			parts.append("%s +%.0f%%" % [label, value * 100.0])
@@ -153,7 +154,7 @@ static func talent_text(stats: CharacterStats, affixes: Dictionary = {}) -> Stri
 		var label: String = tr_key(AFFIX_KEYS.get(key, key))
 		if key == SkillInstance.AFFIX_COOLDOWN:
 			parts.append("%s +%s" % [label, points_text(value)])
-		elif key == SkillInstance.AFFIX_COUNT or key == SkillInstance.AFFIX_TARGETS:
+		elif key in SkillInstance.COUNT_AFFIXES:
 			parts.append("%s +%d" % [label, int(value)])
 		else:
 			parts.append("%s +%.0f%%" % [label, value * 100.0])

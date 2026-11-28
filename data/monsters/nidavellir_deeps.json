@@ -2,6 +2,7 @@
 	"mobs": [
 		{
 			"id": "mob_bat",
+			"level": 18,
 			"name": "礦坑蝙蝠",
 			"family": "beast",
 			"rank": "normal",
@@ -26,6 +27,7 @@
 		},
 		{
 			"id": "mob_rock_beetle",
+			"level": 18,
 			"name": "岩甲蟲",
 			"family": "beast",
 			"rank": "normal",
@@ -46,6 +48,7 @@
 		},
 		{
 			"id": "mob_dvergr_miner",
+			"level": 18,
 			"name": "墮落侏儒礦工",
 			"family": "humanoid",
 			"rank": "normal",
@@ -62,6 +65,7 @@
 		},
 		{
 			"id": "mob_dvergr_bolter",
+			"level": 24,
 			"name": "侏儒弩手",
 			"family": "humanoid",
 			"rank": "normal",
@@ -86,6 +90,7 @@
 		},
 		{
 			"id": "mob_slag",
+			"level": 21,
 			"name": "熔渣元素",
 			"family": "construct",
 			"rank": "normal",
@@ -105,6 +110,7 @@
 		},
 		{
 			"id": "mob_vein_worm",
+			"level": 21,
 			"name": "礦脈蠕蟲",
 			"family": "beast",
 			"rank": "normal",
@@ -133,6 +139,7 @@
 		},
 		{
 			"id": "mob_rust_golem",
+			"level": 27,
 			"name": "鐵鏽魔像",
 			"family": "construct",
 			"rank": "normal",
@@ -152,6 +159,7 @@
 		},
 		{
 			"id": "mob_shade_draugr",
+			"level": 24,
 			"name": "幽影屍鬼",
 			"family": "undead",
 			"rank": "normal",
@@ -173,6 +181,7 @@
 	"minibosses": [
 		{
 			"id": "mini_forge_warden",
+			"level": 23,
 			"name": "熔爐監工",
 			"family": "humanoid",
 			"rank": "miniboss",
@@ -303,6 +312,7 @@
 		},
 		{
 			"id": "mini_great_worm",
+			"level": 25,
 			"name": "巨型岩蟲",
 			"family": "beast",
 			"rank": "miniboss",
@@ -427,6 +437,7 @@
 		},
 		{
 			"id": "mini_rune_golem",
+			"level": 27,
 			"name": "符文魔像",
 			"family": "construct",
 			"rank": "miniboss",
@@ -554,6 +565,7 @@
 		},
 		{
 			"id": "mini_fallen_smith",
+			"level": 29,
 			"name": "墮落鍛造師",
 			"family": "humanoid",
 			"rank": "miniboss",
@@ -674,6 +686,7 @@
 	"bosses": [
 		{
 			"id": "boss_fafnir_shade",
+			"level": 30,
 			"name": "法夫尼爾之影",
 			"family": "dragon",
 			"rank": "boss",

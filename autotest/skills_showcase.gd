@@ -180,7 +180,7 @@ func _line_of_sight() -> void:
 		visible.append(_stunned(brute, at))
 	check(not battle.map.line_of_sight(SIGHT_PLAYER, SIGHT_BEHIND[0]), "牆後的怪從玩家位置看不到")
 	var bolt: SkillInstance = battle.learn_skill(GameData.get_skill("mg_fire_bolt"))
-	bolt.add_affix(SkillInstance.AFFIX_COUNT, 2.0)
+	bolt.add_affix(SkillInstance.AFFIX_TARGETS, 2.0)
 	var waited: float = 0.0
 	while waited < WAIT_LIMIT and bolt.cast_count == 0:
 		await wait_frames(1)

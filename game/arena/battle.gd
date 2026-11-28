@@ -671,7 +671,7 @@ func apply_card(card: DraftCard) -> void:
 	var skill: SkillInstance = skills.get_skill(card.skill_id)
 	if skill != null:
 		skill.add_affix(card.affix_id, card.value)
-		skill.count_quality_damage += extra_damage
+		skill.affix_quality_damage += extra_damage
 		skill.level += 1
 
 
@@ -709,10 +709,13 @@ func draft_context() -> DraftContext:
 	for god_id: String in god_table:
 		if RunBlessings.is_blessing(god_table[god_id]):
 			context.blessings.append(god_table[god_id])
+		elif RunBlessings.is_fortune(god_table[god_id]):
+			context.fortune_gods.append(god_table[god_id])
 		elif GodModifier.is_implemented(god_table[god_id]):
 			context.gods.append(god_table[god_id])
 	context.owned_blessings = blessings.order.duplicate()
 	context.blessing_weight = float(_gods_config.get("blessing_weight", 1.0))
+	context.fortune_weight = float(_draft_config.get("fortune_god_weight", 0.0))
 	context.active_god = god.id if god != null else ""
 	context.god_refine = god.refine if god != null else 0
 	context.god_max_refine = int(_gods_config.get("max_refine", 0))

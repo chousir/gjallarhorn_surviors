@@ -258,7 +258,7 @@
 			"frame": "normal",
 			"requires": "tal_sw_wave_split",
 			"weapon": "",
-			"effects": [{"type": "skill_affix", "skill": "sw_sword_wave", "affix": "count", "per_level": 1.0}]
+			"effects": [{"type": "skill_affix", "skill": "sw_sword_wave", "affix": "projectiles", "per_level": 1.0}]
 		},
 		{
 			"id": "tal_sw_ember_spread",

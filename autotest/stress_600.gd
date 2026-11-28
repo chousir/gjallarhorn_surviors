@@ -195,9 +195,9 @@ func run() -> void:
 		for skill_id: String in STRESS_SKILLS:
 			var skill: SkillInstance = _battle.learn_skill(GameData.get_skill(skill_id))
 			if skill != null and _extra_count > 0:
-				skill.add_affix(SkillInstance.AFFIX_COUNT, float(_extra_count))
+				skill.add_affix(SkillInstance.AFFIX_PROJECTILES, float(_extra_count))
 		if _extra_count > 0:
-			_battle.attack.add_affix(SkillInstance.AFFIX_COUNT, float(_extra_count))
+			_battle.attack.add_affix(SkillInstance.AFFIX_PROJECTILES, float(_extra_count))
 	var viewport_rid: RID = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(viewport_rid, true)
 	_reset_stats()

@@ -135,14 +135,22 @@ func is_melee() -> bool:
 
 ## 近戰一次打幾個目標：1 + 數量詞條。
 func target_count() -> int:
-	return 1 + int(affixes.get(SkillInstance.AFFIX_COUNT, 0.0))
+	return 1 + count_bonus()
 
 
 ## 一次出手的數量：近戰是目標數，投射物是發射數（基礎 + 數量詞條）。
 func count() -> int:
 	if is_melee():
 		return target_count()
-	return projectile_count + int(affixes.get(SkillInstance.AFFIX_COUNT, 0.0))
+	return projectile_count + count_bonus()
+
+
+## 數量詞條的合計（揮砍是 targets、魔力彈是 projectiles；SkillInstance.COUNT_AFFIXES）。
+func count_bonus() -> int:
+	var total: float = 0.0
+	for affix_id: String in SkillInstance.COUNT_AFFIXES:
+		total += affixes.get(affix_id, 0.0)
+	return int(total)
 
 
 ## 第 k 發（0 起算，共 amount 發）偏離中線的角度（弧度）：相鄰兩發間隔 spread、對稱展開；
@@ -171,7 +179,7 @@ func add_affix(affix: String, amount: float) -> void:
 	_recompute()
 
 
-## 數量卡的品質另外給的傷害（詞條 count 的 quality_damage）；不算張數、不加等級（等級由 add_affix 加）。
+## 強化卡的品質另外給的傷害（詞條的 quality_damage）；不算張數、不加等級（等級由 add_affix 加）。
 func add_quality_damage(amount: float) -> void:
 	quality_damage += amount
 	_recompute()

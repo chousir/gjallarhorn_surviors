@@ -24,6 +24,12 @@
 							"$ref": "#/definitions/rank_chances"
 						},
 						"gear_min_quality": {"description": "掉落裝備的最低品質（序號 0 普通 … 4 傳說）。", "$ref": "#/definitions/rank_quality"},
+						"min_quality_mode": {
+							"description": "最低品質怎麼套：clamp = 擲出來低於最低品質就拉到最低品質；exclude = 低於最低品質的權重歸 0 再正規化。",
+							"x-spec": "SX-27",
+							"x-impact": "exclude 時頭目的高品質機率比 clamp 高。",
+							"enum": ["clamp", "exclude"]
+						},
 						"card_chance": {"description": "掉魔物卡片的機率（每隻）。", "$ref": "#/definitions/rank_chances"},
 						"top_tier_chance": {"description": "裝備是地圖最高階級的機率（其餘是低一階）。", "type": "number", "minimum": 0, "maximum": 1},
 						"field_capacity": {"description": "地上最多同時幾件裝備與卡片。", "type": "integer", "minimum": 1},

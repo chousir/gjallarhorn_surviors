@@ -26,6 +26,8 @@ var affixes: Dictionary = {}
 var run_items: Dictionary[String, Dictionary] = {}
 ## 神祇：ID → data/draft/gods.json 的 gods。
 var gods: Dictionary[String, Dictionary] = {}
+## 限時藥水：ID → data/economy/potions.json 的 potions。
+var potions: Dictionary[String, Dictionary] = {}
 ## 普攻的被動（橫掃、貫穿魔彈）：ID → data/classes/<職業>.json 的 passives。
 var passives: Dictionary[String, Dictionary] = {}
 ## 地圖 ID → data/world/maps/<ID>.json 的內容。
@@ -74,6 +76,7 @@ func load_from(root: String) -> void:
 	affixes = loader.affixes
 	run_items = loader.run_items
 	gods = loader.gods
+	potions = loader.potions
 	passives = loader.passives
 	maps = loader.maps
 	appearance = loader.appearance

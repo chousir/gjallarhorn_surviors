@@ -18,7 +18,7 @@
 	"cast_threshold": "single",
 	"range": 11.0,
 	"is_basic_skill": true,
-	"affix_pool": ["damage", "cooldown", "count", "range", "pierce"],
+	"affix_pool": ["damage", "cooldown", "targets", "range", "pierce"],
 	"god": "",
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "ff6a1a",

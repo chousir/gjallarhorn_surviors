@@ -134,12 +134,12 @@ func test_basic_attack_affixes() -> void:
 	var base_reach: float = attack.reach
 	_battle.apply_card(_card("sw_basic", "damage", 0.2))
 	_battle.apply_card(_card("sw_basic", "range", 0.1))
-	_battle.apply_card(_card("sw_basic", "count", 1.0))
+	_battle.apply_card(_card("sw_basic", "targets", 1.0))
 	assert_almost_eq(attack.multiplier, base_multiplier * 1.2, EPSILON, "傷害詞條 +20%")
 	assert_almost_eq(attack.reach, base_reach * 1.1, EPSILON, "射程詞條 +10%")
 	assert_eq(attack.target_count(), 2, "數量詞條 +1：一次打兩個目標")
 	assert_eq(attack.level, 4, "三張強化卡：Lv.4")
-	assert_eq(_battle.affix_stacks["sw_basic"], {"damage": 1, "range": 1, "count": 1}, "記下張數")
+	assert_eq(_battle.affix_stacks["sw_basic"], {"damage": 1, "range": 1, "targets": 1}, "記下張數")
 
 
 ## 普攻的冷卻縮減點數加進普攻急速：間隔 = 武器間隔 × 100 ÷ (100 + 急速 + 0.17 × DEX + 點數)。
@@ -182,11 +182,11 @@ func test_cooldown_points_by_quality() -> void:
 func test_basic_attack_count_card_has_no_cap() -> void:
 	_battle = _make("swordsman")
 	for k: int in 3:
-		_battle.apply_card(_card("sw_basic", "count", 1.0))
+		_battle.apply_card(_card("sw_basic", "targets", 1.0))
 	assert_eq(_battle.attack.target_count(), 4, "三張：一次打四個")
 	var offered: bool = false
 	for card: DraftCard in DraftPool.candidates(_battle.draft_context()):
-		offered = offered or (card.skill_id == "sw_basic" and card.affix_id == "count")
+		offered = offered or (card.skill_id == "sw_basic" and card.affix_id == "targets")
 	assert_true(offered, "三張之後仍會出揮砍的數量卡")
 
 

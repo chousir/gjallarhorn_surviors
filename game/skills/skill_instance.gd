@@ -7,18 +7,24 @@ extends RefCounted
 ## - damage、range、area、duration、speed：相加後乘上 (1 + 合計)。
 ## - cooldown：冷卻縮減點數，相加後換成縮減比例（上限 25%、邊際遞減），和角色急速相乘
 ##   （03-formulas.md 第 4 節）。
-## - count、targets：直接加上（取整數）。
+## - 數量（projectiles 投射物、targets 目標、pulses 脈衝；COUNT_AFFIXES）：直接加上（取整數）。
+##   每個技能的卡池只會有其中一種（data/draft/level_up.json 的 tags 與技能的 affix_pool）。
 ## - pierce：相加，上限 75%（第 12 節；投射物每穿過一隻怪重新擲骰，ProjectileManager）。
 ## 不依賴場景樹。
 
 const AFFIX_DAMAGE: String = "damage"
 const AFFIX_COOLDOWN: String = "cooldown"
-const AFFIX_COUNT: String = "count"
 const AFFIX_RANGE: String = "range"
 const AFFIX_AREA: String = "area"
 const AFFIX_DURATION: String = "duration"
 const AFFIX_SPEED: String = "speed"
+const AFFIX_PROJECTILES: String = "projectiles"
 const AFFIX_TARGETS: String = "targets"
+const AFFIX_PULSES: String = "pulses"
+## 整數的數量詞條（卡面與 tooltip 顯示整數）。
+const COUNT_AFFIXES: PackedStringArray = [AFFIX_PROJECTILES, AFFIX_TARGETS, AFFIX_PULSES]
+## 技能參數裡的基礎數量（params.count）。
+const PARAM_COUNT: String = "count"
 const AFFIX_PIERCE: String = "pierce"
 ## 品質加成加在哪裡（資料的 quality_stat，SX-17）：技能倍率、持續時間（含命中時的異常狀態時間）、增益的數值。
 const QUALITY_DAMAGE: String = "damage"
@@ -52,8 +58,8 @@ var talent_affixes: Dictionary = {}
 ## 加在資料 quality_stat 指定的地方（SkillQuality）。由 Battle.apply_card 設定。
 var quality: int = DraftCard.NO_QUALITY
 var quality_bonus: float = 0.0
-## 數量卡的品質另外給的技能傷害合計（詞條 count 的 quality_damage），和傷害詞條相加。
-var count_quality_damage: float = 0.0
+## 強化卡的品質另外給的技能傷害合計（詞條的 quality_damage；目前是數量卡），和傷害詞條相加。
+var affix_quality_damage: float = 0.0
 ## 金框「破陣」（K1）：這一次施放必定爆擊、範圍再加上 burst_area。SkillCaster 在發動前後設定與清除。
 var forced_crit: bool = false
 var burst_area: float = 0.0
@@ -115,7 +121,7 @@ func multiplier() -> float:
 	var bonus: float = (
 		affix(AFFIX_DAMAGE)
 		+ SkillQuality.bonus_for(self, QUALITY_DAMAGE)
-		+ count_quality_damage
+		+ affix_quality_damage
 		+ gear_damage_bonus
 	)
 	var value: float = float(data.get("base_multiplier", 0.0)) * (1.0 + bonus)
@@ -159,9 +165,12 @@ func reach() -> float:
 	return float(data.get("range", 0.0)) * (1.0 + affix(AFFIX_RANGE))
 
 
-## 數量（投射物、目標、環繞物……）。
+## 數量（投射物、目標、環繞物……）= 參數 count + 數量詞條的合計（投射物、目標、脈衝；強化卡與天賦）。
 func count() -> int:
-	return maxi(1, int(param(AFFIX_COUNT, 1.0)) + int(affix(AFFIX_COUNT)))
+	var bonus: float = 0.0
+	for affix_id: String in COUNT_AFFIXES:
+		bonus += affix(affix_id)
+	return maxi(1, int(param(PARAM_COUNT, 1.0)) + int(bonus))
 
 
 ## 範圍半徑（params.radius × (1 + 範圍詞條)）。

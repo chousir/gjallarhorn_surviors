@@ -292,7 +292,7 @@
 			"frame": "normal",
 			"requires": "tal_mg_fire_ball_study",
 			"weapon": "",
-			"effects": [{"type": "skill_affix", "skill": "mg_fire_ball", "affix": "count", "per_level": 1.0}]
+			"effects": [{"type": "skill_affix", "skill": "mg_fire_ball", "affix": "projectiles", "per_level": 1.0}]
 		},
 		{
 			"id": "tal_mg_blazing_ring",
@@ -863,7 +863,7 @@
 				{
 					"type": "skill_affix",
 					"skill": "mg_chain_lightning",
-					"affix": "count",
+					"affix": "targets",
 					"per_level": 1.0
 				}
 			]
@@ -884,7 +884,7 @@
 				{
 					"type": "skill_affix",
 					"skill": "mg_einherjar_bolts",
-					"affix": "count",
+					"affix": "projectiles",
 					"per_level": 1.0
 				}
 			]

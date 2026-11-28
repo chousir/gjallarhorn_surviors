@@ -3,7 +3,11 @@
 		"quality": {
 			"quality_base": [50.0, 28.0, 15.0, 6.0, 1.0],
 			"quality_shift_per_10pct": 5.0,
-			"quality_shift_split": [2.0, 1.5, 1.0, 0.5]
+			"quality_shift_split": [2.0, 1.5, 1.0, 0.5],
+			"discovery_model": "shift",
+			"upgrade_multipliers": [1.0, 1.0, 1.0, 1.0, 1.0],
+			"integer_upgrades": [1, 1, 1, 1, 1],
+			"legendary_upgrade_mode": "none"
 		}
 	}
 }

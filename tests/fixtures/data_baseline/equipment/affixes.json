@@ -95,6 +95,7 @@
 			"blocks_shield_gs_multiplier": 2.0,
 			"card_slots": [0, 1, 1, 2, 2],
 			"refine_base_bonus": 0.05,
+			"weapon_power_by_quality": [1.0, 1.0, 1.0, 1.0, 1.0],
 			"max_refine": 10
 		}
 	}

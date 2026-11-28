@@ -10,6 +10,8 @@ extends RefCounted
 ## 不依賴場景樹。
 
 const KIND: String = "blessing"
+## 雙效神祇（SX-30）：同樣是 {affixes}，但一張卡同時給全部詞條；和一般神祇、轉化神祇共用「只能一位」。
+const KIND_FORTUNE: String = "fortune"
 const SOURCE_PREFIX: String = "god_blessing:"
 
 ## 取得順序（HUD 圖示列的顯示順序）。
@@ -26,6 +28,16 @@ var _data: Dictionary[String, Dictionary] = {}
 ## 這筆 data/draft/gods.json 的資料是一般神祇嗎（沒寫 kind 的是轉化神祇）。
 static func is_blessing(data: Dictionary) -> bool:
 	return str(data.get("kind", "")) == KIND
+
+
+## 這筆資料是雙效神祇嗎（kind = fortune）。卡池的權重是平衡區段 draft.fortune_god_weight。
+static func is_fortune(data: Dictionary) -> bool:
+	return str(data.get("kind", "")) == KIND_FORTUNE
+
+
+## 這筆資料是轉化神祇嗎（沒寫 kind；轉化一個技能，GodModifier）。
+static func is_transform(data: Dictionary) -> bool:
+	return str(data.get("kind", "")).is_empty()
 
 
 ## 這位神祇的詞條清單（資料的順序）。

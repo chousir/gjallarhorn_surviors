@@ -36,6 +36,15 @@ static func entries(data: Object) -> Array[Dictionary]:
 	for node: Dictionary in talents.get("nodes", []):
 		var prefix: String = str(node["id"]).to_upper()
 		_add(result, node, prefix + "_NAME", prefix + "_DESC", "talents")
+	for potion_id: String in data.get("potions"):
+		var potion_key: String = "POTION_%s_NAME" % potion_id.to_upper()
+		_add(
+			result,
+			(data.get("potions") as Dictionary)[potion_id],
+			potion_key,
+			"",
+			"economy/potions"
+		)
 	for map_id: String in maps:
 		_add(result, maps[map_id], ExpeditionPanel.map_name_key(map_id), "", "world/maps")
 	for item_id: String in run_items:

@@ -1,0 +1,63 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "限時藥水",
+	"description": "data/economy/potions.json：菁英與頭目掉落的限時藥水。撿到立刻生效、顯示在增益列、不佔道具欄；同種再撿重新計時、不疊加。",
+	"x-data": ["data/economy/potions.json"],
+	"x-spec": "SX-31",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["potions", "balance"],
+	"properties": {
+		"potions": {
+			"description": "藥水種類。掉落時平均抽一種。",
+			"type": "array",
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["id", "name", "stat", "value", "duration", "diminish"],
+				"properties": {
+					"id": {"description": "藥水 ID（pot_）。", "type": "string"},
+					"name": {"description": "顯示名稱（同步到翻譯表 POTION_<ID>_NAME）。", "type": "string"},
+					"stat": {"description": "加成的數值（StatIds）。", "enum": ["discovery", "xp_gain", "silver_gain"]},
+					"value": {
+						"description": "加成量（比例，0.5 = +50%）。",
+						"x-impact": "調高 → 撿到藥水的那段時間收益更高。",
+						"type": "number", "minimum": 0
+					},
+					"duration": {"description": "持續秒數；同種再撿從頭計時。", "type": "number", "minimum": 0},
+					"diminish": {"description": "true：數值先過 curves.json 的 by_source.potion 再和其他來源相加。", "type": "boolean"}
+				}
+			}
+		},
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["potion_drops"],
+			"properties": {
+				"potion_drops": {
+					"description": "藥水的掉落與拾取。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["chance", "magnet_radius", "collect_radius"],
+					"properties": {
+						"chance": {
+							"description": "每隻死亡時掉一瓶的機率（依階級；一般怪不掉）。",
+							"x-impact": "調高 → 藥水更常見，局內收益更高。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": ["elite", "miniboss", "boss"],
+							"properties": {
+								"elite": {"description": "菁英。", "type": "number", "minimum": 0, "maximum": 1},
+								"miniboss": {"description": "頭目。", "type": "number", "minimum": 0, "maximum": 1},
+								"boss": {"description": "災主。", "type": "number", "minimum": 0, "maximum": 1}
+							}
+						},
+						"magnet_radius": {"description": "開始被吸過來的距離（公尺）。", "type": "number", "minimum": 0},
+						"collect_radius": {"description": "撿到的距離（公尺）。", "type": "number", "minimum": 0}
+					}
+				}
+			}
+		}
+	}
+}

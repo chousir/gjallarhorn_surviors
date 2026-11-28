@@ -165,8 +165,10 @@ func _data_keys() -> PackedStringArray:
 		result.append("SKILL_%s_DESC" % skill_id.to_upper())
 	for god_id: String in GameData.gods:
 		result.append("GOD_%s_NAME" % god_id.to_upper())
-		if not RunBlessings.is_blessing(GameData.gods[god_id]):
+		if RunBlessings.is_transform(GameData.gods[god_id]):
 			result.append("GOD_%s_DESC" % god_id.to_upper())
+	for potion_id: String in GameData.potions:
+		result.append("POTION_%s_NAME" % potion_id.to_upper())
 	for node: Dictionary in GameData.talents.get("nodes", []):
 		result.append(str(node["id"]).to_upper() + "_NAME")
 		result.append(str(node["id"]).to_upper() + "_DESC")

@@ -51,9 +51,10 @@ func before_each() -> void:
 ## 快照的詞條表，數量卡改成不設上限並加上品質傷害。
 func _affix_table() -> Dictionary:
 	var table: Dictionary = GameData.affixes.duplicate(true)
-	var count: Dictionary = table["count"]
-	count["max_stacks"] = 0
-	count["quality_damage"] = COUNT_DAMAGE
+	for affix_id: String in SkillInstance.COUNT_AFFIXES:
+		var count: Dictionary = table[affix_id]
+		count["max_stacks"] = 0
+		count["quality_damage"] = COUNT_DAMAGE
 	return table
 
 
@@ -76,7 +77,10 @@ func _learn_card(data: Dictionary, quality: int) -> SkillInstance:
 
 
 func _count_card(skill_id: String, quality: int) -> DraftCard:
-	var card: DraftCard = DraftCard.affix(skill_id, SkillInstance.AFFIX_COUNT, 1.0)
+	var affix_id: String = SkillInstance.AFFIX_TARGETS
+	if skill_id == "sw_sword_wave":
+		affix_id = SkillInstance.AFFIX_PROJECTILES
+	var card: DraftCard = DraftCard.affix(skill_id, affix_id, 1.0)
 	card.quality = quality
 	card.value = 1.0
 	return card
@@ -88,22 +92,22 @@ func _count_card(skill_id: String, quality: int) -> DraftCard:
 ## 數量卡疊了 20 張仍出現（max_stacks 0）；資料寫上限時照樣擋住。
 func test_count_cards_have_no_cap() -> void:
 	var context: DraftContext = _battle.draft_context()
-	context.affix_stacks = {"sw_basic": {"count": 20}}
+	context.affix_stacks = {"sw_basic": {"targets": 20}}
 	var offered: bool = false
 	for card: DraftCard in DraftPool.candidates(context):
-		if card.skill_id == "sw_basic" and card.affix_id == SkillInstance.AFFIX_COUNT:
+		if card.skill_id == "sw_basic" and card.affix_id == SkillInstance.AFFIX_TARGETS:
 			offered = true
 	assert_true(offered, "疊了 20 張仍出現數量卡")
 	var rng: Rng = Rng.new(3)
 	var drawn: int = 0
 	for n: int in SAMPLES:
 		for card: DraftCard in DraftPool.draw(context, rng, 3):
-			if card.affix_id == SkillInstance.AFFIX_COUNT:
+			if card.affix_id == SkillInstance.AFFIX_TARGETS:
 				drawn += 1
 	assert_gt(drawn, 0, "抽樣也抽得到（%d 次）" % drawn)
-	(context.affix_table["count"] as Dictionary)["max_stacks"] = 3
+	(context.affix_table["targets"] as Dictionary)["max_stacks"] = 3
 	for card: DraftCard in DraftPool.candidates(context):
-		assert_ne(card.affix_id, SkillInstance.AFFIX_COUNT, "資料寫上限 3 時就擋住")
+		assert_ne(card.affix_id, SkillInstance.AFFIX_TARGETS, "資料寫上限 3 時就擋住")
 
 
 ## 數量卡固定 +1，品質另給技能傷害；普攻只升一級。
@@ -138,7 +142,7 @@ func test_many_magic_missiles_stay_within_spread() -> void:
 		GameData.skills
 	)
 	var attack: BasicAttack = battle.attack
-	attack.add_affix(SkillInstance.AFFIX_COUNT, 10.0)
+	attack.add_affix(SkillInstance.AFFIX_PROJECTILES, 10.0)
 	var amount: int = attack.count()
 	assert_eq(amount, 11, "基礎 1 + 10")
 	var spread: float = attack.shot_angle(amount - 1, amount) - attack.shot_angle(0, amount)
@@ -248,7 +252,7 @@ func test_card_and_tooltip_texts() -> void:
 	assert_true(affixes.contains("品質（稀有）傷害 +10%"), "tooltip 列出品質加成（%s）" % affixes)
 	assert_true(affixes.contains("數量卡品質 傷害 +10%"), "列出數量卡的品質傷害（%s）" % affixes)
 	var count_texts: Dictionary = LevelUpPanel.describe(_count_card("sw_bash", 3), _battle)
-	assert_eq(str(count_texts["body"]), "數量 +1\n傷害 +7.5%", "數量卡寫出品質給的傷害")
+	assert_eq(str(count_texts["body"]), "目標 +1\n傷害 +7.5%", "數量卡寫出品質給的傷害")
 
 
 func _damage_card(skill_id: String, value: float) -> DraftCard:

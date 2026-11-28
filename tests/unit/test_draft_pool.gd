@@ -34,7 +34,8 @@ func _context(
 ## 測上限規則用：數量卡改成最多 cap 張（資料的 max_stacks；現行資料是 0 = 不設上限）。
 func _with_count_cap(context: DraftContext, cap: int) -> DraftContext:
 	var table: Dictionary = context.affix_table.duplicate(true)
-	(table["count"] as Dictionary)["max_stacks"] = cap
+	for affix_id: String in SkillInstance.COUNT_AFFIXES:
+		(table[affix_id] as Dictionary)["max_stacks"] = cap
 	context.affix_table = table
 	return context
 
@@ -110,30 +111,33 @@ func test_owned_skill_weights_sum_to_one() -> void:
 
 func test_caps_remove_count_and_pierce() -> void:
 	var context: DraftContext = _with_count_cap(_context("mage", ["mg_fire_ball"], []), 3)
-	context.affix_stacks = {"mg_fire_ball": {"count": 3}}
+	context.affix_stacks = {"mg_fire_ball": {"projectiles": 3}}
 	context.pierce_totals = {"mg_fire_ball": 0.75}
 	context.pierce_cap = 0.75
 	for card: DraftCard in DraftPool.candidates(context):
 		assert_false(
-			card.skill_id == "mg_fire_ball" and card.affix_id in ["count", "pierce"],
+			card.skill_id == "mg_fire_ball" and card.affix_id in ["projectiles", "pierce"],
 			"資料寫上限 3 時數量 +3、貫穿 75%% 之後不再出現：%s" % card.affix_id
 		)
 
 
 ## 魔力彈的數量卡（和其他技能一樣每張 +1，S1.5-05）：張數上限照資料的 max_stacks（0 = 不設上限）。
 func test_magic_bolt_count_cards_follow_data_cap() -> void:
-	assert_has(GameData.get_skill("mg_basic").get("affix_pool", []), "count", "魔力彈的卡池有數量")
-	var cap: int = int((GameData.affixes["count"] as Dictionary).get("max_stacks", 0))
+	assert_has(GameData.get_skill("mg_basic").get("affix_pool", []), "projectiles", "魔力彈的卡池有投射物")
+	var cap: int = int((GameData.affixes["projectiles"] as Dictionary).get("max_stacks", 0))
 	for stacks: int in [0, 1, 2, 3, 10]:
 		var context: DraftContext = _context("mage", [], [])
-		context.affix_stacks = {"mg_basic": {"count": stacks}}
+		context.affix_stacks = {"mg_basic": {"projectiles": stacks}}
 		var offered: bool = false
 		for card: DraftCard in DraftPool.candidates(context):
-			if card.skill_id == "mg_basic" and card.affix_id == "count":
+			if card.skill_id == "mg_basic" and card.affix_id == "projectiles":
 				offered = true
 		for quality: int in 5:
 			assert_almost_eq(
-				DraftPool.affix_value(context, "count", quality), 1.0, EPSILON, "每張 +1 發（不分品質）"
+				DraftPool.affix_value(context, "projectiles", quality),
+				1.0,
+				EPSILON,
+				"每張 +1 發（不分品質）"
 			)
 		var expected: bool = cap <= 0 or stacks < cap
 		assert_eq(offered, expected, "已拿 %d 張數量卡時%s出數量卡" % [stacks, "" if expected else "不"])
@@ -144,9 +148,9 @@ func test_fewer_than_three_and_zero() -> void:
 	context.class_skills = []
 	# 卡池只有傷害、數量、射程的普攻，數量卡上限 3 張已拿滿：只剩傷害與射程兩個詞條。
 	var basic: Dictionary = GameData.get_skill("sw_basic").duplicate(true)
-	basic["affix_pool"] = ["damage", "count", "range"]
+	basic["affix_pool"] = ["damage", "targets", "range"]
 	context.basic_skill = basic
-	context.affix_stacks = {"sw_basic": {"count": 3}}
+	context.affix_stacks = {"sw_basic": {"targets": 3}}
 	var cards: Array[DraftCard] = DraftPool.draw(context, Rng.new(1), 3)
 	assert_eq(cards.size(), 2, "只剩普攻的兩個詞條：兩張")
 	context.basic_skill = {}
@@ -165,7 +169,7 @@ func test_sampling_respects_all_rules() -> void:
 		var mage: DraftContext = _with_count_cap(
 			_context("mage", ["mg_fire_ball", "mg_frost_bolt"], ["mg_blizzard"]), 3
 		)
-		mage.affix_stacks = {"mg_fire_ball": {"count": 3}}
+		mage.affix_stacks = {"mg_fire_ball": {"projectiles": 3}}
 		var cards: Array[DraftCard] = DraftPool.draw(mage, rng, 3)
 		var skills: PackedStringArray = []
 		for card: DraftCard in cards:
@@ -178,9 +182,9 @@ func test_sampling_respects_all_rules() -> void:
 			else:
 				affix_cards += 1
 				quality_counts[card.quality] += 1
-				if card.skill_id == "mg_basic" and card.affix_id == "count":
+				if card.skill_id == "mg_basic" and card.affix_id == "projectiles":
 					basic_count_cards += 1
-				if card.skill_id == "mg_fire_ball" and card.affix_id == "count":
+				if card.skill_id == "mg_fire_ball" and card.affix_id == "projectiles":
 					fail_test("資料寫上限 3 時，火球術的數量已 +3 仍出現數量卡")
 		if cards.size() != 3:
 			fail_test("應該抽到三張，實際 %d 張" % cards.size())

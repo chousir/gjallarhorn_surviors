@@ -17,7 +17,7 @@
 	"fixed_interval": 0.6,
 	"range": 14.0,
 	"is_basic_skill": true,
-	"affix_pool": ["damage", "cooldown", "count", "range"],
+	"affix_pool": ["damage", "cooldown", "projectiles", "range"],
 	"god": "",
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "d9b8ff",

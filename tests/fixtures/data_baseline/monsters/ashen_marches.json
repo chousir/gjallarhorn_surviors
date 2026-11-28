@@ -2,6 +2,7 @@
 	"mobs": [
 		{
 			"id": "mob_boar",
+			"level": 3,
 			"name": "荒原野豬",
 			"family": "beast",
 			"rank": "normal",
@@ -21,6 +22,7 @@
 		},
 		{
 			"id": "mob_toad",
+			"level": 6,
 			"name": "腐沼蟾蜍",
 			"family": "beast",
 			"rank": "normal",
@@ -38,6 +40,7 @@
 		},
 		{
 			"id": "mob_raven",
+			"level": 3,
 			"name": "食腐渡鴉",
 			"family": "beast",
 			"rank": "normal",
@@ -55,6 +58,7 @@
 		},
 		{
 			"id": "mob_twig",
+			"level": 3,
 			"name": "枯木樹精",
 			"family": "plant",
 			"rank": "normal",
@@ -74,6 +78,7 @@
 		},
 		{
 			"id": "mob_draugr",
+			"level": 3,
 			"name": "屍鬼遊卒",
 			"family": "undead",
 			"rank": "normal",
@@ -90,6 +95,7 @@
 		},
 		{
 			"id": "mob_draugr_archer",
+			"level": 9,
 			"name": "屍鬼弓手",
 			"family": "undead",
 			"rank": "normal",
@@ -108,6 +114,7 @@
 		},
 		{
 			"id": "mob_ash_wolf",
+			"level": 6,
 			"name": "灰燼狼",
 			"family": "beast",
 			"rank": "normal",
@@ -125,6 +132,7 @@
 		},
 		{
 			"id": "mob_troll_whelp",
+			"level": 9,
 			"name": "沼地巨魔幼體",
 			"family": "troll",
 			"rank": "normal",
@@ -146,6 +154,7 @@
 	"minibosses": [
 		{
 			"id": "mini_boar_king",
+			"level": 8,
 			"name": "巨牙野豬王",
 			"family": "beast",
 			"rank": "miniboss",
@@ -251,6 +260,7 @@
 		},
 		{
 			"id": "mini_draugr_captain",
+			"level": 10,
 			"name": "屍鬼百夫長",
 			"family": "undead",
 			"rank": "miniboss",
@@ -349,6 +359,7 @@
 		},
 		{
 			"id": "mini_twin_troll",
+			"level": 12,
 			"name": "雙頭沼巨魔",
 			"family": "troll",
 			"rank": "miniboss",
@@ -449,6 +460,7 @@
 		},
 		{
 			"id": "mini_raven_witch",
+			"level": 14,
 			"name": "渡鴉女巫",
 			"family": "humanoid",
 			"rank": "miniboss",
@@ -564,6 +576,7 @@
 	"bosses": [
 		{
 			"id": "boss_frostmane",
+			"level": 15,
 			"name": "霜鬃・巨狼之裔",
 			"family": "beast",
 			"rank": "boss",

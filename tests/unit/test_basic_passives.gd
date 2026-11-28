@@ -182,7 +182,7 @@ func test_cleave_hits_enemy_touching_the_player_from_behind() -> void:
 func test_cleave_with_count_affix_never_hits_twice() -> void:
 	_make(SWORDSMAN)
 	_battle.attack.set_passive(_wide_cleave(), 2)
-	_battle.attack.add_affix(SkillInstance.AFFIX_COUNT, 1.0)
+	_battle.attack.add_affix(SkillInstance.AFFIX_TARGETS, 1.0)
 	# 中心距離：1.6、2.42、2.5、3.04。前兩近的是數量卡的兩個目標；第三隻在扇形內；第四隻在背後。
 	var first: int = _dummy(Vector2(1.6, 0.0))
 	var second: int = _dummy(Vector2(0.3, -2.4))

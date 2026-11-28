@@ -24,7 +24,15 @@ const CORE_FILES: PackedStringArray = [
 	"data/economy/loot.json",
 	"data/equipment/affixes.json",
 	"data/equipment/weapons.json",
+	"data/economy/potions.json",
 ]
+const LEVEL_UP_PATH: String = "res://data/draft/level_up.json"
+## 升級卡詞條的 scale → 這種尺度一定要有的欄位。
+const SCALE_FIELDS: Dictionary = {
+	"linear": ["min", "max"],
+	"multiplier": ["base"],
+	"integer": [],
+}
 const SKILLS_PATTERN: String = "data/skills/*/*.json"
 ## scaling → damage_category（S1.7-07；不造成傷害的技能是 none）。
 const CATEGORY_BY_SCALING: Dictionary[String, String] = {
@@ -159,6 +167,19 @@ func test_skill_explicit_fields_are_consistent() -> void:
 		else:
 			var expected: String = CATEGORY_BY_SCALING.get(str(skill.get("scaling", "")), "")
 			assert_eq(category, expected, "%s：damage_category 和 scaling 一致" % skill_id)
+
+
+## 升級卡詞條依 scale 要有對應的欄位（linear 要 min、max；multiplier 要 base）。
+func test_affix_scale_fields() -> void:
+	var level_up: Dictionary = DataLoader.load_json_dictionary(LEVEL_UP_PATH)
+	var affixes: Array = level_up.get("affixes", [])
+	assert_gt(affixes.size(), 0, "有升級卡詞條")
+	for entry: Variant in affixes:
+		var affix: Dictionary = entry
+		var scale: String = str(affix.get("scale", ""))
+		assert_true(SCALE_FIELDS.has(scale), "%s 的 scale 合法：%s" % [affix.get("id"), scale])
+		for field: Variant in SCALE_FIELDS.get(scale, []):
+			assert_true(affix.has(field), "%s（%s）有 %s" % [affix.get("id"), scale, field])
 
 
 func _schemas() -> Dictionary:

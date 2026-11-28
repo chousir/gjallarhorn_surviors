@@ -62,7 +62,9 @@ const SCORE_PER_QUALITY: float = 5.0
 ## 普攻的強化卡打折（技能的強化比較划算）。
 const BASIC_AFFIX_FACTOR: float = 0.6
 const AFFIX_SCORES: Dictionary[String, float] = {
-	"count": 40.0,
+	"projectiles": 40.0,
+	"targets": 40.0,
+	"pulses": 40.0,
 	"damage": 35.0,
 	"cooldown": 32.0,
 	"area": 28.0,

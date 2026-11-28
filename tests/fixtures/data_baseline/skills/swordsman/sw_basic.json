@@ -17,7 +17,7 @@
 	"fixed_interval": 0.8,
 	"range": 2.8,
 	"is_basic_skill": true,
-	"affix_pool": ["damage", "cooldown", "count", "range"],
+	"affix_pool": ["damage", "cooldown", "targets", "range"],
 	"god": "god_vidar",
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "fff0c0",

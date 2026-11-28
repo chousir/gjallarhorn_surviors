@@ -31,9 +31,33 @@
 							"type": "number", "minimum": 0
 						},
 						"quality_shift_split": {
-							"description": "移走的百分點分給優良、稀有、史詩、傳說的比例。",
+							"description": "discovery_model = shift：移走的百分點分給優良、稀有、史詩、傳說的比例。",
 							"type": "array", "minItems": 4, "maxItems": 4,
 							"items": {"type": "number", "minimum": 0}
+						},
+						"discovery_model": {
+							"description": "發現率怎麼改變品質權重：shift = 從普通移走百分點（quality_shift_*）；exponential = e = d/(1+d)，第 i 級權重 × (1+e)^i 再正規化。",
+							"x-spec": "SX-27",
+							"x-impact": "exponential 時發現率對傳說的影響最大、對優良最小。",
+							"enum": ["shift", "exponential"]
+						},
+						"upgrade_multipliers": {
+							"description": "scale = multiplier 的詞條依品質乘的倍率（普通 … 傳說）。",
+							"x-spec": "SX-27",
+							"x-impact": "高品質的倍率調高 → 好卡更好，發現率更值錢。",
+							"type": "array", "minItems": 5, "maxItems": 5,
+							"items": {"type": "number", "minimum": 0}
+						},
+						"integer_upgrades": {
+							"description": "scale = integer 的詞條（數量卡）依品質給的整數（普通 … 傳說）。",
+							"x-spec": "S1.5-05",
+							"type": "array", "minItems": 5, "maxItems": 5,
+							"items": {"type": "integer", "minimum": 0}
+						},
+						"legendary_upgrade_mode": {
+							"description": "傳說卡的數值：none = 照詞條自己的尺度；dual_epic_plus_rare = 史詩值 + 稀有值；multiplier_3x = 基礎 × upgrade_multipliers[4]。",
+							"x-spec": "SX-27",
+							"enum": ["none", "dual_epic_plus_rare", "multiplier_3x"]
 						}
 					}
 				}

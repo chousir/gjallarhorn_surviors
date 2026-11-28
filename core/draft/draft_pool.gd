@@ -8,11 +8,12 @@ extends RefCounted
 ## - 強化卡：已學會的技能與普攻，各自資料 affix_pool 裡的每個詞條；達到張數上限的詞條不再出現
 ##   （資料的 max_stacks，0 = 不設上限；數量卡不設上限，S1.5-05）；貫穿機率合計達 75% 後不再出現（S1.5-07）。
 ##   魔法師普攻的 affix_pool 沒有數量，所以不會出現「+投射物數量」（S1.5-06）。
+##   數量拆成投射物、目標、脈衝三個詞條（SkillInstance.COUNT_AFFIXES），每個技能只會有其中幾種。
 ## 權重【提案】：每個新技能 1；每個已有技能（含普攻）的強化卡合計 1，平均分給它可抽的詞條；
 ## 專注的技能 ×3。
 ## 抽三張【提案】：依權重不放回抽，同一個技能只出一張；不同技能不夠三個時，用同技能的其他詞條補，
 ## 仍不夠就少於三張（0 張時 Battle 直接跳過這次升級）。
-## 強化卡的品質依第 13 節的機率（含發現率）判定，數值依品質線性取值。新技能卡也擲品質（SX-17），
+## 強化卡的品質依第 13 節的機率（含發現率）判定，數值依詞條的 scale 取值（affix_value）。新技能卡也擲品質（SX-17），
 ## 數值是學到時的品質加成（draft 區段的 new_skill_quality_bonus，依品質序號取值）。
 ##
 ## 寶箱（S1.6-02～04、SV-10）：item_candidates／draw_items。
@@ -33,8 +34,11 @@ extends RefCounted
 
 ## 專注的權重倍率（S1.6-08【規格】：×3）。
 const FOCUS_MULTIPLIER: float = 3.0
-const AFFIX_COUNT: String = "count"
 const AFFIX_PIERCE: String = "pierce"
+## 詞條數值的尺度（level_up.json 的 affixes[].scale）。
+const SCALE_LINEAR: String = "linear"
+const SCALE_MULTIPLIER: String = "multiplier"
+const SCALE_INTEGER: String = "integer"
 
 
 ## 建立候選池（每張卡已含權重，還沒有品質）。
@@ -325,9 +329,20 @@ static func _by_quality(list: Variant, quality: int) -> float:
 	return float(values[mini(quality, values.size() - 1)])
 
 
-## 詞條在某品質的數值（第 13 節：最小值 + (最大值 − 最小值) × 品質 ÷ 4）。
+## 詞條在某品質的數值，依詞條的 scale（data/draft/level_up.json；沒寫時是 linear）：
+## - linear：第 13 節，最小值 + (最大值 − 最小值) × 品質 ÷ 4。
+## - multiplier：base × quality 區段的 upgrade_multipliers[品質]。
+## - integer：quality 區段的 integer_upgrades[品質]（整數）。
 static func affix_value(context: DraftContext, affix_id: String, quality: int) -> float:
 	var spec: Dictionary = context.affix_table.get(affix_id, {})
+	match str(spec.get("scale", SCALE_LINEAR)):
+		SCALE_MULTIPLIER:
+			return (
+				float(spec.get("base", 0.0))
+				* _by_quality(context.config.get("upgrade_multipliers", []), quality)
+			)
+		SCALE_INTEGER:
+			return float(roundi(_by_quality(context.config.get("integer_upgrades", []), quality)))
 	return Formulas.quality_value(float(spec.get("min", 0.0)), float(spec.get("max", 0.0)), quality)
 
 

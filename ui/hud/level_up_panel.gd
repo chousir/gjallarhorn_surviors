@@ -357,10 +357,10 @@ static func swap_warning(target: Battle, god_id: String) -> String:
 	return _tr("UI_GOD_SWAP_BLESSING") % [short_name, target.blessings.count_of(held)]
 
 
-## 詞條與數值，例如「傷害 +18%」「冷卻縮減 +7.5」「數量 +1」。
+## 詞條與數值，例如「傷害 +18%」「冷卻縮減 +7.5」「投射物 +1」。
 static func affix_line(affix_id: String, value: float) -> String:
 	var label: String = _tr(SkillTooltip.AFFIX_KEYS.get(affix_id, affix_id))
-	if affix_id == SkillInstance.AFFIX_COUNT or affix_id == SkillInstance.AFFIX_TARGETS:
+	if affix_id in SkillInstance.COUNT_AFFIXES:
 		return "%s +%d" % [label, roundi(value)]
 	if affix_id == SkillInstance.AFFIX_COOLDOWN:
 		return "%s +%s" % [label, SkillTooltip.points_text(value)]

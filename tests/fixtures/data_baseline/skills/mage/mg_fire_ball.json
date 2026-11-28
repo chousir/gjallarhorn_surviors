@@ -18,7 +18,7 @@
 	"cast_threshold": "single",
 	"range": 12.0,
 	"is_basic_skill": false,
-	"affix_pool": ["damage", "cooldown", "count", "speed", "area", "pierce"],
+	"affix_pool": ["damage", "cooldown", "projectiles", "speed", "area", "pierce"],
 	"god": "god_baldr",
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "ff8c2a",
