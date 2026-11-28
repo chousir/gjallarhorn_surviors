@@ -190,27 +190,50 @@ def smoothstep(x: np.ndarray) -> np.ndarray:
     return x * x * (3 - 2 * x)
 
 
-def repose_sleeves(obj, vb: np.ndarray, lm: dict) -> dict:
-    """袖子和手臂的角度不同（參考圖的姿勢不一樣）：袖子繞肩膀轉到手臂的角度。
+def limb_centers(pts: np.ndarray, sign: float, z_lo: float, z_hi: float, gap: float = 0.015) -> np.ndarray:
+    """逐層（1 cm）取最外側那一段的中心 (x, z)：手臂與軀幹分開的高度，最外側那段就是手臂（或袖子）。"""
+    out = []
+    side = pts[pts[:, 0] * sign > 0.03]
+    for z in np.arange(z_lo, z_hi, 0.01):
+        xs = np.sort(side[np.abs(side[:, 2] - z) < 0.005][:, 0] * sign)
+        if len(xs) < 10:
+            continue
+        cut = np.flatnonzero(np.diff(xs) > gap)
+        if len(cut) == 0:
+            continue  # 這一層手臂和軀幹連在一起
+        run = xs[cut[-1] + 1 :]
+        out.append(((run[0] + run[-1]) / 2 * sign, z))
+    return np.array(out)
 
-    肩點 = 身體手臂主軸在肩高的位置。權重：從肩點看出去，和垂直線的夾角 6°→16° 漸增（軀幹側面不動），
+
+def line_angle(c: np.ndarray) -> tuple:
+    """中心點擬合 x = a·z + b；回傳 (和垂直線的夾角°（往外為正，不分左右）, a, b)。"""
+    a, b = np.polyfit(c[:, 1], c[:, 0], 1)
+    return math.degrees(math.atan(abs(a))), float(a), float(b)
+
+
+def repose_sleeves(obj, vb: np.ndarray, lm: dict) -> dict:
+    """袖子和手臂的角度不同（參考圖的姿勢不一樣）：袖子繞肩膀轉到手臂的角度，轉完再量一次殘差。
+
+    主軸：腋下到腰之間逐層取最外側那段的中心（limb_centers），和 tools/tripo/check_pose.py 的 2D 量法相同。
+    肩點 = 身體手臂主軸在肩高的位置。權重：從肩點看出去和垂直線的夾角 6°→16° 漸增（軀幹側面不動），
     沿袖子方向離肩點 -3 cm→+7 cm 漸增（肩頭不動）。只在 XZ 平面（正面看）轉。
     """
     v = fh.verts(obj)
     shoulder_z = lm["top"] - 0.31 * lm["top"] / 1.70
-    z_lo, z_hi = lm["waist"] - 0.05, shoulder_z - 0.08
+    z_lo, z_hi = lm["waist"] - 0.05, shoulder_z - 0.10
     out = {}
     for side, sign in (("right", -1.0), ("left", 1.0)):
-        arm = vb[(vb[:, 0] * sign > 0.19) & (vb[:, 2] > z_lo) & (vb[:, 2] < z_hi)]
-        slv = v[(v[:, 0] * sign > 0.20) & (v[:, 2] > z_lo) & (v[:, 2] < z_hi)]
-        if len(arm) < 50 or len(slv) < 50:
-            out[side] = {"skipped": True}
+        ca = limb_centers(vb, sign, z_lo, z_hi)
+        cs = limb_centers(v, sign, z_lo, z_hi)
+        if len(ca) < 5 or len(cs) < 5:
+            out[side] = {"skipped": True, "arm_rows": len(ca), "sleeve_rows": len(cs)}
             continue
-        ca, da = axis_xz(arm)
-        cs, ds_ = axis_xz(slv)
-        # 肩點：手臂主軸在肩高的位置
-        k = (shoulder_z - ca[1]) / da[1]
-        pivot = ca + k * da
+        arm_deg, aa, ba = line_angle(ca)
+        slv_deg, as_, bs = line_angle(cs)
+        pivot = np.array([aa * shoulder_z + ba, shoulder_z])
+        da = np.array([-aa, -1.0]) / math.hypot(aa, 1.0)  # 往下的方向
+        ds_ = np.array([-as_, -1.0]) / math.hypot(as_, 1.0)
         phi = math.atan2(ds_[0] * da[1] - ds_[1] * da[0], ds_[0] * da[0] + ds_[1] * da[1])
         rel = v[:, [0, 2]] - pivot
         along = rel @ ds_
@@ -222,11 +245,14 @@ def repose_sleeves(obj, vb: np.ndarray, lm: dict) -> dict:
         z = s_ * rel[:, 0] + c * rel[:, 1]
         v[:, 0] = np.where(w > 0, pivot[0] + x, v[:, 0])
         v[:, 2] = np.where(w > 0, pivot[1] + z, v[:, 2])
+        after = limb_centers(v, sign, z_lo, z_hi)
         out[side] = {
-            "arm_deg": round(math.degrees(math.atan2(abs(da[0]), -da[1])), 1),
-            "sleeve_deg": round(math.degrees(math.atan2(abs(ds_[0]), -ds_[1])), 1),
+            "arm_deg": round(arm_deg, 1),
+            "sleeve_deg": round(slv_deg, 1),
             "rotated_deg": round(math.degrees(phi), 1),
+            "residual_deg": round(line_angle(after)[0] - arm_deg, 1) if len(after) >= 5 else None,
             "pivot_xz": [round(float(pivot[0]), 3), round(float(pivot[1]), 3)],
+            "rows": [len(ca), len(cs)],
             "moved_verts_pct": round(float((w > 0.01).mean()) * 100, 1),
         }
     obj.data.vertices.foreach_set("co", v.astype(np.float32).ravel())

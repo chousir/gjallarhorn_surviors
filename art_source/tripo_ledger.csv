@@ -9,4 +9,4 @@ date,idempotency_key,tool,task_id,model_id,reference_credits,balance_before,bala
 2026-11-28,hair_f_01-gen-mv-v1,tripo_multiview_to_model,01a2211b-bb00-7479-83f3-f61c5f4149fc,01a2211e-638b-7a57-abc4-b5374852885f,40,,,試作第一批；參考合計 150
 2026-11-28,top_robe_f-gen-mv-v1,tripo_multiview_to_model,01a22153-3506-78dd-88a9-a8a30727d80c,01a22155-f824-7230-9d53-a6f85682493b,55,2990,,試作第二批（法袍），參數同 body_f
 2026-11-28,bottom_robe_f-gen-mv-v1,tripo_multiview_to_model,01a22153-3dd9-7563-b7be-37683934b6b5,01a22156-0c5e-7bc7-adf9-3d03a48bcc37,55,,,試作第二批
-2026-11-28,shoes_robe_f-gen-mv-v1,tripo_multiview_to_model,01a22153-46a4-7375-88c4-e65ee365488f,01a22155-4469-79d9-8d5f-7a96a99f3d2d,40,,,試作第二批；參數同 hair_f_01
+2026-11-28,shoes_robe_f-gen-mv-v1,tripo_multiview_to_model,01a22153-46a4-7375-88c4-e65ee365488f,01a22155-4469-79d9-8d5f-7a96a99f3d2d,40,,2870,試作第二批；參數同 hair_f_01；參考合計 150、實扣 120（和第一批相同）
