@@ -461,7 +461,8 @@ def main() -> int:
     print("ASSEMBLE", json.dumps(report, ensure_ascii=False))
 
     cut(body, z_cut, keep_above=False)
-    if cfg.get("hide_body", True):
+    # v4 的試驗：直接刪掉被衣服蓋住的身體。正式做法是 pilot_lod.py 的隱藏遮罩（身體不刪任何面），預設關閉
+    if cfg.get("hide_body", False):
         gs = [objs[k] for k in ("top", "bottom", "shoes") if k in objs]
         report["hide_body"] = hide_body(body, gs, z_cut)
         (out / "fit_parts.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

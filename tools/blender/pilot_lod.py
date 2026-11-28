@@ -209,7 +209,23 @@ def low_material(name: str, imgs: dict) -> bpy.types.Material:
     nm = nt.nodes.new("ShaderNodeNormalMap")
     nt.links.new(nodes["normal"].outputs["Color"], nm.inputs["Color"])
     nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+    add_occlusion(mat)
     return mat
+
+
+def add_occlusion(mat) -> None:
+    """ORM 的 R 接到 glTF 匯出器認得的「glTF Material Output」群組的 Occlusion，匯出時才會有 AO。"""
+    nt = mat.node_tree
+    if any(n.type == "GROUP" and n.node_tree and n.node_tree.name == "glTF Material Output" for n in nt.nodes):
+        return
+    ng = bpy.data.node_groups.get("glTF Material Output")
+    if ng is None:
+        ng = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        ng.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    grp = nt.nodes.new("ShaderNodeGroup")
+    grp.node_tree = ng
+    sep = next(n for n in nt.nodes if n.type == "SEPARATE_COLOR")
+    nt.links.new(sep.outputs["Red"], grp.inputs["Occlusion"])
 
 
 def source_images(mat) -> dict:
@@ -675,6 +691,11 @@ def main() -> int:
         prev = json.loads((out / "lod_report.json").read_text(encoding="utf-8"))
         report["parts"] = prev.get("parts", {})
         src = {n: o for n, o in src.items() if not n.startswith("body_preview")}
+        for n in report["parts"]:
+            low = bpy.data.objects[f"{n}_lod0"]
+            add_occlusion(low.data.materials[0])  # 舊版的 lod.blend 沒有接 AO：補上並重新匯出
+            select_only([low], low)
+            bpy.ops.export_scene.gltf(filepath=str(out / f"{n}.glb"), use_selection=True, export_format="GLB")
     else:
         for name, spec in cfg["parts"].items():
             if only and name not in only:
