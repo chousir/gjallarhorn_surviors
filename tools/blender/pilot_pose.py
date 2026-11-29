@@ -6,6 +6,8 @@ Mixamo 的動作是給瘦的假人做的：手臂貼著身體走，穿上法袍�
 
 - lean_target_deg：先量這個片段「頭在骨盆前方」的平均前傾角，超過目標的部分平均分給 Spine、Spine1、Spine2 往後轉；
   頭的朝向保持原樣（差的角度一半給 Neck、一半給 Head），否則挺直後兩眼看天（2026-11-29 跑步）。
+- head_pitch_deg：臉朝向的平均仰角（正 = 抬頭）調到這個值，差的角度固定加在每一格（Neck 四成、Head 六成），
+  動作原本的點頭擺動不變。Mixamo 的待機下巴抬高、兩眼看著觀眾頭頂，從俯視鏡頭看是眼神放空（2026-11-29）。
 - arm_out_deg：上臂繞胸口的前後軸往外張（左右對稱），讓手離開衣服。
 - staff_left：左手改成固定的握杖姿勢（相對角色的正前方與世界的上，見 HEADING：上臂、前臂、手指的方向與掌心朝向，可逐片段指定），手指彎起來；
   在左手掌心放一個掛點 `staff_socket`（Y 軸 = 杖的方向 = 掌心 × 手指，也就是拇指那一側），
@@ -16,6 +18,7 @@ Mixamo 的動作是給瘦的假人做的：手臂貼著身體走，穿上法袍�
 
 檢查（修正前後各量一次，寫進匯出報告）：
 - lean_deg：頭在骨盆前方的平均前傾角。
+- head_pitch_deg：臉朝向的平均仰角。
 - arm_in_cloth：前臂與手的頂點在衣服或軀幹表面之下超過 1 cm 的比例（每格的平均、最大與最大的那一格）。
   衣服的袖子（權重主要在手臂骨頭上的面）不算：前臂本來就在袖子裡。
 - staff_hits：杖的軸線上取樣點落在衣服或身體裡的格數。
@@ -238,6 +241,11 @@ def fix_clip(rig, act, fix: dict, lean_deg: float) -> dict:
     signs = finger_signs(rig) if staff else {}
     heading = HEADING
     travel = travel_yaw(rig, act)
+    nod = 0.0
+    if "head_pitch_deg" in fix:
+        nod = clip_head_pitch(rig, act) - float(fix["head_pitch_deg"])  # 正 = 要低頭的角度
+        if abs(nod) < 1.0:
+            nod = 0.0
     f0, f1 = (int(x) for x in act.frame_range)
     frames = []
     for f in range(f0, f1 + 1):
@@ -259,11 +267,16 @@ def fix_clip(rig, act, fix: dict, lean_deg: float) -> dict:
                 pose.apply(n, pivot_rotation(pose.m[n].translation, fwd, sign * math.radians(arm_out)))
         if staff:
             staff_hold(pose, signs, dirs, heading)
+        if nod != 0.0:
+            for bone, share in (("Neck", 0.4), ("Head", 0.6)):
+                lat = rest_delta(rig, pose.m, "Head") @ Vector((1.0, 0.0, 0.0))
+                pose.apply(bone, pivot_rotation(pose.m[bone].translation, lat, math.radians(nod) * share))
         frames.append((f, pose))
     prev_q = {}
     for f, pose in frames:
         pose.write(f, prev_q)
-    out = {"lean_back_deg": round(back, 1), "arm_out_deg": arm_out, "staff_left": dirs if staff else False}
+    out = {"lean_back_deg": round(back, 1), "arm_out_deg": arm_out, "staff_left": dirs if staff else False,
+           "head_nod_deg": round(nod, 1)}
     if travel is not None:
         out["travel_yaw_deg"] = round(travel, 1)
         if abs(travel) > 30.0:
@@ -319,6 +332,22 @@ def lean_of(rig) -> float:
     if fwd.dot(Vector((0.0, 0.0, 1.0))) < 0.0:
         fwd = -fwd
     return math.degrees(math.atan2((head - hips).dot(fwd), max((head - hips).dot(up), 1e-6)))
+
+
+def head_pitch_of(rig) -> float:
+    """臉的朝向（Head 骨靜止時的 +Z）的仰角，正 = 抬頭。"""
+    m = rig.pose.bones[P + "Head"].matrix.to_3x3() @ rig.data.bones[P + "Head"].matrix_local.to_3x3().inverted()
+    f = m @ Vector((0.0, 0.0, 1.0))
+    return math.degrees(math.atan2(f.y, math.hypot(f.x, f.z)))
+
+
+def clip_head_pitch(rig, act) -> float:
+    f0, f1 = (int(x) for x in act.frame_range)
+    vals = []
+    for f in range(f0, f1 + 1):
+        bpy.context.scene.frame_set(f)
+        vals.append(head_pitch_of(rig))
+    return sum(vals) / len(vals)
 
 
 def clip_lean(rig, act) -> float:
@@ -392,6 +421,7 @@ def check_clip(rig, act, body, garments: list, socket=None, staff_len_m: float =
             staff_hits += int(hit)
     return {
         "lean_deg": round(clip_lean(rig, act), 1),
+        "head_pitch_deg": round(clip_head_pitch(rig, act), 1),
         "arm_in_cloth_mean_pct": round(100.0 * sum(per_frame) / max(1, len(per_frame)), 1),
         "arm_in_cloth_max_pct": round(100.0 * max(per_frame or [0.0]), 1),
         "arm_in_cloth_worst_frame": frame_ids[per_frame.index(max(per_frame))] if per_frame else None,

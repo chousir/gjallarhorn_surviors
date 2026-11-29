@@ -24,8 +24,9 @@ const STAFF_COLOR: Color = Color(0.36, 0.25, 0.16)
 const CRYSTAL_RADIUS: float = 0.05
 const CRYSTAL_COLOR: Color = Color(0.55, 0.8, 1.0)
 const CRYSTAL_GLOW: float = 1.6
-## 跑步動作在原地播放時一個循環前進的距離換算的速度（公尺／秒；pilot_export 報告的 drift_before_m ÷ 片段長度）。
-const RUN_CLIP_SPEED: float = 3.75
+## 跑步動作原本的前進速度（公尺／秒）：pilot_export 報告的 drift_before_m ÷ 片段長度
+## （sword and shield run：2.935 m ÷ 21 格 ÷ 30 fps）。玩家 5 m/s 時以 5 ÷ 4.19 = 1.19 倍速播。
+const RUN_CLIP_SPEED: float = 4.19
 const RUN_SPEED_MIN: float = 0.6
 const RUN_SPEED_MAX: float = 1.6
 ## 移動速度超過這個值算在跑（公尺／秒）；待機與跑步的交叉淡入時間（秒）。
@@ -35,6 +36,11 @@ const LOCOMOTION_BLEND: float = 0.18
 const CAST_FADE_IN: float = 0.12
 const CAST_FADE_OUT: float = 0.25
 const CAST_MIN_TIME: float = 0.6
+## 眨眼：間隔（秒，隨機）、閉上與張開各花的時間、閉著停留的時間。
+const BLINK_INTERVAL: Vector2 = Vector2(2.5, 5.5)
+const BLINK_CLOSE: float = 0.06
+const BLINK_HOLD: float = 0.04
+const BLINK_OPEN: float = 0.09
 ## 施法只蓋這些骨頭與它們的子骨頭（名稱的結尾）。
 const UPPER_BODY_ROOT: String = "Spine1"
 
@@ -46,9 +52,14 @@ var body_material: ShaderMaterial
 var parts: Dictionary[String, MeshInstance3D] = {}
 var socket: Node3D
 var staff: Node3D
+## 眨眼（情境要固定畫面時用 set_blink，會把它關掉）。
+var blink_enabled: bool = true
 var _cast_clip: String = "cast"
 var _run_blend: float = 0.0
 var _moving: bool = false
+var _blink_wait: float = 1.0
+var _blink_time: float = -1.0
+var _blink_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 static func available() -> bool:
@@ -146,6 +157,7 @@ func cast(interval: float) -> void:
 	var length: float = anim.get_animation(_cast_clip).length
 	var span: float = maxf(CAST_MIN_TIME, interval)
 	tree.set("parameters/cast_speed/scale", maxf(1.0, length / span))
+	tree.set("parameters/cast_upper_speed/scale", maxf(1.0, length / span))
 	var fire: String = "cast_upper" if _moving else "cast"
 	tree.set("parameters/%s/request" % fire, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
@@ -160,6 +172,10 @@ func _build_tree() -> AnimationNodeBlendTree:
 	cast_anim.animation = _cast_clip
 	var run_speed: AnimationNodeTimeScale = AnimationNodeTimeScale.new()
 	var cast_speed: AnimationNodeTimeScale = AnimationNodeTimeScale.new()
+	# 一個節點的輸出只能接一個輸入（共用會報 output == p_output_node），上半身的施法另建一組。
+	var cast_upper_anim: AnimationNodeAnimation = AnimationNodeAnimation.new()
+	cast_upper_anim.animation = _cast_clip
+	var cast_upper_speed: AnimationNodeTimeScale = AnimationNodeTimeScale.new()
 	var locomotion: AnimationNodeBlend2 = AnimationNodeBlend2.new()
 	locomotion.sync = false
 	var cast: AnimationNodeOneShot = AnimationNodeOneShot.new()
@@ -177,6 +193,8 @@ func _build_tree() -> AnimationNodeBlendTree:
 	root.add_node("locomotion", locomotion, Vector2(400, 100))
 	root.add_node("cast_clip", cast_anim, Vector2(200, 400))
 	root.add_node("cast_speed", cast_speed, Vector2(400, 400))
+	root.add_node("cast_upper_clip", cast_upper_anim, Vector2(200, 600))
+	root.add_node("cast_upper_speed", cast_upper_speed, Vector2(400, 600))
 	root.add_node("cast_upper", cast_upper, Vector2(600, 100))
 	root.add_node("cast", cast, Vector2(800, 200))
 	root.connect_node("run_speed", 0, "run")
@@ -184,7 +202,8 @@ func _build_tree() -> AnimationNodeBlendTree:
 	root.connect_node("locomotion", 1, "run_speed")
 	root.connect_node("cast_speed", 0, "cast_clip")
 	root.connect_node("cast_upper", 0, "locomotion")
-	root.connect_node("cast_upper", 1, "cast_speed")
+	root.connect_node("cast_upper_speed", 0, "cast_upper_clip")
+	root.connect_node("cast_upper", 1, "cast_upper_speed")
 	root.connect_node("cast", 0, "cast_upper")
 	root.connect_node("cast", 1, "cast_speed")
 	root.connect_node("output", 0, "cast")
@@ -261,7 +280,50 @@ func _make_body_material() -> ShaderMaterial:
 	material.set_shader_parameter("orm_tex", orm)
 	material.set_shader_parameter("scalp_mask", load(MASK_PREFIX + "scalp_hair.png") as Texture2D)
 	material.set_shader_parameter("hair_color", _mean_color(parts["hair"]))
+	_apply_eyes(material)
 	return material
+
+
+## 眼睛遮罩與說明（tools/blender/pilot_eyes.py）；沒有時眼睛照原樣。
+func _apply_eyes(material: ShaderMaterial) -> void:
+	var mask_path: String = MASK_PREFIX + "eyes.png"
+	if not ResourceLoader.exists(mask_path):
+		return
+	material.set_shader_parameter("eye_mask", load(mask_path) as Texture2D)
+	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string(MASK_PREFIX + "eyes.json"))
+	if info is Dictionary:
+		var lid: Array = (info as Dictionary).get("eyelid_color", [])
+		if lid.size() == 3:
+			material.set_shader_parameter("eyelid_color", Color(lid[0], lid[1], lid[2]))
+		material.set_shader_parameter("eye_aspect", float((info as Dictionary).get("aspect", 2.6)))
+
+
+func _process(delta: float) -> void:
+	if body_material == null or not blink_enabled:
+		return
+	if _blink_time < 0.0:
+		_blink_wait -= delta
+		if _blink_wait <= 0.0:
+			_blink_time = 0.0
+		return
+	_blink_time += delta
+	var amount: float = 0.0
+	if _blink_time < BLINK_CLOSE:
+		amount = _blink_time / BLINK_CLOSE
+	elif _blink_time < BLINK_CLOSE + BLINK_HOLD:
+		amount = 1.0
+	elif _blink_time < BLINK_CLOSE + BLINK_HOLD + BLINK_OPEN:
+		amount = 1.0 - (_blink_time - BLINK_CLOSE - BLINK_HOLD) / BLINK_OPEN
+	else:
+		_blink_time = -1.0
+		_blink_wait = _blink_rng.randf_range(BLINK_INTERVAL.x, BLINK_INTERVAL.y)
+	body_material.set_shader_parameter("blink", amount)
+
+
+## 直接設定眨眼的程度（0 = 張開，1 = 閉上；情境用）。
+func set_blink(amount: float) -> void:
+	blink_enabled = false
+	body_material.set_shader_parameter("blink", amount)
 
 
 ## 髮色：頭髮 BaseColor 貼圖的平均（縮成 1×1）。

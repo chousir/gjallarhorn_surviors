@@ -1,18 +1,20 @@
 extends AutoTestScenario
 ## pilot_character：角色試作（docs/reports/pilot-character-f.md）在灰燼原野的樣子。
 ## 把灰盒玩家的膠囊換成 PilotAvatar（assets/models/review/pilot_f/pilot_f.glb：Mixamo 骨架、三個動作、左手的法杖掛點）。
-## 截圖：每個動作停在中間那一格，戰鬥鏡頭（55°、距離 40）與近拍各一張；臉部特寫；
+## 截圖：每個動作停在中間那一格，戰鬥鏡頭（55°、距離 40）與近拍各一張；臉部特寫（正面、斜角、半閉、閉眼、
+## 不加眼睛處理的對照 face_close_plain）；
 ## 再用近拍看四種穿法（整套、沒穿上衣、沒穿下衣、沒穿鞋）的遮罩；最後關掉 AO 再拍一次整套與施法（_noao）。
 ## 光照固定（--time=、--weather=，預設正午、晴朗），每次跑的截圖才能互相比較。
 ## --sheet=1：改拍動作拼圖：每個動作 8 格，正面、側面、背面各一張（sheet_<動作>_<格>_<front|side|back>）。
 ## --at=<動作>:<格>：只拍那一格（Blender 的格數，30 fps，從 1 起算），正面、側面、背面、兩個斜角的近拍（at_<view>）。
-## --play=1：改用 AnimationTree 實際走一段、停下、施法，每 0.25 秒拍一張（play_<編號>）。
+## --play=1：改用 AnimationTree 實際走一段、停下、施法，每 0.25 秒拍一張（play_<編號>）；鏡頭從斜前方跟著角色。
 ## 模型檔不進版控（.gitignore）：找不到時情境判為失敗並說明。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const MAP_ID: String = "map_ashen_marches"
 const CLIPS: Array[String] = ["idle", "run", "cast"]
-const BONE_COUNT: int = 65
+## Mixamo 的 65 根 + 裙片骨 3 根（tools/blender/pilot_skirt.py）。
+const BONE_COUNT: int = 68
 ## 身體網格的高度（pilot_assemble.py 對齊成 1.70 m）。
 const MODEL_HEIGHT: float = 1.70
 const HEIGHT_TOLERANCE: float = 0.05
@@ -37,6 +39,9 @@ const PLAY_MOVE_TIME: float = 2.0
 const PLAY_STILL_TIME: float = 0.75
 const PLAY_SHOT_INTERVAL: float = 0.25
 const PLAY_CAST_INTERVAL: float = 1.2
+## --play 的跟拍鏡頭：相對角色的位置（世界座標，不跟著角色轉）、對準的高度。
+const PLAY_CAMERA_OFFSET: Vector3 = Vector3(3.2, 1.7, 3.2)
+const PLAY_CAMERA_TARGET: float = 0.9
 
 var _arena: Arena
 var _avatar: PilotAvatar
@@ -85,8 +90,17 @@ func run() -> void:
 		await screenshot("%s_combat" % clip)
 		await _close_shot("%s_close" % clip)
 	await _pose("idle", 0.3)
+	_avatar.set_blink(0.0)
 	await _close_shot("face_close", 0.0, FACE_DISTANCE, FACE_HEIGHT, FACE_HEIGHT)
 	await _close_shot("face_close_side", PI / 4.0, FACE_DISTANCE, FACE_HEIGHT, FACE_HEIGHT)
+	_avatar.set_blink(0.5)
+	await _close_shot("face_blink_half", 0.0, FACE_DISTANCE, FACE_HEIGHT, FACE_HEIGHT)
+	_avatar.set_blink(1.0)
+	await _close_shot("face_blink_closed", 0.0, FACE_DISTANCE, FACE_HEIGHT, FACE_HEIGHT)
+	_avatar.set_blink(0.0)
+	_avatar.body_material.set_shader_parameter("eye_mask", null)
+	await _close_shot("face_close_plain", 0.0, FACE_DISTANCE, FACE_HEIGHT, FACE_HEIGHT)
+	_avatar._apply_eyes(_avatar.body_material)
 	_avatar.wear(["top", "bottom", "shoes"])
 	await _close_shot("outfit_full_close")
 	_avatar.wear(["bottom", "shoes"])
@@ -121,7 +135,12 @@ func _play() -> void:
 	var total: float = PLAY_MOVE_TIME + PLAY_STILL_TIME + PLAY_CAST_INTERVAL * 2.0
 	_arena.motor.set_destination(_arena.motor.position + PLAY_MOVE)
 	var stopped: bool = false
+	var player: Node3D = _arena.get_node("%Player") as Node3D
+	_close_camera.make_current()
 	while elapsed < total:
+		var center: Vector3 = player.global_position
+		_close_camera.global_position = center + PLAY_CAMERA_OFFSET
+		_close_camera.look_at(center + Vector3(0.0, PLAY_CAMERA_TARGET, 0.0), Vector3.UP)
 		if elapsed >= PLAY_MOVE_TIME and not stopped:
 			_arena.motor.clear_destination()
 			stopped = true
@@ -163,7 +182,7 @@ func _attach_model() -> bool:
 		)
 	)
 	check(absf(head_y - MODEL_HEIGHT) <= HEIGHT_TOLERANCE, "頭頂約 %.2f m" % MODEL_HEIGHT)
-	check(skeleton.get_bone_count() == BONE_COUNT, "Mixamo 骨架 %d 根" % BONE_COUNT)
+	check(skeleton.get_bone_count() == BONE_COUNT, "骨架 %d 根（Mixamo 65 + 裙片 3）" % BONE_COUNT)
 	for clip: String in CLIPS:
 		if not check(_avatar.anim.has_animation(clip), "有動作 %s" % clip):
 			return false

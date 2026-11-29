@@ -25,7 +25,7 @@
 全部部件做完後（設定裡有 body_head 與衣服時）：
 - 身體隱藏遮罩：每件衣服在身體 UV 上畫一張遮罩（`mask_hide_<部件>.png`，白 = 穿上時隱藏）。判斷：身體頂點沿法線往外 2.5 cm、
   往內 4.5 cm 內碰到這件衣服（逐像素，見 08 4.2）。遊戲裡由身體的 shader 取樣遮罩捨棄像素，所以不依賴頂點順序，任何衣服都能換。
-- 頭皮遮罩：頭上被頭髮蓋住的區域（`mask_scalp_<髮型>.png`），遊戲裡染成髮色，補頭髮沒蓋滿的縫。
+- 頭皮遮罩：頭上被頭髮蓋住的區域（`mask_scalp_<髮型>.png`），遊戲裡染成髮色，補頭髮沒蓋滿的縫；額頭朝前的部分除外（瀏海縫裡該是皮膚）。
 - 身體的 FBX（給使用者上傳 Mixamo）：`body_head_mixamo.fbx`，含貼圖。
 - 檢視算圖：用遮罩刪掉身體被蓋住的面、頭皮塗成髮色，和全部低模一起算圖。
 """
@@ -56,6 +56,10 @@ HIDE_DENOISE_M = 0.01
 MASK_BLEED_PX = 2
 SCALP_OUT_M = 0.04
 SCALP_CLOSE_RINGS = 3
+# 額頭不染髮色：朝前（法線 -Y 分量大於 0.6）而且低於頭頂這麼多的頂點不算頭皮。瀏海之間的縫露出來的應該是皮膚，
+# 染成髮色會在眉毛上方看到灰色斑塊（2026-11-29 臉部特寫）。
+SCALP_FACE_TRIM_M = 0.035
+SCALP_FACE_NORMAL = 0.6
 MASK_RES = 512
 AO_DISTANCE_M = 0.2  # AO 光線的長度：腋下、指縫、衣服的摺痕
 AO_SAMPLES = 64
@@ -434,6 +438,13 @@ def hidden_verts(body, garment, out_m: float, in_m: float) -> np.ndarray:
     return hit
 
 
+def face_front(me) -> np.ndarray:
+    """額頭與臉的正面（SCALP_FACE_TRIM_M、SCALP_FACE_NORMAL）。"""
+    co = np.array([tuple(v.co) for v in me.vertices])
+    nrm = np.array([tuple(v.normal) for v in me.vertices])
+    return (co[:, 2] < co[:, 2].max() - SCALP_FACE_TRIM_M) & (nrm[:, 1] < -SCALP_FACE_NORMAL)
+
+
 def neighbors(me) -> list:
     nbr = [[] for _ in range(len(me.vertices))]
     for e in me.edges:
@@ -801,6 +812,7 @@ def main() -> int:
         scalp = None
         if "hair" in lows:
             hit = close_on_mesh(body.data, hidden_verts(body, lows["hair"], SCALP_OUT_M, 0.0), SCALP_CLOSE_RINGS)
+            hit &= ~face_front(body.data)
             p = out / "mask_scalp_hair.png"
             grid, frac = uv_mask(body, hit, p)
             report["scalp_mask_faces_pct"] = round(frac * 100, 1)
