@@ -68,9 +68,55 @@ static func accessory_text(keeper: PetKeeper, pet: Dictionary) -> String:
 	)
 
 
-## 蛋的來源：「擊敗 渡鴉女巫、食腐渡鴉 有機率掉蛋」。
-static func source_text(keeper: PetKeeper, pet_id: String) -> String:
-	var names: PackedStringArray = []
+## 蛋的來源，依地圖分組（遠征清單的順序）：「擊敗 渡鴉女巫、食腐渡鴉（灰燼原野）；墮落鍛造師、礦坑蝙蝠
+## （廢棄礦坑） 有機率掉蛋」。不在任何一張地圖的來源放在最後、不寫地圖名稱。
+## map_ids 給空陣列時用 data/world/expeditions.json 的地圖清單。
+static func source_text(
+	keeper: PetKeeper, pet_id: String, map_ids: PackedStringArray = PackedStringArray()
+) -> String:
+	var maps: PackedStringArray = map_ids if not map_ids.is_empty() else expedition_maps()
+	var remaining: PackedStringArray = []
 	for monster_id: Variant in keeper.egg_sources(pet_id):
-		names.append(TranslationServer.translate(EventHud.monster_name_key(str(monster_id))))
-	return TranslationServer.translate("UI_PET_EGG_SOURCE") % "、".join(names)
+		remaining.append(str(monster_id))
+	var groups: PackedStringArray = []
+	for map_id: String in maps:
+		var names: PackedStringArray = []
+		for monster: Dictionary in GameData.map_monsters(map_id):
+			var monster_id: String = str(monster.get("id", ""))
+			if remaining.has(monster_id):
+				names.append(_monster_name(monster_id))
+				remaining.remove_at(remaining.find(monster_id))
+		if not names.is_empty():
+			(
+				groups
+				. append(
+					(
+						TranslationServer.translate("UI_PET_EGG_SOURCE_MAP")
+						% [
+							"、".join(names),
+							TranslationServer.translate(ExpeditionPanel.map_name_key(map_id)),
+						]
+					)
+				)
+			)
+	var rest: PackedStringArray = []
+	for monster_id: String in remaining:
+		rest.append(_monster_name(monster_id))
+	if not rest.is_empty():
+		groups.append("、".join(rest))
+	return TranslationServer.translate("UI_PET_EGG_SOURCE") % "；".join(groups)
+
+
+## 遠征清單上的地圖（不含試煉場），依清單順序。
+static func expedition_maps() -> PackedStringArray:
+	var catalog: MapCatalog = MapCatalog.from_data(GameData.expeditions)
+	var result: PackedStringArray = []
+	for index: int in catalog.count():
+		var map_id: String = catalog.map_id(index)
+		if map_id != catalog.proving_id and GameData.maps.has(map_id):
+			result.append(map_id)
+	return result
+
+
+static func _monster_name(monster_id: String) -> String:
+	return TranslationServer.translate(EventHud.monster_name_key(monster_id))

@@ -40,30 +40,66 @@ func _pet(id: String, intimacy: int, accessory: bool = false, evolved: bool = fa
 
 
 func test_data() -> void:
-	assert_eq(Array(_keeper.ids()), ["pet_raven", "pet_wolf", "pet_goat", "pet_squirrel"])
-	assert_eq(Array(_keeper.thresholds), [0, 200, 500, 900])
-	var monsters: PackedStringArray = []
-	for monster: Dictionary in GameData.map_monsters(ASHEN):
-		monsters.append(str(monster.get("id", "")))
-	for id: String in _keeper.ids():
+	use_live_data()
+	var keeper: PetKeeper = PetKeeper.from_game_data()
+	assert_eq(Array(keeper.ids()), ["pet_raven", "pet_wolf", "pet_goat", "pet_squirrel"])
+	assert_eq(Array(keeper.thresholds), [0, 200, 500, 900])
+	var maps: PackedStringArray = PetText.expedition_maps()
+	assert_eq(Array(maps), ["map_ashen_marches", "map_nidavellir_deeps"], "正式地圖：灰燼原野、廢棄礦坑")
+	var monsters_of: Dictionary[String, PackedStringArray] = {}
+	for map_id: String in maps:
+		var ids: PackedStringArray = []
+		for monster: Dictionary in GameData.map_monsters(map_id):
+			ids.append(str(monster.get("id", "")))
+		monsters_of[map_id] = ids
+	for id: String in keeper.ids():
 		for key: String in [
-			_keeper.name_key(id), _keeper.name_key(id, true), _keeper.accessory_key(id)
+			keeper.name_key(id), keeper.name_key(id, true), keeper.accessory_key(id)
 		]:
 			assert_ne(tr(key), key, "%s 有翻譯 %s" % [id, key])
-		var sources: Dictionary = _keeper.egg_sources(id)
-		assert_eq(sources.size(), 2, "%s 一個頭目、一個一般怪來源" % id)
-		var has_boss: bool = false
+		var sources: Dictionary = keeper.egg_sources(id)
+		assert_eq(sources.size(), 2 * maps.size(), "%s 每張地圖一個頭目、一個一般怪來源" % id)
+		for map_id: String in maps:
+			var bosses: int = 0
+			var mobs: int = 0
+			for monster_id: String in sources:
+				if not monsters_of[map_id].has(monster_id):
+					continue
+				if monster_id.begins_with("mob_"):
+					mobs += 1
+				else:
+					bosses += 1
+			assert_eq(bosses, 1, "%s 在 %s 有一個頭目來源" % [id, map_id])
+			assert_eq(mobs, 1, "%s 在 %s 有一個一般怪來源" % [id, map_id])
 		for monster_id: String in sources:
-			assert_has(monsters, monster_id, "%s 的蛋來源 %s 在灰燼原野" % [id, monster_id])
-			has_boss = has_boss or not monster_id.begins_with("mob_")
-		assert_true(has_boss, "%s 有頭目來源" % id)
-		var effect: Dictionary = _keeper.definition(id).get("effect", {})
+			var found: bool = false
+			for map_id: String in maps:
+				found = found or monsters_of[map_id].has(monster_id)
+			assert_true(found, "%s 的蛋來源 %s 在某張地圖裡" % [id, monster_id])
+		var effect: Dictionary = keeper.definition(id).get("effect", {})
 		if str(effect.get("kind", "")) == PetKeeper.EFFECT_STAT:
 			var known: Array[StringName] = [
 				StatIds.PICKUP_RADIUS, StatIds.HP_PCT, StatIds.SILVER_GAIN, StatIds.DISCOVERY
 			]
 			assert_has(known, StringName(str(effect["stat"])), "%s 的數值 ID 有人讀" % id)
 		assert_eq((effect.get("values", []) as Array).size(), PetKeeper.STAGE_COUNT, "%s 四個階段" % id)
+
+
+## 蛋的來源依地圖分組（遠征清單的順序）。
+func test_source_text_groups_by_map() -> void:
+	use_live_data()
+	var keeper: PetKeeper = PetKeeper.from_game_data()
+	var text: String = PetText.source_text(keeper, "pet_goat")
+	assert_string_contains(text, tr("MAP_MAP_ASHEN_MARCHES_NAME"))
+	assert_string_contains(text, tr("MAP_MAP_NIDAVELLIR_DEEPS_NAME"))
+	assert_string_contains(text, tr("MONSTER_MINI_FORGE_WARDEN_NAME"))
+	assert_string_contains(text, tr("MONSTER_MOB_ROCK_BEETLE_NAME"))
+	assert_lt(
+		text.find(tr("MAP_MAP_ASHEN_MARCHES_NAME")),
+		text.find(tr("MAP_MAP_NIDAVELLIR_DEEPS_NAME")),
+		"灰燼原野在前"
+	)
+	gut.p(text)
 
 
 func test_formula_vectors() -> void:

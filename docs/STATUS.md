@@ -6,7 +6,7 @@
 ## 目前位置
 
 - **階段**：**6B 數值引擎與調參工作台**（`phase-06b-balance-engine.md`，11／12：WP6B.0～6B.10 完成）。階段 6 的工作包都完成（驗收清單只剩「追溯表的規格 ID 都是已驗證」，要使用者試玩 `phase-06-regression.md`）；階段 1～5、3A、3B、6A 也已完成。
-- **下一個工作包**：**WP6C.3 礦坑的寵物蛋**（`phase-06c-review-fixes.md`，6C 進度 2／4：WP6C.1～6C.2 完成）。階段 6C 的 WP6C.1～6C.4 插在 WP6B.10 與 WP6B.11 之間，做完再做 **WP6B.11 文件與平衡回歸**（調參指南 `BALANCE_GUIDE.md`、重定基準、平衡回歸；平衡數字在 `phase-06b-balance.md`）。
+- **下一個工作包**：**WP6C.4 礦坑地形改成開闊**（`phase-06c-review-fixes.md`，6C 進度 3／4：WP6C.1～6C.3 完成）。階段 6C 的 WP6C.1～6C.4 插在 WP6B.10 與 WP6B.11 之間，做完再做 **WP6B.11 文件與平衡回歸**（調參指南 `BALANCE_GUIDE.md`、重定基準、平衡回歸；平衡數字在 `phase-06b-balance.md`）。
 - 調參工作台（WP6B.10）：瀏覽器直接開 `tools/balance_workbench.html`。資料改了要重跑 `tools/build_workbench.gd`（產生 `tools/workbench/wb_data.js`）；改了公式程式（`Curves`、承傷、冷卻、`QualityModel`、`EffectiveAttributes`、`FormulaSet`、`CharacterStats`）要同步改 `tools/workbench/wb_formulas.js`，`check.ps1` 的黃金向量與 node 測試會擋（規劃書 WP6B.10 的實作紀錄）。
 - 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
 - 階段 7（`phase-07-art-3d.md`，D-19）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產；排在 WP6B.11 之後。Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
@@ -30,7 +30,7 @@
    - 「技能一樣重置」讀成天賦重置；「場地加上水坑」讀成灰燼原野。
    - 礦坑「不要礦道…礦道可多一點」讀成：不要窄道、改成開闊大廳加柱子，**多的是礦車軌道**。
    - 霧區取代原本全畫面變暗的灰燼風暴（WP6C.2 已照做）；霧區內只藏一般怪與菁英，頭目、預警、掉落物看得見；離玩家 3 公尺內的怪**不論玩家在不在霧裡**都看得見（規劃書原寫「玩家在霧裡時」）；水坑 12 個；礦坑沒有加水坑。
-   - 礦坑四隻頭目各掉一隻寵物的蛋（對照灰燼原野的出現時間），見 WP6C.3。
+   - 礦坑四隻頭目各掉一隻寵物的蛋（對照灰燼原野的出現時間；WP6C.3 已照做，5:00 的巨型岩蟲不掉），見 `09-pets.md` 2.1。
 
 55. **階段 7 規劃書的【提案】**（`phase-07-art-3d.md` 第 5 節；預算已回覆：3,000 點、不刪減）：Tripo 路線「H 系列高細節 + 專案重拓撲與烘焙」（`08-asset-pipeline.md` 8.1）；新的分配 1,920 + 預備 1,080；面數表、陰影與層級的對策、GPU 監看門檻。
 
@@ -40,7 +40,7 @@
 
 **平衡的觀察項**（WP6.5，等試玩回饋）：冰流派在礦坑最弱（2／5）；狂怒在高滑桿遙遙領先（礦坑滑桿 1 只有它通關）；挑釁加了傷害後佔守護 37～51%。
 
-**情境**：43 個 2026-11-27 全跑通過（`phase-06-regression.md`）；WP6C.2 新增 `ash_puddles`（共 44 個）。之後各工作包只重跑改到的（清單見各 commit 訊息與追溯表）；WP6B.11 重定基準後要全跑一次。
+**情境**：43 個 2026-11-27 全跑通過（`phase-06-regression.md`）；WP6C.2 新增 `ash_puddles`、WP6C.3 新增 `deeps_pet_egg`（共 45 個）。之後各工作包只重跑改到的（清單見各 commit 訊息與追溯表）；WP6B.11 重定基準後要全跑一次。
 
 **災主戰的清場是瞬間消失**，沒有淡出演出；列入試玩。
 
