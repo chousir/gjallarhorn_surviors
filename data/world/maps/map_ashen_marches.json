@@ -17,7 +17,7 @@
 			"interval": 120.0,
 			"duration": 20.0,
 			"warning_time": 3.0,
-			"move_multiplier": 0.8,
+			"move_multiplier": 1.0,
 			"fade": 2.0,
 			"fog_density": 0.03,
 			"fog_color": "5e534c",

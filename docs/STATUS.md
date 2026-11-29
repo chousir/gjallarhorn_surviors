@@ -6,7 +6,7 @@
 ## 目前位置
 
 - **階段**：**6B 數值引擎與調參工作台**（`phase-06b-balance-engine.md`，11／12：WP6B.0～6B.10 完成）。階段 6 的工作包都完成（驗收清單只剩「追溯表的規格 ID 都是已驗證」，要使用者試玩 `phase-06-regression.md`）；階段 1～5、3A、3B、6A 也已完成。
-- **下一個工作包**：**WP6C.1 數值改動**（`phase-06c-review-fixes.md`：災主戰 10 隻、素質與天賦重置一次 100 碎銀、落石與礦車不傷怪、灰燼風暴不減速）。階段 6C 的 WP6C.1～6C.4 插在 WP6B.10 與 WP6B.11 之間，做完再做 **WP6B.11 文件與平衡回歸**（調參指南 `BALANCE_GUIDE.md`、重定基準、平衡回歸；平衡數字在 `phase-06b-balance.md`）。
+- **下一個工作包**：**WP6C.2 灰燼原野的局部濃霧區與水坑**（`phase-06c-review-fixes.md`，6C 進度 1／4：WP6C.1 完成）。階段 6C 的 WP6C.1～6C.4 插在 WP6B.10 與 WP6B.11 之間，做完再做 **WP6B.11 文件與平衡回歸**（調參指南 `BALANCE_GUIDE.md`、重定基準、平衡回歸；平衡數字在 `phase-06b-balance.md`）。
 - 調參工作台（WP6B.10）：瀏覽器直接開 `tools/balance_workbench.html`。資料改了要重跑 `tools/build_workbench.gd`（產生 `tools/workbench/wb_data.js`）；改了公式程式（`Curves`、承傷、冷卻、`QualityModel`、`EffectiveAttributes`、`FormulaSet`、`CharacterStats`）要同步改 `tools/workbench/wb_formulas.js`，`check.ps1` 的黃金向量與 node 測試會擋（規劃書 WP6B.10 的實作紀錄）。
 - 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
 - 階段 7（`phase-07-art-3d.md`，D-19）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產；排在 WP6B.11 之後。Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
@@ -47,6 +47,7 @@
 **只有情境（1920×1080、`viewport` 縮放）驗證過，正常遊玩（`canvas_items` 縮放、1600×900）沒看過的版面**：HUD（含施法條）、結算清單、選圖與難度（含試煉場那一項）、試煉場的左側面板、主城、角色面板的寵物頁、行商、史官、馴獸師、礦坑。點地準確度與鏡頭夾限同理。列入試玩。
 
 **沒有在完整一局裡看過的**：
+- WP6C.1：災主戰 10 隻的難度（列入 6C 試玩清單第 3 項）；重置一次 100 碎銀在實際遊玩的花費感。
 - 劍士四個金框與魔法師四個金框的演出（破陣、迴旋刃舞、燎原、碎冰沒有專屬特效）。
 - 頭目真的掉寵物蛋（情境把機率換成 1）；幼渡鴉的拾取範圍、松鼠的碎銀與發現率、霜牙狼的凍結只有單元測試。
 - 頭目：連招、追蹤、貼身、閃離、毒池在實際遊玩的手感與難度（情境把玩家搬到招式距離內、不閃躲）。

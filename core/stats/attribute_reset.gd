@@ -1,8 +1,8 @@
 class_name AttributeReset
 extends RefCounted
 ## 素質重置（SX-23；03-formulas.md 第 1.1 節）：六項素質回到初始值，返還當初加點花掉的素質點，
-## 花費 = 返還的素質點 × reset_silver_per_point 碎銀（扣帳號檔的碎銀）。
-## 不依賴場景樹；config 是平衡區段 attributes（initial_value、point_cost、reset_silver_per_point）。
+## 一次收 reset_silver 碎銀（固定，不論返還幾點；扣帳號檔的碎銀）。
+## 不依賴場景樹；config 是平衡區段 attributes（initial_value、point_cost、reset_silver）。
 
 const OK: String = ""
 ## 拒絕的原因（翻譯表的 ID）。
@@ -23,9 +23,9 @@ static func refund(character: Dictionary, config: Dictionary) -> int:
 	return total
 
 
-## 重置的花費（碎銀）。
-static func cost(character: Dictionary, config: Dictionary) -> int:
-	return refund(character, config) * maxi(0, int(config.get("reset_silver_per_point", 0)))
+## 重置的花費（碎銀）：固定 reset_silver，和返還的點數無關（character 保留給呼叫端的一致寫法）。
+static func cost(_character: Dictionary, config: Dictionary) -> int:
+	return maxi(0, int(config.get("reset_silver", 0)))
 
 
 ## 能不能重置：OK、DENY_EMPTY（素質都在初始值）、DENY_SILVER（碎銀不夠）。

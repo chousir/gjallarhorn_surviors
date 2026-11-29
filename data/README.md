@@ -30,7 +30,7 @@
 | `skills/<職業>/<技能 ID>.json` | 技能：倍率 `base_multiplier`、冷卻 `base_cooldown`、詠唱 `base_cast`、射程 `range`、數量、詞條池 `affix_pool`、新技能卡的品質加成加在哪裡 `quality_stat`（`damage` 倍率、`duration` 持續時間與命中時的異常狀態時間、`strength` 增益的數值）等 |
 | `talents/<職業>.json` | 天賦樹：`branches`（分支）、`nodes`（節點：位置、上限、前置、`effects`） |
 | `talents/rules.json` | 天賦的共用規則（點數、列解鎖門檻） |
-| `stats/attributes.json` | 素質的算式（見「算式」）：`balance.attributes`（加點消耗、每級點數、上限、創角點數、重置素質每點的碎銀 `reset_silver_per_point`）、`balance.attribute_formulas`（ATK、急速、爆擊、最大 HP、普攻間隔、詠唱……）；`balance.combat_stats`（爆傷基礎）。爆擊、二重詠唱、迴避的上限不寫在算式裡（`stats/curves.json` 的 `caps`） |
+| `stats/attributes.json` | 素質的算式（見「算式」）：`balance.attributes`（加點消耗、每級點數、上限、創角點數、重置素質一次收的碎銀 `reset_silver`）、`balance.attribute_formulas`（ATK、急速、爆擊、最大 HP、普攻間隔、詠唱……）；`balance.combat_stats`（爆傷基礎）。爆擊、二重詠唱、迴避的上限不寫在算式裡（`stats/curves.json` 的 `caps`） |
 | `stats/curves.json` | 收益遞減曲線與硬上限（SX-25）：`balance.curves`（素質、冷卻〔急速基準 100、冷卻縮減點數的 `separate_cap`／`separate_half`〕、DEF%〔常數〕、範圍、射程、移速、經驗等級差、來源曲線 `by_source`）、`balance.caps`（減傷上限 60%、最低傷害 1、承傷取整、迴避／爆擊／二重詠唱上限、貫穿上限 75%、吸血額度、數量卡上限……；0 = 不設上限）。曲線種類見 `core/curves.gd`，每個欄位的說明在 `docs/schema/curves.schema.json` |
 | `stats/combat.json` | `balance.combat`（揮砍顯示時間）、`statuses`（持續傷害間隔、擊退） |
 | `stats/quality.json` | `balance.quality`：品質機率（普通～傳說的權重；發現率模型 `discovery_model`：`shift` 用 `quality_shift_*`、`exponential`）、強化倍率 `upgrade_multipliers`、數量卡的整數 `integer_upgrades`、傳說卡的算法 `legendary_upgrade_mode`。**升級卡、寶箱與裝備掉落共用** |
@@ -57,7 +57,7 @@
 
 依種類分區塊，沒寫的種類就沒有；新增種類時 `tests/unit/test_data_schema.gd` 的 `HAZARD_KEYS` 要加一列。比例都是 0～1。
 
-- `ghost_carts`（靈異礦車，要有軌道 `=`）：`count` 台數、`speed` 每秒幾單位、`radius` 車身半徑、`hit_ratio` 撞到玩家扣最大 HP 的比例、`mob_hit_ratio` 撞到一般怪與菁英扣牠最大 HP 的比例、`hit_cooldown` 同一台撞到後幾秒不再判定、`warn_length` 前方預警光帶長度、`color` 發光顏色。
+- `ghost_carts`（靈異礦車，要有軌道 `=`）：`count` 台數、`speed` 每秒幾單位、`radius` 車身半徑、`hit_ratio` 撞到玩家扣最大 HP 的比例、`mob_hit_ratio` 撞到一般怪與菁英扣牠最大 HP 的比例（0 = 不傷怪、也不判定怪；現行兩種都是 0）、`hit_cooldown` 同一台撞到後幾秒不再判定、`warn_length` 前方預警光帶長度、`color` 發光顏色。
 - `rockfall`（落石）：`interval` 間隔秒數 `[最短, 最長]`、`count` 每次幾顆 `[最少, 最多]`、`radius` 圈半徑、`windup` 預警秒數、`scatter` 其他石頭離玩家最遠多遠、`hit_ratio`、`mob_hit_ratio`。
 - `ash_storm`（灰燼風暴，不扣血）：`first_time` 第一次的時間、`interval` 每隔幾秒（從上一次開始算）、`duration` 持續幾秒、`warning_time` 開始前幾秒預告、`move_multiplier` 玩家移速倍率、`fade` 前後漸變秒數、`fog_density`／`fog_color` 風暴最濃時的霧、`ambient_scale`／`sun_scale` 環境光與太陽亮度的倍率。頭目與災主登場前後順延（`world/director.json` 的 `events.quiet_around_boss`）。
 - 打中玩家不吃迴避、護甲與減傷（護盾照常吸收）；頭目與災主不受地圖傷害。公式在 `docs/design/03-formulas.md` 第 9.3 節。
@@ -78,7 +78,7 @@
 
 **某張卡能鑲的部位**：同一筆的 `slots`，可以寫多個，例如 `["head", "accessory"]`。部位 ID：`weapon` 武器、`head` 頭部、`armor` 護甲、`shield` 盾牌、`bottom` 下衣、`boots` 鞋子、`accessory` 飾品（兩個飾品欄都算）。每張卡都要寫，至少一個（資料閘門會檢查）。改了之後，已經鑲在別的部位的卡不會自動退下。
 
-**重置素質的花費**：`stats/attributes.json` 的 `balance.attributes.reset_silver_per_point`（返還的每 1 素質點收幾碎銀）。
+**重置的花費**：素質是 `stats/attributes.json` 的 `balance.attributes.reset_silver`，天賦是 `talents/rules.json` 的 `rules.reset_silver`（都是一次收幾碎銀，不論返還幾點）。
 
 **某個素質的加成**（例如 1 點 STR 加多少 ATK）：`stats/attributes.json` 的 `attribute_formulas`，例如 `atk_melee` 的 `3 * strength`。寫法見下一節「算式」。素質點數的花費與上限在同一個檔的 `balance.attributes`。
 

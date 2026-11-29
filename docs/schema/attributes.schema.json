@@ -17,14 +17,14 @@
 					"description": "加點規則（03-formulas.md 第 1 節）。",
 					"type": "object",
 					"additionalProperties": false,
-					"required": ["initial_value", "max_value", "creation_points", "point_cost", "points_per_level", "reset_silver_per_point"],
+					"required": ["initial_value", "max_value", "creation_points", "point_cost", "points_per_level", "reset_silver"],
 					"properties": {
 						"initial_value": {"description": "每項素質的初始值。", "type": "integer", "minimum": 1},
 						"max_value": {"description": "每項素質的上限。", "type": "integer", "minimum": 1},
 						"creation_points": {"description": "創角時可分配的素質點。", "type": "integer", "minimum": 0},
 						"point_cost": {"description": "算式：素質從 value 升到 value + 1 要花的素質點（輸入 value）。", "type": "string"},
 						"points_per_level": {"description": "算式：Base 升到 level 時得到的素質點（輸入 level）。", "type": "string"},
-						"reset_silver_per_point": {"description": "重置素質時，每返還 1 素質點收的碎銀。", "type": "number", "minimum": 0}
+						"reset_silver": {"description": "重置素質一次收的碎銀（固定，不論返還幾點）。", "type": "number", "minimum": 0}
 					}
 				},
 				"attribute_formulas": {

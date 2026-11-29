@@ -176,20 +176,20 @@ func test_commit_writes_character() -> void:
 	assert_eq(character["talents"], {EDGE: 5, LIGHT_BLADE: 1}, "被拒絕時不改")
 
 
-## 重置（SX-04、R3）：每點 5 碎銀，扣帳號的碎銀、清空天賦。
+## 重置（SX-04、R3）：一次 100 碎銀（不論投入幾點），扣帳號的碎銀、清空天賦。
 func test_reset_costs_silver() -> void:
 	var character: Dictionary = {"job_level": 10, "talents": {EDGE: 5, LIGHT_BLADE: 3}}
-	var account: Dictionary = {"silver": 39}
-	assert_eq(_tree.reset_cost(TalentTree.talents_of(character)), 40)
+	var account: Dictionary = {"silver": 99}
+	assert_eq(_tree.reset_cost(TalentTree.talents_of(character)), 100)
 	assert_eq(_tree.reset(character, account), TalentTree.DENY_SILVER)
-	assert_eq(account["silver"], 39, "碎銀不夠時不改")
+	assert_eq(account["silver"], 99, "碎銀不夠時不改")
 	assert_eq(character["talents"], {EDGE: 5, LIGHT_BLADE: 3})
-	account["silver"] = 100
+	account["silver"] = 130
 	assert_eq(_tree.reset(character, account), TalentTree.OK)
-	assert_eq(account["silver"], 60)
+	assert_eq(account["silver"], 30)
 	assert_eq(character["talents"], {})
 	assert_eq(_tree.reset(character, account), TalentTree.DENY_EMPTY, "沒有點數時不能重置")
-	assert_eq(_tree.reset_cost(_full_allocation()), 250, "50 點 = 250 碎銀")
+	assert_eq(_tree.reset_cost(_full_allocation()), 100, "50 點也是 100 碎銀")
 
 
 ## 金框要在那條分支投入 30 點才開（第 7 列）。

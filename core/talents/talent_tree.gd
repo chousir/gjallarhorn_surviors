@@ -9,7 +9,7 @@ extends RefCounted
 ## - 前置（requires）：前置節點要點滿（R1）。
 ## - 節點等級 ≤ 上限；只能點自己職業的節點。
 ## 加點與拿回都先做在暫存的配點上（UI 持有 saved 與 pending 兩份），確定後寫回角色檔（commit）；
-## 確定後不能單點退回，只能全部重置（R3，費用 = 已投入點數 × reset_silver_per_point 碎銀）。
+## 確定後不能單點退回，只能全部重置（R3，一次收 reset_silver 碎銀，不論投入幾點）。
 
 const OK: String = ""
 const DENY_UNKNOWN: String = "UI_TALENT_DENY_UNKNOWN"
@@ -41,7 +41,7 @@ var max_points: int = 0
 var points_per_row: int = 0
 var rows: int = 0
 var columns: int = 0
-var reset_silver_per_point: int = 0
+var reset_silver: int = 0
 ## 殘血的門檻（HP ÷ 最大 HP 低於這個比例；TalentLoadout 的條件 low_hp）。
 var low_hp_threshold: float = 0.0
 
@@ -58,7 +58,7 @@ static func from_data(data: Dictionary, for_class: String) -> TalentTree:
 	tree.points_per_row = int(rules.get("points_per_row", 0))
 	tree.rows = int(rules.get("rows", 0))
 	tree.columns = int(rules.get("columns", 0))
-	tree.reset_silver_per_point = int(rules.get("reset_silver_per_point", 0))
+	tree.reset_silver = int(rules.get("reset_silver", 0))
 	tree.low_hp_threshold = float(rules.get("low_hp_threshold", 0.0))
 	for entry: Variant in data.get("branches", []):
 		if entry is Dictionary and str((entry as Dictionary).get("class", "")) == for_class:
@@ -220,9 +220,10 @@ func commit(character: Dictionary, allocation: Dictionary) -> String:
 	return reason
 
 
-## 全部重置的費用（R3）：已投入點數 × reset_silver_per_point 碎銀。
-func reset_cost(allocation: Dictionary) -> int:
-	return total(allocation) * reset_silver_per_point
+## 全部重置的費用（R3）：固定 reset_silver 碎銀（allocation 保留給呼叫端的一致寫法；沒有點數時由
+## can_reset 擋下）。
+func reset_cost(_allocation: Dictionary) -> int:
+	return maxi(0, reset_silver)
 
 
 func can_reset(character: Dictionary, account: Dictionary) -> String:

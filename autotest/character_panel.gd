@@ -213,6 +213,7 @@ func _reset_attributes() -> void:
 	var refund: int = AttributeReset.refund(character, config)
 	var cost: int = AttributeReset.cost(character, config)
 	check(refund > 0 and cost > 0, "有可以重置的點數（返還 %d、花費 %d）" % [refund, cost])
+	check_equal(cost, int(config.get("reset_silver", 0)), "一次固定 reset_silver 碎銀")
 	check(panel.attr_reset_button.disabled, "碎銀 0：停用")
 	check_equal(panel.attr_reset_note.text, tr(AttributeReset.DENY_SILVER), "寫出原因")
 	await wait_seconds(0.2)

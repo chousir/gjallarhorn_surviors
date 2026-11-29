@@ -4,7 +4,7 @@
 		"points_per_row": 5,
 		"rows": 7,
 		"columns": 4,
-		"reset_silver_per_point": 5,
+		"reset_silver": 100,
 		"low_hp_threshold": 0.5
 	}
 }

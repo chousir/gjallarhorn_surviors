@@ -7,7 +7,7 @@ extends AutoTestScenario
 ##    的點靠它）；輕刃之道 1；第 13 點 → 拒絕（點數不夠）；點數用完時節點分得出「只差點數」與「列沒開」，
 ##    滑鼠停留逐項列出 ✓／✗（截圖）；右鍵巨劍之道 → 拿回、再點回去。
 ## 3. 確定 → 角色檔已存；說明區顯示巨劍之道的「未生效」。
-## 4. 重置：第一次按 → 確認文字；第二次 → 碎銀 500 − 12 × 5 = 440、天賦清空。
+## 4. 重置：第一次按 → 確認文字；第二次 → 碎銀 500 − 一次的花費（rules.reset_silver）、天賦清空。
 ## 5. 狂怒分支：迅斬 ×5、橫掃 ×3、狂戰怒吼、鷹眼 ×3 → 確定 → 關閉 → 存檔 → 出發：橫掃 3 級（職業檔的比例，80%）、
 ##    卡池只有狂戰怒吼一個綠框、爆擊率 +6%。
 ## 存檔放在 user://autotest_save/talent_swordsman，每次先清空。
@@ -193,13 +193,20 @@ func _reset() -> void:
 	check(not page.reset_button.disabled, "可以重置")
 	await _click(page.reset_button)
 	check(page.reset_armed, "第一次按：等待確認")
-	check_equal(page.reset_button.text, tr("UI_TALENT_RESET_CONFIRM") % 60, "12 點 × 5 碎銀")
+	var cost: int = _reset_cost()
+	check(cost > 0 and cost <= SILVER, "重置一次 %d 碎銀" % cost)
+	check_equal(page.reset_button.text, tr("UI_TALENT_RESET_CONFIRM") % cost, "按鈕寫出花費")
 	await wait_seconds(0.2)
 	await screenshot("04_reset_armed")
 	await _click(page.reset_button)
-	check_equal(int(SaveManager.account()[TalentTree.KEY_SILVER]), SILVER - 60, "扣 60 碎銀")
+	check_equal(int(SaveManager.account()[TalentTree.KEY_SILVER]), SILVER - cost, "扣 %d 碎銀" % cost)
 	check_equal(TalentTree.talents_of(Session.character), {}, "天賦清空")
 	check_equal(page.remaining(), JOB_LEVEL, "點數全部退回")
+
+
+## 天賦重置一次的碎銀（資料檔 talents/rules.json）。
+func _reset_cost() -> int:
+	return int(GameData.talents.get("rules", {}).get("reset_silver", 0))
 
 
 func _fury_and_expedition() -> void:
@@ -228,7 +235,9 @@ func _fury_and_expedition() -> void:
 	await tap_action(&"pause")
 	await wait_frames(SETTLE_FRAMES)
 	var repo: SaveRepository = SaveRepository.new(SAVE_ROOT, GameData.get_balance_section("save"))
-	check_equal(int(repo.load_account()[TalentTree.KEY_SILVER]), SILVER - 60, "帳號檔：重置後的碎銀")
+	check_equal(
+		int(repo.load_account()[TalentTree.KEY_SILVER]), SILVER - _reset_cost(), "帳號檔：重置後的碎銀"
+	)
 	var saved: Dictionary = repo.load_character(_character_id)
 	check_equal(int(TalentTree.talents_of(saved).get("tal_sw_cleave", 0)), 3, "角色檔：橫掃 3")
 	Session.start_expedition(ASHEN)

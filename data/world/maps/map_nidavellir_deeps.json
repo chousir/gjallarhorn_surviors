@@ -8,7 +8,7 @@
 			"speed": 6.5,
 			"radius": 0.9,
 			"hit_ratio": 0.2,
-			"mob_hit_ratio": 0.3,
+			"mob_hit_ratio": 0.0,
 			"hit_cooldown": 1.0,
 			"warn_length": 4.0,
 			"color": "7fe0ff"
@@ -20,7 +20,7 @@
 			"windup": 1.5,
 			"scatter": 6.0,
 			"hit_ratio": 0.2,
-			"mob_hit_ratio": 0.3
+			"mob_hit_ratio": 0.0
 		}
 	},
 	"monsters": ["mob_bat", "mob_rock_beetle", "mob_dvergr_miner", "mob_dvergr_bolter", "mob_slag", "mob_vein_worm", "mob_rust_golem", "mob_shade_draugr"],

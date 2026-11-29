@@ -3,7 +3,8 @@ extends AutoTestScenario
 ## 不攻擊），然後：
 ## 1. 風暴前截圖 01_clear（對照用），記下霧與光。
 ## 2. 把下一次風暴提前到 3.5 秒後：預告的橫幅（截圖 02_warning）。
-## 3. 風暴全開（漸變完）：上方標示換成「灰燼風暴」、霧變濃、光變暗、玩家移速 × 0.8；放一個紅色預警圈，
+## 3. 風暴全開（漸變完）：上方標示換成「灰燼風暴」、霧變濃、光變暗、玩家移速照地圖檔（現在 × 1，不減速）；
+##    放一個紅色預警圈，
 ##    截圖 03_storm 看怪物與預警是否仍看得清楚。
 ## 4. 提前結束：標示、霧與光回到原本的天氣（截圖 04_after）。
 ## 時間點與順延的細節在 tests/unit/test_ash_storm.gd。
@@ -78,7 +79,11 @@ func _check_storm(
 	check_equal(_arena.hud.ambience_label.text, tr(AshStormView.LABEL_KEY), "上方標示換成灰燼風暴")
 	check(_environment.fog_enabled and _environment.fog_density > base_fog, "霧變濃")
 	check(_environment.ambient_light_energy < base_ambient - EPSILON, "環境光變暗")
-	check(absf(_battle.motor.speed_scale - 0.8) < EPSILON, "玩家移速 × 0.8")
+	var slow: float = _battle.map_hazards.storm.move_multiplier
+	check(
+		absf(_battle.motor.speed_scale - slow) < EPSILON,
+		"玩家移速 × %.2f（%.2f）" % [slow, _battle.motor.speed_scale]
+	)
 	var on_screen: int = 0
 	var view: Rect2 = _arena.camera.view_bounds()
 	for index: int in _battle.enemies.count:

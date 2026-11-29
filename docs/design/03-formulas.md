@@ -40,20 +40,20 @@ source = allocated  有效 = 曲線(配點) + 加成          配點 = 來源種
 
 測試向量：v=1 → 2；v=10 → 2；v=11 → 3；v=50 → 6；v=98 → 11；48 點全加單一素質可從 1 升到 20（1→11 花 20 點，11→20 花 27 點，剩 1 點）；升到 Lv.2／5／99 得 3／4／22 點。
 
-### 1.1 素質重置（SX-23，WP6A.14）【提案：每點 2 碎銀】
+### 1.1 素質重置（SX-23，WP6A.14；WP6C.1 改成固定花費）【使用者：一次 100 碎銀】
 
 實作：`core/stats/attribute_reset.gd`（`AttributeReset`）；測試 `test_attribute_reset.gd`、`test_character_sheet.gd` 的 `test_panel_attribute_reset`、情境 `character_panel` 第 4 步。
 
 ```
 返還 = Σ（每項素質從 initial_value 加到目前值，每一級的 point_cost）
-花費 = 返還 × reset_silver_per_point（碎銀）
+花費 = reset_silver（碎銀，固定；不論返還幾點）
 ```
 
-- 「每點」指返還的**素質點**，不是素質升了幾級：例如 STR 1 → 12 返還 2 × 10 + 3 = 23 點，花 46 碎銀。
+- 返還算的是**素質點**，不是素質升了幾級：例如 STR 1 → 12 返還 2 × 10 + 3 = 23 點。花費和返還的點數無關（WP6A.14 原本是每點 2 碎銀，2026-11-28 改成一次 100）。
 - 重置後六項素質都是 `initial_value`，返還的點數加進剩餘素質點，可以用同樣的點數配回原本的素質。
 - 不能重置：素質都在初始值、碎銀不夠、狀態頁還有沒確定的配點。
 
-測試向量（`point_cost` 為 `floor((value - 1) / 10) + 2`、每點 2 碎銀）：STR 12、AGI 3 → 返還 23 + 4 = 27 點、花費 54 碎銀；碎銀 53 不能重置，54 可以。
+測試向量（`point_cost` 為 `floor((value - 1) / 10) + 2`、`reset_silver` 100）：STR 12、AGI 3 → 返還 23 + 4 = 27 點、花費 100 碎銀；碎銀 99 不能重置，100 可以；STR 41、INT 30、DEX 22（返還更多點）花費也是 100。天賦重置同樣一次 100 碎銀（`data/talents/rules.json` 的 `reset_silver`，`07-talents.md` R3）。
 
 ## 2. ATK 與 MATK【規格】
 
@@ -261,9 +261,9 @@ haste_pool 的例子：武器 1.0 秒、急速 0、DEX 0、冷卻卡 6 + 12 點 
 - `Formulas.max_hp_percent_damage(最大 HP, 比例)`；玩家端經 `RunState.max_hp_percent`。
 - 玩家：不擲迴避、不扣固定護甲、不乘百分比減傷與 DEF%、沒有最低 1；護盾照常先吸收。
 - 怪物：只打一般怪與菁英（頭目、災主免疫）；「生成當下的 HP 倍率」是 `EnemyManager.hp_scales`（生成導演的 hp_scale 隨時間成長，早生成的怪最大 HP 比較低）。
-- 比例在地圖檔的 `hazards.<種類>.hit_ratio`、`mob_hit_ratio`（礦坑的礦車與落石都是 0.2／0.3）。
+- 比例在地圖檔的 `hazards.<種類>.hit_ratio`、`mob_hit_ratio`（礦坑的礦車與落石都是 0.2／0；`mob_hit_ratio` 2026-11-28 由 0.3 改 0，WP6C.1）。比例 0 時礦車與落石不查怪（`MapHazards` 給它們 null 的怪物管理器）。
 
-灰燼風暴（`hazards.ash_storm`）不扣血：玩家移速 × `move_multiplier`（0.8），和異常狀態的緩速相乘（`PlayerStatuses.speed_multiplier() × MapHazards.speed_multiplier()`）；怪物不受影響。
+灰燼風暴（`hazards.ash_storm`）不扣血：玩家移速 × `move_multiplier`（1.0；2026-11-28 由 0.8 改，WP6C.1），和異常狀態的緩速相乘（`PlayerStatuses.speed_multiplier() × MapHazards.speed_multiplier()`）；怪物不受影響。
 
 測試向量（`test_map_hazards.test_formula_vectors`）：最大 HP 500、比例 0.2 → 100；1234、0.3 → 370.2；比例 1.5 以 1 計 → 500；比例 −0.1 以 0 計 → 0。實機：劍士最大 HP 119.7 被落石與礦車各打一下，各記 23.9（`deeps_hazards`）。
 
@@ -726,7 +726,7 @@ W_i = W_base_i × (1 + e)^i  i = 0（普通）… 4（傳說），再正規化
   - 怪種：波次表 `segments` 依開始秒數分段（0、2:00、4:00、7:00），每段有各種一般怪的權重；`group_size` 的怪（樹精，5 隻）一次生一群，散在 `group_spread` 內。
   - HP 與傷害成長（WP6A.8）：波次表 `hp_scale`（0 秒 ×1、4:00 ×1.6、8:00 ×2.6、12:00 ×4；原本 1／1.5／2.2／3）與 `damage_scale`（×1／1.3／1.6／2.0）折線，生成當下定下，之後不變；頭目、災主不受影響（只吃難度倍率），它們的召喚物是一般怪，照樣成長。傷害倍率乘在接觸、射箭、一般怪的預警招式上。
   - 菁英（D-13）：第一批 `first_elite`（35 秒），之後每「該時段的 `elite_interval`（40 或 45 秒）± `elite_jitter`（8 秒）」÷ 事件倍率一批，一批 `elite_count` 隻（WP6A.8：0:00、2:00 兩段 1 隻，4:00、7:00 兩段 2 隻，8:00 起 3 隻）；只在戰利品開啟時出。菁英經驗 = 一般怪 × `elites.xp_multiplier`（8）。
-  - 災主戰（WP6A.8，`CalamityPhase`，參數 `director.calamity`）：災主登場時只留離玩家最近的 `max_alive`（30）隻，頭目優先保留，其餘直接消失（不算擊殺、沒有經驗與掉落）；之後同時最多 30 隻（災主與它的召喚物不算；不隨敵人數量滑桿變），平時的生成率照舊，每隻有 `elite_share`（70%）的機率改生菁英（取代菁英計時）；預告中的圍攻潮取消、進行中的定點防守結束（不算成敗），之後不再有事件。這段期間的菁英死亡不掉寶箱，改掉 `chests.overflow_silver`（15）碎銀；裝備與卡片照常擲。
+  - 災主戰（WP6A.8，`CalamityPhase`，參數 `director.calamity`）：災主登場時只留離玩家最近的 `max_alive`（10；2026-11-28 由 30 改，WP6C.1）隻，頭目優先保留，其餘直接消失（不算擊殺、沒有經驗與掉落）；之後同時最多 10 隻（災主與它的召喚物不算；不隨敵人數量滑桿變），平時的生成率照舊，每隻有 `elite_share`（70%）的機率改生菁英（取代菁英計時）；預告中的圍攻潮取消、進行中的定點防守結束（不算成敗），之後不再有事件。這段期間的菁英死亡不掉寶箱，改掉 `chests.overflow_silver`（15）碎銀；裝備與卡片照常擲。
   - 頭目與災主（SV-12）：地圖的 `bosses`（2:30 巨牙野豬王、5:00 屍鬼百夫長、7:30 雙頭沼巨魔、10:00 渡鴉女巫、12:00 災主霜鬃・巨狼之裔），生在畫面外再往外 `boss_extra_margin`（4）的地方；登場時畫面橫幅（災主為紅字），上方顯示名稱與 HP 條。擊殺災主 = 通關（結算標題「遠征成功」）；頭目不必打死，不影響後面的時間表。
 - **難度倍率（`DifficultySettings`，S1.4-07）**【範圍為提案】：五個滑桿的位置 `t ∈ [0, 1]`，倍率在 `平衡區段` 的 `difficulty` 範圍內線性內插：敵人數量 1～3、敵人傷害 1～1.5、敵人 HP 1～2、敵人移速 1～1.5、事件 1～1.5。套用：數量 → 生成率、平時上限、圍攻潮數量、定點防守的追加生成；傷害 → 每種怪的接觸傷害與投射物、頭目招式；HP → 每種怪的最大 HP（含頭目）；移速 → 每種怪的移速；事件 → 圍攻潮、菁英小隊、定點防守、菁英的間隔 ÷ 倍率與圍攻潮數量 × 倍率。戰利品加成見第 15 節。滑桿 UI：WP4.4 的統領介面（每格 t = 0.1，`平衡區段` 的 `expedition.slider_step`），出發時傳給遠征場景（`Arena.requested_difficulty`）。
 - **事件（`EventDirector`）【提案】**：

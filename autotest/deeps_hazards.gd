@@ -5,7 +5,8 @@ extends AutoTestScenario
 ##    落石：立刻在玩家腳下落一次（紅色預警圈 1.5 秒）。0.9 秒時截圖 01_warning：預警圈、發光的礦車與
 ##    前方的光帶、軌道（含岔路）都在畫面上。
 ## 2. 等到礦車撞到玩家：落石先砸中（1.5 秒）、礦車撞上（從 8 格外開過來，2 秒多），各扣最大 HP 的 20%（試煉無敵：
-##    傷害照常顯示、HP 補滿）；礦車經過礦工時扣牠最大 HP 的 30%。截圖 02_hit：玩家頭上的受傷數字。
+##    傷害照常顯示、HP 補滿）；礦車經過礦工時不扣牠的血（地圖危險不傷怪，mob_hit_ratio 0）。
+##    截圖 02_hit：玩家頭上的受傷數字。
 ## 3. 受傷統計記在「地形・落石」「地形・靈異礦車」名下。
 ## 機制的細節（岔路、冷卻、頭目免疫、百分比不吃護甲）在 tests/unit/test_map_hazards.gd。
 
@@ -120,17 +121,17 @@ func _check_hits(hazards: MapHazards) -> void:
 	check(log.hit_counts[cart_source] >= 1, "礦車撞到玩家")
 	check(absf(log.maxima[rock_source] - max_hp * 0.2) < EPSILON, "落石扣最大 HP 的 20%")
 	check(absf(log.maxima[cart_source] - max_hp * 0.2) < EPSILON, "礦車扣最大 HP 的 20%")
-	check(hazards.total_mob_hits >= 1, "礦車撞到軌道上的礦工")
+	check_equal(hazards.total_mob_hits, 0, "礦車與落石不打怪")
 	if enemies.count > 0:
 		var type: int = enemies.types[0]
-		var expected: float = enemies.type_max_hp[type] * enemies.hp_scales[0] * 0.7
+		var expected: float = enemies.type_max_hp[type] * enemies.hp_scales[0]
 		print(
 			(
 				"[deeps_hazards] 礦工：HP %.2f、種類最大 HP %.2f、hp_scale %.3f"
 				% [enemies.hp[0], enemies.type_max_hp[type], enemies.hp_scale]
 			)
 		)
-		check(absf(enemies.hp[0] - expected) < EPSILON, "礦工剩 70%% HP（%.1f）" % enemies.hp[0])
+		check(absf(enemies.hp[0] - expected) < EPSILON, "礦工的 HP 是滿的（%.1f）" % enemies.hp[0])
 	var numbers: DamageNumberManager = _battle.damage_numbers
 	var shown: bool = false
 	for slot: int in numbers.kinds.size():

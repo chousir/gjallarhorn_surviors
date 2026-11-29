@@ -6,7 +6,7 @@ extends RefCounted
 ## - 玩家：扣目前最大 HP 的比例（hit_ratio），不擲迴避、不扣護甲、不乘減傷與 DEF%，只能靠走位躲
 ##   （03-formulas.md 第 9.3 節）；由 apply_player_hits 套用：護盾照常吸收、試煉場的無敵照常補滿、
 ##   算「被打中」（受擊回饋、神祇的受傷效果照常觸發）、記在受傷統計的「地圖危險」名下。
-## - 一般怪與菁英：扣牠最大 HP 的比例（mob_hit_ratio），算玩家的擊殺（給經驗、掉落、擊殺數），但不吸血、
+## - 一般怪與菁英：扣牠最大 HP 的比例（mob_hit_ratio；0 = 不扣，連怪物的判定都略過），算玩家的擊殺（給經驗、掉落、擊殺數），但不吸血、
 ##   不觸發技能與神祇的命中效果、不記在技能的累計傷害（HitLog.TYPE_HAZARD）。頭目與災主不受地圖傷害。
 ## 亂數用自己的 Rng（不動戰鬥與生成的亂數序列）。不依賴場景樹。
 
@@ -97,14 +97,21 @@ func step(battle: Battle, delta: float) -> void:
 	var player: Vector2 = battle.motor.position
 	var player_radius: float = battle.motor.radius
 	if carts != null:
-		carts.step(delta, player, player_radius, battle.enemies)
+		carts.step(delta, player, player_radius, _mob_targets(battle, cart_mob_ratio))
 		var cart_source: int = battle.damage_taken.source_id(SOURCE_MONSTER, ABILITY_CART)
 		for k: int in carts.step_player_hits:
 			step_player_ratios.append(cart_ratio)
 			step_player_sources.append(cart_source)
 		_hit_mobs(battle, carts.step_mob_hits, cart_mob_ratio)
 	if rockfall != null:
-		rockfall.step(delta, battle.hazards, battle.map, player, player_radius, battle.enemies)
+		rockfall.step(
+			delta,
+			battle.hazards,
+			battle.map,
+			player,
+			player_radius,
+			_mob_targets(battle, rock_mob_ratio)
+		)
 		var rock_source: int = battle.damage_taken.source_id(SOURCE_MONSTER, ABILITY_ROCKFALL)
 		for k: int in rockfall.step_player_hits:
 			step_player_ratios.append(rock_ratio)
@@ -135,6 +142,11 @@ func apply_player_hits(battle: Battle) -> void:
 		battle.step_hits_taken += 1
 		if battle.god != null and dealt > 0.0:
 			battle.god.on_player_damaged(battle, dealt)
+
+
+## 要判定怪物時給怪物管理器；比例是 0（不扣怪）時給 null，礦車與落石就不查怪（省效能）。
+static func _mob_targets(battle: Battle, ratio: float) -> EnemyManager:
+	return battle.enemies if ratio > 0.0 else null
 
 
 func _hit_mobs(battle: Battle, indices: PackedInt32Array, ratio: float) -> void:

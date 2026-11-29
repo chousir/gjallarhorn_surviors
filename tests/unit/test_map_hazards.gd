@@ -1,7 +1,8 @@
 extends "res://tests/fixtures/baseline_test.gd"
 ## 地圖危險（SX-22）：軌道網（出口、岔路、死路）、靈異礦車（不離開軌道、岔路不回頭、死路才回頭、
 ## 撞到玩家後 1 秒冷卻）、落石（間隔、預警、對準玩家）、最大 HP 百分比的傷害（不擲迴避、不扣護甲、
-## 護盾照常吸收）、打怪（一般怪與菁英扣自己最大 HP 的比例、算玩家擊殺、不記技能傷害；頭目與災主免疫）。
+## 護盾照常吸收）、打怪（一般怪與菁英扣自己最大 HP 的比例、算玩家擊殺、不記技能傷害；頭目與災主免疫；
+## 比例 0 時完全不判定怪；現行兩張地圖都是 0）。
 ## 礦車與落石的設定寫在測試裡（不跟著地圖檔的數值改）；礦坑的軌道與規則讀現行資料。
 
 const MAP_ID: String = "map_ashen_marches"
@@ -251,6 +252,47 @@ func test_hazard_kill_counts_as_player_kill_without_skill_damage() -> void:
 	assert_eq(_battle.run.kills, 1, "算玩家的擊殺")
 	assert_gt(_battle.pickups.count, 0, "掉魂晶")
 	assert_false(_battle.run.damage_by_source.has(MapHazards.HIT_SOURCE), "不記在技能的累計傷害")
+
+
+## mob_hit_ratio 0（落石與礦車不扣怪）：礦車壓過、落石砸中，怪都不扣血、不算擊中，
+## 也不查怪（step_mob_hits 是空的）；玩家照樣被打。
+func test_zero_mob_ratio_skips_mobs() -> void:
+	var config: Dictionary = CART_CONFIG.duplicate()
+	config["mob_hit_ratio"] = 0.0
+	var hazards: MapHazards = _hazards_with_carts(_line(10), config)
+	var rock_config: Dictionary = ROCK_CONFIG.duplicate()
+	rock_config["mob_hit_ratio"] = 0.0
+	hazards.rockfall = Rockfall.new(rock_config, hazards.rng)
+	hazards.rockfall.next_in = INF
+	hazards.rock_ratio = 0.2
+	hazards.rock_mob_ratio = 0.0
+	hazards.carts.speed = 0.0
+	hazards.carts.place(0, Vector2i(5, 0), Vector2i.RIGHT)
+	var at: Vector2 = hazards.carts.positions[0]
+	_battle.motor.position = at
+	_battle.test_invincible = true
+	var enemies: EnemyManager = _battle.enemies
+	var boar: int = enemies.spawn(enemies.type_index_of("mob_boar"), at)
+	var elite: int = enemies.spawn(enemies.type_index_of("mob_boar" + EliteRoster.ELITE_SUFFIX), at)
+	for index: int in [boar, elite]:
+		enemies.type_speed[enemies.types[index]] = 0.0
+	var hp_before: PackedFloat32Array = enemies.hp.duplicate()
+	hazards.rockfall.drop(_battle.hazards, _battle.map, at)
+	var player_hits: int = 0
+	var cart_mob_hits: int = 0
+	var rock_mob_hits: int = 0
+	for k: int in int(3.0 / DELTA):
+		_battle.step(DELTA, Rect2())
+		player_hits += hazards.step_player_ratios.size()
+		cart_mob_hits += hazards.carts.step_mob_hits.size()
+		rock_mob_hits += hazards.rockfall.step_mob_hits.size()
+	assert_gt(player_hits, 1, "玩家照樣被礦車與落石打中")
+	assert_eq(cart_mob_hits, 0, "礦車不查怪")
+	assert_eq(rock_mob_hits, 0, "落石不查怪")
+	assert_eq(hazards.total_mob_hits, 0, "沒有打中怪")
+	assert_eq(enemies.hp[boar], hp_before[boar], "一般怪不扣血")
+	assert_eq(enemies.hp[elite], hp_before[elite], "菁英不扣血")
+	assert_eq(_battle.run.kills, 0, "沒有擊殺")
 
 
 func test_rockfall_timing_and_target() -> void:
