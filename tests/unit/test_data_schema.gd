@@ -36,19 +36,20 @@ const HAZARD_KEYS: Dictionary = {
 		"color"
 	],
 	"rockfall": ["interval", "count", "radius", "windup", "scatter", "hit_ratio", "mob_hit_ratio"],
-	"ash_storm":
+	"fog_patches":
 	[
 		"first_time",
 		"interval",
+		"count",
+		"radius",
+		"distance",
 		"duration",
-		"warning_time",
-		"move_multiplier",
 		"fade",
-		"fog_density",
-		"fog_color",
-		"ambient_scale",
-		"sun_scale",
+		"reveal_radius",
+		"color",
+		"opacity",
 	],
+	"puddles": ["move_multiplier", "color", "circles"],
 }
 const SHAPES: Array[String] = ["box", "cylinder"]
 const CLASS_IDS: Array[String] = ["swordsman", "mage"]
@@ -701,16 +702,54 @@ func _check_rules_and_hazards(map_id: String, data: Dictionary) -> void:
 			)
 		for key: String in ["radius", "windup"]:
 			_assert_positive(rock, key, "%s 的 rockfall" % map_id)
-	if hazards.has(MapHazards.KEY_ASH_STORM):
-		var storm: Dictionary = hazards[MapHazards.KEY_ASH_STORM]
-		for key: String in ["first_time", "interval", "duration"]:
-			_assert_positive(storm, key, "%s 的 ash_storm" % map_id)
-		assert_gt(
-			float(storm.get("interval", 0.0)),
-			float(storm.get("duration", 0.0)),
-			"%s 的風暴間隔比持續時間長" % map_id
+	if hazards.has(MapHazards.KEY_FOG_PATCHES):
+		_check_fog(map_id, hazards[MapHazards.KEY_FOG_PATCHES])
+	if hazards.has(MapHazards.KEY_PUDDLES):
+		_check_puddles(map_id, data, hazards[MapHazards.KEY_PUDDLES])
+
+
+## 局部濃霧：區間都是 [最小, 最大]（正數）；間隔的最小值比持續時間的最大值長（同時最多一批）。
+func _check_fog(map_id: String, fog: Dictionary) -> void:
+	for key: String in ["interval", "count", "radius", "distance", "duration"]:
+		var span: Variant = fog.get(key)
+		assert_true(
+			_is_pair(span) and float(span[0]) > 0.0 and float(span[1]) >= float(span[0]),
+			"%s 的 fog_patches.%s 是 [最小, 最大]" % [map_id, key]
 		)
-		assert_true(str(storm.get("fog_color", "")).is_valid_html_color(), "%s 的風暴霧色" % map_id)
+	for key: String in ["first_time", "fade", "reveal_radius", "opacity"]:
+		_assert_positive(fog, key, "%s 的 fog_patches" % map_id)
+	assert_between(float(fog.get("opacity", 0.0)), 0.0, 1.0, "%s 的霧不透明度在 0～1" % map_id)
+	if _is_pair(fog.get("interval")) and _is_pair(fog.get("duration")):
+		assert_gt(float(fog["interval"][0]), float(fog["duration"][1]), "%s 的霧區間隔比持續時間長" % map_id)
+	assert_true(str(fog.get("color", "")).is_valid_html_color(), "%s 的霧色" % map_id)
+
+
+## 水坑：8～12 個、半徑 2～4、在地圖內、離出生點 10 公尺以上、不壓在障礙物上。
+func _check_puddles(map_id: String, data: Dictionary, puddles: Dictionary) -> void:
+	assert_true(str(puddles.get("color", "")).is_valid_html_color(), "%s 的水坑顏色" % map_id)
+	var circles: Array = puddles.get("circles", [])
+	assert_between(circles.size(), 8, 12, "%s 有 8～12 個水坑" % map_id)
+	var map: ArenaMap = ArenaMap.from_layout(data.get("layout", {}))
+	for index: int in circles.size():
+		var label: String = "%s 的水坑 #%d" % [map_id, index]
+		var circle: Variant = circles[index]
+		if not _check_circle(circle, label):
+			continue
+		var center: Vector2 = Vector2(float(circle[0]), float(circle[1]))
+		var radius: float = float(circle[2])
+		assert_between(radius, 2.0, 4.0, "%s 半徑 2～4" % label)
+		assert_true(map.bounds.grow(-radius).has_point(center), "%s 在地圖內" % label)
+		assert_gte(center.distance_to(map.spawn) - radius, 10.0, "%s 離出生點 10 公尺以上" % label)
+		assert_false(map.overlaps_circle(center, radius), "%s 沒有壓在障礙物上" % label)
+
+
+func _check_circle(circle: Variant, label: String) -> bool:
+	var ok: bool = circle is Array and (circle as Array).size() == 3
+	if ok:
+		for value: Variant in circle:
+			ok = ok and (value is float or value is int)
+	assert_true(ok, "%s 是 [x, z, 半徑]" % label)
+	return ok
 
 
 func _check_layout(map_id: String, layout: Dictionary) -> void:

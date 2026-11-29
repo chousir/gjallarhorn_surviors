@@ -81,6 +81,7 @@ gdformat <檔案或目錄>                        # 自動排版（check.ps1 只
 .\tools\run_scenario.ps1 horde_200 --count=600                        # 怪群情境；log 會印出怪物邏輯各段耗時
 .\tools\run_scenario.ps1 combat_basic --autotest-timeout=420          # 兩職業戰鬥迴圈（約 3.5 分鐘，需放寬逾時）
 .\tools\run_scenario.ps1 stress_600 --map=deeps                       # 600 隻怪壓力測試（預設測試地圖；--map=ashen 灰燼原野、--map=deeps 廢棄礦坑）
+.\tools\run_scenario.ps1 stress_600 --map=ashen --fog=on              # 灰燼原野＋兩個不會結束的濃霧（量霧的成本）；--puddles=off 拿掉水坑
 
 # 只做匯入檢查
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import

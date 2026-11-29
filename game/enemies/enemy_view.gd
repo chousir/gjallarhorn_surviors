@@ -7,6 +7,7 @@ extends Node3D
 ## 前 12 個是 3×4 的變換矩陣，逐列排列，所以位移在第 3、7、11 個；後 4 個是 custom data），
 ## 再整塊交給 MultiMesh。旋轉與縮放固定不變，所以每隻怪每幀只需要改寫位置與閃白三個數字。
 ## 鑽地的怪在地下時往下沉，只露出頂端（像土堆）；會隱形的怪用隱形版 shader，隱形中只畫一部分像素。
+## 有局部濃霧（fog）時，藏在霧裡的一般怪與菁英不畫（FogPatches.conceals；頭目與災主照畫）。
 
 const SHADER: Shader = preload("res://game/enemies/enemy_greybox.gdshader")
 ## 菁英的黃色外框（05-art-direction.md 的灰盒色碼：同色加大 + 黃色外框光）：第二道材質，
@@ -28,6 +29,9 @@ const BURROW_SHOW: float = 0.6
 ## 變換矩陣對角線（縮放為 1）的位置。
 const DIAGONAL_OFFSETS: PackedInt32Array = [0, 5, 10]
 
+## 灰燼原野的局部濃霧（沒有時 null）：藏在霧裡的一般怪與菁英不畫。
+var fog: FogPatches = null
+
 var _manager: EnemyManager
 var _multimeshes: Array[MultiMesh] = []
 var _buffers: Array[PackedFloat32Array] = []
@@ -37,6 +41,8 @@ var _inv_flash_time: float = 0.0
 var _center_heights: PackedFloat32Array = []
 var _sunk_heights: PackedFloat32Array = []
 var _stealthy: PackedByteArray = []
+## 每種怪：會不會被濃霧藏住（一般怪與菁英 1，頭目與災主 0）。
+var _concealable: PackedByteArray = []
 
 
 ## monsters：data/monsters/ 的怪物清單（順序須與 EnemyManager 相同）；bounds：地圖範圍。
@@ -54,6 +60,8 @@ func setup(manager: EnemyManager, monsters: Array[Dictionary], bounds: Rect2) ->
 	)
 	for monster: Dictionary in monsters:
 		_add_type(monster, aabb)
+	for rank: int in manager.type_rank:
+		_concealable.append(1 if rank < EnemyManager.RANK_MINIBOSS else 0)
 
 
 ## 每幀在 EnemyManager.step 之後呼叫：把怪物的位置與閃白寫進各種類的實例緩衝區。
@@ -64,12 +72,15 @@ func sync() -> void:
 	var flash_timers: PackedFloat32Array = _manager.flash_timers
 	var status_flags: PackedInt32Array = _manager.statuses.flags
 	var hidden: PackedByteArray = _manager.abilities.hidden
+	var fogged: bool = fog != null and fog.hiding()
 	for index: int in _manager.count:
 		var type_index: int = types[index]
+		var position: Vector2 = positions[index]
+		if fogged and _concealable[type_index] != 0 and fog.conceals(position):
+			continue
 		var buffer: PackedFloat32Array = _buffers[type_index]
 		var base: int = _cursors[type_index] * STRIDE
 		_cursors[type_index] += 1
-		var position: Vector2 = positions[index]
 		buffer[base + OFFSET_X] = position.x
 		buffer[base + OFFSET_Z] = position.y
 		buffer[base + OFFSET_FLASH] = flash_timers[index] * _inv_flash_time

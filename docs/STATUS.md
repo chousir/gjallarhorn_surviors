@@ -6,7 +6,7 @@
 ## 目前位置
 
 - **階段**：**6B 數值引擎與調參工作台**（`phase-06b-balance-engine.md`，11／12：WP6B.0～6B.10 完成）。階段 6 的工作包都完成（驗收清單只剩「追溯表的規格 ID 都是已驗證」，要使用者試玩 `phase-06-regression.md`）；階段 1～5、3A、3B、6A 也已完成。
-- **下一個工作包**：**WP6C.2 灰燼原野的局部濃霧區與水坑**（`phase-06c-review-fixes.md`，6C 進度 1／4：WP6C.1 完成）。階段 6C 的 WP6C.1～6C.4 插在 WP6B.10 與 WP6B.11 之間，做完再做 **WP6B.11 文件與平衡回歸**（調參指南 `BALANCE_GUIDE.md`、重定基準、平衡回歸；平衡數字在 `phase-06b-balance.md`）。
+- **下一個工作包**：**WP6C.3 礦坑的寵物蛋**（`phase-06c-review-fixes.md`，6C 進度 2／4：WP6C.1～6C.2 完成）。階段 6C 的 WP6C.1～6C.4 插在 WP6B.10 與 WP6B.11 之間，做完再做 **WP6B.11 文件與平衡回歸**（調參指南 `BALANCE_GUIDE.md`、重定基準、平衡回歸；平衡數字在 `phase-06b-balance.md`）。
 - 調參工作台（WP6B.10）：瀏覽器直接開 `tools/balance_workbench.html`。資料改了要重跑 `tools/build_workbench.gd`（產生 `tools/workbench/wb_data.js`）；改了公式程式（`Curves`、承傷、冷卻、`QualityModel`、`EffectiveAttributes`、`FormulaSet`、`CharacterStats`）要同步改 `tools/workbench/wb_formulas.js`，`check.ps1` 的黃金向量與 node 測試會擋（規劃書 WP6B.10 的實作紀錄）。
 - 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
 - 階段 7（`phase-07-art-3d.md`，D-19）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產；排在 WP6B.11 之後。Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
@@ -15,7 +15,7 @@
 - 卡片部位 `slots`（存檔 v2 遷移退回鑲錯的卡；之後改 `slots` 不會自動退）、`AttributeReset`、`TalentConditions`。
 - 鐵匠 `SmithInfo`（失敗退卡 `returned_cards`）；施法條 `CastBarHud`（職業資料 `cast_bars`）。
 - 礦坑的怪物特性（SX-24）：`EnemyAbilities.hidden`（鑽地、隱形）、`type_damage_taken`（堅甲）、`DeathFire`（餘燼）；情境 `deeps_boss`。
-- 地圖危險：`MapHazards`（礦車 `GhostCarts`、落石 `Rockfall`、軌道 `RailNetwork`、灰燼風暴 `AshStorm`），地圖檔 `hazards`、`rules`；情境 `deeps_hazards`、`ash_storm`。
+- 地圖危險：`MapHazards`（礦車 `GhostCarts`、落石 `Rockfall`、軌道 `RailNetwork`、局部濃霧 `FogPatches`、水坑 `Puddles`），地圖檔 `hazards`、`rules`；情境 `deeps_hazards`、`ash_storm`（內容是濃霧）、`ash_puddles`。灰燼風暴在 WP6C.2 拿掉。
 - 角色面板：固定 `PANEL_SIZE`；裝備頁 `EquipmentPage`、`SocketStrip`、`EquipCandidates`。情境加 `--scale=canvas_items` 看 1600×900。
 - `GodSlot`（神祇一位）、`SkillQuality`。
 - 平衡數字 `docs/reports/phase-06a-balance.md`（災主戰 `CalamityPhase`）；試煉場 `ProvingGrounds`（`-- --map=map_proving_grounds`）。
@@ -29,7 +29,7 @@
 56. **階段 6C 的【解讀】與【提案】**（`phase-06c-review-fixes.md`；沒有回覆就照做，可以在各工作包開工前改）：
    - 「技能一樣重置」讀成天賦重置；「場地加上水坑」讀成灰燼原野。
    - 礦坑「不要礦道…礦道可多一點」讀成：不要窄道、改成開闊大廳加柱子，**多的是礦車軌道**。
-   - 霧區取代原本全畫面變暗的灰燼風暴；霧區內只藏一般怪與菁英，頭目、預警、掉落物看得見；頻率與大小見 WP6C.2。
+   - 霧區取代原本全畫面變暗的灰燼風暴（WP6C.2 已照做）；霧區內只藏一般怪與菁英，頭目、預警、掉落物看得見；離玩家 3 公尺內的怪**不論玩家在不在霧裡**都看得見（規劃書原寫「玩家在霧裡時」）；水坑 12 個；礦坑沒有加水坑。
    - 礦坑四隻頭目各掉一隻寵物的蛋（對照灰燼原野的出現時間），見 WP6C.3。
 
 55. **階段 7 規劃書的【提案】**（`phase-07-art-3d.md` 第 5 節；預算已回覆：3,000 點、不刪減）：Tripo 路線「H 系列高細節 + 專案重拓撲與烘焙」（`08-asset-pipeline.md` 8.1）；新的分配 1,920 + 預備 1,080；面數表、陰影與層級的對策、GPU 監看門檻。
@@ -40,7 +40,7 @@
 
 **平衡的觀察項**（WP6.5，等試玩回饋）：冰流派在礦坑最弱（2／5）；狂怒在高滑桿遙遙領先（礦坑滑桿 1 只有它通關）；挑釁加了傷害後佔守護 37～51%。
 
-**情境**：43 個 2026-11-27 全跑通過（`phase-06-regression.md`）。之後各工作包只重跑改到的（清單見各 commit 訊息與追溯表）；WP6B.11 重定基準後要全跑一次。
+**情境**：43 個 2026-11-27 全跑通過（`phase-06-regression.md`）；WP6C.2 新增 `ash_puddles`（共 44 個）。之後各工作包只重跑改到的（清單見各 commit 訊息與追溯表）；WP6B.11 重定基準後要全跑一次。
 
 **災主戰的清場是瞬間消失**，沒有淡出演出；列入試玩。
 
@@ -58,7 +58,7 @@
 - WP6B.6：數量卡到上限的節奏、投射物技能「目標」（必定穿透）的手感；數量卡不再附帶傷害。
 - WP6B.8：雙效神祇、藥水只在情境 `fortune_potions` 看過；完整一局的藥水頻率、三色好不好分、結算的「等級差」實際數字。
 - WP6B.7～6B.8：未練角色的 bot 存活變短（劍士 9:09 → 6:15 → 5:20，原因未驗證，`phase-06b-balance.md`）；技能欄提早滿的節奏。
-- 灰燼風暴的暗度與移速 −20% 的感覺；遠處的怪在濃霧裡變淡（近處與紅色預警圈看得清楚）。
+- WP6C.2 濃霧：出現頻率、霧的濃淡（每層 0.4）、霧裡突然冒出怪的感覺；水坑會不會太煩、灰盒好不好認。霧裡藏住的怪**仍會洩漏位置**：打中牠的傷害數字、技能特效、牠射出的投射物照常顯示（規劃書只要求藏怪物本體，沒有處理）。
 - 礦坑：溜怪難度、礦車與落石的預警與扣 20%；壓力測試出現過一幀 638 ms（原因未驗證）。
 
 **效能量測的雜訊**：`stress_600` 前後跑差很多；看各段耗時（`battle_avg_ms`），最低 FPS 每種模式至少跑兩次、每次都記；`--mob-skills=on` 一半左右的次數低於門檻（`phase-06a-data.md`）。

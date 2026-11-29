@@ -12,17 +12,35 @@
 		"mob_troll_whelp"
 	],
 	"hazards": {
-		"ash_storm": {
+		"fog_patches": {
 			"first_time": 180.0,
-			"interval": 120.0,
-			"duration": 20.0,
-			"warning_time": 3.0,
-			"move_multiplier": 1.0,
+			"interval": [40.0, 60.0],
+			"count": [1, 2],
+			"radius": [6.0, 9.0],
+			"distance": [8.0, 18.0],
+			"duration": [15.0, 25.0],
 			"fade": 2.0,
-			"fog_density": 0.03,
-			"fog_color": "5e534c",
-			"ambient_scale": 0.55,
-			"sun_scale": 0.45
+			"reveal_radius": 3.0,
+			"color": "8c847c",
+			"opacity": 0.4
+		},
+		"puddles": {
+			"move_multiplier": 0.8,
+			"color": "2b3540",
+			"circles": [
+				[14.0, -9.0, 3.0],
+				[-16.0, 6.0, 2.5],
+				[9.0, 18.0, 3.5],
+				[-8.0, -22.0, 3.0],
+				[27.0, -18.0, 2.5],
+				[-30.0, -6.0, 4.0],
+				[22.0, 26.0, 3.0],
+				[-24.0, 24.0, 3.5],
+				[42.0, -2.0, 3.0],
+				[-6.0, 40.0, 2.5],
+				[10.0, -38.0, 3.5],
+				[-42.0, -38.0, 3.0]
+			]
 		}
 	},
 	"bosses": [

@@ -351,7 +351,7 @@ func move_player(input_direction: Vector2, delta: float) -> void:
 		return
 	motor.speed_scale = player_statuses.speed_multiplier()
 	if map_hazards != null:
-		motor.speed_scale *= map_hazards.speed_multiplier()
+		motor.speed_scale *= map_hazards.speed_multiplier(motor.position)
 	motor.step(input_direction, delta)
 
 

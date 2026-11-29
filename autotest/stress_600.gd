@@ -23,8 +23,9 @@ extends AutoTestScenario
 ##   灰燼原野 8 種）。大部分格子都「附近有牆」，視線與碰撞的捷徑幾乎都失效，量的是室內地圖的成本。
 ##   礦坑裡畫面外走得到的生成點有限，一口氣死很多隻時補不回 600，所以這個模式的
 ##   負載檢查改看平均（≥ 目標的 95%），最少與平均都寫進 perf.json。
-## - --storm=on：搭配 --map=ashen，一開始就颳灰燼風暴而且不停（量濃霧的繪製成本；預設照時間表，
-##   這個情境的 60 秒內不會颳）。
+## - --fog=on：搭配 --map=ashen，一開始就在玩家繞行的正方形上放兩個不會結束的局部濃霧（FOG_PATCHES；
+##   量霧的繪製與逐隻判定藏不藏的成本；預設照時間表，這個情境的 60 秒內不會出現）。
+## - --puddles=off：搭配 --map=ashen，拿掉灰燼原野的水坑（邏輯與灰盒都拿掉），對照水坑自己的成本。
 ## - --hazards=off：關掉地圖危險（廢棄礦坑的礦車與落石；預設照地圖檔開著），對照地圖危險自己的成本。
 ## - --loot=on：開啟碎銀、磁鐵與烤肉的掉落（正式遊玩的設定；寶箱由菁英掉落，這裡沒有菁英），
 ##   量測拾取物多一倍的成本。預設關閉。
@@ -57,6 +58,8 @@ const GOLDEN_ANGLE: float = 2.39996323
 const SIDE_SECONDS: float = 4.0
 const ROUTE: Array[StringName] = [&"move_right", &"move_down", &"move_left", &"move_up"]
 const LOW_PERCENT: float = 0.01
+## --fog=on 的霧區：相對出生點的中心與半徑（玩家繞的正方形從出生點往右下，兩個霧區蓋住大半）。
+const FOG_PATCHES: Array[Vector3] = [Vector3(5.0, 10.0, 9.0), Vector3(15.0, 10.0, 9.0)]
 const STATUS_PER_FRAME: int = 15
 const STATUS_DURATION: float = 3.0
 ## --homing=on 時補發的投射物用的追蹤設定（同 data/skills/mage/mg_basic.json）。
@@ -141,7 +144,8 @@ func run() -> void:
 	_talents_on = get_arg("talents", "off") == "on"
 	_mob_skills_on = get_arg("mob-skills", "off") == "on"
 	_hazards_on = get_arg("hazards", "on") == "on"
-	var storm_on: bool = get_arg("storm", "off") == "on"
+	var fog_on: bool = get_arg("fog", "off") == "on"
+	var puddles_on: bool = get_arg("puddles", "on") == "on"
 	if _mob_skills_on:
 		_give_mob_skills()
 	DisplayServer.window_set_vsync_mode(
@@ -163,10 +167,16 @@ func run() -> void:
 	_arena.battle.reseed_combat()
 	_battle.spawner.enabled = false
 	_battle.player_damage_enabled = false
-	if storm_on and _battle.map_hazards != null and _battle.map_hazards.storm != null:
-		var storm: AshStorm = _battle.map_hazards.storm
-		storm.start(_battle.director.elapsed if _battle.director != null else 0.0)
-		storm.ends_at = INF
+	if fog_on and _battle.map_hazards != null and _battle.map_hazards.fog != null:
+		var fog: FogPatches = _battle.map_hazards.fog
+		var now: float = _battle.director.elapsed if _battle.director != null else 0.0
+		for patch: Vector3 in FOG_PATCHES:
+			var center: Vector2 = _battle.motor.position + Vector2(patch.x, patch.y)
+			fog.add_patch(center, patch.z, now - fog.fade, INF)
+	if not puddles_on and _battle.map_hazards != null:
+		_battle.map_hazards.puddles = null
+		if _arena.puddle_view != null:
+			_arena.puddle_view.visible = false
 	if not _hazards_on:
 		_battle.map_hazards = null
 		if _arena.cart_view != null:
@@ -415,7 +425,8 @@ func _report(duration: float, vsync: bool) -> void:
 		"map": _formal_map if _ashen else "map_test_arena",
 		"loot": _loot_on,
 		"map_hazards": _battle.map_hazards != null,
-		"ash_storm": _arena.storm_view != null and _arena.storm_view.shown_intensity > 0.0,
+		"fog_patches": _arena.fog_view != null and _arena.fog_view.shown_count() > 0,
+		"puddles": _battle.map_hazards != null and _battle.map_hazards.puddles != null,
 		"talents": _talents_on,
 		"mob_skills": _mob_skills_on,
 		"max_hazards": _max_hazards,

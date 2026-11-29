@@ -263,7 +263,7 @@ haste_pool 的例子：武器 1.0 秒、急速 0、DEX 0、冷卻卡 6 + 12 點 
 - 怪物：只打一般怪與菁英（頭目、災主免疫）；「生成當下的 HP 倍率」是 `EnemyManager.hp_scales`（生成導演的 hp_scale 隨時間成長，早生成的怪最大 HP 比較低）。
 - 比例在地圖檔的 `hazards.<種類>.hit_ratio`、`mob_hit_ratio`（礦坑的礦車與落石都是 0.2／0；`mob_hit_ratio` 2026-11-28 由 0.3 改 0，WP6C.1）。比例 0 時礦車與落石不查怪（`MapHazards` 給它們 null 的怪物管理器）。
 
-灰燼風暴（`hazards.ash_storm`）不扣血：玩家移速 × `move_multiplier`（1.0；2026-11-28 由 0.8 改，WP6C.1），和異常狀態的緩速相乘（`PlayerStatuses.speed_multiplier() × MapHazards.speed_multiplier()`）；怪物不受影響。
+水坑（`hazards.puddles`，WP6C.2）不扣血：玩家站在水坑上（中心點在圓內）移速 × `move_multiplier`（0.8），和異常狀態的緩速相乘（`PlayerStatuses.speed_multiplier() × MapHazards.speed_multiplier(玩家位置)`）；怪物不受影響。局部濃霧（`hazards.fog_patches`）只有顯示，不扣血、不減速。原本的灰燼風暴（WP6A.17）在 WP6C.2 拿掉。
 
 測試向量（`test_map_hazards.test_formula_vectors`）：最大 HP 500、比例 0.2 → 100；1234、0.3 → 370.2；比例 1.5 以 1 計 → 500；比例 −0.1 以 0 計 → 0。實機：劍士最大 HP 119.7 被落石與礦車各打一下，各記 23.9（`deeps_hazards`）。
 
@@ -837,7 +837,7 @@ WP6B.1 時資料是舊語意（行為不變）：`attribute`、`area`、`attack_
 
 - 範圍的所有來源先加總、只過一次曲線；半徑、投射物判定、環繞半徑、火牆長度、神祇的環與二次爆炸都用這個倍率。神祇對技能參數的倍率（`param_scale`）不是範圍加成，照舊另外相乘。
 - 普攻沒有範圍詞條；「普攻的範圍」指射程（橫掃的扇形半徑 = 射程），走射程曲線。
-- 負的加成不過曲線（`soft_cap`、`hyperbolic` 對負值不壓縮）；緩速、灰燼風暴照舊另外乘在移速上。技能的「速度」詞條（投射物飛行速度）維持線性。
+- 負的加成不過曲線（`soft_cap`、`hyperbolic` 對負值不壓縮）；緩速、水坑照舊另外乘在移速上。技能的「速度」詞條（投射物飛行速度）維持線性。
 - tooltip 列出「射程加成 +x%」「範圍加成 +133%（曲線後 +112%）」；曲線沒有壓縮時只寫一個數。
 
 **來源曲線 `by_source`**：`{"card": {詞條 ID: 曲線}, "talent": {詞條或數值 ID: 曲線}, "run_item": {數值 ID: 曲線}, "potion": {}}`。某個來源給的量先在來源內加總、過自己的曲線，再和其他來源相加。`card` 是升級卡給技能（含普攻）的詞條；`talent` 是天賦給技能的詞條與天賦的數值修正（FLAT）；`run_item` 是局內道具的數值修正（FLAT）。數值修正目前套在範圍加成、近戰射程加成、移速加成這三處；`potion` 在 WP6B.8 接。預設全部空的。

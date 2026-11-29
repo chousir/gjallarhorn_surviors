@@ -145,9 +145,14 @@ func collect_markers() -> void:
 	var marks: PackedByteArray = _type_marks
 	var types: PackedInt32Array = enemies.types
 	var positions: PackedVector2Array = enemies.positions
+	# 局部濃霧藏住的菁英也不標（頭目照標）。
+	var fog: FogPatches = _battle.map_hazards.fog if _battle.map_hazards != null else null
+	var fogged: bool = fog != null and fog.hiding()
 	for i: int in enemies.count:
 		var mark: int = marks[types[i]]
 		if mark == MARK_ELITE:
+			if fogged and fog.conceals(positions[i]):
+				continue
 			elite_points.append(positions[i])
 		elif mark == MARK_BOSS:
 			boss_points.append(positions[i])
