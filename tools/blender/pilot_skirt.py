@@ -8,7 +8,7 @@ Tripo 的圍裙、長袍下襬與褲子是同一個網格（bottom，一整塊�
    SkirtFront 底下再接 SkirtFrontLow，支點在膝蓋的高度（下節往回轉，從膝蓋垂下）。
 2. 權重：衣服（bottom 與 top）的頂點依三個條件得到裙片權重 a = 遠離皮膚 × 在髖關節以下 × 在前方（後方）：
    - 離皮膚 FAR_CM（3～5 cm 之間線性）：褲子貼著腿，留在腿上；圍裙與下襬離得遠，交給裙片骨。
-   - 高度 HEIGHT_CM：髖關節以上 6 cm 為 0，以下 6 cm 為 1（腰帶附近不動）。
+   - 高度 HEIGHT_CM：髖關節以上 10 cm 為 0，以下 4 cm 為 1（腰帶附近不動；從 ±6 改上來，大腿根部在圍裙上緣還會頂出來）。
    - 水平方向和正前（正後）的夾角餘弦 REGION_COS：正前方 1、側面 0。
    - 權重主要在手臂上的頂點（垂下的袖口）不算。
    沿網格平滑 SMOOTH_ITER 次，再和原本的權重混：新 = 舊 ×（1 − a）+ a × 裙片骨；每頂點最多 4 根、正規化。
@@ -34,7 +34,7 @@ FRONT_LOW = P + "SkirtFrontLow"
 HANG = 0.8
 KNEE_BLEND_CM = 6.0
 FAR_CM = (3.0, 5.0)
-HEIGHT_CM = (6.0, -6.0)
+HEIGHT_CM = (10.0, -4.0)
 REGION_COS = (0.2, 0.6)
 SMOOTH_ITER = 4
 SMOOTH_FACTOR = 0.5

@@ -128,8 +128,14 @@ func pose(clip: String, ratio: float) -> void:
 
 ## 開始用 AnimationTree 驅動（試玩）。cast_clip：攻擊時播哪一個施法動作。
 func start_tree(cast_clip: String = "cast") -> void:
-	_cast_clip = cast_clip
 	anim.stop()
+	if tree != null and cast_clip == _cast_clip:
+		# 已經建過（例如 arena 建好、情境的 pose 暫停過）：重新接手即可
+		tree.active = true
+		return
+	if tree != null:
+		tree.queue_free()
+	_cast_clip = cast_clip
 	tree = AnimationTree.new()
 	tree.name = "AnimationTree"
 	model.add_child(tree)

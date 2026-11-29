@@ -157,17 +157,11 @@ func _play() -> void:
 
 func _attach_model() -> bool:
 	var player: Node3D = _arena.get_node("%Player") as Node3D
-	for child_name: String in ["Body", "Weapon"]:
-		var child: Node3D = player.get_node_or_null(child_name) as Node3D
-		if child != null:
-			child.visible = false
-	_avatar = PilotAvatar.new()
-	_avatar.name = "PilotAvatar"
-	player.add_child(_avatar)
-	var missing: Array[String] = []
-	if not check(_avatar.setup(missing), "模型的部件齊全（缺：%s）" % ", ".join(missing)):
+	# 和 arena --pilot_model 走同一段程式（部件缺少時 arena 會 push_warning，情境因此失敗）
+	_arena._build_pilot_avatar()
+	_avatar = _arena.pilot_avatar
+	if not check(_avatar != null, "arena 建出 PilotAvatar"):
 		return false
-	_arena.pilot_avatar = _avatar
 	var skeleton: Skeleton3D = _avatar.skeleton
 	# 頭頂骨（HeadTop_End，名稱的冒號匯入後可能被換掉）的靜止位置 = 光頭的頭頂
 	var head_y: float = -1.0
