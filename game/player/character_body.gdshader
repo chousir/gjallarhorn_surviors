@@ -14,6 +14,7 @@ uniform sampler2D hide_shoes : hint_default_black, filter_nearest, repeat_disabl
 uniform sampler2D scalp_mask : hint_default_black, filter_linear, repeat_disable;
 uniform vec3 hair_color : source_color = vec3(0.5);
 uniform float roughness_min : hint_range(0.0, 1.0) = 0.55;
+uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
 
 void fragment() {
 	float hide = max(max(texture(hide_top, UV).r, texture(hide_bottom, UV).r), texture(hide_shoes, UV).r);
@@ -23,7 +24,7 @@ void fragment() {
 	vec3 base = texture(albedo_tex, UV).rgb;
 	ALBEDO = mix(base, hair_color, step(0.5, texture(scalp_mask, UV).r));
 	vec3 orm = texture(orm_tex, UV).rgb;
-	AO = orm.r;
+	AO = mix(1.0, orm.r, ao_strength);
 	ROUGHNESS = max(orm.g, roughness_min);
 	METALLIC = orm.b;
 	NORMAL_MAP = texture(normal_tex, UV).rgb;

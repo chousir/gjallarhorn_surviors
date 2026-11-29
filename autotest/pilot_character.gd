@@ -4,6 +4,8 @@ extends AutoTestScenario
 ## 身體用 character_body.gdshader 套隱藏遮罩與頭皮遮罩。
 ## 截圖：每個動作停在中間那一格，戰鬥鏡頭（55°、距離 40）與近拍各一張；
 ## 再用近拍看四種穿法（整套、沒穿上衣、沒穿下衣、沒穿鞋）的遮罩。
+## 最後把 AO 關掉，再拍一次揮砍與整套的近拍（檔名加 _noao），同一組光下比較 AO 的效果。
+## 光照固定（--time=、--weather=，預設正午、晴朗），每次跑的截圖才能互相比較。
 ## 模型檔不進版控（.gitignore）：找不到時情境判為失敗並說明。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -25,6 +27,8 @@ const CLOSE_HEIGHT: float = 1.6
 const CLOSE_TARGET_HEIGHT: float = 0.9
 ## 模型正面朝 +Z（glTF），玩家節點的正面是 -Z（Arena.facing_to_yaw）。
 const MODEL_YAW: float = PI
+const DEFAULT_TIME: String = "noon"
+const DEFAULT_WEATHER: String = "clear"
 
 var _arena: Arena
 var _model: Node3D
@@ -48,6 +52,10 @@ func run() -> void:
 	if not check(_arena != null, "已載入灰燼原野"):
 		return
 	_arena.debug_panel.set_invincible(true)
+	var time_id: String = args.get("time", DEFAULT_TIME)
+	var weather_id: String = args.get("weather", DEFAULT_WEATHER)
+	_arena._apply_ambience(RunAmbience.make(Arena._ambience_config(), time_id, weather_id))
+	print("[pilot_character] 光照 %s／%s" % [time_id, weather_id])
 	if not _attach_model():
 		return
 	await wait_seconds(1.0)
@@ -65,6 +73,23 @@ func run() -> void:
 	_wear(["top", "bottom"])
 	await _close_shot("outfit_no_shoes_close")
 	_wear(["top", "bottom", "shoes"])
+	await _close_shot("outfit_full_close_ao")
+	_set_ao(false)
+	await _close_shot("outfit_full_close_noao")
+	await _pose("slash", 0.5)
+	await _close_shot("slash_close_noao")
+	_set_ao(true)
+	await _close_shot("slash_close_ao")
+
+
+## AO 開關：身體用 shader 的 ao_strength，其他部件用匯入材質的 ao_enabled。
+func _set_ao(on: bool) -> void:
+	_body_material.set_shader_parameter("ao_strength", 1.0 if on else 0.0)
+	for part: String in _parts:
+		if part == "body_head":
+			continue
+		var material: BaseMaterial3D = _parts[part].mesh.surface_get_material(0) as BaseMaterial3D
+		material.ao_enabled = on
 
 
 func _attach_model() -> bool:

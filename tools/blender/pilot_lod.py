@@ -17,7 +17,7 @@
 3. Smart UV 展開與排列。
 4. Cycles（GPU）從高模烘到低模：法線（切線空間、OpenGL +Y）、BaseColor、ORM（後兩者把來源材質的貼圖暫時接到 Emission 再烘）。
 5. AO：只用這個部件自己的高模烘（其他部件不擋：衣服可以換，身體不能有衣服的影子），距離 AO_DISTANCE_M，
-   寫進 ORM 的 R（Tripo 的材質沒有 AO，原本 R 全是 1；2026-11-29）。另存 `<部件>_ao.png` 給人看。
+   取 max(AO, AO_FLOOR) 寫進 ORM 的 R（Tripo 的材質沒有 AO，原本 R 全是 1；2026-11-29）。另存原始的 `<部件>_ao.png` 給人看。
 6. 低模的材質：BaseColor + ORM（R 遮蔽、G 粗糙、B 金屬）+ 法線，貼圖存 PNG；匯出 `<部件>.glb`。
 
 `"ao_only": true`：讀已烘好的 `lod.blend`，只補烘 AO、重新匯出 glb，遮罩與算圖照 masks_only 重跑。
@@ -59,6 +59,9 @@ SCALP_CLOSE_RINGS = 3
 MASK_RES = 512
 AO_DISTANCE_M = 0.2  # AO 光線的長度：腋下、指縫、衣服的摺痕
 AO_SAMPLES = 64
+# ORM 裡的 AO 下限：衣服內面（朝著腿、封閉的褲管）烘出來接近 0，動作時翻到外面又照不到太陽，
+# 在 Godot 裡（AO 只壓環境光）會變成全黑的鋸齒三角形（2026-11-29 揮砍時的圍裙）。一般摺痕在 0.4 以上，不受影響。
+AO_FLOOR = 0.4
 
 
 def log(msg: str) -> None:
@@ -348,7 +351,7 @@ def bake_ao(name: str, low, srcs: list, mat, ext: float, out: pathlib.Path) -> d
     o = np.empty(w * h * 4, np.float32)
     orm.pixels.foreach_get(o)
     baked = a[0::4] > 0.0  # 沒烘到的空白處保持 1
-    o[0::4] = np.where(baked, a[0::4], 1.0)
+    o[0::4] = np.where(baked, np.maximum(a[0::4], AO_FLOOR), 1.0)
     orm.pixels.foreach_set(o)
     orm.update()
     save_image(orm, out / f"{name}_orm.png")
@@ -357,7 +360,8 @@ def bake_ao(name: str, low, srcs: list, mat, ext: float, out: pathlib.Path) -> d
     save_image(ao_img, out / f"{name}_ao.png")
     vals = a[0::4][baked]
     bpy.data.images.remove(ao_img)
-    return {"ao_mean": round(float(vals.mean()), 3), "ao_p05": round(float(np.percentile(vals, 5)), 3)}
+    return {"ao_mean": round(float(vals.mean()), 3), "ao_p05": round(float(np.percentile(vals, 5)), 3),
+            "floored_pct": round(float((vals < AO_FLOOR).mean() * 100), 1)}
 
 
 def save_image(img, path: pathlib.Path) -> None:
