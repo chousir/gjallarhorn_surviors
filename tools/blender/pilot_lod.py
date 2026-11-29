@@ -20,7 +20,7 @@
 
 全部部件做完後（設定裡有 body_head 與衣服時）：
 - 身體隱藏遮罩：每件衣服在身體 UV 上畫一張遮罩（`mask_hide_<部件>.png`，白 = 穿上時隱藏）。判斷：身體頂點沿法線往外 2.5 cm、
-  往內 3 cm 內碰到這件衣服。遊戲裡由身體的 shader 取樣遮罩捨棄像素，所以不依賴頂點順序，任何衣服都能換。
+  往內 4.5 cm 內碰到這件衣服（逐像素，見 08 4.2）。遊戲裡由身體的 shader 取樣遮罩捨棄像素，所以不依賴頂點順序，任何衣服都能換。
 - 頭皮遮罩：頭上被頭髮蓋住的區域（`mask_scalp_<髮型>.png`），遊戲裡染成髮色，補頭髮沒蓋滿的縫。
 - 身體的 FBX（給使用者上傳 Mixamo）：`body_head_mixamo.fbx`，含貼圖。
 - 檢視算圖：用遮罩刪掉身體被蓋住的面、頭皮塗成髮色，和全部低模一起算圖。
@@ -627,6 +627,13 @@ def preview_body(body, masks: list, scalp: tuple) -> tuple:
     return tex, clay
 
 
+def pack_generated_images() -> None:
+    """記憶體裡產生或改過的影像（檢視用的遮罩、塗了頭皮的貼圖）要打包進 .blend，否則重開時是空的。"""
+    for img in bpy.data.images:
+        if img.source == "GENERATED" or img.is_dirty:
+            img.pack()
+
+
 def mean_color(img) -> list:
     px = np.empty(img.size[0] * img.size[1] * 4, dtype=np.float32)
     img.pixels.foreach_get(px)
@@ -731,6 +738,7 @@ def main() -> int:
         tex_body, clay_body = preview_body(body, masks, scalp)
         others = [o for n, o in lows.items() if n != "body_head"]
         review = {"tex": [tex_body] + others, "clay": [clay_body] + others}
+    pack_generated_images()
     bpy.ops.wm.save_as_mainfile(filepath=str(out / "lod.blend"))
     (out / "lod_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     log("LOD " + json.dumps(report, ensure_ascii=False))
