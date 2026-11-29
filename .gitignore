@@ -28,6 +28,9 @@ art_source/tripo_raw/**/*
 art_source/mixamo/**/*.fbx
 art_source/mixamo/**/*.zip
 
+# 檢視用的試作資產（角色試作的 .glb 與遮罩，約 9 MB）：資產的版控方式在 WP7.0／7.1 定案前不進版控（2026-11-29）
+assets/models/review/
+
 # 匯出產物
 build/
 export/
