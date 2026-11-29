@@ -599,6 +599,15 @@ tools/gen_balance_guide.gd        【新增】產生 BALANCE_GUIDE.md；--check
 - **校正**：怪物等級（Base 1／8／15／25 的結算經驗）、藥水掉率與數值、吸血額度對嗜血連斬與狂怒流的影響。
 - **報告**：`docs/reports/phase-06b-balance.md`。
 
+**實作紀錄（WP6B.11 完成，後續工作包要知道的）**
+
+- 調參指南：`tools/gen_balance_guide.gd` 產生 `docs/BALANCE_GUIDE.md`，分三部分：有 schema 的平衡欄位（說明、單位、範圍、`x-impact`、規格；**不寫現行值**，現行值看工作台）、沒有 schema 的平衡區段（列欄位與型別）、資料檔索引。`--check=1` 在 `check.ps1`（「調參指南」那一步）：改了 schema 或新增資料檔沒重產就紅。
+- schema 新增五個檔（`levels`、`director`、`refine`、`trader`、`privileges`）並加進閘門的 `CORE_FILES`。`director` 只有 `elites` 逐欄記載，其他區段是寬鬆物件（引擎類）。
+- 資料唯一性 `tests/unit/test_data_unique.gd`：平衡區段跨檔唯一、各類 ID 同類唯一、技能 ID 唯一（`GameData` 載入時後讀的會蓋掉先讀的，不報錯）。
+- 重定基準：快照現在是新規則。測試改法有兩種：**測舊行為的**明確帶舊參數（例如 `_make_battle_with_caps({"lifesteal_per_second": 0.0})`、`test_skill_scales.OLD_CURVES`、特權測試關掉新技能優先）；**測數值的**改成新規則的期望值。30 項的前後數字在 `phase-06b-balance.md`。
+- 平衡矩陣的分片檔每次跑先刪掉（以前會接在上一次後面，合併時混進舊紀錄）。
+- `quality_damage` 的程式路徑（舊的數量詞條附帶傷害）現在沒有資料用到了，可以刪；沒有刪（範圍外，記在 backlog）。
+
 ## 8. 規格修訂一覽
 
 WP6B.0 已在 `01-spec.md` 加上新條目與修訂說明（標「WP6B.x 起生效」）；各工作包完成時把狀態改成已生效，並在追溯表（`06-acceptance.md` 第 5 節）更新。
@@ -648,7 +657,7 @@ WP6B.0 已在 `01-spec.md` 加上新條目與修訂說明（標「WP6B.x 起生�
 - [x] 雙效神祇、限時藥水、經驗等級差（WP6B.8）
 - [x] respones 第十節全部通過（WP6B.9，`test_balance_anchors` 與 fixture 的 `coverage` 列的測試）
 - [x] 工作台：6 個曲線子頁、承傷計算機、素質模擬器、總覽、匯出；公式一致性進 `check.ps1`（WP6B.10）
-- [ ] `BALANCE_GUIDE.md`、03-formulas、data/README、追溯表；重定基準；平衡回歸與 `stress_600` 沒有退步（WP6B.11）
+- [x] `BALANCE_GUIDE.md`、03-formulas、data/README、追溯表；重定基準；平衡回歸與 `stress_600` 沒有退步（WP6B.11；情境 45／45；`stress_600` 六次裡一次差 0.1 FPS 沒過最低門檻，沒有改執行期程式，判定雜訊，`phase-06b-balance.md`）
 
 ## 11. 使用者試玩清單
 

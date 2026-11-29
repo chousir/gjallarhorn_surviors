@@ -1,0 +1,136 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "侏儒行商",
+	"description": "data/economy/trader.json：販賣裝備與卡片的價格（16.2 節）。帳號的碎銀只有賣東西這一個來源。",
+	"x-data": [
+		"data/economy/trader.json"
+	],
+	"x-spec": "S1.10-04",
+	"type": "object",
+	"additionalProperties": false,
+	"required": [
+		"balance"
+	],
+	"properties": {
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"trader"
+			],
+			"properties": {
+				"trader": {
+					"description": "售價。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"silver_per_gear_score",
+						"marks_per_tier_by_quality",
+						"card_prices",
+						"bulk_count"
+					],
+					"properties": {
+						"silver_per_gear_score": {
+							"description": "裝備的碎銀售價 = round(這個數 × 單件戰備值)。",
+							"x-impact": "調高 → 賣裝備賺更多碎銀，精煉與重置更容易負擔。",
+							"type": "number",
+							"minimum": 0
+						},
+						"marks_per_tier_by_quality": {
+							"description": "裝備的盟約印記 = 品質的每階印記 × 階級；依品質（普通～傳說）。",
+							"type": "array",
+							"minItems": 5,
+							"maxItems": 5,
+							"items": {
+								"description": "每階印記。",
+								"type": "integer",
+								"minimum": 0
+							}
+						},
+						"card_prices": {
+							"description": "卡片售價，依怪物的階級。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"normal",
+								"miniboss",
+								"boss"
+							],
+							"properties": {
+								"normal": {
+									"description": "一般怪卡片的售價（每張）。",
+									"type": "object",
+									"additionalProperties": false,
+									"required": [
+										"silver",
+										"marks"
+									],
+									"properties": {
+										"silver": {
+											"description": "碎銀。",
+											"type": "integer",
+											"minimum": 0
+										},
+										"marks": {
+											"description": "盟約印記。",
+											"type": "integer",
+											"minimum": 0
+										}
+									}
+								},
+								"miniboss": {
+									"description": "頭目卡片的售價（每張）。",
+									"type": "object",
+									"additionalProperties": false,
+									"required": [
+										"silver",
+										"marks"
+									],
+									"properties": {
+										"silver": {
+											"description": "碎銀。",
+											"type": "integer",
+											"minimum": 0
+										},
+										"marks": {
+											"description": "盟約印記。",
+											"type": "integer",
+											"minimum": 0
+										}
+									}
+								},
+								"boss": {
+									"description": "災主卡片的售價（每張）。",
+									"type": "object",
+									"additionalProperties": false,
+									"required": [
+										"silver",
+										"marks"
+									],
+									"properties": {
+										"silver": {
+											"description": "碎銀。",
+											"type": "integer",
+											"minimum": 0
+										},
+										"marks": {
+											"description": "盟約印記。",
+											"type": "integer",
+											"minimum": 0
+										}
+									}
+								}
+							}
+						},
+						"bulk_count": {
+							"description": "買礦石的「一次多個」是幾個。",
+							"type": "integer",
+							"minimum": 1
+						}
+					}
+				}
+			}
+		}
+	}
+}

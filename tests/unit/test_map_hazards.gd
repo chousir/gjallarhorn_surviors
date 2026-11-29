@@ -179,7 +179,7 @@ func test_percent_damage_ignores_evasion_and_armor() -> void:
 	_battle.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, 10.0, "test"))
 	_battle.stats.block.add_modifier(Modifier.flat(StatIds.ARMOR, 1000.0, "test"))
 	_battle.stats.block.add_modifier(Modifier.flat(StatIds.DAMAGE_REDUCTION, 0.9, "test"))
-	assert_gt(_battle.stats.evasion_rate(), 0.5, "迴避很高")
+	assert_gte(_battle.stats.evasion_rate(), 0.5, "迴避到上限")
 	var max_hp: float = _battle.run.max_hp
 	hazards.step_player_ratios = PackedFloat32Array([0.2, 0.2])
 	hazards.step_player_sources = PackedInt32Array([-1, -1])

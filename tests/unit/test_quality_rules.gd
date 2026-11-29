@@ -1,6 +1,6 @@
 extends "res://tests/fixtures/baseline_test.gd"
 ## 品質與發現率（03-formulas.md 第 13、16 節，SX-27、S1.9-04）：指數發現率、強化倍率與傳說 dual、
-## 頭目排除低品質、武器品質倍率。用明確參數測（凍結快照是舊設定：shift、倍率全 1、clamp）；
+## 頭目排除低品質、武器品質倍率。用明確參數測（新舊模型都測：exponential 與 shift、倍率、exclude 與 clamp）；
 ## 最後幾個測試讀現行資料，確認切換後的值。
 
 const TOLERANCE: float = 0.0001

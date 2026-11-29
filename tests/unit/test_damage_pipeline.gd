@@ -57,10 +57,10 @@ func _contact(battle: Battle, raws: Array[float]) -> void:
 func test_armor_reduction_and_def_apply_in_order() -> void:
 	var battle: Battle = _make_battle()
 	var stats: CharacterStats = battle.stats
-	# 迴避率壓到 0（加成 −1）；減傷 20%；DEF 100 → 50%。
+	# 迴避率壓到 0（加成 −1）；減傷 20%；DEF 80 → 80 / (80 + 80) = 50%。
 	stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -1.0, "test"))
 	stats.block.add_modifier(Modifier.flat(StatIds.DAMAGE_REDUCTION, 0.2, "test"))
-	stats.block.add_modifier(Modifier.flat(StatIds.DEF, 100.0, "test"))
+	stats.block.add_modifier(Modifier.flat(StatIds.DEF, 80.0, "test"))
 	var before: float = battle.run.hp
 	_contact(battle, [50.0, 3.0])
 	# (50 − 5) × 0.8 × 0.5 = 18；(3 − 5) → 最低 1。
@@ -102,7 +102,7 @@ func test_reduction_cap_sixty_percent() -> void:
 func test_evasion_produces_miss_and_no_damage() -> void:
 	var battle: Battle = _make_battle()
 	battle.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, 1.0, "test"))
-	assert_almost_eq(battle.stats.evasion_rate(), 0.75, EPSILON, "迴避上限 75%")
+	assert_almost_eq(battle.stats.evasion_rate(), 0.5, EPSILON, "迴避上限 50%")
 	var raws: Array[float] = []
 	for k: int in 400:
 		raws.append(10.0)
@@ -113,7 +113,7 @@ func test_evasion_produces_miss_and_no_damage() -> void:
 	_contact(battle, raws)
 	var misses: int = battle.step_misses
 	assert_eq(misses + battle.step_hits_taken, 400, "每一下不是 Miss 就是命中")
-	assert_between(misses, 270, 330, "約 75%% 迴避（%d／400）" % misses)
+	assert_between(misses, 170, 230, "約 50%% 迴避（%d／400）" % misses)
 	assert_almost_eq(
 		before - battle.run.hp, battle.step_hits_taken * 5.0, EPSILON, "Miss 不扣血；命中 10 − 5"
 	)
@@ -138,8 +138,9 @@ func test_crit_multiplies_damage() -> void:
 	assert_false(plain.calculator.last_crit, "沒有爆擊")
 
 
+## 吸血額度設成 0（不設上限），只看吸血本身的規則；額度另有 test_lifesteal_limited_by_budget。
 func test_lifesteal_counts_direct_hits_only() -> void:
-	var battle: Battle = _make_battle()
+	var battle: Battle = _make_battle_with_caps({"lifesteal_per_second": 0.0})
 	battle.stats.block.add_modifier(Modifier.flat(StatIds.LIFESTEAL, 0.5, "test"))
 	battle.run.hp = 50.0
 	var enemies: EnemyManager = battle.enemies
@@ -155,7 +156,7 @@ func test_lifesteal_counts_direct_hits_only() -> void:
 
 ## 溢出的傷害不吸血：怪物只剩 8 HP 時打 20，只回 8 × 50%；傷害數字與累計仍是 20。
 func test_lifesteal_ignores_overkill() -> void:
-	var battle: Battle = _make_battle()
+	var battle: Battle = _make_battle_with_caps({"lifesteal_per_second": 0.0})
 	battle.stats.block.add_modifier(Modifier.flat(StatIds.LIFESTEAL, 0.5, "test"))
 	battle.run.hp = 50.0
 	var enemies: EnemyManager = battle.enemies
@@ -194,7 +195,7 @@ func test_lifesteal_limited_by_budget() -> void:
 	assert_almost_eq(battle.run.hp, 545.0, EPSILON, "半秒回補 15")
 
 
-## 承傷依 caps.damage_rounding 四捨五入；預設（快照）不取整。
+## 承傷依 caps.damage_rounding：round 四捨五入（現行），none 不取整（舊規則）。
 func test_damage_rounding_from_caps() -> void:
 	var battle: Battle = _make_battle_with_caps({"damage_rounding": "round"})
 	battle.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -1.0, "test"))
@@ -202,12 +203,12 @@ func test_damage_rounding_from_caps() -> void:
 	var before: float = battle.run.hp
 	_contact(battle, [12.0])
 	assert_almost_eq(before - battle.run.hp, 6.0, EPSILON, "(12 − 5) × 0.9 = 6.3 → 6")
-	var old: Battle = _make_battle()
+	var old: Battle = _make_battle_with_caps({"damage_rounding": "none"})
 	old.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -1.0, "test"))
 	old.stats.block.add_modifier(Modifier.flat(StatIds.DAMAGE_REDUCTION, 0.1, "test"))
 	before = old.run.hp
 	_contact(old, [12.0])
-	assert_almost_eq(before - old.run.hp, 6.3, EPSILON, "快照：不取整")
+	assert_almost_eq(before - old.run.hp, 6.3, EPSILON, "none：不取整")
 
 
 func test_natural_regen() -> void:

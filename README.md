@@ -19,7 +19,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.t
 
 ## 想改數值：去哪個檔
 
-所有數值都在 `data/`，**詳細說明在 [`data/README.md`](data/README.md)**（每個檔的欄位、怎麼新增怪物／卡片／裝備／技能、改完要跑什麼）。
+所有數值都在 `data/`，**詳細說明在 [`data/README.md`](data/README.md)**（每個檔的欄位、怎麼新增怪物／卡片／裝備／技能、改完要跑什麼）。數值核心的每個欄位（意義、範圍、調大調小的影響、對應公式）在 [`docs/BALANCE_GUIDE.md`](docs/BALANCE_GUIDE.md)；要邊看曲線邊調，用瀏覽器開調參工作台 `tools/balance_workbench.html`。
 
 | 想改的東西 | 檔案 |
 | --- | --- |
@@ -29,7 +29,9 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.t
 | 職業（基礎生命、初始素質、初始裝備、普攻被動） | `data/classes/<職業>.json` |
 | 技能（倍率、冷卻、射程、數量） | `data/skills/<職業>/<技能>.json` |
 | 天賦樹 | `data/talents/<職業>.json` |
-| 素質點數的花費與上限 | `data/stats/attributes.json` |
+| 素質（點數的花費與上限、ATK／MATK 等衍生數值的算式） | `data/stats/attributes.json` |
+| 收益遞減曲線與上限（冷卻、DEF、範圍、射程、移速、經驗等級差、迴避與減傷上限） | `data/stats/curves.json` |
+| 限時藥水 | `data/economy/potions.json` |
 | 升級卡、技能強化詞條 | `data/draft/level_up.json` |
 | 寶箱道具、神祇、抽選特權 | `data/draft/` |
 | 品質機率（升級卡與裝備掉落共用） | `data/stats/quality.json` |
@@ -45,7 +47,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.t
 
 - **某隻怪的血量**：`data/monsters/ashen_marches.json`，找到那隻怪（例如 `"name": "荒原野豬"`），改 `max_hp`。
 - **某張卡加 STR**：`data/cards/ashen_marches.json`，找到 `card_<怪物 ID>`，改 `effects` 裡 `"stat": "str"` 那筆的 `value`。
-- **某個素質的加成**（1 點 STR 加多少 ATK 這類）：目前是 `core/formulas.gd` 開頭的常數（規格書定的值）；WP6A.5 之後改到 `data/stats/attributes.json`。
+- **某個素質的加成**（1 點 STR 加多少 ATK 這類）：`data/stats/attributes.json` 的 `attribute_formulas`（算式字串，寫法見 `data/README.md`「算式」）。
 
 ## 3D 模型與其他素材
 

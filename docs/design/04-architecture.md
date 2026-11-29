@@ -46,7 +46,7 @@ _reference/      參考資料（含 .gdignore，Godot 不匯入）
 
 | 名稱 | 職責 |
 | --- | --- |
-| `GameData` | 啟動時載入並驗證 `data/*.json`，提供依 ID 查詢 |
+| `GameData` | 啟動時載入 `data/*.json`，提供依 ID 查詢；驗證不在這裡，在資料閘門（`tests/gates/test_gate_schema.gd` 照 `docs/schema/`）與資料測試（`test_data_schema*.gd`、`test_data_unique.gd`） |
 | `SaveManager` | 讀寫帳號與角色存檔、遷移、備份 |
 | `EventBus` | 跨系統訊號（擊殺、升級、拾取、成就進度） |
 | `Session` | 目前登入的角色、目前場景流程（標題 → 主城 → 遠征 → 結算） |
@@ -262,7 +262,7 @@ source_kind: BASE | ATTRIBUTE | EQUIPMENT | CARD | TALENT | RUN_LEVEL | RUN_ITEM
 
 名稱以資料檔的 `name`、`desc` 為準，`tools/sync_strings.gd` 同步到 `data/strings/zh_TW.csv`（對應規則在 `tools/data_strings.gd`，`test_gate_strings` 檢查兩邊一致）。
 
-每份資料在 `tests/unit/test_data_schema.gd` 驗證必要欄位、ID 唯一、交叉引用存在。
+每份資料在 `tests/unit/test_data_schema.gd` 驗證必要欄位、交叉引用存在；ID 與平衡區段的唯一性在 `test_data_unique.gd`；數值核心的型別與範圍在 schema 閘門（`docs/schema/`、`tests/gates/test_gate_schema.gd`）。
 
 地圖版面（WP1.1 起）：`layout` 是邏輯與顯示共用的唯一來源，座標為 XZ 平面的 `[x, z]`（1 單位 ≈ 1 公尺；畫面右方 = +X、畫面下方 = +Z）。
 

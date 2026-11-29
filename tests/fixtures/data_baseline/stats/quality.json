@@ -1,13 +1,13 @@
 {
 	"balance": {
 		"quality": {
-			"quality_base": [50.0, 28.0, 15.0, 6.0, 1.0],
+			"quality_base": [54.4, 24.7, 12.9, 6.5, 1.5],
 			"quality_shift_per_10pct": 5.0,
 			"quality_shift_split": [2.0, 1.5, 1.0, 0.5],
-			"discovery_model": "shift",
-			"upgrade_multipliers": [1.0, 1.0, 1.0, 1.0, 1.0],
-			"integer_upgrades": [1, 1, 1, 1, 1],
-			"legendary_upgrade_mode": "none"
+			"discovery_model": "exponential",
+			"upgrade_multipliers": [1.0, 1.25, 1.5, 2.0, 3.0],
+			"integer_upgrades": [1, 1, 1, 2, 3],
+			"legendary_upgrade_mode": "dual_epic_plus_rare"
 		}
 	}
 }

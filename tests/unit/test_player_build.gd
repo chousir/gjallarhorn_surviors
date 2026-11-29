@@ -92,6 +92,9 @@ func _count_card(skill_id: String, quality: int) -> DraftCard:
 ## 數量卡疊了 20 張仍出現（max_stacks 0）；資料寫上限時照樣擋住。
 func test_count_cards_have_no_cap() -> void:
 	var context: DraftContext = _battle.draft_context()
+	# 只看數量卡的上限：關掉新技能優先，不然技能欄未滿時三張都是新技能。
+	context.config = context.config.duplicate()
+	context.config[DraftPool.NEW_SKILL_PRIORITY] = false
 	context.affix_stacks = {"sw_basic": {"targets": 20}}
 	var offered: bool = false
 	for card: DraftCard in DraftPool.candidates(context):

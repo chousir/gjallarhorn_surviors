@@ -95,11 +95,11 @@ func test_tooltip_values_follow_formulas() -> void:
 	bash.add_affix(SkillInstance.AFFIX_COOLDOWN, 10.0)
 	battle.stats.block.add_modifier(Modifier.flat(StatIds.HASTE, 100.0, "test"))
 	var text: String = "\n".join(SkillTooltip.lines(battle, bash))
-	# 3 × 100 ÷ (100 + 100) × (1 − 0.25 × 10 ÷ 30) = 1.375 秒，比基礎值短 54%。
+	# 冷卻點數併入急速（SX-25）：3 ÷ (1 + (100 + 10) ÷ 100) = 1.4286 秒，比基礎值短 52%。
 	assert_string_contains(
 		text,
-		SkillTooltip.tr_key("UI_TOOLTIP_COOLDOWN_REDUCED") % [1.375, 54],
-		"冷卻含急速與冷卻縮減點數，並寫出縮短的百分比"
+		SkillTooltip.tr_key("UI_TOOLTIP_COOLDOWN_REDUCED") % [3.0 / 2.1, 52],
+		"冷卻含急速與冷卻點數，並寫出縮短的百分比"
 	)
 	assert_string_contains(text, "%s +20%%" % SkillTooltip.tr_key("AFFIX_DAMAGE"), "強化來源列出傷害 +20%")
 	assert_string_contains(text, "%s +10" % SkillTooltip.tr_key("AFFIX_COOLDOWN"), "強化來源列出冷卻縮減 +10")

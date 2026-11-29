@@ -6,8 +6,8 @@
 ## 合併規則（先看這段）
 
 - **同一個目錄的檔會合併**：例如 `monsters/` 底下每個檔的 `mobs` 接成同一張怪物表。檔名只是分類，遊戲不認檔名（技能與地圖例外：一檔一筆，ID 要和檔名一樣）。
-- **`balance` 物件**：放「平衡區段」（全域參數）。每個檔都可以有 `balance`，載入時全部合成一份，程式用 `GameData.get_balance_section("區段名")` 讀。**同一個區段名只能出現在一個檔**，重複會報錯。
-- **ID 不能重複**：怪物、技能、地圖、神祇、道具……的 `id` 重複會報錯（`push_error`，測試會失敗）。
+- **`balance` 物件**：放「平衡區段」（全域參數）。每個檔都可以有 `balance`，載入時全部合成一份，程式用 `GameData.get_balance_section("區段名")` 讀。**同一個區段名只能出現在一個檔**：載入時後讀的會蓋掉先讀的、不會報錯，由測試 `tests/unit/test_data_unique.gd` 擋（`check.ps1` 會變紅）。
+- **ID 不能重複**：怪物、技能、地圖、神祇、道具、藥水、卡片、天賦……的 `id` 在同一類裡重複時，載入不會報錯（後讀的蓋掉先讀的），由資料測試擋（`test_data_unique.gd`、`test_data_schema.gd`；`check.ps1` 會變紅）。
 - **`name`、`desc`**：中文名稱與說明。遊戲執行時讀的是翻譯表 `strings/zh_TW.csv`，所以**改了 `name` 或 `desc` 要跑 `sync_strings`**（見最後一節），測試會檢查兩邊一致。
 - **`order`**：職業檔的排列順序（選角畫面由小到大）。
 - **數字**：JSON 讀回來一律是浮點數；整數欄位（等級、數量）寫整數即可。
@@ -141,6 +141,18 @@
 留在程式裡的公式（每一下都要算的傷害與承傷、冷卻曲線、本局等級）只把係數放在資料檔：`stats/curves.json` 的 `curves`、`caps`，`progression/levels.json` 的 `run_level`。規格值（烤肉 15%／至少 30 在 `meat`、滑桿每項 20% 在 `difficulty.loot_bonus_per_slider`、裝備階級成長 10% 在 `gear.base_tier_growth`、貫穿上限 75% 與減傷上限 60% 在 `caps`）由閘門 `test_gate_formulas` 鎖住。
 
 **Schema**：數值核心的資料檔在 `docs/schema/*.schema.json` 有 JSON Schema（每個欄位的意義、單位、範圍、調大調小的影響 `x-impact`、規格 ID `x-spec`）。閘門 `tests/gates/test_gate_schema.gd` 逐檔驗證，**不得有 schema 沒記載的欄位**：新增欄位時先在 schema 補上說明。
+
+**調參指南** `docs/BALANCE_GUIDE.md`：由 `tools/gen_balance_guide.gd` 從 schema 與資料產生（不要手改），列出數值核心每個欄位的意義、範圍、影響與規格，以及引擎類區段的欄位與型別。改了 schema 的說明、或資料多了／少了欄位，要重跑（`check.ps1` 的「調參指南」會擋）：
+
+```powershell
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/gen_balance_guide.gd
+```
+
+**調參工作台** `tools/balance_workbench.html`（瀏覽器直接開）：曲線子頁（拖滑桿看曲線與錨點）、承傷計算機、素質模擬器、總覽、匯出。改完按「下載」逐檔存，或在 Edge／Chrome 按「寫回 data 資料夾」直接覆蓋；匯出只改已經存在的值，不新增、不刪除鍵。頁面讀的是 `tools/workbench/wb_data.js`（資料與 schema 的快照）：`data/` 或 schema 改了要重產，或在頁面按「讀取 data 資料夾」讀最新的檔：
+
+```powershell
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/build_workbench.gd
+```
 
 ## 怪物技能
 

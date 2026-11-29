@@ -1,0 +1,111 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "生成導演與菁英",
+	"description": "data/world/director.json：生成、波次事件、菁英、難度滑桿。菁英（elites）是數值核心，逐欄記載；其他區段是引擎類，欄位與說明見調參指南的「其他區段」。",
+	"x-data": [
+		"data/world/director.json"
+	],
+	"x-spec": "D-13、第 19 節",
+	"type": "object",
+	"additionalProperties": false,
+	"required": [
+		"balance"
+	],
+	"properties": {
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"spawner",
+				"director",
+				"events",
+				"elites",
+				"difficulty"
+			],
+			"properties": {
+				"spawner": {
+					"description": "怪物生成（位置、場上上限、回收）。引擎類。",
+					"type": "object",
+					"required": [],
+					"properties": {}
+				},
+				"director": {
+					"description": "生成導演（波次的節奏）。引擎類。",
+					"type": "object",
+					"required": [],
+					"properties": {}
+				},
+				"events": {
+					"description": "波次事件（突襲小隊、定點防守、攻城）。引擎類。",
+					"type": "object",
+					"required": [],
+					"properties": {}
+				},
+				"elites": {
+					"description": "菁英：每種一般怪的強化版，死亡時掉寶箱（D-13、14.1 節）。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"scale",
+						"hp_multiplier",
+						"damage_multiplier",
+						"xp_multiplier",
+						"first_time",
+						"interval",
+						"interval_jitter"
+					],
+					"properties": {
+						"scale": {
+							"description": "體型倍率（外觀與碰撞半徑；碰撞不超過一般怪的最大半徑）。",
+							"type": "number",
+							"minimum": 0
+						},
+						"hp_multiplier": {
+							"description": "HP 倍率（× 原本那種怪）。",
+							"x-impact": "調高 → 菁英更難打，寶箱來得更慢。",
+							"type": "number",
+							"minimum": 0
+						},
+						"damage_multiplier": {
+							"description": "傷害倍率。",
+							"x-impact": "調高 → 菁英更危險。",
+							"type": "number",
+							"minimum": 0
+						},
+						"xp_multiplier": {
+							"description": "經驗倍率（魂晶的局內與結算經驗都乘）。",
+							"x-impact": "調高 → 打菁英升級更快。",
+							"type": "number",
+							"minimum": 0
+						},
+						"first_time": {
+							"description": "沒有波次表時第一隻的時間（秒）；有波次表時用波次的 first_elite。",
+							"x-unit": "秒",
+							"type": "number",
+							"minimum": 0
+						},
+						"interval": {
+							"description": "沒有波次表時的間隔（秒）。",
+							"x-unit": "秒",
+							"type": "number",
+							"minimum": 0
+						},
+						"interval_jitter": {
+							"description": "間隔的隨機浮動（± 秒）。",
+							"x-unit": "秒",
+							"type": "number",
+							"minimum": 0
+						}
+					}
+				},
+				"difficulty": {
+					"description": "難度滑桿（第 15 節）。",
+					"type": "object",
+					"required": [],
+					"properties": {}
+				}
+			}
+		}
+	}
+}

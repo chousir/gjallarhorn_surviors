@@ -1,7 +1,7 @@
 extends GutTest
 ## 防禦與素質（03-formulas.md 第 1、7、9、10 節，SX-25、SX-26）：承傷取整、計入迴避的平均承傷、
 ## 迴避上限、吸血每秒額度（HealBudget）、素質有效點數（EffectiveAttributes）。
-## 用明確參數測，不依賴現行資料的值（凍結快照是舊設定：不取整、迴避 75%、吸血不限、素質 linear）。
+## 用明確參數測，不依賴資料的值（新舊規則都測：取整與不取整、迴避 50% 與 75%、吸血有無額度、素質遞減與 linear）。
 
 const TOLERANCE: float = 0.0001
 const DEF_80: Dictionary = {"type": "ratio", "constant": 80.0}

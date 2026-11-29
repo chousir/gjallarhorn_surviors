@@ -146,13 +146,14 @@ func test_basic_attack_affixes() -> void:
 	_battle.apply_card(_card("sw_basic", "range", 0.1))
 	_battle.apply_card(_card("sw_basic", "targets", 1.0))
 	assert_almost_eq(attack.multiplier, base_multiplier * 1.2, EPSILON, "傷害詞條 +20%")
-	assert_almost_eq(attack.reach, base_reach * 1.1, EPSILON, "射程詞條 +10%")
+	# 射程加成過雙曲曲線 x / (1 + x / 2)（SX-25）：+10% → +9.52%。
+	assert_almost_eq(attack.reach, base_reach * (1.0 + 0.1 / 1.05), EPSILON, "射程詞條 +10% 過曲線")
 	assert_eq(attack.target_count(), 2, "數量詞條 +1：一次打兩個目標")
 	assert_eq(attack.level, 4, "三張強化卡：Lv.4")
 	assert_eq(_battle.affix_stacks["sw_basic"], {"damage": 1, "range": 1, "targets": 1}, "記下張數")
 
 
-## 普攻的冷卻縮減點數加進普攻急速：間隔 = 武器間隔 × 100 ÷ (100 + 急速 + 0.17 × DEX + 點數)。
+## 普攻的冷卻點數加進普攻急速（SX-25）：間隔 = 武器間隔 × 100 ÷ (100 + 急速 + 0.17 × DEX + 點數)。
 func test_basic_attack_cooldown_points() -> void:
 	for class_id: String in ["swordsman", "mage"]:
 		_battle = _make(class_id)
@@ -169,16 +170,16 @@ func test_basic_attack_cooldown_points() -> void:
 		_battle.apply_card(_card(_battle.attack.id, "cooldown", 12.0))
 		assert_almost_eq(
 			_battle.basic_attack_interval(),
-			base * (1.0 - 0.25 * 19.5 / 39.5) * 100.0 / (100.0 + haste),
+			base * 100.0 / (100.0 + haste + 19.5),
 			EPSILON,
-			"%s 兩張冷卻縮減 7.5 + 12（縮減 12.3%%，WP3B.1）" % class_id
+			"%s 兩張冷卻 7.5 + 12 點併入急速" % class_id
 		)
 
 
-## 冷卻縮減點數依品質 6／7.5／9／10.5／12（03-formulas.md 第 13 節）。
+## 冷卻點數依品質：基礎 6 × 強化倍率 1／1.25／1.5／2，傳說 = 史詩 + 稀有 = 21（SX-27）。
 func test_cooldown_points_by_quality() -> void:
 	_battle = _make("swordsman")
-	var expected: PackedFloat32Array = [6.0, 7.5, 9.0, 10.5, 12.0]
+	var expected: PackedFloat32Array = [6.0, 7.5, 9.0, 12.0, 21.0]
 	for quality: int in 5:
 		assert_almost_eq(
 			DraftPool.affix_value(_battle.draft_context(), "cooldown", quality),

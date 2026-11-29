@@ -1,7 +1,7 @@
 extends "res://tests/fixtures/baseline_test.gd"
 ## 經驗等級差與結算經驗（03-formulas.md 第 21 節、第 3 節第 17～18 項）：錨點、魂晶帶打折後的結算經驗、
 ## 魂晶合併時分別相加、RunState 的累計與比例、經驗加成要不要乘到結算經驗、擊殺時依怪物等級打折、
-## 結算畫面那一行。快照的 exp_level 關著（舊行為：結算經驗 = 局內經驗）；最後兩項讀現行資料。
+## 結算畫面那一行。關掉 exp_level 時是舊行為（結算經驗 = 局內經驗）；最後兩項讀現行資料。
 
 const EPSILON: float = 1e-6
 const HALVING: Dictionary = {"type": "halving", "base": 0.5, "floor": 0.01, "enabled": true}
@@ -77,11 +77,12 @@ func test_run_state_settlement() -> void:
 	assert_eq(RunState.new(100.0, {}).settlement_ratio(), 1.0, "沒有經驗時是 1")
 
 
-## 撿到時：局內經驗乘經驗加成；結算經驗依 settlement_uses_xp_gain（快照 true = 舊行為）。
+## 撿到時：局內經驗乘經驗加成；結算經驗依 settlement_uses_xp_gain（true = 舊行為，也乘；資料是 false）。
+## 魂晶的結算經驗直接給 2.5，和等級差無關。
 func test_xp_gain_and_settlement() -> void:
 	var battle: Battle = _battle()
-	assert_true(battle.settlement_uses_xp_gain, "快照沒有這個鍵 → true")
-	assert_false(bool(battle.exp_level.get("enabled", true)), "快照的經驗等級差關著")
+	assert_false(battle.settlement_uses_xp_gain, "資料：結算不乘經驗加成")
+	battle.settlement_uses_xp_gain = true
 	battle.stats.block.add_modifier(Modifier.flat(StatIds.XP_GAIN, 0.5, "test"))
 	battle.pickups.drop(Vector2.ZERO, 10.0, 2.5)
 	battle.pickups.step(0.1, Vector2.ZERO)
@@ -98,9 +99,11 @@ func test_xp_gain_and_settlement() -> void:
 	assert_almost_eq(battle.run.settlement_full_xp, 25.0, EPSILON, "未打折也不乘")
 
 
-## 快照（等級差關著）：擊殺掉的魂晶結算經驗 = 經驗，整局 settlement_xp 和 total_xp 一位不差。
-func test_snapshot_settlement_equals_total() -> void:
+## 等級差關著（舊行為）：擊殺掉的魂晶結算經驗 = 經驗，整局 settlement_xp 和 total_xp 一位不差。
+func test_disabled_settlement_equals_total() -> void:
 	var battle: Battle = _battle()
+	battle.exp_level = battle.exp_level.duplicate()
+	battle.exp_level["enabled"] = false
 	battle.base_level = 50
 	for monster_id: String in ["mob_boar", "mob_troll_whelp", "mini_boar_king"]:
 		_kill(battle, monster_id)

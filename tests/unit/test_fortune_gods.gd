@@ -109,11 +109,12 @@ func test_shares_the_god_slot() -> void:
 	assert_eq(GodSlot.held(_battle), "god_modi", "換成摩迪")
 
 
-## 凍結快照的權重是 0：寶箱不出雙效神祇（舊行為）。
-func test_snapshot_never_draws_fortune_gods() -> void:
+## 權重 0（舊行為）：寶箱不出雙效神祇。
+func test_zero_weight_never_draws_fortune_gods() -> void:
 	_setup()
 	var context: DraftContext = _battle.draft_context()
-	assert_eq(context.fortune_weight, 0.0, "快照的權重 0")
+	assert_eq(context.fortune_weight, 1.0, "資料的權重 1")
+	context.fortune_weight = 0.0
 	assert_true(DraftPool.fortune_candidates(context).is_empty(), "沒有候選")
 	var rng: Rng = Rng.new(7)
 	for n: int in 500:

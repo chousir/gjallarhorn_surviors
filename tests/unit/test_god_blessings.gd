@@ -397,8 +397,8 @@ func test_chest_sampling_matches_weights() -> void:
 	var total_weight: float = 0.0
 	for card: DraftCard in DraftPool.chest_candidates(context, context.item_weight):
 		total_weight += card.weight
-	# 劍士：26 件道具 + 維達（權重 2）+ 5 位一般神祇。
-	assert_almost_eq(total_weight, 33.0, EPSILON, "卡池總權重")
+	# 劍士：26 件道具 + 維達（權重 2）+ 5 位一般神祇 + 3 位雙效神祇（權重 1）。
+	assert_almost_eq(total_weight, 36.0, EPSILON, "卡池總權重")
 	var rng: Rng = Rng.new(5)
 	var gods: Dictionary = {}
 	var affixes: Dictionary = {}

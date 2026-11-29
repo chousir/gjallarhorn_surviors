@@ -273,9 +273,9 @@ func test_crit_double_cast_evasion() -> void:
 	)
 	assert_almost_eq(
 		_capped("evasion_rate", StatCaps.EVASION, {"agility": 400, "luck": 100}, [0.0]),
-		0.75,
+		0.5,
 		TOLERANCE,
-		"迴避上限 75%"
+		"迴避上限 50%"
 	)
 
 
@@ -332,10 +332,11 @@ func test_damage_taken_vectors() -> void:
 
 func test_def_percent() -> void:
 	var constant: float = float(_curve("def").get("constant", 0.0))
-	assert_almost_eq(constant, 100.0, TOLERANCE, "DEF% 常數 100")
-	assert_almost_eq(Formulas.def_percent(100.0, constant), 0.5, TOLERANCE, "DEF 100 → 50%")
+	assert_almost_eq(constant, 80.0, TOLERANCE, "DEF% 常數 80（SX-25）")
+	assert_almost_eq(Formulas.def_percent(80.0, constant), 0.5, TOLERANCE, "DEF 80 → 50%")
 	assert_almost_eq(Formulas.def_percent(0.0, constant), 0.0, TOLERANCE, "DEF 0 → 0%")
-	assert_almost_eq(Formulas.def_percent(300.0, constant), 0.75, TOLERANCE, "DEF 300 → 75%")
+	assert_almost_eq(Formulas.def_percent(240.0, constant), 0.75, TOLERANCE, "DEF 240 → 75%")
+	assert_almost_eq(Formulas.def_percent(100.0, 100.0), 0.5, TOLERANCE, "舊常數 100：DEF 100 → 50%")
 
 
 # ---- 第 10 節：生命回復 ----

@@ -2,8 +2,8 @@ extends "res://tests/fixtures/baseline_test.gd"
 ## respones 第十節的驗收測試：錨點、邊界、連續性、卡池規則。
 ## 錨點與輸入在 tests/fixtures/balance_anchors.json（瀏覽器調參工作台共用）。
 ## 每個錨點用明確參數測一次、用現行資料（data/）再測一次：現行資料這一半是規格鎖（同
-## test_gate_formulas.test_spec_values_are_locked），資料偏離 respones 就會變紅。凍結快照是舊設定，
-## 不拿來測錨點。其他測試已涵蓋的項目登記在 fixture 的 coverage。
+## test_gate_formulas.test_spec_values_are_locked），資料偏離 respones 就會變紅。凍結快照會隨重定基準
+## 改變，不拿來測錨點。其他測試已涵蓋的項目登記在 fixture 的 coverage。
 
 const FIXTURE_PATH: String = "res://tests/fixtures/balance_anchors.json"
 const EPSILON: float = 1e-6

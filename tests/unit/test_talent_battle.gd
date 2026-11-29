@@ -108,12 +108,17 @@ func test_cleave_and_blade_dance() -> void:
 	assert_eq(_battle.attack.cleave_ratio, 0.0, "拿掉天賦就沒有橫掃")
 
 
-## 普攻：迅斬（冷卻縮減點數 20 = −12.5%）、沉刃（傷害 +30%）。
+## 普攻：迅斬（冷卻點數 20，併入普攻急速）、沉刃（傷害 +30%）。
 func test_basic_attack_talents() -> void:
 	var interval: float = _battle.basic_attack_interval()
+	var haste: float = 100.0 * _battle.basic_attack_base_interval() / interval - 100.0
 	var multiplier: float = _battle.attack.multiplier
 	_apply({"tal_sw_swift_cut": 5, "tal_sw_heavy_edge": 5})
-	assert_almost_eq(_battle.basic_attack_interval(), interval * 0.875, EPSILON)
+	assert_almost_eq(
+		_battle.basic_attack_interval(),
+		_battle.basic_attack_base_interval() * 100.0 / (100.0 + haste + 20.0),
+		EPSILON
+	)
 	assert_almost_eq(_battle.attack.multiplier, multiplier * 1.3, EPSILON)
 
 

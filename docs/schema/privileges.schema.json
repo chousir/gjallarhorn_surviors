@@ -1,0 +1,215 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "抽選特權",
+	"description": "data/draft/privileges.json：重抽、放逐、專注、變換神祇的上限、初始等級與升級花費（第 18 節）。",
+	"x-data": [
+		"data/draft/privileges.json"
+	],
+	"x-spec": "第 18 節",
+	"type": "object",
+	"additionalProperties": false,
+	"required": [
+		"balance"
+	],
+	"properties": {
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"privileges"
+			],
+			"properties": {
+				"privileges": {
+					"description": "五種特權。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"reroll_all",
+						"reroll_card",
+						"banish",
+						"focus",
+						"swap_god"
+					],
+					"properties": {
+						"reroll_all": {
+							"description": "重抽全部：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"max",
+								"initial",
+								"cost_base",
+								"cost_step"
+							],
+							"properties": {
+								"max": {
+									"description": "等級上限（規格）。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"initial": {
+									"description": "初始等級（不花點數）。",
+									"x-impact": "調高 → 開局就有更多次數。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"cost_base": {
+									"description": "第一次升級的點數。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"cost_step": {
+									"description": "每多升一級多花的點數（取 floor）。",
+									"x-impact": "調高 → 後面幾級更貴。",
+									"type": "number",
+									"minimum": 0
+								}
+							}
+						},
+						"reroll_card": {
+							"description": "重抽卡片：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"max",
+								"initial",
+								"cost_base",
+								"cost_step"
+							],
+							"properties": {
+								"max": {
+									"description": "等級上限（規格）。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"initial": {
+									"description": "初始等級（不花點數）。",
+									"x-impact": "調高 → 開局就有更多次數。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"cost_base": {
+									"description": "第一次升級的點數。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"cost_step": {
+									"description": "每多升一級多花的點數（取 floor）。",
+									"x-impact": "調高 → 後面幾級更貴。",
+									"type": "number",
+									"minimum": 0
+								}
+							}
+						},
+						"banish": {
+							"description": "放逐：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"max",
+								"initial",
+								"cost_base",
+								"cost_step"
+							],
+							"properties": {
+								"max": {
+									"description": "等級上限（規格）。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"initial": {
+									"description": "初始等級（不花點數）。",
+									"x-impact": "調高 → 開局就有更多次數。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"cost_base": {
+									"description": "第一次升級的點數。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"cost_step": {
+									"description": "每多升一級多花的點數（取 floor）。",
+									"x-impact": "調高 → 後面幾級更貴。",
+									"type": "number",
+									"minimum": 0
+								}
+							}
+						},
+						"focus": {
+							"description": "專注：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"max",
+								"initial",
+								"cost_base",
+								"cost_step"
+							],
+							"properties": {
+								"max": {
+									"description": "等級上限（規格）。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"initial": {
+									"description": "初始等級（不花點數）。",
+									"x-impact": "調高 → 開局就有更多次數。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"cost_base": {
+									"description": "第一次升級的點數。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"cost_step": {
+									"description": "每多升一級多花的點數（取 floor）。",
+									"x-impact": "調高 → 後面幾級更貴。",
+									"type": "number",
+									"minimum": 0
+								}
+							}
+						},
+						"swap_god": {
+							"description": "變換神祇：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"max",
+								"initial",
+								"cost_base",
+								"cost_step"
+							],
+							"properties": {
+								"max": {
+									"description": "等級上限（規格）。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"initial": {
+									"description": "初始等級（不花點數）。",
+									"x-impact": "調高 → 開局就有更多次數。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"cost_base": {
+									"description": "第一次升級的點數。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"cost_step": {
+									"description": "每多升一級多花的點數（取 floor）。",
+									"x-impact": "調高 → 後面幾級更貴。",
+									"type": "number",
+									"minimum": 0
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

@@ -91,16 +91,13 @@ func test_effective_values_and_affixes() -> void:
 	skill.add_affix(SkillInstance.AFFIX_COOLDOWN, 7.5)
 	assert_almost_eq(
 		skill.cooldown(_battle.stats),
-		2.5 * (1.0 - 0.25 * 13.5 / 33.5),
+		2.5 / (1.0 + 13.5 / 100.0),
 		EPSILON,
-		"冷卻縮減點數相加：6 + 7.5（WP3B.1：縮減比例 0.25 × 13.5 ÷ 33.5）"
+		"冷卻點數相加後併入急速：6 + 7.5（SX-25）"
 	)
 	_battle.stats.block.add_modifier(Modifier.flat(StatIds.HASTE, 100.0, "test"))
 	assert_almost_eq(
-		skill.cooldown(_battle.stats),
-		2.5 * 100.0 / 200.0 * (1.0 - 0.25 * 13.5 / 33.5),
-		EPSILON,
-		"急速 100 和點數相乘，急速不受 25% 上限"
+		skill.cooldown(_battle.stats), 2.5 / (1.0 + 113.5 / 100.0), EPSILON, "急速 100 和點數相加後走同一條曲線"
 	)
 
 

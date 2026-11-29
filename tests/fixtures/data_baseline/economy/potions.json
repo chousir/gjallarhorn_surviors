@@ -7,9 +7,12 @@
 	],
 	"balance": {
 		"potion_drops": {
-			"chance": {"elite": 0.0, "miniboss": 0.0, "boss": 0.0},
+			"chance": {"elite": 0.1, "miniboss": 0.5, "boss": 1.0},
+			"capacity": 8,
 			"magnet_radius": 2.5,
-			"collect_radius": 1.0
+			"collect_radius": 1.0,
+			"attract_speed": 6.0,
+			"attract_acceleration": 30.0
 		}
 	}
 }

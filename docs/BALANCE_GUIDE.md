@@ -1,0 +1,1029 @@
+# 調參指南
+
+由 `tools/gen_balance_guide.gd` 從 `docs/schema/` 與 `data/` 產生，**不要手改**：
+改 schema 的說明（`description`、`x-impact`、`x-unit`、`x-spec`）後重跑，`check.ps1` 會檢查是不是最新。
+
+- 現值與即時試算：瀏覽器開 `tools/balance_workbench.html`（調參工作台）。
+- 公式與測試向量：`docs/design/03-formulas.md`；規格：`docs/design/01-spec.md`。
+- 改了資料：`check.ps1` 的資料閘門（`tests/gates/test_gate_schema.gd`）照 schema 檢查型別與範圍。
+
+## 1. 數值核心
+
+### 裝備詞綴與裝備數值
+
+data/equipment/affixes.json：品質的詞綴結構、詞綴表、裝備的階級與戰備值（03-formulas.md 第 16 節）。
+
+- 資料檔：`data/equipment/affixes.json`；schema：`docs/schema/affixes.schema.json`
+- 規格：S1.9-01～S1.9-04
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `quality_structure` | 陣列 | 五種品質各有幾個主屬性、攻擊、防禦詞綴，傳說是否有技能詞綴（依序普通 … 傳說）。 |  | 5 筆 |  |  |
+| `quality_structure[].main` | 整數 | 主屬性詞綴數。 |  | ≥ 0 |  |  |
+| `quality_structure[].offense` | 整數 | 攻擊詞綴數。 |  | ≥ 0 |  |  |
+| `quality_structure[].defense` | 整數 | 防禦詞綴數。 |  | ≥ 0 |  |  |
+| `quality_structure[].legendary` | 布林 | 是否有傳說詞綴（指定技能傷害）。 |  |  |  |  |
+| `affixes` | 陣列 | 詞綴表。數值在 Tier 1 的 min～max 以 step 為間隔均勻取值，再乘階級成長。 |  |  |  |  |
+| `affixes[].id` | 字串 | 詞綴 ID。 |  |  |  |  |
+| `affixes[].group` | 選項 | 組別：main、offense、defense、legendary。 |  | `main`、`offense`、`defense`、`legendary` |  |  |
+| `affixes[].stat` | 字串 | 加成的數值（StatIds；skill_damage 是指定技能傷害）。 |  |  |  |  |
+| `affixes[].min` | 數字 | Tier 1 的最小值。 |  | ≥ 0 |  |  |
+| `affixes[].max` | 數字 | Tier 1 的最大值。 |  | ≥ 0 |  |  |
+| `affixes[].step` | 數字 | 取值的間隔。 |  | ≥ 0 |  |  |
+| `affixes[].classes` | 陣列 | 只出現在這些職業。 |  |  |  |  |
+| `affixes[].slots` | 陣列 | 只出現在這些部位。 |  |  |  |  |
+| `affixes[].weapon_classes` | 陣列 | 武器部位只出現在這些武器類別。 |  |  |  |  |
+| `affixes[].tier_scaled` | 布林 | 是否隨階級成長（預設是）。 |  |  |  |  |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.gear` | 物件 | 裝備的階級、戰備值、卡片插槽與精煉。 |  |  |  |  |
+| `balance.gear.tier_count` | 整數 | 裝備階級數。 |  | ≥ 1 |  |  |
+| `balance.gear.base_tier_growth` | 數字 | 基礎數值每升一階的成長（Tier n = Tier 1 × (1 + 成長 × (n − 1))）。 |  | ≥ 0 |  | S1.9-02（規格值 0.1，閘門鎖住） |
+| `balance.gear.affix_tier_growth` | 數字 | 詞綴數值每升一階的成長。 |  | ≥ 0 | 調高 → 高階裝備的詞綴更強。 |  |
+| `balance.gear.gs_per_tier` | 數字 | 戰備值：每階級。 |  | ≥ 0 |  |  |
+| `balance.gear.gs_per_refine` | 數字 | 戰備值：每精煉等級。 |  | ≥ 0 |  |  |
+| `balance.gear.quality_gs_coefficients` | 陣列 | 戰備值的品質係數（依序普通 … 傳說）。 |  | 5 筆 |  |  |
+| `balance.gear.blocks_shield_gs_multiplier` | 數字 | 佔用盾牌欄的武器的戰備值倍率。 |  | ≥ 0 |  |  |
+| `balance.gear.card_slots` | 陣列 | 各品質的卡片插槽數。 |  | 5 筆 |  |  |
+| `balance.gear.refine_base_bonus` | 數字 | 每精煉等級的基礎數值加成（比例）。 |  | ≥ 0 |  |  |
+| `balance.gear.weapon_power_by_quality` | 陣列 | 武器的 ATK／MATK 依品質乘的倍率（普通 … 傳說）。 |  | 5 筆 | 傳說武器的倍率調高 → 刷高品質武器更值得。 | S1.9-04 |
+| `balance.gear.max_refine` | 整數 | 最高精煉等級。 |  | ≥ 0 |  |  |
+
+### 素質與衍生數值
+
+data/stats/attributes.json：加點規則與素質換算的算式（FormulaSet 求值，寫法見 data/README.md「算式」）。算式本身由 test_gate_formulas 檢查能解析、只用認得的輸入。
+
+- 資料檔：`data/stats/attributes.json`；schema：`docs/schema/attributes.schema.json`
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.attributes` | 物件 | 加點規則（03-formulas.md 第 1 節）。 |  |  |  |  |
+| `balance.attributes.initial_value` | 整數 | 每項素質的初始值。 |  | ≥ 1 |  |  |
+| `balance.attributes.max_value` | 整數 | 每項素質的上限。 |  | ≥ 1 |  |  |
+| `balance.attributes.creation_points` | 整數 | 創角時可分配的素質點。 |  | ≥ 0 |  |  |
+| `balance.attributes.point_cost` | 字串 | 算式：素質從 value 升到 value + 1 要花的素質點（輸入 value）。 |  |  |  |  |
+| `balance.attributes.points_per_level` | 字串 | 算式：Base 升到 level 時得到的素質點（輸入 level）。 |  |  |  |  |
+| `balance.attributes.reset_silver` | 數字 | 重置素質一次收的碎銀（固定，不論返還幾點）。 |  | ≥ 0 |  |  |
+| `balance.attribute_formulas` | 物件 | 素質換算成角色數值的算式（03-formulas.md 第 2～8、10 節）。每條都可用六項素質 strength、agility、vitality、intelligence、dexterity、luck。上限不寫在這裡（curves.json 的 caps）。 |  |  |  |  |
+| `balance.attribute_formulas.atk_melee` | 字串 | 近戰武器的 ATK（另有輸入 equipment_atk）。 |  |  |  | S1.7-01 |
+| `balance.attribute_formulas.atk_ranged` | 字串 | 遠程武器的 ATK（另有輸入 equipment_atk）。 |  |  |  | S1.7-05 |
+| `balance.attribute_formulas.matk` | 字串 | MATK（另有輸入 equipment_matk）。 |  |  |  |  |
+| `balance.attribute_formulas.haste` | 字串 | 急速點數（另有輸入 bonus：其他來源的急速）。 |  |  |  |  |
+| `balance.attribute_formulas.crit_rate` | 字串 | 爆擊率（比例；另有輸入 bonus），上限 caps.crit_rate。 |  |  |  |  |
+| `balance.attribute_formulas.double_cast_rate` | 字串 | 二重詠唱機率（比例；另有輸入 bonus），上限 caps.double_cast_rate。 |  |  |  |  |
+| `balance.attribute_formulas.evasion_rate` | 字串 | 迴避率（比例；另有輸入 bonus），上限 caps.evasion。 |  |  |  |  |
+| `balance.attribute_formulas.max_hp` | 字串 | 最大 HP（另有輸入 class_base、class_growth、base_level、flat_bonus、hp_pct_bonus）。 |  |  |  |  |
+| `balance.attribute_formulas.regen` | 字串 | 每秒自然回復（另有輸入 bonus）。 |  |  |  |  |
+| `balance.attribute_formulas.heal_multiplier` | 字串 | 治療量倍率（烤肉等）。 |  |  |  |  |
+| `balance.attribute_formulas.attack_interval` | 字串 | 普攻間隔（秒；另有輸入 weapon_interval、haste）。 |  |  |  |  |
+| `balance.attribute_formulas.cast_time_single` | 字串 | 單體技能的詠唱時間（秒；另有輸入 base_cast、cast_speed）。 |  |  |  |  |
+| `balance.attribute_formulas.cast_time_area` | 字串 | 範圍技能的詠唱時間（秒；另有輸入 base_cast、cast_speed）。 |  |  |  |  |
+| `balance.combat_stats` | 物件 | 戰鬥數值的常數。 |  |  |  |  |
+| `balance.combat_stats.crit_damage_base` | 數字 | 爆擊傷害倍率的基礎值（1.5 = 150%）。 |  | ≥ 1 | 調高 → 爆擊流更強。 |  |
+
+### 戰鬥常數
+
+data/stats/combat.json：揮砍顯示與異常狀態的共用常數。
+
+- 資料檔：`data/stats/combat.json`；schema：`docs/schema/combat.schema.json`
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.combat` | 物件 | 戰鬥的呈現常數。 |  |  |  |  |
+| `balance.combat.swing_show_time` | 數字 | 揮砍特效顯示的秒數。 |  | ≥ 0 |  |  |
+| `balance.statuses` | 物件 | 異常狀態的共用常數（03-formulas.md 第 19 節）。 |  |  |  |  |
+| `balance.statuses.dot_tick_interval` | 數字 | 持續傷害每跳的間隔（秒）。 |  | ≥ 0.01 |  |  |
+| `balance.statuses.knockback_duration` | 數字 | 擊退的位移時間（秒）。 |  | ≥ 0 |  |  |
+| `balance.statuses.max_knock_step_ratio` | 數字 | 擊退每一步最多移動擊退距離的比例（避免穿牆）。 |  | 0～1 |  |  |
+
+### 收益遞減曲線與硬上限
+
+data/stats/curves.json：所有收益遞減曲線（curves）與硬上限（caps）。曲線的計算在 core/curves.gd，上限在 core/stats/stat_caps.gd。
+
+- 資料檔：`data/stats/curves.json`；schema：`docs/schema/curves.schema.json`
+- 規格：SX-25
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.curves` | 物件 | 收益遞減曲線。每條是 {type, 參數…}；所有來源加總後過一次曲線。 |  |  |  |  |
+| `balance.curves.attribute` | 物件 | 素質的有效點數：有效 = 曲線(點數)。linear = 不遞減。 |  |  | 改成 soft_cap 時，超過門檻的素質點收益變小；門檻越低、上限越低，堆單一素質越不划算。 | SX-26 |
+| `balance.curves.attribute.type` | 選項 | 種類（同 curve）。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.attribute.threshold` | 數字 | soft_cap 開始遞減的素質點數。 |  | ≥ 0 |  |  |
+| `balance.curves.attribute.cap` | 數字 | soft_cap 趨近的有效點數上限。 |  | ≥ 0 |  |  |
+| `balance.curves.attribute.source` | 選項 | 曲線套在哪裡：total = 配點 + 加成一起過曲線；allocated = 只有配點過曲線，再加回加成。 |  | `total`、`allocated` |  |  |
+| `balance.curves.cooldown` | 物件 | 冷卻：剩餘比例 = 1 / (1 + 急速 / base)；冷卻卡的點數依 card_points 併入急速或走舊的縮減曲線。 |  |  |  | S1.7-08、D-14 |
+| `balance.curves.cooldown.type` | 選項 | 種類，固定 inverse。 |  | `inverse` |  |  |
+| `balance.curves.cooldown.base` | 數字 | 急速的基準 B：剩餘冷卻 = 1 / (1 + 急速 / B)。 |  | ≥ 1 | 調大 → 同樣的急速縮得更少。 |  |
+| `balance.curves.cooldown.card_points` | 選項 | 冷卻卡的點數：haste_pool = 加進這個技能的急速；separate = 舊的獨立縮減曲線（separate_cap、separate_half）。 |  | `haste_pool`、`separate` |  |  |
+| `balance.curves.cooldown.separate_cap` | 數字 | separate 模式：冷卻縮減點數最多縮減的比例。 |  | 0～1 |  |  |
+| `balance.curves.cooldown.separate_half` | 數字 | separate 模式：縮減到上限一半所需的點數。 |  | ≥ 0 |  |  |
+| `balance.curves.def` | 物件 | 裝備 DEF% = DEF / (DEF + constant)。 |  |  | constant 調小 → 同樣的 DEF 減傷更多（DEF 堆疊更強）；調大 → DEF 更不值錢。 | S1.7-10 |
+| `balance.curves.def.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.def.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
+| `balance.curves.def.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
+| `balance.curves.def.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
+| `balance.curves.def.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
+| `balance.curves.def.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
+| `balance.curves.def.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.area` | 物件 | 範圍加成（詞條、裝備與道具的 area_bonus、天賦、神祇加總）過的曲線。 |  |  | soft_cap 的 threshold 是開始遞減的加成（0.7 = +70%），cap 是最多能到的加成（2.0 = +200%）。 |  |
+| `balance.curves.area.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.area.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
+| `balance.curves.area.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
+| `balance.curves.area.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
+| `balance.curves.area.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
+| `balance.curves.area.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
+| `balance.curves.area.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.attack_range` | 物件 | 射程加成過的曲線（負值不過曲線）。 |  |  | hyperbolic 的 cap 是射程加成的極限（2.0 = +200%）。 |  |
+| `balance.curves.attack_range.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.attack_range.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
+| `balance.curves.attack_range.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
+| `balance.curves.attack_range.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
+| `balance.curves.attack_range.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
+| `balance.curves.attack_range.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
+| `balance.curves.attack_range.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.move_speed` | 物件 | 移動速度加成過的曲線（緩速等負值不過曲線，另外相乘）。 |  |  | hyperbolic 的 cap 是移速加成的極限（2.0 = +200%）。 |  |
+| `balance.curves.move_speed.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.move_speed.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
+| `balance.curves.move_speed.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
+| `balance.curves.move_speed.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
+| `balance.curves.move_speed.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
+| `balance.curves.move_speed.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
+| `balance.curves.move_speed.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.exp_level` | 物件 | 經驗等級差：結算經驗 × max(floor, base^(Base 等級 − 怪物等級))。enabled = false 時不打折。 |  |  | base 越小，打比自己低等的怪結算經驗掉得越快；floor 是最少保留的比例。 | SX-32 |
+| `balance.curves.exp_level.type` | 選項 | 種類，固定 halving。 |  | `halving` |  |  |
+| `balance.curves.exp_level.base` | 數字 | 每高一級的倍率（0.5 = 每高一級減半）。 |  | 0～1 |  |  |
+| `balance.curves.exp_level.floor` | 數字 | 最少保留的比例。 |  | 0～1 |  |  |
+| `balance.curves.exp_level.enabled` | 布林 | 是否套用經驗等級差。 |  |  |  |  |
+| `balance.curves.by_source` | 物件 | 來源曲線：某個來源（卡片、道具、天賦、藥水）給的某個數值先在來源內加總、過自己的曲線，再和其他來源相加。空 = 不遞減。 |  |  |  |  |
+| `balance.curves.by_source.card` | 物件 | 升級卡給技能的詞條（詞條 ID → 曲線）。 |  |  |  |  |
+| `balance.curves.by_source.card.<鍵>.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.by_source.card.<鍵>.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.card.<鍵>.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.card.<鍵>.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.card.<鍵>.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.card.<鍵>.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.card.<鍵>.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.by_source.run_item` | 物件 | 局內道具給的數值（StatIds → 曲線）。 |  |  |  |  |
+| `balance.curves.by_source.run_item.<鍵>.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.by_source.run_item.<鍵>.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.run_item.<鍵>.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.run_item.<鍵>.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.run_item.<鍵>.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.run_item.<鍵>.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.run_item.<鍵>.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.by_source.talent` | 物件 | 天賦給的數值（StatIds → 曲線）。 |  |  |  |  |
+| `balance.curves.by_source.talent.<鍵>.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.by_source.talent.<鍵>.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.talent.<鍵>.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.talent.<鍵>.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.talent.<鍵>.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.talent.<鍵>.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.talent.<鍵>.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.by_source.potion` | 物件 | 藥水給的數值（藥水的 diminish 開著時才套用）。 |  |  |  |  |
+| `balance.curves.by_source.potion.<鍵>.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.by_source.potion.<鍵>.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.potion.<鍵>.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.potion.<鍵>.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.potion.<鍵>.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.potion.<鍵>.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.potion.<鍵>.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.caps` | 物件 | 硬上限。數字 0 = 不設上限。 |  |  |  |  |
+| `balance.caps.damage_reduction` | 數字 | 百分比減傷的上限（比例）。 |  | 0～1 |  | S1.7-10（規格值 0.6，閘門鎖住） |
+| `balance.caps.min_damage_taken` | 數字 | 每一下承傷的最低值（點數；這是下限）。 |  | ≥ 0 |  |  |
+| `balance.caps.damage_rounding` | 選項 | 承傷的取整：none = 不取整，round = 四捨五入。 |  | `none`、`round` |  | S1.7-10 |
+| `balance.caps.evasion` | 數字 | 迴避率上限（比例）。 |  | 0～1 | 調低 → AGI／LUK 堆迴避的上限變低，坦度更依賴護甲與 HP。 | S1.7-09 |
+| `balance.caps.crit_rate` | 數字 | 爆擊率上限（比例）。 |  | 0～1 |  |  |
+| `balance.caps.double_cast_rate` | 數字 | 二重詠唱機率上限（比例）。 |  | 0～1 |  |  |
+| `balance.caps.lifesteal_per_second` | 數字 | 吸血每秒額度：最大 HP 的比例（令牌桶的容量與每秒回補）。0 = 不限。 |  | 0～1 | 調低 → 吸血流在怪多時回得少，更需要其他回復。 |  |
+| `balance.caps.chest_discount` | 數字 | 寶箱價格折扣的上限（比例）。遊戲裡目前沒有折扣來源，只登記。 |  | 0～1 |  |  |
+| `balance.caps.pierce_chance` | 數字 | 貫穿機率上限（比例）。 |  | 0～1 |  | S1.5-07（規格值 0.75，閘門鎖住） |
+| `balance.caps.pierce_targets` | 整數 | 每一發最多穿過幾隻（必定的「目標」加機率貫穿合計）。0 = 不限。 |  | ≥ 0 |  | S1.5-07 |
+| `balance.caps.card_projectiles` | 整數 | 卡片給一個技能的 +投射物 最多幾個（神祇、天賦另計）。0 = 不限。 |  | ≥ 0 |  | D-09 |
+| `balance.caps.card_targets` | 整數 | 卡片給一個技能的 +目標 最多幾個。0 = 不限。 |  | ≥ 0 |  |  |
+| `balance.caps.card_pulses` | 整數 | 卡片給一個技能的 +脈衝 最多幾個。0 = 不限。 |  | ≥ 0 |  |  |
+
+### 生成導演與菁英
+
+data/world/director.json：生成、波次事件、菁英、難度滑桿。菁英（elites）是數值核心，逐欄記載；其他區段是引擎類，欄位與說明見調參指南的「其他區段」。
+
+- 資料檔：`data/world/director.json`；schema：`docs/schema/director.schema.json`
+- 規格：D-13、第 19 節
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.spawner` | 物件 | 怪物生成（位置、場上上限、回收）。引擎類。 |  |  |  |  |
+| `balance.director` | 物件 | 生成導演（波次的節奏）。引擎類。 |  |  |  |  |
+| `balance.events` | 物件 | 波次事件（突襲小隊、定點防守、攻城）。引擎類。 |  |  |  |  |
+| `balance.elites` | 物件 | 菁英：每種一般怪的強化版，死亡時掉寶箱（D-13、14.1 節）。 |  |  |  |  |
+| `balance.elites.scale` | 數字 | 體型倍率（外觀與碰撞半徑；碰撞不超過一般怪的最大半徑）。 |  | ≥ 0 |  |  |
+| `balance.elites.hp_multiplier` | 數字 | HP 倍率（× 原本那種怪）。 |  | ≥ 0 | 調高 → 菁英更難打，寶箱來得更慢。 |  |
+| `balance.elites.damage_multiplier` | 數字 | 傷害倍率。 |  | ≥ 0 | 調高 → 菁英更危險。 |  |
+| `balance.elites.xp_multiplier` | 數字 | 經驗倍率（魂晶的局內與結算經驗都乘）。 |  | ≥ 0 | 調高 → 打菁英升級更快。 |  |
+| `balance.elites.first_time` | 數字 | 沒有波次表時第一隻的時間（秒）；有波次表時用波次的 first_elite。 | 秒 | ≥ 0 |  |  |
+| `balance.elites.interval` | 數字 | 沒有波次表時的間隔（秒）。 | 秒 | ≥ 0 |  |  |
+| `balance.elites.interval_jitter` | 數字 | 間隔的隨機浮動（± 秒）。 | 秒 | ≥ 0 |  |  |
+| `balance.difficulty` | 物件 | 難度滑桿（第 15 節）。 |  |  |  |  |
+
+### 神祇
+
+data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神祇（kind = blessing，給素質與傷害加成）與雙效神祇（kind = fortune，發現率／經驗／碎銀擇二；寶箱權重是 level_up.json 的 draft.fortune_god_weight）。一局只能有一位（SX-07）。
+
+- 資料檔：`data/draft/gods.json`；schema：`docs/schema/gods.schema.json`
+- 規格：S1.6-05～S1.6-07、SX-07
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `gods` | 陣列 | 神祇清單。 |  |  |  |  |
+| `gods[].id` | 字串 | 神祇 ID（god_）。 |  |  |  |  |
+| `gods[].name` | 字串 | 顯示名稱（同步到翻譯表）。 |  |  |  |  |
+| `gods[].desc` | 字串 | 說明（%s 依序填 text 的數值；同步到翻譯表）。 |  |  |  |  |
+| `gods[].kind` | 選項 | 種類：blessing = 一般神祇（一張卡一個詞條）；fortune = 雙效神祇（一張卡同時給全部詞條，SX-30）；沒有 = 轉化神祇。 |  | `blessing`、`fortune` |  |  |
+| `gods[].skill` | 字串 | 轉化神祇：轉化的技能 ID。 |  |  |  |  |
+| `gods[].class` | 選項 | 轉化神祇：職業。 |  | `swordsman`、`mage` |  |  |
+| `gods[].classes` | 陣列 | 一般神祇：出現在哪些職業。 |  |  |  |  |
+| `gods[].effect` | 選項 | 轉化神祇的效果種類（game/gods/ 的腳本）。 |  | `crit`、`burning_ground`、`nth_hit_shock`、`params`、`reflect`、`shield`、`low_hp_frenzy`、`ring_wall`、`second_blast`、`shatter`、`pulse`、`chain`、`kill_heal` |  |  |
+| `gods[].values` | 物件 | 效果的數值：名稱 → [基礎值, 每精煉 +n]。 |  |  | 基礎值決定拿到時的強度，第二個數字決定精煉（重複拿到）的成長。 |  |
+| `gods[].text` | 陣列 | 說明文字依序要填的數值：[values 的名稱, 格式]；格式 percent、number、int。 |  |  |  |  |
+| `gods[].param_add` | 物件 | effect = params：技能參數 → 加上哪個 values。 |  |  |  |  |
+| `gods[].param_scale` | 物件 | effect = params：技能參數 → 乘上哪個 values。 |  |  |  |  |
+| `gods[].multiplier_value` | 字串 | effect = params：技能倍率乘上哪個 values。 |  |  |  |  |
+| `gods[].attribute` | 選項 | 一般神祇：對應的素質（卡面與分類用）。 |  | `str`、`agi`、`vit`、`int`、`dex`、`luk` |  |  |
+| `gods[].affixes` | 陣列 | 一般神祇與雙效神祇的詞條：依品質在 min～max 取值（一般神祇一張卡一個，雙效神祇一張卡全部）。 |  |  |  |  |
+| `gods[].affixes[].stat` | 字串 | 加成的數值（StatIds）。 |  |  |  |  |
+| `gods[].affixes[].min` | 數字 | 普通品質的值。 |  |  |  |  |
+| `gods[].affixes[].max` | 數字 | 傳說品質的值。 |  |  |  |  |
+| `gods[].affixes[].display` | 選項 | 卡面顯示：flat（數字）或 percent（百分比）。 |  | `flat`、`percent` |  |  |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.gods` | 物件 | 神祇卡的出現與精煉。 |  |  |  |  |
+| `balance.gods.card_weight` | 數字 | 寶箱卡池裡轉化神祇卡的權重（和道具相比）。 |  | ≥ 0 |  |  |
+| `balance.gods.max_refine` | 整數 | 神祇最多精煉幾次。 |  | ≥ 0 |  |  |
+| `balance.gods.blessing_weight` | 數字 | 寶箱卡池裡一般神祇卡的權重。 |  | ≥ 0 |  |  |
+
+### 升級卡
+
+data/draft/level_up.json：技能類型的合法詞條（tags）、技能行為的清單、升級卡的詞條數值、卡池設定。
+
+- 資料檔：`data/draft/level_up.json`；schema：`docs/schema/level_up.schema.json`
+- 規格：S1.5-04
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tags` | 物件 | 8 類技能 → 合法的詞條。技能的 affix_pool 必須是它 tags[0] 的子集。 |  |  |  |  |
+| `tags.single` | 陣列 | 單體。 |  |  |  |  |
+| `tags.multi` | 陣列 | 多目標。 |  |  |  |  |
+| `tags.projectile` | 陣列 | 投射物。 |  |  |  |  |
+| `tags.area` | 陣列 | 範圍。 |  |  |  |  |
+| `tags.control` | 陣列 | 控制。 |  |  |  |  |
+| `tags.zone` | 陣列 | 區域（持續）。 |  |  |  |  |
+| `tags.orbit` | 陣列 | 環繞。 |  |  |  |  |
+| `tags.buff` | 陣列 | 增益。 |  |  |  |  |
+| `behaviors` | 陣列 | 技能行為腳本的 ID（game/skills/behaviors/）。 |  |  |  |  |
+| `affixes` | 陣列 | 升級卡的詞條。 |  |  |  |  |
+| `affixes[].id` | 選項 | 詞條 ID。數量拆成 projectiles（投射物）、targets（目標）、pulses（脈衝）。 |  | `damage`、`cooldown`、`projectiles`、`targets`、`pulses`、`range`、`area`、`duration`、`speed`、`pierce` |  |  |
+| `affixes[].scale` | 選項 | 數值怎麼依品質取：linear = min～max 依品質線性；multiplier = base × quality.upgrade_multipliers[品質]；integer = quality.integer_upgrades[品質]。 |  | `linear`、`multiplier`、`integer` | linear 改成 multiplier 後，高品質的卡相對普通卡的倍數由 upgrade_multipliers 決定。 | SX-27 |
+| `affixes[].min` | 數字 | scale = linear：普通品質的數值（比例或點數，依詞條）。 |  | ≥ 0 |  |  |
+| `affixes[].max` | 數字 | scale = linear：傳說品質的數值；中間依品質線性取值。 |  | ≥ 0 |  |  |
+| `affixes[].base` | 數字 | scale = multiplier：普通品質的數值，再乘品質倍率。 |  | ≥ 0 |  |  |
+| `affixes[].cap` | 選項 | 卡片給的量的上限，指向 curves.json caps 的鍵（只算升級卡給的）。 |  | `card_projectiles`、`card_targets`、`card_pulses` |  |  |
+| `affixes[].fixed_quality` | 整數 | 這個詞條的卡固定是這個品質序號（0 = 普通）。 |  | 0～4 |  |  |
+| `affixes[].max_stacks` | 整數 | 同一技能最多拿幾張（0 = 不限）。 |  | ≥ 0 |  |  |
+| `affixes[].quality_damage` | 陣列 | 這張卡的品質另給的技能傷害（依品質，比例；任何詞條都可以帶，目前是數量卡）。 |  | 5 筆 |  |  |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.draft` | 物件 | 升級卡池。 |  |  |  |  |
+| `balance.draft.cards` | 整數 | 每次升級出幾張卡。 |  | ≥ 1 |  |  |
+| `balance.draft.new_skill_quality_bonus` | 陣列 | 新技能卡依品質給的加成（比例，SX-17）。 |  | 5 筆 |  | SX-17 |
+| `balance.draft.new_skill_priority` | 布林 | true：技能欄未滿時三張卡先從學得到的新技能抽，不足才補強化卡。 |  |  | 開啟後前期較快湊滿 4 個技能，強化卡出得較晚。 |  |
+| `balance.draft.fortune_god_weight` | 數字 | 雙效神祇（gods.json 的 kind = fortune）每位在寶箱卡池的權重；0 = 不出。 |  | ≥ 0 |  | SX-30 |
+
+### 等級與經驗
+
+data/progression/levels.json：本局等級（局內經驗曲線、每級的加成）與角色的 Base／Job 等級（遠征結算）。公式在 03-formulas.md 第 11、21 節。
+
+- 資料檔：`data/progression/levels.json`；schema：`docs/schema/levels.schema.json`
+- 規格：S1.1-03、SX-02
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.run_level` | 物件 | 本局等級：升到下一級所需經驗 = xp_base + xp_linear × L + xp_quadratic × L²（L = 目前本局等級）。 |  |  |  | 第 11 節 |
+| `balance.run_level.xp_base` | 數字 | 常數項。 |  | ≥ 0 | 調高 → 前幾級變慢。 |  |
+| `balance.run_level.xp_linear` | 數字 | 一次項係數。 |  | ≥ 0 | 調高 → 每一級都慢一點。 |  |
+| `balance.run_level.xp_quadratic` | 數字 | 平方項係數（第 11 節的校正：災主登場時約 Lv.30）。 |  | ≥ 0 | 調高 → 後期升級明顯變慢，災主戰時的等級下降。 |  |
+| `balance.run_level.damage_per_level` | 數字 | 每一本局等級給的傷害加成（比例，0.03 = +3%）。 |  | ≥ 0 | 調高 → 等級越高打越痛，後期更輕鬆。 |  |
+| `balance.run_level.hp_per_level` | 數字 | 每一本局等級給的最大 HP 加成（比例）。 |  | ≥ 0 | 調高 → 後期更耐打。 |  |
+| `balance.run_level.heal_ratio` | 數字 | 升級時回復最大 HP 的比例。 |  | 0～1 | 調高 → 升級回血更多，續戰力上升。 |  |
+| `balance.character_level` | 物件 | 角色的 Base／Job 等級與遠征結算（第 21 節）。 |  |  |  | SX-02、第 21 節 |
+| `balance.character_level.base_max_level` | 整數 | Base 等級上限。 |  | ≥ 1 |  |  |
+| `balance.character_level.job_max_level` | 整數 | Job 等級上限。 |  | ≥ 0 |  |  |
+| `balance.character_level.base_xp` | 物件 | Base 升到下一級所需經驗 = round(base + linear × L + quadratic × L²)，L = 目前等級。 |  |  |  |  |
+| `balance.character_level.base_xp.base` | 數字 | 常數項。 |  | ≥ 0 | 調高 → 低等級升級變慢。 |  |
+| `balance.character_level.base_xp.linear` | 數字 | 一次項係數。 |  | ≥ 0 | 調高 → 每一級都慢一點，中段最明顯。 |  |
+| `balance.character_level.base_xp.quadratic` | 數字 | 平方項係數。 |  | ≥ 0 | 調高 → 高等級越來越難升。 |  |
+| `balance.character_level.job_xp` | 物件 | Job 升到下一級所需經驗 = round(base + linear × L + quadratic × L²)，L = 目前等級。 |  |  |  |  |
+| `balance.character_level.job_xp.base` | 數字 | 常數項。 |  | ≥ 0 | 調高 → 低等級升級變慢。 |  |
+| `balance.character_level.job_xp.linear` | 數字 | 一次項係數。 |  | ≥ 0 | 調高 → 每一級都慢一點，中段最明顯。 |  |
+| `balance.character_level.job_xp.quadratic` | 數字 | 平方項係數。 |  | ≥ 0 | 調高 → 高等級越來越難升。 |  |
+| `balance.character_level.reward_base_ratio` | 數字 | 結算 Base 經驗 = floor(結算經驗 × 這個比例 × 通關倍率)。 |  | ≥ 0 | 調高 → 每局帶回的 Base 經驗變多，角色成長變快。 |  |
+| `balance.character_level.reward_job_ratio` | 數字 | 結算 Job 經驗 = floor(結算 Base 經驗 × 這個比例)。 |  | ≥ 0 | 調高 → Job 等級（天賦點）來得更快。 |  |
+| `balance.character_level.clear_bonus` | 數字 | 通關時結算經驗多給的比例（0.25 = ×1.25）。 |  | ≥ 0 | 調高 → 通關與陣亡的收益差距變大。 |  |
+
+### 局內掉落
+
+data/economy/loot.json：永久裝備與卡片的掉落機率、地上的拾取物（碎銀、磁鐵、烤肉、魂晶）。
+
+- 資料檔：`data/economy/loot.json`；schema：`docs/schema/loot.schema.json`
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.loot` | 物件 | 永久裝備與卡片的掉落（S1.8-04）。機率依階級：normal、elite、miniboss、boss。 |  |  |  |  |
+| `balance.loot.gear_chance` | 物件 | 掉裝備的機率（每隻）。 |  |  | 調高 → 一局拿到的裝備變多，局外成長變快。 |  |
+| `balance.loot.gear_chance.normal` | 數字 | 一般怪。 |  | 0～1 |  |  |
+| `balance.loot.gear_chance.elite` | 數字 | 菁英。 |  | 0～1 |  |  |
+| `balance.loot.gear_chance.miniboss` | 數字 | 頭目。 |  | 0～1 |  |  |
+| `balance.loot.gear_chance.boss` | 數字 | 災主。 |  | 0～1 |  |  |
+| `balance.loot.gear_min_quality` | 物件 | 掉落裝備的最低品質（序號 0 普通 … 4 傳說）。 |  |  |  |  |
+| `balance.loot.gear_min_quality.normal` | 整數 | 一般怪。 |  | 0～4 |  |  |
+| `balance.loot.gear_min_quality.elite` | 整數 | 菁英。 |  | 0～4 |  |  |
+| `balance.loot.gear_min_quality.miniboss` | 整數 | 頭目。 |  | 0～4 |  |  |
+| `balance.loot.gear_min_quality.boss` | 整數 | 災主。 |  | 0～4 |  |  |
+| `balance.loot.min_quality_mode` | 選項 | 最低品質怎麼套：clamp = 擲出來低於最低品質就拉到最低品質；exclude = 低於最低品質的權重歸 0 再正規化。 |  | `clamp`、`exclude` | exclude 時頭目的高品質機率比 clamp 高。 | SX-27 |
+| `balance.loot.card_chance` | 物件 | 掉魔物卡片的機率（每隻）。 |  |  |  |  |
+| `balance.loot.card_chance.normal` | 數字 | 一般怪。 |  | 0～1 |  |  |
+| `balance.loot.card_chance.elite` | 數字 | 菁英。 |  | 0～1 |  |  |
+| `balance.loot.card_chance.miniboss` | 數字 | 頭目。 |  | 0～1 |  |  |
+| `balance.loot.card_chance.boss` | 數字 | 災主。 |  | 0～1 |  |  |
+| `balance.loot.top_tier_chance` | 數字 | 裝備是地圖最高階級的機率（其餘是低一階）。 |  | 0～1 |  |  |
+| `balance.loot.field_capacity` | 整數 | 地上最多同時幾件裝備與卡片。 |  | ≥ 1 |  |  |
+| `balance.loot.drop_scatter` | 數字 | 掉落位置的散開半徑（公尺）。 |  | ≥ 0 |  |  |
+| `balance.loot.magnet_radius` | 數字 | 開始被吸過來的距離（公尺）。 |  | ≥ 0 |  |  |
+| `balance.loot.collect_radius` | 數字 | 撿到的距離（公尺）。 |  | ≥ 0 |  |  |
+| `balance.loot.attract_speed` | 數字 | 被吸過來的初速（公尺／秒）。 |  | ≥ 0 |  |  |
+| `balance.loot.attract_acceleration` | 數字 | 被吸過來的加速度（公尺／秒²）。 |  | ≥ 0 |  |  |
+| `balance.silver` | 物件 | 碎銀（局內貨幣）。 |  |  |  |  |
+| `balance.silver.drop_chance` | 數字 | 每隻怪掉落的機率。 |  | 0～1 |  |  |
+| `balance.silver.value` | 數字 | 每個的價值。 |  | ≥ 0 |  |  |
+| `balance.silver.capacity` | 整數 | 地上最多幾個（滿了併入既有的）。 |  | ≥ 1 |  |  |
+| `balance.silver.magnet_radius` | 數字 | 開始被吸過來的距離（公尺）。 |  | ≥ 0 |  |  |
+| `balance.silver.collect_radius` | 數字 | 撿到的距離（公尺）。 |  | ≥ 0 |  |  |
+| `balance.silver.attract_speed` | 數字 | 被吸過來的初速（公尺／秒）。 |  | ≥ 0 |  |  |
+| `balance.silver.attract_acceleration` | 數字 | 被吸過來的加速度（公尺／秒²）。 |  | ≥ 0 |  |  |
+| `balance.silver.banner_duration` | 數字 | 撿到時橫幅顯示的秒數。 |  | ≥ 0 |  |  |
+| `balance.silver.shard_tiers` | 陣列 | 魂晶合併的價值門檻（越大顯示越大顆）。 |  |  |  |  |
+| `balance.magnet` | 物件 | 磁鐵（撿到後吸走全場的魂晶）。 |  |  |  |  |
+| `balance.magnet.drop_chance` | 數字 | 每隻怪掉落的機率。 |  | 0～1 |  |  |
+| `balance.magnet.value` | 數字 | 每個的價值。 |  | ≥ 0 |  |  |
+| `balance.magnet.capacity` | 整數 | 地上最多幾個（滿了併入既有的）。 |  | ≥ 1 |  |  |
+| `balance.magnet.magnet_radius` | 數字 | 開始被吸過來的距離（公尺）。 |  | ≥ 0 |  |  |
+| `balance.magnet.collect_radius` | 數字 | 撿到的距離（公尺）。 |  | ≥ 0 |  |  |
+| `balance.magnet.attract_speed` | 數字 | 被吸過來的初速（公尺／秒）。 |  | ≥ 0 |  |  |
+| `balance.magnet.attract_acceleration` | 數字 | 被吸過來的加速度（公尺／秒²）。 |  | ≥ 0 |  |  |
+| `balance.magnet.banner_duration` | 數字 | 撿到時橫幅顯示的秒數。 |  | ≥ 0 |  |  |
+| `balance.magnet.shard_tiers` | 陣列 | 魂晶合併的價值門檻（越大顯示越大顆）。 |  |  |  |  |
+| `balance.meat` | 物件 | 烤肉（S1.7-12～13）。 |  |  |  |  |
+| `balance.meat.heal_ratio` | 數字 | 每塊回復最大 HP 的比例。 |  | 0～1 |  | S1.7-12（規格值 0.15，閘門鎖住） |
+| `balance.meat.heal_min` | 數字 | 每塊最少回復的 HP。 |  | ≥ 0 |  | S1.7-12（規格值 30，閘門鎖住） |
+| `balance.meat.drop_chance` | 數字 | 一般怪掉烤肉的機率。 |  | 0～1 |  | S1.7-12 |
+| `balance.meat.pity_time` | 數字 | 保底：距離上一次掉落滿幾秒時，下一次擊殺必掉。 |  | ≥ 0 |  |  |
+| `balance.meat.rank_drops` | 物件 | 菁英以上固定掉幾塊（階級 → 塊數）。 |  |  |  |  |
+| `balance.meat.rank_drops.elite` | 整數 | 菁英。 |  | ≥ 0 |  |  |
+| `balance.meat.rank_drops.miniboss` | 整數 | 頭目。 |  | ≥ 0 |  |  |
+| `balance.meat.rank_drops.boss` | 整數 | 災主。 |  | ≥ 0 |  |  |
+| `balance.meat.drop_spread` | 數字 | 多塊時散開的半徑（公尺）。 |  | ≥ 0 |  |  |
+| `balance.meat.capacity` | 整數 | 地上最多幾塊（滿了併入既有的）。 |  | ≥ 1 |  |  |
+| `balance.meat.magnet_radius` | 數字 | 開始被吸過來的距離（公尺）。 |  | ≥ 0 |  |  |
+| `balance.meat.collect_radius` | 數字 | 撿到的距離（公尺）。 |  | ≥ 0 |  |  |
+| `balance.meat.attract_speed` | 數字 | 被吸過來的初速（公尺／秒）。 |  | ≥ 0 |  |  |
+| `balance.meat.attract_acceleration` | 數字 | 被吸過來的加速度（公尺／秒²）。 |  | ≥ 0 |  |  |
+| `balance.pickups` | 物件 | 魂晶（經驗）。 |  |  |  |  |
+| `balance.pickups.drop_chance` | 數字 | 每隻怪掉落的機率。 |  | 0～1 |  |  |
+| `balance.pickups.value` | 數字 | 每個的價值。 |  | ≥ 0 |  |  |
+| `balance.pickups.capacity` | 整數 | 地上最多幾個（滿了併入既有的）。 |  | ≥ 1 |  |  |
+| `balance.pickups.magnet_radius` | 數字 | 開始被吸過來的距離（公尺）。 |  | ≥ 0 |  |  |
+| `balance.pickups.collect_radius` | 數字 | 撿到的距離（公尺）。 |  | ≥ 0 |  |  |
+| `balance.pickups.attract_speed` | 數字 | 被吸過來的初速（公尺／秒）。 |  | ≥ 0 |  |  |
+| `balance.pickups.attract_acceleration` | 數字 | 被吸過來的加速度（公尺／秒²）。 |  | ≥ 0 |  |  |
+| `balance.pickups.banner_duration` | 數字 | 撿到時橫幅顯示的秒數。 |  | ≥ 0 |  |  |
+| `balance.pickups.shard_tiers` | 陣列 | 魂晶合併的價值門檻（越大顯示越大顆）。 |  |  |  |  |
+
+### 限時藥水
+
+data/economy/potions.json：菁英與頭目掉落的限時藥水。撿到立刻生效、顯示在增益列、不佔道具欄；同種再撿重新計時、不疊加。
+
+- 資料檔：`data/economy/potions.json`；schema：`docs/schema/potions.schema.json`
+- 規格：SX-31
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `potions` | 陣列 | 藥水種類。掉落時平均抽一種。 |  |  |  |  |
+| `potions[].id` | 字串 | 藥水 ID（pot_）。 |  |  |  |  |
+| `potions[].name` | 字串 | 顯示名稱（同步到翻譯表 POTION_<ID>_NAME）。 |  |  |  |  |
+| `potions[].stat` | 選項 | 加成的數值（StatIds）。 |  | `discovery`、`xp_gain`、`silver_gain` |  |  |
+| `potions[].value` | 數字 | 加成量（比例，0.5 = +50%）。 |  | ≥ 0 | 調高 → 撿到藥水的那段時間收益更高。 |  |
+| `potions[].duration` | 數字 | 持續秒數；同種再撿從頭計時。 |  | ≥ 0 |  |  |
+| `potions[].diminish` | 布林 | true：數值先過 curves.json 的 by_source.potion 再和其他來源相加。 |  |  |  |  |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.potion_drops` | 物件 | 藥水的掉落與拾取。 |  |  |  |  |
+| `balance.potion_drops.chance` | 物件 | 每隻死亡時掉一瓶的機率（依階級；一般怪不掉）。 |  |  | 調高 → 藥水更常見，局內收益更高。 |  |
+| `balance.potion_drops.chance.elite` | 數字 | 菁英。 |  | 0～1 |  |  |
+| `balance.potion_drops.chance.miniboss` | 數字 | 頭目。 |  | 0～1 |  |  |
+| `balance.potion_drops.chance.boss` | 數字 | 災主。 |  | 0～1 |  |  |
+| `balance.potion_drops.capacity` | 整數 | 每種藥水同時留在地上的上限（瓶）；滿了併入既有的一瓶（撿到仍只算一次生效）。缺少時是 0 = 不掉。 |  | ≥ 0 |  |  |
+| `balance.potion_drops.magnet_radius` | 數字 | 開始被吸過來的距離（公尺）。 |  | ≥ 0 |  |  |
+| `balance.potion_drops.collect_radius` | 數字 | 撿到的距離（公尺）。 |  | ≥ 0 |  |  |
+| `balance.potion_drops.attract_speed` | 數字 | 被吸住後的初速（公尺／秒）。 |  | ≥ 0 |  |  |
+| `balance.potion_drops.attract_acceleration` | 數字 | 被吸住後的加速度（公尺／秒²）。 |  | ≥ 0 |  |  |
+
+### 抽選特權
+
+data/draft/privileges.json：重抽、放逐、專注、變換神祇的上限、初始等級與升級花費（第 18 節）。
+
+- 資料檔：`data/draft/privileges.json`；schema：`docs/schema/privileges.schema.json`
+- 規格：第 18 節
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.privileges` | 物件 | 五種特權。 |  |  |  |  |
+| `balance.privileges.reroll_all` | 物件 | 重抽全部：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
+| `balance.privileges.reroll_all.max` | 整數 | 等級上限（規格）。 |  | ≥ 0 |  |  |
+| `balance.privileges.reroll_all.initial` | 整數 | 初始等級（不花點數）。 |  | ≥ 0 | 調高 → 開局就有更多次數。 |  |
+| `balance.privileges.reroll_all.cost_base` | 整數 | 第一次升級的點數。 |  | ≥ 0 |  |  |
+| `balance.privileges.reroll_all.cost_step` | 數字 | 每多升一級多花的點數（取 floor）。 |  | ≥ 0 | 調高 → 後面幾級更貴。 |  |
+| `balance.privileges.reroll_card` | 物件 | 重抽卡片：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
+| `balance.privileges.reroll_card.max` | 整數 | 等級上限（規格）。 |  | ≥ 0 |  |  |
+| `balance.privileges.reroll_card.initial` | 整數 | 初始等級（不花點數）。 |  | ≥ 0 | 調高 → 開局就有更多次數。 |  |
+| `balance.privileges.reroll_card.cost_base` | 整數 | 第一次升級的點數。 |  | ≥ 0 |  |  |
+| `balance.privileges.reroll_card.cost_step` | 數字 | 每多升一級多花的點數（取 floor）。 |  | ≥ 0 | 調高 → 後面幾級更貴。 |  |
+| `balance.privileges.banish` | 物件 | 放逐：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
+| `balance.privileges.banish.max` | 整數 | 等級上限（規格）。 |  | ≥ 0 |  |  |
+| `balance.privileges.banish.initial` | 整數 | 初始等級（不花點數）。 |  | ≥ 0 | 調高 → 開局就有更多次數。 |  |
+| `balance.privileges.banish.cost_base` | 整數 | 第一次升級的點數。 |  | ≥ 0 |  |  |
+| `balance.privileges.banish.cost_step` | 數字 | 每多升一級多花的點數（取 floor）。 |  | ≥ 0 | 調高 → 後面幾級更貴。 |  |
+| `balance.privileges.focus` | 物件 | 專注：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
+| `balance.privileges.focus.max` | 整數 | 等級上限（規格）。 |  | ≥ 0 |  |  |
+| `balance.privileges.focus.initial` | 整數 | 初始等級（不花點數）。 |  | ≥ 0 | 調高 → 開局就有更多次數。 |  |
+| `balance.privileges.focus.cost_base` | 整數 | 第一次升級的點數。 |  | ≥ 0 |  |  |
+| `balance.privileges.focus.cost_step` | 數字 | 每多升一級多花的點數（取 floor）。 |  | ≥ 0 | 調高 → 後面幾級更貴。 |  |
+| `balance.privileges.swap_god` | 物件 | 變換神祇：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
+| `balance.privileges.swap_god.max` | 整數 | 等級上限（規格）。 |  | ≥ 0 |  |  |
+| `balance.privileges.swap_god.initial` | 整數 | 初始等級（不花點數）。 |  | ≥ 0 | 調高 → 開局就有更多次數。 |  |
+| `balance.privileges.swap_god.cost_base` | 整數 | 第一次升級的點數。 |  | ≥ 0 |  |  |
+| `balance.privileges.swap_god.cost_step` | 數字 | 每多升一級多花的點數（取 floor）。 |  | ≥ 0 | 調高 → 後面幾級更貴。 |  |
+
+### 品質
+
+data/stats/quality.json：五種品質（普通、優良、稀有、史詩、傳說）的機率與發現率的影響。升級卡、寶箱卡、裝備共用。
+
+- 資料檔：`data/stats/quality.json`；schema：`docs/schema/quality.schema.json`
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.quality` | 物件 | 品質權重（03-formulas.md 第 13 節）。 |  |  |  |  |
+| `balance.quality.quality_base` | 陣列 | 發現率 0 時五種品質的權重（百分點，依序普通 … 傳說）。 |  | 5 筆 | 高品質的權重調高 → 升級卡、寶箱、裝備整體變強。 |  |
+| `balance.quality.quality_shift_per_10pct` | 數字 | 發現率每 10% 從普通移走幾個百分點。 |  | ≥ 0 | 調高 → 發現率對品質的影響更大。 |  |
+| `balance.quality.quality_shift_split` | 陣列 | discovery_model = shift：移走的百分點分給優良、稀有、史詩、傳說的比例。 |  | 4 筆 |  |  |
+| `balance.quality.discovery_model` | 選項 | 發現率怎麼改變品質權重：shift = 從普通移走百分點（quality_shift_*）；exponential = e = d/(1+d)，第 i 級權重 × (1+e)^i 再正規化。 |  | `shift`、`exponential` | exponential 時發現率對傳說的影響最大、對優良最小。 | SX-27 |
+| `balance.quality.upgrade_multipliers` | 陣列 | scale = multiplier 的詞條依品質乘的倍率（普通 … 傳說）。 |  | 5 筆 | 高品質的倍率調高 → 好卡更好，發現率更值錢。 | SX-27 |
+| `balance.quality.integer_upgrades` | 陣列 | scale = integer 的詞條（數量卡）依品質給的整數（普通 … 傳說）。 |  | 5 筆 |  | S1.5-05 |
+| `balance.quality.legendary_upgrade_mode` | 選項 | 傳說卡的數值：none = 照詞條自己的尺度；dual_epic_plus_rare = 史詩值 + 稀有值；multiplier_3x = 基礎 × upgrade_multipliers[4]。 |  | `none`、`dual_epic_plus_rare`、`multiplier_3x` |  | SX-27 |
+
+### 精煉
+
+data/economy/refine.json：鐵匠的精煉（第 17 節）與礦石（16.2 節）。
+
+- 資料檔：`data/economy/refine.json`；schema：`docs/schema/refine.schema.json`
+- 規格：SX-11
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ores` | 陣列 | 礦石（向侏儒行商用碎銀買）；精煉到哪一級用哪一種。 |  |  |  |  |
+| `ores[].id` | 字串 | 礦石 ID（ore_）。 |  |  |  |  |
+| `ores[].name` | 字串 | 顯示名稱（同步到翻譯表）。 |  |  |  |  |
+| `ores[].desc` | 字串 | 說明（同步到翻譯表）。 |  |  |  |  |
+| `ores[].price` | 整數 | 價格（碎銀）。 |  | ≥ 0 | 調高 → 精煉的實際花費變高。 |  |
+| `ores[].refine_min` | 整數 | 用在 +refine_min～+refine_max。 |  | 1～10 |  |  |
+| `ores[].refine_max` | 整數 | 同上。 |  | 1～10 |  |  |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.refine` | 物件 | 精煉的成功率與費用；索引 = 目標等級 − 1（+1～+10）。 |  |  |  | 第 17 節 |
+| `balance.refine.success_rates` | 陣列 | 成功率；+1～+4 必須是 1.0（規格）。失敗時裝備碎掉、卡片退回。 |  | 10 筆 | 調低 → 高精煉更稀有、更花錢。 |  |
+| `balance.refine.ores_by_level` | 陣列 | 每次嘗試消耗的礦石個數（不論成敗）。 |  | 10 筆 |  |  |
+| `balance.refine.silver_by_level` | 陣列 | 每次嘗試的碎銀（不論成敗）。 |  | 10 筆 | 調高 → 精煉更花錢，碎銀更值錢。 |  |
+
+### 寶箱道具
+
+data/draft/run_items.json：寶箱的靈藥、祝福、料理（局內道具），以及道具欄、寶箱價格與寶箱的設定。
+
+- 資料檔：`data/draft/run_items.json`；schema：`docs/schema/run_items.schema.json`
+- 規格：S1.6-01～S1.6-04
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `items` | 陣列 | 道具清單。數值依品質在 min～max 線性取值。 |  |  |  |  |
+| `items[].id` | 字串 | 道具 ID（elx_ 靈藥、bls_ 祝福、dish_ 料理）。 |  |  |  |  |
+| `items[].name` | 字串 | 顯示名稱（同步到翻譯表）。 |  |  |  |  |
+| `items[].category` | 選項 | 種類：elixir（靈藥）、blessing（祝福）、dish（料理）。 |  | `elixir`、`blessing`、`dish` |  |  |
+| `items[].stat` | 字串 | 加成的數值（StatIds）。 |  |  |  |  |
+| `items[].min` | 數字 | 普通品質的值。 |  |  | 調高 → 低品質的道具也有感。 |  |
+| `items[].max` | 數字 | 傳說品質的值。 |  |  | 調高 → 高品質道具更強。 |  |
+| `items[].display` | 選項 | 卡面顯示：flat、percent、percent_reduction（減少 n%）、periodic_heal（每 n 秒回復）。 |  | `flat`、`percent`、`percent_reduction`、`periodic_heal` |  |  |
+| `items[].classes` | 陣列 | 只出現在這些職業（沒有 = 都會出）。 |  |  |  |  |
+| `items[].legendary_extra` | 物件 | 傳說品質另給的一項加成。 |  |  |  |  |
+| `items[].legendary_extra.stat` | 字串 | 加成的數值（StatIds）。 |  |  |  |  |
+| `items[].legendary_extra.value` | 數字 | 加成的值。 |  |  |  |  |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.run_items` | 物件 | 道具欄。 |  |  |  |  |
+| `balance.run_items.slots` | 整數 | 每局最多攜帶幾件道具。 |  | ≥ 1 |  | S1.6-02 |
+| `balance.run_items.item_weight` | 數字 | 寶箱卡池裡道具卡的權重。 |  | ≥ 0 |  |  |
+| `balance.run_items.periodic_heal_interval` | 數字 | 回復祝福每幾秒回復一次。 |  | ≥ 0.1 |  |  |
+| `balance.chest_price` | 物件 | 第 n 個寶箱的價格 = base + linear × n + quadratic × n²（n 從 0 起算，03-formulas.md 第 14 節）。 |  |  | 調高 → 一局開得起的寶箱變少，道具與神祇來得慢。 |  |
+| `balance.chest_price.base` | 數字 | 第一個寶箱的價格（碎銀）。 |  | ≥ 0 |  |  |
+| `balance.chest_price.linear` | 數字 | 每多開一個的線性漲幅。 |  | ≥ 0 |  |  |
+| `balance.chest_price.quadratic` | 數字 | 每多開一個的平方漲幅。 |  | ≥ 0 |  |  |
+| `balance.chests` | 物件 | 地上的寶箱。 |  |  |  |  |
+| `balance.chests.radius` | 數字 | 寶箱的碰撞半徑（公尺）。 |  | ≥ 0 |  |  |
+| `balance.chests.open_radius` | 數字 | 多近可以開（公尺）。 |  | ≥ 0 |  |  |
+| `balance.chests.cards` | 整數 | 開寶箱出幾張卡。 |  | ≥ 1 |  |  |
+| `balance.chests.max_on_field` | 整數 | 地上最多同時幾個寶箱。 |  | ≥ 1 |  |  |
+| `balance.chests.overflow_silver` | 數字 | 超過上限時改給的碎銀。 |  | ≥ 0 |  |  |
+
+### 主動技能與普攻
+
+data/skills/<職業>/<技能>.json：一個檔一個技能（含普攻，behavior = basic_attack）。新增技能照 .claude/skills/add-skill 的檢查表。skill_type 必須等於 tags[0]、damage_category 和 scaling 一致（test_gate_schema 檢查）。格式範例（劍舞、法師混合技，不進遊戲）在 tests/fixtures/skill_examples/，同一個閘門驗證。
+
+- 資料檔：`data/skills/*/*.json`；schema：`docs/schema/skill.schema.json`
+- 規格：S1.5-04、S1.7-07、SX-28
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | 字串 | 技能 ID（劍士 sw_、魔法師 mg_）。 |  |  |  |  |
+| `name` | 字串 | 顯示名稱（同步到翻譯表）。 |  |  |  |  |
+| `desc` | 字串 | 說明（同步到翻譯表）。 |  |  |  |  |
+| `class` | 選項 | 職業 ID。 |  | `swordsman`、`mage` |  |  |
+| `tags` | 陣列 | 技能標籤；第一個是類型，決定合法的升級詞條（level_up.json 的 tags）。 |  | 1～∞ 筆 |  |  |
+| `behavior` | 選項 | 行為腳本 ID（level_up.json 的 behaviors；普攻是 basic_attack）。 |  | `basic_attack`、`single`、`multi`、`projectile`、`area`、`control`、`zone`、`orbit`、`buff`、`line`、`chain`、`fire_wall` |  |  |
+| `scaling` | 選項 | 吃哪個攻擊力：atk、matk，hybrid = 兩者相加（S1.7-07）。 |  | `atk`、`matk`、`hybrid` |  |  |
+| `base_multiplier` | 數字 | 技能倍率（× 攻擊力）。0 = 不造成傷害（增益）。 |  | ≥ 0 | 直接決定這個技能的傷害。 |  |
+| `quality_stat` | 選項 | 新技能卡的品質加成加在哪裡：damage（倍率）、duration（持續時間）、strength（增益數值）。 |  | `damage`、`duration`、`strength` |  |  |
+| `base_cooldown` | 數字 | 基礎冷卻（秒；普攻沒有，用武器間隔或 fixed_interval）。 |  | ≥ 0 |  |  |
+| `base_cast` | 數字 | 基礎詠唱時間（秒；0 = 瞬發）。 |  | ≥ 0 |  |  |
+| `cast_threshold` | 選項 | DEX 免詠唱門檻用哪一條：single（100 DEX）或 area（150 DEX）。 |  | `single`、`area` |  |  |
+| `range` | 數字 | 索敵與施放距離（公尺）。 |  | ≥ 0 |  |  |
+| `is_basic_skill` | 布林 | 是否是普攻。 |  |  |  |  |
+| `affix_pool` | 陣列 | 這個技能的升級卡會出的詞條（必須是 tags[0] 的合法詞條的子集）。 |  |  |  |  |
+| `god` | 字串 | 可以轉化這個技能的神祇 ID（空字串 = 沒有）。 |  |  |  |  |
+| `icon` | 字串 | 圖示路徑。 |  |  |  |  |
+| `greybox_color` | 字串 | 灰盒特效的顏色（十六進位 RGB）。 |  |  |  |  |
+| `params` | 物件 | 行為腳本的參數（依 behavior 而不同，見各行為腳本）。 |  |  |  |  |
+| `on_hit` | 陣列 | 命中時附加的效果。 |  |  |  |  |
+| `on_hit[].status` | 選項 | 效果種類。 |  | `bleed`、`burn`、`explode`、`freeze`、`knockback`、`pull`、`slow`、`stun`、`vulnerable` |  |  |
+| `on_hit[].amount` | 數字 | 數值（依種類：易傷比例等）。 |  |  |  |  |
+| `on_hit[].chance` | 數字 | 觸發機率（比例）。 |  | 0～1 |  |  |
+| `on_hit[].distance` | 數字 | 擊退或拉近的距離（公尺）。 |  | ≥ 0 |  |  |
+| `on_hit[].duration` | 數字 | 持續時間（秒）。 |  | ≥ 0 |  |  |
+| `on_hit[].factor` | 數字 | 緩速等的比例。 |  | 0～1 |  |  |
+| `on_hit[].multiplier` | 數字 | 持續傷害或爆炸的倍率（× 這一下的傷害）。 |  | ≥ 0 |  |  |
+| `on_hit[].radius` | 數字 | 爆炸等的半徑（公尺）。 |  | ≥ 0 |  |  |
+| `kind` | 選項 | 普攻的種類：melee_single（近戰單體）或 projectile（投射物）。 |  | `melee_single`、`projectile` |  |  |
+| `fixed_interval` | 數字 | 普攻沒有武器時的間隔（秒）。 |  | ≥ 0 |  |  |
+| `use_weapon_interval` | 布林 | 普攻間隔是否用武器類別的 attack_interval。 |  |  |  |  |
+| `requires_shield` | 布林 | 要持盾才能施放。 |  |  |  |  |
+| `requires_weapon` | 陣列 | 限定的武器類別（weapon_classes 的 ID）。 |  |  |  |  |
+| `skill_type` | 選項 | 類型（= tags[0]），介面顯示用。 |  | `single`、`multi`、`projectile`、`area`、`control`、`zone`、`orbit`、`buff` |  | SX-28 |
+| `damage_category` | 選項 | 傷害種類：physical（物理／吃 ATK）、magical（魔法／吃 MATK）、both（兩者）、none（不造成傷害）。 |  | `physical`、`magical`、`both`、`none` |  | SX-28 |
+| `range_style` | 選項 | 施放距離的種類：melee（近戰）、ranged（遠程）、aura（自身周圍）。 |  | `melee`、`ranged`、`aura` |  | SX-28 |
+| `element` | 選項 | 屬性（只用來顯示；玩家沒有元素傷害系統）。 |  | `neutral`、`fire`、`frost`、`lightning`、`poison`、`earth`、`wind`、`shadow` |  | SX-28 |
+| `target_rule` | 選項 | 目標規則：single、multi、all_in_area、line、chain、projectile_path、self。 |  | `single`、`multi`、`all_in_area`、`line`、`chain`、`projectile_path`、`self` |  | SX-28 |
+
+### 侏儒行商
+
+data/economy/trader.json：販賣裝備與卡片的價格（16.2 節）。帳號的碎銀只有賣東西這一個來源。
+
+- 資料檔：`data/economy/trader.json`；schema：`docs/schema/trader.schema.json`
+- 規格：S1.10-04
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.trader` | 物件 | 售價。 |  |  |  |  |
+| `balance.trader.silver_per_gear_score` | 數字 | 裝備的碎銀售價 = round(這個數 × 單件戰備值)。 |  | ≥ 0 | 調高 → 賣裝備賺更多碎銀，精煉與重置更容易負擔。 |  |
+| `balance.trader.marks_per_tier_by_quality` | 陣列 | 裝備的盟約印記 = 品質的每階印記 × 階級；依品質（普通～傳說）。 |  | 5 筆 |  |  |
+| `balance.trader.card_prices` | 物件 | 卡片售價，依怪物的階級。 |  |  |  |  |
+| `balance.trader.card_prices.normal` | 物件 | 一般怪卡片的售價（每張）。 |  |  |  |  |
+| `balance.trader.card_prices.normal.silver` | 整數 | 碎銀。 |  | ≥ 0 |  |  |
+| `balance.trader.card_prices.normal.marks` | 整數 | 盟約印記。 |  | ≥ 0 |  |  |
+| `balance.trader.card_prices.miniboss` | 物件 | 頭目卡片的售價（每張）。 |  |  |  |  |
+| `balance.trader.card_prices.miniboss.silver` | 整數 | 碎銀。 |  | ≥ 0 |  |  |
+| `balance.trader.card_prices.miniboss.marks` | 整數 | 盟約印記。 |  | ≥ 0 |  |  |
+| `balance.trader.card_prices.boss` | 物件 | 災主卡片的售價（每張）。 |  |  |  |  |
+| `balance.trader.card_prices.boss.silver` | 整數 | 碎銀。 |  | ≥ 0 |  |  |
+| `balance.trader.card_prices.boss.marks` | 整數 | 盟約印記。 |  | ≥ 0 |  |  |
+| `balance.trader.bulk_count` | 整數 | 買礦石的「一次多個」是幾個。 |  | ≥ 1 |  |  |
+
+### 武器
+
+data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近戰或遠程）。
+
+- 資料檔：`data/equipment/weapons.json`；schema：`docs/schema/weapons.schema.json`
+- 規格：S1.9-01、S1.7-01、S1.7-05
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `bases` | 陣列 | 武器基底。基礎數值在 Tier 1 的 min～max 取整數，再乘階級成長。 |  |  |  |  |
+| `bases[].id` | 字串 | 基底 ID（eq_）。 |  |  |  |  |
+| `bases[].name` | 字串 | 顯示名稱（同步到翻譯表）。 |  |  |  |  |
+| `bases[].slot` | 選項 | 部位，固定 weapon。 |  | `weapon` |  |  |
+| `bases[].class` | 選項 | 職業。 |  | `swordsman`、`mage` |  |  |
+| `bases[].weapon_class` | 字串 | 武器類別（balance.weapon_classes 的 ID）。 |  |  |  |  |
+| `bases[].stat` | 選項 | 基礎數值：equipment_atk 或 equipment_matk。 |  | `equipment_atk`、`equipment_matk` |  |  |
+| `bases[].min` | 整數 | Tier 1 的最小值。 |  | ≥ 0 |  |  |
+| `bases[].max` | 整數 | Tier 1 的最大值。 |  | ≥ 0 |  |  |
+| `bases[].blocks_shield` | 布林 | 是否佔用盾牌欄（雙手武器、魔法師的武器）。 |  |  |  |  |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.weapon_classes` | 物件 | 武器類別 ID → 設定。 |  |  |  |  |
+| `balance.weapon_classes.<鍵>.attack_interval` | 數字 | 普攻的基礎間隔（秒）。 |  | ≥ 0.05 | 調小 → 這類武器的普攻更快。 |  |
+| `balance.weapon_classes.<鍵>.attack_type` | 選項 | 近戰（melee：ATK 用 atk_melee）或遠程（ranged：ATK 用 atk_ranged）。 |  | `melee`、`ranged` |  | S1.7-01、S1.7-05 |
+
+## 2. 其他區段（引擎與呈現）
+
+沒有 schema 逐欄記載的區段：只列欄位與型別（陣列的元素合併列出），說明是資料裡的 `_doc`。
+
+### `data/classes/player.json` → `balance.player`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `move_speed` | 數字 |
+| `radius` | 數字 |
+| `turn_rate` | 數字 |
+
+### `data/engine/appearance.json`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `genders` | 陣列（物件） |
+| `genders[].id` | 字串 |
+| `genders[].hair_styles` | 陣列（物件） |
+| `genders[].hair_styles[].id` | 字串 |
+| `genders[].hair_styles[].parts` | 陣列（物件） |
+| `hair_colors` | 陣列（字串） |
+| `outfit_colors` | 陣列（字串） |
+| `skin_color` | 字串 |
+| `default_hair_color` | 數字 |
+| `default_outfit_color` | 數字 |
+
+### `data/engine/camera.json` → `balance.camera`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `pitch_deg` | 數字 |
+| `fov_deg` | 數字 |
+| `distance` | 數字 |
+| `follow_rate` | 數字 |
+| `edge_margin` | 數字 |
+
+### `data/engine/crowd.json` → `balance.navigation`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `grid_margin` | 數字 |
+| `stuck_time` | 數字 |
+| `stuck_progress_ratio` | 數字 |
+
+### `data/engine/crowd.json` → `balance.enemies`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `capacity` | 數字 |
+| `hash_cell_size` | 數字 |
+| `separation_stiffness` | 數字 |
+| `core_ratio` | 數字 |
+| `soft_separation_rate` | 數字 |
+| `yield_margin` | 數字 |
+| `contact_range` | 數字 |
+| `default_attack_range` | 數字 |
+| `contact_interval` | 數字 |
+| `hit_flash_time` | 數字 |
+| `flow_radius` | 數字 |
+| `flow_interval` | 數字 |
+| `flow_cells_per_frame` | 數字 |
+| `flow_margin` | 數字 |
+| `flow_wall_cost` | 數字 |
+| `boss_wall_radius` | 數字 |
+| `cast_limit` | 數字 |
+
+### `data/engine/effects.json` → `balance.projectiles`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `capacity` | 數字 |
+| `lifetime_slack` | 數字 |
+| `hostile_capacity` | 數字 |
+
+### `data/engine/effects.json` → `balance.damage_numbers`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `capacity` | 數字 |
+| `lifetime` | 數字 |
+| `rise_speed` | 數字 |
+| `start_height` | 數字 |
+| `player_hit_merge` | 數字 |
+
+### `data/engine/hud.json` → `balance.minimap`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `spans` | 陣列（數字） |
+| `default_zoom` | 數字 |
+| `refresh_interval` | 數字 |
+
+### `data/engine/hud.json` → `balance.ambience`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `times` | 陣列（物件） |
+| `times[].id` | 字串 |
+| `times[].sun_color` | 字串 |
+| `times[].sun_energy` | 數字 |
+| `times[].sun_pitch_deg` | 數字 |
+| `times[].ambient_color` | 字串 |
+| `times[].ambient_energy` | 數字 |
+| `times[].background` | 字串 |
+| `weathers` | 陣列（物件） |
+| `weathers[].id` | 字串 |
+| `weathers[].sun_scale` | 數字 |
+| `weathers[].ambient_scale` | 數字 |
+| `weathers[].fog_density` | 數字 |
+| `weathers[].fog_color` | 字串 |
+
+### `data/engine/system.json` → `balance.save`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `max_characters` | 數字 |
+| `default_settings` | 物件 |
+| `default_settings.master_volume` | 數字 |
+| `default_settings.music_volume` | 數字 |
+| `default_settings.sfx_volume` | 數字 |
+| `default_settings.window_mode` | 字串 |
+| `default_settings.resolution` | 字串 |
+| `name_max_length` | 數字 |
+
+### `data/engine/system.json` → `balance.settings`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `window_modes` | 陣列（字串） |
+| `resolutions` | 陣列（字串） |
+
+### `data/monsters/abilities.json` → `balance.boss_ai`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `close_reach` | 數字 |
+
+### `data/monsters/elements.json` → `balance.elements`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `fire` | 物件 |
+| `fire.color` | 字串 |
+| `fire.status` | 物件 |
+| `fire.status.id` | 字串 |
+| `fire.status.kind` | 字串 |
+| `fire.status.ratio` | 數字 |
+| `fire.status.duration` | 數字 |
+| `frost` | 物件 |
+| `frost.color` | 字串 |
+| `frost.status` | 物件 |
+| `frost.status.id` | 字串 |
+| `frost.status.strength` | 數字 |
+| `frost.status.duration` | 數字 |
+| `poison` | 物件 |
+| `poison.color` | 字串 |
+| `poison.status` | 物件 |
+| `poison.status.id` | 字串 |
+| `poison.status.kind` | 字串 |
+| `poison.status.ratio` | 數字 |
+| `poison.status.duration` | 數字 |
+| `earth` | 物件 |
+| `earth.color` | 字串 |
+| `earth.status` | 物件 |
+| `earth.status.id` | 字串 |
+| `earth.status.duration` | 數字 |
+| `wind` | 物件 |
+| `wind.color` | 字串 |
+| `wind.status` | 物件 |
+| `wind.status.id` | 字串 |
+| `wind.status.strength` | 數字 |
+| `wind.status.duration` | 數字 |
+| `shadow` | 物件 |
+| `shadow.color` | 字串 |
+| `shadow.status` | 物件 |
+| `shadow.status.id` | 字串 |
+| `shadow.status.kind` | 字串 |
+| `shadow.status.ratio` | 數字 |
+| `shadow.status.duration` | 數字 |
+
+### `data/monsters/elements.json` → `balance.player_statuses`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `tick` | 數字 |
+| `root_max` | 數字 |
+
+### `data/world/director.json` → `balance.spawner`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `max_alive` | 數字 |
+| `base_rate` | 數字 |
+| `rate_growth_per_minute` | 數字 |
+| `view_margin` | 數字 |
+| `band_width` | 數字 |
+| `placement_attempts` | 數字 |
+| `max_path_ratio` | 數字 |
+| `recycle_offscreen_time` | 數字 |
+| `recycle_distance` | 數字 |
+| `recycle_stall_time` | 數字 |
+| `recycle_per_step` | 數字 |
+| `recycle_check_interval` | 數字 |
+
+### `data/world/director.json` → `balance.director`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `grace_time` | 數字 |
+| `grace_rate_multiplier` | 數字 |
+| `grace_speed_multiplier` | 數字 |
+| `base_max_alive` | 數字 |
+| `normal_share` | 數字 |
+| `boss_extra_margin` | 數字 |
+| `banner_duration` | 數字 |
+| `calamity` | 物件 |
+| `calamity.max_alive` | 數字 |
+| `calamity.elite_share` | 數字 |
+
+### `data/world/director.json` → `balance.events`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `quiet_around_boss` | 數字 |
+| `siege` | 物件 |
+| `siege.first_time` | 數字 |
+| `siege.interval` | 數字 |
+| `siege.interval_jitter` | 數字 |
+| `siege.warning_time` | 數字 |
+| `siege.base_count` | 數字 |
+| `siege.count_per_minute` | 數字 |
+| `siege.ring_margin` | 數字 |
+| `siege.ring_depth` | 數字 |
+| `siege.slot_jitter` | 數字 |
+| `elite_squad` | 物件 |
+| `elite_squad.first_time` | 數字 |
+| `elite_squad.interval` | 數字 |
+| `elite_squad.interval_jitter` | 數字 |
+| `elite_squad.min_count` | 數字 |
+| `elite_squad.max_count` | 數字 |
+| `elite_squad.spread` | 數字 |
+| `defense` | 物件 |
+| `defense.first_time` | 數字 |
+| `defense.interval` | 數字 |
+| `defense.interval_jitter` | 數字 |
+| `defense.radius` | 數字 |
+| `defense.distance_min` | 數字 |
+| `defense.distance_max` | 數字 |
+| `defense.hold_time` | 數字 |
+| `defense.time_limit` | 數字 |
+| `defense.spawn_rate` | 數字 |
+
+### `data/world/director.json` → `balance.difficulty`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `loot_bonus_per_slider` | 數字 |
+| `enemy_count` | 陣列（數字） |
+| `enemy_damage` | 陣列（數字） |
+| `enemy_hp` | 陣列（數字） |
+| `enemy_speed` | 陣列（數字） |
+| `events` | 陣列（數字） |
+
+### `data/world/expeditions.json` → `balance.expedition`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `slider_step` | 數字 |
+| `settlement_uses_xp_gain` | 布林 |
+
+### `data/world/hub.json`
+
+| 欄位 | 型別 |
+| --- | --- |
+| `id` | 字串 |
+| `interact_radius` | 數字 |
+| `npc_radius` | 數字 |
+| `camera` | 物件 |
+| `camera.distance` | 數字 |
+| `ground` | 物件 |
+| `ground.base_color` | 字串 |
+| `ground.line_color` | 字串 |
+| `ground.grid_step` | 數字 |
+| `layout` | 物件 |
+| `layout.bounds` | 物件 |
+| `layout.bounds.min` | 陣列（數字） |
+| `layout.bounds.max` | 陣列（數字） |
+| `layout.cell_size` | 數字 |
+| `layout.spawn` | 陣列（數字） |
+| `layout.obstacles` | 陣列（物件） |
+| `layout.obstacles[].shape` | 字串 |
+| `layout.obstacles[].center` | 陣列（數字） |
+| `layout.obstacles[].radius` | 數字 |
+| `layout.obstacles[].height` | 數字 |
+| `layout.obstacles[].kind` | 字串 |
+| `layout.obstacles[].size` | 陣列（數字） |
+| `npcs` | 陣列（物件） |
+| `npcs[].id` | 字串 |
+| `npcs[].service` | 字串 |
+| `npcs[].position` | 陣列（數字） |
+| `npcs[].facing` | 陣列（數字） |
+| `npcs[].gender` | 字串 |
+| `npcs[].appearance` | 物件 |
+| `npcs[].appearance.hair` | 數字 |
+| `npcs[].appearance.hair_color` | 字串 |
+| `npcs[].appearance.outfit_color` | 字串 |
+
+## 3. 資料檔一覽
+
+| 資料檔 | 最上層 | balance 區段 | schema |
+| --- | --- | --- | --- |
+| `data/cards/ashen_marches.json` | `cards` | — | — |
+| `data/cards/nidavellir_deeps.json` | `cards` | — | — |
+| `data/cards/rules.json` | `families`、`rank_targets` | — | — |
+| `data/classes/mage.json` | `order`、`class`、`passives` | — | — |
+| `data/classes/player.json` | — | `player` | — |
+| `data/classes/swordsman.json` | `order`、`class`、`passives` | — | — |
+| `data/draft/gods.json` | `gods` | `gods` | gods.schema.json |
+| `data/draft/level_up.json` | `tags`、`behaviors`、`affixes` | `draft` | level_up.schema.json |
+| `data/draft/privileges.json` | — | `privileges` | privileges.schema.json |
+| `data/draft/run_items.json` | `items` | `run_items`、`chest_price`、`chests` | run_items.schema.json |
+| `data/economy/loot.json` | — | `loot`、`silver`、`magnet`、`meat`、`pickups` | loot.schema.json |
+| `data/economy/potions.json` | `_doc`、`potions` | `potion_drops` | potions.schema.json |
+| `data/economy/refine.json` | `ores` | `refine` | refine.schema.json |
+| `data/economy/trader.json` | — | `trader` | trader.schema.json |
+| `data/engine/appearance.json` | `genders`、`hair_colors`、`outfit_colors`、`skin_color`、`default_hair_color`、`default_outfit_color` | — | — |
+| `data/engine/camera.json` | — | `camera` | — |
+| `data/engine/crowd.json` | — | `navigation`、`enemies` | — |
+| `data/engine/effects.json` | — | `projectiles`、`damage_numbers` | — |
+| `data/engine/hud.json` | — | `minimap`、`ambience` | — |
+| `data/engine/system.json` | — | `save`、`settings` | — |
+| `data/equipment/affixes.json` | `quality_structure`、`affixes` | `gear` | affixes.schema.json |
+| `data/equipment/armor.json` | `bases` | — | — |
+| `data/equipment/weapons.json` | `bases` | `weapon_classes` | weapons.schema.json |
+| `data/monsters/abilities.json` | `abilities` | `boss_ai` | — |
+| `data/monsters/ashen_marches.json` | `mobs`、`minibosses`、`bosses` | — | — |
+| `data/monsters/elements.json` | — | `elements`、`player_statuses` | — |
+| `data/monsters/nidavellir_deeps.json` | `mobs`、`minibosses`、`bosses` | — | — |
+| `data/monsters/test.json` | `mobs` | — | — |
+| `data/pets.json` | `_doc`、`rules`、`pets` | — | — |
+| `data/progression/achievements.json` | `_doc`、`achievements` | — | — |
+| `data/progression/levels.json` | — | `run_level`、`character_level` | levels.schema.json |
+| `data/skills/mage/mg_basic.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`kind`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`use_weapon_interval`、`fixed_interval`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params` | — | skill.schema.json |
+| `data/skills/mage/mg_blizzard.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/mage/mg_chain_lightning.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/mage/mg_einherjar_bolts.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/mage/mg_fire_ball.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/mage/mg_fire_bolt.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/mage/mg_fire_orbit.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/mage/mg_fire_wall.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/mage/mg_frost_bolt.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/mage/mg_frost_nova.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/mage/mg_thunderstorm.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/swordsman/sw_bash.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/swordsman/sw_basic.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`kind`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`use_weapon_interval`、`fixed_interval`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params` | — | skill.schema.json |
+| `data/skills/swordsman/sw_berserk_roar.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/swordsman/sw_blood_flurry.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/swordsman/sw_endure.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/swordsman/sw_flame_burst.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/swordsman/sw_provoke.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/swordsman/sw_shield_slam.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`requires_shield`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/swordsman/sw_spear_thrust.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`requires_weapon`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/swordsman/sw_sword_wave.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/skills/swordsman/sw_whirlwind.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
+| `data/stats/attributes.json` | `_doc` | `attributes`、`attribute_formulas`、`combat_stats` | attributes.schema.json |
+| `data/stats/combat.json` | — | `combat`、`statuses` | combat.schema.json |
+| `data/stats/curves.json` | `_doc` | `curves`、`caps` | curves.schema.json |
+| `data/stats/quality.json` | — | `quality` | quality.schema.json |
+| `data/talents/mage.json` | `branches`、`nodes` | — | — |
+| `data/talents/rules.json` | `rules` | — | — |
+| `data/talents/swordsman.json` | `branches`、`nodes` | — | — |
+| `data/world/director.json` | — | `spawner`、`director`、`events`、`elites`、`difficulty` | director.schema.json |
+| `data/world/expeditions.json` | `maps`、`proving_grounds` | `expedition` | — |
+| `data/world/hub.json` | `id`、`interact_radius`、`npc_radius`、`camera`、`ground`、`layout`、`npcs` | — | — |
+| `data/world/maps/map_ashen_marches.json` | `id`、`name`、`monsters`、`hazards`、`bosses`、`waves`、`layout` | — | — |
+| `data/world/maps/map_nidavellir_deeps.json` | `id`、`name`、`rules`、`hazards`、`monsters`、`bosses`、`waves`、`lighting`、`greybox_colors`、`layout` | — | — |
+| `data/world/maps/map_proving_grounds.json` | `id`、`name`、`proving_grounds`、`proving`、`lighting`、`layout` | — | — |
+| `data/world/maps/map_test_arena.json` | `id`、`name`、`rules_exempt`、`monsters`、`layout` | — | — |

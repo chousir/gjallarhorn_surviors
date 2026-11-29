@@ -18,7 +18,7 @@
 	"cast_threshold": "single",
 	"range": 12.0,
 	"is_basic_skill": true,
-	"affix_pool": ["damage", "cooldown", "projectiles"],
+	"affix_pool": ["damage", "cooldown", "projectiles", "targets"],
 	"god": "god_odin",
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "b8d8ff",

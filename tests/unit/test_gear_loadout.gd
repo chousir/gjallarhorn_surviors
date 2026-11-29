@@ -366,7 +366,10 @@ func test_affix_consumers_in_battle() -> void:
 	]:
 		battle.stats.block.add_modifier(modifier)
 	battle.refresh_stats()
-	assert_almost_eq(battle.motor.move_speed, base_speed * 1.05, EPSILON, "移動速度 +5%")
+	# 移速加成過雙曲曲線 x / (1 + x / 2)（SX-25）：+5% → +4.878%。
+	assert_almost_eq(
+		battle.motor.move_speed, base_speed * (1.0 + 0.05 / 1.025), EPSILON, "移動速度 +5% 過曲線"
+	)
 	assert_almost_eq(bolt.pierce_chance(), pierce + 0.04, EPSILON, "技能的貫穿 +4%")
 	assert_almost_eq(battle.attack.pierce_chance(), attack_pierce + 0.04, EPSILON, "魔力彈的貫穿 +4%")
 	var base_multiplier: float = float(GameData.skills["mg_fire_bolt"]["base_multiplier"])

@@ -103,11 +103,25 @@ func test_discovery_shifts_chest_quality() -> void:
 	battle.add_item("elx_discovery", 0.2, 4)
 	var context: DraftContext = battle.draft_context()
 	assert_almost_eq(context.discovery, 0.2, 1e-6, "發現率進到卡池")
-	context.discovery = 1.0
+	# 發現率是指數模型（SX-27）：普通的權重 54.4% → 36.3%（發現率 +100%），不會歸零。
+	var plain: float = _common_share(context, 0.0)
+	var found: float = _common_share(context, 1.0)
+	gut.p("寶箱卡的普通品質：發現率 0 → %.1f%%、100%% → %.1f%%" % [plain * 100.0, found * 100.0])
+	assert_almost_eq(plain, 0.544, 0.05, "發現率 0：普通約 54.4%")
+	assert_almost_eq(found, 0.363, 0.05, "發現率 100%：普通約 36.3%")
+
+
+func _common_share(context: DraftContext, discovery: float) -> float:
+	context.discovery = discovery
 	var rng: Rng = Rng.new(13)
-	for k: int in 100:
+	var common: int = 0
+	var total: int = 0
+	for k: int in 300:
 		for card: DraftCard in DraftPool.draw_items(context, rng, 3):
-			assert_gt(card.quality, 0, "發現率 100% 時沒有普通品質")
+			total += 1
+			if card.quality == 0:
+				common += 1
+	return float(common) / float(maxi(1, total))
 
 
 # ---- 開箱 ----

@@ -18,5 +18,5 @@
 		}
 	],
 	"proving_grounds": "map_proving_grounds",
-	"balance": {"expedition": {"slider_step": 0.1}}
+	"balance": {"expedition": {"slider_step": 0.1, "settlement_uses_xp_gain": false}}
 }

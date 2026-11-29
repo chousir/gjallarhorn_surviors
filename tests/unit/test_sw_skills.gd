@@ -136,6 +136,8 @@ func test_berserk_roar_boosts_damage_and_haste() -> void:
 func test_blood_flurry_hits_three_times_and_heals() -> void:
 	_learn("sw_blood_flurry")
 	var index: int = _dummy(Vector2(2.0, 0.0))
+	# 吸血額度（每秒最大 HP 的 3%）另有 test_damage_pipeline；這裡不限，看回復比例本身。
+	_battle.run.lifesteal_budget = HealBudget.new(0.0)
 	_battle.run.hp = 50.0
 	_run(DELTA * 2.0)
 	var dealt: float = ATK * 0.9 * 3.0

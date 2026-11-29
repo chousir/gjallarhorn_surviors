@@ -1,0 +1,185 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "等級與經驗",
+	"description": "data/progression/levels.json：本局等級（局內經驗曲線、每級的加成）與角色的 Base／Job 等級（遠征結算）。公式在 03-formulas.md 第 11、21 節。",
+	"x-data": [
+		"data/progression/levels.json"
+	],
+	"x-spec": "S1.1-03、SX-02",
+	"type": "object",
+	"additionalProperties": false,
+	"required": [
+		"balance"
+	],
+	"properties": {
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"run_level",
+				"character_level"
+			],
+			"properties": {
+				"run_level": {
+					"description": "本局等級：升到下一級所需經驗 = xp_base + xp_linear × L + xp_quadratic × L²（L = 目前本局等級）。",
+					"x-spec": "第 11 節",
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"xp_base",
+						"xp_linear",
+						"xp_quadratic",
+						"damage_per_level",
+						"hp_per_level",
+						"heal_ratio"
+					],
+					"properties": {
+						"xp_base": {
+							"description": "常數項。",
+							"x-impact": "調高 → 前幾級變慢。",
+							"type": "number",
+							"minimum": 0
+						},
+						"xp_linear": {
+							"description": "一次項係數。",
+							"x-impact": "調高 → 每一級都慢一點。",
+							"type": "number",
+							"minimum": 0
+						},
+						"xp_quadratic": {
+							"description": "平方項係數（第 11 節的校正：災主登場時約 Lv.30）。",
+							"x-impact": "調高 → 後期升級明顯變慢，災主戰時的等級下降。",
+							"type": "number",
+							"minimum": 0
+						},
+						"damage_per_level": {
+							"description": "每一本局等級給的傷害加成（比例，0.03 = +3%）。",
+							"x-impact": "調高 → 等級越高打越痛，後期更輕鬆。",
+							"type": "number",
+							"minimum": 0
+						},
+						"hp_per_level": {
+							"description": "每一本局等級給的最大 HP 加成（比例）。",
+							"x-impact": "調高 → 後期更耐打。",
+							"type": "number",
+							"minimum": 0
+						},
+						"heal_ratio": {
+							"description": "升級時回復最大 HP 的比例。",
+							"x-impact": "調高 → 升級回血更多，續戰力上升。",
+							"type": "number",
+							"minimum": 0,
+							"maximum": 1
+						}
+					}
+				},
+				"character_level": {
+					"description": "角色的 Base／Job 等級與遠征結算（第 21 節）。",
+					"x-spec": "SX-02、第 21 節",
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"base_max_level",
+						"job_max_level",
+						"base_xp",
+						"job_xp",
+						"reward_base_ratio",
+						"reward_job_ratio",
+						"clear_bonus"
+					],
+					"properties": {
+						"base_max_level": {
+							"description": "Base 等級上限。",
+							"type": "integer",
+							"minimum": 1
+						},
+						"job_max_level": {
+							"description": "Job 等級上限。",
+							"type": "integer",
+							"minimum": 0
+						},
+						"base_xp": {
+							"description": "Base 升到下一級所需經驗 = round(base + linear × L + quadratic × L²)，L = 目前等級。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"base",
+								"linear",
+								"quadratic"
+							],
+							"properties": {
+								"base": {
+									"description": "常數項。",
+									"x-impact": "調高 → 低等級升級變慢。",
+									"type": "number",
+									"minimum": 0
+								},
+								"linear": {
+									"description": "一次項係數。",
+									"x-impact": "調高 → 每一級都慢一點，中段最明顯。",
+									"type": "number",
+									"minimum": 0
+								},
+								"quadratic": {
+									"description": "平方項係數。",
+									"x-impact": "調高 → 高等級越來越難升。",
+									"type": "number",
+									"minimum": 0
+								}
+							}
+						},
+						"job_xp": {
+							"description": "Job 升到下一級所需經驗 = round(base + linear × L + quadratic × L²)，L = 目前等級。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"base",
+								"linear",
+								"quadratic"
+							],
+							"properties": {
+								"base": {
+									"description": "常數項。",
+									"x-impact": "調高 → 低等級升級變慢。",
+									"type": "number",
+									"minimum": 0
+								},
+								"linear": {
+									"description": "一次項係數。",
+									"x-impact": "調高 → 每一級都慢一點，中段最明顯。",
+									"type": "number",
+									"minimum": 0
+								},
+								"quadratic": {
+									"description": "平方項係數。",
+									"x-impact": "調高 → 高等級越來越難升。",
+									"type": "number",
+									"minimum": 0
+								}
+							}
+						},
+						"reward_base_ratio": {
+							"description": "結算 Base 經驗 = floor(結算經驗 × 這個比例 × 通關倍率)。",
+							"x-impact": "調高 → 每局帶回的 Base 經驗變多，角色成長變快。",
+							"type": "number",
+							"minimum": 0
+						},
+						"reward_job_ratio": {
+							"description": "結算 Job 經驗 = floor(結算 Base 經驗 × 這個比例)。",
+							"x-impact": "調高 → Job 等級（天賦點）來得更快。",
+							"type": "number",
+							"minimum": 0
+						},
+						"clear_bonus": {
+							"description": "通關時結算經驗多給的比例（0.25 = ×1.25）。",
+							"x-impact": "調高 → 通關與陣亡的收益差距變大。",
+							"type": "number",
+							"minimum": 0
+						}
+					}
+				}
+			}
+		}
+	}
+}

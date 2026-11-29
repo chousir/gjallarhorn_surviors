@@ -223,7 +223,8 @@ func test_exact_values() -> void:
 	crit_battle.add_item("elx_crit", 0.05, LEGENDARY)
 	assert_almost_eq(crit_battle.stats.crit_rate(), base_crit + 0.05, 1e-6, "爆擊率 +5%")
 	battle.add_item("bls_range", 0.2, LEGENDARY)
-	assert_almost_eq(battle.attack.reach, base_reach * 1.2, 1e-5, "劍士普攻射程 ×1.2")
+	# 射程加成過雙曲曲線 x / (1 + x / 2)（SX-25）：+20% → +18.18%。
+	assert_almost_eq(battle.attack.reach, base_reach * (1.0 + 0.2 / 1.1), 1e-5, "劍士普攻射程 +20% 過曲線")
 	battle.add_item("elx_area", 0.2, LEGENDARY)
 	battle.add_item("bls_area", 0.1, 0)
 	assert_almost_eq(_flame_burst_area(battle), base_area * 1.3, 1e-5, "範圍靈藥 + 範圍祝福相加 = +30%")

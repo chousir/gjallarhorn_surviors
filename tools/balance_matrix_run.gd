@@ -41,6 +41,9 @@ static func main(options: Dictionary) -> int:
 	var shard_index: int = int(shard[0])
 	var shard_count: int = maxi(1, int(shard[1]))
 	var path: String = out_dir.path_join("shard_%d.jsonl" % shard_index)
+	# 每次跑都從空檔開始：合併讀資料夾裡所有 .jsonl，留著上一次的紀錄會混進報告。
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	var case_index: int = -1
 	for map_id: String in maps:
 		for slider: String in sliders:

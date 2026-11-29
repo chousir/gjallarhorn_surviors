@@ -1,7 +1,7 @@
 extends "res://tests/fixtures/baseline_test.gd"
 ## 數量卡（S1.5-05、S1.5-07、SX-29）：卡片給的投射物／目標／脈衝上限、+投射物永遠普通 +1、
 ## 整數依品質與傳說 dual、投射物技能的「目標」= 必定穿透、每發最多穿過 8 隻。
-## 凍結快照是舊設定（上限 0、數量詞條 linear），所以用明確參數測；最後一個測試讀現行資料。
+## 用明確參數測規則本身（資料改了不影響）；最後一個測試讀現行資料。
 
 const EPSILON: float = 0.001
 const DELTA: float = 1.0 / 60.0
@@ -99,11 +99,16 @@ func test_card_value_is_clamped_to_room() -> void:
 	assert_true(DraftPool.candidates(open).size() > 0, "上限 0：一直出")
 
 
-## 舊設定（凍結快照的數量詞條：linear、沒有 cap）照舊：不設上限、品質照擲。
-func test_snapshot_count_affixes_are_unlimited() -> void:
+## 沒有 cap 的詞條（舊資料）照舊：不設上限。
+func test_count_affix_without_cap_is_unlimited() -> void:
 	var context: DraftContext = DraftContext.new()
 	context.basic_skill = GameData.get_skill("mg_basic")
-	context.affix_table = GameData.affixes
+	# 詞條沒有 cap 鍵時不設上限（舊資料的行為）：把所有詞條的 cap 拿掉。
+	var table: Dictionary = GameData.affixes.duplicate(true)
+	for affix_id: Variant in table:
+		if table[affix_id] is Dictionary:
+			(table[affix_id] as Dictionary).erase("cap")
+	context.affix_table = table
 	context.config = GameData.get_balance_section("draft").merged(
 		GameData.get_balance_section("quality")
 	)
@@ -112,7 +117,7 @@ func test_snapshot_count_affixes_are_unlimited() -> void:
 	var offered: bool = false
 	for card: DraftCard in DraftPool.candidates(context):
 		offered = offered or card.affix_id == SkillInstance.AFFIX_PROJECTILES
-	assert_true(offered, "快照：50 發之後仍出投射物卡")
+	assert_true(offered, "沒有 cap：50 發之後仍出投射物卡")
 
 
 ## 整數依品質 +1／+1／+1／+2／+3；傳說 dual = 史詩 + 稀有（同一個詞條），multiplier_3x 與 none = 傳說自己的值。
@@ -228,7 +233,7 @@ func test_sure_pierce_without_chance() -> void:
 
 
 ## 每發穿過的總數（必定 + 機率）最多 8 隻：貫穿 100% 打 12 隻的直線只打到 9 隻（穿 8、停在第 9）。
-## 上限 0（快照）不限。
+## 上限 0 不限（舊設定）。
 func test_pierce_limit_per_projectile() -> void:
 	var xs: Array = []
 	for k: int in 12:

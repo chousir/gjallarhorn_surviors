@@ -13,12 +13,15 @@ const OPEN_MAP: Dictionary = {
 var _battle: Battle
 
 
+## 特權的規則和新技能優先無關（另有 test_draft_priority）：這裡關掉，強化卡與新技能卡混著出。
 func _setup(class_id: String = "swordsman") -> void:
+	var balance: Dictionary = GameData.balance.duplicate(true)
+	(balance["draft"] as Dictionary)[DraftPool.NEW_SKILL_PRIORITY] = false
 	_battle = Battle.new(
 		ArenaMap.from_layout(OPEN_MAP),
 		GameData.get_class_data(class_id),
 		GameData.map_monsters("map_test_arena"),
-		GameData.balance,
+		balance,
 		Rng.new(31),
 		GameData.skills
 	)

@@ -120,7 +120,10 @@ func test_preview_does_not_touch_item() -> void:
 	assert_eq(GearItem.refine(after), 3, "預覽是 +3")
 	assert_eq(GearItem.refine(item), 2, "原本的還是 +2")
 	assert_almost_eq(
-		GearItem.base_value(after, _catalog), 30.0 * 1.15, 0.0001, "預覽的基礎數值 = 30 × 1.15"
+		GearItem.base_value(after, _catalog),
+		30.0 * 1.15 * 1.15,
+		0.0001,
+		"預覽的基礎數值 = 30 × 精煉 +3（1.15）× 史詩武器的品質倍率（1.15）"
 	)
 	assert_gt(GearItem.gear_score(after, _catalog), GearItem.gear_score(item, _catalog), "戰備值上升")
 

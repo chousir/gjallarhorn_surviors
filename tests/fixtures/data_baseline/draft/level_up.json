@@ -23,23 +23,23 @@
 		"fire_wall"
 	],
 	"affixes": [
-		{"id": "damage", "min": 0.1, "max": 0.3, "max_stacks": 0, "scale": "linear"},
-		{"id": "cooldown", "min": 6.0, "max": 12.0, "max_stacks": 0, "scale": "linear"},
-		{"id": "projectiles", "min": 1.0, "max": 1.0, "max_stacks": 0, "scale": "linear", "quality_damage": [0.0, 0.025, 0.05, 0.075, 0.1]},
-		{"id": "targets", "min": 1.0, "max": 1.0, "max_stacks": 0, "scale": "linear", "quality_damage": [0.0, 0.025, 0.05, 0.075, 0.1]},
-		{"id": "pulses", "min": 1.0, "max": 1.0, "max_stacks": 0, "scale": "linear", "quality_damage": [0.0, 0.025, 0.05, 0.075, 0.1]},
-		{"id": "range", "min": 0.1, "max": 0.3, "max_stacks": 0, "scale": "linear"},
-		{"id": "area", "min": 0.1, "max": 0.3, "max_stacks": 0, "scale": "linear"},
-		{"id": "duration", "min": 0.15, "max": 0.4, "max_stacks": 0, "scale": "linear"},
-		{"id": "speed", "min": 0.1, "max": 0.3, "max_stacks": 0, "scale": "linear"},
+		{"id": "damage", "base": 0.1, "max_stacks": 0, "scale": "multiplier"},
+		{"id": "cooldown", "base": 6.0, "max_stacks": 0, "scale": "multiplier"},
+		{"id": "projectiles", "max_stacks": 0, "scale": "integer", "cap": "card_projectiles", "fixed_quality": 0},
+		{"id": "targets", "max_stacks": 0, "scale": "integer", "cap": "card_targets"},
+		{"id": "pulses", "max_stacks": 0, "scale": "integer", "cap": "card_pulses"},
+		{"id": "range", "base": 0.1, "max_stacks": 0, "scale": "multiplier"},
+		{"id": "area", "base": 0.1, "max_stacks": 0, "scale": "multiplier"},
+		{"id": "duration", "base": 0.15, "max_stacks": 0, "scale": "multiplier"},
+		{"id": "speed", "base": 0.1, "max_stacks": 0, "scale": "multiplier"},
 		{"id": "pierce", "min": 0.02, "max": 0.1, "max_stacks": 0, "scale": "linear"}
 	],
 	"balance": {
 		"draft": {
 			"cards": 3,
 			"new_skill_quality_bonus": [0.0, 0.05, 0.1, 0.15, 0.2],
-			"new_skill_priority": false,
-			"fortune_god_weight": 0.0
+			"new_skill_priority": true,
+			"fortune_god_weight": 1.0
 		}
 	}
 }

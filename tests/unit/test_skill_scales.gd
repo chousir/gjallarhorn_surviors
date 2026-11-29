@@ -1,8 +1,8 @@
 extends "res://tests/fixtures/baseline_test.gd"
 ## 技能尺度與冷卻（03-formulas.md 第 4、5 節與「收益遞減曲線與上限」，SX-25、D-14 作廢）：
 ## 範圍 soft cap、射程與移速雙曲、冷卻卡併入急速、來源曲線（ScaleCurves）。
-## 用明確參數測：凍結快照是舊設定（全部 linear、冷卻卡走獨立的 25% 曲線），所以戰鬥用的平衡區段
-## 是快照複製一份、只換掉 curves。
+## 用明確參數測：戰鬥用的平衡區段是快照複製一份、只換掉 curves（TARGET_CURVES 是新規則，
+## OLD_CURVES 是舊規則：全部 linear、冷卻卡走獨立的 25% 曲線）。
 
 const TOLERANCE: float = 0.0005
 const EPSILON: float = 0.000001
@@ -18,6 +18,20 @@ const TARGET_CURVES: Dictionary = {
 	"area": {"type": "soft_cap", "threshold": 0.7, "cap": 2.0},
 	"attack_range": {"type": "hyperbolic", "cap": 2.0},
 	"move_speed": {"type": "hyperbolic", "cap": 2.0},
+}
+## 舊規則（D-14 作廢前）：不遞減、冷卻卡走獨立曲線。
+const OLD_CURVES: Dictionary = {
+	"cooldown":
+	{
+		"type": "inverse",
+		"base": 100.0,
+		"card_points": "separate",
+		"separate_cap": 0.25,
+		"separate_half": 20.0
+	},
+	"area": {"type": "linear"},
+	"attack_range": {"type": "linear"},
+	"move_speed": {"type": "linear"},
 }
 const MAGE_CLASS: Dictionary = {
 	"id": "mage",
@@ -59,10 +73,10 @@ func test_negative_bonus_is_not_compressed() -> void:
 	assert_almost_eq(scales.area(-0.1), -0.1, EPSILON, "範圍 −10%")
 
 
-## 沒有設定（new()、凍結快照）= 舊行為：不遞減、冷卻卡走獨立曲線。
+## 沒有設定（new()、空的 curves）與明寫的舊規則 = 舊行為：不遞減、冷卻卡走獨立曲線。
 func test_defaults_are_old_behaviour() -> void:
 	for scales: ScaleCurves in [
-		ScaleCurves.new(), ScaleCurves.from_balance(GameData.balance), ScaleCurves.from_curves({})
+		ScaleCurves.new(), ScaleCurves.from_curves({}), ScaleCurves.from_curves(OLD_CURVES)
 	]:
 		assert_false(scales.pools_cooldown_points, "冷卻卡不併入急速")
 		assert_eq(scales.area(1.33), 1.33, "範圍 linear")
@@ -268,7 +282,7 @@ func test_tooltip_lists_haste_pool_and_curved_area() -> void:
 	)
 	assert_string_contains(text, pool, "急速合計")
 	assert_string_contains(text, "範圍加成 +133%（曲線後 +112%）", "範圍曲線前後")
-	var old: Battle = _battle("mage", {})
+	var old: Battle = _battle("mage", OLD_CURVES)
 	var old_skill: SkillInstance = old.learn_skill(GameData.get_skill("mg_fire_ball"))
 	old_skill.add_affix(SkillInstance.AFFIX_AREA, 0.2)
 	var old_text: String = "\n".join(SkillTooltip.lines(old, old_skill))
