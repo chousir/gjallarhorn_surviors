@@ -9,16 +9,19 @@
      "out": "<專案>/assets/models/review/pilot_f",
      "name": "pilot_f",
      "clips": {"idle": ".../great sword idle.fbx", "run": ".../Standing Run Forward.fbx", ...},
-     "image_format": "WEBP"}                          # 可省略：AUTO（PNG）、JPEG、WEBP
+     "image_format": "WEBP",                          # 可省略：AUTO（PNG）、JPEG、WEBP
+     "pose_fix": {"idle": {"lean_target_deg": 5, "arm_out_deg": 8, "staff_left": true, "declip": false}, ...},  # 可省略（pilot_pose.py）
+     "staff": {"length_m": 1.7, "grip_m": 1.05}}      # 杖長與握點離杖底的距離（只用於檢查；杖由 Godot 掛上）
 
 步驟：
 1. 開 skinned.blend，只留骨架 `rig` 與 `*_lod0`（改名成部件 ID：body_head、hair、top、bottom、shoes）。
    骨架保持 Mixamo 的 0.01 縮放：角色與動作出自同一副骨架，Hips 的位移單位才會一致（08 4.5）。
-2. 每個動作：匯入 FBX、把動作接到 `rig`，拿掉 Hips 的水平根位移（減掉從第一格到最後一格的線性漂移與起點偏移，
+2. 每個動作：匯入 FBX、把動作接到 `rig`；有 pose_fix 時先量、再疊修正層（pilot_pose.py：挺直、手臂外張、左手握杖），
+   第一個握杖的片段在左手掌心放掛點 `staff_socket`；拿掉 Hips 的水平根位移；片段設 declip 時再自動解手臂穿模（只給揮手幅度大的施法用；待機會被推成稻草人）（減掉從第一格到最後一格的線性漂移與起點偏移，
    保留原地的晃動），放進一條以片段名稱命名的 NLA 軌。
 3. 匯出 GLB：NLA 軌各成一個動畫、每頂點 4 根骨頭、不匯出葉骨。
 4. 遮罩複製到 out（檔名去掉 `mask_` 前綴的部分不變）。
-5. 報告：每個片段的長度、根位移拿掉前後的水平範圍、檔案大小。
+5. 報告：每個片段的長度、根位移拿掉前後的水平範圍、修正前後的檢查（前傾角、手臂陷進衣服的比例、杖穿模的格數）、檔案大小。
 """
 
 import json
@@ -30,6 +33,9 @@ sys.dont_write_bytecode = True  # 不在 tools/ 留下 __pycache__（檔名閘�
 
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import pilot_pose as pp  # noqa: E402
 
 HIPS = "mixamorig:Hips"
 PARTS = ("body_head", "hair", "top", "bottom", "shoes")
@@ -122,13 +128,37 @@ def main() -> int:
     if rig.animation_data is None:
         rig.animation_data_create()
     report = {"clips": {}}
+    fixes = cfg.get("pose_fix", {})
+    staff = cfg.get("staff", {})
+    body = bpy.data.objects["body_head"]
+    garments = [bpy.data.objects[p] for p in ("top", "bottom", "shoes") if p in bpy.data.objects]
+    socket = None
     for clip, path in cfg["clips"].items():
         act, slot = import_action(path, rig)
         act.name = clip
         rig.animation_data.action = act
         if slot is not None:
             rig.animation_data.action_slot = slot
-        report["clips"][clip] = strip_root(rig, act, slot)
+        entry = {}
+        fix = fixes.get(clip)
+        if fix is not None:
+            entry["check_before"] = pp.check_clip(rig, act, body, garments)
+            entry["fix"] = pp.fix_clip(rig, act, fix, entry["check_before"]["lean_deg"])
+            if "lean_target_deg" in fix:
+                entry["fix"]["lean_extra_deg"] = pp.straighten(rig, act, float(fix["lean_target_deg"]))
+            if fix.get("staff_left") and socket is None:
+                socket = pp.make_socket(rig, act)
+                keep.add(socket)
+        entry.update(strip_root(rig, act, slot))
+        if fix is not None and fix.get("declip", False):
+            sides = ["Right"] if fix.get("staff_left") else ["Left", "Right"]
+            entry["declip"] = pp.declip_arms(rig, act, body, garments, sides)
+        if fix is not None:
+            use = socket if fix.get("staff_left") else None
+            entry["check_after"] = pp.check_clip(
+                rig, act, body, garments, use, float(staff.get("length_m", 0.0)), float(staff.get("grip_m", 0.0))
+            )
+        report["clips"][clip] = entry
         rig.animation_data.action = None
         track = rig.animation_data.nla_tracks.new()
         track.name = clip

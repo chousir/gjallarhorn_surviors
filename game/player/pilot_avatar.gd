@@ -1,0 +1,284 @@
+class_name PilotAvatar
+extends Node3D
+## 角色試作（docs/reports/pilot-character-f.md）的外觀：把 assets/models/review/pilot_f/pilot_f.glb 掛在玩家節點下。
+## 身體用 character_body.gdshader（隱藏遮罩、頭皮染髮色）；左手掌心的掛點 staff_socket 掛一根灰盒法杖。
+## 動作用 AnimationTree：待機與跑步依移動速度交叉淡入，跑步的播放速度跟著移動速度（腳不打滑）；
+## 施法是 OneShot：站著時全身播（施法動作的骨盆會轉開，只換上半身會讓軀幹多轉一截），
+## 移動時只蓋上半身（脊椎以上），腿照跑。
+## 給情境 pilot_character 與試玩用（arena 的命令列 --pilot_model）；模型檔不進版控，找不到時 available() 為 false。
+
+const MODEL_DIR: String = "res://assets/models/review/pilot_f/"
+const MODEL_PATH: String = MODEL_DIR + "pilot_f.glb"
+const MASK_PREFIX: String = MODEL_DIR + "pilot_f_mask_"
+const BODY_SHADER: String = "res://game/player/character_body.gdshader"
+const PARTS: Array[String] = ["body_head", "hair", "top", "bottom", "shoes"]
+const GARMENTS: Array[String] = ["top", "bottom", "shoes"]
+const LOOPED: Array[String] = ["idle", "run"]
+## 模型正面朝 +Z（glTF），玩家節點的正面是 -Z（Arena.facing_to_yaw）。
+const MODEL_YAW: float = PI
+## 灰盒法杖：長度、握點離杖底的距離、半徑（公尺）；和 pilot_export 設定的 staff 相同。
+const STAFF_LENGTH: float = 1.7
+const STAFF_GRIP: float = 1.05
+const STAFF_RADIUS: float = 0.016
+const STAFF_COLOR: Color = Color(0.36, 0.25, 0.16)
+const CRYSTAL_RADIUS: float = 0.05
+const CRYSTAL_COLOR: Color = Color(0.55, 0.8, 1.0)
+const CRYSTAL_GLOW: float = 1.6
+## 跑步動作在原地播放時一個循環前進的距離換算的速度（公尺／秒；pilot_export 報告的 drift_before_m ÷ 片段長度）。
+const RUN_CLIP_SPEED: float = 3.75
+const RUN_SPEED_MIN: float = 0.6
+const RUN_SPEED_MAX: float = 1.6
+## 移動速度超過這個值算在跑（公尺／秒）；待機與跑步的交叉淡入時間（秒）。
+const MOVING_SPEED: float = 0.3
+const LOCOMOTION_BLEND: float = 0.18
+## 施法：淡入淡出時間、最短的播放時間（攻擊間隔比片段短時加速播放）。
+const CAST_FADE_IN: float = 0.12
+const CAST_FADE_OUT: float = 0.25
+const CAST_MIN_TIME: float = 0.6
+## 施法只蓋這些骨頭與它們的子骨頭（名稱的結尾）。
+const UPPER_BODY_ROOT: String = "Spine1"
+
+var model: Node3D
+var anim: AnimationPlayer
+var tree: AnimationTree
+var skeleton: Skeleton3D
+var body_material: ShaderMaterial
+var parts: Dictionary[String, MeshInstance3D] = {}
+var socket: Node3D
+var staff: Node3D
+var _cast_clip: String = "cast"
+var _run_blend: float = 0.0
+var _moving: bool = false
+
+
+static func available() -> bool:
+	return ResourceLoader.exists(MODEL_PATH)
+
+
+## 載入模型、換材質、掛法杖、建 AnimationTree。缺東西時回傳 false（missing 說明缺什麼）。
+func setup(missing: Array[String]) -> bool:
+	model = (load(MODEL_PATH) as PackedScene).instantiate() as Node3D
+	model.rotation.y = MODEL_YAW
+	add_child(model)
+	for part: String in PARTS:
+		var mesh: MeshInstance3D = model.find_child(part, true, false) as MeshInstance3D
+		if mesh == null:
+			missing.append(part)
+			continue
+		parts[part] = mesh
+	skeleton = _find(model, "Skeleton3D") as Skeleton3D
+	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	socket = model.find_child("staff_socket", true, false) as Node3D
+	if skeleton == null:
+		missing.append("Skeleton3D")
+	if anim == null:
+		missing.append("AnimationPlayer")
+	if socket == null:
+		missing.append("staff_socket")
+	if not missing.is_empty():
+		return false
+	for clip: String in LOOPED:
+		if anim.has_animation(clip):
+			anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	body_material = _make_body_material()
+	parts["body_head"].material_override = body_material
+	wear(GARMENTS)
+	_attach_staff()
+	return true
+
+
+## 只顯示 worn 裡的衣服，身體只用這幾件的遮罩。
+func wear(worn: Array[String]) -> void:
+	for part: String in GARMENTS:
+		var on: bool = worn.has(part)
+		parts[part].visible = on
+		var mask: Texture2D = load(MASK_PREFIX + "hide_%s.png" % part) as Texture2D if on else null
+		body_material.set_shader_parameter("hide_%s" % part, mask)
+
+
+## AO 開關：身體用 shader 的 ao_strength，其他部件用匯入材質的 ao_enabled。
+func set_ao(on: bool) -> void:
+	body_material.set_shader_parameter("ao_strength", 1.0 if on else 0.0)
+	for part: String in parts:
+		if part == "body_head":
+			continue
+		var material: BaseMaterial3D = parts[part].mesh.surface_get_material(0) as BaseMaterial3D
+		material.ao_enabled = on
+
+
+## 停在某個動作的某個比例（0～1）那一格（情境用；不經過 AnimationTree）。
+func pose(clip: String, ratio: float) -> void:
+	if tree != null:
+		tree.active = false
+	anim.play(clip)
+	anim.seek(anim.get_animation(clip).length * ratio, true)
+	anim.pause()
+
+
+## 開始用 AnimationTree 驅動（試玩）。cast_clip：攻擊時播哪一個施法動作。
+func start_tree(cast_clip: String = "cast") -> void:
+	_cast_clip = cast_clip
+	anim.stop()
+	tree = AnimationTree.new()
+	tree.name = "AnimationTree"
+	model.add_child(tree)
+	tree.anim_player = tree.get_path_to(anim)
+	tree.tree_root = _build_tree()
+	tree.active = true
+
+
+## 每格呼叫：speed = 水平移動速度（公尺／秒）。
+func drive(speed: float, delta: float) -> void:
+	if tree == null:
+		return
+	_moving = speed > MOVING_SPEED
+	var target: float = 1.0 if _moving else 0.0
+	_run_blend = move_toward(_run_blend, target, delta / LOCOMOTION_BLEND)
+	tree.set("parameters/locomotion/blend_amount", _run_blend)
+	var scale: float = clampf(speed / RUN_CLIP_SPEED, RUN_SPEED_MIN, RUN_SPEED_MAX)
+	tree.set("parameters/run_speed/scale", scale if target > 0.0 else 1.0)
+
+
+## 出手一次：播施法（interval = 攻擊間隔，片段比它長時加速）。
+func cast(interval: float) -> void:
+	if tree == null:
+		return
+	var length: float = anim.get_animation(_cast_clip).length
+	var span: float = maxf(CAST_MIN_TIME, interval)
+	tree.set("parameters/cast_speed/scale", maxf(1.0, length / span))
+	var fire: String = "cast_upper" if _moving else "cast"
+	tree.set("parameters/%s/request" % fire, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
+func _build_tree() -> AnimationNodeBlendTree:
+	var root: AnimationNodeBlendTree = AnimationNodeBlendTree.new()
+	var idle: AnimationNodeAnimation = AnimationNodeAnimation.new()
+	idle.animation = "idle"
+	var run: AnimationNodeAnimation = AnimationNodeAnimation.new()
+	run.animation = "run"
+	var cast_anim: AnimationNodeAnimation = AnimationNodeAnimation.new()
+	cast_anim.animation = _cast_clip
+	var run_speed: AnimationNodeTimeScale = AnimationNodeTimeScale.new()
+	var cast_speed: AnimationNodeTimeScale = AnimationNodeTimeScale.new()
+	var locomotion: AnimationNodeBlend2 = AnimationNodeBlend2.new()
+	locomotion.sync = false
+	var cast: AnimationNodeOneShot = AnimationNodeOneShot.new()
+	cast.fadein_time = CAST_FADE_IN
+	cast.fadeout_time = CAST_FADE_OUT
+	var cast_upper: AnimationNodeOneShot = AnimationNodeOneShot.new()
+	cast_upper.fadein_time = CAST_FADE_IN
+	cast_upper.fadeout_time = CAST_FADE_OUT
+	cast_upper.filter_enabled = true
+	for path: NodePath in _upper_body_paths():
+		cast_upper.set_filter_path(path, true)
+	root.add_node("idle", idle, Vector2(0, 0))
+	root.add_node("run", run, Vector2(0, 200))
+	root.add_node("run_speed", run_speed, Vector2(200, 200))
+	root.add_node("locomotion", locomotion, Vector2(400, 100))
+	root.add_node("cast_clip", cast_anim, Vector2(200, 400))
+	root.add_node("cast_speed", cast_speed, Vector2(400, 400))
+	root.add_node("cast_upper", cast_upper, Vector2(600, 100))
+	root.add_node("cast", cast, Vector2(800, 200))
+	root.connect_node("run_speed", 0, "run")
+	root.connect_node("locomotion", 0, "idle")
+	root.connect_node("locomotion", 1, "run_speed")
+	root.connect_node("cast_speed", 0, "cast_clip")
+	root.connect_node("cast_upper", 0, "locomotion")
+	root.connect_node("cast_upper", 1, "cast_speed")
+	root.connect_node("cast", 0, "cast_upper")
+	root.connect_node("cast", 1, "cast_speed")
+	root.connect_node("output", 0, "cast")
+	return root
+
+
+## 上半身（UPPER_BODY_ROOT 與它的子骨頭）的軌道路徑，相對 AnimationPlayer 的 root。
+func _upper_body_paths() -> Array[NodePath]:
+	var out: Array[NodePath] = []
+	var root_bone: int = -1
+	for bone: int in skeleton.get_bone_count():
+		if skeleton.get_bone_name(bone).ends_with(UPPER_BODY_ROOT):
+			root_bone = bone
+	if root_bone < 0:
+		return out
+	var base: String = str(anim.get_node(anim.root_node).get_path_to(skeleton))
+	var stack: Array[int] = [root_bone]
+	while not stack.is_empty():
+		var bone: int = stack.pop_back()
+		out.append(NodePath("%s:%s" % [base, skeleton.get_bone_name(bone)]))
+		for child: int in skeleton.get_bone_children(bone):
+			stack.append(child)
+	return out
+
+
+func _attach_staff() -> void:
+	staff = Node3D.new()
+	staff.name = "Staff"
+	socket.add_child(staff)
+	# 掛點跟著骨架縮放（Mixamo 0.01），法杖用公尺建，所以抵銷縮放。
+	var socket_scale: float = socket.global_basis.get_scale().x
+	if socket_scale > 0.0:
+		staff.scale = Vector3.ONE / socket_scale
+	# 掛點在 Blender 的 Y 軸 = 杖的方向；glTF 匯出時節點的區域軸跟著換座標（Blender 的 Y → glTF 的 -Z），
+	# 所以法杖（沿自己的 Y 建）繞 X 轉 -90°，對回掛點的 -Z。
+	staff.rotation.x = -PI / 2.0
+	var shaft: MeshInstance3D = MeshInstance3D.new()
+	var cylinder: CylinderMesh = CylinderMesh.new()
+	cylinder.top_radius = STAFF_RADIUS
+	cylinder.bottom_radius = STAFF_RADIUS * 1.2
+	cylinder.height = STAFF_LENGTH
+	var wood: StandardMaterial3D = StandardMaterial3D.new()
+	wood.albedo_color = STAFF_COLOR
+	wood.roughness = 0.7
+	cylinder.material = wood
+	shaft.mesh = cylinder
+	shaft.position.y = STAFF_LENGTH * 0.5 - STAFF_GRIP
+	staff.add_child(shaft)
+	var crystal: MeshInstance3D = MeshInstance3D.new()
+	var sphere: SphereMesh = SphereMesh.new()
+	sphere.radius = CRYSTAL_RADIUS
+	sphere.height = CRYSTAL_RADIUS * 2.6
+	var glow: StandardMaterial3D = StandardMaterial3D.new()
+	glow.albedo_color = CRYSTAL_COLOR
+	glow.emission_enabled = true
+	glow.emission = CRYSTAL_COLOR
+	glow.emission_energy_multiplier = CRYSTAL_GLOW
+	sphere.material = glow
+	crystal.mesh = sphere
+	crystal.position.y = STAFF_LENGTH - STAFF_GRIP + CRYSTAL_RADIUS
+	staff.add_child(crystal)
+
+
+## 身體的材質：從匯入的 glTF 材質取貼圖，換成帶遮罩的 shader。
+func _make_body_material() -> ShaderMaterial:
+	var source: BaseMaterial3D = parts["body_head"].mesh.surface_get_material(0) as BaseMaterial3D
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = load(BODY_SHADER) as Shader
+	material.set_shader_parameter("albedo_tex", source.albedo_texture)
+	material.set_shader_parameter("normal_tex", source.normal_texture)
+	var orm: Texture2D = source.roughness_texture
+	if source is ORMMaterial3D:
+		orm = (source as ORMMaterial3D).orm_texture
+	material.set_shader_parameter("orm_tex", orm)
+	material.set_shader_parameter("scalp_mask", load(MASK_PREFIX + "scalp_hair.png") as Texture2D)
+	material.set_shader_parameter("hair_color", _mean_color(parts["hair"]))
+	return material
+
+
+## 髮色：頭髮 BaseColor 貼圖的平均（縮成 1×1）。
+static func _mean_color(mesh: MeshInstance3D) -> Color:
+	var material: BaseMaterial3D = mesh.mesh.surface_get_material(0) as BaseMaterial3D
+	var image: Image = material.albedo_texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	image.resize(1, 1, Image.INTERPOLATE_BILINEAR)
+	return image.get_pixel(0, 0)
+
+
+static func _find(node: Node, type_name: String) -> Node:
+	if node.is_class(type_name):
+		return node
+	for child: Node in node.get_children():
+		var found: Node = _find(child, type_name)
+		if found != null:
+			return found
+	return null

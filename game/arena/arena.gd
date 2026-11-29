@@ -30,6 +30,8 @@ const GROUND_PADDING: float = 30.0
 const CLASS_ARG_PREFIX: String = "--class="
 const MAP_ARG_PREFIX: String = "--map="
 const START_SKILL_ARG_PREFIX: String = "--start-skill="
+## 角色試作的外觀（PilotAvatar）取代灰盒膠囊；只在模型檔存在時有效（試作分支）。
+const PILOT_MODEL_ARG: String = "--pilot_model"
 ## 測試地圖（長牆、窄縫、測試怪；情境預設用它，見 AutoTestScenario）。
 const TEST_MAP_ID: String = "map_test_arena"
 ## 橫掃扇形的顏色（半透明）。
@@ -103,6 +105,8 @@ var autopilot: KiteBot = null
 var view_timings: PackedInt32Array = []
 ## 除錯面板（只在開發版建立，否則為 null）。
 var debug_panel: DebugPanel = null
+## 角色試作的外觀（命令列 --pilot_model 或情境 pilot_character 設定）；null = 灰盒膠囊。
+var pilot_avatar: PilotAvatar = null
 ## 這一局的時段與天氣。
 var ambience: RunAmbience
 ## 格子版面的軌道、礦燈與室內的玩家光源。
@@ -113,6 +117,7 @@ var difficulty: DifficultySettings
 var proving: bool = false
 var proving_panel: ProvingPanel = null
 
+var _pilot_attacks: int = 0
 var _turn_rate: float = 0.0
 var _swing_show_time: float = 0.0
 var _swing_timer: float = 0.0
@@ -207,6 +212,8 @@ func _ready() -> void:
 	_build_ground()
 	_build_obstacles(map_data.get("greybox_colors", {}))
 	_build_player(class_data)
+	if OS.get_cmdline_user_args().has(PILOT_MODEL_ARG):
+		_build_pilot_avatar()
 	dressing = MapDressing.new()
 	dressing.name = "Dressing"
 	add_child(dressing)
@@ -591,6 +598,11 @@ func _update_views(delta: float) -> void:
 		var destination: Vector2 = motor.get_destination()
 		_destination_marker.position = Vector3(destination.x, 0.0, destination.y)
 	_update_swing(delta)
+	if pilot_avatar != null:
+		pilot_avatar.drive(motor.velocity.length(), delta)
+		if battle.attack.attack_count != _pilot_attacks:
+			_pilot_attacks = battle.attack.attack_count
+			pilot_avatar.cast(battle.attack.interval)
 	# 受擊：身體短暫閃紅。
 	if battle.step_hits_taken > 0:
 		_hurt_timer = HURT_FLASH_TIME
@@ -613,6 +625,26 @@ func _update_swing(delta: float) -> void:
 	_swing.visible = _swing_timer > 0.0 and _swing_show_time > 0.0
 	if _swing.visible:
 		_swing.transparency = 1.0 - _swing_timer / _swing_show_time
+
+
+## 角色試作的外觀取代膠囊與灰盒武器（模型不在時照舊用膠囊）。
+func _build_pilot_avatar() -> void:
+	if not PilotAvatar.available():
+		push_warning("[Arena] pilot model not found: %s" % PilotAvatar.MODEL_PATH)
+		return
+	var avatar: PilotAvatar = PilotAvatar.new()
+	avatar.name = "PilotAvatar"
+	_player_view.add_child(avatar)
+	var missing: Array[String] = []
+	if not avatar.setup(missing):
+		push_warning("[Arena] pilot model incomplete: %s" % ", ".join(missing))
+		avatar.queue_free()
+		return
+	_player_body.visible = false
+	_weapon.visible = false
+	avatar.start_tree()
+	pilot_avatar = avatar
+	_pilot_attacks = battle.attack.attack_count
 
 
 ## 依職業的灰盒外觀設定身體顏色與武器（05-art-direction.md：劍士藍膠囊 + 灰長方塊，
