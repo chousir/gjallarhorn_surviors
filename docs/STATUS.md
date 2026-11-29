@@ -6,7 +6,7 @@
 ## 目前位置
 
 - **階段**：**6B 數值引擎與調參工作台**（`phase-06b-balance-engine.md`，11／12：WP6B.0～6B.10 完成）。階段 6 的工作包都完成（驗收清單只剩「追溯表的規格 ID 都是已驗證」，要使用者試玩 `phase-06-regression.md`）；階段 1～5、3A、3B、6A 也已完成。
-- **下一個工作包**：**WP6C.4 礦坑地形改成開闊**（`phase-06c-review-fixes.md`，6C 進度 3／4：WP6C.1～6C.3 完成）。階段 6C 的 WP6C.1～6C.4 插在 WP6B.10 與 WP6B.11 之間，做完再做 **WP6B.11 文件與平衡回歸**（調參指南 `BALANCE_GUIDE.md`、重定基準、平衡回歸；平衡數字在 `phase-06b-balance.md`）。
+- **下一個工作包**：**WP6B.11 文件與平衡回歸**（`phase-06b-balance-engine.md`：調參指南 `BALANCE_GUIDE.md`、重定基準、平衡回歸；平衡數字在 `phase-06b-balance.md`）。階段 6C（`phase-06c-review-fixes.md`，WP6C.1～6C.4）已完成，WP6B.11 的回歸要涵蓋 6C 的改動。
 - 調參工作台（WP6B.10）：瀏覽器直接開 `tools/balance_workbench.html`。資料改了要重跑 `tools/build_workbench.gd`（產生 `tools/workbench/wb_data.js`）；改了公式程式（`Curves`、承傷、冷卻、`QualityModel`、`EffectiveAttributes`、`FormulaSet`、`CharacterStats`）要同步改 `tools/workbench/wb_formulas.js`，`check.ps1` 的黃金向量與 node 測試會擋（規劃書 WP6B.10 的實作紀錄）。
 - 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
 - 階段 7（`phase-07-art-3d.md`，D-19）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產；排在 WP6B.11 之後。Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
@@ -28,7 +28,7 @@
 
 56. **階段 6C 的【解讀】與【提案】**（`phase-06c-review-fixes.md`；沒有回覆就照做，可以在各工作包開工前改）：
    - 「技能一樣重置」讀成天賦重置；「場地加上水坑」讀成灰燼原野。
-   - 礦坑「不要礦道…礦道可多一點」讀成：不要窄道、改成開闊大廳加柱子，**多的是礦車軌道**。
+   - 礦坑「不要礦道…礦道可多一點」讀成：不要窄道、改成開闊大廳加柱子，**多的是礦車軌道**（WP6C.4 已照做：四道短岩脊分區、36 個岩柱與岩塊、四條貫穿的軌道、礦車 5 台、落石散開到 8；俯視圖 `.artifacts/deeps_layout/06_overview.png`）。
    - 霧區取代原本全畫面變暗的灰燼風暴（WP6C.2 已照做）；霧區內只藏一般怪與菁英，頭目、預警、掉落物看得見；離玩家 3 公尺內的怪**不論玩家在不在霧裡**都看得見（規劃書原寫「玩家在霧裡時」）；水坑 12 個；礦坑沒有加水坑。
    - 礦坑四隻頭目各掉一隻寵物的蛋（對照灰燼原野的出現時間；WP6C.3 已照做，5:00 的巨型岩蟲不掉），見 `09-pets.md` 2.1。
 

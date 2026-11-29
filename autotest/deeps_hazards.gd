@@ -1,6 +1,6 @@
 extends AutoTestScenario
 ## deeps_hazards：廢棄礦坑的地圖危險（SX-22）——靈異礦車與落石。
-## 不生怪（只放一隻墮落侏儒礦工（沒有特性的一般怪）在軌道上），玩家站在北平巷的軌道上，用固定的擺放讓畫面可重現：
+## 不生怪（只放一隻墮落侏儒礦工（沒有特性的一般怪）在軌道上），玩家站在北邊東西向的軌道上，用固定的擺放讓畫面可重現：
 ## 1. 礦車：第 0 台放在玩家西邊 8 格、往東開（前方有預警光帶），其他幾台移到南邊遠處；
 ##    落石：立刻在玩家腳下落一次（紅色預警圈 1.5 秒）。0.9 秒時截圖 01_warning：預警圈、發光的礦車與
 ##    前方的光帶、軌道（含岔路）都在畫面上。
@@ -13,12 +13,12 @@ extends AutoTestScenario
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const MAP_ID: String = "map_nidavellir_deeps"
 const SEED: int = 20261126
-## 北平巷的軌道（格子第 7 列）：玩家站第 22 欄，礦車從第 14 欄往東開，礦工在第 18 欄。
-const PLAYER_CELL: Vector2i = Vector2i(22, 7)
-const CART_CELL: Vector2i = Vector2i(14, 7)
-const MOB_CELL: Vector2i = Vector2i(18, 7)
-## 其他礦車移到南平巷（格子第 64 列）。
-const FAR_CELLS: Array[Vector2i] = [Vector2i(60, 64), Vector2i(40, 64), Vector2i(20, 64)]
+## 北邊東西向的軌道（格子第 17 列）：玩家站第 30 欄，礦車從第 22 欄往東開，礦工在第 26 欄（中間沒有岔路）。
+const PLAYER_CELL: Vector2i = Vector2i(30, 17)
+const CART_CELL: Vector2i = Vector2i(22, 17)
+const MOB_CELL: Vector2i = Vector2i(26, 17)
+## 其他礦車移到南邊東西向的軌道（格子第 54 列）。
+const FAR_CELLS: Array[Vector2i] = [Vector2i(60, 54), Vector2i(45, 54), Vector2i(30, 54)]
 const WARNING_AT: float = 0.9
 const HIT_WAIT: float = 4.0
 const EPSILON: float = 0.01

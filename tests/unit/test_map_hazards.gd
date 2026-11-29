@@ -362,9 +362,10 @@ func test_live_deeps_rails_and_hazards() -> void:
 	var map_data: Dictionary = GameData.get_map(DEEPS)
 	var map: ArenaMap = ArenaMap.from_layout(map_data.get("layout", {}))
 	var network: RailNetwork = RailNetwork.from_tiles(map.tiles)
-	assert_gt(network.size(), 300, "礦坑有軌道")
+	# 開闊版面：兩條東西向、兩條南北向的軌道貫穿大廳，交成四個十字路口，兩端到地圖邊緣的坑口。
+	assert_gt(network.size(), 200, "礦坑有軌道")
 	assert_true(network.is_single_network(), "軌道是一張相連的網")
-	assert_gt(network.junction_count(), 10, "有岔路")
+	assert_gte(network.junction_count(), 4, "有岔路")
 	for cell: Vector2i in network.cells():
 		if map.overlaps_circle(network.point_of(cell), 0.1):
 			assert_true(false, "軌道格 %s 不在岩壁裡" % cell)

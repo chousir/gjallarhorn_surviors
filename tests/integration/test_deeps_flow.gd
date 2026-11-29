@@ -1,8 +1,8 @@
 extends "res://tests/fixtures/baseline_test.gd"
-## 廢棄礦坑的怪群流動（流場尋路在狹窄通道不卡牆、不堆在轉角）。headless、固定種子、正式資料。
+## 廢棄礦坑的怪群流動（流場尋路繞過岩柱與岩脊不卡牆、不堆在轉角）。headless、固定種子、正式資料。
 ##
-## 1. 卡住比例與轉角：玩家沿固定路線繞一圈又一圈（中央大廳 → 北軸 → 中北平巷 → 西側短橫坑 →
-##    西廳 → 西出口 → 大廳；KiteBot 會把自己逼進死路，結果不好重現），劍士照常普攻、不受傷，
+## 1. 卡住比例與轉角：玩家沿固定路線繞一圈又一圈（ROUTE_TILES；用固定路線是為了結果可重現），
+##    劍士照常普攻、不受傷，
 ##    生成導演照礦坑的波次表從 4:00 開始跑 180 秒，每秒取樣。
 ##    - 卡住 = 連續 3 秒位移不到應走距離的 20%，而且不在攻擊距離內（與 test_crowd_stuck 相同）。
 ##      卡住的怪平均 ≤ 5%（與 test_crowd_stuck 的門檻相同）。
@@ -10,7 +10,7 @@ extends "res://tests/fixtures/baseline_test.gd"
 ##    同一條路線在灰燼原野也跑一次，回收次數印出來對照（不設門檻）。
 ## 2. 生成量：玩家站在出生點、不攻擊，從 4:00 跑 120 秒，每 5 秒把場上的怪清掉（模擬清怪，不讓場上
 ##    塞滿到上限而停止生成），比較礦坑與灰燼原野的生成數與抽不到位置的次數。
-##    室內大部分是岩壁，畫面外的環帶能生的點比較少；礦坑的生成數 ≥ 灰燼原野的 80%。
+##    室內有外牆與岩柱，畫面外的環帶能生的點比較少；礦坑的生成數 ≥ 灰燼原野的 80%。
 ## 數字都用 gut.p 印出，寫進 docs/reports/phase-06-deeps.md。
 ## 礦坑的版面（layout）讀現行的地圖檔（版面改了要重驗流動）；怪物、波次與平衡數值照快照。
 ## 地圖危險（礦車、落石）不開：這裡只看流場。
@@ -33,13 +33,14 @@ const CORNER_RADIUS: float = 2.0
 const MIN_SPAWN_RATIO: float = 0.8
 ## 與 test_crowd_stuck 相同：約等於 1920×1080 鏡頭照到的地面。
 const VIEW_HALF: Vector2 = Vector2(24.0, 14.0)
-## 路線（格子座標，格寬 2、原點 −72；見 map_nidavellir_deeps.json 的 tiles）。
+## 路線（格子座標，格寬 2、原點 −72；見 map_nidavellir_deeps.json 的 tiles）：中央大廳 → 北 → 西北大廳
+## → 南 → 回中央，每一段直線兩側一格內都沒有岩壁。
 const ROUTE_TILES: PackedVector2Array = [
 	Vector2(36, 35),
-	Vector2(36, 21),
-	Vector2(11, 21),
-	Vector2(11, 35),
-	Vector2(27, 35),
+	Vector2(36, 20),
+	Vector2(13, 20),
+	Vector2(13, 29),
+	Vector2(27, 28),
 ]
 ## 到路線點這麼近就換下一個。
 const WAYPOINT_REACH: float = 1.0
