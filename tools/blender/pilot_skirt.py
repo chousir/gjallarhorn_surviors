@@ -7,16 +7,17 @@ Tripo 的圍裙、長袍下襬與褲子是同一個網格（bottom，一整塊�
 1. 加骨頭 SkirtFront、SkirtBack，掛在 Hips 底下，支點在兩個髖關節的中點（大腿轉動的軸上，圍裙轉同樣的角度時和大腿的距離不變）；
    SkirtFront 底下再接 SkirtFrontLow，支點在膝蓋的高度（下節往回轉，從膝蓋垂下）。
 2. 權重：衣服（bottom 與 top）的頂點依三個條件得到裙片權重 a = 遠離皮膚 × 在髖關節以下 × 在前方（後方）：
-   - 離皮膚 FAR_CM（3～5 cm 之間線性）：褲子貼著腿，留在腿上；圍裙與下襬離得遠，交給裙片骨。
+   - 離皮膚 FAR_CM（2.5～6 cm 之間平滑過渡）：褲子貼著腿，留在腿上；圍裙與下襬離得遠，交給裙片骨。
    - 高度 HEIGHT_CM：髖關節以上 10 cm 為 0，以下 4 cm 為 1（腰帶附近不動；從 ±6 改上來，大腿根部在圍裙上緣還會頂出來）。
-   - 水平方向和正前（正後）的夾角餘弦 REGION_COS：正前方 1、側面 0。
+   - 水平方向和正前（正後）的夾角餘弦 REGION_COS：0.6 以上為 1、-0.1 以下為 0（側面也分一些，交界不要太陡）。
    - 權重主要在手臂上的頂點（垂下的袖口）不算。
    沿網格平滑 SMOOTH_ITER 次，再和原本的權重混：新 = 舊 ×（1 − a）+ a × 裙片骨；每頂點最多 4 根、正規化。
 3. 每一格：量兩條腿的膝蓋與腳踝相對髖關節往前擺的角度（在骨盆的座標裡：Z 前、Y 上），
    前片轉「最往前的那個角度 − CLEAR_DEG」× GAIN，後片轉「最往後的角度 − CLEAR_DEG」× GAIN，寫成關鍵影格。
    待機時腿幾乎垂直，裙片也幾乎不動。
 
-檢查 leg_poke：腿的皮膚頂點跑到裙片（a > 0.5 的面）外側超過 POKE_CM 的比例（每格的平均與最大）。
+檢查 leg_poke：腿的皮膚頂點跑到裙片（a > 0.5 的面）外側超過 POKE_CM 的比例（每格的平均與最大）；
+裙片附近的邊拉長到 1.5 倍以上的比例（最大的一格；權重交界被撕開時會升高）。
 設定 skirt.enabled = false 時只量不改，當作舊權重的對照。
 """
 
@@ -33,10 +34,11 @@ BONES = {"front": P + "SkirtFront", "back": P + "SkirtBack"}
 FRONT_LOW = P + "SkirtFrontLow"
 HANG = 0.8
 KNEE_BLEND_CM = 6.0
-FAR_CM = (3.0, 5.0)
+FAR_CM = (2.5, 6.0)
 HEIGHT_CM = (10.0, -4.0)
-REGION_COS = (0.2, 0.6)
-SMOOTH_ITER = 4
+REGION_COS = (-0.1, 0.6)
+# 交界帶要寬、要平滑：4 次時長袍前襬的交界被撕出深色三角，待機的拉伸（邊長 1.5 倍以上）11.6%；12 次 + 上面兩個範圍放寬後 7.5%（2026-11-29）
+SMOOTH_ITER = 12
 SMOOTH_FACTOR = 0.5
 MAX_INFLUENCES = 4
 GAIN = {"front": 1.0, "back": 0.8}
@@ -253,6 +255,14 @@ def leg_poke(rig, act, body, panels_by_mesh: list) -> dict:
     dg = bpy.context.evaluated_depsgraph_get()
     f0, f1 = (int(x) for x in act.frame_range)
     per_frame = []
+    # 拉伸：衣服上碰到裙片頂點的邊，長度變成靜止的 1.5 倍以上的比例（權重交界被撕開時會升高）
+    edges = []
+    for m, skirt in panels_by_mesh:
+        e = np.array([ed.vertices[:] for ed in m.data.edges if ed.vertices[0] in skirt or ed.vertices[1] in skirt], dtype=int)
+        rest_co = np.array([tuple(m.matrix_world @ v.co) for v in m.data.vertices])
+        if len(e):
+            edges.append((m, e, np.linalg.norm(rest_co[e[:, 0]] - rest_co[e[:, 1]], axis=1)))
+    stretch = []
     for f in range(f0, f1 + 1, CHECK_STRIDE):
         bpy.context.scene.frame_set(f)
         ev = body.evaluated_get(dg)
@@ -264,8 +274,17 @@ def leg_poke(rig, act, body, panels_by_mesh: list) -> dict:
             flags = _poke_flags(pts, [m.matrix_world @ v.co for v in em.data.vertices], faces, center)
             poked = [a or b for a, b in zip(poked, flags)]
         per_frame.append(sum(1 for p, r in zip(poked, at_rest) if p and not r) / max(1, len(legs)))
+        over, total = 0, 0
+        for m, e, rest_len in edges:
+            em = m.evaluated_get(dg)
+            co = np.array([tuple(m.matrix_world @ v.co) for v in em.data.vertices])
+            ratio = np.linalg.norm(co[e[:, 0]] - co[e[:, 1]], axis=1) / np.maximum(rest_len, 1e-6)
+            over += int((ratio > 1.5).sum())
+            total += len(e)
+        stretch.append(over / max(1, total))
     return {
         "leg_poke_mean_pct": round(100.0 * sum(per_frame) / max(1, len(per_frame)), 1),
         "leg_poke_max_pct": round(100.0 * max(per_frame or [0.0]), 1),
         "legs_outside_at_rest": sum(at_rest),
+        "stretch_over_1_5_max_pct": round(100.0 * max(stretch or [0.0]), 2),
     }

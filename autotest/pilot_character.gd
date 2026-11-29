@@ -7,6 +7,7 @@ extends AutoTestScenario
 ## 光照固定（--time=、--weather=，預設正午、晴朗），每次跑的截圖才能互相比較。
 ## --sheet=1：改拍動作拼圖：每個動作 8 格，正面、側面、背面各一張（sheet_<動作>_<格>_<front|side|back>）。
 ## --at=<動作>:<格>：只拍那一格（Blender 的格數，30 fps，從 1 起算），正面、側面、背面、兩個斜角的近拍（at_<view>）。
+## --no_shadow=1：關掉方向光的影子（和其他模式一起用，分辨影子與穿模）。
 ## --play=1：改用 AnimationTree 實際走一段、停下、施法，每 0.25 秒拍一張（play_<編號>）；鏡頭從斜前方跟著角色。
 ## 模型檔不進版控（.gitignore）：找不到時情境判為失敗並說明。
 
@@ -67,6 +68,10 @@ func run() -> void:
 	var weather_id: String = args.get("weather", DEFAULT_WEATHER)
 	_arena._apply_ambience(RunAmbience.make(Arena._ambience_config(), time_id, weather_id))
 	print("[pilot_character] 光照 %s／%s" % [time_id, weather_id])
+	if args.has("no_shadow"):
+		# 分辨「影子」與「穿模」：關掉方向光的影子再拍同樣的格
+		for light: Node in _arena.find_children("*", "DirectionalLight3D", true, false):
+			(light as DirectionalLight3D).shadow_enabled = false
 	if not _attach_model():
 		return
 	await wait_seconds(1.0)

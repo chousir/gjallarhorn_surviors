@@ -12,7 +12,8 @@
      "image_format": "WEBP",                          # 可省略：AUTO（PNG）、JPEG、WEBP
      "pose_fix": {"idle": {"lean_target_deg": 5, "arm_out_deg": 8, "staff_left": true, "declip": false}, ...},  # 可省略（pilot_pose.py）
      "staff": {"length_m": 1.7, "grip_m": 1.05},      # 杖長與握點離杖底的距離（只用於檢查；杖由 Godot 掛上）
-     "skirt": {"enabled": true}}                       # 可省略：裙片骨（pilot_skirt.py）；false 只量腿穿出裙片的比例
+     "skirt": {"enabled": true}}                       # 可省略：裙片骨（pilot_skirt.py）；false 只量腿穿出裙片的比例；
+                                                       # 其他鍵覆寫 pilot_skirt 的常數（"smooth_iter": 10、"clear_deg": {...}）
 
 步驟：
 1. 開 skinned.blend，只留骨架 `rig` 與 `*_lod0`（改名成部件 ID：body_head、hair、top、bottom、shoes）。
@@ -140,6 +141,10 @@ def main() -> int:
     panels = []
     if skirt_cfg is not None:
         on = bool(skirt_cfg.get("enabled", True))
+        # 其他鍵覆寫 pilot_skirt 的同名常數（小寫，例如 "clear_deg": {"front": 8, "back": 10}）
+        for key, value in skirt_cfg.items():
+            if key != "enabled" and hasattr(ps, key.upper()):
+                setattr(ps, key.upper(), tuple(value) if isinstance(value, list) else value)
         if on:
             report["skirt_pivot_cm"] = ps.add_bones(rig)
         report["skirt_vertices"] = {}
