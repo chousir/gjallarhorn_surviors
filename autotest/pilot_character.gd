@@ -16,6 +16,9 @@ const GARMENTS: Array[String] = ["top", "bottom", "shoes"]
 const CLIPS: Array[String] = ["idle", "run", "cast", "slash"]
 const LOOPED: Array[String] = ["idle", "run"]
 const BONE_COUNT: int = 65
+## 身體網格的高度（pilot_assemble.py 對齊成 1.70 m）。
+const MODEL_HEIGHT: float = 1.70
+const HEIGHT_TOLERANCE: float = 0.05
 ## 近拍：鏡頭到角色的水平距離、高度，對準的高度。
 const CLOSE_DISTANCE: float = 4.2
 const CLOSE_HEIGHT: float = 1.6
@@ -79,6 +82,21 @@ func _attach_model() -> bool:
 			return false
 		_parts[part] = mesh
 	var skeleton: Skeleton3D = _find_skeleton(_model)
+	if not check(skeleton != null, "有 Skeleton3D"):
+		return false
+	# 頭頂骨（HeadTop_End，名稱的冒號匯入後可能被換掉）的靜止位置 = 光頭的頭頂
+	var head_y: float = -1.0
+	for bone: int in skeleton.get_bone_count():
+		if skeleton.get_bone_name(bone).ends_with("HeadTop_End"):
+			var rest: Transform3D = skeleton.global_transform * skeleton.get_bone_global_rest(bone)
+			head_y = rest.origin.y - player.global_position.y
+	print(
+		(
+			"[pilot_character] 頭頂骨的靜止高度 %.3f m；骨架縮放 %s"
+			% [head_y, str(skeleton.global_transform.basis.get_scale())]
+		)
+	)
+	check(absf(head_y - MODEL_HEIGHT) <= HEIGHT_TOLERANCE, "頭頂約 %.2f m" % MODEL_HEIGHT)
 	check(
 		skeleton != null and skeleton.get_bone_count() == BONE_COUNT, "Mixamo 骨架 %d 根" % BONE_COUNT
 	)
