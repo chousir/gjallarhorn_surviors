@@ -17,7 +17,11 @@
 3. 衣服：依「部位」限制的權重轉移。部位 = 軀幹、左右手臂、左右腿。每個衣服頂點量到各部位最近骨段的距離 d_r，
    距離在最近的 REGION_TIE 倍內的部位都算；每個部位各自從身體上同部位的頂點取最近 8 個做距離反比加權，
    再依 1/d_r^4 把幾個部位混起來（兩腿之間的裙片 ≈ 兩條大腿各半，不會沿中線被拉開）。
-   直接取最近的皮膚會讓垂下的袖口抓到大腿或腰的權重，抬手時被撕開（08 4.5）。之後在網格上平滑。
+   直接取最近的皮膚會讓垂下的袖口抓到大腿或腰的權重，抬手時被撕開（08 4.5）。
+   但貼著皮膚的布要和皮膚一起動：離皮膚 NEAR_SKIN_M 內的頂點直接取最近那個面的權重（重心內插），
+   FAR_SKIN_M 外用部位規則，中間線性混合（只用部位規則時，肋骨旁的上衣拿到平均 0.29 的手臂權重，
+   抬手時皮膚從側面穿出、手往後擺時側面被拉開看得到背景；2026-11-29）。平滑只做在遠的那一帶。
+   來源權重先限制成每頂點 max_influences 根再正規化，布和皮膚用同一組數字變形。
 4. `rigid` 的部件整件綁一根骨頭。
 5. 全部 Limit Total（max_influences）+ 正規化（Godot 預設每頂點 4 根）。
 6. 每個姿勢：套動作、跳到該格、算圖（貼圖：正面 3/4、背面、上半身與下半身特寫；素模：正面 3/4）。
@@ -37,6 +41,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
+from mathutils.interpolate import poly_3d_calc  # noqa: E402
 from mathutils.kdtree import KDTree  # noqa: E402
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -47,6 +52,8 @@ GARMENTS = ("top", "bottom", "shoes")
 K_NEAREST = 8
 REGION_TIE = 1.6  # 部位的骨段距離在最近的 1.6 倍內就一起混
 SMOOTH_ITER = 3
+NEAR_SKIN_M = 0.02  # 離皮膚這麼近的布直接用皮膚的權重
+FAR_SKIN_M = 0.04  # 這麼遠以外只用部位規則
 SMOOTH_FACTOR = 0.5
 POKE_OUT_M = 0.003  # 身體頂點跑到衣服表面外 3 mm 才算穿出
 POKE_NEAR_M = 0.03  # 只看離衣服 3 cm 內的身體頂點
@@ -127,7 +134,14 @@ def neighbors(me) -> list:
     return nbr
 
 
-def transfer(garment, body_co: np.ndarray, body_w: np.ndarray, bones: list, seg: tuple) -> np.ndarray:
+def limit_normalize(w: np.ndarray, k: int) -> np.ndarray:
+    top = np.argsort(-w, axis=1)[:, :k]
+    out = np.zeros_like(w)
+    np.put_along_axis(out, top, np.take_along_axis(w, top, axis=1), axis=1)
+    return out / np.maximum(out.sum(1, keepdims=True), 1e-8)
+
+
+def transfer(garment, body_co: np.ndarray, body_w: np.ndarray, bones: list, seg: tuple, body_polys: list) -> tuple:
     regions = sorted(set(region_of(b) for b in bones))
     dom = np.array([region_of(bones[j]) for j in body_w.argmax(1)])
     trees = {}
@@ -153,11 +167,25 @@ def transfer(garment, body_co: np.ndarray, body_w: np.ndarray, bones: list, seg:
             cand = trees[r].find_n(Vector(p), K_NEAREST)
             ws = np.array([1.0 / (c[2] + 1e-3) ** 2 for c in cand])
             out[vi] += (f / total) * (body_w[[c[1] for c in cand]] * ws[:, None]).sum(0) / ws.sum()
+    # 貼著皮膚的部分：最近的身體面，重心內插
+    bvh = BVHTree.FromPolygons([Vector(p) for p in body_co], body_polys)
+    near = np.zeros_like(out)
+    t = np.ones(len(g_co))
+    for vi, p in enumerate(g_co):
+        loc, _, fi, dist = bvh.find_nearest(Vector(p))
+        if loc is None:
+            continue
+        t[vi] = min(max((dist - NEAR_SKIN_M) / (FAR_SKIN_M - NEAR_SKIN_M), 0.0), 1.0)
+        poly = body_polys[fi]
+        bary = poly_3d_calc([Vector(body_co[i]) for i in poly], loc)
+        near[vi] = (body_w[list(poly)] * np.array(bary)[:, None]).sum(0)
+    out = (1 - t[:, None]) * near + t[:, None] * out
     nbr = neighbors(garment.data)
+    far = t > 0
     for _ in range(SMOOTH_ITER):
         avg = np.array([out[n].mean(0) if n else out[i] for i, n in enumerate(nbr)])
-        out = (1 - SMOOTH_FACTOR) * out + SMOOTH_FACTOR * avg
-    return out
+        out = np.where(far[:, None], (1 - SMOOTH_FACTOR) * out + SMOOTH_FACTOR * avg, out)
+    return out, t
 
 
 def copy_by_position(dst, src_co: np.ndarray, src_w: np.ndarray) -> np.ndarray:
@@ -323,7 +351,8 @@ def main() -> int:
     bpy.context.view_layer.update()
     bones = [b.name for b in arm.data.bones]
     body_co = world_co(mbody)
-    body_w = weights_matrix(mbody, bones)
+    body_w = limit_normalize(weights_matrix(mbody, bones), max_inf)
+    body_polys = [p.vertices[:] for p in mbody.data.polygons]
     seg = bone_segments(arm, bones)
     mbody.hide_render = True
     mbody.hide_viewport = True
@@ -360,8 +389,10 @@ def main() -> int:
         o = bpy.data.objects.get(f"{part}_lod0")
         if o is None:
             continue
-        w = transfer(o, body_co, body_w, bones, seg)
+        w, t = transfer(o, body_co, body_w, bones, seg, body_polys)
         st = set_weights(o, bones, w, max_inf)
+        st["near_skin_pct"] = round(float((t == 0).mean() * 100), 1)
+        st["far_pct"] = round(float((t == 1).mean() * 100), 1)
         dom = np.array([region_of(bones[j]) for j in w.argmax(1)])
         st["regions"] = {r: int((dom == r).sum()) for r in sorted(set(dom))}
         report["parts"][part] = st

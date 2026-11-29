@@ -195,8 +195,8 @@ S1.2-01（髮型與染色的實際外觀）、S1.2-04～06、D-06、D-17、D-19�
 ### WP7.6 P1 首筆閘門：女性樣品
 
 - **生成**（約 300 積分）：女性的基底身體、頭、`hair_f_03`、一套服裝的上衣、下衣、鞋子（每個部件一張圖，A4）。空心的頭髮與衣服各只試 1 次（08 4.5）。`body_f` 已在 2026-11-28 用免費積分生成（單圖），合用就不重生。
-  - **2026-11-28 試作已完成這一步**（分支 `phase07-pilot`，紀錄在 `docs/reports/pilot-character-f.md`）：身體改用高解析度的 v2 三視圖重生（單圖版手指黏在一起），髮型用 `hair_f_01`，服裝是法袍三件。共 6 件，參考 300、實扣 240。
-- **試作定下的工具鏈**（08 4.6）：`split_sheet.py` → `check_pose.py` → Tripo 多視角 → `fetch_model.py` → `review_render.py` → `pilot_assemble.py`（對齊、轉袖子）→ `pilot_lod.py`（減面、烘焙、隱藏遮罩、Mixamo 用的 FBX）。WP7.0 把它們整理成 `normalize.py`／`conform.py` 與 `pipelines/p1_player.json`。
+  - **2026-11-28 試作已完成這一步**（分支 `phase07-pilot`，紀錄在 `docs/reports/pilot-character-f.md`）：身體改用高解析度的 v2 三視圖重生（單圖版手指黏在一起），髮型用 `hair_f_01`，服裝是法袍三件。共 6 件，參考 300、實扣 240。2026-11-29 另送一次 Tripo 綁骨做比較（參考 20；實扣待使用者看餘額）。
+- **試作定下的工具鏈**（08 4.6）：`split_sheet.py` → `check_pose.py` → Tripo 多視角 → `fetch_model.py` → `review_render.py` → `pilot_assemble.py`（對齊、轉袖子）→ `pilot_lod.py`（減面、烘焙、隱藏遮罩、Mixamo 用的 FBX）→ Mixamo 綁骨（`rig_compare.py` 和 Tripo `rig` 比過，08 4.5）→ `pilot_skin.py`（衣服權重、套動作檢查）。WP7.0 把它們整理成 `normalize.py`／`conform.py` 與 `pipelines/p1_player.json`。
 - **綁骨與組合**：
   - Mixamo 綁骨（待機、跑、揮砍）。
   - 隱藏被衣服蓋住的身體區域；眼睛獨立。
