@@ -28,6 +28,10 @@ foreach ($tool in @('gdformat', 'gdlint')) {
         exit 2
     }
 }
+if (-not (Get-Command 'node' -ErrorAction SilentlyContinue)) {
+    Write-Host '[check] 找不到 node（調參工作台的測試要用）'
+    exit 2
+}
 
 $results = New-Object 'System.Collections.Generic.List[object]'
 
@@ -82,6 +86,9 @@ Invoke-GodotStep -Name '匯入檢查' -GodotArgs @('--headless', '--path', $Proj
 Invoke-GodotStep -Name '啟動檢查' -GodotArgs @('--headless', '--path', $ProjectRoot, '--quit')
 Invoke-ToolStep -Name '格式檢查 (gdformat)' -Command 'gdformat' -ToolArgs @('--check', '.')
 Invoke-ToolStep -Name 'lint (gdlint)' -Command 'gdlint' -ToolArgs @('.')
+# 調參工作台：黃金向量是不是最新（改了公式程式要重跑 build_workbench.gd）、JS 公式鏡像與匯出的測試。
+Invoke-GodotStep -Name '工作台黃金向量' -GodotArgs @('--headless', '--path', $ProjectRoot, '--script', 'res://tools/build_workbench.gd', '--', '--check=1')
+Invoke-ToolStep -Name '工作台測試 (node)' -Command 'node' -ToolArgs @('tools/workbench/test_wb.js')
 
 Write-Host ''
 Write-Host '=== 測試 (GUT) ==='

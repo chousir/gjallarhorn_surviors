@@ -102,6 +102,10 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/balance_matrix.gd -- --shard=0/5   # 0/5～4/5 各開一個
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/balance_matrix.gd -- --merge=1
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/balance_matrix.gd -- --check=1   # 只檢查角色建得出來
+# 調參工作台：瀏覽器直接開 tools\balance_workbench.html。資料改了重產 wb_data.js；改了公式程式重產黃金向量並跑 node 測試（兩者都在 check.ps1）
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/build_workbench.gd
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/build_workbench.gd -- --check=1
+node tools/workbench/test_wb.js
 # 資料的 name／desc 同步到翻譯表
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/sync_strings.gd
 

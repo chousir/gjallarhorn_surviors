@@ -577,6 +577,16 @@ tools/gen_balance_guide.gd        【新增】產生 BALANCE_GUIDE.md；--check
   - 匯出：`test_wb.js` 測匯出函式——改一個值後輸出和原檔的差異只有那個值。
   - 拖滑桿的手感列入使用者試玩清單。若要自動化點擊（Playwright 等），先問使用者（要下載瀏覽器核心）。
 
+**實作紀錄（WP6B.10 完成，後續工作包要知道的）**
+
+- 檔案：`tools/balance_workbench.html`（版面與色彩）、`tools/workbench/wb_app.js`（頁面）、`wb_formulas.js`（公式鏡像：`Curves`、承傷、冷卻、`QualityModel`、`EffectiveAttributes`、`FormulaSet` 的 Expression 子集、`CharacterStats` 的角色數值）、`wb_json.js`（匯出的原文修補）、`test_wb.js`（node）；`wb_data.js`、`wb_golden.js` 由 `tools/build_workbench.gd` 產生。
+- `wb_data.js`：`data/` 每個 JSON 的原文（不含翻譯表）、`docs/schema/` 原文、翻譯表的鍵值（顯示名稱）。**資料改了要重跑 `build_workbench.gd`**（不檢查是否最新；頁面也能按「讀取 data 資料夾」）。
+- `wb_golden.js`：固定參數組（寫在 `build_workbench.gd`，不讀 `data/`）× 輸入，呼叫遊戲的函式算出；逐一走過 `Curves.TYPES`，**新增曲線種類卻沒加參數組會報錯**。錨點 fixture 一起包進來（頁面的錨點燈號讀這裡）。改了公式程式或錨點 fixture，`check.ps1` 的「工作台黃金向量」會紅，重跑 `build_workbench.gd` 再看 node 測試；node 紅就是 JS 鏡像要跟著改。
+- Expression 的細節（黃金向量鎖住）：整數字面值相除是整數除法（`7 / 2` = 3）、`min`／`max`／`clamp` 回傳勝出的那個參數（型別跟著它）、`round` 0.5 遠離零、`%` 只能用在整數。品質權重是 `PackedFloat32Array`，JS 用 `Math.fround` 模擬。
+- 匯出：只改已經存在的值（不新增鍵、不刪鍵）；曲線種類只能切到「參數都已在資料裡」的種類；數字原本寫成小數的維持小數（`80.0` → `90.0`）、`-0.0` 保留。滑桿範圍受 schema 的 `minimum`／`maximum` 限制，欄位旁顯示 schema 的 `description` 與 `x-impact`。下載逐檔；Edge／Chrome 另有「寫回 data 資料夾」（`showDirectoryPicker`）。
+- 網址的 `#` 選分頁（`#curves/cooldown`、`scale`、`def`、`discovery`、`exp`、`attribute`、`#damage`、`#stats`、`#overview`、`#export`），`&demo=1` 預先放 4 個改動（截圖匯出頁用）、`&theme=light|dark` 強制明暗。截圖：`msedge --headless=new --screenshot=... --window-size=1400,1300 --virtual-time-budget=3000 "file:///…/balance_workbench.html#…"`（另給 `--user-data-dir` 免得動到使用者的設定）。
+- 閘門：`.js`、`.html` 走 BOM 與禁用名稱閘門；註解閘門只查 `.gd`。
+
 ### E. 收尾
 
 #### WP6B.11 文件與平衡回歸
@@ -637,12 +647,12 @@ WP6B.0 已在 `01-spec.md` 加上新條目與修訂說明（標「WP6B.x 起生�
 - [x] 新技能優先、技能標示（WP6B.7）
 - [x] 雙效神祇、限時藥水、經驗等級差（WP6B.8）
 - [x] respones 第十節全部通過（WP6B.9，`test_balance_anchors` 與 fixture 的 `coverage` 列的測試）
-- [ ] 工作台：6 個曲線子頁、承傷計算機、素質模擬器、總覽、匯出；公式一致性進 `check.ps1`（WP6B.10）
+- [x] 工作台：6 個曲線子頁、承傷計算機、素質模擬器、總覽、匯出；公式一致性進 `check.ps1`（WP6B.10）
 - [ ] `BALANCE_GUIDE.md`、03-formulas、data/README、追溯表；重定基準；平衡回歸與 `stress_600` 沒有退步（WP6B.11）
 
 ## 11. 使用者試玩清單
 
-1. **工作台**：拖滑桿、改係數、匯出一個檔覆蓋回 `data/` 再進遊戲看變化（WP6B.10）。
+1. **工作台**：拖滑桿、改係數、匯出一個檔覆蓋回 `data/` 再進遊戲看變化；「讀取 data 資料夾」、下載、「寫回 data 資料夾」三個按鈕都沒有自動化驗證過（WP6B.10）。
 2. **承傷**：取整後被一般怪打的感覺、迴避上限 50%（WP6B.3）。
 3. **構築**：範圍與射程的遞減、冷卻卡併入急速、數量卡的上限、投射物技能的「目標」（WP6B.4、6B.6）。
 4. **品質**：新的升級卡數值、傳說卡、裝備的品質分布、武器品質倍率（WP6B.5）。

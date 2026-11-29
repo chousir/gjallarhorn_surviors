@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>調參工作台</title>
+<!--
+	調參工作台：直接用瀏覽器開這個檔（不需後端）。資料來自 workbench/wb_data.js（由 tools/build_workbench.gd 產生），
+	也可以按「讀取 data 資料夾」讀最新的 JSON。公式鏡像在 workbench/wb_formulas.js，和 Godot 的一致性由
+	workbench/wb_golden.js（黃金向量）檢查。網址的 # 決定分頁：#curves/cooldown、#curves/scale、#curves/def、
+	#curves/discovery、#curves/exp、#curves/attribute、#damage、#stats、#overview、#export。
+-->
+<style>
+:root {
+	color-scheme: light;
+	--bg: #f4f3ef;
+	--surface: #ffffff;
+	--surface-2: #f0eee8;
+	--border: #dad6cc;
+	--grid: #ebe8e1;
+	--text: #1d1c1a;
+	--text-2: #615e57;
+	--accent: #2370cd;
+	--accent-soft: #dbe9fb;
+	--on-accent: #ffffff;
+	--good: #127a25;
+	--good-mark: #0aac23;
+	--bad: #c22f30;
+	--bad-mark: #dc3c3d;
+	--warn-soft: #fff3d6;
+	--series-1: #257de0;
+	--series-2: #f47230;
+	--series-3: #00b894;
+	--ref: #8f8b82;
+	--q0: #84b9f3;
+	--q1: #519ced;
+	--q2: #257de0;
+	--q3: #1b64be;
+	--q4: #0f4a96;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		color-scheme: dark;
+		--bg: #121212;
+		--surface: #1c1c1c;
+		--surface-2: #252525;
+		--border: #3a3a3a;
+		--grid: #2c2c2c;
+		--text: #efefef;
+		--text-2: #a3a3a3;
+		--accent: #6aabf1;
+		--accent-soft: #1f3550;
+		--on-accent: #0e1a2a;
+		--good: #4fcf63;
+		--good-mark: #0aac23;
+		--bad: #f07c7c;
+		--bad-mark: #dc3c3d;
+		--warn-soft: #3a3020;
+		--series-1: #338ced;
+		--series-2: #e76624;
+		--series-3: #00a888;
+		--ref: #8a8a8a;
+		--q0: #b6d5f8;
+		--q1: #84b9f3;
+		--q2: #519ced;
+		--q3: #2370cd;
+		--q4: #1757ac;
+	}
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--bg: #121212;
+	--surface: #1c1c1c;
+	--surface-2: #252525;
+	--border: #3a3a3a;
+	--grid: #2c2c2c;
+	--text: #efefef;
+	--text-2: #a3a3a3;
+	--accent: #6aabf1;
+	--accent-soft: #1f3550;
+	--on-accent: #0e1a2a;
+	--good: #4fcf63;
+	--good-mark: #0aac23;
+	--bad: #f07c7c;
+	--bad-mark: #dc3c3d;
+	--warn-soft: #3a3020;
+	--series-1: #338ced;
+	--series-2: #e76624;
+	--series-3: #00a888;
+	--ref: #8a8a8a;
+	--q0: #b6d5f8;
+	--q1: #84b9f3;
+	--q2: #519ced;
+	--q3: #2370cd;
+	--q4: #1757ac;
+}
+* { box-sizing: border-box; }
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font: 14px/1.5 "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+}
+header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 20px;
+	padding: 12px 20px;
+	background: var(--surface);
+	border-bottom: 1px solid var(--border);
+}
+header h1 { font-size: 18px; margin: 0; }
+.meta { color: var(--text-2); font-size: 13px; }
+.lamp { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.lamp::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ref); }
+.lamp.ok { color: var(--good); }
+.lamp.ok::before { background: var(--good-mark); }
+.lamp.bad { color: var(--bad); }
+.lamp.bad::before { background: var(--bad-mark); }
+.spacer { flex: 1; }
+button, select, input[type="number"], input[type="text"] {
+	font: inherit;
+	color: var(--text);
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 4px 10px;
+}
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+nav.tabs, nav.subtabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 20px 0; }
+nav.subtabs { padding-top: 12px; }
+nav a {
+	padding: 6px 14px;
+	border-radius: 6px 6px 0 0;
+	color: var(--text-2);
+	text-decoration: none;
+	border: 1px solid transparent;
+	border-bottom: none;
+}
+nav.subtabs a { border-radius: 16px; border: 1px solid var(--border); }
+nav a.active { background: var(--surface); color: var(--text); border-color: var(--border); font-weight: 600; }
+nav.subtabs a.active { background: var(--accent-soft); border-color: var(--accent); }
+nav a .badge { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: 12px; }
+main { padding: 16px 20px 40px; }
+.page { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .page { grid-template-columns: 1fr; } }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.card + .card { margin-top: 12px; }
+.card h2 { font-size: 15px; margin: 0 0 8px; }
+.card h3 { font-size: 13px; margin: 12px 0 6px; color: var(--text-2); font-weight: 600; }
+.field { padding: 8px 0; border-top: 1px dashed var(--grid); }
+.field:first-of-type { border-top: none; }
+.field .row { display: flex; align-items: center; gap: 8px; }
+.field label { flex: 1; font-weight: 600; font-size: 13px; }
+.field label code { font-weight: 400; color: var(--text-2); }
+.field input[type="range"] { width: 100%; accent-color: var(--accent); }
+.field input[type="number"] { width: 92px; }
+.field input[type="text"] { width: 100%; font-family: Consolas, monospace; font-size: 12px; }
+.field .help { color: var(--text-2); font-size: 12px; margin-top: 2px; }
+.field.changed { background: var(--warn-soft); margin: 0 -8px; padding: 8px; border-radius: 6px; }
+.field .reset { font-size: 12px; padding: 0 6px; }
+.probe { background: var(--surface-2); border-radius: 8px; padding: 6px 10px; margin-top: 10px; }
+.probe input[type="range"] { width: 100%; accent-color: var(--accent); }
+.probe .row { display: flex; gap: 8px; }
+.field select { max-width: 100%; }
+.field select.full { width: 100%; margin-top: 4px; }
+table + table, table + p { margin-top: 14px; }
+.formula { font-family: Consolas, monospace; font-size: 12.5px; background: var(--surface-2); border-radius: 6px; padding: 8px 10px; overflow-x: auto; white-space: pre-wrap; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; margin-bottom: 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.swatch.dash { background: repeating-linear-gradient(90deg, var(--ref) 0 4px, transparent 4px 7px) !important; }
+.swatch.block { height: 12px; width: 12px; border-radius: 3px; }
+.chart { position: relative; }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart svg text { fill: var(--text-2); font-size: 12px; }
+.tip {
+	position: absolute;
+	pointer-events: none;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 6px 8px;
+	font-size: 12px;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+	white-space: nowrap;
+	display: none;
+}
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--text-2); font-weight: 600; background: var(--surface-2); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.ok { color: var(--good); }
+.bad { color: var(--bad); }
+.muted { color: var(--text-2); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; }
+.grid2 .card + .card { margin-top: 0; }
+.qbar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; gap: 2px; background: var(--surface); }
+.qbar div { color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; }
+.qrow { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; margin: 6px 0; }
+.attr-grid { display: grid; grid-template-columns: 48px 1fr 1fr 64px; gap: 4px 8px; align-items: center; }
+.attr-grid input { width: 100%; }
+.diff { font-family: Consolas, monospace; font-size: 12px; background: var(--surface-2); border-radius: 6px; padding: 8px 10px; overflow-x: auto; white-space: pre; }
+.diff .del { color: var(--bad); }
+.diff .add { color: var(--good); }
+.notice { background: var(--warn-soft); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
+details summary { cursor: pointer; color: var(--text-2); }
+</style>
+</head>
+<body>
+<header>
+	<h1>調參工作台</h1>
+	<span class="meta" id="source"></span>
+	<span class="lamp" id="golden-lamp">公式一致性：檢查中</span>
+	<span class="spacer"></span>
+	<button id="load-folder" title="選專案的 data 資料夾，讀取最新的 JSON（不必重產 wb_data.js）">讀取 data 資料夾</button>
+	<input type="file" id="folder-input" webkitdirectory multiple hidden>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<main id="main"></main>
+<script src="workbench/wb_data.js"></script>
+<script src="workbench/wb_golden.js"></script>
+<script src="workbench/wb_formulas.js"></script>
+<script src="workbench/wb_json.js"></script>
+<script src="workbench/wb_app.js"></script>
+</body>
+</html>

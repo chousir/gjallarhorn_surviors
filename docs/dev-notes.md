@@ -18,6 +18,8 @@
 - **新增非翻譯用的 `.csv`**：Godot 會把任何 `.csv` 當翻譯表匯入，要附 `[remap]` + `importer="keep"` 的 `.import` 檔（照抄 `assets/LICENSES.csv.import`）。
 - **gdformat** 會把「呼叫參數裡的單行 lambda」改成多行，Godot 4.7.2 解析不了：按鈕回呼一律寫具名方法。gdformat 在 Windows 寫成 CRLF，git 提交時轉回 LF。
 - **gdlint 上限**：一個檔最多 20 個公開方法（測試檔的 `test_` 也算）、一個函式最多 6 個 `return`。`Battle`、`CharacterStats` 已滿：新功能另開類別（靜態函式、參數傳 `Battle`），不要讓別的物件持有 `Battle`（循環參照會 leak）。新的加成數值加在 `StatIds`，用 `CharacterStats.bonus(stat_id)` 讀。
+- **禁用名稱閘門也掃 `.js`、`.html`**（調參工作台）：比對是整字、不分大小寫，連 JS 的變數名都算（`drops` 被擋過；`potion_drops` 這種含底線的不算）。命名前先查 `tools/gates/forbidden_names.txt`。
+- **看工作台的畫面**：Edge headless 截圖（`"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --disable-gpu --user-data-dir=<暫存目錄> --window-size=1400,1300 --virtual-time-budget=3000 --screenshot=<png> "file:///…/tools/balance_workbench.html#curves/def"`）。`--force-prefers-color-scheme` 之類的旗標沒有效果，明暗用網址的 `&theme=light`；`&demo=1` 預先放幾個改動。頁面的 JS 錯誤會顯示在頁首（紅框），截圖看得到。
 
 ## 2. 測試
 
