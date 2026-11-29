@@ -262,7 +262,7 @@
 | 7. 綁骨 | Mixamo（使用者上傳 `body_head_mixamo.fbx`，在這個角色上下載動作包）；備援 Tripo `rig` | 見第 4.5 節「綁骨」 |
 | 8. 衣服權重、套動作檢查 | `tools/blender/pilot_skin.py` | 見下面「權重」；壓力格的穿出數與算圖 |
 | 9. 匯出 | `tools/blender/pilot_export.py` | 骨架保持 0.01 縮放、動作各一條 NLA 軌、拿掉跑步類的根位移、每頂點 4 根骨頭、WebP 貼圖；遮罩另存 PNG |
-| 10. 遊戲內檢查 | 情境 `pilot_character`、`game/player/character_body.gdshader` | 戰鬥鏡頭與近拍、四種穿法；身體 shader 套隱藏遮罩、頭皮染色、粗糙度下限（Tripo 的皮膚太亮，【提案】0.55）；遮罩 PNG 的匯入設成無損、不產生 mipmap、`detect_3d/compress_to=0`（否則被改成 VRAM 壓縮，遮罩邊緣會移動）；檢查頭頂骨高度 1.70 m |
+| 10. 遊戲內檢查 | 情境 `pilot_character`、`game/player/character_body.gdshader` | 戰鬥鏡頭與近拍、四種穿法；身體 shader 套隱藏遮罩、頭皮染色、粗糙度下限（Tripo 的皮膚太亮，0.55，使用者 2026-11-29 同意）；遮罩 PNG 的匯入設成無損、不產生 mipmap、`detect_3d/compress_to=0`（否則被改成 VRAM 壓縮，遮罩邊緣會移動）；檢查頭頂骨高度 1.70 m |
 
 **對齊**（全部轉成正面朝 -Y、身高 1.70 m、腳底在 z=0）：
 

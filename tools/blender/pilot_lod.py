@@ -16,7 +16,11 @@
    不用體素重建：Tripo 的網格有上萬條開放的邊（小破洞），體素化會從破洞漏掉，整個模型變成碎片（2026-11-28 試過）。
 3. Smart UV 展開與排列。
 4. Cycles（GPU）從高模烘到低模：法線（切線空間、OpenGL +Y）、BaseColor、ORM（後兩者把來源材質的貼圖暫時接到 Emission 再烘）。
-5. 低模的材質：BaseColor + ORM（G 粗糙、B 金屬）+ 法線，貼圖存 PNG；匯出 `<部件>.glb`。
+5. AO：只用這個部件自己的高模烘（其他部件不擋：衣服可以換，身體不能有衣服的影子），距離 AO_DISTANCE_M，
+   寫進 ORM 的 R（Tripo 的材質沒有 AO，原本 R 全是 1；2026-11-29）。另存 `<部件>_ao.png` 給人看。
+6. 低模的材質：BaseColor + ORM（R 遮蔽、G 粗糙、B 金屬）+ 法線，貼圖存 PNG；匯出 `<部件>.glb`。
+
+`"ao_only": true`：讀已烘好的 `lod.blend`，只補烘 AO、重新匯出 glb，遮罩與算圖照 masks_only 重跑。
 
 全部部件做完後（設定裡有 body_head 與衣服時）：
 - 身體隱藏遮罩：每件衣服在身體 UV 上畫一張遮罩（`mask_hide_<部件>.png`，白 = 穿上時隱藏）。判斷：身體頂點沿法線往外 2.5 cm、
@@ -53,6 +57,8 @@ MASK_BLEED_PX = 2
 SCALP_OUT_M = 0.04
 SCALP_CLOSE_RINGS = 3
 MASK_RES = 512
+AO_DISTANCE_M = 0.2  # AO 光線的長度：腋下、指縫、衣服的摺痕
+AO_SAMPLES = 64
 
 
 def log(msg: str) -> None:
@@ -299,6 +305,61 @@ def bake(low, srcs: list, mat, key: str, kind: str, extrusion: float) -> None:
     bpy.ops.object.bake(type=kind)
 
 
+def bake_ao(name: str, low, srcs: list, mat, ext: float, out: pathlib.Path) -> dict:
+    """AO 烘進 ORM 的 R。只留這個部件的高模與低模可算圖，低模不擋光線（和高模幾乎重疊，會把自己遮黑）。"""
+    scene = bpy.context.scene
+    keep = set(srcs) | {low}
+    hidden = [o for o in scene.objects if o.type == "MESH" and o not in keep and not o.hide_render]
+    for o in hidden:
+        o.hide_render = True
+    shown = [o for o in keep if o.hide_render]
+    for o in shown:
+        o.hide_render = False
+    flags = ("visible_diffuse", "visible_glossy", "visible_shadow", "visible_transmission")
+    saved_flags = {f: getattr(low, f) for f in flags}
+    for f in flags:
+        setattr(low, f, False)
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("bake_world")
+    old_dist, old_samples = scene.world.light_settings.distance, scene.cycles.samples
+    scene.world.light_settings.distance = AO_DISTANCE_M
+    scene.cycles.samples = AO_SAMPLES
+    orm = mat.node_tree.nodes["orm"].image
+    w, h = orm.size
+    ao_img = bpy.data.images.new(f"{name}_ao", w, h, alpha=False)
+    ao_img.colorspace_settings.name = "Non-Color"
+    node = mat.node_tree.nodes.new("ShaderNodeTexImage")
+    node.image = ao_img
+    node.name = "ao"
+    try:
+        bake(low, srcs, mat, "ao", "AO", ext)
+    finally:
+        mat.node_tree.nodes.remove(node)
+        for o in hidden:
+            o.hide_render = False
+        for o in shown:
+            o.hide_render = True
+        for f, v in saved_flags.items():
+            setattr(low, f, v)
+        scene.world.light_settings.distance = old_dist
+        scene.cycles.samples = old_samples
+    a = np.empty(w * h * 4, np.float32)
+    ao_img.pixels.foreach_get(a)
+    o = np.empty(w * h * 4, np.float32)
+    orm.pixels.foreach_get(o)
+    baked = a[0::4] > 0.0  # 沒烘到的空白處保持 1
+    o[0::4] = np.where(baked, a[0::4], 1.0)
+    orm.pixels.foreach_set(o)
+    orm.update()
+    save_image(orm, out / f"{name}_orm.png")
+    if orm.packed_file is not None:
+        orm.pack()
+    save_image(ao_img, out / f"{name}_ao.png")
+    vals = a[0::4][baked]
+    bpy.data.images.remove(ao_img)
+    return {"ao_mean": round(float(vals.mean()), 3), "ao_p05": round(float(np.percentile(vals, 5)), 3)}
+
+
 def save_image(img, path: pathlib.Path) -> None:
     img.filepath_raw = str(path)
     img.file_format = "PNG"
@@ -348,6 +409,7 @@ def build_part(name: str, spec: dict, src_objs: dict, out: pathlib.Path) -> dict
         restore_sources(saved)
     for key, img in imgs.items():
         save_image(img, out / f"{name}_{key}.png")
+    info["ao"] = bake_ao(name, low, srcs, mat, ext, out)
     select_only([low], low)
     bpy.ops.export_scene.gltf(filepath=str(out / f"{name}.glb"), use_selection=True, export_format="GLB")
     info["tex"] = size
@@ -678,7 +740,8 @@ def main() -> int:
     cfg = json.loads(pathlib.Path(sys.argv[sys.argv.index("--") + 1]).read_text(encoding="utf-8"))
     out = pathlib.Path(cfg["out"]).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    masks_only = bool(cfg.get("masks_only"))
+    ao_only = bool(cfg.get("ao_only"))
+    masks_only = bool(cfg.get("masks_only")) or ao_only
     blend = out / "lod.blend" if masks_only else pathlib.Path(cfg["assembly"]).resolve()
     bpy.ops.wm.open_mainfile(filepath=str(blend))
     scene = bpy.context.scene
@@ -701,6 +764,12 @@ def main() -> int:
         for n in report["parts"]:
             low = bpy.data.objects[f"{n}_lod0"]
             add_occlusion(low.data.materials[0])  # 舊版的 lod.blend 沒有接 AO：補上並重新匯出
+            if ao_only:
+                spec = cfg["parts"][n]
+                srcs = [src[s] for s in spec["src"]]
+                report["parts"][n]["ao"] = bake_ao(n, low, srcs, low.data.materials[0],
+                                                   float(spec.get("extrusion", 0.012)), out)
+                log(f"{n}: AO {report['parts'][n]['ao']}")
             select_only([low], low)
             bpy.ops.export_scene.gltf(filepath=str(out / f"{n}.glb"), use_selection=True, export_format="GLB")
     else:

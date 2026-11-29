@@ -3,7 +3,7 @@ shader_type spatial;
 // 取最大值超過一半就捨棄這個像素；沒穿的那件不設遮罩（預設黑 = 不隱藏）。
 // 頭皮遮罩的區域染成髮色，補頭髮沒蓋滿的縫。
 // 貼圖：BaseColor、法線（OpenGL +Y，和 Godot 相同）、ORM（R 遮蔽、G 粗糙、B 金屬）。
-// 粗糙度下限：Tripo 烘出來的皮膚粗糙度只有 0.34 左右，看起來像抹了油（2026-11-29 試作）；【提案】下限 0.55。
+// 粗糙度下限：Tripo 烘出來的皮膚粗糙度只有 0.34 左右，看起來像抹了油（2026-11-29 試作）；下限 0.55（使用者 2026-11-29 同意）。
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_disable;
