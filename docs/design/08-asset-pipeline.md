@@ -147,7 +147,7 @@
     2. **空心的東西生成 3D 的結果沒有驗證過**：開口可能被封起來、薄的布料可能變成實心的一塊、內側的面可能很亂。你生的圖已經證明「圖」畫得出乾淨的空衣服，但「圖 → 模型」這一步要到 P1 的首筆閘門（WP7.6）才知道。
   - 所以順序是：**先各送一件（一個髮型、一套服裝）到 Tripo 看結果，再決定其餘的圖要不要照這個規格生**。結果不好時的退路是原本的做法（畫在頭／身體上，再由我取出部件），見第 8 節。
 - 共通：A 字站姿、空手、純色淺灰背景、平光無陰影、不要景深；可染色的布料固定用同一個藍色、頭髮固定用淺灰（之後由 shader 染色）。
-- **姿勢要和身體圖完全相同**（2026-11-28 試作）：Gemini 畫衣服時可能不照身體的姿勢（法袍上衣的袖子比手臂靠近身體 11°），提示詞已加上要求（`asset-prompts-pilot.md` A4）。送 Tripo 前用 `tools/tripo/check_pose.py` 比較正面圖的手臂與袖子、腿與褲管角度，差超過 5° 先給使用者看疊圖決定要不要重生；不重生時組裝腳本會把袖子轉過去（第 4.6 節）。
+- **姿勢要和身體圖完全相同**（2026-11-28 試作）：Gemini 畫衣服時可能不照身體的姿勢（法袍上衣的袖子比手臂靠近身體 11°），**即使已經附上身體三視圖**（那次有附 `body_f_sheet_v2`）。提示詞已加上要求（`asset-prompts-pilot.md` A4），但不能靠它保證。**每張服裝圖送 Tripo 前都必須跑 `tools/tripo/check_pose.py`**（不花積分），比較正面圖的手臂與袖子、腿與褲管角度，差超過 5° 先給使用者看疊圖決定要不要重生；不重生時組裝腳本會把袖子轉過去（第 4.6 節）。
 - **送 Tripo 前的分檔**（2026-11-27 查證官方文件）：Tripo 的多視角輸入要分開上傳（`front`／`left`／`back`／`right`，`front` 必填、至少 2 張）。`tools/tripo/` 會把三視圖自動裁成三個檔，每張補白邊成正方形；右側面不送（設計左右對稱）。MCP 的 `tripo_multiview_to_model` 同樣是 `front` 必填、再加至少一張；每張圖先用 `tripo_create_image_upload_grant` 取得上傳授權，PUT 上去後把 `object_key` 填進對應的視角（2026-11-28 確認）。
 
 ### 4.2 部件與切法
@@ -237,9 +237,13 @@
 - **停損**：空心的頭髮與衣服各**只試 1 次**。失敗就改成「畫在頭／身體上生成，再裁切」；再不行就 Blender 自建（髮型也可以用 MPFB2，新軟體，安裝前先問）。
   - **2026-11-28 試作的結果：兩者都一次就過**（`hair_f_01` 與法袍上衣、下衣、鞋子）。內側是空的、開口偶爾被一片封住（在身體裡面看不到），細節都做進了幾何。紀錄在 `docs/reports/pilot-character-f.md`。
 - **實際用的參數**（試作定案）：`tripo_multiview_to_model`，front／left／back 三張，HD `v3.1-20260211`、`texture_quality: detailed`（4K）、`pbr`、`delight`；身體、頭、上衣、下衣加 `geometry_quality: detailed`，頭髮與鞋子不加。每件約 100～185 秒，100～200 萬三角面。
-- **綁骨**：Mixamo。失敗時依序改用：
-  1. Mixamo 標準骨架的命名 + Blender 自動權重
-  2. AccuRIG（新軟體，安裝前先問）
+- **綁骨**：Mixamo（2026-11-29 試作和 Tripo `rig` 比較後定案，數據在 `docs/reports/pilot-character-f.md` 第 10 節）。
+  - 使用者把 `body_head_mixamo.fbx` 上傳 Mixamo，**直接在這個角色上下載要用的動作包**（With Skin 的那個檔就是綁好的身體）。動作檔不帶網格，只有骨架。
+  - 理由：動作是做在這副骨架上的，不用重定向；UV 完全不變（遮罩靠它）；不花積分。
+  - Tripo `rig`（`topology: biped`、`spec: mixamo`，20 積分，約 17 秒）是能全自動的備援：骨頭名稱和數量一樣、UV 保留（`use_original_uv`，量化誤差 1.7e-4）、變形品質相近；但關節位置和 Mixamo 差 1～8 cm（脊椎最多），Mixamo 的動作要經過重定向才能套；輸出被縮成高 1（乘回 1.701）、多一顆 Icosphere 要刪。
+  - 兩者都失敗時依序改用：Mixamo 標準骨架的命名 + Blender 自動權重；AccuRIG（新軟體，安裝前先問）。
+  - Mixamo 每個頂點最多 6 根骨頭的權重，Godot 預設只取 4：匯出前在 Blender 做 Limit Total（4）+ Normalize（身體和衣服都要）。
+  - Mixamo 的 FBX 骨架縮放是 0.01（網格是公分）：角色和動作要從**同一套骨架設定**匯出，不要只對其中一個套用縮放，否則 Hips 的位移與高度會錯。
 - 硬的配件（肩甲、扣環、腰包、頭髮、頭飾、武器）只綁一根骨骼（第 4.4 節第三點）。
 - **不採用外部 AGY 工作區的 `PIPELINE_CHARACTER.md`**：它用 MPFB2 基底 + Rigify、高跟的高度補償、披風動態骨架、每件 40～60k 面，和本節、第 4.4 節、Mixamo 骨架都衝突。
 
@@ -250,12 +254,12 @@
 | 步驟 | 工具 | 重點 |
 | --- | --- | --- |
 | 1. 裁圖 | `tools/tripo/split_sheet.py` | 三視圖 → front／left／back 三張正方形；三個視角共用上下範圍（保留比例）；一個視角裡有兩隻鞋時依最大的空隙分組 |
-| 2. 姿勢預檢 | `tools/tripo/check_pose.py` | 服裝和身體的手臂（袖子）、腿（褲管）角度差 > 5° 就提醒；疊圖給使用者看 |
+| 2. 姿勢預檢（必要） | `tools/tripo/check_pose.py` | 服裝和身體的手臂（袖子）、腿（褲管）角度差 > 5° 就提醒；疊圖給使用者看。附了身體圖也可能跑掉，每張都要跑 |
 | 3. 生成、下載 | Tripo MCP、`tools/tripo/fetch_model.py` | 參數見第 4.5 節；輸出正面朝 +X、高度 1 |
 | 4. 檢視 | `tools/blender/review_render.py` | 素模 + 貼圖；身體看手指、腳趾，部件看五個方向 |
 | 5. 對齊組裝 | `tools/blender/pilot_assemble.py` | 見下面「對齊」 |
 | 6. 減面、烘焙、遮罩 | `tools/blender/pilot_lod.py` | 見下面「LOD0」 |
-| 7. 綁骨 | Mixamo（使用者上傳 `body_head_mixamo.fbx`）或 Tripo `rig` | 衣服的權重從身體轉過去 |
+| 7. 綁骨 | Mixamo（使用者上傳 `body_head_mixamo.fbx`，在這個角色上下載動作包）；備援 Tripo `rig` | 衣服的權重從身體轉過去；見第 4.5 節「綁骨」 |
 
 **對齊**（全部轉成正面朝 -Y、身高 1.70 m、腳底在 z=0）：
 
@@ -465,6 +469,8 @@ ID 一律用 `02-naming.md` 的英文 ID；玩家部件的前綴是 `body_`、`h
 - 上傳：`tripo_create_image_upload_grant` → 用 curl PUT 到授權網址 → 把 `object_key` 交給生成工具。
 - 等待：`tripo_get_model_task` 到 `success`，再用 `tripo_get_model_asset` 取 `model_url`（GLB，不扣匯出額度）。要 FBX 才用 `tripo_export_model`（`fbx_preset: blender`）。
 - 綁骨：`tripo_rig_model`，`topology` 有人形、四足、六足、八足、鳥、蛇形、水生；`spec` 可選 `mixamo`。
+  - 綁自己的模型：`tripo_create_model_upload_grant`（glb）→ curl PUT（Content-Type `application/octet-stream`）→ `tripo_import_model`（`use_original_uv: true`，不花積分，約 7 秒）→ 用匯入的 model_id 綁骨（2026-11-29 實測）。
+  - 輸出：高度正規化成 1、每頂點最多 4 根骨頭、多一個沒有權重的 `Icosphere` 網格（刪掉）；GLB 用 `EXT_meshopt_compression` 壓縮（Blender 讀得了）。
 - 預設動作：人形有幾十種（走、跑、待機、揮砍、受擊等）；非人形每種骨架只有一個走路（鳥是飛）。
 - 每次送出帶一個固定的 `idempotency_key`（格式 `<資產 ID>-<步驟>-v<版次>`）。同一個 key 只會回傳第一次的任務，不是免費重試；結果不明時用 key 查回，不重送。
 

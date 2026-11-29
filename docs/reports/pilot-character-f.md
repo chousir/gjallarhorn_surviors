@@ -61,6 +61,7 @@
 - 使用者下載了三個 pack（Great Sword、Pro Magic、Pro Sword and Shield，各約 50 個動作，附 X Bot）與兩個單檔（`Idle`、`Upward Thrust`）。解開放在 `art_source/mixamo/packs/<pack>/`、`packs/single/`，壓縮檔在 `packs/_downloads/`。
 - 都是 30 fps、`mixamorig:` 開頭的 65 根骨架。pack 的動作**帶根位移**（跑步一個循環往前約 290 單位），不是原地；轉檔時把 Hips 的水平位移拿掉。
 - 動作做在 X Bot 上沒關係：骨架名稱相同，可以套到我們的身體上。要比較 Mixamo 的自動綁骨，只需要使用者再上傳一次我們的身體 FBX、下載 T 字姿勢（With Skin）一個檔。
+- 2026-11-29：使用者上傳 `body_head_mixamo.fbx` 綁骨後，**在我們的角色上**重新下載同樣三個 pack，放在 `art_source/mixamo/rigged/<pack>/`（壓縮檔移到 `rigged/_downloads/`）。每個 pack 裡的 `body_head_mixamo.fbx`（7.7 MB）是綁好的身體，其他約 50 個動作檔只有骨架、沒有網格。以後的動作都以這批為準（X Bot 那批只留作參考）。
 
 ### 6. 法袍三件的生成（2026-11-28；餘額 2990 起算）
 
@@ -136,10 +137,32 @@
 
 ### 9. 下一步
 
-1. **綁骨**：使用者上傳 `body_head_mixamo.fbx` 到 Mixamo 自動綁骨；同時比較 Tripo `rig`（參考 20 積分，要使用者確認）。
-2. 衣服、頭髮的權重從身體轉過去（頭髮只綁頭骨），套 Mixamo 動作（拿掉根位移），看動起來的穿模與遮罩。
+1. ~~**綁骨**~~：2026-11-29 完成，採用 Mixamo（第 10 節）。
+2. 衣服、頭髮的權重從身體轉過去（頭髮只綁頭骨），Limit Total 4 + Normalize；套 Mixamo 動作（拿掉根位移），在第 10 節的壓力格（`great_sword_slash` 第 16 格舉手、`Crouch_Walk_Forward` 第 15 格深蹲）看穿模與遮罩，特別看垂下的袖口下緣（最近表面轉權重可能抓到軀幹的權重，舉手時撕開）。
 3. 匯入 Godot：身體的 shader 取樣三張隱藏遮罩、頭皮遮罩染髮色；在 Asset Playground 看 55° 戰鬥鏡頭與近拍。
 4. 小瑕疵：胸前米白內片左邊一條黑線（上衣烘焙）、一側小腿靠靴口一個小缺口。
+
+### 10. 綁骨：Mixamo 與 Tripo `rig` 比較（2026-11-29）
+
+- **Tripo**（使用者確認後送出）：上傳 LOD0 的 `body_head.glb` → `tripo_import_model`（`use_original_uv`，0 積分，7 秒）→ `tripo_rig_model`（`biped`、`spec: mixamo`，參考 20 積分，17 秒）。存在 `art_source/tripo_raw/body_head_f/rig_tripo_v1/`。
+- **Mixamo**：使用者上傳 `body_head_mixamo.fbx`，下載三個動作包（第 5 節）。
+- 比較工具 `tools/blender/rig_compare.py`：把 Mixamo 的動作逐骨換算成世界空間的相對轉動，同時套到兩副骨架；5 個動作 × 4 格，全身與上下半身特寫。輸出在 `art_source/tripo_raw/body_head_f/rig_compare_v1/`。
+
+| 項目 | Mixamo | Tripo `rig` |
+| --- | --- | --- |
+| 骨頭 | 65 根 `mixamorig:`，骨架縮放 0.01（公分） | 65 根同名，縮放 1；整個模型被縮成高 1（乘 1.701 回來） |
+| UV | 完全不變（誤差 3e-8） | 保留，量化誤差最多 1.7e-4（2048 貼圖上 0.35 px） |
+| 每頂點骨頭數 | 最多 6（Godot 預設取 4，要先限制） | 最多 4 |
+| 有權重的骨頭 | 52 | 52 |
+| 多出的東西 | 無 | 一個沒有權重的 `Icosphere` |
+| 邊長拉伸 p99（20 格） | 0.43～0.69 | 0.37～0.59，每格都略低 |
+| 特寫 | 舉手時肩膀較順 | 舉手時肘內側有一道折痕、胸圍上緣較皺；深蹲時臀部的內褲線被拉高 |
+| 和動作的關係 | 動作就是在這副骨架上做的，直接用 | 關節位置差：脊椎 6～8 cm、髖與大腿 5.7 cm、中位數 1.2 cm；Mixamo 動作要先重定向 |
+| 成本 | 0 積分，使用者手動上傳下載 | 20 積分，可全自動 |
+
+- **採用 Mixamo**：變形品質兩者相近（數字 Tripo 略好、特寫 Mixamo 略好），決定因素是動作直接相容與 UV 完全不變。Tripo 留作全自動的備援（08 第 4.5 節）。
+- 靜止姿勢的骨頭「朝向」比出來差很多（中位數 115°），那是 FBX 與 glTF 匯入器給骨頭的軸向不同，不是幾何差異；兩邊左上臂的方向幾乎一樣（(0.525, 0.034, -0.85) 對 (0.522, 0.027, -0.852)）。
+- 兩副骨架的胸圍中間都有幾個淺色小記號，所以不是綁骨造成的（來源未查；穿上衣後會被蓋住）。
 
 ## 踩過的坑
 
@@ -151,3 +174,5 @@
 - Blender 背景模式的 stdout 導到檔案時有緩衝，跑完前看不到 print；長時間的步驟要看輸出檔是否已產生。
 - `$PWD` 在 Git Bash 是 `/c/...` 的形式，傳給 Blender 會變成 `C:\c\...`；設定檔裡的路徑要寫 Windows 形式。
 - Blender 內建的 Python 沒有 Pillow；遮罩的點陣化用 numpy 自己寫，讀寫影像用 `bpy.data.images`。
+- Mixamo 動作包裡只有 With Skin 的那個檔帶網格，其他動作檔只有骨架與動畫；比較或檢視時要先載入帶網格的檔，再把動作指給它的骨架。
+- Blender 4.4 以後動作有 slot：把動作指給另一副骨架時，`action_slot` 也要一起指定，否則可能不動。
