@@ -6,6 +6,7 @@ extends AutoTestScenario
 ## 再用近拍看四種穿法（整套、沒穿上衣、沒穿下衣、沒穿鞋）的遮罩。
 ## 最後把 AO 關掉，再拍一次揮砍與整套的近拍（檔名加 _noao），同一組光下比較 AO 的效果。
 ## 光照固定（--time=、--weather=，預設正午、晴朗），每次跑的截圖才能互相比較。
+## --sheet=1：改拍動作拼圖：每個動作 6 格（10%～90%），正面與側面各一張（sheet_<動作>_<格>_<front|side>）。
 ## 模型檔不進版控（.gitignore）：找不到時情境判為失敗並說明。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -29,6 +30,7 @@ const CLOSE_TARGET_HEIGHT: float = 0.9
 const MODEL_YAW: float = PI
 const DEFAULT_TIME: String = "noon"
 const DEFAULT_WEATHER: String = "clear"
+const SHEET_RATIOS: Array[float] = [0.1, 0.25, 0.4, 0.55, 0.7, 0.9]
 
 var _arena: Arena
 var _model: Node3D
@@ -59,6 +61,13 @@ func run() -> void:
 	if not _attach_model():
 		return
 	await wait_seconds(1.0)
+	if args.has("sheet"):
+		for clip: String in CLIPS:
+			for index: int in SHEET_RATIOS.size():
+				await _pose(clip, SHEET_RATIOS[index])
+				await _close_shot("sheet_%s_%d_front" % [clip, index])
+				await _close_shot("sheet_%s_%d_side" % [clip, index], PI / 2.0)
+		return
 	for clip: String in CLIPS:
 		await _pose(clip, 0.5)
 		await screenshot("%s_combat" % clip)
@@ -195,11 +204,13 @@ func _pose(clip: String, ratio: float) -> void:
 	await wait_frames(2)
 
 
-func _close_shot(step: String) -> void:
+## yaw：鏡頭繞角色轉的角度（0 = 正面，PI / 2 = 角色的左側）。
+func _close_shot(step: String, yaw: float = 0.0) -> void:
 	var player: Node3D = _arena.get_node("%Player") as Node3D
 	var center: Vector3 = player.global_position
 	var main_camera: Camera3D = get_viewport().get_camera_3d()
-	_close_camera.global_position = center + Vector3(0.0, CLOSE_HEIGHT, CLOSE_DISTANCE)
+	var offset: Vector3 = Vector3(0.0, CLOSE_HEIGHT, CLOSE_DISTANCE).rotated(Vector3.UP, yaw)
+	_close_camera.global_position = center + offset
 	_close_camera.look_at(center + Vector3(0.0, CLOSE_TARGET_HEIGHT, 0.0), Vector3.UP)
 	_close_camera.make_current()
 	await wait_frames(2)
