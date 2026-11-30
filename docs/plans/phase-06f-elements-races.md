@@ -4,6 +4,12 @@
 > 排在 6E 之後、6G 之前：6G 的詞條池要引用這裡定的屬性與種族。
 > 標記同 `phase-06d-review-fixes.md`（【使用者】【解讀】【提案】【待決定】）。
 
+## 前置條件
+
+- 6E 做完。
+- 讀：`03-formulas.md` 第 2 節（ATK 與 MATK）、第 9 節（承傷）、9.1 節（異常狀態）、第 16 節的卡片表；`data/monsters/elements.json`；`data/stats/curves.json` 的 `caps`；`01-spec.md` 的 SX-20（頭目 AI 與玩家異常狀態）。
+- 開工前看 STATUS 第 58 項有沒有回覆（毒與巨魔的對應、一般怪的屬性與種族表、相剋表）。
+
 ## 1. 回覆原文與對應
 
 | 回覆 | 處理 |

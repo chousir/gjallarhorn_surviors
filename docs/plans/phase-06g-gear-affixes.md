@@ -4,6 +4,12 @@
 > 排在 6F 之後（詞條池引用屬性與種族）、6H 之前（頭目血量要以加了詞條的玩家戰力來調）。
 > 標記同 `phase-06d-review-fixes.md`（【使用者】【解讀】【提案】【待決定】）。
 
+## 前置條件
+
+- 6F 做完（詞條池引用屬性與種族）。
+- 讀：`03-formulas.md` 第 2 節（ATK 與 MATK）、第 13 節（品質）、第 16 節（裝備數值）、第 23 節（收益遞減曲線與上限）；`data/equipment/affixes.json`、`data/stats/quality.json`、`data/stats/curves.json`；`01-spec.md` 的 SX-09（裝備部位）、SX-27（品質與發現率）。
+- 開工前看 STATUS 第 58 項有沒有回覆（飾品池、防具調低後的數值）。
+
 ## 1. 回覆原文與對應
 
 | 回覆 | 處理 |
