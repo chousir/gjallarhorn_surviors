@@ -1,0 +1,183 @@
+# 階段 6E：鏡頭與操作（自由環繞鏡頭、衝刺／瞬移）
+
+> 2026-11-30 建立。來源：使用者回覆（`docs/archive/response-2026-11-30.md`）「其他 7、8」與「3D 幸存者」一節的鏡頭部分，以及同日問答（俯角 40°～70°；加衝刺、不無敵、魔法師是瞬移）。
+> 技術評估在 `docs/reports/3d-terrain-evaluation.md`（第 1.2～1.4、3.0、3.4、3.5 節）；本規劃書只寫怎麼做與怎麼驗收。
+> 排在 6D 之後、6F 之前：之後所有平衡都在新操作下調；鏡頭的「邏輯視野」是 6I 地形的前提。
+> 標記同 `phase-06d-review-fixes.md`（【使用者】【解讀】【提案】【待決定】）。
+
+## 1. 回覆原文與對應
+
+| 回覆 | 處理 |
+| --- | --- |
+| 「滑鼠滾輪要可選配滾輪縮放距離」 | WP6E.3（縮放）、6E.4（設定開關） |
+| 「滑鼠右鍵拖曳可自由調整水平旋轉（Yaw）與仰角高低（Pitch，設定合理上下限例如 20°~70°）」 | WP6E.3；問答定 **40°～70°**（20° 不可行，評估報告第 3.4 節） |
+| 3D 幸存者 1：維持 55° 預設、防穿地 | WP6E.3（預設）；防穿地在 6I.11（平地不會穿地） |
+| 3D 幸存者 3：WASD 相對鏡頭、滑鼠點地要準 | WP6E.4；地形上的點地在 6I.8 |
+| 問答：頭目要像黑帝斯 → 加衝刺，不無敵，魔法師是瞬移 | WP6E.5～6E.7 |
+
+## 2. 前置條件
+
+- 6D 做完。
+- 讀評估報告第 1.4 節（生怪與鏡頭的耦合）與第 3.0 節（邏輯視野採用 R 方案）。
+
+## 3. 工作包
+
+### WP6E.1 鏡頭數學與邏輯視野
+
+**新增**：
+
+1. `core/camera_math.gd`（純函式，`core/` 不依賴場景樹）：
+   - `footprint(pitch_deg, distance, vfov_deg, aspect, dip) -> PackedVector2Array`：鏡頭四個畫面角射到「參考面下方 dip 公尺」的平面，以焦點為原點、鏡頭朝向為 −Z 的局部座標。
+   - `max_distance(pitch_deg, vfov_deg, aspect, half, margin, dip) -> float`：地面範圍剛好塞進 `half + margin` 的最大距離。
+2. `core/view_frame.gd`：`pivot`、`yaw`、`rect`（局部的邏輯視野）；`to_world`、`to_local`、`contains`、`grown(margin)`、`aabb()`。換算 `world = pivot + (local − pivot).rotated(−yaw)`；**yaw == 0.0 時直接回傳原值**（保證位元一致）。
+3. `data/engine/camera.json` 加 `logic_view_half`（24, 14）並搬入生怪用的邊距說明；新增 `docs/schema/camera.schema.json`，記上全部現有欄位（pitch、fov、distance、follow_rate、edge_margin……）與新欄位。重產 `BALANCE_GUIDE.md`。
+4. `game/bot/bot_run.gd` 的 `VIEW_HALF` 與 10 個測試檔（`test_battle_level_up`、`test_crowd_pressure`、`test_crowd_stuck`、`test_deeps_flow`、`test_deeps_run`、`test_run_director`、`test_run_loot`、`test_bosses`、`test_monster_growth`、`test_spawn_director`）改讀同一個來源（值不變）。
+
+**技術驗證**（小場景，不進主程式；結果寫 `docs/dev-notes.md`）：`Camera3D.keep_aspect` 的預設；`InputEventMouseMotion.screen_relative`；右鍵拖曳時 `MOUSE_MODE_CAPTURED`、放開後 `warp_mouse` 還原游標在 Windows 的行為。
+
+**驗收**：`test_camera_math`（55°、40 公尺、16:9 的地面範圍是前 16.1、後 11.0、半寬 23.5；距離上限表第 3.4 節的數字）；`test_view_frame`（yaw 0 恆等、來回換算誤差 < 1e-5）；`test_bot_run` 與凍結快照**完全不變**。
+
+### WP6E.2 生怪跟著邏輯視野旋轉
+
+**改動**：
+
+1. `Battle.set_view_frame(frame: ViewFrame)`（預設 yaw 0、pivot 玩家）；`battle.step` 改收 `ViewFrame`，不再收鏡頭的 `Rect2`。
+2. 在局部座標算完再轉回世界：
+   - `EnemySpawner._pick`（環帶）、`_recycle`（畫面外 4 秒回收）、`pick_position`。
+   - `EventDirector._spawn_siege`（`_on_rect`、`_outward`）。
+   - `SpawnDirector.spawn_boss`。
+3. `game/arena/arena.gd:480～481`：pivot 與 yaw 用**平滑後的鏡頭焦點與 yaw**，不用玩家原始位置（無頭模式沒有鏡頭，pivot 就是玩家，和現在一樣）。
+4. 寬螢幕：邏輯半寬取 max(24, 實際地面範圍半寬 − 3)；平衡與測試一律 16:9。
+
+**驗收**：`test_spawn_rotation`：yaw 90° 與 37° 時，生成點都在旋轉後的視野＋邊距之外，回收也用旋轉後的矩形；yaw 0 的結果與改動前逐位元相同。
+
+### WP6E.3 環繞鏡頭
+
+**改動**（`game/camera/follow_camera.gd` 擴充，類別名不變）：
+
+1. **yaw**：360° 自由；右鍵拖曳水平移動，`screen_relative.x × 0.25°/px`（靈敏度可調）。
+2. **俯角**【使用者】40°～70°，預設 55°；右鍵拖曳垂直移動。
+3. **縮放**【使用者】滾輪；使用者距離 24～45 公尺（預設 40），**實際距離 = min(使用者距離, 依俯角的上限)**，上限由 `CameraMath.max_distance` 算（55° 時 42.2、40° 時 27.8、60°～70° 時 45）。俯角抬回去時距離回到使用者設的值。
+4. **重設**：中鍵或 Home → yaw 0、55°、40 公尺。【提案】Q／E 鍵盤旋轉（目前沒被佔用）。
+5. **焦點 = 玩家**，只夾在地圖範圍內；拿掉 `clamp_focus` 那套不對稱夾限（鏡頭一轉就不成立）。
+6. **地圖外**：外圍地面（`arena.gd` 的 `GROUND_PADDING`）30 → 40 公尺；界外用 `ground_grid.gdshader` 的 `outside_color`、`edge_color` 壓暗，再加一層邊霧。
+7. `view_frame()` 回傳邏輯視野，`arena.gd:481` 的 `battle.step` 改用它；`view_bounds()` 只留給畫面用途（情境的入鏡檢查）。
+8. 新動作（`project.godot`）：`camera_orbit`（右鍵）、`camera_zoom_in`／`camera_zoom_out`（滾輪）、`camera_reset`（中鍵、Home）。
+9. 參數（俯角上下限、距離範圍、靈敏度）全部在 `camera.json`。
+
+**連帶**：6 個情境改用邏輯視野（`horde_200`、`stress_600`、`wave_surround`、`chest_ui`、`deeps_layout`、`combat_basic`）；重寫 `test_follow_camera`。
+
+**驗收**：
+- `test_camera_math` 逐格檢查：俯角 40～70（每 1°）× 距離 24～上限 × yaw（每 15°），地面範圍都在邏輯視野 + 3 公尺內。
+- `test_follow_camera`：拖曳改 yaw 與俯角、夾在範圍內、縮放夾在上限、重設。
+
+### WP6E.4 相對移動、小地圖、主城、設定
+
+**改動**：
+
+1. **WASD 相對鏡頭**【使用者】：`arena.gd:477`、`hub.gd:115` 改成 `Input.get_vector(...).rotated(-yaw)`。點地移動不變（射線本來就從鏡頭出發）。`RunBot` 用世界座標，不重映射。
+2. **小地圖**【提案】：維持北朝上，畫出鏡頭地面範圍（旋轉後的梯形）與北方標記；`world_to_map` 不變（`test_hud_logic` 不受影響）。跟著鏡頭轉列 backlog。
+3. **主城**：同一套鏡頭；`hub.json` 加鏡頭限制（主城範圍比畫面窄，外圍靠延伸地面撐）。
+4. **設定**【使用者「可選配」】：
+   - 滾輪縮放開關（預設開）、旋轉靈敏度、上下反轉。
+   - 存在使用者設定檔（`user://settings.cfg`，沒有就新增最小版），不進角色或帳號存檔。
+   - 設定畫面若還沒有，做最小版（暫停選單的一頁）。
+   - 操作提示走翻譯表，跑 `tools/sync_strings.gd`。
+5. `autotest/stress_600.gd` 加 `--yaw=`、`--pitch=`；新情境 `camera_orbit`：4 個 yaw × 俯角 40／55／70 × 最近／最遠距離，每隻怪在生成那一幀投影到畫面的計數必須是 0；WASD 方向和畫面一致；附截圖。
+
+**驗收**：
+- `test_camera_input`：yaw 90° 時按「上」，玩家往 −X（畫面上方）走；yaw 0 與現在相同。
+- `camera_orbit` 情境通過並看截圖。
+- `stress_600` 預設、`--map=ashen`、`--yaw=45` 各 ×2，和 6E 之前的版本交錯跑，沒有退步。
+- 參考項（不當門檻）：bot 用 yaw 90° 跑幾個種子，結果在雜訊內。
+
+```powershell
+.\tools\run_tests.ps1 -Select camera
+.\tools\run_tests.ps1 -Select view_frame
+.\tools\run_tests.ps1 -Select spawn
+.\tools\run_scenario.ps1 camera_orbit
+.\tools\run_scenario.ps1 stress_600 --yaw=45
+```
+
+**重凍**：不用（yaw 0 位元一致）。
+
+### WP6E.5 衝刺／瞬移的核心
+
+**規則**【使用者】加衝刺、不無敵；魔法師是瞬移。數值【提案】：
+
+| | 劍士：衝刺 | 魔法師：瞬移 |
+| --- | --- | --- |
+| 位移 | 0.15 秒內移動 4 公尺 | 瞬間移動 4 公尺 |
+| 障礙物 | 照 `resolve_circle` 貼邊滑 | 【待決定】預設**不能越過**：路徑被擋就停在擋住之前 |
+| 冷卻 | 4 秒，不吃急速 | 4 秒，不吃急速 |
+| 無敵 | 沒有（接觸傷害、預警照常命中） | 沒有 |
+
+1. 職業資料（`data/classes/swordsman.json`、`mage.json`）加 `dodge`：`{kind: "dash" | "blink", distance, duration, cooldown}`（先補 schema）。
+2. **按鍵**：新動作 `dodge`，遠征中是空白鍵，左 Shift 也可以（`interact` 只有主城在用）。
+3. **方向**：照移動輸入（已相對鏡頭）；沒有輸入時照面向；點地移動中照目前的移動方向。
+4. **限制**：定身中不能用；不打斷詠唱（和移動相同，`skill_caster.gd`）；冷卻中按了沒反應（HUD 閃一下）。
+5. **瞬移落點**：必須在地圖內、不在障礙物裡；【待決定】的另兩案是「可越過障礙物但不能越過懸崖」「兩者都能越過」。6I 加地形後，落點還要是玩家可到達、不在懸崖帶。
+6. 邏輯放在 `game/player/player_motor.gd`（衝刺狀態、剩餘時間、冷卻），純計算的部分放 `core/`（落點搜尋），可無頭測試。
+7. `03-formulas.md` 新一節（衝刺距離、時間、冷卻、落點規則）。
+
+**驗收**：
+- `test_player_dodge`：距離、時間、冷卻；碰障礙物貼邊滑；瞬移被擋停在擋住之前；定身不能用；不影響詠唱。
+- 在選卡、寶箱、暫停等介面按空白鍵，只觸發介面確認（Godot 預設 `ui_accept`），**不會同時衝刺**。
+
+### WP6E.6 衝刺的介面與 bot
+
+1. HUD：技能列旁一格衝刺冷卻（圖示佔位照 `05-art-direction.md` 的灰盒規則）。
+2. 灰盒特效：劍士殘影；魔法師兩端閃光。音效佔位。
+3. 字串走翻譯表（技能名、說明、設定頁的按鍵提示）。
+4. `game/bot/run_bot.gd` 的使用規則【提案】：
+   - 預警：會蓋到自己、而且以步行逃不出（剩餘時間不夠）時，朝最近的安全方向衝刺。
+   - 被包圍：半徑 3 公尺內敵人數超過門檻、而且有一個方向的探測是空的時，朝那邊衝刺。
+   - 門檻放 `tools/balance_profiles.json` 或 bot 設定，不寫死在程式。
+5. 情境 `dodge_basic`：兩個職業各衝刺／瞬移一次（含撞牆、被擋），截圖。
+
+**驗收**：情境截圖；`test_bot_run` 會因為 bot 會衝刺而改變（期望值在 6E.7 更新）。
+
+### WP6E.7 回歸
+
+1. 衝刺改變 bot 行為 → 重凍快照與更新期望值（照 WP6B.11 的作法：先凍、確認只有預期的差異、再更新 `test_bot_run`）。
+2. 平衡矩陣 108 局、`balance_report`。
+3. 全部用到鏡頭的情境（6 個改過的＋`move_basic`、`hub_walk`、`hud_full`）。
+4. `stress_600` 預設與兩張地圖各 ×2。
+5. 報告 `docs/reports/phase-06e-balance.md`：通關率與最低 HP 的變化（衝刺讓存活變高多少）、bot 衝刺次數。
+
+## 4. 規格修訂
+
+- **D-01**（固定斜俯視）→ 自由環繞鏡頭；新決策 **D-20**、**D-22**（`01-spec.md` 決策表，建立本規劃的 commit 已寫）。
+- 新規格（實作時寫入 `01-spec.md`）：**SX-34** 自由環繞鏡頭（操作、俯角、縮放、設定）；**SX-37** 衝刺／瞬移。
+- S1.4-01（點地）：yaw 任意時仍準確。
+- **S1.4-10**（小地圖）：視角梯形與北方標記。
+
+## 5. 本階段的新閘門
+
+| 閘門 | 工作包 |
+| --- | --- |
+| `camera.json` schema（含俯角 40～70、距離 24～45） | 6E.1 |
+| 鏡頭在所有允許姿勢下，地面範圍 ⊆ 邏輯視野 + 邊距（`test_camera_math` 的逐格檢查） | 6E.3 |
+| 邏輯視野的值只有一個來源（測試檔不得再寫死 `Vector2(24, 14)`） | 6E.1 |
+| 職業的 `dodge` schema（kind 合法、距離與冷卻 > 0） | 6E.5 |
+
+## 6. 階段驗收清單
+
+- [ ] 邏輯視野與鏡頭脫鉤；yaw 0 位元一致（WP6E.1、6E.2）
+- [ ] 右鍵旋轉、俯角 40°～70°、滾輪縮放與上限、重設（WP6E.3）
+- [ ] WASD 相對鏡頭、小地圖、主城、設定（WP6E.4）
+- [ ] `camera_orbit`：生成那一幀入鏡計數 0（WP6E.4）
+- [ ] 衝刺與瞬移；空白鍵不和介面確認衝突（WP6E.5）
+- [ ] HUD、特效、bot 會用衝刺（WP6E.6）
+- [ ] 重凍、矩陣、報告、`stress_600` 不退步；追溯表、`check.ps1` 全綠（WP6E.7）
+
+## 7. 使用者試玩清單
+
+1. 右鍵旋轉與俯角的手感、靈敏度；滾輪縮放的範圍夠不夠。
+2. 壓到 40° 時看得清不清楚、會不會覺得怪物「突然出現」。
+3. 衝刺 4 公尺、冷卻 4 秒的手感；魔法師瞬移被障礙物擋住的感覺（【待決定】的另兩案要不要改）。
+4. 正常遊玩解析度（1600×900、`canvas_items` 縮放）下的設定畫面。
+
+## 8. 收尾
+
+每個工作包：驗證 → 更新追溯表與 STATUS → commit → 提醒 `/clear`。WP6E.7 做完，STATUS 的下一個工作包改成 WP6F.1。

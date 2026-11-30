@@ -27,6 +27,12 @@
 | `docs/plans/phase-06a-playtest-fixes.md` | 階段 6A：試玩回饋與資料重整（插在 WP6.3 與 WP6.4 之間） |
 | `docs/plans/phase-06b-balance-engine.md` | 階段 6B：數值引擎、收益遞減曲線與上限、調參工作台（插在 WP6.5 與 WP7.0 之間；來源 `docs/archive/respones-2026-11-27.md`） |
 | `docs/plans/phase-06c-review-fixes.md` | 階段 6C：第 45、51 項審稿回覆的玩法修正（插在 WP6B.10 與 WP6B.11 之間；來源 `docs/archive/response-2026-11-28.md`） |
+| `docs/plans/phase-06d-review-fixes.md` | 階段 6D：2026-11-30 審稿回覆的修正（寶箱、掉落與寵物蛋、寵物、重置確認、頭目紅框、規範閘門）；6D～6I 插在 WP6B.11 與 WP7.0 之間，來源 `docs/archive/response-2026-11-30.md` |
+| `docs/plans/phase-06e-camera-controls.md` | 階段 6E：自由環繞鏡頭與邏輯視野、衝刺／瞬移 |
+| `docs/plans/phase-06f-elements-races.md` | 階段 6F：七屬性、八種族、相剋與抗性 |
+| `docs/plans/phase-06g-gear-affixes.md` | 階段 6G：裝備附加能力（依品質 0～4 行） |
+| `docs/plans/phase-06h-boss-challenge.md` | 階段 6H：頭目挑戰（公平性閘門、連續技與預讀、防秒殺、對戰 bot） |
+| `docs/plans/phase-06i-terrain-maps.md` | 階段 6I：地形（緩坡、懸崖、障礙物）與兩張地圖重排 |
 | `docs/design/01-spec.md` | 規格書（唯一規格依據，含規格 ID） |
 | `docs/design/02-naming.md` | 命名對照表（禁用名稱清單在 `tools/gates/forbidden_names.txt`） |
 | `docs/design/03-formulas.md` | 公式、數值、測試向量 |
@@ -42,6 +48,7 @@
 | `docs/BALANCE_GUIDE.md` | 調參指南（由 `docs/schema/` 產生，不要手改）：每個平衡欄位的說明、單位、範圍、調整的影響 |
 | `docs/backlog-v1.1.md` | 延後項目；新想法一律記在這裡 |
 | `docs/reports/` | 各階段的效能、平衡、檢查報告 |
+| `docs/reports/3d-terrain-evaluation.md` | 自由鏡頭與起伏地形的評估：現況盤點（檔案與行號）、風險、技術選型、分段計畫（6E、6I 引用它的節號） |
 
 ## 原創性界線（不可違反）
 
@@ -144,6 +151,8 @@ D:\blender\blender.exe --background --factory-startup --python tools\blender\<�
 - 資料 ID 依 `02-naming.md` 的英文 ID，前綴表示類別（`sw_`、`mg_`、`mob_`、`mini_`、`boss_`、`god_`、`pet_`、`npc_`、`map_`）。
 - 新增主動技能照 `.claude/skills/add-skill` 的檢查表。
 - Godot 4.7 的 API 不確定時先查官方文件，不憑記憶。
+- 能用程式檢查的規則一律做成 `tests/gates` 的閘門（`check.ps1` 會跑）；文件新增這類規則時，同一個工作包就補閘門。
+- 註解只寫必要的（為什麼這樣做、不明顯的限制），不寫預測性的註解（之後要改什麼、將來會怎樣）；禁用字樣在 `tests/gates/comment_checks.gd`。
 
 ## 驗證規則
 
