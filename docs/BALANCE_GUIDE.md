@@ -229,7 +229,7 @@ data/world/director.json：生成、波次事件、菁英、難度滑桿。菁�
 
 ### 神祇
 
-data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神祇（kind = blessing，給素質與傷害加成）與雙效神祇（kind = fortune，發現率／經驗／碎銀擇二；寶箱權重是 level_up.json 的 draft.fortune_god_weight）。一局只能有一位（SX-07）。
+data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神祇（kind = blessing，給素質與傷害加成）與雙效神祇（kind = fortune，發現率／經驗／碎銀擇二）；三類在寶箱卡池共用 balance.gods.chest_weight_total。一局只能有一位（SX-07）。
 
 - 資料檔：`data/draft/gods.json`；schema：`docs/schema/gods.schema.json`
 - 規格：S1.6-05～S1.6-07、SX-07
@@ -258,9 +258,9 @@ data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神
 | `gods[].affixes[].display` | 選項 | 卡面顯示：flat（數字）或 percent（百分比）。 |  | `flat`、`percent` |  |  |
 | `balance` | 物件 | 平衡區段。 |  |  |  |  |
 | `balance.gods` | 物件 | 神祇卡的出現與精煉。 |  |  |  |  |
-| `balance.gods.card_weight` | 數字 | 寶箱卡池裡轉化神祇卡的權重（和道具相比）。 |  | ≥ 0 |  |  |
 | `balance.gods.max_refine` | 整數 | 神祇最多精煉幾次。 |  | ≥ 0 |  |  |
-| `balance.gods.blessing_weight` | 數字 | 寶箱卡池裡一般神祇卡的權重。 |  | ≥ 0 |  |  |
+| `balance.gods.chest_weight_total` | 數字 | 寶箱卡池裡所有神祇卡（轉化、一般、雙效）合計的權重，和道具的 item_weight 直接相比（不乘 item_weight）。先平均分給這一刻可出的神祇，再平均分給該神祇的詞條；專注的神祇再 ×3。 |  | ≥ 0 | 調高 → 寶箱更常出神祇卡；1 = 和一件道具相同。 | SX-07 |
+| `balance.gods.max_per_chest` | 整數 | 同一個寶箱的卡最多幾張是神祇卡（抽滿後只從道具抽）。 |  | ≥ 0 |  | SX-07 |
 
 ### 升級卡
 
@@ -296,7 +296,6 @@ data/draft/level_up.json：技能類型的合法詞條（tags）、技能行為�
 | `balance.draft.cards` | 整數 | 每次升級出幾張卡。 |  | ≥ 1 |  |  |
 | `balance.draft.new_skill_quality_bonus` | 陣列 | 新技能卡依品質給的加成（比例，SX-17）。 |  | 5 筆 |  | SX-17 |
 | `balance.draft.new_skill_priority` | 布林 | true：技能欄未滿時三張卡先從學得到的新技能抽，不足才補強化卡。 |  |  | 開啟後前期較快湊滿 4 個技能，強化卡出得較晚。 |  |
-| `balance.draft.fortune_god_weight` | 數字 | 雙效神祇（gods.json 的 kind = fortune）每位在寶箱卡池的權重；0 = 不出。 |  | ≥ 0 |  | SX-30 |
 
 ### 等級與經驗
 
@@ -527,6 +526,7 @@ data/draft/run_items.json：寶箱的靈藥、祝福、料理（局內道具）�
 | `items[].id` | 字串 | 道具 ID（elx_ 靈藥、bls_ 祝福、dish_ 料理）。 |  |  |  |  |
 | `items[].name` | 字串 | 顯示名稱（同步到翻譯表）。 |  |  |  |  |
 | `items[].category` | 選項 | 種類：elixir（靈藥）、blessing（祝福）、dish（料理）。 |  | `elixir`、`blessing`、`dish` |  |  |
+| `items[].group` | 字串 | 同性質道具的組別：持有同組的任一件後，同組其他道具不再出現（已持有那件的升級照出）。加同一個 stat 的道具必須同組（閘門）；自成一組時寫道具 ID。 |  |  | 把道具併成一組 → 寶箱裡選了其中一件，其他件就不再出現。 |  |
 | `items[].stat` | 字串 | 加成的數值（StatIds）。 |  |  |  |  |
 | `items[].min` | 數字 | 普通品質的值。 |  |  | 調高 → 低品質的道具也有感。 |  |
 | `items[].max` | 數字 | 傳說品質的值。 |  |  | 調高 → 高品質道具更強。 |  |

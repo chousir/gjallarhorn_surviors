@@ -6,7 +6,7 @@ extends RefCounted
 ## 共同規則【提案】：
 ## - 沒有次數、不在選卡中、或這次操作什麼都不會改變時回傳 false：不扣次數、不用到亂數。
 ## - 升級用 Battle.draft_rng、寶箱用 Battle.loot_rng（和抽卡同一條亂數）。換上的卡重新擲品質。
-## - 重抽全部：從卡池（排除畫面上的卡）重抽同樣張數；不夠時用原本的卡補。
+## - 重抽全部：從卡池（排除畫面上的卡）重抽同樣張數；不夠時用原本的卡補（寶箱的神祇卡不超過每箱上限）。
 ## - 重抽卡片：只換那一張（DraftPool.replacement_pool 的 narrow：強化卡從同技能的全部詞條重抽、
 ##   可能抽到一樣的，新技能換新技能、寶箱換其他道具或神祇）。
 ## - 放逐：那張卡的對象（技能／道具／神祇）本局不再出現；畫面上同一個對象的卡都換成卡池裡的其他卡，
@@ -50,6 +50,12 @@ static func reroll_all(battle: Battle) -> bool:
 	for card: DraftCard in cards:
 		if fresh.size() >= cards.size():
 			break
+		if (
+			_chest(battle)
+			and DraftPool.is_god_card(card)
+			and DraftPool.god_card_count(fresh) >= context.god_max_per_chest
+		):
+			continue
 		fresh.append(card)
 	_set_cards(battle, fresh)
 	battle.privileges.spend(DraftPrivileges.REROLL_ALL)

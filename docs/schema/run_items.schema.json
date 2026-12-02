@@ -14,11 +14,16 @@
 			"items": {
 				"type": "object",
 				"additionalProperties": false,
-				"required": ["id", "name", "category", "stat", "min", "max", "display"],
+				"required": ["id", "name", "category", "group", "stat", "min", "max", "display"],
 				"properties": {
 					"id": {"description": "道具 ID（elx_ 靈藥、bls_ 祝福、dish_ 料理）。", "type": "string"},
 					"name": {"description": "顯示名稱（同步到翻譯表）。", "type": "string"},
 					"category": {"description": "種類：elixir（靈藥）、blessing（祝福）、dish（料理）。", "enum": ["elixir", "blessing", "dish"]},
+					"group": {
+						"description": "同性質道具的組別：持有同組的任一件後，同組其他道具不再出現（已持有那件的升級照出）。加同一個 stat 的道具必須同組（閘門）；自成一組時寫道具 ID。",
+						"x-impact": "把道具併成一組 → 寶箱裡選了其中一件，其他件就不再出現。",
+						"type": "string", "pattern": "^[a-z][a-z0-9_]*$"
+					},
 					"stat": {"description": "加成的數值（StatIds）。", "type": "string"},
 					"min": {"description": "普通品質的值。", "x-impact": "調高 → 低品質的道具也有感。", "type": "number"},
 					"max": {"description": "傳說品質的值。", "x-impact": "調高 → 高品質道具更強。", "type": "number"},

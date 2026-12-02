@@ -92,6 +92,16 @@
 .\tools\check.ps1
 ```
 
+**實作紀錄**（2026-12-02）：
+- 新鍵在 `gods.json` 的 `balance.gods`：`chest_weight_total` 1.0、`max_per_chest` 1。`chest_weight_total` 直接和道具權重相比（不乘 `item_weight`）；專注的神祇在分到的權重上再 ×3（所以專注時神祇合計會超過 1）；合計 0 時神祇卡不進卡池。`DraftContext` 的 `god_weight`、`blessing_weight`、`fortune_weight` 換成 `god_chest_total`、`god_max_per_chest`；`DraftPool.god_share` 數這一刻可出的神祇（三類合計），三個 `*_candidates` 都用它，所以單獨呼叫也是新權重。
+- 每箱上限管三條路：`draw_items`（抽滿後卡池拿掉神祇卡，分布等同「重抽只在道具池」）、`replacement_pool` 的寶箱分支（畫面上其他卡已有神祇卡時只換道具；同一位一般神祇的重抽不受影響）、`DraftActions.reroll_all` 的補位（新抽的已有神祇卡時不用原本的神祇卡補）。
+- 組別沒寫時自成一組（`DraftPool.item_group`）。凍結快照的 `run_items.json` 也加了 `group`、`gods.json` 與 `level_up.json` 換成新鍵（照 WP6C.1 只手改這幾個鍵）；快照上的 bot 與平衡測試照樣全過，沒有改預期值。
+- 頻率實測（`test_draft_pool.test_chest_god_frequency`，固定種子一萬次）：選定前 11.1%（劍士 26 件道具，期望 3／27）、轉化神祇滿欄 60.6%、一般神祇滿欄 59.7%（期望 60%）。
+- 閘門 `tests/gates/test_gate_data_rules.gd`（檢查邏輯 `data_rules.gd`，6D 之後的資料跨欄位規則也放這裡）：每件道具有合法的 `group`、加同一個 `stat` 的道具必須同組。`run_items.schema.json` 的 `group` 是必要欄位（樣式 `^[a-z][a-z0-9_]*$`）。
+- 同組規則寫成 S1.6-02 的修訂（SX-34～39 已被 6E～6G 預留）。
+- 改到的測試：`test_god_blessings`（總權重 36 → 27、每位 1／9、滿欄時有神祇卡的比例改成 60% ± 3%、道具卡的重抽在畫面已有神祇卡時只換道具、新增重抽全部的補位）、`test_fortune_gods`（權重 0 的測試改成合計 0 不出任何神祇卡）。
+- 情境：`gods_showcase` 原本要一個寶箱同時出提爾與維達兩張，改成先用卡池確認兩位都在、再放逐維達讓寶箱出提爾那一張；`fortune_potions` 自然抽卡的次數 60 → 200（雙效神祇在每箱只剩幾個百分點）。`blessings_ui` 與 `fortune_potions` 的寶箱截圖是情境手動指定三張神祇卡來展示卡面，不是抽出來的。
+
 ### WP6D.2 災主戰不清場
 
 **改動**【使用者】：
@@ -282,7 +292,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 
 ## 5. 階段驗收清單
 
-- [ ] 同組道具互斥；神祇卡頻率在目標 ±3%；每箱最多一張（WP6D.1）
+- [x] 同組道具互斥；神祇卡頻率在目標 ±3%；每箱最多一張（WP6D.1）
 - [ ] 災主登場不清場（WP6D.2）
 - [ ] 新掉落機率；發現率加成卡片；蛋的新來源與「？？？」（WP6D.3）
 - [ ] 寵物只剩輔助效果（WP6D.4）

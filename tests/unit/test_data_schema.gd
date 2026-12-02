@@ -788,7 +788,7 @@ func _check_loot_sections() -> void:
 		"elites":
 		["scale", "hp_multiplier", "damage_multiplier", "xp_multiplier", "first_time", "interval"],
 		"run_items": ["slots", "item_weight", "periodic_heal_interval"],
-		"gods": ["card_weight", "max_refine", "blessing_weight"],
+		"gods": ["max_refine", "chest_weight_total", "max_per_chest"],
 		"silver":
 		[
 			"drop_chance",

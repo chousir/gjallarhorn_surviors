@@ -83,11 +83,6 @@
 							"description": "true：技能欄未滿時三張卡先從學得到的新技能抽，不足才補強化卡。",
 							"x-impact": "開啟後前期較快湊滿 4 個技能，強化卡出得較晚。",
 							"type": "boolean"
-						},
-						"fortune_god_weight": {
-							"description": "雙效神祇（gods.json 的 kind = fortune）每位在寶箱卡池的權重；0 = 不出。",
-							"x-spec": "SX-30",
-							"type": "number", "minimum": 0
 						}
 					}
 				}

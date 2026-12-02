@@ -1,9 +1,18 @@
 extends GutTest
 ## 升級三選一（core/draft，S1.5-03～07、SX-03、SX-06、03-formulas.md 第 13 節）：品質機率、候選池的過濾、
-## 上限規則，以及固定種子抽樣一萬次確認所有規則都成立。用實際的技能與詞條資料。
+## 上限規則，以及固定種子抽樣一萬次確認所有規則都成立；寶箱的同性質道具與神祇卡權重（S1.6-02、SX-07）。
+## 用實際的技能、詞條與道具資料。
 
 const SAMPLES: int = 10000
 const EPSILON: float = 0.001
+const CHEST_MAP: Dictionary = {
+	"bounds": {"min": [-40.0, -40.0], "max": [40.0, 40.0]},
+	"cell_size": 1.0,
+	"spawn": [0.0, 0.0],
+	"obstacles": [],
+}
+## 頻率的容許誤差（規劃書：目標 ±3%）。
+const RATIO_TOLERANCE: float = 0.03
 
 
 func _context(
@@ -217,3 +226,173 @@ func test_sampling_respects_all_rules() -> void:
 			if card.kind == DraftCard.Kind.NEW_SKILL:
 				fail_test("技能欄滿了仍出現新技能卡")
 	pass_test("一萬次抽樣完成")
+
+
+# ---- 寶箱：同性質道具、神祇卡的權重與每箱上限 ----
+
+
+func _chest_battle(class_id: String = "swordsman") -> Battle:
+	var battle: Battle = Battle.new(
+		ArenaMap.from_layout(CHEST_MAP),
+		GameData.get_class_data(class_id),
+		GameData.map_monsters("map_test_arena"),
+		GameData.balance,
+		Rng.new(31),
+		GameData.skills
+	)
+	battle.spawner.enabled = false
+	battle.affix_table = GameData.affixes
+	battle.set_item_table(GameData.run_items)
+	battle.god_table = GameData.gods
+	return battle
+
+
+func _take_item(battle: Battle, item_id: String) -> void:
+	assert_true(
+		battle.add_item(item_id, float(GameData.run_items[item_id]["min"]), 0), "拿 %s" % item_id
+	)
+
+
+## 卡池裡每位神祇的權重合計（神祇 ID → 權重）。
+func _god_weights(context: DraftContext) -> Dictionary:
+	var weights: Dictionary = {}
+	for card: DraftCard in DraftPool.chest_candidates(context, context.item_weight):
+		if DraftPool.is_god_card(card):
+			weights[card.item_id] = float(weights.get(card.item_id, 0.0)) + card.weight
+	return weights
+
+
+## 固定種子抽 SAMPLES 個寶箱：有神祇卡的比例；每箱最多一張神祇卡。
+func _god_ratio(context: DraftContext, seed: int) -> float:
+	var rng: Rng = Rng.new(seed)
+	var hits: int = 0
+	var over: int = 0
+	for n: int in SAMPLES:
+		var gods: int = DraftPool.god_card_count(
+			DraftPool.draw_items(context, rng, 3, context.item_weight)
+		)
+		if gods > context.god_max_per_chest:
+			over += 1
+		if gods > 0:
+			hits += 1
+	assert_eq(over, 0, "每箱最多 %d 張神祇卡" % context.god_max_per_chest)
+	return float(hits) / SAMPLES
+
+
+## 同性質道具：持有同組的任一件後，同組其他道具不出現；已持有那件的升級照出；其他組不受影響。
+func test_chest_item_groups() -> void:
+	var battle: Battle = _chest_battle()
+	_take_item(battle, "dish_str")
+	_take_item(battle, "elx_damage")
+	var offered: Dictionary = {}
+	for card: DraftCard in DraftPool.item_candidates(battle.draft_context()):
+		offered[card.item_id] = card.upgrade
+	assert_true(bool(offered.get("dish_str", false)), "力量料理的升級照出")
+	assert_true(bool(offered.get("elx_damage", false)), "傷害靈藥的升級照出")
+	for item_id: String in [
+		"dish_agi", "dish_vit", "dish_int", "dish_dex", "dish_luk", "bls_damage"
+	]:
+		assert_false(offered.has(item_id), "%s 和持有的道具同組，不出現" % item_id)
+	for item_id: String in ["elx_area", "bls_area", "elx_cast", "bls_cast", "elx_crit"]:
+		assert_true(offered.has(item_id), "%s 不同組，照出" % item_id)
+	# 一般規則：沒持有的道具，出不出現只看組別有沒有被持有（職業可抽的道具）。
+	var held: PackedStringArray = [
+		DraftPool.item_group(GameData.run_items["dish_str"]),
+		DraftPool.item_group(GameData.run_items["elx_damage"])
+	]
+	for item_id: String in GameData.run_items:
+		var data: Dictionary = GameData.run_items[item_id]
+		if item_id in ["dish_str", "elx_damage"] or not RunInventory.allowed_for(data, "swordsman"):
+			continue
+		assert_eq(
+			offered.has(item_id), not held.has(DraftPool.item_group(data)), "%s 的組別過濾" % item_id
+		)
+	# 沒寫 group 的道具自成一組。
+	assert_eq(DraftPool.item_group({"id": "elx_x"}), "elx_x", "沒寫 group 時組名 = 道具 ID")
+
+
+## 神祇卡的權重（SX-07）：選定前合計 1、平均分給可出的每位；選定後只剩那一位，權重 1。
+func test_chest_god_weights() -> void:
+	var battle: Battle = _chest_battle()
+	var weights: Dictionary = _god_weights(battle.draft_context())
+	var total: float = 0.0
+	for god_id: String in weights:
+		total += float(weights[god_id])
+	assert_almost_eq(total, 1.0, EPSILON, "選定前：神祇卡合計 1（= 一件道具）")
+	assert_gt(weights.size(), 3, "三類神祇都在（%s）" % [weights.keys()])
+	for god_id: String in weights:
+		assert_almost_eq(
+			float(weights[god_id]),
+			1.0 / weights.size(),
+			EPSILON,
+			"%s 平均分到 1／%d" % [god_id, weights.size()]
+		)
+	# 一般神祇：選定後兩個詞條各一半。
+	var affix: Dictionary = RunBlessings.affixes_of(GameData.gods["god_hermod"])[0]
+	var card: DraftCard = DraftCard.blessing("god_hermod", str(affix["stat"]), false, 1.0)
+	card.quality = 0
+	card.value = float(affix["min"])
+	battle.apply_card(card)
+	var cards: Array[DraftCard] = []
+	for candidate: DraftCard in DraftPool.chest_candidates(battle.draft_context()):
+		if DraftPool.is_god_card(candidate):
+			cards.append(candidate)
+	assert_eq(cards.size(), 2, "選定赫爾莫德後只剩它的兩個詞條")
+	for candidate: DraftCard in cards:
+		assert_eq(candidate.item_id, "god_hermod", "只出赫爾莫德")
+		assert_almost_eq(candidate.weight, 0.5, EPSILON, "每個詞條 0.5")
+	# 轉化神祇：選定後只剩它的精煉卡，權重 1。
+	var other: Battle = _chest_battle()
+	assert_true(other.add_god("god_vidar"), "拿維達")
+	assert_eq(_god_weights(other.draft_context()), {"god_vidar": 1.0}, "只剩維達的精煉，權重 1")
+
+
+## 固定種子一萬次：三張裡有神祇卡的機率 = 3 ÷ (道具數 + 1)（神祇卡合計 1、每箱最多一張）。
+## 選定前：劍士 26 件道具 → 3／27；選定後、道具欄滿 4 格 → 3／5。
+func test_chest_god_frequency() -> void:
+	var battle: Battle = _chest_battle()
+	var context: DraftContext = battle.draft_context()
+	var items: int = DraftPool.item_candidates(context, context.item_weight).size()
+	var ratio: float = _god_ratio(context, 20261130)
+	gut.p("寶箱有神祇卡：選定前 %.3f（%d 件道具，期望 %.3f）" % [ratio, items, 3.0 / (items + 1)])
+	assert_almost_eq(ratio, 3.0 / (items + 1), RATIO_TOLERANCE, "選定前 %.3f（%d 件道具）" % [ratio, items])
+	assert_almost_eq(ratio, 0.11, RATIO_TOLERANCE, "選定前約 11%%（%.3f）" % ratio)
+	# 轉化神祇 + 道具欄滿。
+	for item_id: String in ["elx_crit", "elx_hp", "elx_evasion", "bls_haste"]:
+		_take_item(battle, item_id)
+	assert_true(battle.inventory.is_full(), "道具欄滿")
+	assert_true(battle.add_god("god_vidar"), "拿維達")
+	ratio = _god_ratio(battle.draft_context(), 20261131)
+	gut.p("寶箱有神祇卡：轉化神祇、滿欄 %.3f（期望 0.600）" % ratio)
+	assert_almost_eq(ratio, 0.6, RATIO_TOLERANCE, "轉化神祇、滿欄 %.3f" % ratio)
+	# 一般神祇 + 道具欄滿（權重 1 分給兩個詞條，合計仍是一種）。
+	var blessed: Battle = _chest_battle()
+	for item_id: String in ["elx_crit", "elx_hp", "elx_evasion", "bls_haste"]:
+		_take_item(blessed, item_id)
+	var affix: Dictionary = RunBlessings.affixes_of(GameData.gods["god_idunn"])[0]
+	var card: DraftCard = DraftCard.blessing("god_idunn", str(affix["stat"]), false, 1.0)
+	card.quality = 0
+	card.value = float(affix["min"])
+	blessed.apply_card(card)
+	ratio = _god_ratio(blessed.draft_context(), 20261132)
+	gut.p("寶箱有神祇卡：一般神祇、滿欄 %.3f（期望 0.600）" % ratio)
+	assert_almost_eq(ratio, 0.6, RATIO_TOLERANCE, "一般神祇、滿欄 %.3f" % ratio)
+
+
+## 每箱上限也管換卡：畫面上已有神祇卡時，換另一張只會換成道具；畫面上沒有時可以換成神祇。
+func test_chest_replacement_respects_god_limit() -> void:
+	var battle: Battle = _chest_battle()
+	var context: DraftContext = battle.draft_context()
+	var shown: Array[DraftCard] = [
+		DraftCard.fortune("god_njord", false, 1.0),
+		DraftCard.item("elx_crit", false, 1.0),
+		DraftCard.item("elx_hp", false, 1.0)
+	]
+	for narrow: bool in [true, false]:
+		for card: DraftCard in DraftPool.replacement_pool(context, shown, 1, true, narrow):
+			assert_false(DraftPool.is_god_card(card), "已有神祇卡時只換道具（%s）" % card.item_id)
+	var gods: int = 0
+	for card: DraftCard in DraftPool.replacement_pool(context, shown, 0, true, false):
+		if DraftPool.is_god_card(card):
+			gods += 1
+	assert_gt(gods, 0, "換掉的就是那張神祇卡時，可以換成其他神祇")

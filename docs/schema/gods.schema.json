@@ -1,7 +1,7 @@
 {
 	"$schema": "http://json-schema.org/draft-07/schema#",
 	"title": "神祇",
-	"description": "data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神祇（kind = blessing，給素質與傷害加成）與雙效神祇（kind = fortune，發現率／經驗／碎銀擇二；寶箱權重是 level_up.json 的 draft.fortune_god_weight）。一局只能有一位（SX-07）。",
+	"description": "data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神祇（kind = blessing，給素質與傷害加成）與雙效神祇（kind = fortune，發現率／經驗／碎銀擇二）；三類在寶箱卡池共用 balance.gods.chest_weight_total。一局只能有一位（SX-07）。",
 	"x-data": ["data/draft/gods.json"],
 	"x-spec": "S1.6-05～S1.6-07、SX-07",
 	"type": "object",
@@ -71,9 +71,18 @@
 					"type": "object",
 					"additionalProperties": false,
 					"properties": {
-						"card_weight": {"description": "寶箱卡池裡轉化神祇卡的權重（和道具相比）。", "type": "number", "minimum": 0},
 						"max_refine": {"description": "神祇最多精煉幾次。", "type": "integer", "minimum": 0},
-						"blessing_weight": {"description": "寶箱卡池裡一般神祇卡的權重。", "type": "number", "minimum": 0}
+						"chest_weight_total": {
+							"description": "寶箱卡池裡所有神祇卡（轉化、一般、雙效）合計的權重，和道具的 item_weight 直接相比（不乘 item_weight）。先平均分給這一刻可出的神祇，再平均分給該神祇的詞條；專注的神祇再 ×3。",
+							"x-impact": "調高 → 寶箱更常出神祇卡；1 = 和一件道具相同。",
+							"x-spec": "SX-07",
+							"type": "number", "minimum": 0
+						},
+						"max_per_chest": {
+							"description": "同一個寶箱的卡最多幾張是神祇卡（抽滿後只從道具抽）。",
+							"x-spec": "SX-07",
+							"type": "integer", "minimum": 0
+						}
 					}
 				}
 			}

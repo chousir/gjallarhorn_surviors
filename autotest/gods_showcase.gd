@@ -66,17 +66,23 @@ func _chest_cards() -> void:
 	_battle.set_item_table(no_items)
 	_battle.god_table = _transform_gods()
 	_battle.learn_skill(GameData.get_skill("sw_bash"))
+	var ids: PackedStringArray = []
+	for card: DraftCard in DraftPool.god_candidates(_battle.draft_context()):
+		ids.append(card.item_id)
+	ids.sort()
+	check_equal(ids, PackedStringArray(["god_tyr", "god_vidar"]), "卡池只有已擁有技能（狂擊、揮砍）的神祇")
+	# 每箱最多一張神祇卡（SX-07）：放逐維達，讓這個寶箱出的是提爾。
+	_battle.privileges.banished = PackedStringArray(["god_vidar"])
 	_battle.silver = 200.0
 	_battle.chests.place(_player() + Vector2(0.6, 0.0))
 	await wait_frames(3)
 	check(panel.visible, "寶箱介面")
-	var ids: PackedStringArray = []
+	check_equal(_battle.chest_cards.size(), 1, "沒有道具時寶箱只有一張神祇卡")
 	for card: DraftCard in _battle.chest_cards:
-		ids.append(card.item_id)
+		check_equal(card.item_id, "god_tyr", "提爾")
 		check_equal(card.kind, DraftCard.Kind.GOD, "神祇卡")
 		check_equal(card.quality, GodModifier.LEGENDARY_QUALITY, "傳說品質")
-	ids.sort()
-	check_equal(ids, PackedStringArray(["god_tyr", "god_vidar"]), "只出已擁有技能（狂擊、揮砍）的神祇")
+	_battle.privileges.banished = PackedStringArray()
 	for texts: Dictionary in panel.card_texts:
 		check_equal(str(texts["kind"]), tr("UI_CARD_KIND_GOD"), "類別「神祇」")
 		check_equal(str(texts["badge"]), tr("UI_CARD_NEW"), "新的神祇寫「新！」")

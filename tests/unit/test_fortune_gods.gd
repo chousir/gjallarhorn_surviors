@@ -1,7 +1,7 @@
 extends "res://tests/fixtures/baseline_test.gd"
 ## 雙效神祇（SX-30）：一張卡兩個詞條同時生效、重複取得相加、和一般神祇與轉化神祇共用一個位置、
 ## 卡池的品質與數值、寶箱抽樣（現行資料的權重）、卡片與神祇列的文字。
-## 快照的 fortune_god_weight 是 0，卡池的測試自己把權重設成 1（明確參數）；最後一項讀現行資料。
+## 寶箱的權重：三類神祇合計 gods.chest_weight_total，平均分給這一刻可出的神祇（SX-07）。
 
 const EPSILON: float = 1e-6
 const OPEN_MAP: Dictionary = {
@@ -41,10 +41,8 @@ func _card(god_id: String, quality: int) -> DraftCard:
 	return card
 
 
-func _context(weight: float = 1.0) -> DraftContext:
-	var context: DraftContext = _battle.draft_context()
-	context.fortune_weight = weight
-	return context
+func _context() -> DraftContext:
+	return _battle.draft_context()
 
 
 func _stat(id: String) -> float:
@@ -109,34 +107,36 @@ func test_shares_the_god_slot() -> void:
 	assert_eq(GodSlot.held(_battle), "god_modi", "換成摩迪")
 
 
-## 權重 0（舊行為）：寶箱不出雙效神祇。
-func test_zero_weight_never_draws_fortune_gods() -> void:
+## 神祇卡合計權重 0：寶箱不出任何神祇卡（三類的候選都是空的）。
+func test_zero_total_never_draws_gods() -> void:
 	_setup()
 	var context: DraftContext = _battle.draft_context()
-	assert_eq(context.fortune_weight, 1.0, "資料的權重 1")
-	context.fortune_weight = 0.0
-	assert_true(DraftPool.fortune_candidates(context).is_empty(), "沒有候選")
+	assert_eq(context.god_chest_total, 1.0, "資料的合計權重 1")
+	context.god_chest_total = 0.0
+	assert_true(DraftPool.fortune_candidates(context).is_empty(), "沒有雙效神祇")
+	assert_true(DraftPool.blessing_candidates(context).is_empty(), "沒有一般神祇")
+	assert_true(DraftPool.god_candidates(context).is_empty(), "沒有轉化神祇")
 	var rng: Rng = Rng.new(7)
 	for n: int in 500:
 		for card: DraftCard in DraftPool.draw_items(context, rng, 3):
-			assert_ne(card.kind, DraftCard.Kind.GOD_FORTUNE, "寶箱不出雙效神祇")
+			assert_false(DraftPool.is_god_card(card), "寶箱不出神祇卡")
 
 
-## 卡池：權重 0 時沒有候選；有權重時每位一張，擲品質後兩個數值都依同一個品質取值；放逐與專注。
+## 卡池：每位一張，權重 = 合計 1 ÷ 可出的神祇位數；擲品質後兩個數值都依同一個品質取值；放逐與專注。
 func test_pool_rules() -> void:
 	_setup()
-	assert_true(DraftPool.fortune_candidates(_context(0.0)).is_empty(), "權重 0 不進卡池")
 	var context: DraftContext = _context()
 	var ids: PackedStringArray = []
+	# 劍士還沒學技能：維達（普攻）+ 5 位一般神祇 + 3 位雙效神祇 = 9 位。
 	for card: DraftCard in DraftPool.fortune_candidates(context):
 		ids.append(card.item_id)
-		assert_almost_eq(card.weight, 1.0, EPSILON, "權重 1")
+		assert_almost_eq(card.weight, 1.0 / 9.0, EPSILON, "權重 1／9")
 	assert_eq(ids, FORTUNE_IDS, "三位各一張")
 	context.banished = PackedStringArray(["god_njord"])
 	context.focused = PackedStringArray(["god_freyr"])
 	var cards: Array[DraftCard] = DraftPool.fortune_candidates(context)
 	assert_eq(cards.size(), 2, "放逐的不出")
-	assert_almost_eq(cards[0].weight, DraftPool.FOCUS_MULTIPLIER, EPSILON, "專注 ×3")
+	assert_almost_eq(cards[0].weight, DraftPool.FOCUS_MULTIPLIER / 8.0, EPSILON, "放逐後剩 8 位，專注 ×3")
 	var rng: Rng = Rng.new(5)
 	for n: int in 200:
 		var card: DraftCard = DraftCard.fortune("god_njord", false, 1.0)
@@ -161,12 +161,12 @@ func test_card_text() -> void:
 	assert_eq(str(texts["badge"]), tr("UI_CARD_UPGRADE_BADGE"), "+1")
 
 
-## 現行資料（fortune_god_weight = 1）：寶箱抽得到三位雙效神祇，每張都有兩個數值。
+## 現行資料：寶箱抽得到三位雙效神祇，每張都有兩個數值。
 func test_live_chest_draws_fortune_gods() -> void:
 	use_live_data()
 	_setup()
 	var context: DraftContext = _battle.draft_context()
-	assert_almost_eq(context.fortune_weight, 1.0, EPSILON, "現行資料的權重 1")
+	assert_almost_eq(context.god_chest_total, 1.0, EPSILON, "現行資料的神祇卡合計權重 1")
 	var seen: Dictionary = {}
 	var rng: Rng = Rng.new(11)
 	for n: int in 1000:

@@ -749,12 +749,11 @@ func draft_context() -> DraftContext:
 		elif GodModifier.is_implemented(god_table[god_id]):
 			context.gods.append(god_table[god_id])
 	context.owned_blessings = blessings.order.duplicate()
-	context.blessing_weight = float(_gods_config.get("blessing_weight", 1.0))
-	context.fortune_weight = float(_draft_config.get("fortune_god_weight", 0.0))
+	context.god_chest_total = float(_gods_config.get("chest_weight_total", 1.0))
+	context.god_max_per_chest = int(_gods_config.get("max_per_chest", 1))
 	context.active_god = god.id if god != null else ""
 	context.god_refine = god.refine if god != null else 0
 	context.god_max_refine = int(_gods_config.get("max_refine", 0))
-	context.god_weight = float(_gods_config.get("card_weight", 1.0))
 	context.item_weight = float(_items_config.get("item_weight", 1.0))
 	context.banished = privileges.banished.duplicate()
 	context.focused = privileges.focused.duplicate()

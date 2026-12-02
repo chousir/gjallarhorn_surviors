@@ -39,22 +39,22 @@ var owned_items: PackedStringArray = []
 var item_slots_full: bool = false
 ## 每件道具的權重（balance 的 run_items.item_weight；重抽寶箱卡時用）。
 var item_weight: float = 1.0
-## 神祇：已實作的神祇資料、目前的神祇與精煉層數、精煉上限、卡片權重、
+## 神祇：已實作的神祇資料、目前的神祇與精煉層數、精煉上限、
 ## 是否允許換成其他神祇（變換神祇特權；SX-07）。
 var gods: Array[Dictionary] = []
 var active_god: String = ""
 var god_refine: int = 0
 var god_max_refine: int = 0
-var god_weight: float = 1.0
 var god_swap: bool = false
-## 一般神祇（SX-15）：資料（data/draft/gods.json 裡 kind = blessing 的）、已經拿過的神祇、每位的權重。
+## 一般神祇（SX-15）：資料（data/draft/gods.json 裡 kind = blessing 的）、已經拿過的神祇。
 var blessings: Array[Dictionary] = []
 var owned_blessings: PackedStringArray = []
-var blessing_weight: float = 1.0
-## 雙效神祇（kind = fortune，SX-30）與它的寶箱權重（draft 區段的 fortune_god_weight）。
-## 權重 0 時寶箱卡池不出它們（DraftPool.fortune_candidates）；拿過的雙效神祇也在 owned_blessings。
+## 雙效神祇（kind = fortune，SX-30）；拿過的雙效神祇也在 owned_blessings。
 var fortune_gods: Array[Dictionary] = []
-var fortune_weight: float = 0.0
+## 寶箱卡池裡三類神祇卡合計的權重（balance.gods.chest_weight_total），和道具權重直接相比；
+## 同一個寶箱最多幾張神祇卡（balance.gods.max_per_chest）。
+var god_chest_total: float = 1.0
+var god_max_per_chest: int = 1
 ## data/draft/level_up.json 的 affixes：詞條 ID → {min, max, max_stacks}。
 var affix_table: Dictionary = {}
 ## 平衡區段 draft 區段。

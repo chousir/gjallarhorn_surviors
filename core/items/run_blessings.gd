@@ -31,7 +31,7 @@ static func is_blessing(data: Dictionary) -> bool:
 	return str(data.get("kind", "")) == KIND
 
 
-## 這筆資料是雙效神祇嗎（kind = fortune）。卡池的權重是平衡區段 draft.fortune_god_weight。
+## 這筆資料是雙效神祇嗎（kind = fortune）。寶箱卡池的權重和其他神祇共用 balance.gods.chest_weight_total。
 static func is_fortune(data: Dictionary) -> bool:
 	return str(data.get("kind", "")) == KIND_FORTUNE
 

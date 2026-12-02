@@ -10,7 +10,7 @@ const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261128
 const SETTLE_FRAMES: int = 3
 const EPSILON: float = 0.001
-const NATURAL_DRAWS: int = 60
+const NATURAL_DRAWS: int = 200
 const DROP_OFFSET: Vector2 = Vector2(4.0, 0.0)
 
 var _arena: Arena
@@ -59,7 +59,10 @@ func _blessing_card(god_id: String, stat: String, quality: int) -> DraftCard:
 
 func _fortune_chest() -> void:
 	var context: DraftContext = _battle.draft_context()
-	check(context.fortune_weight > 0.0, "現行資料的雙效神祇權重 %.1f" % context.fortune_weight)
+	check(
+		DraftPool.fortune_candidates(context).size() > 0,
+		"現行資料的雙效神祇在卡池（神祇卡合計權重 %.1f）" % context.god_chest_total
+	)
 	var natural: int = 0
 	for n: int in NATURAL_DRAWS:
 		for card: DraftCard in DraftPool.draw_items(
