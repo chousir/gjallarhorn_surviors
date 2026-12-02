@@ -6,12 +6,12 @@
 
 ## 目前位置
 
-- **階段**：階段 6、6A、6B（12／12）、6C（4／4）的工作包都完成；階段 1～5、3A、3B 也已完成。階段 6 的驗收清單只剩「追溯表的規格 ID 都是已驗證」（要使用者試玩，`phase-06-regression.md`）。2026-11-30 依使用者的審稿回覆追加階段 6D～6I（55 個工作包）；6D 已完成（9／9，回歸 `phase-06d-balance.md`）；6E 2／7。
-- **下一個工作包**：**WP6E.3**（`phase-06e-camera-controls.md`）。順序 6E（剩 5）→ 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- **階段**：階段 1～6、3A、3B、6A、6B、6C 的工作包都完成。階段 6 的驗收清單只剩「追溯表的規格 ID 都是已驗證」（要使用者試玩，`phase-06-regression.md`）。2026-11-30 依使用者的審稿回覆追加階段 6D～6I（55 個工作包）；6D 已完成（9／9，回歸 `phase-06d-balance.md`）；6E 3／7。
+- **下一個工作包**：**WP6E.4**（`phase-06e-camera-controls.md`）。順序 6E（剩 4）→ 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
 - 3D 地形與自由鏡頭的評估 `docs/reports/3d-terrain-evaluation.md`（6E、6I 引用它的節號）；回覆原文 `docs/archive/response-2026-11-30.md`。
-- 鏡頭：`CameraMath`、`ViewFrame`（yaw 0 回傳原值）；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。生怪全收 `ViewFrame`，遊戲內來自 `Arena.view_frame()`。
-- 調參指南 `docs/BALANCE_GUIDE.md` 由 `tools/gen_balance_guide.gd` 從 `docs/schema/` 產生（不要手改）；`check.ps1` 會檢查是否最新。WP6B.11 重定基準後**凍結快照也是新規則**；測舊行為的測試要明確帶舊參數（規劃書 WP6B.11 的實作紀錄）。
-- 調參工作台（WP6B.10）：瀏覽器直接開 `tools/balance_workbench.html`。資料改了要重跑 `tools/build_workbench.gd`（產生 `tools/workbench/wb_data.js`）；改了公式程式（`Curves`、承傷、冷卻、`QualityModel`、`EffectiveAttributes`、`FormulaSet`、`CharacterStats`）要同步改 `tools/workbench/wb_formulas.js`，`check.ps1` 的黃金向量與 node 測試會擋（規劃書 WP6B.10 的實作紀錄）。
+- 鏡頭：`CameraMath`、`ViewFrame`（yaw 0 回傳原值）；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。生怪全收 `ViewFrame`，遊戲內來自 `Arena.view_frame()`（跟著鏡頭的 yaw）。環繞鏡頭 `FollowCamera` 只在遠征可操作（主城、WASD 相對鏡頭是 WP6E.4）。
+- 調參指南 `docs/BALANCE_GUIDE.md` 由 `tools/gen_balance_guide.gd` 從 `docs/schema/` 產生（不要手改）；`check.ps1` 會檢查。WP6B.11 重定基準後**凍結快照也是新規則**；測舊行為的測試要明確帶舊參數（規劃書 WP6B.11 的實作紀錄）。
+- 調參工作台 `tools/balance_workbench.html`：資料改了重跑 `tools/build_workbench.gd`；改了公式程式要同步改 `tools/workbench/wb_formulas.js`（`check.ps1` 的黃金向量與 node 測試會擋；清單在規劃書 WP6B.10 的實作紀錄）。
 - 掉落（WP6D.3）：卡片另乘發現率（上限 `caps.card_discovery`）；「？？？」看 `PetKeeper.source_known`。
 - 寵物只做輔助（WP6D.4，閘門 `pet_effect_problems`）；角色面板狀態頁含出戰寵物。
 - 怪物外框：`appearance.json` 的 `enemy_outline`；預備旗標 `EnemyView.FLAG_WINDUP`。
@@ -25,13 +25,13 @@
 - 卡片部位 `slots`（存檔 v2 遷移退回鑲錯的卡；之後改 `slots` 不會自動退）、`AttributeReset`、`TalentConditions`。
 - 鐵匠 `SmithInfo`（失敗退卡 `returned_cards`）；施法條 `CastBarHud`（職業資料 `cast_bars`）。
 - 礦坑的怪物特性（SX-24）：`EnemyAbilities.hidden`（鑽地、隱形）、`type_damage_taken`（堅甲）、`DeathFire`（餘燼）；情境 `deeps_boss`。
-- 地圖危險：`MapHazards`（礦車 `GhostCarts`、落石 `Rockfall`、軌道 `RailNetwork`、局部濃霧 `FogPatches`、水坑 `Puddles`），地圖檔 `hazards`、`rules`；情境 `deeps_hazards`、`ash_storm`（內容是濃霧）、`ash_puddles`。灰燼風暴在 WP6C.2 拿掉。
+- 地圖危險：`MapHazards`（礦車 `GhostCarts`、落石 `Rockfall`、軌道 `RailNetwork`、局部濃霧 `FogPatches`、水坑 `Puddles`），地圖檔 `hazards`、`rules`；情境 `deeps_hazards`、`ash_storm`（內容是濃霧）、`ash_puddles`。
 - 角色面板：固定 `PANEL_SIZE`；裝備頁 `EquipmentPage`、`SocketStrip`、`EquipCandidates`。情境加 `--scale=canvas_items` 看 1600×900。
 - `GodSlot`（神祇一位）、`SkillQuality`。
 - 平衡數字 `docs/reports/phase-06a-balance.md`（災主戰 `CalamityPhase`）；試煉場 `ProvingGrounds`（`-- --map=map_proving_grounds`）。
 - 資料檔（怪物技能庫、素質算式、新增方式）看 `data/README.md`；改了 `name`／`desc` 要跑 `tools/sync_strings.gd`。
 - 測試分兩種資料（WP6A.4）：機制與平衡測試在凍結快照 `tests/fixtures/data_baseline/` 上跑（2026-11-29 重凍），資料閘門讀現行資料（`docs/dev-notes.md` 第 2 節）。平衡變化看 `docs/reports/balance-latest.md`、`balance-matrix.md`。
-- 難題用 Agent 工具指定 `model: "fable"` 求助（使用者要求）。
+- 難題用 Agent 指定 `model: "fable"` 求助。
 
 ## 待使用者審稿
 
@@ -51,7 +51,9 @@
 
 **情境**：45 個（不含 `stress_600`）2026-11-29 重定基準後全跑通過（`phase-06b-balance.md`）。之後各工作包只重跑改到的（清單見各 commit 訊息與追溯表）。
 
-**只有情境（1920×1080、`viewport` 縮放）驗證過，正常遊玩（`canvas_items` 縮放、1600×900）沒看過的版面**：HUD（含施法條）、結算清單、選圖與難度（含試煉場那一項）、試煉場的左側面板、主城、角色面板的寵物頁、行商、史官、馴獸師、礦坑。點地準確度與鏡頭夾限同理。列入試玩。
+**鏡頭（WP6E.3）**：拖曳、滾輪、Q／E 沒用真的滑鼠試過；拉到上限時剛生的怪在畫面上緣最多露出一個半徑（試玩）。
+
+**只有情境（1920×1080、`viewport` 縮放）驗證過，正常遊玩（`canvas_items` 縮放、1600×900）沒看過的版面**：HUD（含施法條）、結算清單、選圖與難度（含試煉場那一項）、試煉場的左側面板、主城、角色面板的寵物頁、行商、史官、馴獸師、礦坑。點地準確度同理。列入試玩。
 
 **沒有在完整一局裡看過的**：
 - WP6D.1：神祇卡變少（選定前約一成的寶箱有）之後的構築節奏；同組道具互斥會不會太綁手（6D 試玩清單第 1 項）。
@@ -104,4 +106,4 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.t
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/hub/hub.tscn
 ```
 
-正式存檔在 `%APPDATA%\Godot\app_userdata\<專案名>\save`。遠征中 F1 是除錯面板（生怪、被動等級、特權）。
+正式存檔在 `%APPDATA%\Godot\app_userdata\<專案名>\save`。遠征中 F1 是除錯面板；右鍵拖曳轉鏡頭、滾輪縮放、中鍵／Home 重設、Q／E 旋轉。

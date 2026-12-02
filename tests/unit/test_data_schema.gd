@@ -80,11 +80,19 @@ func test_balance_camera() -> void:
 	for key: String in ["pitch_deg", "fov_deg", "distance", "follow_rate"]:
 		_assert_positive(camera, key, "balance.camera")
 	assert_lt(float(camera.get("pitch_deg", 0.0)), 90.0, "俯角小於 90 度")
-	assert_true(camera.has("edge_margin"), "balance.camera 有欄位 edge_margin")
-	assert_gte(float(camera.get("edge_margin", -1.0)), 0.0, "edge_margin 不為負")
-	# 視角的一半要小於俯角，畫面上緣才照得到地面（鏡頭夾限需要）。
+	for pair: Array in [
+		["pitch_min_deg", "pitch_deg", "pitch_max_deg"],
+		["distance_min", "distance", "distance_max"]
+	]:
+		var low: float = float(camera.get(pair[0], INF))
+		var high: float = float(camera.get(pair[2], -INF))
+		assert_lte(low, float(camera.get(pair[1], -INF)), "預設 %s 不低於 %s" % [pair[1], pair[0]])
+		assert_gte(high, float(camera.get(pair[1], INF)), "預設 %s 不高於 %s" % [pair[1], pair[2]])
+	# 視角的一半要小於最低俯角，畫面上緣才照得到地面（距離上限的計算需要）。
 	assert_lt(
-		float(camera.get("fov_deg", 0.0)) * 0.5, float(camera.get("pitch_deg", 0.0)), "畫面上緣照得到地面"
+		float(camera.get("fov_deg", 0.0)) * 0.5,
+		float(camera.get("pitch_min_deg", 0.0)),
+		"最低俯角時畫面上緣照得到地面"
 	)
 
 
@@ -164,20 +172,36 @@ func test_balance_spawner() -> void:
 	assert_gte(float(spawner.get("rate_growth_per_minute", -1.0)), 0.0, "生成率成長不為負")
 	var capacity: int = int(GameData.get_balance_section("enemies").get("capacity", 0))
 	assert_lte(int(spawner.get("max_alive", 0)), capacity, "同時上限不超過怪物容量")
-	# 生成點要在畫面外：邊距至少蓋得住最高的怪從畫面下緣露出的頭（高度 ÷ tan(俯角)）加上半徑。
-	var pitch: float = deg_to_rad(
-		float(GameData.get_balance_section("camera").get("pitch_deg", 0.0))
-	)
+	# 生成點要在畫面外：畫面下緣（鏡頭這一側）照到的地面離生怪帶內緣的距離 g，要蓋得住怪的頭
+	# 從下緣露出（下緣射線和地面的夾角是俯角 + 半視角，g ≥ 高度 ÷ tan(夾角) + 半徑）。
+	# 每個允許的俯角都用拉到最遠時的距離檢查（前緣靠距離上限保證，見 test_camera_math_grid）。
 	# 頭目與災主由生成導演生在更外面（spawn_director.boss_extra_margin），在 test_spawn_director 檢查。
-	for monster: Dictionary in GameData.monsters:
-		if str(monster.get("rank", "normal")) != "normal":
-			continue
-		var needed: float = (
-			float(monster.get("height", 0.0)) / tan(pitch) + float(monster.get("radius", 0.0))
+	var camera: Dictionary = GameData.get_balance_section("camera")
+	var margin: float = float(spawner.get("view_margin", 0.0))
+	var half: Vector2 = ViewFrame.half_from(camera)
+	var fov: float = float(camera.get("fov_deg", 0.0))
+	var pitch: float = float(camera.get("pitch_min_deg", 0.0))
+	var exposed: PackedStringArray = []
+	while pitch <= float(camera.get("pitch_max_deg", 0.0)):
+		var distance: float = minf(
+			float(camera.get("distance_max", 0.0)),
+			CameraMath.max_distance(pitch, fov, FollowCamera.REFERENCE_ASPECT, half, margin)
 		)
-		assert_gte(
-			float(spawner.get("view_margin", 0.0)), needed, "%s 生成時整隻在畫面外" % monster.get("id")
+		var hits: PackedVector2Array = CameraMath.footprint(
+			pitch, distance, fov, FollowCamera.REFERENCE_ASPECT
 		)
+		var gap: float = half.y + margin - maxf(hits[2].y, hits[3].y)
+		var slope: float = tan(deg_to_rad(pitch + fov * 0.5))
+		for monster: Dictionary in GameData.monsters:
+			if str(monster.get("rank", "normal")) != "normal":
+				continue
+			var needed: float = (
+				float(monster.get("height", 0.0)) / slope + float(monster.get("radius", 0.0))
+			)
+			if gap < needed:
+				exposed.append("%s（%.0f°）" % [monster.get("id"), pitch])
+		pitch += 1.0
+	assert_eq(exposed.size(), 0, "生成時整隻在畫面下緣外：%s" % ", ".join(exposed))
 
 
 func test_balance_run_level() -> void:

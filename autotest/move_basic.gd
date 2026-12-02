@@ -3,7 +3,8 @@ extends AutoTestScenario
 ## 1. 以滑鼠點地依序走到四個定點，每段直線都被障礙物擋住，必須繞路；
 ## 2. 鍵盤直走與斜走；
 ## 3. 鍵盤輸入取消點地移動；
-## 4. 走到地圖角落，鏡頭停在地圖邊界。
+## 4. 走到地圖角落：鏡頭焦點仍是玩家（只夾在地圖範圍內），地圖外是壓暗、淡出的地面；
+##    轉幾個鏡頭姿勢截圖，照到的地面都在延伸地面內、邏輯視野跟著 yaw 轉。
 ## 情境會在地圖上加入定點標記（黃色柱子與編號）與足跡（白點），方便從截圖看出繞行路線。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -24,11 +25,19 @@ const SPEED_TOLERANCE: float = 0.15
 const SETTLE_FRAMES: int = 3
 const CORNER_START: Vector2 = Vector2(88.0, 88.0)
 const CORNER_HOLD_SECONDS: float = 3.5
-const EDGE_TOLERANCE: float = 0.1
+## 焦點離玩家的容許誤差（平滑跟隨停下來之後）。
+const FOCUS_TOLERANCE: float = 0.05
+## 玩家腳下離畫面中央的容許像素。
+const CENTER_TOLERANCE: float = 4.0
+## 角落要截圖的鏡頭姿勢：[yaw 度, 俯角, 使用者距離, 截圖名稱]。
+const CORNER_POSES: Array[Array] = [
+	[0.0, 55.0, 40.0, "08_corner_default"],
+	[45.0, 40.0, 45.0, "09_corner_yaw45_pitch40"],
+	[90.0, 70.0, 45.0, "10_corner_yaw90_pitch70"],
+	[225.0, 55.0, 45.0, "11_corner_yaw225_far"],
+]
 const TRAIL_SPACING: float = 0.6
 const SCREEN_SIZE: Vector2 = Vector2(1920.0, 1080.0)
-## 走到角落時，玩家腳下離畫面邊框至少要有的像素。
-const PLAYER_SCREEN_MARGIN: float = 80.0
 
 var _arena: Arena
 var _trail_mesh: SphereMesh
@@ -188,7 +197,7 @@ func _check_keyboard_cancels_click() -> void:
 	)
 
 
-# ---- 4. 鏡頭夾限 ----
+# ---- 4. 地圖角落的鏡頭 ----
 
 
 func _check_camera_clamp() -> void:
@@ -204,23 +213,25 @@ func _check_camera_clamp() -> void:
 		"走到地圖右下角並停在邊界內：%s（應為 %s）" % [motor.position, corner]
 	)
 	var camera: FollowCamera = _arena.camera
-	var view_end: Vector2 = camera.focus + camera.view_extents().end
-	var limit: Vector2 = _arena.map.bounds.end + Vector2(camera.edge_margin, camera.edge_margin)
 	check(
-		absf(view_end.x - limit.x) < EDGE_TOLERANCE,
-		"畫面右緣停在地圖邊界外 edge_margin 處：%.2f（應為 %.2f）" % [view_end.x, limit.x]
+		camera.focus.distance_to(motor.position) < FOCUS_TOLERANCE,
+		"角落的焦點仍是玩家：%s（玩家 %s）" % [camera.focus, motor.position]
 	)
-	check(
-		absf(view_end.y - limit.y) < EDGE_TOLERANCE,
-		"畫面下緣停在地圖邊界外 edge_margin 處：%.2f（應為 %.2f）" % [view_end.y, limit.y]
-	)
-	check(camera.focus.distance_to(motor.position) > 5.0, "鏡頭被夾限，玩家不在畫面中央")
-	var player_on_screen: Vector2 = _arena.ground_to_screen(motor.position)
-	check(
-		Rect2(Vector2.ZERO, SCREEN_SIZE).grow(-PLAYER_SCREEN_MARGIN).has_point(player_on_screen),
-		"走到角落時玩家仍在畫面內：%s" % player_on_screen
-	)
-	await screenshot("08_corner_clamp")
+	var ground: Rect2 = _arena.map.bounds.grow(Arena.GROUND_PADDING)
+	for pose: Array in CORNER_POSES:
+		camera.set_pose(deg_to_rad(float(pose[0])), float(pose[1]), float(pose[2]))
+		await wait_frames(2)
+		var label: String = "yaw %.0f°、%.0f°、%.1f 公尺" % [pose[0], camera.pitch_deg, camera.distance]
+		var player_on_screen: Vector2 = _arena.ground_to_screen(motor.position)
+		check(
+			player_on_screen.distance_to(SCREEN_SIZE * 0.5) < CENTER_TOLERANCE,
+			"%s：玩家在畫面中央（%s）" % [label, player_on_screen]
+		)
+		var view: Rect2 = camera.view_bounds()
+		check(ground.encloses(view), "%s：照到的地面 %s 都在延伸地面 %s 內（不露出背景）" % [label, view, ground])
+		check_equal(_arena.view_frame().yaw, camera.yaw, "%s：邏輯視野跟著鏡頭的 yaw" % label)
+		await screenshot(str(pose[3]))
+	camera.reset_view()
 
 
 # ---- 標記與足跡 ----

@@ -94,9 +94,7 @@ func run() -> void:
 
 
 func _spawn_and_check_offscreen(count: int) -> void:
-	var spawned: int = _arena.spawner.spawn_batch(
-		count, ViewFrame.from_rect(_arena.camera.view_bounds())
-	)
+	var spawned: int = _arena.spawner.spawn_batch(count, _arena.view_frame())
 	check_equal(spawned, count, "指定數量全部生成")
 	check_equal(_enemies.count, count, "場上的怪物數")
 	check_equal(_count_on_screen(0, _enemies.count), 0, "生成當下沒有任何一隻（從腳到頭）在畫面內")

@@ -1,11 +1,14 @@
 shader_type spatial;
-// 灰盒地面：底色 + 每 grid_step 單位一條格線 + 地圖邊界線，方便看出移動與鏡頭夾限。
-// 地圖外的區域（鏡頭夾限後畫面上方兩角可能照到）畫成較暗的顏色。
+// 灰盒地面：底色 + 每 grid_step 單位一條格線 + 地圖邊界線，方便看出移動與地圖邊緣。
+// 地圖外的區域（玩家靠邊時畫面會照到）畫成較暗的顏色，離邊界 outside_fade 公尺內逐漸淡成 fog_color
+// （場景的背景色，由 Arena／Hub 設定）：淡出的部分改用自發光、不吃光照，才會和背景同色。
 
 uniform vec3 base_color : source_color = vec3(0.34, 0.36, 0.31);
 uniform vec3 line_color : source_color = vec3(0.27, 0.29, 0.25);
 uniform vec3 edge_color : source_color = vec3(0.78, 0.52, 0.18);
 uniform vec3 outside_color : source_color = vec3(0.16, 0.17, 0.16);
+uniform vec3 fog_color : source_color = vec3(0.12, 0.13, 0.15);
+uniform float outside_fade = 16.0;
 uniform float grid_step = 5.0;
 uniform float line_width = 0.05;
 uniform float edge_width = 0.4;
@@ -28,6 +31,9 @@ void fragment() {
 	float edge = step(abs(inside_distance), edge_width * 0.5);
 	vec3 color = mix(base_color, line_color, line);
 	color = inside_distance < 0.0 ? outside_color : color;
-	ALBEDO = mix(color, edge_color, edge);
+	float fade = smoothstep(0.0, outside_fade, -inside_distance);
+	ALBEDO = mix(color, edge_color, edge) * (1.0 - fade);
+	EMISSION = fog_color * fade;
+	SPECULAR = 0.5 * (1.0 - fade);
 	ROUGHNESS = 0.95;
 }

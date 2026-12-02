@@ -86,6 +86,18 @@
 - `test_camera_math` 逐格檢查：俯角 40～70（每 1°）× 距離 24～上限 × yaw（每 15°），地面範圍都在邏輯視野 + 3 公尺內。
 - `test_follow_camera`：拖曳改 yaw 與俯角、夾在範圍內、縮放夾在上限、重設。
 
+**實作紀錄**（2026-12-02）：
+- `FollowCamera`：`yaw`（弧度，`fposmod` 包在 [0, 2π)，重設時剛好是 0.0，邏輯視野走 yaw 0 的快速路徑）、`pitch_deg`、`user_distance`（滾輪）與實際 `distance` = min(使用者距離, `distance_limit()`)。上限一律以 16:9 算（`REFERENCE_ASPECT`）：畫面上下緣照到哪裡和長寬比無關，寬螢幕多照到的左右由 `CameraMath.logic_half` 加寬邏輯視野。`configure` 多收生怪邊距（`spawner.view_margin`）。公開的 `orbit`、`zoom`、`reset_view`、`set_pose`（情境與測試用）；不平滑 yaw，`Arena.view_frame()` 直接用 `camera.yaw`、實際距離與俯角。
+- 輸入：按下（右鍵、滾輪、中鍵、Home）走 `_unhandled_input`，讓行商、天賦頁的右鍵與捲動面板先拿；拖曳中的移動與**放開走 `_input`**，選卡、寶箱在拖曳途中跳出來也收得到放開，不會卡在捕捉狀態；失去焦點、離開場景樹也會放開。拖曳用 `screen_relative`。往右拖畫面往右轉（yaw 變小）、往下拖俯角變大；Q／E 每秒 90°（【提案】，`rotate_speed`）。滾輪一格 2 公尺（`zoom_step`）。
+- 只有遠征開放操作（`controls_enabled`，暫停選單開著或結算後關閉）；**主城維持 yaw 0、不能操作**（WASD 還沒相對鏡頭，WP6E.4）。但主城也拿掉了依畫面夾限：鏡頭現在跟著玩家走，不再固定在中間；延伸地面 20 → 40 公尺。
+- `edge_margin` 刪除（資料、schema、`test_data_schema`）；新欄位 `pitch_min_deg`、`pitch_max_deg`、`distance_min`、`distance_max`、`orbit_sensitivity`、`zoom_step`、`rotate_speed`。
+- 界外：`ground_grid.gdshader` 離邊界 16 公尺（`outside_fade`）內從壓暗的地面淡成場景背景色（`fog_color`，Arena 在換天色時、Hub 在建地面時設定）；淡出部分用自發光、不吃光照，才會和背景同色。
+- 逐格檢查放在新檔 `test_camera_math_grid`（不是 `test_camera_math`：那個檔在凍結快照上跑，快照的 `camera.json` 沒有俯角與距離範圍）。用真的 `FollowCamera`（1600×900）把四角射到地面，再用和 `Arena.view_frame` 相同的 `ViewFrame` 換回局部座標比對：俯角 40～70（每 1°）× 使用者距離 24～45（每 1 公尺）× yaw（每 15°）× 不在原點的焦點，共 16,368 種姿勢，都在邏輯視野 + 3 公尺內（寬容 1e-3）。同時驗證距離上限與 yaw 的轉向（換算方向錯了就會失敗）。
+- `test_data_schema` 的「怪的頭從畫面下緣露出」原本用 高度 ÷ tan(俯角)，40° 時會誤判失敗；改成實際幾何：每個允許的俯角、拉到最遠時，畫面下緣到生怪帶的距離 ≥ 高度 ÷ tan(俯角 + 半視角) + 半徑。
+- 情境：`combat_basic`、`horde_200`、`stress_600`（兩處）、`chest_ui` 的生怪改用 `Arena.view_frame()`。`wave_surround`、`deeps_layout`、`chest_ui`、`horde_200` 的入鏡檢查是畫面用途，**仍用 `view_bounds()`**。`move_basic` 第 4 段改成：角落的焦點仍是玩家、4 個姿勢（yaw 0／45／90／225，俯角 40～70，最遠距離）玩家都在畫面中央、照到的地面都在延伸地面內、邏輯視野的 yaw 等於鏡頭的 yaw，各一張截圖。
+- 已知：距離拉到上限時畫面上緣剛好貼著生怪帶內緣（0 餘裕；預設 55°、40 公尺時是 0.9 公尺）。生怪帶不含怪的半徑，所以剛生的怪身體最多露出一個半徑（0.5～0.98 公尺）、只在畫面上緣；照本規劃書不改邏輯視野，WP6E.4 的 `camera_orbit` 用中心＋半徑計數並列入試玩。
+- 新按鍵的 keycode 在匯入後用 `InputMap.action_get_events` 印出確認過（右鍵、滾輪上下、中鍵、Home、Q、E）。
+
 ### WP6E.4 相對移動、小地圖、主城、設定
 
 **改動**：
@@ -179,7 +191,7 @@
 ## 6. 階段驗收清單
 
 - [x] 邏輯視野與鏡頭脫鉤；yaw 0 位元一致（WP6E.1、6E.2）
-- [ ] 右鍵旋轉、俯角 40°～70°、滾輪縮放與上限、重設（WP6E.3）
+- [x] 右鍵旋轉、俯角 40°～70°、滾輪縮放與上限、重設（WP6E.3）
 - [ ] WASD 相對鏡頭、小地圖、主城、設定（WP6E.4）
 - [ ] `camera_orbit`：生成那一幀入鏡計數 0（WP6E.4）
 - [ ] 衝刺與瞬移；空白鍵不和介面確認衝突（WP6E.5）

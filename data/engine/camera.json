@@ -1,12 +1,18 @@
 {
-	"_doc": "戰鬥與主城的鏡頭（主城可用 world/hub.json 的 camera 覆寫）。logic_view_half 是邏輯視野的半寬與半高（公尺，跟著鏡頭 yaw 旋轉的矩形）：生怪、回收、事件與頭目的「畫面外」都以它為準，不看實際鏡頭；生怪帶在它外推 spawner.view_margin 之外、寬 spawner.band_width，攻城往外再推、頭目再加 director.boss_extra_margin。鏡頭照到的地面要在邏輯視野外推 spawner.view_margin 之內（剛生的怪才不會入鏡）；edge_margin 是鏡頭可以照到地圖外的寬度（docs/reports/3d-terrain-evaluation.md 第 3.0、3.4 節）。無頭模式（bot、整合測試）以玩家為中心用同一個值。",
+	"_doc": "戰鬥與主城的鏡頭（主城可用 world/hub.json 的 camera 覆寫）。pitch_deg、distance 是預設姿勢（重設回到這裡），玩家可以在 pitch_min_deg～pitch_max_deg、distance_min～distance_max 內調；實際距離另受依俯角的上限限制（CameraMath.max_distance：16:9 平地上，鏡頭照到的地面要在邏輯視野外推 spawner.view_margin 之內，剛生的怪才不會入鏡）。logic_view_half 是邏輯視野的半寬與半高（公尺，跟著鏡頭 yaw 旋轉的矩形）：生怪、回收、事件與頭目的「畫面外」都以它為準，不看實際鏡頭；生怪帶在它外推 spawner.view_margin 之外、寬 spawner.band_width，攻城往外再推、頭目再加 director.boss_extra_margin（docs/reports/3d-terrain-evaluation.md 第 3.0、3.4 節）。無頭模式（bot、整合測試）以玩家為中心用同一個值。",
 	"balance": {
 		"camera": {
 			"pitch_deg": 55.0,
+			"pitch_min_deg": 40.0,
+			"pitch_max_deg": 70.0,
 			"fov_deg": 30.0,
 			"distance": 40.0,
+			"distance_min": 24.0,
+			"distance_max": 45.0,
+			"orbit_sensitivity": 0.25,
+			"zoom_step": 2.0,
+			"rotate_speed": 90.0,
 			"follow_rate": 8.0,
-			"edge_margin": 3.0,
 			"logic_view_half": [24.0, 14.0]
 		}
 	}

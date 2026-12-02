@@ -1,7 +1,7 @@
 {
 	"$schema": "http://json-schema.org/draft-07/schema#",
 	"title": "鏡頭與邏輯視野",
-	"description": "data/engine/camera.json：戰鬥與主城的鏡頭（主城可用 world/hub.json 的 camera 覆寫），以及生怪用的邏輯視野。俯角與距離的範圍是允許的鏡頭姿勢；距離另有依俯角的上限（CameraMath.max_distance：16:9 平地上，鏡頭照到的地面要在邏輯視野外推 spawner.view_margin 之內；docs/reports/3d-terrain-evaluation.md 第 3.4 節的距離上限表）。",
+	"description": "data/engine/camera.json：戰鬥與主城的環繞鏡頭（主城可用 world/hub.json 的 camera 覆寫），以及生怪用的邏輯視野。右鍵拖曳轉 yaw 與俯角、滾輪縮放、中鍵或 Home 重設、Q／E 旋轉。俯角與距離的範圍是允許的鏡頭姿勢；距離另有依俯角的上限（CameraMath.max_distance：16:9 平地上，鏡頭照到的地面要在邏輯視野外推 spawner.view_margin 之內；docs/reports/3d-terrain-evaluation.md 第 3.4 節的距離上限表）。",
 	"x-data": ["data/engine/camera.json"],
 	"x-spec": "D-20",
 	"type": "object",
@@ -18,12 +18,27 @@
 					"description": "鏡頭參數與邏輯視野。",
 					"type": "object",
 					"additionalProperties": false,
-					"required": ["pitch_deg", "fov_deg", "distance", "follow_rate", "edge_margin", "logic_view_half"],
+					"required": [
+						"pitch_deg", "pitch_min_deg", "pitch_max_deg", "fov_deg", "distance", "distance_min", "distance_max",
+						"orbit_sensitivity", "zoom_step", "rotate_speed", "follow_rate", "logic_view_half"
+					],
 					"properties": {
 						"pitch_deg": {
-							"description": "俯角（0 = 水平、90 = 正上方）。低於 40° 時距離上限小於 24 公尺，不可行。",
+							"description": "預設俯角（0 = 水平、90 = 正上方；重設回到這裡），要在 pitch_min_deg～pitch_max_deg 內。",
 							"x-unit": "度",
 							"x-impact": "調低 → 看得更遠、更有臨場感，但能拉遠的距離變小；調高 → 接近正上方俯視。",
+							"type": "number", "minimum": 40, "maximum": 70
+						},
+						"pitch_min_deg": {
+							"description": "玩家能壓到的最低俯角。低於 40° 時距離上限小於 24 公尺，不可行（評估報告第 3.4 節的表）。",
+							"x-unit": "度",
+							"x-impact": "調低 → 可以看得更平、更遠，但那時能拉遠的距離很小。",
+							"type": "number", "minimum": 40, "maximum": 70
+						},
+						"pitch_max_deg": {
+							"description": "玩家能抬到的最高俯角。",
+							"x-unit": "度",
+							"x-impact": "調高 → 可以更接近正上方俯視。",
 							"type": "number", "minimum": 40, "maximum": 70
 						},
 						"fov_deg": {
@@ -33,21 +48,46 @@
 							"type": "number", "minimum": 1, "maximum": 60
 						},
 						"distance": {
-							"description": "鏡頭到焦點的距離。",
+							"description": "預設的鏡頭到焦點距離（重設回到這裡），要在 distance_min～distance_max 內；實際距離 = min(使用者距離, 依俯角的上限)。",
 							"x-unit": "公尺",
-							"x-impact": "調大 → 畫面照到更多地面、角色變小；超過該俯角的上限時剛生的怪會入鏡。",
+							"x-impact": "調大 → 畫面照到更多地面、角色變小；超過該俯角的上限時以上限為準（55° 是 42.2 公尺）。",
 							"type": "number", "minimum": 24, "maximum": 45
+						},
+						"distance_min": {
+							"description": "滾輪能拉近到的距離。",
+							"x-unit": "公尺",
+							"x-impact": "調小 → 可以拉得更近、角色更大，但看得到的範圍很小。",
+							"type": "number", "minimum": 24, "maximum": 45
+						},
+						"distance_max": {
+							"description": "滾輪能拉遠到的距離（依俯角的上限另外再限制）。45 公尺時 70° 的畫面遠端離鏡頭約 50 公尺，在陰影距離內。",
+							"x-unit": "公尺",
+							"x-impact": "調大 → 高俯角時可以看得更廣，但畫面遠端可能超出陰影距離。",
+							"type": "number", "minimum": 24, "maximum": 45
+						},
+						"orbit_sensitivity": {
+							"description": "右鍵拖曳的靈敏度（yaw 與俯角共用），以螢幕像素計，不受介面縮放影響。",
+							"x-unit": "度／像素",
+							"x-impact": "調大 → 拖一點點就轉很多。",
+							"type": "number", "minimum": 0.01
+						},
+						"zoom_step": {
+							"description": "滾輪一格改變的使用者距離。",
+							"x-unit": "公尺",
+							"x-impact": "調大 → 縮放比較快、比較跳。",
+							"type": "number", "minimum": 0.01
+						},
+						"rotate_speed": {
+							"description": "按住 Q／E 時鏡頭水平旋轉的速度。",
+							"x-unit": "度／秒",
+							"x-impact": "調大 → 鍵盤旋轉比較快。",
+							"type": "number", "minimum": 0.01
 						},
 						"follow_rate": {
 							"description": "跟隨速率：每幀靠近 1 − e^(−速率 × 幀時間) 的比例，與幀率無關。",
 							"x-unit": "每秒",
 							"x-impact": "調大 → 鏡頭跟得更緊；調小 → 更平滑但玩家會偏離畫面中心。",
 							"type": "number", "minimum": 0.1
-						},
-						"edge_margin": {
-							"description": "鏡頭可以照到地圖外的寬度，玩家走到地圖邊緣時不會貼著畫面邊框。",
-							"x-unit": "公尺",
-							"type": "number", "minimum": 0
 						},
 						"logic_view_half": {
 							"description": "邏輯視野的 [半寬, 半高]（以鏡頭焦點為中心、跟著 yaw 旋轉的矩形；無頭模式以玩家為中心）。生怪、回收、事件與頭目的「畫面外」都以它為準。唯一的來源：程式與測試都由 ViewFrame.half_from 讀。",

@@ -25,7 +25,8 @@ const ACTION_SWITCH: StringName = &"switch_character"
 ## 沒有登入角色時（直接開主城場景）的職業與性別。
 const FALLBACK_CLASS: String = "swordsman"
 const FALLBACK_GENDER: String = "male"
-const GROUND_PADDING: float = 20.0
+## 地面往主城外多鋪的寬度（同 Arena.GROUND_PADDING：焦點只夾在範圍內，靠邊時畫面會照到外面）。
+const GROUND_PADDING: float = 40.0
 const NAMEPLATE_HEIGHT: float = 2.25
 const NAMEPLATE_FONT_SIZE: int = 44
 const NAMEPLATE_PIXEL_SIZE: float = 0.008
@@ -85,7 +86,11 @@ func _ready() -> void:
 	_prepare_gear()
 	var camera_config: Dictionary = GameData.get_balance_section("camera").duplicate()
 	camera_config.merge(GameData.hub.get("camera", {}), true)
-	camera.configure(camera_config, layout.map.bounds)
+	camera.configure(
+		camera_config,
+		layout.map.bounds,
+		float(GameData.get_balance_section("spawner").get("view_margin", 0.0))
+	)
 	camera.snap_to(motor.position)
 	_build_ground()
 	_build_obstacles()
@@ -449,6 +454,8 @@ func _build_ground() -> void:
 			material.set_shader_parameter(StringName(key), Color(str(ground[key])))
 	if ground.has("grid_step"):
 		material.set_shader_parameter(&"grid_step", float(ground["grid_step"]))
+	var environment: Environment = ($WorldEnvironment as WorldEnvironment).environment
+	material.set_shader_parameter(&"fog_color", environment.background_color)
 
 
 ## 依 data/world/hub.json 的障礙物畫出灰盒：kind 決定顏色與附加的裝飾（屋頂、號角、火焰與光源、雕像的頭）。

@@ -186,7 +186,7 @@ func _death_and_restart() -> bool:
 	battle.combat_enabled = false
 	battle.player_damage_enabled = true
 	battle.spawner.enabled = false
-	battle.spawner.spawn_batch(DEATH_SWARM, ViewFrame.from_rect(_arena.camera.view_bounds()))
+	battle.spawner.spawn_batch(DEATH_SWARM, _arena.view_frame())
 	await _player_hit_number()
 	Engine.time_scale = FAST_SCALE
 	var waited: float = 0.0

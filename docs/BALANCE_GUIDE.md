@@ -126,7 +126,7 @@ data/stats/attributes.json：加點規則與素質換算的算式（FormulaSet �
 
 ### 鏡頭與邏輯視野
 
-data/engine/camera.json：戰鬥與主城的鏡頭（主城可用 world/hub.json 的 camera 覆寫），以及生怪用的邏輯視野。俯角與距離的範圍是允許的鏡頭姿勢；距離另有依俯角的上限（CameraMath.max_distance：16:9 平地上，鏡頭照到的地面要在邏輯視野外推 spawner.view_margin 之內；docs/reports/3d-terrain-evaluation.md 第 3.4 節的距離上限表）。
+data/engine/camera.json：戰鬥與主城的環繞鏡頭（主城可用 world/hub.json 的 camera 覆寫），以及生怪用的邏輯視野。右鍵拖曳轉 yaw 與俯角、滾輪縮放、中鍵或 Home 重設、Q／E 旋轉。俯角與距離的範圍是允許的鏡頭姿勢；距離另有依俯角的上限（CameraMath.max_distance：16:9 平地上，鏡頭照到的地面要在邏輯視野外推 spawner.view_margin 之內；docs/reports/3d-terrain-evaluation.md 第 3.4 節的距離上限表）。
 
 - 資料檔：`data/engine/camera.json`；schema：`docs/schema/camera.schema.json`
 - 規格：D-20
@@ -135,11 +135,17 @@ data/engine/camera.json：戰鬥與主城的鏡頭（主城可用 world/hub.json
 | --- | --- | --- | --- | --- | --- | --- |
 | `balance` | 物件 | 平衡區段。 |  |  |  |  |
 | `balance.camera` | 物件 | 鏡頭參數與邏輯視野。 |  |  |  |  |
-| `balance.camera.pitch_deg` | 數字 | 俯角（0 = 水平、90 = 正上方）。低於 40° 時距離上限小於 24 公尺，不可行。 | 度 | 40～70 | 調低 → 看得更遠、更有臨場感，但能拉遠的距離變小；調高 → 接近正上方俯視。 |  |
+| `balance.camera.pitch_deg` | 數字 | 預設俯角（0 = 水平、90 = 正上方；重設回到這裡），要在 pitch_min_deg～pitch_max_deg 內。 | 度 | 40～70 | 調低 → 看得更遠、更有臨場感，但能拉遠的距離變小；調高 → 接近正上方俯視。 |  |
+| `balance.camera.pitch_min_deg` | 數字 | 玩家能壓到的最低俯角。低於 40° 時距離上限小於 24 公尺，不可行（評估報告第 3.4 節的表）。 | 度 | 40～70 | 調低 → 可以看得更平、更遠，但那時能拉遠的距離很小。 |  |
+| `balance.camera.pitch_max_deg` | 數字 | 玩家能抬到的最高俯角。 | 度 | 40～70 | 調高 → 可以更接近正上方俯視。 |  |
 | `balance.camera.fov_deg` | 數字 | 垂直視角（Camera3D 預設 keep_aspect 固定高度，水平視角由長寬比推得）。 | 度 | 1～60 | 調大 → 畫面照到的地面變大，距離上限變小、透視變形變明顯。 |  |
-| `balance.camera.distance` | 數字 | 鏡頭到焦點的距離。 | 公尺 | 24～45 | 調大 → 畫面照到更多地面、角色變小；超過該俯角的上限時剛生的怪會入鏡。 |  |
+| `balance.camera.distance` | 數字 | 預設的鏡頭到焦點距離（重設回到這裡），要在 distance_min～distance_max 內；實際距離 = min(使用者距離, 依俯角的上限)。 | 公尺 | 24～45 | 調大 → 畫面照到更多地面、角色變小；超過該俯角的上限時以上限為準（55° 是 42.2 公尺）。 |  |
+| `balance.camera.distance_min` | 數字 | 滾輪能拉近到的距離。 | 公尺 | 24～45 | 調小 → 可以拉得更近、角色更大，但看得到的範圍很小。 |  |
+| `balance.camera.distance_max` | 數字 | 滾輪能拉遠到的距離（依俯角的上限另外再限制）。45 公尺時 70° 的畫面遠端離鏡頭約 50 公尺，在陰影距離內。 | 公尺 | 24～45 | 調大 → 高俯角時可以看得更廣，但畫面遠端可能超出陰影距離。 |  |
+| `balance.camera.orbit_sensitivity` | 數字 | 右鍵拖曳的靈敏度（yaw 與俯角共用），以螢幕像素計，不受介面縮放影響。 | 度／像素 | ≥ 0.01 | 調大 → 拖一點點就轉很多。 |  |
+| `balance.camera.zoom_step` | 數字 | 滾輪一格改變的使用者距離。 | 公尺 | ≥ 0.01 | 調大 → 縮放比較快、比較跳。 |  |
+| `balance.camera.rotate_speed` | 數字 | 按住 Q／E 時鏡頭水平旋轉的速度。 | 度／秒 | ≥ 0.01 | 調大 → 鍵盤旋轉比較快。 |  |
 | `balance.camera.follow_rate` | 數字 | 跟隨速率：每幀靠近 1 − e^(−速率 × 幀時間) 的比例，與幀率無關。 | 每秒 | ≥ 0.1 | 調大 → 鏡頭跟得更緊；調小 → 更平滑但玩家會偏離畫面中心。 |  |
-| `balance.camera.edge_margin` | 數字 | 鏡頭可以照到地圖外的寬度，玩家走到地圖邊緣時不會貼著畫面邊框。 | 公尺 | ≥ 0 |  |  |
 | `balance.camera.logic_view_half` | 陣列 | 邏輯視野的 [半寬, 半高]（以鏡頭焦點為中心、跟著 yaw 旋轉的矩形；無頭模式以玩家為中心）。生怪、回收、事件與頭目的「畫面外」都以它為準。唯一的來源：程式與測試都由 ViewFrame.half_from 讀。 | 公尺 | 2 筆 | 調大 → 怪生得更遠、走更久才到，節奏變慢（凍結基準與平衡矩陣都用它）；調小 → 剛生的怪可能入鏡。 |  |
 
 ### 戰鬥常數

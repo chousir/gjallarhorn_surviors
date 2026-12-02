@@ -68,7 +68,8 @@
 - `const X: Array[PackedStringArray] = [["a", "b"], …]` 這種巢狀字面值常數，迴圈讀出來的內容不對而且沒有錯誤（`SkillLabels` 的標示整行變空）；改用 `Dictionary[String, String]` 就正常（原因沒查）。
 - `Rect2.has_point` 不含右緣與下緣。MultiMesh 的 `buffer` 在 headless 下讀回來是空的。
 - JSON 讀回的數字都是浮點數（存檔用 `SaveSchema` 的預設值型別與 `INT_MAP_FIELDS` 轉回）。
-- 透視鏡頭照到的地面是梯形：夾限用內接矩形（`FollowCamera.view_extents()`）。
+- 透視鏡頭照到的地面是梯形，鏡頭一轉就不是軸對齊的：焦點只夾在地圖範圍內（不依畫面範圍夾限），地圖外靠延伸地面（`Arena.GROUND_PADDING`）撐；`FollowCamera.view_bounds()` 是外接矩形，只給情境的入鏡檢查用。
+- `warp_mouse` 在 `SubViewport` 裡會發出「not a child of a SubViewportContainer」警告（GUT 判失敗）：測拖曳放開的測試把鏡頭放在根視窗。
 - 鏡頭與滑鼠的查證（2026-12-02，Godot 4.7.2、Windows 11；小探針不進版控）：
   - `Camera3D.keep_aspect` 預設 `KEEP_HEIGHT`：`fov` 是垂直視角，寬螢幕多看到的是左右。`test_camera_math.test_footprint_matches_camera3d` 用 1600×900 的 `SubViewport` 逐角比對 `CameraMath.footprint`，誤差 < 0.05 公尺。
   - `InputEventMouseMotion.screen_relative` 存在。`canvas_items` 縮放下（視窗 1604×881、內容 1920×1080）注入 (100, 40) 的移動，`_input` 收到的 `relative` 是 (122.6, 49.0)（乘上縮放）、`screen_relative` 維持 (100, 40)：旋轉靈敏度用 `screen_relative`，才不會隨視窗大小變。

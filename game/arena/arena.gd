@@ -23,9 +23,10 @@ const ACTION_DOWN: StringName = &"move_down"
 const ACTION_CLICK: StringName = &"move_click"
 ## 灰盒色碼（05-art-direction.md）：障礙物為深灰。
 const OBSTACLE_COLOR: Color = Color(0.25, 0.25, 0.27)
-## 地面往地圖外多鋪的寬度：鏡頭夾限後畫面上方兩角會照到地圖外（見 FollowCamera），
-## 外圍以較暗的地面顯示，不露出背景。
-const GROUND_PADDING: float = 30.0
+## 地面往地圖外多鋪的寬度：焦點只夾在地圖範圍內，玩家靠邊時畫面會照到地圖外；允許的鏡頭姿勢下
+## 照到的地面離焦點最遠 30.3 公尺（docs/reports/3d-terrain-evaluation.md 第 3.4 節），外圍以壓暗、
+## 往背景色淡出的地面顯示，不露出背景。
+const GROUND_PADDING: float = 40.0
 ## 命令列指定職業、地圖的參數（放在 -- 之後）。
 const CLASS_ARG_PREFIX: String = "--class="
 const MAP_ARG_PREFIX: String = "--map="
@@ -218,10 +219,10 @@ func _ready() -> void:
 	add_child(dressing)
 	dressing.setup(map, map_data, _player_view)
 	_build_swing()
-	camera.configure(GameData.get_balance_section("camera"), map.bounds)
-	camera.snap_to(motor.position)
 	_view_half = ViewFrame.half_from(GameData.get_balance_section("camera"))
 	_view_margin = float(GameData.get_balance_section("spawner").get("view_margin", 0.0))
+	camera.configure(GameData.get_balance_section("camera"), map.bounds, _view_margin)
+	camera.snap_to(motor.position)
 	_enemy_view.setup(enemies, battle.roster, map.bounds)
 	_enemy_view.director = battle.director
 	_projectile_view.setup(battle.projectiles, map.bounds)
@@ -451,6 +452,9 @@ func _apply_ambience(chosen: RunAmbience) -> void:
 	ambience = chosen
 	ambience.apply(_environment, _sun)
 	hud.set_ambience(ambience.label())
+	(_ground.material_override as ShaderMaterial).set_shader_parameter(
+		&"fog_color", _environment.background_color
+	)
 
 
 static func _ambience_config() -> Dictionary:
@@ -480,6 +484,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(frame_delta: float) -> void:
 	# 暫停選單開著時戰鬥、計時、特效都不前進（畫面照常重畫）。
 	var delta: float = 0.0 if hud.is_paused() else frame_delta
+	camera.controls_enabled = not hud.is_paused() and not battle.is_over()
 	if delta > 0.0:
 		var input_direction: Vector2 = (
 			autopilot.decide(battle, delta)
@@ -586,14 +591,15 @@ func _view_lap(stage: int, since: int) -> int:
 	return now
 
 
-## 邏輯視野：以平滑後的鏡頭焦點為中心；寬螢幕時半寬加寬到蓋住鏡頭照到的地面（CameraMath.logic_half）。
+## 邏輯視野：以平滑後的鏡頭焦點為中心、跟著鏡頭的 yaw 轉；寬螢幕時半寬加寬到蓋住鏡頭照到的地面
+## （CameraMath.logic_half，用實際距離與俯角）。
 func view_frame() -> ViewFrame:
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	var aspect: float = size.x / size.y if size.y > 0.0 else 1.0
 	var half: Vector2 = CameraMath.logic_half(
 		_view_half, camera.pitch_deg, camera.distance, camera.fov, aspect, _view_margin
 	)
-	return ViewFrame.around(camera.focus, half)
+	return ViewFrame.around(camera.focus, half, camera.yaw)
 
 
 ## 畫面座標（視埠座標）→ 地面上的 XZ 位置；照不到地面時回傳 null。

@@ -292,7 +292,7 @@ func _top_up() -> void:
 	if missing > 0 and _ashen:
 		_spawn_ashen(missing)
 	elif missing > 0:
-		_battle.spawner.spawn_batch(missing, ViewFrame.from_rect(_arena.camera.view_bounds()))
+		_battle.spawner.spawn_batch(missing, _arena.view_frame())
 	_max_silver = maxi(_max_silver, _battle.silver_pickups.count)
 	if _statuses_on:
 		_apply_statuses()
@@ -319,7 +319,7 @@ func _top_up() -> void:
 
 ## 灰燼原野的一般怪各種平均抽，生在畫面外的環帶（同 spawn_batch）。
 func _spawn_ashen(amount: int) -> void:
-	var view: ViewFrame = ViewFrame.from_rect(_arena.camera.view_bounds())
+	var view: ViewFrame = _arena.view_frame()
 	for k: int in amount:
 		var type_index: int = _ashen_types[_status_rng.randi_range(0, _ashen_types.size() - 1)]
 		var point: Vector2 = _battle.spawner.pick_position(
