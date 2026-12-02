@@ -382,10 +382,16 @@ def _build_character_plan(
         for c in clips_cfg.values()
         if isinstance(c, dict) and c.get("path")
     ]
+    props_cfg = rec.get("equipped_props", {})
+    prop_paths = [
+        pathlib.Path(p["glb"])
+        for p in props_cfg.values()
+        if isinstance(p, dict) and p.get("glb")
+    ]
     skel_source = pathlib.Path(rec["skeleton"]["source"])
 
-    # 彙整所有需取得的原始素材與缺檔參考積分（含各部件 raw_glb 與 Tripo 動作）
-    acquire_inputs: list[pathlib.Path] = [skel_source]
+    # 彙整所有需取得的原始素材與缺檔參考積分（含各部件 raw_glb、道具 GLB 與 Tripo 動作）
+    acquire_inputs: list[pathlib.Path] = [skel_source, *prop_paths]
     part_skin_blends: list[pathlib.Path] = []
     est_missing_credits = 0
     for pp in part_paths:
@@ -490,6 +496,7 @@ def _build_character_plan(
             "scripts": (
                 [
                     proj / "tools/blender/retarget_tripo.py",
+                    proj / "tools/blender/retarget_anim.py",
                     proj / "tools/blender/pose_fix.py",
                     proj / "tools/blender/secondary_bones.py",
                 ]
@@ -498,13 +505,18 @@ def _build_character_plan(
                     for c in clips_cfg.values()
                 )
                 else [
+                    proj / "tools/blender/retarget_anim.py",
                     proj / "tools/blender/pose_fix.py",
                     proj / "tools/blender/secondary_bones.py",
                 ]
             ),
             "inputs": [skel_source, *clip_paths, *part_skin_blends],
             "outputs": [anim_blend],
-            "params": rec.get("animations", {}),
+            "params": {
+                "animations": rec.get("animations", {}),
+                "sockets": rec.get("skeleton", {}).get("sockets", []),
+                "skirt": rec.get("skeleton", {}).get("extra_bones", {}).get("skirt", {}),
+            },
             "cmd": [
                 bl,
                 "--background",
@@ -521,10 +533,13 @@ def _build_character_plan(
         },
         {
             "step": "export_split",
-            "scripts": [proj / "tools/blender/export_gltf.py"],
-            "inputs": [anim_blend, *part_skin_blends],
+            "scripts": [proj / "tools/blender/export_gltf.py", proj / "tools/blender/prep_prop.py"],
+            "inputs": [anim_blend, *part_skin_blends, *prop_paths],
             "outputs": [rig_glb, out_dir / "character_manifest.json"],
-            "params": rec.get("export", {}),
+            "params": {
+                "export": rec.get("export", {}),
+                "equipped_props": props_cfg,
+            },
             "cmd": [
                 bl,
                 "--background",

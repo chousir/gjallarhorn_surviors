@@ -120,6 +120,40 @@ func _default_shots() -> void:
 	await _pose("cast", 0.5)
 	await _close_shot("cast_close_noao")
 	_avatar.set_ao(true)
+	await _props_grip_shots()
+
+
+## 拍攝右手法杖與左手圓盾的全身與手掌握點特寫。
+func _props_grip_shots() -> void:
+	_avatar.set_blink(0.0)
+	await _pose("idle", 0.3)
+	if _avatar.socket_hand_r != null:
+		await _socket_closeup("grip_staff_r_close", _avatar.socket_hand_r, -PI / 5.0, 0.85)
+	if _avatar.shield != null:
+		_avatar.pose_with_shield("idle", 0.3, true)
+		await wait_frames(2)
+		await _close_shot("idle_shield_close")
+		await _socket_closeup("grip_shield_l_front", _avatar.socket_hand_l, PI / 2.2, 1.35)
+		await _socket_closeup("grip_shield_l_back", _avatar.socket_hand_l, PI * 0.85, 0.95)
+		_avatar.pose_with_shield("run", 0.5, true)
+		await wait_frames(2)
+		await _close_shot("run_shield_close")
+		_avatar.set_shield_visible(false)
+
+
+func _socket_closeup(step: String, target_node: Node3D, yaw: float, distance: float) -> void:
+	var player: Node3D = _arena.get_node("%Player") as Node3D
+	var center: Vector3 = target_node.global_position
+	var main_camera: Camera3D = get_viewport().get_camera_3d()
+	var front: Vector3 = -player.global_basis.z
+	var offset: Vector3 = (front * distance).rotated(Vector3.UP, yaw) + Vector3(0.0, 0.12, 0.0)
+	_close_camera.global_position = center + offset
+	_close_camera.look_at(center, Vector3.UP)
+	_close_camera.make_current()
+	await wait_frames(2)
+	await screenshot(step)
+	main_camera.make_current()
+	await wait_frames(1)
 
 
 ## 拍攝 hair_f_01 戴／脫 × 法袍三件全部 16 種組合，以及帽線遮罩驗證。
@@ -215,6 +249,11 @@ func _attach_model() -> bool:
 	)
 	check(absf(head_y - MODEL_HEIGHT) <= HEIGHT_TOLERANCE, "頭頂高度在 %.2f m 誤差內" % MODEL_HEIGHT)
 	check(skeleton.get_bone_count() == BONE_COUNT, "骨架 %d 根（Mixamo 65 + 裙片 3）" % BONE_COUNT)
+	if _avatar.is_split:
+		check(_avatar.socket_hand_r != null, "右手掛點 socket_hand_r 存在")
+		check(_avatar.socket_hand_l != null, "左手掛點 socket_hand_l 存在")
+		check(_avatar.staff != null and _avatar.staff.get_child_count() > 0, "右手法杖已掛載")
+		check(_avatar.shield != null and _avatar.shield.get_child_count() > 0, "左手圓盾已掛載")
 	for clip: String in CLIPS:
 		if not check(_avatar.anim.has_animation(clip), "有動作 %s" % clip):
 			return false

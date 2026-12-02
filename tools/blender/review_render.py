@@ -1,41 +1,35 @@
-"""生成模型的檢視算圖：全身三視角（素模、貼圖）與局部近拍（手、腳、頭）。
+"""生成模型的檢視算圖：全身三視角、部件五視角、以及四+一視角＋線框拼圖（支援右上角嵌入原始參考圖）。
 
 用法：
     blender --background --factory-startup --python tools/blender/review_render.py -- <模型.glb> <輸出資料夾>
-        [--res 1024] [--front +x] [--kind body|part]
-
-- `--front`：模型正面朝哪個軸（Blender 座標）。Tripo 的輸出一律朝 +X（2026-11-28 量過：單圖、多視角、
-  身體、頭、髮型都是），所以預設 +x；專案正規化後的模型朝 -y。
-- `--kind body`（預設）：全身三視角 + 手、腳、頭的近拍。`part`（頭、髮型、服裝部件）：前、左、後、右、上五個視角。
-
-- 素模（Workbench、單色、無貼圖）看幾何：手指、腳趾、五官有沒有黏在一起。
-- 貼圖（Eevee、只用 BaseColor 的平光）看顏色有沒有烘進光影、接縫。
-- 近拍的位置由頂點算：手 = 左右方向最外側的頂點附近；腳 = 最低的 6% 高度；頭 = 最高的 15% 高度。
-  只適用 A 字站姿的人形。
-- 輸出 PNG 檔名：<視角>_<模式>.png。
+        [--res 1024] [--front +x] [--kind body|part|prop] [--ref-sheet <參考圖>]
 """
 
 import pathlib
 import sys
 
-import bpy
-import numpy as np
-from mathutils import Vector
+sys.dont_write_bytecode = True
+
+import bpy  # noqa: E402
+import numpy as np  # noqa: E402
+from mathutils import Vector  # noqa: E402
 
 
 def parse_args() -> tuple:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     if len(argv) < 2:
-        raise SystemExit("用法：-- <模型.glb> <輸出資料夾> [--res 1024]")
-    def opt(name: str, default: str) -> str:
+        raise SystemExit("用法：-- <模型.glb> <輸出資料夾> [--res 1024] [--front +x] [--kind body|part|prop] [--ref-sheet <圖>]")
+
+    def opt(name: str, default: str | None) -> str | None:
         return argv[argv.index(name) + 1] if name in argv else default
 
     axes = {"+x": (1, 0, 0), "-x": (-1, 0, 0), "+y": (0, 1, 0), "-y": (0, -1, 0)}
-    front = Vector(axes[opt("--front", "+x")])
-    kind = opt("--kind", "body")
-    res = int(opt("--res", "1024"))
-    # 輸出要用絕對路徑：沒有 .blend 時，Blender 把相對的算圖路徑當成相對於磁碟根目錄
-    return pathlib.Path(argv[0]).resolve(), pathlib.Path(argv[1]).resolve(), res, front, kind
+    front = Vector(axes[str(opt("--front", "+x"))])
+    kind = str(opt("--kind", "body"))
+    res = int(str(opt("--res", "1024")))
+    ref_raw = opt("--ref-sheet", None)
+    ref_path = pathlib.Path(ref_raw).resolve() if ref_raw else None
+    return pathlib.Path(argv[0]).resolve(), pathlib.Path(argv[1]).resolve(), res, front, kind, ref_path
 
 
 def import_model(path: pathlib.Path) -> list:
@@ -58,13 +52,13 @@ def world_vertices(objs: list) -> np.ndarray:
 
 
 def set_engine(scene, mode: str) -> None:
-    if mode == "clay":
+    if mode in ("clay", "wire"):
         scene.render.engine = "BLENDER_WORKBENCH"
         sh = scene.display.shading
         sh.light = "STUDIO"
-        sh.color_type = "SINGLE"
+        sh.color_type = "MATERIAL" if mode == "wire" else "SINGLE"
         sh.single_color = (0.72, 0.72, 0.72)
-        sh.show_cavity = True
+        sh.show_cavity = mode == "clay"
         sh.cavity_type = "WORLD"
         sh.show_specular_highlight = False
     else:
@@ -81,7 +75,7 @@ def setup_world(scene) -> None:
     if hasattr(world, "use_nodes") and not world.use_nodes:
         world.use_nodes = True
     bg = world.node_tree.nodes.get("Background")
-    bg.inputs[0].default_value = (1.0, 1.0, 1.0, 1.0)
+    bg.inputs[0].default_value = (0.88, 0.88, 0.88, 1.0)
     bg.inputs[1].default_value = 1.0
     scene.world = world
     scene.view_settings.view_transform = "Standard"
@@ -108,8 +102,113 @@ def render(scene, out: pathlib.Path) -> None:
     bpy.data.objects.remove(cam, do_unlink=True)
 
 
+def render_wireframe(scene, objs: list, center: Vector, direction: Vector, ortho_size: float, out: pathlib.Path) -> None:
+    """以非破壞性複本疊加細黑線框材質算圖（無頭背景模式穩定可用）。"""
+    base_mat = bpy.data.materials.new("_wire_base")
+    base_mat.diffuse_color = (0.78, 0.78, 0.78, 1.0)
+    wire_mat = bpy.data.materials.new("_wire_edge")
+    wire_mat.diffuse_color = (0.08, 0.08, 0.10, 1.0)
+
+    clones = []
+    thickness = max(ortho_size * 0.0018, 0.0005)
+    for o in objs:
+        dup = o.copy()
+        dup.data = o.data.copy()
+        dup.hide_render = False
+        o.hide_render = True
+        dup.data.materials.clear()
+        dup.data.materials.append(base_mat)
+        dup.data.materials.append(wire_mat)
+        mod = dup.modifiers.new("_wire", "WIREFRAME")
+        mod.thickness = thickness
+        mod.use_replace = False
+        mod.material_offset = 1
+        bpy.context.scene.collection.objects.link(dup)
+        clones.append(dup)
+
+    set_engine(scene, "wire")
+    make_camera(scene, center, direction, ortho_size)
+    render(scene, out)
+
+    for dup in clones:
+        me = dup.data
+        bpy.data.objects.remove(dup, do_unlink=True)
+        bpy.data.meshes.remove(me, do_unlink=True)
+    for o in objs:
+        o.hide_render = False
+    bpy.data.materials.remove(base_mat, do_unlink=True)
+    bpy.data.materials.remove(wire_mat, do_unlink=True)
+
+
+def _load_rgba(path: pathlib.Path) -> np.ndarray:
+    img = bpy.data.images.load(str(path), check_existing=False)
+    w, h = img.size
+    buf = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(buf)
+    bpy.data.images.remove(img, do_unlink=True)
+    # Blender 像素原點在左下角；轉成上到下 (h, w, 4) 便於拼圖
+    return buf.reshape(h, w, 4)[::-1].copy()
+
+
+def _resize_nn(arr: np.ndarray, out_h: int, out_w: int) -> np.ndarray:
+    h, w = arr.shape[:2]
+    ys = np.minimum((np.arange(out_h) * h) // out_h, h - 1)
+    xs = np.minimum((np.arange(out_w) * w) // out_w, w - 1)
+    return arr[np.ix_(ys, xs)]
+
+
+def _save_rgba(arr: np.ndarray, dest: pathlib.Path) -> None:
+    h, w = arr.shape[:2]
+    img = bpy.data.images.new("_sheet_tmp", width=w, height=h, alpha=True)
+    img.pixels.foreach_set(arr[::-1].astype(np.float32).ravel())
+    img.filepath_raw = str(dest)
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img, do_unlink=True)
+
+
+def stitch_4plus1(out_dir: pathlib.Path, tile_paths: list[pathlib.Path], ref_sheet: pathlib.Path | None) -> pathlib.Path:
+    """拼出 3×2 四+一視角驗收總覽圖（正面／左側／背面／3/4 貼圖／線框／素模或右上角原稿）。"""
+    tiles = [_load_rgba(p) for p in tile_paths if p.is_file()]
+    if not tiles:
+        return out_dir / "_sheet_4plus1.png"
+    th, tw = tiles[0].shape[:2]
+    pad = 12
+    cols, rows = 3, 2
+    canvas_h = rows * th + (rows + 1) * pad
+    canvas_w = cols * tw + (cols + 1) * pad
+    canvas = np.ones((canvas_h, canvas_w, 4), dtype=np.float32)
+    canvas[:, :, :3] = 0.14
+
+    for idx, t in enumerate(tiles[: cols * rows]):
+        r, c = divmod(idx, cols)
+        y0 = pad + r * (th + pad)
+        x0 = pad + c * (tw + pad)
+        if t.shape[0] != th or t.shape[1] != tw:
+            t = _resize_nn(t, th, tw)
+        canvas[y0 : y0 + th, x0 : x0 + tw] = t
+
+    # B 層原稿對照：右上角嵌入 ref_sheet 縮圖（若提供）
+    if ref_sheet is not None and ref_sheet.is_file():
+        ref = _load_rgba(ref_sheet)
+        rh, rw = ref.shape[:2]
+        max_w = int(tw * 0.85)
+        max_h = int(th * 0.45)
+        scale = min(max_w / max(rw, 1), max_h / max(rh, 1))
+        nw, nh = max(1, int(rw * scale)), max(1, int(rh * scale))
+        thumb = _resize_nn(ref, nh, nw)
+        y0 = pad + 8
+        x0 = canvas_w - pad - 8 - nw
+        canvas[y0 - 4 : y0 + nh + 4, x0 - 4 : x0 + nw + 4, :3] = 0.95
+        canvas[y0 : y0 + nh, x0 : x0 + nw] = thumb
+
+    dest = out_dir / "_sheet_4plus1.png"
+    _save_rgba(canvas, dest)
+    return dest
+
+
 def main() -> int:
-    glb, out_dir, res, front, kind = parse_args()
+    glb, out_dir, res, front, kind, ref_path = parse_args()
     out_dir.mkdir(parents=True, exist_ok=True)
     objs = import_model(glb)
     scene = bpy.context.scene
@@ -124,11 +223,42 @@ def main() -> int:
     center = Vector(((lo + hi) / 2).tolist())
 
     up = Vector((0, 0, 1))
-    left = up.cross(front)  # 角色自己的左側（面向 F、頭朝上時，右 = F × 上）
+    left = up.cross(front)  # 面向 F、頭朝上時，角色的左側 = Z × F
     back = -front
-    lat = 0 if abs(left.x) > 0.5 else 1  # 左右方向是哪一軸
+    lat = 0 if abs(left.x) > 0.5 else 1
     lat_sign = left.x if lat == 0 else left.y
-    span = float(max(np.ptp(v[:, 0]), np.ptp(v[:, 1]), height)) * 1.08
+    span = float(max(np.ptp(v[:, 0]), np.ptp(v[:, 1]), height)) * 1.12
+    q3 = (front * 0.72 + left * 0.62 + up * 0.25).normalized()
+
+    if kind == "prop":
+        shots = [
+            ("front", center, front, span),
+            ("left", center, left, span),
+            ("back", center, back, span),
+            ("q3", center, q3, span),
+        ]
+        set_engine(scene, "tex")
+        for name, c, d, size in shots:
+            make_camera(scene, c, d, size)
+            render(scene, out_dir / f"{name}_tex.png")
+        set_engine(scene, "clay")
+        make_camera(scene, center, q3, span)
+        render(scene, out_dir / "q3_clay.png")
+        render_wireframe(scene, objs, center, q3, span, out_dir / "q3_wire.png")
+        sheet = stitch_4plus1(
+            out_dir,
+            [
+                out_dir / "front_tex.png",
+                out_dir / "left_tex.png",
+                out_dir / "back_tex.png",
+                out_dir / "q3_tex.png",
+                out_dir / "q3_wire.png",
+                out_dir / "q3_clay.png",
+            ],
+            ref_path,
+        )
+        print(f"review_render: 6 張 + 拼圖 → {sheet}")
+        return 0
 
     if kind == "part":
         shots = [
@@ -144,7 +274,6 @@ def main() -> int:
             ("full_left", center, left, height * 1.08),
             ("full_back", center, back, height * 1.08),
         ]
-        # 角色的右手在左右軸的負側（相對於左側方向）
         right_idx = int(np.argmin(v[:, lat] * lat_sign))
         left_idx = int(np.argmax(v[:, lat] * lat_sign))
         for label, idx, outward in (("hand_r", right_idx, -left), ("hand_l", left_idx, left)):

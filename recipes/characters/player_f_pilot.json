@@ -21,7 +21,9 @@
       }
     },
     "sockets": [
-      { "name": "staff_socket", "bone": "mixamorig:LeftHand", "along": 0.55, "palm_cm": 2.5 }
+      { "name": "socket_hand_r", "bone": "mixamorig:RightHand", "along": 0.55, "palm_cm": 2.5 },
+      { "name": "socket_hand_l", "bone": "mixamorig:LeftHand", "along": 0.55, "palm_cm": 2.5 },
+      { "name": "socket_head", "bone": "mixamorig:Head", "offset_cm": [0.0, 0.0, 0.0] }
     ]
   },
   "parts": {
@@ -40,10 +42,26 @@
       "${PROJECT}/recipes/parts/shoes_robe_f.json"
     ]
   },
+  "equipped_props": {
+    "weapon_oak_staff": {
+      "glb": "${ART_SOURCE}/downloads/gemini_build_assets/05_mage_crystal_staff/05_mage_crystal_staff.glb",
+      "socket": "socket_hand_r",
+      "origin_offset_m": [0.0, 0.0, 0.18],
+      "scale": 0.9,
+      "length_m": 1.483,
+      "grip_m": 0.905
+    },
+    "shield_round_01": {
+      "glb": "${ART_SOURCE}/downloads/gemini_build_assets/12_viking_round_shield/12_viking_round_shield.glb",
+      "socket": "socket_hand_l",
+      "origin_offset_m": [0.0, 0.075, 0.0],
+      "scale": 0.78
+    }
+  },
   "animations": {
     "staff_check": {
-      "length_m": 1.7,
-      "grip_m": 1.05
+      "length_m": 1.483,
+      "grip_m": 0.905
     },
     "clips": {
       "idle": {
@@ -52,8 +70,13 @@
         "loop": true,
         "pose_fix": {
           "lean_target_deg": 2.0,
-          "arm_out_deg": 3.0,
-          "staff_left": true,
+          "arm_out_deg": 4.0,
+          "staff_right": {
+            "upper": [-0.20, -0.96, 0.08],
+            "fore": [-0.08, 0.02, 1.0],
+            "hand": [0.0, 0.12, 1.0],
+            "palm": [1.0, 0.0, 0.0]
+          },
           "head_pitch_deg": -6.0
         }
       },
@@ -62,13 +85,13 @@
         "path": "${ART_SOURCE}/mixamo/rigged/pro_sword_and_shield_pack/sword and shield run.fbx",
         "loop": true,
         "pose_fix": {
-          "lean_target_deg": 12.0,
-          "arm_out_deg": 8.0,
-          "staff_left": {
-            "upper": [0.25, -0.93, -0.05],
-            "fore": [0.15, 0.1, 1.0],
-            "hand": [0.0, -0.7, 0.71],
-            "palm": [-0.99, -0.12, 0.0]
+          "lean_target_deg": 11.0,
+          "arm_out_deg": 5.0,
+          "staff_right": {
+            "upper": [-0.32, -0.9, -0.02],
+            "fore": [-0.22, -0.14, 0.96],
+            "hand": [0.0, -0.68, 0.73],
+            "palm": [0.99, -0.12, 0.0]
           },
           "head_pitch_deg": -5.0
         }
@@ -79,14 +102,34 @@
         "loop": false,
         "pose_fix": {
           "lean_target_deg": 4.0,
-          "arm_out_deg": 7.0,
-          "staff_left": true,
+          "arm_out_deg": 5.0,
+          "staff_right": "curl_only",
           "declip": true,
           "head_pitch_deg": 0.0
         }
       }
     },
-    "hand_layers": {}
+    "hand_layers": {
+      "hand_l_shield": {
+        "side": "left",
+        "mode": "bake_per_clip",
+        "clip_poses": {
+          "idle": {
+            "upper": [0.28, -0.94, 0.14],
+            "fore": [0.05, -0.05, 0.99],
+            "hand": [0.05, 0.05, 0.99],
+            "palm": [-0.99, 0.0, 0.1]
+          },
+          "run": {
+            "upper": [0.32, -0.91, 0.2],
+            "fore": [0.02, -0.04, 0.99],
+            "hand": [0.02, 0.05, 0.99],
+            "palm": [-0.99, 0.0, 0.08]
+          }
+        },
+        "prop_ref": "shield_round_01"
+      }
+    }
   },
   "export": {
     "mode": "split",

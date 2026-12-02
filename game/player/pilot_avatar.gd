@@ -1,8 +1,10 @@
 class_name PilotAvatar
 extends Node3D
-## 角色試作（docs/reports/pilot-character-f.md）的外觀：優先載入分檔（rig_f.glb + body_head_f.glb + parts/*.glb），
-## 並保留單檔 pilot_f.glb 備援。身體用 character_body.gdshader，可穿戴部件共用 character_part.gdshader。
+## 角色試作（docs/reports/pilot-character-f.md）的外觀：優先載入分檔
+## （rig_f.glb + body_head_f.glb + parts/*.glb + props/*.glb），並保留單檔 pilot_f.glb 備援。
+## 身體用 character_body.gdshader，可穿戴部件共用 character_part.gdshader。
 ## 動作用 AnimationTree：待機與跑步依移動速度交叉淡入，跑步的播放速度跟著移動速度；
+## 持盾時同步疊加左手單臂軌道（idle__hand_l_shield / run__hand_l_shield）；
 ## 施法是 OneShot：站著時全身播，移動時只蓋上半身（脊椎以上），腿照跑。
 ## 給情境 pilot_character 與試玩用（arena 的命令列 --pilot_model）；模型檔不進版控，找不到時 available() 為 false。
 
@@ -10,6 +12,9 @@ const MODEL_DIR: String = "res://assets/models/review/pilot_f/"
 const RIG_PATH: String = MODEL_DIR + "rig_f.glb"
 const BODY_PATH: String = MODEL_DIR + "body_head_f.glb"
 const PARTS_DIR: String = MODEL_DIR + "parts/"
+const PROPS_DIR: String = MODEL_DIR + "props/"
+const STAFF_PROP_PATH: String = PROPS_DIR + "weapon_oak_staff.glb"
+const SHIELD_PROP_PATH: String = PROPS_DIR + "shield_round_01.glb"
 const MODEL_PATH: String = MODEL_DIR + "pilot_f.glb"
 const MASK_PREFIX: String = MODEL_DIR + "pilot_f_mask_"
 const BODY_SHADER: String = "res://game/player/character_body.gdshader"
@@ -23,10 +28,10 @@ const DEFAULT_PART_IDS: Dictionary[String, String] = {
 	"bottom": "bottom_robe_f",
 	"shoes": "shoes_robe_f",
 }
-const LOOPED: Array[String] = ["idle", "run"]
+const LOOPED: Array[String] = ["idle", "run", "idle__hand_l_shield", "run__hand_l_shield"]
 ## 模型正面朝 +Z（glTF），玩家節點的正面是 -Z（Arena.facing_to_yaw）。
 const MODEL_YAW: float = PI
-## 灰盒法杖：長度、握點離杖底的距離、半徑（公尺）；和匯出設定的 staff 相同。
+## 灰盒法杖備援參數（僅於找不到 props/weapon_oak_staff.glb 時使用）。
 const STAFF_LENGTH: float = 1.7
 const STAFF_GRIP: float = 1.05
 const STAFF_RADIUS: float = 0.016
@@ -50,8 +55,9 @@ const BLINK_INTERVAL: Vector2 = Vector2(2.5, 5.5)
 const BLINK_CLOSE: float = 0.06
 const BLINK_HOLD: float = 0.04
 const BLINK_OPEN: float = 0.09
-## 施法只蓋這些骨頭與它們的子骨頭（名稱的結尾）。
+## 施法與左手持盾單臂層的起始骨頭（名稱結尾）。
 const UPPER_BODY_ROOT: String = "Spine1"
+const LEFT_ARM_ROOT: String = "LeftArm"
 
 var model: Node3D
 var anim: AnimationPlayer
@@ -62,12 +68,18 @@ var parts: Dictionary[String, MeshInstance3D] = {}
 var part_materials: Dictionary[String, ShaderMaterial] = {}
 var is_split: bool = false
 var socket: Node3D
+var socket_hand_r: Node3D
+var socket_hand_l: Node3D
+var socket_head: Node3D
 var staff: Node3D
+var shield: Node3D
 ## 眨眼（情境要固定畫面時用 set_blink，會把它關掉）。
 var blink_enabled: bool = true
 var _cast_clip: String = "cast"
 var _run_blend: float = 0.0
 var _moving: bool = false
+var _shield_visible: bool = false
+var _pose_tree_mode: bool = false
 var _blink_wait: float = 1.0
 var _blink_time: float = -1.0
 var _blink_rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -85,7 +97,7 @@ static func available() -> bool:
 	return split_available() or ResourceLoader.exists(MODEL_PATH)
 
 
-## 載入模型、換材質、掛法杖、建 AnimationTree。缺東西時回傳 false（missing 說明缺什麼）。
+## 載入模型、換材質、掛法杖與圓盾、建 AnimationTree。缺東西時回傳 false（missing 說明缺什麼）。
 func setup(missing: Array[String]) -> bool:
 	if split_available():
 		return _setup_split(missing)
@@ -99,13 +111,18 @@ func _setup_split(missing: Array[String]) -> bool:
 	add_child(model)
 	skeleton = _find(model, "Skeleton3D") as Skeleton3D
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	socket = model.find_child("staff_socket", true, false) as Node3D
+	socket_hand_r = model.find_child("socket_hand_r", true, false) as Node3D
+	socket_hand_l = model.find_child("socket_hand_l", true, false) as Node3D
+	socket_head = model.find_child("socket_head", true, false) as Node3D
+	socket = socket_hand_r
+	if socket == null:
+		socket = model.find_child("staff_socket", true, false) as Node3D
 	if skeleton == null:
 		missing.append("Skeleton3D")
 	if anim == null:
 		missing.append("AnimationPlayer")
 	if socket == null:
-		missing.append("staff_socket")
+		missing.append("socket_hand_r")
 	if not missing.is_empty():
 		return false
 
@@ -188,6 +205,8 @@ func _finalize_setup() -> bool:
 	set_hair_visible(true)
 	wear(GARMENTS)
 	_attach_staff()
+	_attach_shield()
+	set_shield_visible(false)
 	return true
 
 
@@ -237,6 +256,15 @@ func set_hide_crown(on: bool) -> void:
 		part_materials["hair"].set_shader_parameter("hide_crown", 1.0 if on else 0.0)
 
 
+## 切換左手圓盾顯示，並於 AnimationTree 同步開關左手持盾單臂層。
+func set_shield_visible(on: bool) -> void:
+	_shield_visible = on
+	if shield != null:
+		shield.visible = on
+	if tree != null and not _pose_tree_mode and _has_shield_layers():
+		tree.set("parameters/left_shield_layer/blend_amount", 1.0 if on else 0.0)
+
+
 ## AO 開關：身體與分檔部件統一由 shader 的 ao_strength 控制；單檔備援用材質的 ao_enabled。
 func set_ao(on: bool) -> void:
 	var strength: float = 1.0 if on else 0.0
@@ -263,14 +291,55 @@ func pose(clip: String, ratio: float) -> void:
 	anim.pause()
 
 
+## 停在指定影格並選擇性疊加左手持盾單臂層（情境驗證雙手掛點用）。
+func pose_with_shield(clip: String, ratio: float, shield_on: bool) -> void:
+	set_shield_visible(shield_on)
+	var layer_clip: String = "%s__hand_l_shield" % clip
+	if not shield_on or not anim.has_animation(layer_clip):
+		pose(clip, ratio)
+		return
+	anim.stop()
+	if tree != null:
+		tree.queue_free()
+	_pose_tree_mode = true
+	tree = AnimationTree.new()
+	tree.name = "PoseShieldTree"
+	model.add_child(tree)
+	tree.anim_player = tree.get_path_to(anim)
+	var root: AnimationNodeBlendTree = AnimationNodeBlendTree.new()
+	var base_node: AnimationNodeAnimation = AnimationNodeAnimation.new()
+	base_node.animation = clip
+	var layer_node: AnimationNodeAnimation = AnimationNodeAnimation.new()
+	layer_node.animation = layer_clip
+	var blend: AnimationNodeBlend2 = AnimationNodeBlend2.new()
+	blend.filter_enabled = true
+	for path: NodePath in _bone_chain_paths(LEFT_ARM_ROOT):
+		blend.set_filter_path(path, true)
+	root.add_node("base", base_node, Vector2(0, 0))
+	root.add_node("layer", layer_node, Vector2(0, 200))
+	root.add_node("blend", blend, Vector2(240, 100))
+	root.connect_node("blend", 0, "base")
+	root.connect_node("blend", 1, "layer")
+	root.connect_node("output", 0, "blend")
+	tree.tree_root = root
+	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	tree.active = true
+	tree.set("parameters/blend/blend_amount", 1.0)
+	tree.advance(0.0)
+	var target_sec: float = anim.get_animation(clip).length * ratio
+	if target_sec > 0.0:
+		tree.advance(target_sec)
+
+
 ## 開始用 AnimationTree 驅動（試玩）。cast_clip：攻擊時播哪一個施法動作。
 func start_tree(cast_clip: String = "cast") -> void:
 	anim.stop()
-	if tree != null and cast_clip == _cast_clip:
+	if tree != null and not _pose_tree_mode and cast_clip == _cast_clip:
 		tree.active = true
 		return
 	if tree != null:
 		tree.queue_free()
+	_pose_tree_mode = false
 	_cast_clip = cast_clip
 	tree = AnimationTree.new()
 	tree.name = "AnimationTree"
@@ -278,11 +347,13 @@ func start_tree(cast_clip: String = "cast") -> void:
 	tree.anim_player = tree.get_path_to(anim)
 	tree.tree_root = _build_tree()
 	tree.active = true
+	if _has_shield_layers():
+		tree.set("parameters/left_shield_layer/blend_amount", 1.0 if _shield_visible else 0.0)
 
 
 ## 每格呼叫：speed = 水平移動速度（公尺／秒）。
 func drive(speed: float, delta: float) -> void:
-	if tree == null:
+	if tree == null or _pose_tree_mode:
 		return
 	_moving = speed > MOVING_SPEED
 	var target: float = 1.0 if _moving else 0.0
@@ -290,11 +361,14 @@ func drive(speed: float, delta: float) -> void:
 	tree.set("parameters/locomotion/blend_amount", _run_blend)
 	var scale: float = clampf(speed / RUN_CLIP_SPEED, RUN_SPEED_MIN, RUN_SPEED_MAX)
 	tree.set("parameters/run_speed/scale", scale if target > 0.0 else 1.0)
+	if _has_shield_layers():
+		tree.set("parameters/shield_locomotion/blend_amount", _run_blend)
+		tree.set("parameters/shield_run_speed/scale", scale if target > 0.0 else 1.0)
 
 
 ## 出手一次：播施法（interval = 攻擊間隔，片段比它長時加速）。
 func cast(interval: float) -> void:
-	if tree == null:
+	if tree == null or _pose_tree_mode:
 		return
 	var length: float = anim.get_animation(_cast_clip).length
 	var span: float = maxf(CAST_MIN_TIME, interval)
@@ -302,6 +376,10 @@ func cast(interval: float) -> void:
 	tree.set("parameters/cast_upper_speed/scale", maxf(1.0, length / span))
 	var fire: String = "cast_upper" if _moving else "cast"
 	tree.set("parameters/%s/request" % fire, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
+func _has_shield_layers() -> bool:
+	return anim.has_animation("idle__hand_l_shield") and anim.has_animation("run__hand_l_shield")
 
 
 func _build_tree() -> AnimationNodeBlendTree:
@@ -327,7 +405,7 @@ func _build_tree() -> AnimationNodeBlendTree:
 	cast_upper.fadein_time = CAST_FADE_IN
 	cast_upper.fadeout_time = CAST_FADE_OUT
 	cast_upper.filter_enabled = true
-	for path: NodePath in _upper_body_paths():
+	for path: NodePath in _bone_chain_paths(UPPER_BODY_ROOT):
 		cast_upper.set_filter_path(path, true)
 	root.add_node("idle", idle, Vector2(0, 0))
 	root.add_node("run", run, Vector2(0, 200))
@@ -348,16 +426,40 @@ func _build_tree() -> AnimationNodeBlendTree:
 	root.connect_node("cast_upper", 1, "cast_upper_speed")
 	root.connect_node("cast", 0, "cast_upper")
 	root.connect_node("cast", 1, "cast_speed")
-	root.connect_node("output", 0, "cast")
+	if _has_shield_layers():
+		var sh_idle: AnimationNodeAnimation = AnimationNodeAnimation.new()
+		sh_idle.animation = "idle__hand_l_shield"
+		var sh_run: AnimationNodeAnimation = AnimationNodeAnimation.new()
+		sh_run.animation = "run__hand_l_shield"
+		var sh_run_speed: AnimationNodeTimeScale = AnimationNodeTimeScale.new()
+		var sh_loco: AnimationNodeBlend2 = AnimationNodeBlend2.new()
+		sh_loco.sync = false
+		var sh_layer: AnimationNodeBlend2 = AnimationNodeBlend2.new()
+		sh_layer.filter_enabled = true
+		for path: NodePath in _bone_chain_paths(LEFT_ARM_ROOT):
+			sh_layer.set_filter_path(path, true)
+		root.add_node("shield_idle", sh_idle, Vector2(400, 800))
+		root.add_node("shield_run", sh_run, Vector2(400, 1000))
+		root.add_node("shield_run_speed", sh_run_speed, Vector2(600, 1000))
+		root.add_node("shield_locomotion", sh_loco, Vector2(800, 880))
+		root.add_node("left_shield_layer", sh_layer, Vector2(1020, 320))
+		root.connect_node("shield_run_speed", 0, "shield_run")
+		root.connect_node("shield_locomotion", 0, "shield_idle")
+		root.connect_node("shield_locomotion", 1, "shield_run_speed")
+		root.connect_node("left_shield_layer", 0, "cast")
+		root.connect_node("left_shield_layer", 1, "shield_locomotion")
+		root.connect_node("output", 0, "left_shield_layer")
+	else:
+		root.connect_node("output", 0, "cast")
 	return root
 
 
-## 上半身（UPPER_BODY_ROOT 與它的子骨頭）的軌道路徑，相對 AnimationPlayer 的 root。
-func _upper_body_paths() -> Array[NodePath]:
+## 指定起始骨頭（名稱結尾）與其全部子骨頭的軌道路徑，相對 AnimationPlayer 的 root。
+func _bone_chain_paths(root_suffix: String) -> Array[NodePath]:
 	var out: Array[NodePath] = []
 	var root_bone: int = -1
 	for bone: int in skeleton.get_bone_count():
-		if skeleton.get_bone_name(bone).ends_with(UPPER_BODY_ROOT):
+		if skeleton.get_bone_name(bone).ends_with(root_suffix):
 			root_bone = bone
 	if root_bone < 0:
 		return out
@@ -375,11 +477,17 @@ func _attach_staff() -> void:
 	staff = Node3D.new()
 	staff.name = "Staff"
 	socket.add_child(staff)
-	# 掛點跟著骨架縮放（Mixamo 0.01），法杖用公尺建，所以抵銷縮放。
+	# 掛點跟著骨架縮放（Mixamo 0.01），道具用公尺建，所以抵銷縮放。
 	var socket_scale: float = socket.global_basis.get_scale().x
 	if socket_scale > 0.0:
 		staff.scale = Vector3.ONE / socket_scale
-	# glTF 匯出時節點區域軸從 Blender +Y 轉為 -Z，沿自己 Y 軸建的法杖需繞 X 轉 -90°。
+	if socket_hand_r != null and ResourceLoader.exists(STAFF_PROP_PATH):
+		var prop_scene: PackedScene = load(STAFF_PROP_PATH) as PackedScene
+		if prop_scene != null:
+			var inst: Node3D = prop_scene.instantiate() as Node3D
+			staff.add_child(inst)
+			return
+	# 舊單檔備援：沿自己 Y 軸建灰盒法杖，需繞 X 轉 -90° 對應舊掛點軸向。
 	staff.rotation.x = -PI / 2.0
 	var shaft: MeshInstance3D = MeshInstance3D.new()
 	var cylinder: CylinderMesh = CylinderMesh.new()
@@ -406,6 +514,22 @@ func _attach_staff() -> void:
 	crystal.mesh = sphere
 	crystal.position.y = STAFF_LENGTH - STAFF_GRIP + CRYSTAL_RADIUS
 	staff.add_child(crystal)
+
+
+func _attach_shield() -> void:
+	if socket_hand_l == null or not ResourceLoader.exists(SHIELD_PROP_PATH):
+		return
+	var prop_scene: PackedScene = load(SHIELD_PROP_PATH) as PackedScene
+	if prop_scene == null:
+		return
+	shield = Node3D.new()
+	shield.name = "Shield"
+	socket_hand_l.add_child(shield)
+	var socket_scale: float = socket_hand_l.global_basis.get_scale().x
+	if socket_scale > 0.0:
+		shield.scale = Vector3.ONE / socket_scale
+	var inst: Node3D = prop_scene.instantiate() as Node3D
+	shield.add_child(inst)
 
 
 ## 可穿戴部件材質：共用 character_part.gdshader，讀取 glTF PBR 貼圖與可選 cap／dye 遮罩。

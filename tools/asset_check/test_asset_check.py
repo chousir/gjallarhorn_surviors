@@ -248,6 +248,10 @@ def test_baseline_8acba42_regression() -> None:
                     "leg_poke_max_pct": 12.0,
                     "stretch_over_1_5_max_pct": 45.0,
                 },
+                "anatomy": {
+                    "right_hand_behind_cross_frames": 12,
+                    "left_hand_behind_cross_frames": 0,
+                },
             }
         }
     }
@@ -259,6 +263,7 @@ def test_baseline_8acba42_regression() -> None:
         "shield_hits:run",
         "posture_lean:run",
         "posture_head_pitch:run",
+        "anatomy_right_hand_behind_cross_frames:run",
         "hair_cap_poke:run",
         "hair_in_body:run",
         "baseline_arm_in_cloth:run",

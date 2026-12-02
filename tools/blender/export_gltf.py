@@ -20,6 +20,7 @@ sys.path.insert(0, str(BLENDER_DIR))
 sys.path.insert(0, str(BLENDER_DIR.parent / "pipeline"))
 
 import normalize as nm  # noqa: E402
+import prep_prop as pprop  # noqa: E402
 import recipe as pr  # noqa: E402
 
 
@@ -264,6 +265,25 @@ def _export_character_split(loaded: dict[str, Any], art_override: str | None) ->
         )
         manifest["parts"].setdefault(p_slot, []).append(p_id)
         log(f"部件匯出：{part_glb.name}（{part_glb.stat().st_size} bytes，遮罩 {list(copied_masks.keys())}）")
+
+    # 4. 整備手持道具（不降面不重烘，只做握點歸零、AO 下限與 WEBP 匯出）
+    props_cfg = rec.get("equipped_props", {})
+    if isinstance(props_cfg, dict) and props_cfg:
+        pipe_path = pathlib.Path(rec.get("defaults", proj / "pipelines/p1_player.json"))
+        ao_floor = 0.4
+        if pipe_path.is_file():
+            pipe_cfg = json.loads(pipe_path.read_text(encoding="utf-8"))
+            ao_floor = float(pipe_cfg.get("pbr_rules", {}).get("ao_floor", 0.4))
+        props_out_dir = out_dir / "props"
+        manifest["props"] = {}
+        for prop_id, spec in props_cfg.items():
+            if not isinstance(spec, dict) or not spec.get("glb"):
+                continue
+            p_meta = pprop.prepare_one_prop(prop_id, spec, props_out_dir, ao_floor, img_fmt, img_q)
+            manifest["props"][prop_id] = {
+                "glb": f"props/{prop_id}.glb",
+                "socket": p_meta["socket"],
+            }
 
     (out_dir / "character_manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",

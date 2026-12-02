@@ -298,6 +298,22 @@ def check_baseline_regression(
                         }
                     )
 
+        # 人體解剖合理性閘門（偵測手臂反折到背後跨中線）
+        anatomy = entry.get("anatomy") if isinstance(entry.get("anatomy"), dict) else {}
+        for side_key, label_zh in (
+            ("right_hand_behind_cross_frames", "右手反折至背後跨過中線"),
+            ("left_hand_behind_cross_frames", "左手反折至背後跨過中線"),
+        ):
+            bad_f = int(anatomy.get(side_key, 0) or 0)
+            if bad_f > 0:
+                issues.append(
+                    {
+                        "severity": "FAIL",
+                        "check": f"anatomy_{side_key}:{clip_name}",
+                        "detail": f"{label_zh} {bad_f} 格（檢查 T/A-Pose 重定向）",
+                    }
+                )
+
         # 長髮與戴帽穿模門檻
         hair_cap = _pick_first_float(check_after, ("hair_cap_poke_pct",))
         if hair_cap is None:
@@ -589,6 +605,10 @@ def evaluate_glb(
 
 def _infer_split_kind_slot(glb: pathlib.Path, default_kind: str, default_slot: str | None) -> tuple[str, str | None]:
     stem = glb.stem.lower()
+    if glb.parent.name.lower() == "props":
+        if stem.startswith("shield_"):
+            return ("prop", "shield")
+        return ("prop", "weapon")
     if stem.startswith("rig_"):
         return ("character", None)
     for prefix, slot in PART_PREFIX_SLOTS:
@@ -623,6 +643,8 @@ def main(argv: list[str] | None = None) -> int:
     split_dir = target.is_dir() and args.kind == "character" and (target / "parts").is_dir()
     if split_dir:
         glb_files = sorted(target.glob("*.glb")) + sorted((target / "parts").glob("*.glb"))
+        if (target / "props").is_dir():
+            glb_files += sorted((target / "props").glob("*.glb"))
     elif target.is_dir():
         glb_files = sorted(target.glob("*.glb"))
     else:
