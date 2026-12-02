@@ -13,7 +13,7 @@
 - 調參工作台（WP6B.10）：瀏覽器直接開 `tools/balance_workbench.html`。資料改了要重跑 `tools/build_workbench.gd`（產生 `tools/workbench/wb_data.js`）；改了公式程式（`Curves`、承傷、冷卻、`QualityModel`、`EffectiveAttributes`、`FormulaSet`、`CharacterStats`）要同步改 `tools/workbench/wb_formulas.js`，`check.ps1` 的黃金向量與 node 測試會擋（規劃書 WP6B.10 的實作紀錄）。
 - 掉落（WP6D.3）：卡片另乘發現率（上限 `caps.card_discovery`）；「？？？」看 `PetKeeper.source_known`。
 - 寵物只做輔助（WP6D.4，閘門 `pet_effect_problems`）；角色面板狀態頁含出戰寵物。
-- 怪物外框（WP6D.6）：`appearance.json` 的 `enemy_outline`；出招預備旗標 `EnemyView.FLAG_WINDUP`。
+- 怪物外框：`appearance.json` 的 `enemy_outline`；預備旗標 `EnemyView.FLAG_WINDUP`。
 - 不可逆操作的確認用 `ConfirmDialog`（`ui/common/`，WP6D.5），不用「再按一次」。
 - 寶箱卡池（WP6D.1）：道具的 `group`（同組互斥）、神祇卡合計權重 `gods.chest_weight_total` 與每箱上限 `max_per_chest`；資料的跨欄位閘門放 `tests/gates/data_rules.gd`。
 - 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
@@ -60,7 +60,7 @@
 - WP6D.3：新掉率的掉落感（期望預設 2.0 件、0.40 張，滿難度 3.9 件、2.8 張）；蛋 10% 的節奏；真的打倒來源怪後「？？？」才顯示、頭目真的掉蛋（情境直接寫紀錄、機率換成 1）。
 - 幼渡鴉的拾取範圍、松鼠的碎銀與發現率、幼狼的爆擊（WP6D.4）只有單元測試。
 - 狂戰怒吼冷卻 30 秒（WP6D.5）的節奏。
-- WP6D.6：頭目紅框、災主脈動、預備變亮在正常遊玩的辨識度（脈動只有單元測試）。
+- WP6D.6 外框辨識度、災主脈動（試玩第 4 項）。
 - 頭目：連招、追蹤、貼身、閃離、毒池在實際遊玩的手感與難度（情境把玩家搬到招式距離內、不閃躲）。
 - WP6A.9：橫掃 40° 的手感、數量卡疊很多張的畫面（只在 `stress_600 --extra-count=10` 看過）；變換神祇從一般神祇換成轉化神祇只有單元測試（情境走的是一般換一般）。
 - 真正打死頭目後的首殺紀錄、真正精煉成功的通知（情境直接寫資料）。
