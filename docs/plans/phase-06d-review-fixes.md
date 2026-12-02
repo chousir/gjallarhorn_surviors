@@ -235,7 +235,7 @@
 | 拆卡（裝備頁卸下卡片） | 沒有確認 | 不加：卡片回到收藏，可以再鑲，不是不可逆 |
 
 - 刪掉 `reset_armed`、`confirming_evolve`、`PauseMenu.confirming` 與字串 `UI_TALENT_RESET_CONFIRM`、`UI_PET_EVOLVE_CONFIRM`、`UI_PET_EVOLVE_CONFIRM_NOTE`、`UI_PAUSE_ABANDON_CONFIRM`。行商、鐵匠、刪除角色的視窗各自一份，沒有換成共用視窗（行為已符合，換了只是搬程式）。
-- 測試：`test_reset_confirm` 5 項；情境 `talent_swordsman`（04 改成確認視窗，加取消與 Esc）、`pet_ui`（新截圖 `04a_evolve_confirm`）、`result_screen`（`02_abandon_confirm`，加取消與 Esc）、`character_panel` 重跑通過，四張確認視窗的截圖都看過。
+- 測試：`test_reset_confirm` 5 項；情境 `talent_swordsman`（04 改成確認視窗，加取消與 Esc）、`pet_ui`（新截圖 `04a_evolve_confirm`）、`result_screen`（`02_abandon_confirm`，加取消與 Esc）、`character_panel` 重跑通過，四張確認視窗的截圖都看過；`talent_swordsman`、`pet_ui` 另以 `--scale=canvas_items`（1600×900）跑過，視窗完整置中（放棄遠征、素質重置的視窗沒在 1600×900 看過）。
 
 ### WP6D.6 頭目與災主的紅色外框
 
@@ -286,6 +286,7 @@
 
 1. 逐份讀 `CLAUDE.md`、`docs/design/01～10`、`data/README.md`，列出「用文字寫、可以機器檢查、還沒有閘門」的規則，寫成 `docs/reports/gate-inventory.md`（規則、出處、檢查方法、成本、指派到哪個工作包）。
 2. 成本低的當場補（例：資料 ID 前綴與 `02-naming.md` 一致、每個技能都有翻譯鍵與圖示佔位、每個地圖檔的必要欄位）。其餘指派到 6E～6I 對應的工作包。
+3. 候選（WP6D.5 留下）：不可逆操作不用「再按一次」，一律 `ConfirmDialog`——例如翻譯表與 `ui/` 不得出現「再按一次」（`cards_page.gd` 的「再按一次取消選取」不是確認，要排除）。
 
 **範圍**：
 - 「不寫預測性註解」由閘門檢查全專案。
@@ -350,6 +351,8 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 3. 滿難度打一局：裝備、卡片、蛋的數量（報告會先給期望值）。
 4. 頭目紅框好不好認，和預警會不會混在一起。
 5. 法夫尼爾之影的扇形與第二階段是不是躲得掉了。
+6. 狂戰怒吼冷卻 30 秒的節奏（WP6D.5）。
+7. 天賦重置、素質重置、寵物進化、放棄遠征的確認視窗（WP6D.5；放棄遠征的視窗只在 1920×1080 看過）。
 
 ## 7. 收尾
 
