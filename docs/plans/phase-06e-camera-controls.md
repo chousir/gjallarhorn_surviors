@@ -37,6 +37,13 @@
 
 **驗收**：`test_camera_math`（55°、40 公尺、16:9 的地面範圍是前 16.1、後 11.0、半寬 23.5；距離上限表第 3.4 節的數字）；`test_view_frame`（yaw 0 恆等、來回換算誤差 < 1e-5）；`test_bot_run` 與凍結快照**完全不變**。
 
+**實作紀錄**（2026-12-02）：
+- `ViewFrame.around(center, half, yaw)` 建出的矩形和原本的 `Rect2(pos − half, half × 2)` 同一個算式；yaw 0 時 `to_world`、`to_local`、`aabb` 直接回傳原值。`battle.step` 仍收 `Rect2`（呼叫端傳 `aabb()`），改收 `ViewFrame` 是 WP6E.2。
+- 半寬只經 `ViewFrame.half_from(camera 區段)` 讀。`BotRun` 存在 `view_half`，**只有 `create` 會設**；用 `BotRun.new(battle)` 的情境不呼叫 `advance`，若要呼叫得先設 `view_half`。
+- `test_camera_math` 在凍結快照上跑（第 3.4 節的表以快照的半寬與 `spawner.view_margin` 為前提）。`max_distance` 不含 45 公尺的使用者上限（那是 WP6E.3 的 `camera.json` 欄位）。
+- 來回誤差 < 1e-5 只對生怪範圍內的點成立：Vector2 是 32 位元浮點，離 pivot 兩百公尺時誤差到 2.4e-5。
+- 查證（`dev-notes.md` 第 4 節）：`keep_aspect` 預設固定高度；旋轉靈敏度用 `screen_relative`（`relative` 會乘上 `canvas_items` 縮放）；捕捉後 `warp_mouse` 還原差 1.2 像素以內。
+
 ### WP6E.2 生怪跟著邏輯視野旋轉
 
 **改動**：
