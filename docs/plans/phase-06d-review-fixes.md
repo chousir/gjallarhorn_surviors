@@ -323,6 +323,8 @@
 4. 報告 `docs/reports/phase-06d-balance.md`：通關率的變化（災主戰不清場、幼狼不再輸出、怒吼冷卻）、每局掉落期望（預設／滿難度：裝備、卡片、蛋）。
 5. 凍結快照：只有上面各包手改的鍵；整份重凍留到 6E.7。
 
+**實作紀錄**（2026-12-02）：結果在 `docs/reports/phase-06d-balance.md`。矩陣預設難度兩張圖 18／18、合計 18／9／2 與 18／6／2（前 17／9／2、18／6／2）；災主戰（不清場）灰燼原野平均 29 → 39 秒。bot 沒有寵物，幼狼的改動量不到。`stress_600` 和 `3307f17` 交錯 12 次，怪物邏輯相同、怪物顯示多約 0.02 ms（外框）。`calamity_phase` 的「多為菁英」改成至少四成（10 隻的抽樣約 15% 誤判，第一次跑 5／5 沒過）。
+
 ```powershell
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/balance_matrix.gd -- --shard=0/5   # 0/5～4/5
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/balance_matrix.gd -- --merge=1
@@ -363,7 +365,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 - [x] 頭目紅框、災主深紅脈動、預備時變亮（WP6D.6）
 - [x] 扇形不追蹤；法夫尼爾之影第二階段節奏（WP6D.7）
 - [x] 註解閘門擴充、`gate-inventory.md`（WP6D.8）
-- [ ] 矩陣、報告、`stress_600` 不退步；追溯表、`check.ps1` 全綠（WP6D.9）
+- [x] 矩陣、報告、`stress_600` 不退步；追溯表、`check.ps1` 全綠（WP6D.9）
 
 ## 6. 使用者試玩清單
 

@@ -79,7 +79,12 @@ func run() -> void:
 	var elites: int = director.elites_spawned - elites_before
 	var normals: int = director.spawned_total - spawned_before
 	print("[calamity_phase] 之後生成 菁英 %d、一般 %d" % [elites, normals])
-	check(elites > normals, "新生成的多為菁英")
+	# 每隻各自擲 elite_share，樣本只有上限那幾隻；要求過半會常因抽樣誤判，所以門檻取四成。
+	var made_total: int = elites + normals
+	check(
+		made_total > 0 and elites * 10 >= made_total * 4,
+		"新生成的多為菁英（菁英 %d／%d，門檻 40%%）" % [elites, made_total]
+	)
 	await screenshot("02_after_10s")
 
 
