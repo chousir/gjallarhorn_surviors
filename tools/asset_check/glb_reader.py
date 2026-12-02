@@ -183,15 +183,34 @@ def _compute_world_matrices(doc: dict[str, Any]) -> dict[int, list[list[float]]]
     return world
 
 
-def _analyze_image_bytes(raw: bytes, role: str) -> dict[str, Any]:
+def _decode_rgb_array(raw: bytes) -> Any:
     if Image is None or np is None:
-        return {"analyzed": False}
+        return None
     try:
         im = Image.open(io.BytesIO(raw)).convert("RGB")
     except Exception:
+        return None
+    return np.asarray(im, dtype=np.float32) / 255.0
+
+
+def _resize_mask(mask: Any, target_h: int, target_w: int) -> Any:
+    if mask.shape[0] == target_h and mask.shape[1] == target_w:
+        return mask
+    im = Image.fromarray((mask.astype(np.uint8) * 255), mode="L").resize(
+        (target_w, target_h), resample=Image.NEAREST
+    )
+    return np.asarray(im) > 127
+
+
+def _analyze_rgb_array(
+    arr: Any,
+    role: str,
+    uv_mask: Any = None,
+    uv_mask_source: str = "self",
+) -> dict[str, Any]:
+    if arr is None or np is None:
         return {"analyzed": False}
-    w, h = im.size
-    arr = np.asarray(im, dtype=np.float32) / 255.0
+    h, w = int(arr.shape[0]), int(arr.shape[1])
     info: dict[str, Any] = {"analyzed": True, "width": w, "height": h}
     if role == "normal":
         valid = (arr[:, :, 0] + arr[:, :, 1] + arr[:, :, 2]) > 0.02
@@ -201,7 +220,10 @@ def _analyze_image_bytes(raw: bytes, role: str) -> dict[str, Any]:
         r = arr[:, :, 0]
         g = arr[:, :, 1]
         b = arr[:, :, 2]
-        valid = (r + g + b) > 0.02
+        # 烘焙未覆蓋的 UV 背景可能是 (0,0,0) 或 (1,0,0)，以 G(粗糙度) 或 B(金屬度) > 0.02 定位有效 UV 島
+        valid = (g > 0.02) | (b > 0.02)
+        if not valid.any():
+            valid = (r + g + b) > 0.02
         rv = r[valid] if valid.any() else r
         gv = g[valid] if valid.any() else g
         bv = b[valid] if valid.any() else b
@@ -214,11 +236,50 @@ def _analyze_image_bytes(raw: bytes, role: str) -> dict[str, Any]:
         info["metallic_mean"] = round(float(bv.mean()), 4)
     elif role == "base_color":
         v = arr.max(axis=2)
-        valid = v > 0.005
+        if uv_mask is not None:
+            valid = _resize_mask(uv_mask, h, w)
+            info["uv_mask_source"] = uv_mask_source
+        else:
+            # 無同材質 normal／orm 時沿用 0.02 門檻避開 WebP 在純黑 UV 背景的邊緣振鈴
+            valid = v > 0.02
+            info["uv_mask_source"] = "self_v"
         vv = v[valid] if valid.any() else v
         info["valid_uv_frac"] = round(float(valid.mean()), 4)
         info["dark_v_lt_0_05_frac"] = round(float((vv < 0.05).mean()), 4)
     return info
+
+
+def _count_isolated_verts(
+    doc: dict[str, Any],
+    bin_chunk: bytes,
+    indices_acc: int,
+    vert_count: int,
+) -> int:
+    if vert_count <= 0:
+        return 0
+    acc = doc["accessors"][indices_acc]
+    if "bufferView" not in acc:
+        return 0
+    bv = doc["bufferViews"][acc["bufferView"]]
+    comp_type = acc["componentType"]
+    fmt_char, comp_size = COMPONENT_FMT[comp_type]
+    count = int(acc["count"])
+    offset = int(bv.get("byteOffset", 0)) + int(acc.get("byteOffset", 0))
+    stride = int(bv.get("byteStride", comp_size))
+    if np is not None and stride == comp_size:
+        dtype_map = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32}
+        if comp_type in dtype_map:
+            arr = np.frombuffer(bin_chunk, dtype=dtype_map[comp_type], count=count, offset=offset)
+            valid = arr[arr < vert_count]
+            used = int(np.unique(valid).size)
+            return max(0, vert_count - used)
+    used_set: set[int] = set()
+    elem_fmt = f"<{fmt_char}"
+    for i in range(count):
+        idx_val = struct.unpack_from(elem_fmt, bin_chunk, offset + i * stride)[0]
+        if 0 <= idx_val < vert_count:
+            used_set.add(int(idx_val))
+    return max(0, vert_count - len(used_set))
 
 
 def _image_role_map(doc: dict[str, Any]) -> dict[int, tuple[str, str]]:
@@ -251,7 +312,11 @@ def _image_role_map(doc: dict[str, Any]) -> dict[int, tuple[str, str]]:
     return roles
 
 
-def inspect_glb(path: pathlib.Path, check_weights: bool = True) -> dict[str, Any]:
+def inspect_glb(
+    path: pathlib.Path,
+    check_weights: bool = True,
+    weight_sum_tol: float = 0.005,
+) -> dict[str, Any]:
     """解析單一 GLB 並回傳完整幾何、節點、骨架權重與貼圖實測數據。"""
     doc, bin_chunk = read_glb_chunks(path)
     world_mats = _compute_world_matrices(doc)
@@ -267,6 +332,7 @@ def inspect_glb(path: pathlib.Path, check_weights: bool = True) -> dict[str, Any
 
     node_records: list[dict[str, Any]] = []
     mesh_world_map: dict[int, list[list[float]]] = {}
+    mesh_skinned_map: dict[int, bool] = {}
     for idx, nd in enumerate(nodes):
         wm = world_mats.get(idx, _mat4_identity())
         local_scale = tuple(float(x) for x in nd.get("scale", [1.0, 1.0, 1.0]))
@@ -285,7 +351,9 @@ def inspect_glb(path: pathlib.Path, check_weights: bool = True) -> dict[str, Any
         }
         node_records.append(rec)
         if "mesh" in nd:
-            mesh_world_map[int(nd["mesh"])] = wm
+            mi_idx = int(nd["mesh"])
+            mesh_world_map[mi_idx] = wm
+            mesh_skinned_map[mi_idx] = "skin" in nd
 
     mesh_records: list[dict[str, Any]] = []
     total_tris = 0
@@ -296,9 +364,11 @@ def inspect_glb(path: pathlib.Path, check_weights: bool = True) -> dict[str, Any
     nan_count = 0
 
     for mi, m in enumerate(meshes):
-        wm = mesh_world_map.get(mi, _mat4_identity())
+        # 依 glTF 2.0 §3.7.3.1：蒙皮網格必須忽略節點自身變換，靜止姿座標即網格區域座標
+        wm = _mat4_identity() if mesh_skinned_map.get(mi, False) else mesh_world_map.get(mi, _mat4_identity())
         mtris = 0
         mverts = 0
+        isolated = 0
         has_extra_joints = False
         unweighted = 0
         bad_weight_sum = 0
@@ -308,13 +378,18 @@ def inspect_glb(path: pathlib.Path, check_weights: bool = True) -> dict[str, Any
             if "material" in pr:
                 mat_indices.add(int(pr["material"]))
             attrs = pr.get("attributes", {})
-            if "indices" in pr:
-                mtris += int(accessors[pr["indices"]]["count"]) // 3
-            elif "POSITION" in attrs:
-                mtris += int(accessors[attrs["POSITION"]]["count"]) // 3
+            pverts = 0
             if "POSITION" in attrs:
                 pa = accessors[attrs["POSITION"]]
-                mverts += int(pa["count"])
+                pverts = int(pa["count"])
+                mverts += pverts
+            if "indices" in pr:
+                mtris += int(accessors[pr["indices"]]["count"]) // 3
+                isolated += _count_isolated_verts(doc, bin_chunk, int(pr["indices"]), pverts)
+            elif "POSITION" in attrs:
+                mtris += pverts // 3
+            if "POSITION" in attrs:
+                pa = accessors[attrs["POSITION"]]
                 if "min" in pa and "max" in pa:
                     pmin = pa["min"]
                     pmax = pa["max"]
@@ -343,7 +418,7 @@ def inspect_glb(path: pathlib.Path, check_weights: bool = True) -> dict[str, Any
                     s = sum(w)
                     if s <= 1e-6:
                         unweighted += 1
-                    elif abs(s - 1.0) > 0.005:
+                    elif abs(s - 1.0) > weight_sum_tol:
                         bad_weight_sum += 1
         total_tris += mtris
         total_verts += mverts
@@ -352,6 +427,7 @@ def inspect_glb(path: pathlib.Path, check_weights: bool = True) -> dict[str, Any
                 "name": m.get("name", ""),
                 "tris": mtris,
                 "verts": mverts,
+                "isolated_verts": isolated,
                 "materials": sorted(mat_indices),
                 "has_extra_joints": has_extra_joints,
                 "max_influences": 5 if has_extra_joints else max_inf_seen,
@@ -367,16 +443,10 @@ def inspect_glb(path: pathlib.Path, check_weights: bool = True) -> dict[str, Any
             break
 
     role_map = _image_role_map(doc)
-    image_records: list[dict[str, Any]] = []
+    decoded_images: dict[int, Any] = {}
+    mat_uv_masks: dict[str, tuple[Any, str]] = {}
     for idx, im in enumerate(doc.get("images", [])):
         role, mat_name = role_map.get(idx, ("unknown", ""))
-        rec_im: dict[str, Any] = {
-            "index": idx,
-            "name": im.get("name", ""),
-            "mime": im.get("mimeType", ""),
-            "role": role,
-            "material": mat_name,
-        }
         raw_bytes: bytes | None = None
         if "bufferView" in im:
             bv = doc["bufferViews"][im["bufferView"]]
@@ -388,7 +458,27 @@ def inspect_glb(path: pathlib.Path, check_weights: bool = True) -> dict[str, Any
             if ext_path.is_file():
                 raw_bytes = ext_path.read_bytes()
         if raw_bytes is not None:
-            rec_im.update(_analyze_image_bytes(raw_bytes, role))
+            arr = _decode_rgb_array(raw_bytes)
+            decoded_images[idx] = arr
+            if arr is not None and mat_name and role == "orm":
+                orm_mask = (arr[:, :, 1] > 0.02) | (arr[:, :, 2] > 0.02)
+                if orm_mask.any():
+                    mat_uv_masks[mat_name] = (orm_mask, "orm")
+
+    image_records: list[dict[str, Any]] = []
+    for idx, im in enumerate(doc.get("images", [])):
+        role, mat_name = role_map.get(idx, ("unknown", ""))
+        rec_im: dict[str, Any] = {
+            "index": idx,
+            "name": im.get("name", ""),
+            "mime": im.get("mimeType", ""),
+            "role": role,
+            "material": mat_name,
+        }
+        arr = decoded_images.get(idx)
+        if arr is not None:
+            uv_mask, uv_src = mat_uv_masks.get(mat_name, (None, "self"))
+            rec_im.update(_analyze_rgb_array(arr, role, uv_mask=uv_mask, uv_mask_source=uv_src))
         image_records.append(rec_im)
 
     materials = []

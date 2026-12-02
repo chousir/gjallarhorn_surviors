@@ -9,6 +9,7 @@
 """
 
 import argparse
+import csv
 import json
 import pathlib
 import re
@@ -21,9 +22,20 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import glb_reader as gr  # noqa: E402
 
 FORBIDDEN_NODE_PATTERNS = (
-    re.compile(r"(?i)(-col|_col|^ucx_)"),
+    re.compile(r"(?i)(-col(?:only)?$|_col$|^ucx_)"),
     re.compile(r"\.\d{3}$"),
     re.compile(r"(?i)^icosphere$"),
+)
+
+PART_PREFIX_SLOTS = (
+    ("body_head_", "body_head"),
+    ("headgear_", "headgear"),
+    ("hair_", "hair"),
+    ("top_", "top"),
+    ("bottom_", "bottom"),
+    ("shoes_", "shoes"),
+    ("body_", "body"),
+    ("head_", "head"),
 )
 
 
@@ -91,6 +103,67 @@ def check_mask_import_files(directory: pathlib.Path) -> list[dict[str, str]]:
     return issues
 
 
+def load_license_entries(project_root: pathlib.Path | None) -> list[str]:
+    if project_root is None:
+        return []
+    csv_path = project_root / "assets/LICENSES.csv"
+    if not csv_path.is_file():
+        return []
+    entries: list[str] = []
+    with csv_path.open("r", encoding="utf-8", newline="") as fh:
+        reader = csv.reader(fh)
+        next(reader, None)  # 標題列
+        for row in reader:
+            if row and row[0].strip():
+                entries.append(row[0].strip().rstrip("/"))
+    return entries
+
+
+def check_asset_license(
+    glb_path: pathlib.Path,
+    project_root: pathlib.Path | None,
+    entries: list[str],
+) -> dict[str, str] | None:
+    """檢查位於 assets/ 下的成品是否已登記於 assets/LICENSES.csv。"""
+    if project_root is None:
+        return None
+    try:
+        rel = glb_path.resolve().relative_to(project_root.resolve()).as_posix()
+    except ValueError:
+        return None
+    if not rel.startswith("assets/"):
+        return None
+    for row in entries:
+        if rel == row or rel.startswith(row + "/"):
+            return None
+    return {
+        "severity": "FAIL",
+        "check": "license_registered",
+        "detail": f"{rel} 尚未登記於 assets/LICENSES.csv",
+    }
+
+
+def _parse_hit_frames(val: Any) -> int | None:
+    if val is None:
+        return None
+    if isinstance(val, dict):
+        return int(val.get("hit_frames", 0))
+    if isinstance(val, (int, float)):
+        return int(val)
+    if isinstance(val, str):
+        head = val.split("/", 1)[0].strip()
+        if head.isdigit():
+            return int(head)
+    return None
+
+
+def _pick_first_float(mapping: dict[str, Any], keys: tuple[str, ...]) -> float | None:
+    for k in keys:
+        if k in mapping and mapping[k] is not None:
+            return float(mapping[k])
+    return None
+
+
 def check_baseline_regression(
     export_report: dict[str, Any],
     baseline_cfg: dict[str, Any],
@@ -100,14 +173,21 @@ def check_baseline_regression(
     tol = float(baseline_cfg.get("noise_tol_pct", 0.5))
     base_clips = baseline_cfg.get("clips", {})
     hard = baseline_cfg.get("hard_limits", {})
+    posture = hard.get("posture", {})
     clips = export_report.get("clips", {})
 
     for clip_name, entry in clips.items():
         if not isinstance(entry, dict):
             continue
         check_after = entry.get("check_after", {})
+        if not isinstance(check_after, dict):
+            check_after = {}
         leg_poke = entry.get("leg_poke", {})
+        if not isinstance(leg_poke, dict):
+            leg_poke = {}
         fix_info = entry.get("fix", {})
+        if not isinstance(fix_info, dict):
+            fix_info = {}
 
         travel_yaw = fix_info.get("travel_yaw_deg")
         if travel_yaw is not None:
@@ -129,37 +209,136 @@ def check_baseline_regression(
                     }
                 )
 
-        staff_hits = check_after.get("staff_hits")
-        if isinstance(staff_hits, dict):
-            hits = int(staff_hits.get("hit_frames", 0))
-        elif isinstance(staff_hits, (int, float)):
-            hits = int(staff_hits)
-        else:
-            hits = 0
-        if hits >= int(hard.get("max_staff_hits_fail", 3)):
+        # 支援真實 pilot_f_export_report.json（staff_hit_frames: "0/250"）與測試格式（staff_hits）
+        staff_hits = _parse_hit_frames(check_after.get("staff_hit_frames"))
+        if staff_hits is None:
+            staff_hits = _parse_hit_frames(check_after.get("staff_hits"))
+        if staff_hits is not None:
+            if staff_hits >= int(hard.get("max_staff_hits_fail", 3)):
+                issues.append(
+                    {
+                        "severity": "FAIL",
+                        "check": f"staff_hits:{clip_name}",
+                        "detail": f"杖穿模 {staff_hits} 格（硬門檻 < 3）",
+                    }
+                )
+            elif staff_hits > int(hard.get("max_staff_hits_pass", 0)):
+                issues.append(
+                    {
+                        "severity": "WARN",
+                        "check": f"staff_hits:{clip_name}",
+                        "detail": f"杖邊緣輕擦 {staff_hits} 格",
+                    }
+                )
+
+        shield_hits = _parse_hit_frames(check_after.get("shield_hit_frames"))
+        if shield_hits is None:
+            shield_hits = _parse_hit_frames(check_after.get("shield_hits"))
+        if shield_hits is not None:
+            if shield_hits >= int(hard.get("max_shield_hits_fail", 3)):
+                issues.append(
+                    {
+                        "severity": "FAIL",
+                        "check": f"shield_hits:{clip_name}",
+                        "detail": f"盾牌穿模 {shield_hits} 格（硬門檻 < 3）",
+                    }
+                )
+            elif shield_hits > int(hard.get("max_shield_hits_pass", 0)):
+                issues.append(
+                    {
+                        "severity": "WARN",
+                        "check": f"shield_hits:{clip_name}",
+                        "detail": f"盾牌邊緣輕擦 {shield_hits} 格",
+                    }
+                )
+
+        # 體態與視線門檻（死亡片段除外）
+        if posture and "death" not in clip_name.lower():
+            warn_m = float(posture.get("warn_margin_deg", 3.0))
+            fail_m = float(posture.get("fail_margin_deg", 5.0))
+            lean_val = _pick_first_float(check_after, ("lean_deg",))
+            if lean_val is not None:
+                is_loco = any(tok in clip_name.lower() for tok in ("walk", "run"))
+                lo, hi = posture.get("loco_lean_deg" if is_loco else "standing_lean_deg", [-6.0, 14.0])
+                over = max(0.0, float(lo) - lean_val, lean_val - float(hi))
+                if over > fail_m:
+                    issues.append(
+                        {
+                            "severity": "FAIL",
+                            "check": f"posture_lean:{clip_name}",
+                            "detail": f"前傾角 {lean_val:.1f}° 嚴重偏離 [{lo}, {hi}]°",
+                        }
+                    )
+                elif over > warn_m:
+                    issues.append(
+                        {
+                            "severity": "WARN",
+                            "check": f"posture_lean:{clip_name}",
+                            "detail": f"前傾角 {lean_val:.1f}° 偏離 [{lo}, {hi}]°",
+                        }
+                    )
+            pitch_val = _pick_first_float(check_after, ("head_pitch_deg",))
+            if pitch_val is not None:
+                plo, phi = posture.get("head_pitch_deg", [-8.0, 3.0])
+                over_p = max(0.0, float(plo) - pitch_val, pitch_val - float(phi))
+                if over_p > fail_m:
+                    issues.append(
+                        {
+                            "severity": "FAIL",
+                            "check": f"posture_head_pitch:{clip_name}",
+                            "detail": f"臉仰角 {pitch_val:.1f}° 嚴重偏離 [{plo}, {phi}]°",
+                        }
+                    )
+                elif over_p > warn_m:
+                    issues.append(
+                        {
+                            "severity": "WARN",
+                            "check": f"posture_head_pitch:{clip_name}",
+                            "detail": f"臉仰角 {pitch_val:.1f}° 偏離 [{plo}, {phi}]°",
+                        }
+                    )
+
+        # 長髮與戴帽穿模門檻
+        hair_cap = _pick_first_float(check_after, ("hair_cap_poke_pct",))
+        if hair_cap is None:
+            hair_cap = _pick_first_float(entry, ("hair_cap_poke_pct",))
+        if hair_cap is not None and hair_cap > float(hard.get("max_hair_cap_poke_pct", 0.0)):
             issues.append(
                 {
                     "severity": "FAIL",
-                    "check": f"staff_hits:{clip_name}",
-                    "detail": f"杖穿模 {hits} 格（硬門檻 < 3）",
+                    "check": f"hair_cap_poke:{clip_name}",
+                    "detail": f"戴帽髮片穿出帽體 {hair_cap:.2f}% > 0%",
                 }
             )
-        elif hits > int(hard.get("max_staff_hits_pass", 0)):
-            issues.append(
-                {
-                    "severity": "WARN",
-                    "check": f"staff_hits:{clip_name}",
-                    "detail": f"杖邊緣輕擦 {hits} 格",
-                }
-            )
+        hair_body = _pick_first_float(check_after, ("hair_in_body_pct",))
+        if hair_body is None:
+            hair_body = _pick_first_float(entry, ("hair_in_body_pct",))
+        if hair_body is not None:
+            if hair_body > float(hard.get("max_hair_in_body_pct_fail", 3.0)):
+                issues.append(
+                    {
+                        "severity": "FAIL",
+                        "check": f"hair_in_body:{clip_name}",
+                        "detail": f"過肩長髮穿進上衣背部 {hair_body:.2f}% > 3.0%",
+                    }
+                )
+            elif hair_body > float(hard.get("max_hair_in_body_pct_pass", 1.5)):
+                issues.append(
+                    {
+                        "severity": "WARN",
+                        "check": f"hair_in_body:{clip_name}",
+                        "detail": f"過肩長髮穿進上衣背部 {hair_body:.2f}%（1.5%～3.0%）",
+                    }
+                )
 
         base = base_clips.get(clip_name)
         if not isinstance(base, dict):
             continue
 
-        arm_cloth = check_after.get("arm_in_cloth")
-        if isinstance(arm_cloth, dict) and "max_pct" in arm_cloth:
-            cur_arm = float(arm_cloth["max_pct"])
+        cur_arm = _pick_first_float(check_after, ("arm_in_cloth_max_pct",))
+        if cur_arm is None and isinstance(check_after.get("arm_in_cloth"), dict):
+            cur_arm = _pick_first_float(check_after["arm_in_cloth"], ("max_pct",))
+        if cur_arm is not None and "arm_in_cloth_max_pct" in base:
             if cur_arm > float(base["arm_in_cloth_max_pct"]) + tol:
                 issues.append(
                     {
@@ -172,22 +351,21 @@ def check_baseline_regression(
                     }
                 )
 
-        if isinstance(leg_poke, dict):
-            for field, base_key in (
-                ("avg_pct", "leg_poke_avg_pct"),
-                ("max_pct", "leg_poke_max_pct"),
-                ("stretch_over_1_5_max_pct", "stretch_over_1_5_max_pct"),
-            ):
-                if field in leg_poke and base_key in base:
-                    val = float(leg_poke[field])
-                    if val > float(base[base_key]) + tol:
-                        issues.append(
-                            {
-                                "severity": "FAIL",
-                                "check": f"baseline_{field}:{clip_name}",
-                                "detail": f"{field}={val:.2f}% 差於 8acba42 基線 {base[base_key]}% (+{tol}%)",
-                            }
-                        )
+        for aliases, base_key, label in (
+            (("leg_poke_mean_pct", "avg_pct"), "leg_poke_avg_pct", "avg_pct"),
+            (("leg_poke_max_pct", "max_pct"), "leg_poke_max_pct", "max_pct"),
+            (("stretch_over_1_5_max_pct",), "stretch_over_1_5_max_pct", "stretch_over_1_5_max_pct"),
+        ):
+            val = _pick_first_float(leg_poke, aliases)
+            if val is not None and base_key in base:
+                if val > float(base[base_key]) + tol:
+                    issues.append(
+                        {
+                            "severity": "FAIL",
+                            "check": f"baseline_{label}:{clip_name}",
+                            "detail": f"{label}={val:.2f}% 差於 8acba42 基線 {base[base_key]}% (+{tol}%)",
+                        }
+                    )
     return issues
 
 
@@ -198,12 +376,19 @@ def evaluate_glb(
     pipeline_cfg: dict[str, Any] | None = None,
     forbidden_names: list[str] | None = None,
     check_dir_masks: bool = True,
+    project_root: pathlib.Path | None = None,
+    license_entries: list[str] | None = None,
+    require_pbr_maps: bool = True,
 ) -> dict[str, Any]:
-    stats = gr.inspect_glb(glb_path, check_weights=True)
     cfg = pipeline_cfg or {}
     budget = cfg.get("budget", {})
     pbr_rules = cfg.get("pbr_rules", {})
     rig_rules = cfg.get("rig_rules", {})
+    stats = gr.inspect_glb(
+        glb_path,
+        check_weights=True,
+        weight_sum_tol=float(rig_rules.get("weight_sum_tol", 0.005)),
+    )
     issues: list[dict[str, str]] = []
 
     def add(severity: str, check: str, detail: str) -> None:
@@ -258,10 +443,11 @@ def evaluate_glb(
             if tris > hi:
                 add("FAIL", "tris_budget", f"物件 {slot} 面數 {tris} 超過上限 {hi}")
 
-    # 3. 身高與原點（角色）
+    # 3. 身高與腳底原點（角色）
     if kind == "character":
         target_h = float(rig_rules.get("height_m", 1.70))
         tol_h = float(rig_rules.get("height_tol_m", 0.05))
+        origin_tol = float(rig_rules.get("origin_tol_m", 0.005))
         head_y = stats.get("head_top_y_m")
         if head_y is not None:
             if abs(head_y - target_h) > tol_h:
@@ -270,9 +456,22 @@ def evaluate_glb(
             h = float(stats["bounds_gltf_y_up"]["size"][1])
             if abs(h - target_h) > tol_h + 0.15:
                 add("WARN", "character_height", f"包圍盒高度 {h:.3f} m（無 HeadTop_End 骨）")
+        if tris > 0 and stats["bounds_gltf_y_up"] is not None:
+            min_y = float(stats["bounds_gltf_y_up"]["min"][1])
+            if abs(min_y) > origin_tol:
+                add(
+                    "FAIL",
+                    "character_origin",
+                    f"角色腳底原點高度 Y={min_y:.4f} m 偏離 0 ± {origin_tol} m",
+                )
 
-    # 4. 蒙皮權重（嚴格 <= 4 骨、和 = 1、0 未綁）
+    # 4. 幾何健康度與蒙皮權重（0 孤立頂點、嚴格 <= 4 骨、和 = 1、0 未綁）
+    isolated_total = 0
     for m in stats["meshes"]:
+        iso = int(m.get("isolated_verts", 0))
+        isolated_total += iso
+        if iso > 0:
+            add("FAIL", "isolated_verts", f"網格 {m['name']} 有 {iso} 個孤立頂點")
         if m["has_extra_joints"] or m["max_influences"] > 4:
             add("FAIL", "max_influences", f"網格 {m['name']} 每頂點骨骼數 > 4（存在 JOINTS_1）")
         if m["unweighted_verts"] > 0:
@@ -292,6 +491,25 @@ def evaluate_glb(
             mnames = {m["name"] for m in stats["materials"]}
             if not (mnames & allowed_special):
                 add("WARN", "special_material_name", f"2 個材質但未使用標準特材名 {sorted(allowed_special)}：{sorted(mnames)}")
+
+    if require_pbr_maps and tris > 0:
+        for mat in stats["materials"]:
+            mname = mat["name"]
+            if mname in allowed_special:
+                continue
+            missing_maps = []
+            if not mat["has_base_color"]:
+                missing_maps.append("BaseColor")
+            if not mat["has_normal"]:
+                missing_maps.append("Normal")
+            if not (mat["has_metal_rough"] or mat["has_occlusion"]):
+                missing_maps.append("ORM")
+            if missing_maps:
+                add(
+                    "FAIL",
+                    "pbr_textures_complete",
+                    f"材質 {mname or '(unnamed)'} 缺少 PBR 貼圖：{', '.join(missing_maps)}",
+                )
 
     tex_map = budget.get("tex_px", {})
     max_tex = int(tex_map.get(slot, 2048)) if slot else 2048
@@ -327,7 +545,7 @@ def evaluate_glb(
     if check_dir_masks and glb_path.parent.is_dir():
         issues.extend(check_mask_import_files(glb_path.parent))
 
-    # 7. 原創性禁用名稱
+    # 7. 原創性禁用名稱與授權表登記
     if forbidden_names:
         texts = (
             [glb_path.name]
@@ -337,6 +555,12 @@ def evaluate_glb(
         )
         for hit in find_forbidden_name_hits(texts, forbidden_names):
             add("FAIL", "forbidden_names", hit)
+
+    if project_root is not None:
+        lic_entries = license_entries if license_entries is not None else load_license_entries(project_root)
+        lic_issue = check_asset_license(glb_path, project_root, lic_entries)
+        if lic_issue is not None:
+            issues.append(lic_issue)
 
     fail_count = sum(1 for i in issues if i["severity"] == "FAIL")
     warn_count = sum(1 for i in issues if i["severity"] == "WARN")
@@ -351,6 +575,7 @@ def evaluate_glb(
             "bytes": stats["bytes"],
             "tris_total": stats["tris_total"],
             "verts_total": stats["verts_total"],
+            "isolated_verts_total": isolated_total,
             "bone_count": stats["bone_count"],
             "materials_count": len(stats["materials"]),
             "images_count": len(stats["images"]),
@@ -360,6 +585,16 @@ def evaluate_glb(
         },
         "issues": issues,
     }
+
+
+def _infer_split_kind_slot(glb: pathlib.Path, default_kind: str, default_slot: str | None) -> tuple[str, str | None]:
+    stem = glb.stem.lower()
+    if stem.startswith("rig_"):
+        return ("character", None)
+    for prefix, slot in PART_PREFIX_SLOTS:
+        if stem.startswith(prefix):
+            return ("part", slot)
+    return (default_kind, default_slot)
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
@@ -383,16 +618,35 @@ def main(argv: list[str] | None = None) -> int:
     elif proj and (proj / "pipelines/p1_player.json").is_file():
         pipe_cfg = json.loads((proj / "pipelines/p1_player.json").read_text(encoding="utf-8"))
     forbidden = load_forbidden_names(proj)
+    licenses = load_license_entries(proj)
 
-    glb_files = sorted(target.glob("*.glb")) if target.is_dir() else [target]
+    split_dir = target.is_dir() and args.kind == "character" and (target / "parts").is_dir()
+    if split_dir:
+        glb_files = sorted(target.glob("*.glb")) + sorted((target / "parts").glob("*.glb"))
+    elif target.is_dir():
+        glb_files = sorted(target.glob("*.glb"))
+    else:
+        glb_files = [target]
     if not glb_files:
         print(f"[asset_check] 找不到 .glb：{target}", file=sys.stderr)
         return 2
 
-    reports = [
-        evaluate_glb(glb, kind=args.kind, slot=args.slot, pipeline_cfg=pipe_cfg, forbidden_names=forbidden)
-        for glb in glb_files
-    ]
+    reports = []
+    for glb in glb_files:
+        f_kind, f_slot = (
+            _infer_split_kind_slot(glb, args.kind, args.slot) if split_dir else (args.kind, args.slot)
+        )
+        reports.append(
+            evaluate_glb(
+                glb,
+                kind=f_kind,
+                slot=f_slot,
+                pipeline_cfg=pipe_cfg,
+                forbidden_names=forbidden,
+                project_root=proj,
+                license_entries=licenses,
+            )
+        )
     baseline_issues: list[dict[str, str]] = []
     if args.export_report:
         exp = json.loads(pathlib.Path(args.export_report).read_text(encoding="utf-8"))

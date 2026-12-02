@@ -1,0 +1,35 @@
+{
+  "schema_version": "2.0",
+  "kind": "part",
+  "id": "body_f",
+  "slot": "body",
+  "gender": "f",
+  "source": {
+    "type": "tripo_multiview",
+    "ref_sheet": "${ART_SOURCE}/ref3d/player/body_f_sheet_v2.jpg",
+    "raw_glb": "${ART_SOURCE}/tripo_raw/body_f/v2_multiview/model.glb",
+    "front_axis": "+x",
+    "tripo_params": {
+      "model_version": "v3.1-20260211",
+      "texture_quality": "detailed",
+      "geometry_quality": "detailed",
+      "pbr": true,
+      "delight": true
+    }
+  },
+  "fit": {
+    "method": "base_body_normalize",
+    "height_m": 1.7
+  },
+  "lod0": {
+    "tris_budget": [4000, 6000],
+    "tris_target": 5000,
+    "tex_px": 2048,
+    "bake_margin_px": 16,
+    "ao_floor": 0.4
+  },
+  "skin": {
+    "mode": "mixamo_direct",
+    "max_influences": 4
+  }
+}

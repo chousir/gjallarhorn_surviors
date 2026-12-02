@@ -1,0 +1,37 @@
+{
+  "schema_version": "2.0",
+  "kind": "part",
+  "id": "head_f",
+  "slot": "head",
+  "gender": "f",
+  "source": {
+    "type": "tripo_multiview",
+    "ref_sheet": "${ART_SOURCE}/ref3d/player/head_f_sheet_v1.jpg",
+    "raw_glb": "${ART_SOURCE}/tripo_raw/head_f/v2_multiview/model.glb",
+    "front_axis": "+x",
+    "tripo_params": {
+      "model_version": "v3.1-20260211",
+      "texture_quality": "detailed",
+      "geometry_quality": "detailed",
+      "pbr": true,
+      "delight": true
+    }
+  },
+  "fit": {
+    "method": "head_trimmed_icp_neck_bridge"
+  },
+  "lod0": {
+    "tris_budget": [6000, 9000],
+    "tris_target": 8000,
+    "tex_px": 2048,
+    "bake_margin_px": 16,
+    "ao_floor": 0.4
+  },
+  "skin": {
+    "mode": "mixamo_direct",
+    "max_influences": 4
+  },
+  "masks": {
+    "eyes_mask": { "enabled": true }
+  }
+}

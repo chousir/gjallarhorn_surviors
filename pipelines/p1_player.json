@@ -13,6 +13,8 @@
     "character_lod0_tris": [25000, 42000],
     "parts_lod0_tris": {
       "body_head": [10000, 14000],
+      "body": [4000, 6000],
+      "head": [6000, 9000],
       "hair": [4000, 8000],
       "headgear": [1500, 4000],
       "top": [5000, 8000],
@@ -31,6 +33,8 @@
     ],
     "tex_px": {
       "body_head": 2048,
+      "body": 2048,
+      "head": 2048,
       "top": 2048,
       "bottom": 2048,
       "hair": 1024,
@@ -127,9 +131,18 @@
       "max_travel_yaw_deg_fail": 30.0,
       "max_staff_hits_pass": 0,
       "max_staff_hits_fail": 3,
+      "max_shield_hits_pass": 0,
+      "max_shield_hits_fail": 3,
       "max_hair_cap_poke_pct": 0.0,
       "max_hair_in_body_pct_pass": 1.5,
-      "max_hair_in_body_pct_fail": 3.0
+      "max_hair_in_body_pct_fail": 3.0,
+      "posture": {
+        "standing_lean_deg": [-6.0, 8.0],
+        "loco_lean_deg": [0.0, 14.0],
+        "head_pitch_deg": [-8.0, 3.0],
+        "warn_margin_deg": 3.0,
+        "fail_margin_deg": 5.0
+      }
     },
     "perf": {
       "scenario": "stress_600",

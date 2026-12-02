@@ -144,12 +144,69 @@ def test_dry_run_and_manual_acquire_guard() -> None:
         ) == 40
 
 
+def test_worktree_detects_main_art_source() -> None:
+    """驗證 linked git worktree 內即便存在本地 art_source/.gdignore，仍優先回溯主倉庫 art_source/。"""
+    with tempfile.TemporaryDirectory() as td:
+        root = pathlib.Path(td)
+        main_repo = root / "main_repo"
+        (main_repo / "art_source").mkdir(parents=True)
+        wt_gitdir = main_repo / ".git" / "worktrees" / "phase07-pilot"
+        wt_gitdir.mkdir(parents=True)
+        (wt_gitdir / "commondir").write_text("../..\n", encoding="utf-8")
+
+        wt_root = main_repo / ".claude" / "worktrees" / "phase07-pilot"
+        (wt_root / "art_source").mkdir(parents=True)
+        (wt_root / "art_source" / ".gdignore").write_text("", encoding="utf-8")
+        (wt_root / "project.godot").write_text("", encoding="utf-8")
+        (wt_root / ".git").write_text(f"gitdir: {wt_gitdir.as_posix()}\n", encoding="utf-8")
+
+        detected = pr.detect_art_source(wt_root)
+        assert detected == (main_repo / "art_source").resolve(), detected
+
+
+def test_character_recipe_dry_run_and_step_selection() -> None:
+    proj = pr.detect_project_root()
+    char_recipe = proj / "recipes/characters/player_f_mage.json"
+    assert char_recipe.is_file(), f"找不到女法師配方：{char_recipe}"
+
+    # 用空白 art_source 測全缺檔估算（body 55 + head 55 + hair_01 40 + hair_long 40 + hat 40 + top 55 + bottom 55 + shoes 40 + anim 20 = 400）
+    with tempfile.TemporaryDirectory() as td:
+        empty_art = pathlib.Path(td) / "empty_art"
+        empty_art.mkdir()
+        loaded = pr.load_recipe(char_recipe, project_root=proj, art_source_override=str(empty_art))
+        plan, _ = prun.build_plan(loaded, art_source_override=str(empty_art))
+        acq = next(s for s in plan if s["step"] == "acquire")
+        assert acq["params"]["est_credits"] == 400, acq["params"]
+
+        assert prun.run_pipeline(char_recipe, dry_run=True, art_source_override=str(empty_art)) == 0
+        assert (
+            prun.run_pipeline(
+                char_recipe,
+                dry_run=True,
+                only="anim_build,export_split,qa_godot",
+                art_source_override=str(empty_art),
+            )
+            == 0
+        )
+        assert (
+            prun.run_pipeline(
+                char_recipe,
+                dry_run=True,
+                start_from="export_split",
+                art_source_override=str(empty_art),
+            )
+            == 0
+        )
+
+
 def main() -> int:
     tests = [
         test_recipe_validation,
         test_worktree_isolation_and_vars,
+        test_worktree_detects_main_art_source,
         test_recursive_import_hash_invalidation,
         test_dry_run_and_manual_acquire_guard,
+        test_character_recipe_dry_run_and_step_selection,
     ]
     for fn in tests:
         fn()

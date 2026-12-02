@@ -10,7 +10,7 @@ from typing import Any
 sys.dont_write_bytecode = True
 
 ALLOWED_KINDS = ("part", "character")
-ALLOWED_PART_SLOTS = ("body", "head", "hair", "headgear", "top", "bottom", "shoes")
+ALLOWED_PART_SLOTS = ("body_head", "body", "head", "hair", "headgear", "top", "bottom", "shoes")
 ID_PATTERN = re.compile(r"^[a-z][a-z0-9_]+$")
 
 PART_REQUIRED = ("schema_version", "kind", "id", "slot", "gender", "source")
@@ -52,33 +52,54 @@ def detect_worktree_name(project_root: pathlib.Path) -> str:
     return cleaned or "main"
 
 
+def _detect_main_repo_root(project_root: pathlib.Path) -> pathlib.Path | None:
+    """若 project_root 為 git linked worktree，回傳主倉庫根目錄；否則回傳 None。"""
+    git_marker = project_root / ".git"
+    if git_marker.is_file():
+        try:
+            text = git_marker.read_text(encoding="utf-8", errors="ignore").strip()
+        except OSError:
+            text = ""
+        if text.startswith("gitdir:"):
+            raw_dir = text.split(":", 1)[1].strip()
+            gd = pathlib.Path(raw_dir)
+            if not gd.is_absolute():
+                gd = (project_root / gd).resolve()
+            else:
+                gd = gd.resolve()
+            commondir_file = gd / "commondir"
+            if commondir_file.is_file():
+                try:
+                    rel = commondir_file.read_text(encoding="utf-8", errors="ignore").strip()
+                    common_git = (gd / rel).resolve()
+                    if common_git.name == ".git":
+                        return common_git.parent
+                except OSError:
+                    pass
+            if gd.parent.name == "worktrees" and gd.parents[1].name == ".git":
+                return gd.parents[2]
+    # 備援：無 .git 檔的測試目錄若符合 <main>/.claude/worktrees/<name> 結構
+    parts = project_root.parts
+    if len(parts) >= 4 and parts[-3] == ".claude" and parts[-2] == "worktrees":
+        return project_root.parents[2]
+    return None
+
+
 def detect_art_source(project_root: pathlib.Path, override: str | None = None) -> pathlib.Path:
-    """決定共用 art_source 目錄：參數覆寫 > EG_ART_SOURCE > 本地目錄 > 主倉庫目錄。"""
+    """決定共用 art_source 目錄：參數覆寫 > EG_ART_SOURCE > 主倉庫（worktree 時）> 本地目錄。"""
     if override:
         return pathlib.Path(override).resolve()
     env = os.environ.get("EG_ART_SOURCE")
     if env:
         return pathlib.Path(env).resolve()
-    local = project_root / "art_source"
-    if local.exists():
-        return local.resolve()
-    # worktree 位於 <main>/.claude/worktrees/<name> 時回溯主目錄的共用 art_source
-    parts = project_root.parts
-    if len(parts) >= 4 and parts[-3] == ".claude" and parts[-2] == "worktrees":
-        main_art = project_root.parents[2] / "art_source"
+    # worktree 內因追蹤 .gdignore／tripo_ledger.csv 必然存在本地 art_source/，
+    # 但重型原始資產（ref3d、mixamo、downloads、tripo_raw/*.glb）共用主倉庫目錄。
+    main_repo = _detect_main_repo_root(project_root)
+    if main_repo is not None:
+        main_art = main_repo / "art_source"
         if main_art.exists():
             return main_art.resolve()
-    return local.resolve()
-
-
-def _deep_merge(base: dict[str, Any], overlay: dict[str, Any]) -> dict[str, Any]:
-    out = dict(base)
-    for key, val in overlay.items():
-        if key in out and isinstance(out[key], dict) and isinstance(val, dict):
-            out[key] = _deep_merge(out[key], val)
-        else:
-            out[key] = val
-    return out
+    return (project_root / "art_source").resolve()
 
 
 def _expand_str(value: str, variables: dict[str, str]) -> str:

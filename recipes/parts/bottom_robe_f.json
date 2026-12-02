@@ -1,0 +1,43 @@
+{
+  "schema_version": "2.0",
+  "kind": "part",
+  "id": "bottom_robe_f",
+  "slot": "bottom",
+  "gender": "f",
+  "source": {
+    "type": "tripo_multiview",
+    "ref_sheet": "${ART_SOURCE}/ref3d/player/bottom_robe_f_sheet_v1.jpg",
+    "raw_glb": "${ART_SOURCE}/tripo_raw/bottom_robe_f/v2_multiview/model.glb",
+    "front_axis": "+x",
+    "pose_check": { "kind": "bottom", "warn_deg": 5.0 },
+    "tripo_params": {
+      "model_version": "v3.1-20260211",
+      "texture_quality": "detailed",
+      "geometry_quality": "detailed",
+      "pbr": true,
+      "delight": true
+    }
+  },
+  "fit": {
+    "method": "garment_icp_cover",
+    "layer_offset_m": 0.005,
+    "auto_align_legs": true
+  },
+  "lod0": {
+    "tris_budget": [4000, 6000],
+    "tris_target": 6000,
+    "tex_px": 2048,
+    "bake_margin_px": 16,
+    "ao_floor": 0.4
+  },
+  "skin": {
+    "mode": "hybrid_skin_region",
+    "near_skin_m": 0.02,
+    "far_skin_m": 0.04,
+    "skirt_participate": true
+  },
+  "masks": {
+    "body_hide_mask": { "enabled": true, "out_m": 0.025, "in_m": 0.045, "opening_m": 0.015 },
+    "dye_mask": { "enabled": true, "source_hex": "#3f6fa8", "hue_tol_deg": 28.0 }
+  }
+}

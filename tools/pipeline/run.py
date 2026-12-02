@@ -96,6 +96,19 @@ def _estimate_tripo_credits(part_recipe: dict[str, Any]) -> int:
     return base + tex + pbr + geo
 
 
+def _estimate_clip_credits(clip_cfg: dict[str, Any]) -> int:
+    if clip_cfg.get("source_type") == "tripo_anim_glb":
+        return 20
+    return 0
+
+
+def _resolve_pipeline_json(rec: dict[str, Any], proj: pathlib.Path) -> pathlib.Path:
+    defaults_path = rec.get("defaults")
+    if isinstance(defaults_path, str) and defaults_path:
+        return pathlib.Path(defaults_path)
+    return proj / "pipelines/p1_player.json"
+
+
 def _build_part_plan(
     loaded: dict[str, Any],
     blender_bin: pathlib.Path | None,
@@ -120,6 +133,7 @@ def _build_part_plan(
 
     bl = str(blender_bin) if blender_bin else "blender"
     py = sys.executable
+    pipeline_json = _resolve_pipeline_json(rec, proj)
 
     specs: list[dict[str, Any]] = [
         {
@@ -272,7 +286,7 @@ def _build_part_plan(
                 "--slot",
                 rec["slot"],
                 "--pipeline",
-                str(proj / "pipelines/p1_player.json"),
+                str(pipeline_json),
                 "--out",
                 str(qa_json),
             ],
@@ -316,6 +330,7 @@ def _build_character_plan(
     loaded: dict[str, Any],
     blender_bin: pathlib.Path | None,
     blender_version: str,
+    art_source_override: str | None = None,
 ) -> list[dict[str, Any]]:
     rec = loaded["recipe"]
     meta = loaded["meta"]
@@ -327,6 +342,7 @@ def _build_character_plan(
 
     bl = str(blender_bin) if blender_bin else "blender"
     py = sys.executable
+    pipeline_json = _resolve_pipeline_json(rec, proj)
 
     rig_glb = out_dir / f"{rig_id}.glb"
     anim_blend = work / "anim" / f"{rig_id}_anims.blend"
@@ -334,12 +350,36 @@ def _build_character_plan(
     scenario_cfg = rec.get("qa", {}).get("godot_scenario", {})
     scenario_name = scenario_cfg.get("name", "pilot_character")
 
+    clips_cfg = rec.get("animations", {}).get("clips", {})
     clip_paths = [
         pathlib.Path(c["path"])
-        for c in rec.get("animations", {}).get("clips", {}).values()
+        for c in clips_cfg.values()
         if isinstance(c, dict) and c.get("path")
     ]
     skel_source = pathlib.Path(rec["skeleton"]["source"])
+
+    # 彙整所有需取得的原始素材與缺檔參考積分（含各部件 raw_glb 與 Tripo 動作）
+    acquire_inputs: list[pathlib.Path] = [skel_source]
+    est_missing_credits = 0
+    for pp in part_paths:
+        if not pp.exists():
+            acquire_inputs.append(pp)
+            continue
+        part_loaded = pr.load_recipe(pp, project_root=proj, art_source_override=art_source_override)
+        part_rec = part_loaded["recipe"]
+        raw_glb_str = part_rec.get("source", {}).get("raw_glb")
+        if raw_glb_str:
+            raw_glb_p = pathlib.Path(raw_glb_str)
+            acquire_inputs.append(raw_glb_p)
+            if not raw_glb_p.exists():
+                est_missing_credits += _estimate_tripo_credits(part_rec)
+    for clip_cfg in clips_cfg.values():
+        if not isinstance(clip_cfg, dict) or not clip_cfg.get("path"):
+            continue
+        cp = pathlib.Path(clip_cfg["path"])
+        acquire_inputs.append(cp)
+        if not cp.exists():
+            est_missing_credits += _estimate_clip_credits(clip_cfg)
 
     specs: list[dict[str, Any]] = [
         {
@@ -355,9 +395,13 @@ def _build_character_plan(
         {
             "step": "acquire",
             "scripts": [proj / "tools/tripo/fetch_model.py"],
-            "inputs": [skel_source, *part_paths],
-            "outputs": [skel_source],
-            "params": {"skeleton_source": skel_source.as_posix(), "parts_count": len(part_paths)},
+            "inputs": acquire_inputs,
+            "outputs": acquire_inputs,
+            "params": {
+                "skeleton_source": skel_source.as_posix(),
+                "parts_count": len(part_paths),
+                "est_credits": est_missing_credits,
+            },
             "cmd": None,
             "manual_acquire": True,
             "needs_blender": False,
@@ -464,7 +508,7 @@ def _build_character_plan(
                 "--kind",
                 "character",
                 "--pipeline",
-                str(proj / "pipelines/p1_player.json"),
+                str(pipeline_json),
                 "--out",
                 str(qa_json),
             ],
@@ -510,13 +554,17 @@ def _build_character_plan(
 def build_plan(
     loaded: dict[str, Any],
     blender_override: str | None = None,
+    art_source_override: str | None = None,
 ) -> tuple[list[dict[str, Any]], str]:
     blender_bin = pc.resolve_blender_bin(blender_override)
     blender_version = pc.detect_blender_version(blender_bin)
     kind = loaded["recipe"]["kind"]
     if kind == "part":
         return _build_part_plan(loaded, blender_bin, blender_version), blender_version
-    return _build_character_plan(loaded, blender_bin, blender_version), blender_version
+    return (
+        _build_character_plan(loaded, blender_bin, blender_version, art_source_override),
+        blender_version,
+    )
 
 
 def run_pipeline(
@@ -533,12 +581,13 @@ def run_pipeline(
     meta = loaded["meta"]
     order = PART_STEP_ORDER if rec["kind"] == "part" else CHARACTER_STEP_ORDER
     selected = set(_select_steps(order, only, start_from))
-    plan, blender_version = build_plan(loaded, blender_override)
+    plan, blender_version = build_plan(loaded, blender_override, art_source_override)
 
     log(
         f"id={rec['id']} kind={rec['kind']} worktree={meta['worktree_name']} "
         f"blender='{blender_version}'"
     )
+    log(f"art_source={meta['art_source']}")
     log(f"work_dir={meta['work_dir']}")
 
     for spec in plan:
@@ -546,20 +595,24 @@ def run_pipeline(
         if step not in selected:
             continue
         status = "CACHED" if (spec["cached"] and not force) else "RUN"
+        missing_acquire: list[pathlib.Path] = []
         if spec["missing_scripts"]:
             status = f"PENDING_SCRIPTS({','.join(spec['missing_scripts'])})"
         elif spec.get("manual_acquire"):
-            missing_in = [p for p in spec["inputs"] if not p.exists()]
-            if missing_in:
+            missing_acquire = [p for p in spec["inputs"] if not p.exists()]
+            if missing_acquire:
                 est = spec["params"].get("est_credits", 0)
-                status = f"NEED_USER_ACQUIRE(est_credits={est})"
+                status = f"NEED_USER_ACQUIRE(missing={len(missing_acquire)},est_credits={est})"
             else:
                 status = "READY"
 
         key_short = spec["stamp"]["cache_key"][:12]
-        log(f"  [{step:<16}] {status:<36} key={key_short}")
+        log(f"  [{step:<16}] {status:<44} key={key_short}")
 
         if dry_run:
+            if missing_acquire:
+                for mp in missing_acquire:
+                    log(f"      missing: {mp}")
             if spec.get("cmd"):
                 log(f"      cmd: {' '.join(spec['cmd'])}")
             continue

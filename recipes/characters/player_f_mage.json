@@ -1,0 +1,174 @@
+{
+  "schema_version": "2.0",
+  "kind": "character",
+  "id": "player_f_mage",
+  "pipeline": "p1_player",
+  "defaults": "${PROJECT}/pipelines/p1_player.json",
+  "gender": "f",
+  "height_m": 1.7,
+  "skeleton": {
+    "rig_id": "rig_f",
+    "source": "${ART_SOURCE}/mixamo/rigged/pro_sword_and_shield_pack/body_head_mixamo.fbx",
+    "tripo_anim_proxy_model_id": "01a22569-f851-7933-b791-6cbd75a3c30b",
+    "tripo_anim_proxy_glb": "${ART_SOURCE}/tripo_raw/body_head_f/rig_tripo_v1/model.glb",
+    "bone_prefix": "mixamorig:",
+    "keep_scale": 0.01,
+    "max_influences": 4,
+    "extra_bones": {
+      "skirt": {
+        "enabled": true,
+        "front_segments": 2,
+        "back_segments": 1,
+        "side_guard": true,
+        "far_cm": [2.5, 6.0],
+        "height_cm": [10.0, -4.0],
+        "smooth_iter": 12
+      },
+      "hair_long": {
+        "enabled": true,
+        "bones": ["HairBackUpper", "HairBackLower"],
+        "below_neck_offset_cm": 2.0
+      }
+    },
+    "sockets": [
+      { "name": "socket_hand_r", "bone": "mixamorig:RightHand", "along": 0.55, "palm_cm": 2.5 },
+      { "name": "socket_hand_l", "bone": "mixamorig:LeftHand", "along": 0.55, "palm_cm": 2.5 },
+      { "name": "socket_head", "bone": "mixamorig:Head", "offset_cm": [0.0, 0.0, 0.0] }
+    ]
+  },
+  "parts": {
+    "body": "${PROJECT}/recipes/parts/body_f.json",
+    "head": "${PROJECT}/recipes/parts/head_f.json",
+    "hair": [
+      "${PROJECT}/recipes/parts/hair_f_01.json",
+      "${PROJECT}/recipes/parts/hair_f_long_black.json"
+    ],
+    "headgear": [
+      "${PROJECT}/recipes/parts/headgear_mage_hat_f.json"
+    ],
+    "top": [
+      "${PROJECT}/recipes/parts/top_robe_f.json"
+    ],
+    "bottom": [
+      "${PROJECT}/recipes/parts/bottom_robe_f.json"
+    ],
+    "shoes": [
+      "${PROJECT}/recipes/parts/shoes_robe_f.json"
+    ]
+  },
+  "equipped_props": {
+    "weapon_oak_staff": {
+      "glb": "${ART_SOURCE}/downloads/gemini_build_assets/05_mage_crystal_staff/05_mage_crystal_staff.glb",
+      "socket": "socket_hand_r",
+      "origin_offset_m": [0.0, 0.0, 0.18],
+      "length_m": 1.648,
+      "grip_m": 1.0
+    },
+    "shield_round_01": {
+      "glb": "${ART_SOURCE}/downloads/gemini_build_assets/12_viking_round_shield/12_viking_round_shield.glb",
+      "socket": "socket_hand_l",
+      "origin_offset_m": [0.0, 0.0, 0.0]
+    }
+  },
+  "animations": {
+    "pose_fix_defaults": {
+      "head_pitch_deg": -5.0,
+      "max_lean_deg": 12.0,
+      "arm_out_deg": 4.0,
+      "strip_root_xz": true
+    },
+    "clips": {
+      "idle": {
+        "source_type": "mixamo_fbx",
+        "path": "${ART_SOURCE}/mixamo/packs/single/Idle.fbx",
+        "loop": true,
+        "pose_fix": { "lean_target_deg": 2.0, "arm_out_deg": 3.0, "head_pitch_deg": -6.0 }
+      },
+      "walk": {
+        "source_type": "mixamo_fbx_or_tripo",
+        "path": "${ART_SOURCE}/mixamo/rigged/pro_sword_and_shield_pack/sword and shield walk.fbx",
+        "loop": true,
+        "pose_fix": { "lean_target_deg": 6.0, "arm_out_deg": 5.0, "head_pitch_deg": -5.0 }
+      },
+      "run": {
+        "source_type": "mixamo_fbx",
+        "path": "${ART_SOURCE}/mixamo/rigged/pro_sword_and_shield_pack/sword and shield run.fbx",
+        "loop": true,
+        "pose_fix": { "lean_target_deg": 11.0, "arm_out_deg": 7.0, "head_pitch_deg": -5.0 }
+      },
+      "attack_staff_r": {
+        "source_type": "tripo_anim_glb",
+        "path": "${ART_SOURCE}/tripo_raw/anim_mage_attack_r/v1/model.glb",
+        "retarget_from": "tripo_mixamo_proxy",
+        "loop": false,
+        "pose_fix": { "lean_target_deg": 4.0, "head_pitch_deg": 0.0, "declip": true }
+      },
+      "hit_react": {
+        "source_type": "mixamo_fbx_or_tripo",
+        "path": "${ART_SOURCE}/mixamo/rigged/pro_sword_and_shield_pack/sword and shield impact.fbx",
+        "loop": false,
+        "pose_fix": { "lean_target_deg": 8.0, "head_pitch_deg": -3.0 }
+      },
+      "death": {
+        "source_type": "mixamo_fbx_or_tripo",
+        "path": "${ART_SOURCE}/mixamo/rigged/pro_sword_and_shield_pack/sword and shield death.fbx",
+        "loop": false,
+        "pose_fix": { "strip_root_xz": false }
+      }
+    },
+    "hand_layers": {
+      "_coord_note": "向量皆定義於朝向座標（X=角色左、Y=世界向上、Z=角色正前方），離線逐格烘焙成等長單臂軌道",
+      "hand_r_staff": {
+        "side": "right",
+        "mode": "bake_per_clip",
+        "clip_poses": {
+          "idle": { "upper": [-0.18, -0.97, 0.1], "fore": [-0.08, 0.05, 1.0], "hand": [0.0, 0.14, 1.0], "palm": [1.0, 0.0, 0.0] },
+          "walk": { "upper": [-0.2, -0.96, 0.04], "fore": [-0.1, 0.08, 1.0], "hand": [0.0, -0.2, 0.98], "palm": [1.0, -0.05, 0.0] },
+          "run": { "upper": [-0.24, -0.93, -0.05], "fore": [-0.14, 0.1, 1.0], "hand": [0.0, -0.68, 0.73], "palm": [0.99, -0.12, 0.0] }
+        },
+        "prop_ref": "weapon_oak_staff"
+      },
+      "hand_l_shield": {
+        "side": "left",
+        "mode": "bake_per_clip",
+        "clip_poses": {
+          "idle": { "upper": [0.3, -0.89, 0.25], "fore": [-0.35, 0.12, 0.92], "hand": [-0.4, 0.1, 0.91], "palm": [-0.85, 0.1, -0.52] },
+          "walk": { "upper": [0.32, -0.88, 0.25], "fore": [-0.35, 0.12, 0.92], "hand": [-0.4, 0.1, 0.91], "palm": [-0.85, 0.1, -0.52] },
+          "run": { "upper": [0.34, -0.86, 0.28], "fore": [-0.38, 0.15, 0.91], "hand": [-0.42, 0.12, 0.9], "palm": [-0.85, 0.1, -0.52] },
+          "attack_staff_r": { "upper": [0.36, -0.85, 0.26], "fore": [-0.38, 0.15, 0.91], "hand": [-0.42, 0.12, 0.9], "palm": [-0.85, 0.1, -0.52] }
+        },
+        "prop_ref": "shield_round_01"
+      }
+    }
+  },
+  "export": {
+    "mode": "split",
+    "out_dir": "${PROJECT}/assets/models/review/pilot_f",
+    "image_format": "WEBP",
+    "image_quality": 90
+  },
+  "qa": {
+    "combo_matrix": [
+      { "name": "mage_hat_longhair_staff_unarmed", "hair": "hair_f_long_black", "headgear": "headgear_mage_hat_f", "top": "top_robe_f", "bottom": "bottom_robe_f", "shoes": "shoes_robe_f", "hand_r": "weapon_oak_staff", "hand_l": null },
+      { "name": "mage_hat_longhair_staff_shield", "hair": "hair_f_long_black", "headgear": "headgear_mage_hat_f", "top": "top_robe_f", "bottom": "bottom_robe_f", "shoes": "shoes_robe_f", "hand_r": "weapon_oak_staff", "hand_l": "shield_round_01" },
+      { "name": "mage_nohat_longhair_staff", "hair": "hair_f_long_black", "headgear": null, "top": "top_robe_f", "bottom": "bottom_robe_f", "shoes": "shoes_robe_f", "hand_r": "weapon_oak_staff", "hand_l": null },
+      { "name": "mage_braid_full_staff", "hair": "hair_f_01", "headgear": null, "top": "top_robe_f", "bottom": "bottom_robe_f", "shoes": "shoes_robe_f", "hand_r": "weapon_oak_staff", "hand_l": null },
+      { "name": "mage_braid_no_top", "hair": "hair_f_01", "headgear": null, "top": null, "bottom": "bottom_robe_f", "shoes": "shoes_robe_f", "hand_r": null, "hand_l": null },
+      { "name": "mage_barehead_no_bottom", "hair": null, "headgear": null, "top": "top_robe_f", "bottom": null, "shoes": "shoes_robe_f", "hand_r": null, "hand_l": null }
+    ],
+    "thresholds": {
+      "baseline_commit": "8acba42",
+      "no_regression_vs_baseline": true,
+      "height_tol_m": 0.05,
+      "max_travel_yaw_deg": 30.0,
+      "max_staff_hit_frames": 0,
+      "max_hair_cap_poke_pct": 0.0
+    },
+    "godot_scenario": {
+      "name": "pilot_character",
+      "modes": ["default", "sheet", "play", "combat_live"],
+      "time": "noon",
+      "weather": "clear"
+    }
+  }
+}
