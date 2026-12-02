@@ -47,21 +47,21 @@
       "glb": "${ART_SOURCE}/downloads/gemini_build_assets/05_mage_crystal_staff/05_mage_crystal_staff.glb",
       "socket": "socket_hand_r",
       "origin_offset_m": [0.0, 0.0, 0.18],
-      "scale": 0.9,
-      "length_m": 1.483,
-      "grip_m": 0.905
+      "scale": [0.54, 0.54, 0.92],
+      "length_m": 1.516,
+      "grip_m": 0.925
     },
     "shield_round_01": {
       "glb": "${ART_SOURCE}/downloads/gemini_build_assets/12_viking_round_shield/12_viking_round_shield.glb",
       "socket": "socket_hand_l",
-      "origin_offset_m": [0.0, 0.075, 0.0],
+      "origin_offset_m": [0.0, 0.105, 0.0],
       "scale": 0.78
     }
   },
   "animations": {
     "staff_check": {
-      "length_m": 1.483,
-      "grip_m": 0.905
+      "length_m": 1.516,
+      "grip_m": 0.925
     },
     "clips": {
       "idle": {
@@ -72,10 +72,10 @@
           "lean_target_deg": 2.0,
           "arm_out_deg": 4.0,
           "staff_right": {
-            "upper": [-0.20, -0.96, 0.08],
-            "fore": [-0.08, 0.02, 1.0],
-            "hand": [0.0, 0.12, 1.0],
-            "palm": [1.0, 0.0, 0.0]
+            "upper": [-0.22, -0.95, 0.14],
+            "fore": [-0.14, 0.02, 0.99],
+            "hand": [-0.06, 0.16, 0.98],
+            "palm": [0.99, 0.0, 0.06]
           },
           "head_pitch_deg": -6.0
         }
@@ -115,16 +115,16 @@
         "mode": "bake_per_clip",
         "clip_poses": {
           "idle": {
-            "upper": [0.28, -0.94, 0.14],
-            "fore": [0.05, -0.05, 0.99],
-            "hand": [0.05, 0.05, 0.99],
-            "palm": [-0.99, 0.0, 0.1]
+            "upper": [0.26, -0.86, 0.44],
+            "fore": [-0.50, 0.10, 0.86],
+            "hand": [-0.50, 0.14, 0.86],
+            "palm": [-0.82, 0.0, -0.57]
           },
           "run": {
-            "upper": [0.32, -0.91, 0.2],
-            "fore": [0.02, -0.04, 0.99],
-            "hand": [0.02, 0.05, 0.99],
-            "palm": [-0.99, 0.0, 0.08]
+            "upper": [0.28, -0.87, 0.40],
+            "fore": [-0.46, 0.08, 0.88],
+            "hand": [-0.46, 0.12, 0.88],
+            "palm": [-0.84, 0.0, -0.54]
           }
         },
         "prop_ref": "shield_round_01"

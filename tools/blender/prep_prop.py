@@ -103,12 +103,23 @@ def prepare_one_prop(
     obj.name = prop_id
     obj.data.name = prop_id
 
-    # 套用配方握點偏移、選填旋轉與縮放（直接變換頂點，節點維持單位變換）
+    # 套用配方握點偏移、選填旋轉與等比或三軸縮放（直接變換頂點，節點維持單位變換）
     offset = Vector(spec.get("origin_offset_m", [0.0, 0.0, 0.0]))
-    scale_val = float(spec.get("scale", 1.0))
+    scale_raw = spec.get("scale", 1.0)
+    if isinstance(scale_raw, (list, tuple)):
+        if len(scale_raw) != 3:
+            raise ValueError(f"{prop_id} 的 scale 陣列長度須為 3：{scale_raw}")
+        sx, sy, sz = (float(x) for x in scale_raw)
+        scale_meta: Any = [sx, sy, sz]
+    else:
+        sx = sy = sz = float(scale_raw)
+        scale_meta = sx
+    if sx <= 0.0 or sy <= 0.0 or sz <= 0.0:
+        raise ValueError(f"{prop_id} 的 scale 必須皆為正數：{scale_raw}")
     rot_deg = spec.get("rot_deg", [0.0, 0.0, 0.0])
     rot_mat = Euler([math.radians(float(a)) for a in rot_deg], "XYZ").to_matrix().to_4x4()
-    xform = Matrix.Scale(scale_val, 4) @ rot_mat @ Matrix.Translation(-offset)
+    scale_mat = Matrix.Diagonal((sx, sy, sz, 1.0))
+    xform = scale_mat @ rot_mat @ Matrix.Translation(-offset)
     obj.data.transform(xform)
     obj.data.update()
 
@@ -138,7 +149,7 @@ def prepare_one_prop(
         "socket": spec.get("socket", ""),
         "source_glb": src_glb.as_posix(),
         "origin_offset_m": [float(x) for x in offset],
-        "scale": scale_val,
+        "scale": scale_meta,
         "rot_deg": [float(x) for x in rot_deg],
         "length_m": spec.get("length_m"),
         "grip_m": spec.get("grip_m"),

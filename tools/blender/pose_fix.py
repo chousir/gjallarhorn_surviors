@@ -126,11 +126,22 @@ def _apply_side_hold_pose(
         upper = pose.from_parent(f"{side}Arm")
         upper.translation = pose.m[f"{side}Arm"].translation
         pose.set(f"{side}Arm", pp.aim(upper, pp.heading_dir(heading, dirs["upper"])))
-        pose.set(f"{side}ForeArm", pp.aim(pose.from_parent(f"{side}ForeArm"), pp.heading_dir(heading, dirs["fore"])))
+        fore_dir = pp.heading_dir(heading, dirs["fore"])
+        palm_dir = pp.heading_dir(heading, dirs["palm"])
+        fore_base = pp.aim(pose.from_parent(f"{side}ForeArm"), fore_dir)
+        if abs(fore_dir.dot(palm_dir)) < 0.98:
+            # 將前臂旋前／旋後 65% 的軸向扭轉分攤到 ForeArm，避免全部扭轉集中在手腕關節
+            fore_full = pp.aim(pose.from_parent(f"{side}ForeArm"), fore_dir, palm_dir)
+            fore_q = fore_base.to_quaternion().slerp(fore_full.to_quaternion(), 0.65)
+            fore_m = fore_q.to_matrix().to_4x4()
+            fore_m.translation = fore_base.translation
+            pose.set(f"{side}ForeArm", fore_m)
+        else:
+            pose.set(f"{side}ForeArm", fore_base)
         hand = pp.aim(
             pose.from_parent(f"{side}Hand"),
             pp.heading_dir(heading, dirs["hand"]),
-            pp.heading_dir(heading, dirs["palm"]),
+            palm_dir,
         )
         pose.set(f"{side}Hand", hand)
     for f in pp.FINGERS:

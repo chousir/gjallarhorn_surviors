@@ -392,6 +392,9 @@ def _build_character_plan(
 
     # 彙整所有需取得的原始素材與缺檔參考積分（含各部件 raw_glb、道具 GLB 與 Tripo 動作）
     acquire_inputs: list[pathlib.Path] = [skel_source, *prop_paths]
+    part_fit_blends: list[pathlib.Path] = []
+    part_lod_blends: list[pathlib.Path] = []
+    part_masks_dones: list[pathlib.Path] = []
     part_skin_blends: list[pathlib.Path] = []
     est_missing_credits = 0
     for pp in part_paths:
@@ -401,6 +404,9 @@ def _build_character_plan(
         part_loaded = pr.load_recipe(pp, project_root=proj, art_source_override=art_source_override)
         part_rec = part_loaded["recipe"]
         part_work = pathlib.Path(part_loaded["meta"]["work_dir"])
+        part_fit_blends.append(part_work / "fit" / f"{part_rec['id']}.blend")
+        part_lod_blends.append(part_work / "lod" / f"{part_rec['id']}_lod0.blend")
+        part_masks_dones.append(part_work / "masks" / f"{part_rec['id']}_masks_done.json")
         part_skin_blends.append(part_work / "skin" / f"{part_rec['id']}_skinned.blend")
         raw_glb_str = part_rec.get("source", {}).get("raw_glb")
         if raw_glb_str:
@@ -464,7 +470,7 @@ def _build_character_plan(
         {
             "step": "conform_bake",
             "scripts": [proj / "tools/blender/conform.py"],
-            "inputs": part_paths,
+            "inputs": [*part_paths, *part_fit_blends],
             "outputs": [work / "parts_lod.done.json"],
             "params": {"parts": [p.as_posix() for p in part_paths]},
             "cmd": None,
@@ -474,7 +480,7 @@ def _build_character_plan(
         {
             "step": "masks_eyes",
             "scripts": [proj / "tools/blender/gen_masks.py", proj / "tools/blender/gen_eyes.py"],
-            "inputs": part_paths,
+            "inputs": [*part_paths, *part_lod_blends],
             "outputs": [work / "parts_masks.done.json"],
             "params": {"parts": [p.as_posix() for p in part_paths]},
             "cmd": None,
@@ -484,7 +490,7 @@ def _build_character_plan(
         {
             "step": "skin",
             "scripts": [proj / "tools/blender/skin_transfer.py"],
-            "inputs": [skel_source, *part_paths],
+            "inputs": [skel_source, *part_paths, *part_lod_blends],
             "outputs": [work / "parts_skin.done.json"],
             "params": rec["skeleton"],
             "cmd": None,
@@ -534,7 +540,7 @@ def _build_character_plan(
         {
             "step": "export_split",
             "scripts": [proj / "tools/blender/export_gltf.py", proj / "tools/blender/prep_prop.py"],
-            "inputs": [anim_blend, *part_skin_blends, *prop_paths],
+            "inputs": [anim_blend, *part_skin_blends, *part_masks_dones, *prop_paths],
             "outputs": [rig_glb, out_dir / "character_manifest.json"],
             "params": {
                 "export": rec.get("export", {}),
@@ -579,7 +585,7 @@ def _build_character_plan(
         {
             "step": "qa_godot",
             "scripts": [proj / "autotest" / f"{scenario_name}.gd"],
-            "inputs": [rig_glb],
+            "inputs": [rig_glb, out_dir / "character_manifest.json", *part_skin_blends, *part_masks_dones],
             "outputs": [proj / ".artifacts" / scenario_name / "result.json"],
             "params": scenario_cfg,
             "cmd": [

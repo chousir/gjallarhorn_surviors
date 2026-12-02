@@ -128,13 +128,14 @@ func _props_grip_shots() -> void:
 	_avatar.set_blink(0.0)
 	await _pose("idle", 0.3)
 	if _avatar.socket_hand_r != null:
-		await _socket_closeup("grip_staff_r_close", _avatar.socket_hand_r, -PI / 5.0, 0.85)
+		await _socket_closeup("grip_staff_r_close", _avatar.socket_hand_r, -PI / 5.0, 0.80)
+		await _socket_closeup("grip_staff_r_side", _avatar.socket_hand_r, -PI * 0.55, 0.78)
 	if _avatar.shield != null:
 		_avatar.pose_with_shield("idle", 0.3, true)
 		await wait_frames(2)
 		await _close_shot("idle_shield_close")
-		await _socket_closeup("grip_shield_l_front", _avatar.socket_hand_l, PI / 2.2, 1.35)
-		await _socket_closeup("grip_shield_l_back", _avatar.socket_hand_l, PI * 0.85, 0.95)
+		await _socket_closeup("grip_shield_l_front", _avatar.socket_hand_l, PI * 0.35, 1.25)
+		await _socket_closeup("grip_shield_l_back", _avatar.socket_hand_l, PI * 0.78, 0.95)
 		_avatar.pose_with_shield("run", 0.5, true)
 		await wait_frames(2)
 		await _close_shot("run_shield_close")

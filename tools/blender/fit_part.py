@@ -171,19 +171,23 @@ def _limb_centers(pts: np.ndarray, sign: float, z_lo: float, z_hi: float, gap: f
     out = []
     side = pts[pts[:, 0] * sign > 0.03]
     for z in np.arange(z_lo, z_hi, 0.01):
-        xs = np.sort(side[np.abs(side[:, 2] - z) < 0.005][:, 0] * sign)
-        if len(xs) < 10:
+        sl = side[np.abs(side[:, 2] - z) < 0.005]
+        if len(sl) < 10:
             continue
+        order = np.argsort(sl[:, 0] * sign)
+        xs = sl[order, 0] * sign
         cut = np.flatnonzero(np.diff(xs) > gap)
         if len(cut) == 0:
             continue
-        run = xs[cut[-1] + 1 :]
-        out.append(((run[0] + run[-1]) / 2 * sign, z))
+        arm_sl = sl[order[cut[-1] + 1 :]]
+        x_mid = float((arm_sl[:, 0].min() + arm_sl[:, 0].max()) * 0.5)
+        y_mid = float((arm_sl[:, 1].min() + arm_sl[:, 1].max()) * 0.5)
+        out.append((x_mid, y_mid, float(z)))
     return np.array(out)
 
 
 def _line_angle(c: np.ndarray) -> tuple[float, float, float]:
-    a, b = np.polyfit(c[:, 1], c[:, 0], 1)
+    a, b = np.polyfit(c[:, 2], c[:, 0], 1)
     return math.degrees(math.atan(abs(a))), float(a), float(b)
 
 
@@ -191,6 +195,7 @@ def repose_sleeves(obj: bpy.types.Object, vb: np.ndarray, lm: dict[str, float]) 
     v = nm.verts(obj)
     shoulder_z = lm["top"] - 0.31 * lm["top"] / 1.70
     z_lo, z_hi = lm["waist"] - 0.05, shoulder_z - 0.10
+    z_lo_y, z_hi_y = lm["waist"] - 0.14, shoulder_z - 0.08
     out: dict[str, Any] = {}
     for side, sign in (("right", -1.0), ("left", 1.0)):
         ca = _limb_centers(vb, sign, z_lo, z_hi)
@@ -214,12 +219,42 @@ def repose_sleeves(obj: bpy.types.Object, vb: np.ndarray, lm: dict[str, float]) 
         z = s_ * rel[:, 0] + c * rel[:, 1]
         v[:, 0] = np.where(w > 0, pivot[0] + x, v[:, 0])
         v[:, 2] = np.where(w > 0, pivot[1] + z, v[:, 2])
+
+        # 前後方向（Y 軸）對齊：比對上臂至手腕上方（避開拇指）各層中心，以端點夾持線性內插消除袖筒前後偏移
+        ca_y = _limb_centers(vb, sign, z_lo_y, z_hi_y)
+        cs_y = _limb_centers(v, sign, z_lo_y, z_hi_y)
+        y_shift_wrist_mm = 0.0
+        if len(ca_y) >= 3 and len(cs_y) >= 3:
+            zs_m, dys_m = [], []
+            for row_s in cs_y:
+                j = int(np.argmin(np.abs(ca_y[:, 2] - row_s[2])))
+                if abs(ca_y[j, 2] - row_s[2]) < 0.006:
+                    zs_m.append(row_s[2])
+                    dys_m.append(ca_y[j, 1] - row_s[1])
+            if len(zs_m) >= 3:
+                zs_arr = np.array(zs_m)
+                dys_arr = np.array(dys_m)
+                k = min(5, len(dys_arr))
+                if k % 2 == 0:
+                    k = max(1, k - 1)
+                pad = k // 2
+                dys_sm = np.convolve(np.pad(dys_arr, pad, mode="edge"), np.ones(k) / k, mode="valid")
+                rel_after = v[:, [0, 2]] - pivot
+                along_after = rel_after @ da
+                ang_after = np.degrees(np.arctan2(np.abs(rel_after[:, 0]), -rel_after[:, 1]))
+                outward_after = rel_after[:, 0] * sign > 0
+                wy = _smoothstep((ang_after - 6.0) / 10.0) * _smoothstep((along_after + 0.03) / 0.10) * outward_after
+                dy_v = np.interp(v[:, 2], zs_arr, dys_sm)
+                v[:, 1] = np.where(wy > 0, v[:, 1] + dy_v * wy, v[:, 1])
+                y_shift_wrist_mm = round(float(dys_sm[0]) * 1000.0, 1)
+
         after = _limb_centers(v, sign, z_lo, z_hi)
         out[side] = {
             "arm_deg": round(arm_deg, 1),
             "sleeve_deg": round(slv_deg, 1),
             "rotated_deg": round(math.degrees(phi), 1),
             "residual_deg": round(_line_angle(after)[0] - arm_deg, 1) if len(after) >= 5 else None,
+            "y_shift_wrist_mm": y_shift_wrist_mm,
         }
     obj.data.vertices.foreach_set("co", v.astype(np.float32).ravel())
     obj.data.update()

@@ -205,6 +205,50 @@ def transfer_hybrid(
     return out, t
 
 
+def _clean_garment_arm_weights(
+    w: np.ndarray,
+    bones: list[str],
+    slot: str,
+    max_hand_weight: float = 0.35,
+) -> tuple[np.ndarray, dict[str, Any]]:
+    """上衣袖口不承接手指骨權重，並限制手掌權重上限（多餘部分歸回同側前臂），避免握持時袖口隨指節塌陷。"""
+    if slot != "top":
+        return w, {}
+    out = w.copy()
+    finger_tokens = ("HandThumb", "HandIndex", "HandMiddle", "HandRing", "HandPinky")
+    idx_map = {b.split(":")[-1]: i for i, b in enumerate(bones)}
+    finger_moved = 0
+    hand_capped = 0
+    for side in ("Left", "Right"):
+        fa_idx = idx_map.get(f"{side}ForeArm")
+        h_idx = idx_map.get(f"{side}Hand")
+        if fa_idx is None:
+            continue
+        f_indices = [
+            i
+            for i, b in enumerate(bones)
+            if b.split(":")[-1].startswith(f"{side}Hand")
+            and any(tok in b.split(":")[-1] for tok in finger_tokens)
+        ]
+        if f_indices:
+            f_sum = out[:, f_indices].sum(axis=1)
+            finger_moved += int((f_sum > 1e-4).sum())
+            out[:, fa_idx] += f_sum
+            out[:, f_indices] = 0.0
+        if h_idx is not None and 0.0 <= max_hand_weight < 1.0:
+            excess = np.maximum(out[:, h_idx] - max_hand_weight, 0.0)
+            hand_capped += int((excess > 1e-4).sum())
+            out[:, fa_idx] += excess
+            out[:, h_idx] -= excess
+    s = out.sum(axis=1, keepdims=True)
+    out = np.where(s > 1e-8, out / np.maximum(s, 1e-8), out)
+    return out, {
+        "finger_verts_remapped": finger_moved,
+        "hand_verts_capped": hand_capped,
+        "max_hand_weight": max_hand_weight,
+    }
+
+
 def attach_to_rig(obj: bpy.types.Object, arm: bpy.types.Object) -> None:
     mw = obj.matrix_world.copy()
     obj.parent = arm
@@ -359,6 +403,10 @@ def main() -> int:
         near_m = float(skin_cfg.get("near_skin_m", 0.02))
         far_m = float(skin_cfg.get("far_skin_m", 0.04))
         w, t = transfer_hybrid(mesh_obj, body_co, body_w, bones, seg, body_polys, near_m, far_m)
+        if slot == "top" and not skin_cfg.get("allow_fingers", False):
+            max_hw = float(skin_cfg.get("max_hand_weight", 0.35))
+            w, arm_clean = _clean_garment_arm_weights(w, bones, slot, max_hand_weight=max_hw)
+            report["arm_weight_cleanup"] = arm_clean
         st = set_weights(mesh_obj, bones, w, max_inf)
         st["near_skin_pct"] = round(float((t == 0.0).mean() * 100.0), 1)
         st["far_pct"] = round(float((t == 1.0).mean() * 100.0), 1)
