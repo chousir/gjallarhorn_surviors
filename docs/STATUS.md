@@ -6,9 +6,10 @@
 
 ## 目前位置
 
-- **階段**：階段 6、6A、6B（12／12）、6C（4／4）的工作包都完成；階段 1～5、3A、3B 也已完成。階段 6 的驗收清單只剩「追溯表的規格 ID 都是已驗證」（要使用者試玩，`phase-06-regression.md`）。2026-11-30 依使用者的審稿回覆追加階段 6D～6I（55 個工作包）；6D 已完成（9／9，回歸 `phase-06d-balance.md`）。
-- **下一個工作包**：**WP6E.1**（`phase-06e-camera-controls.md`）。順序 6E（7）→ 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- **階段**：階段 6、6A、6B（12／12）、6C（4／4）的工作包都完成；階段 1～5、3A、3B 也已完成。階段 6 的驗收清單只剩「追溯表的規格 ID 都是已驗證」（要使用者試玩，`phase-06-regression.md`）。2026-11-30 依使用者的審稿回覆追加階段 6D～6I（55 個工作包）；6D 已完成（9／9，回歸 `phase-06d-balance.md`）；6E 1／7。
+- **下一個工作包**：**WP6E.2**（`phase-06e-camera-controls.md`）。順序 6E（剩 6）→ 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
 - 3D 地形與自由鏡頭的評估 `docs/reports/3d-terrain-evaluation.md`（6E、6I 引用它的節號）；回覆原文 `docs/archive/response-2026-11-30.md`。
+- 鏡頭：`CameraMath`、`ViewFrame`（yaw 0 回傳原值）；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。
 - 調參指南 `docs/BALANCE_GUIDE.md` 由 `tools/gen_balance_guide.gd` 從 `docs/schema/` 產生（不要手改）；`check.ps1` 會檢查是否最新。WP6B.11 重定基準後**凍結快照也是新規則**；測舊行為的測試要明確帶舊參數（規劃書 WP6B.11 的實作紀錄）。
 - 調參工作台（WP6B.10）：瀏覽器直接開 `tools/balance_workbench.html`。資料改了要重跑 `tools/build_workbench.gd`（產生 `tools/workbench/wb_data.js`）；改了公式程式（`Curves`、承傷、冷卻、`QualityModel`、`EffectiveAttributes`、`FormulaSet`、`CharacterStats`）要同步改 `tools/workbench/wb_formulas.js`，`check.ps1` 的黃金向量與 node 測試會擋（規劃書 WP6B.10 的實作紀錄）。
 - 掉落（WP6D.3）：卡片另乘發現率（上限 `caps.card_discovery`）；「？？？」看 `PetKeeper.source_known`。
@@ -19,7 +20,7 @@
 - 寶箱卡池（WP6D.1）：道具的 `group`（同組互斥）、神祇卡合計權重 `gods.chest_weight_total` 與每箱上限 `max_per_chest`；資料的跨欄位閘門放 `tests/gates/data_rules.gd`。
 - 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
 - 階段 7（`phase-07-art-3d.md`，D-19）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產。Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
-- 平衡報告 `phase-06-balance.md`；`test_bot_run` 用範本角色 `sw_weapon`／`mg_fire` 種子 2（`tests/fixtures/balance_profiles.json`）。
+- `test_bot_run` 用範本角色 `sw_weapon`／`mg_fire` 種子 2（`tests/fixtures/balance_profiles.json`）。
 - 頭目 `BossController`、`MonsterCast`、`HazardField`、`PlayerStatuses`（元素 `elements.json`）。
 - 卡片部位 `slots`（存檔 v2 遷移退回鑲錯的卡；之後改 `slots` 不會自動退）、`AttributeReset`、`TalentConditions`。
 - 鐵匠 `SmithInfo`（失敗退卡 `returned_cards`）；施法條 `CastBarHud`（職業資料 `cast_bars`）。
@@ -30,7 +31,7 @@
 - 平衡數字 `docs/reports/phase-06a-balance.md`（災主戰 `CalamityPhase`）；試煉場 `ProvingGrounds`（`-- --map=map_proving_grounds`）。
 - 資料檔（怪物技能庫、素質算式、新增方式）看 `data/README.md`；改了 `name`／`desc` 要跑 `tools/sync_strings.gd`。
 - 測試分兩種資料（WP6A.4）：機制與平衡測試在凍結快照 `tests/fixtures/data_baseline/` 上跑（2026-11-29 重凍），資料閘門讀現行資料（`docs/dev-notes.md` 第 2 節）。平衡變化看 `docs/reports/balance-latest.md`、`balance-matrix.md`。
-- 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。
+- 難題用 Agent 工具指定 `model: "fable"` 求助（使用者要求）。
 
 ## 待使用者審稿
 
@@ -78,7 +79,6 @@
 - 調參工作台只在 Edge headless 截圖看過各分頁；拖滑桿的手感、「讀取 data 資料夾」、下載、「寫回 data 資料夾」沒有驗證（列入試玩）。
 - 捲動只靠程式結構、沒截圖：成就清單到底、行商／鐵匠格子很多時。
 - 天賦頁滑鼠快速移動時說明區是否閃爍；裝備頁選了詳細內容很長的裝備時，卡片插槽要往下捲才看得到；鐵匠確認視窗開著按 Esc 沒有情境走過。
-- 主城點 NPC 會走到旁邊停下，沒有直接交談（規格沒要求）。
 - 寶箱在正下方時，邊緣箭頭可能疊在技能列上。
 
 **效能**：神祇、菁英、戰利品開啟時的成本沒有專門量（`stress_600` 不開神祇、不開戰利品；`--loot=on` 只開碎銀與烤肉）；起霧在其他顯示卡上的成本；手感與難度。

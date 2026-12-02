@@ -7,7 +7,6 @@ extends "res://tests/fixtures/baseline_test.gd"
 const MAP_ID: String = "map_ashen_marches"
 const SEED: int = 808
 const DELTA: float = 1.0 / 30.0
-const VIEW_HALF: Vector2 = Vector2(24.0, 14.0)
 ## 灰燼原野 bosses 清單裡災主的位置。
 const CALAMITY_SLOT: int = 4
 
@@ -40,7 +39,11 @@ func _make(waves_patch: Dictionary, director_patch: Dictionary, loot: bool) -> B
 
 
 func _view(battle: Battle) -> Rect2:
-	return Rect2(battle.motor.position - VIEW_HALF, VIEW_HALF * 2.0)
+	return (
+		ViewFrame
+		. around(battle.motor.position, ViewFrame.half_from(GameData.get_balance_section("camera")))
+		. aabb()
+	)
 
 
 func _step(battle: Battle) -> void:

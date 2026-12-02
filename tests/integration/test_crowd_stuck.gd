@@ -21,8 +21,6 @@ const MAX_FAR_SHARE: float = 0.1
 const FLOOD_RATE: float = 6.0
 ## 沒有 recycle_distance 時（改動前）用的距離。
 const FALLBACK_FAR: float = 45.0
-## 與 test_battle_level_up 相同：約等於 1920×1080 鏡頭照到的地面。
-const VIEW_HALF: Vector2 = Vector2(24.0, 14.0)
 
 var _map: ArenaMap
 
@@ -69,9 +67,10 @@ func _run(balance: Dictionary) -> Dictionary:
 	var alive_total: int = 0
 	var spawn_usec: int = 0
 	var steps: int = roundi(RUN_SECONDS / DELTA)
+	var view_half: Vector2 = ViewFrame.half_from(GameData.get_balance_section("camera"))
 	for step: int in steps:
 		battle.move_player(bot.decide(battle, DELTA), DELTA)
-		battle.step(DELTA, Rect2(battle.motor.position - VIEW_HALF, VIEW_HALF * 2.0))
+		battle.step(DELTA, ViewFrame.around(battle.motor.position, view_half).aabb())
 		spawn_usec += battle.timings[Battle.TIMING_SPAWN]
 		if (step + 1) % steps_per_sample != 0:
 			continue

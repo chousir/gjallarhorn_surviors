@@ -6,12 +6,12 @@ extends RefCounted
 ## bot_run 情境由 Arena 推進戰鬥，只用 BotRun 選卡（choose）與記錄（observe）。
 ## 不依賴場景樹；只持有 Battle（Battle 不會反過來持有它）。
 
-## 畫面照到的地面（以玩家為中心；同其他整合測試，約等於 1920×1080 鏡頭照到的範圍）。
-const VIEW_HALF: Vector2 = Vector2(24.0, 14.0)
 ## recent_taken 每秒保留的比例。
 const RECENT_DECAY: float = 0.9
 
 var battle: Battle
+## 邏輯視野的半寬（以玩家為中心，camera.json 的 logic_view_half；create 設定，advance 用）。
+var view_half: Vector2 = Vector2.ZERO
 var bot: RunBot = RunBot.new()
 var delta: float = 1.0 / 30.0
 ## 每一級的到達時間（索引 = 等級 − 1）。
@@ -81,7 +81,9 @@ static func create(
 	# 起手技能：正式遊玩一定會帶一個，校正時由呼叫端指定（空字串 = 不帶）。
 	if not start_skill.is_empty():
 		battle.learn_skill(skill_table.get(start_skill, {}))
-	return BotRun.new(battle)
+	var result: BotRun = BotRun.new(battle)
+	result.view_half = ViewFrame.half_from(balance.get("camera", {}))
+	return result
 
 
 ## 推進到 until 秒（遊戲時間）、死亡或通關為止。
@@ -99,7 +101,7 @@ func advance() -> void:
 			battle.run.abandoned = true
 		return
 	battle.move_player(bot.decide(battle, delta), delta)
-	battle.step(delta, Rect2(battle.motor.position - VIEW_HALF, VIEW_HALF * 2.0))
+	battle.step(delta, ViewFrame.around(battle.motor.position, view_half).aabb())
 	observe(delta)
 
 

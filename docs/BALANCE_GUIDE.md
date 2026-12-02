@@ -124,6 +124,24 @@ data/stats/attributes.json：加點規則與素質換算的算式（FormulaSet �
 | `balance.combat_stats` | 物件 | 戰鬥數值的常數。 |  |  |  |  |
 | `balance.combat_stats.crit_damage_base` | 數字 | 爆擊傷害倍率的基礎值（1.5 = 150%）。 |  | ≥ 1 | 調高 → 爆擊流更強。 |  |
 
+### 鏡頭與邏輯視野
+
+data/engine/camera.json：戰鬥與主城的鏡頭（主城可用 world/hub.json 的 camera 覆寫），以及生怪用的邏輯視野。俯角與距離的範圍是允許的鏡頭姿勢；距離另有依俯角的上限（CameraMath.max_distance：16:9 平地上，鏡頭照到的地面要在邏輯視野外推 spawner.view_margin 之內；docs/reports/3d-terrain-evaluation.md 第 3.4 節的距離上限表）。
+
+- 資料檔：`data/engine/camera.json`；schema：`docs/schema/camera.schema.json`
+- 規格：D-20
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.camera` | 物件 | 鏡頭參數與邏輯視野。 |  |  |  |  |
+| `balance.camera.pitch_deg` | 數字 | 俯角（0 = 水平、90 = 正上方）。低於 40° 時距離上限小於 24 公尺，不可行。 | 度 | 40～70 | 調低 → 看得更遠、更有臨場感，但能拉遠的距離變小；調高 → 接近正上方俯視。 |  |
+| `balance.camera.fov_deg` | 數字 | 垂直視角（Camera3D 預設 keep_aspect 固定高度，水平視角由長寬比推得）。 | 度 | 1～60 | 調大 → 畫面照到的地面變大，距離上限變小、透視變形變明顯。 |  |
+| `balance.camera.distance` | 數字 | 鏡頭到焦點的距離。 | 公尺 | 24～45 | 調大 → 畫面照到更多地面、角色變小；超過該俯角的上限時剛生的怪會入鏡。 |  |
+| `balance.camera.follow_rate` | 數字 | 跟隨速率：每幀靠近 1 − e^(−速率 × 幀時間) 的比例，與幀率無關。 | 每秒 | ≥ 0.1 | 調大 → 鏡頭跟得更緊；調小 → 更平滑但玩家會偏離畫面中心。 |  |
+| `balance.camera.edge_margin` | 數字 | 鏡頭可以照到地圖外的寬度，玩家走到地圖邊緣時不會貼著畫面邊框。 | 公尺 | ≥ 0 |  |  |
+| `balance.camera.logic_view_half` | 陣列 | 邏輯視野的 [半寬, 半高]（以鏡頭焦點為中心、跟著 yaw 旋轉的矩形；無頭模式以玩家為中心）。生怪、回收、事件與頭目的「畫面外」都以它為準。唯一的來源：程式與測試都由 ViewFrame.half_from 讀。 | 公尺 | 2 筆 | 調大 → 怪生得更遠、走更久才到，節奏變慢（凍結基準與平衡矩陣都用它）；調小 → 剛生的怪可能入鏡。 |  |
+
 ### 戰鬥常數
 
 data/stats/combat.json：揮砍顯示與異常狀態的共用常數。
@@ -753,16 +771,6 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `radius` | 數字 |
 | `turn_rate` | 數字 |
 
-### `data/engine/camera.json` → `balance.camera`
-
-| 欄位 | 型別 |
-| --- | --- |
-| `pitch_deg` | 數字 |
-| `fov_deg` | 數字 |
-| `distance` | 數字 |
-| `follow_rate` | 數字 |
-| `edge_margin` | 數字 |
-
 ### `data/engine/crowd.json` → `balance.navigation`
 
 | 欄位 | 型別 |
@@ -1053,7 +1061,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/economy/refine.json` | `ores` | `refine` | refine.schema.json |
 | `data/economy/trader.json` | — | `trader` | trader.schema.json |
 | `data/engine/appearance.json` | `genders`、`hair_colors`、`outfit_colors`、`enemy_outline`、`skin_color`、`default_hair_color`、`default_outfit_color` | — | appearance.schema.json |
-| `data/engine/camera.json` | — | `camera` | — |
+| `data/engine/camera.json` | `_doc` | `camera` | camera.schema.json |
 | `data/engine/crowd.json` | — | `navigation`、`enemies` | — |
 | `data/engine/effects.json` | — | `projectiles`、`damage_numbers` | — |
 | `data/engine/hud.json` | — | `minimap`、`ambience` | — |

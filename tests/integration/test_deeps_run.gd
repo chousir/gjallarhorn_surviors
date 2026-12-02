@@ -11,7 +11,6 @@ const MAP_ID: String = "map_nidavellir_deeps"
 const SEED: int = 20261126
 const DELTA: float = 1.0 / 30.0
 const RUN_SECONDS: float = 870.0
-const VIEW_HALF: Vector2 = Vector2(24.0, 14.0)
 const CULL_INTERVAL: float = 5.0
 const ARRIVAL_TOLERANCE: float = 0.5
 
@@ -44,8 +43,9 @@ func _run() -> void:
 	var director: SpawnDirector = _battle.director
 	var enemies: EnemyManager = _battle.enemies
 	var burrow: int = EnemyAbilities.MOVE_BURROW
+	var view_half: Vector2 = ViewFrame.half_from(GameData.get_balance_section("camera"))
 	for step: int in roundi(RUN_SECONDS / DELTA):
-		_battle.step(DELTA, Rect2(_battle.motor.position - VIEW_HALF, VIEW_HALF * 2.0))
+		_battle.step(DELTA, ViewFrame.around(_battle.motor.position, view_half).aabb())
 		for boss: BossController in director.bosses:
 			if not _arrivals.has(boss.monster_id):
 				_arrivals[boss.monster_id] = director.elapsed

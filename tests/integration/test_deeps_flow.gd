@@ -31,8 +31,6 @@ const MAX_CORNER_SHARE: float = 0.025
 ## 離凸角多近算「在轉角」。
 const CORNER_RADIUS: float = 2.0
 const MIN_SPAWN_RATIO: float = 0.8
-## 與 test_crowd_stuck 相同：約等於 1920×1080 鏡頭照到的地面。
-const VIEW_HALF: Vector2 = Vector2(24.0, 14.0)
 ## 路線（格子座標，格寬 2、原點 −72；見 map_nidavellir_deeps.json 的 tiles）：中央大廳 → 北 → 西北大廳
 ## → 南 → 回中央，每一段直線兩側一格內都沒有岩壁。
 const ROUTE_TILES: PackedVector2Array = [
@@ -69,7 +67,11 @@ func _battle(map_id: String, combat: bool, waves_from: String = "") -> Battle:
 
 
 func _view(battle: Battle) -> Rect2:
-	return Rect2(battle.motor.position - VIEW_HALF, VIEW_HALF * 2.0)
+	return (
+		ViewFrame
+		. around(battle.motor.position, ViewFrame.half_from(GameData.get_balance_section("camera")))
+		. aabb()
+	)
 
 
 static func _tile_point(tile: Vector2) -> Vector2:

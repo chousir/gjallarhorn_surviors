@@ -69,6 +69,11 @@
 - `Rect2.has_point` 不含右緣與下緣。MultiMesh 的 `buffer` 在 headless 下讀回來是空的。
 - JSON 讀回的數字都是浮點數（存檔用 `SaveSchema` 的預設值型別與 `INT_MAP_FIELDS` 轉回）。
 - 透視鏡頭照到的地面是梯形：夾限用內接矩形（`FollowCamera.view_extents()`）。
+- 鏡頭與滑鼠的查證（2026-12-02，Godot 4.7.2、Windows 11；小探針不進版控）：
+  - `Camera3D.keep_aspect` 預設 `KEEP_HEIGHT`：`fov` 是垂直視角，寬螢幕多看到的是左右。`test_camera_math.test_footprint_matches_camera3d` 用 1600×900 的 `SubViewport` 逐角比對 `CameraMath.footprint`，誤差 < 0.05 公尺。
+  - `InputEventMouseMotion.screen_relative` 存在。`canvas_items` 縮放下（視窗 1604×881、內容 1920×1080）注入 (100, 40) 的移動，`_input` 收到的 `relative` 是 (122.6, 49.0)（乘上縮放）、`screen_relative` 維持 (100, 40)：旋轉靈敏度用 `screen_relative`，才不會隨視窗大小變。
+  - `Input.mouse_mode = MOUSE_MODE_CAPTURED` 後模式立刻生效、游標移到視窗中央；改回 `VISIBLE` 再 `Window.warp_mouse(原位置)`，讀回的位置差 1.2 像素以內（內容座標，縮放的取整）。只用程式注入驗證，**實際用滑鼠右鍵拖曳的手感未驗證**（WP6E.3 的試玩項）。
+  - `--script` 啟動時 `_initialize` 裡 `root.get_window()` 是 null，直接用 `root`（它就是 `Window`）；要求 1600×900 的視窗，系統給的是 1604×881。
 - `ArenaMap.segment_clear(a, b, 0)` 不能當視線用（偵測不到方塊）：視線一律 `ArenaMap.line_of_sight`，索敵一律走 `Targeting`。
 - `Expression`（資料檔的算式，`FormulaSet`）：輸入名不能和全域函式同名（`str`、`int` 解析失敗）；`a if c else b` 能解析但算錯（回傳 a）；未知的名稱要到 `execute` 才失敗；兩個整數相除是整數除法（輸入一律轉成浮點數）；`sqrt(-1)`、`1 / 0` 不報錯而是 nan、inf；`execute` 要傳 `show_error = false`，否則引擎錯誤會讓 GUT 判失敗。數字的解析和 GDScript 常數一致（改寫前後 1044 個數值逐位元相同）。
 - gdlint 的 `max-public-methods` 是 20：`Battle` 已經 20 個，要加功能用欄位或另開類別（例如 `ProvingGrounds` 的靜態函式）。

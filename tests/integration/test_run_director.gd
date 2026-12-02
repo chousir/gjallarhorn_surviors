@@ -12,7 +12,6 @@ const MAP_ID: String = "map_ashen_marches"
 const SEED: int = 20261117
 const DELTA: float = 1.0 / 30.0
 const RUN_SECONDS: float = 750.0
-const VIEW_HALF: Vector2 = Vector2(24.0, 14.0)
 ## 模擬玩家清怪的間隔（秒）。
 const CULL_INTERVAL: float = 5.0
 const STEP_TOLERANCE: float = DELTA + 1e-4
@@ -54,7 +53,11 @@ func _make(settings: DifficultySettings) -> Battle:
 
 
 func _view(battle: Battle) -> Rect2:
-	return Rect2(battle.motor.position - VIEW_HALF, VIEW_HALF * 2.0)
+	return (
+		ViewFrame
+		. around(battle.motor.position, ViewFrame.half_from(GameData.get_balance_section("camera")))
+		. aabb()
+	)
 
 
 func _run_full(battle: Battle) -> void:

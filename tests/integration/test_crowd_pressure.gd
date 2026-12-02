@@ -221,7 +221,11 @@ func _make_battle(class_id: String) -> Battle:
 
 
 func _view() -> Rect2:
-	return Rect2(PLAYER_SPOT - Vector2(24.0, 14.0), Vector2(48.0, 28.0))
+	return (
+		ViewFrame
+		. around(PLAYER_SPOT, ViewFrame.half_from(GameData.get_balance_section("camera")))
+		. aabb()
+	)
 
 
 ## 站著不動被 200 隻混合怪包圍時的死亡時間（秒）；DEATH_TIME_LIMIT 內沒死回傳 INF。

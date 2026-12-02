@@ -11,7 +11,6 @@ extends "res://tests/fixtures/baseline_test.gd"
 const SEEDS: Array[int] = [20261112, 1]
 const DELTA: float = 1.0 / 60.0
 const TIME_LIMIT: float = 120.0
-const VIEW_HALF: Vector2 = Vector2(24.0, 14.0)
 const FIRST_CHEST_RANGE: Vector2 = Vector2(40.0, 90.0)
 ## 第一個寶箱最晚幾秒打開（規劃書：1:10 前）。
 const FIRST_OPEN_LIMIT: float = 70.0
@@ -36,13 +35,14 @@ func _run(class_id: String, seed_value: int) -> Dictionary:
 		"affordable_at": -1.0, "elite_at": -1.0, "drop_at": -1.0, "open_at": -1.0
 	}
 	var first_price: float = float(battle.chests.price())
+	var view_half: Vector2 = ViewFrame.half_from(GameData.get_balance_section("camera"))
 	while battle.run.elapsed < TIME_LIMIT and not battle.is_over():
 		if battle.awaiting_draft():
 			battle.current_draft()
 			battle.choose_card(0)
 			continue
 		battle.move_player(_decide(battle, bot), DELTA)
-		var view: Rect2 = Rect2(battle.motor.position - VIEW_HALF, VIEW_HALF * 2.0)
+		var view: Rect2 = ViewFrame.around(battle.motor.position, view_half).aabb()
 		battle.step(DELTA, view)
 		var now: float = battle.run.elapsed
 		if float(result["affordable_at"]) < 0.0 and battle.silver_earned >= first_price:

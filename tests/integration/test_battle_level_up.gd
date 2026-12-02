@@ -22,8 +22,6 @@ const TARGET_LEVEL: int = 10
 const BASIC_ONLY_TARGET_LEVEL: Dictionary[String, int] = {"swordsman": 6, "mage": 6}
 ## 每一本局等級的傷害加成（S1.5-02【規格】：每級 +3%）。
 const DAMAGE_PER_LEVEL: float = 0.03
-## 生成器需要「畫面照到的範圍」：以玩家為中心、接近 1920×1080 鏡頭照到的地面。
-const VIEW_HALF: Vector2 = Vector2(24.0, 14.0)
 
 
 func _make_battle(class_id: String, seed_value: int = SEEDS[0]) -> Battle:
@@ -39,7 +37,11 @@ func _make_battle(class_id: String, seed_value: int = SEEDS[0]) -> Battle:
 
 
 func _view_around(position: Vector2) -> Rect2:
-	return Rect2(position - VIEW_HALF, VIEW_HALF * 2.0)
+	return (
+		ViewFrame
+		. around(position, ViewFrame.half_from(GameData.get_balance_section("camera")))
+		. aabb()
+	)
 
 
 ## 讓 bot 玩到 target 等級、死亡或時間用完；回傳 [到達等級的時間（沒到達為 -1）, 每一級的到達時間]。

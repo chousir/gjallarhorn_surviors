@@ -128,11 +128,12 @@ func test_dodging_the_slam() -> void:
 	var start_hp: float = battle.run.hp
 	# 第一招是在玩家位置的兩個圓：預警一出現就走開。
 	var moved: bool = false
+	var view_half: Vector2 = ViewFrame.half_from(GameData.get_balance_section("camera"))
 	for k: int in roundi(6.0 / DELTA):
 		if not battle.hazards.hazards.is_empty() and not moved:
 			moved = true
 		battle.move_player(Vector2.LEFT if moved else Vector2.ZERO, DELTA)
-		battle.step(DELTA, Rect2(battle.motor.position - Vector2(24.0, 14.0), Vector2(48.0, 28.0)))
+		battle.step(DELTA, ViewFrame.around(battle.motor.position, view_half).aabb())
 		if boss.attacks_done >= 1:
 			break
 	var contact: float = battle.enemies.total_contact_damage

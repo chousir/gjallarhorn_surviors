@@ -5,7 +5,6 @@ extends "res://tests/fixtures/baseline_test.gd"
 const MAP_ID: String = "map_ashen_marches"
 const SEED: int = 4242
 const DELTA: float = 1.0 / 30.0
-const VIEW_HALF: Vector2 = Vector2(24.0, 14.0)
 
 var _map_data: Dictionary
 
@@ -33,7 +32,11 @@ func _make(settings: DifficultySettings = null, loot: bool = false) -> Battle:
 
 
 func _view(battle: Battle) -> Rect2:
-	return Rect2(battle.motor.position - VIEW_HALF, VIEW_HALF * 2.0)
+	return (
+		ViewFrame
+		. around(battle.motor.position, ViewFrame.half_from(GameData.get_balance_section("camera")))
+		. aabb()
+	)
 
 
 func _run(battle: Battle, seconds: float) -> void:

@@ -27,6 +27,8 @@
 | 資料符合 schema、schema 欄位都有說明、數值核心的檔一定有 schema、技能的跨欄位規則 | `data/README.md` Schema | `test_gate_schema` |
 | 算式可解析、規格值鎖住、曲線與上限表合法 | `03-formulas.md`、`data/README.md` 算式 | `test_gate_formulas` |
 | 道具組別、寵物蛋來源、寵物只做輔助、扇形不追蹤 | 6D 規劃書 | `test_gate_data_rules` |
+| 邏輯視野的半寬只有一個來源（程式與測試不得寫死 `Vector2(24, 14)`、`Vector2(48, 28)`） | 6E 規劃書第 5 節（WP6E.1） | `test_gate_single_source` |
+| `camera.json` 有 schema（俯角 40～70、距離 24～45） | 6E 規劃書第 5 節（WP6E.1） | `test_gate_schema`（`CORE_FILES` 加上 `camera.json`） |
 | ID 前綴：技能 `sw_`／`mg_`、怪物 `mob_`／`mini_`／`boss_`、地圖 `map_`、被動 `passive_`、卡片 `card_` | `02-naming.md` | 單元測試 `test_data_schema`、`test_data_schema_gear` |
 | 平衡區段名只能在一個檔、各類 ID 不重複 | `data/README.md` | 單元測試 `test_data_unique` |
 | 每隻怪（`mob_test_*` 除外）有一張卡、卡的部位合法 | `data/README.md` | 單元測試 `test_data_schema_gear` |
