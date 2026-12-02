@@ -62,8 +62,8 @@
 - `battle.step(delta, view: ViewFrame)` 直接收視野，**沒有另做 `set_view_frame`**（沒有其他地方要讀目前的視野）。生成器、事件、頭目的公開函式（`pick_position`、`spawn_batch`、`spawn_elite`、`spawn_boss`、`spawn_from`、`trigger_siege`）都改收 `ViewFrame`；固定矩形用 `ViewFrame.from_rect(rect)`（yaw 0）。
 - 在局部座標算完、通過前才 `to_world`，亂數的呼叫順序不變；障礙物、地圖範圍、走得到的檢查都用世界座標。回收照舊用含四邊的 `_inside`（`ViewFrame.contains` 不含右、下兩邊），點先 `to_local`。
 - 遊戲內是 `Arena.view_frame()`：pivot = `camera.focus`（平滑、夾限後），yaw 0（鏡頭還沒有 yaw，WP6E.3 接上）；寬螢幕半寬 `CameraMath.logic_half`（16:9 就是 24）。
-- 6 個情境的 `spawn_batch`／`pick_position`／`spawn_elite` 暫時包 `ViewFrame.from_rect(camera.view_bounds())`，行為不變；改用 `Arena.view_frame()` 是 WP6E.3 的「連帶」。
-- 遊戲內的生怪帶變了（不在凍結基準內）：前方 19.1 → 17 公尺、後方 14 → 17 公尺、左右不變（評估報告第 3.0 節）。
+- 4 個情境（`chest_ui`、`combat_basic`、`horde_200`、`stress_600`）的 `spawn_batch`／`pick_position`／`spawn_elite` 暫時包 `ViewFrame.from_rect(camera.view_bounds())`，行為不變；`wave_surround`、`deeps_layout` 只有用 `view_bounds()` 的入鏡檢查，沒有改。改用 `Arena.view_frame()` 是 WP6E.3 的「連帶」。
+- 遊戲內的生怪帶變了（不在凍結基準內）：前方 19.1 → 17 公尺、後方 14 → 17 公尺、左右不變（評估報告第 3.0 節）。前方餘裕 0.9 公尺（畫面上緣 16.1），比菁英幼巨魔、菁英鏽蝕魔像的半徑 0.98 小：生在環帶內緣時，身體在畫面上緣最多露出幾公分。後方餘裕 6 公尺，身高不成問題。`wave_surround` 的「生成當下畫面內 0 隻」只看中心點。
 - 驗證：`balance_report` 前後除了產生時間完全相同；`test_bot_run` 與全部測試不變。反向檢查：拿掉 `to_world`／`to_local` 時 `test_spawn_rotation` 會失敗。
 
 ### WP6E.3 環繞鏡頭
@@ -98,7 +98,7 @@
    - 存在使用者設定檔（`user://settings.cfg`，沒有就新增最小版），不進角色或帳號存檔。
    - 設定畫面若還沒有，做最小版（暫停選單的一頁）。
    - 操作提示走翻譯表，跑 `tools/sync_strings.gd`。
-5. `autotest/stress_600.gd` 加 `--yaw=`、`--pitch=`；新情境 `camera_orbit`：4 個 yaw × 俯角 40／55／70 × 最近／最遠距離，每隻怪在生成那一幀投影到畫面的計數必須是 0；WASD 方向和畫面一致；附截圖。
+5. `autotest/stress_600.gd` 加 `--yaw=`、`--pitch=`；新情境 `camera_orbit`：4 個 yaw × 俯角 40／55／70 × 最近／最遠距離，每隻怪在生成那一幀投影到畫面的計數必須是 0；WASD 方向和畫面一致；附截圖。入鏡計數要用「中心＋半徑」（菁英半徑到 0.98 公尺，大於 55°、40 公尺時前方的 0.9 公尺餘裕，見 WP6E.2 實作紀錄），不能只看中心點；超出的話列入試玩，不改邏輯視野。
 
 **驗收**：
 - `test_camera_input`：yaw 90° 時按「上」，玩家往 −X（畫面上方）走；yaw 0 與現在相同。
