@@ -1,0 +1,145 @@
+{
+  "schema_version": "2.0",
+  "pipeline": "p1_player",
+  "status": "draft",
+  "locked_at": null,
+  "locked_note": "",
+  "first_piece": {
+    "asset_id": "player_f_mage",
+    "recipe": "${PROJECT}/recipes/characters/player_f_mage.json",
+    "review_dir": "${PROJECT}/.artifacts/asset_review/player_f_mage"
+  },
+  "budget": {
+    "character_lod0_tris": [25000, 42000],
+    "parts_lod0_tris": {
+      "body_head": [10000, 14000],
+      "hair": [4000, 8000],
+      "headgear": [1500, 4000],
+      "top": [5000, 8000],
+      "bottom": [4000, 6000],
+      "shoes": [1500, 3000]
+    },
+    "props_lod0_tris": {
+      "weapon": [3500, 6000],
+      "shield": [3500, 6000]
+    },
+    "max_materials_per_part": 1,
+    "max_materials_prop": 2,
+    "allowed_special_materials": [
+      "mat_crystal_emissive",
+      "mat_glass_liquid"
+    ],
+    "tex_px": {
+      "body_head": 2048,
+      "top": 2048,
+      "bottom": 2048,
+      "hair": 1024,
+      "headgear": 1024,
+      "shoes": 1024,
+      "weapon": 2048,
+      "shield": 2048
+    }
+  },
+  "source": {
+    "tripo_defaults": {
+      "model_version": "v3.1-20260211",
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true,
+      "front_axis": "+x"
+    }
+  },
+  "pbr_rules": {
+    "skin_roughness_min": 0.55,
+    "ao_floor": 0.4,
+    "normal_space": "opengl_y_plus",
+    "normal_blue_mean_min": 0.7,
+    "bake_margin_px": 16,
+    "delight_black_v_max": 0.05,
+    "delight_black_frac_warn": 0.03
+  },
+  "rig_rules": {
+    "height_m": 1.7,
+    "height_tol_m": 0.05,
+    "keep_scale": 0.01,
+    "max_influences": 4,
+    "weight_sum_tol": 0.005,
+    "origin_tol_m": 0.005
+  },
+  "steps": [
+    "prep_ref",
+    "acquire",
+    "review_raw",
+    "normalize_fit",
+    "conform_bake",
+    "masks_eyes",
+    "skin",
+    "anim_build",
+    "export_split",
+    "qa_static_matrix",
+    "qa_godot"
+  ],
+  "import_preset": {
+    "glb": {
+      "meshes/generate_lods": true,
+      "skins/use_named_skins": true
+    },
+    "mask_png": {
+      "compress/mode": 0,
+      "mipmaps/generate": false,
+      "detect_3d/compress_to": 0
+    }
+  },
+  "qa_baseline": {
+    "commit": "8acba42",
+    "noise_tol_pct": 0.5,
+    "clips": {
+      "idle": {
+        "lean_deg": -5.2,
+        "head_pitch_deg": -6.0,
+        "arm_in_cloth_max_pct": 2.6,
+        "staff_hits": 0,
+        "leg_poke_avg_pct": 1.2,
+        "leg_poke_max_pct": 2.9,
+        "stretch_over_1_5_max_pct": 7.5
+      },
+      "run": {
+        "lean_deg": 13.1,
+        "head_pitch_deg": -5.0,
+        "arm_in_cloth_max_pct": 1.3,
+        "staff_hits": 0,
+        "leg_poke_avg_pct": 4.4,
+        "leg_poke_max_pct": 9.4,
+        "stretch_over_1_5_max_pct": 38.0
+      },
+      "cast": {
+        "lean_deg": 4.9,
+        "head_pitch_deg": 0.0,
+        "arm_in_cloth_max_pct": 1.3,
+        "staff_hits": 0,
+        "leg_poke_avg_pct": 1.7,
+        "leg_poke_max_pct": 2.9,
+        "stretch_over_1_5_max_pct": 30.3
+      }
+    },
+    "hard_limits": {
+      "max_travel_yaw_deg_pass": 15.0,
+      "max_travel_yaw_deg_fail": 30.0,
+      "max_staff_hits_pass": 0,
+      "max_staff_hits_fail": 3,
+      "max_hair_cap_poke_pct": 0.0,
+      "max_hair_in_body_pct_pass": 1.5,
+      "max_hair_in_body_pct_fail": 3.0
+    },
+    "perf": {
+      "scenario": "stress_600",
+      "map": "deeps",
+      "runs": 3,
+      "min_avg_fps": 60.0,
+      "max_avg_fps_drop_pct": 6.0,
+      "max_gpu_avg_ms": 8.0,
+      "max_gpu_max_ms": 14.0,
+      "warn_min_fps": 45.0
+    }
+  }
+}
