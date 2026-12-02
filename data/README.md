@@ -97,7 +97,7 @@
 `world/director.json`：
 
 - `director.base_max_alive` × `normal_share`：平時同時最多幾隻（再乘難度的敵人數量）；事件生的怪不受這個限制。
-- `director.calamity`：災主戰。`max_alive`（災主登場時只留最近的幾隻、之後同時最多幾隻；寫 0 = 關掉這段規則）、`elite_share`（之後新生成的怪是菁英的機率）。
+- `director.calamity`：災主戰。`max_alive`（災主登場後同時最多幾隻，超過時不生、少於上限才補；登場時不清場；寫 0 = 關掉這段規則）、`elite_share`（之後新生成的怪是菁英的機率）。
 - `elites`：菁英的 `scale`（體型）、`hp_multiplier`、`damage_multiplier`、`xp_multiplier`，都是對原本那種一般怪的倍率。
 
 怪物的傷害（`contact_damage`、招式的 `damage`）寫的就是實際基準，再乘 `damage_scale` 與難度。

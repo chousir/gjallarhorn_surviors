@@ -137,32 +137,47 @@ func test_elite_xp_multiplier() -> void:
 # ---- 災主戰 ----
 
 
-func test_calamity_culls_to_nearest_and_keeps_bosses() -> void:
+func test_calamity_keeps_existing_and_refills_below_cap() -> void:
 	var battle: Battle = _make({}, {"calamity": {"max_alive": 5, "elite_share": 0.7}}, true)
 	var director: SpawnDirector = battle.director
-	director.spawning_enabled = false
+	director.elapsed = 700.0
+	director._boss_spawned.fill(true)
 	var enemies: EnemyManager = battle.enemies
 	var player: Vector2 = battle.motor.position
 	var draugr: int = enemies.type_index_of("mob_draugr")
-	var near_uids: PackedInt32Array = []
+	var uids: PackedInt32Array = []
 	for k: int in 12:
 		var index: int = enemies.spawn(draugr, player + Vector2(4.0 + 2.0 * k, 3.0))
-		if k < 4:
-			near_uids.append(enemies.uids[index])
+		uids.append(enemies.uids[index])
 	var king: BossController = director.place_boss(
 		battle, "mini_boar_king", player + Vector2(-40.0, 0.0)
 	)
 	assert_eq(director.spawn_boss(battle, CALAMITY_SLOT, _view(battle)) != EnemyManager.NONE, true)
 	assert_true(director.calamity.active, "災主登場 = 進入災主戰")
-	assert_eq(director.calamity.culled, 8, "13 隻只留 5 隻")
+	assert_eq(_non_boss_alive(enemies), 13, "登場前後隻數不減（12 隻一般怪 + 頭目）")
+	for uid: int in uids:
+		assert_ne(enemies.index_of_uid(uid), EnemyManager.NONE, "原本的怪都留著")
+	assert_ne(king.index_in(enemies), EnemyManager.NONE, "頭目留著")
+	assert_eq(battle.run.kills, 0, "沒有擊殺")
+	var spawned_before: int = director.spawned_total
+	var elites_before: int = director.elites_spawned
+	for k: int in roundi(5.0 / DELTA):
+		_step(battle)
+	assert_lt(director.calamity.room(enemies), 0, "原本的怪還超過上限")
+	assert_eq(director.spawned_total, spawned_before, "超過上限時不補一般怪")
+	assert_eq(director.elites_spawned, elites_before, "超過上限時不補菁英")
+	for k: int in 10:
+		var index: int = enemies.index_of_uid(uids[k])
+		enemies.damage(index, 1.0e9)
 	_step(battle)
-	assert_eq(_non_boss_alive(enemies), 5, "剩 5 隻（不含災主）")
-	assert_ne(king.index_in(enemies), EnemyManager.NONE, "最遠的頭目優先保留")
-	for uid: int in near_uids:
-		assert_ne(enemies.index_of_uid(uid), EnemyManager.NONE, "最近的 4 隻留著")
-	assert_eq(battle.run.kills, 0, "消失的不算擊殺")
-	assert_eq(battle.pickups.count, 0, "沒有魂晶")
-	assert_eq(battle.silver_pickups.count, 0, "沒有碎銀")
+	assert_gt(director.calamity.room(enemies), 0, "打倒 10 隻後少於上限（災主的召喚物不算）")
+	for k: int in roundi(10.0 / DELTA):
+		_step(battle)
+		assert_true(director.calamity.room(enemies) >= 0, "補的時候不超過上限")
+	assert_gt(
+		director.spawned_total + director.elites_spawned, spawned_before + elites_before, "少於上限才補"
+	)
+	assert_eq(director.calamity.room(enemies), 0, "補到上限")
 
 
 func test_calamity_caps_spawns_mostly_elites_and_halts_events() -> void:

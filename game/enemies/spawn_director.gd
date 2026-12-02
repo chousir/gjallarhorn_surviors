@@ -11,7 +11,7 @@ extends RefCounted
 ## - HP 與傷害隨時間成長：波次表 hp_scale、damage_scale 的折線（生成當下定下；頭目、災主不受影響）。
 ## - 菁英（D-13）：第一批在 first_elite 秒，之後每 elite_interval ± elite_jitter 秒（依時段）÷ 事件倍率；
 ##   一批 elite_count 隻（依時段，沒寫 = 1），種類依當時的權重抽。只在戰利品開啟（Battle.loot_enabled）時才出。
-## - 災主戰（CalamityPhase）：災主登場後清場、同時上限、多為菁英、事件停止。
+## - 災主戰（CalamityPhase）：災主登場後不清場、同時上限、多為菁英、事件停止。
 ## - 頭目與災主（SV-12）：地圖的 bosses（ID、登場秒數、calamity），生在畫面外更遠的地方
 ##   （boss_extra_margin），由 BossController 驅動；擊殺災主 = 通關（RunState.cleared）。
 ## - 事件（圍攻潮、菁英小隊、定點防守）在 EventDirector。
@@ -219,7 +219,7 @@ func spawn_boss(battle: Battle, k: int, view: Rect2) -> int:
 		return index
 	var boss: BossController = _attach_boss(enemies, index, _boss_data[k], _boss_calamity[k])
 	if _boss_calamity[k] and calamity.enabled():
-		calamity.begin(enemies, battle.motor.position, boss)
+		calamity.begin(boss)
 		events.halt()
 	return index
 
