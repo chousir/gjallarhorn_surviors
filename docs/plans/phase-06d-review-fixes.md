@@ -166,6 +166,15 @@
 
 **驗收**：`test_gear_drops`（卡片的發現率加成與上限）、`test_pets`（蛋的新來源、一般怪不掉；沒有 `slain:` 紀錄時顯示「？？？」）；情境 `deeps_pet_egg` 改成法夫尼爾之影的來源（機率換成 1）；馴獸師畫面截圖（「？？？」與打倒後顯示）。
 
+**實作紀錄**（2026-12-02）：
+- 機率照規劃（`loot.json`）；`loot.schema.json` 的 `rank_chances` 本來就有 0～1，不用補。卡片公式是 `Formulas.card_drop_chance(階級機率, 戰利品加成, 發現率, 上限)`（第 15 節，8 個測試向量）；`GearDrops.card_chance(rank, discovery = 0)`、`roll_kill` 把角色的發現率傳進去；上限放在 `GearDrops.card_discovery_cap`（建構式不變，`Arena.make_gear_drops` 從 `StatCaps.CARD_DISCOVERY` 設），0 = 不設上限，同其他 caps。凍結快照的 `curves.json` 也加了 `card_discovery` 1.0（新鍵照新規則）；快照的掉落機率不動（值的改變不進快照）。
+- 寵物蛋：`pets.json` 每隻一個來源、0.1；新 schema `pets.schema.json` 照**現在的**效果欄位寫（撲咬、雷擊在 WP6D.4 才拿掉）。跨欄位規則 `DataRules.egg_source_problems`：每隻寵物一個來源、來源必須是某張正式地圖的頭目或災主（同時擋掉不存在的 ID 與一般怪、菁英）、每張地圖恰好一隻頭目＋災主；正式地圖與頭目取自 `MapCatalog.bosses`（`GameData.map_monsters` 在地圖沒有 `monsters` 鍵時回傳全部怪物，不能用）。
+- 「？？？」：`PetKeeper.source_known(account, 怪物 ID)` 只讀 `records`（不像 `Achievements.records()` 會建立空字典）；`PetText.source_text(keeper, 寵物, account)` 把沒打倒過的來源換成 `UI_PET_EGG_SOURCE_UNKNOWN`、不寫地圖，再加一行 `UI_PET_EGG_SOURCE_HINT`（結算後回主城才顯示）。角色面板寵物頁只列擁有的寵物、不寫來源，所以只有馴獸師要改（`09-pets.md` 4.2 寫明）。
+- 報告：`tools/balance_report_run.gd` 的掉落模擬多兩列「預設（矩陣）」3,800／70／4／1 與「滿難度」13,200／80／4／1（戰利品 +100%），加寵物蛋表。未練角色的 bot 六局都沒活到最後（改動前也是），所以「預設」那列沒有樣本，固定組成那列才是比較用的。實測（1000 局）：預設 1.97 件、0.40 張；滿難度 3.86 件、2.78 張。
+- 工作台：`wb_formulas.js` 的 `cardDropChance`、黃金向量 `card_drop` 135 組（node 測試與頁面的一致性燈號都比對）；「發現率」頁加卡片掉落表與 `caps.card_discovery` 欄位（Edge headless 截圖看過）。
+- 情境：`deeps_pet_egg` 先用現行資料打死熔爐監工（不掉），再把礦坑來源換成 100% 打死法夫尼爾之影（直接放進怪物陣列、沒有頭目控制，所以不會通關）→ 松鼠信使之蛋（17 項）；`pet_ui` 03 是「？？？」、加 `slain:mini_raven_witch` 後 03b 寫渡鴉女巫（灰燼原野）（45 項）；`loot_drops` 照舊通過。
+- 變數名 `drops` 撞到禁用名稱閘門，改叫 `table`。
+
 ### WP6D.4 寵物改成輔助
 
 **改動**【使用者】寵物先都以輔助為主（「增加素質點或爆擊率這類型也可以」）＋數值【提案】：
@@ -299,7 +308,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 
 - [x] 同組道具互斥；神祇卡頻率在目標 ±3%；每箱最多一張（WP6D.1）
 - [x] 災主登場不清場（WP6D.2）
-- [ ] 新掉落機率；發現率加成卡片；蛋的新來源與「？？？」（WP6D.3）
+- [x] 新掉落機率；發現率加成卡片；蛋的新來源與「？？？」（WP6D.3）
 - [ ] 寵物只剩輔助效果（WP6D.4）
 - [ ] 怒吼冷卻 30 秒；天賦重置跳確認視窗；不可逆操作盤點（WP6D.5）
 - [ ] 頭目紅框、災主深紅脈動、預備時變亮（WP6D.6）

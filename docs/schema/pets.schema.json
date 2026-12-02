@@ -1,0 +1,83 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "寵物",
+	"description": "data/pets.json：親密度與花費的規則、四隻寵物的效果、配件、寵物蛋的來源與灰盒外觀（docs/design/09-pets.md、03-formulas.md 第 22 節）。蛋來源的跨欄位規則（怪物存在、每張地圖一隻頭目＋災主、每隻寵物一個來源）在 tests/gates/data_rules.gd。",
+	"x-data": ["data/pets.json"],
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["rules", "pets"],
+	"properties": {
+		"rules": {
+			"description": "親密度、花費、遠征後的親密度、進化倍率與跟隨。",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"stage_thresholds": {"description": "生疏、熟悉、親密、摯愛四個階段的親密度門檻（遞增）。", "type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "integer", "minimum": 0}},
+				"max_intimacy": {"description": "親密度上限。", "type": "integer", "minimum": 1},
+				"accessory_stage": {"description": "可以買配件的最低階段（序號 0～3）。", "type": "integer", "minimum": 0, "maximum": 3},
+				"evolve_stage": {"description": "可以進化的最低階段（序號 0～3）。", "type": "integer", "minimum": 0, "maximum": 3},
+				"feed_cost": {"description": "餵食一次的盟約印記。", "type": "integer", "minimum": 0},
+				"feed_intimacy": {"description": "餵食一次加的親密度。", "type": "integer", "minimum": 0},
+				"accessory_cost": {"description": "配件的盟約印記。", "type": "integer", "minimum": 0},
+				"evolve_cost": {"description": "進化的盟約印記。", "type": "integer", "minimum": 0},
+				"run_intimacy": {"description": "出戰的寵物每局加的親密度。", "type": "integer", "minimum": 0},
+				"clear_intimacy": {"description": "通關時出戰的寵物加的親密度（取代 run_intimacy）。", "type": "integer", "minimum": 0},
+				"evolved_multiplier": {"description": "進化後基本效果的倍率。", "type": "number", "minimum": 0},
+				"follow_distance": {"description": "跟在玩家後面的距離（公尺）。", "type": "number", "minimum": 0},
+				"follow_speed": {"description": "跟隨的速度（公尺／秒）。", "type": "number", "minimum": 0},
+				"evolved_scale": {"description": "進化後灰盒外觀的縮放。", "type": "number", "minimum": 0}
+			}
+		},
+		"pets": {
+			"description": "寵物清單（順序 = 馴獸師與寵物頁的順序）。",
+			"type": "array",
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["id", "name", "evolved_id", "accessory_id", "egg_sources", "effect", "accessory_effect"],
+				"properties": {
+					"id": {"description": "寵物 ID（pet_）。", "type": "string"},
+					"name": {"description": "顯示名稱（同步到翻譯表）。", "type": "string"},
+					"evolved_id": {"description": "進化形態的 ID（名稱的翻譯鍵用它）。", "type": "string"},
+					"accessory_id": {"description": "配件 ID（acc_）。", "type": "string"},
+					"color": {"description": "灰盒顏色（十六進位 RGB）。", "type": "string"},
+					"evolved_color": {"description": "進化後的灰盒顏色（十六進位 RGB）。", "type": "string"},
+					"shape": {"description": "灰盒形狀。", "enum": ["sphere", "box", "capsule", "cylinder"]},
+					"egg_sources": {
+						"description": "寵物蛋的來源：怪物 ID → 每次擊殺掉蛋的機率。已經有的寵物不掉、同一局同一種最多一顆；不吃戰利品加成與發現率。",
+						"x-impact": "調高 → 取得那隻寵物需要的局數變少（打倒來源怪的局數約 1 ÷ 機率）。",
+						"type": "object",
+						"additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}
+					},
+					"effect": {"description": "基本效果（依親密度階段）。", "$ref": "#/definitions/effect"},
+					"accessory_effect": {"description": "配件的效果（穿著時才有；進化後改用 evolved_ 開頭的參數）。", "$ref": "#/definitions/effect"}
+				}
+			}
+		}
+	},
+	"definitions": {
+		"effect": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["kind"],
+			"properties": {
+				"kind": {"description": "效果種類：stat 數值加成、sweep 定時吸取、bite 撲咬、bite_status 撲咬附帶異常、thunder 雷擊。", "enum": ["stat", "sweep", "bite", "bite_status", "thunder"]},
+				"stat": {"description": "stat：加成的數值（StatIds）。", "type": "string"},
+				"values": {"description": "四個親密度階段的值（比例或倍率）。", "type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0}},
+				"value": {"description": "配件的固定值（比例）。", "type": "number", "minimum": 0},
+				"evolved_value": {"description": "進化後的配件固定值。", "type": "number", "minimum": 0},
+				"interval": {"description": "觸發間隔（秒）。", "type": "number", "minimum": 0},
+				"evolved_interval": {"description": "進化後的觸發間隔（秒）。", "type": "number", "minimum": 0},
+				"range": {"description": "撲咬的距離（公尺）。", "type": "number", "minimum": 0},
+				"radius": {"description": "雷擊的半徑（公尺）。", "type": "number", "minimum": 0},
+				"evolved_radius": {"description": "進化後的雷擊半徑（公尺）。", "type": "number", "minimum": 0},
+				"ratio": {"description": "雷擊的 MATK 倍率。", "type": "number", "minimum": 0},
+				"evolved_ratio": {"description": "進化後的雷擊倍率。", "type": "number", "minimum": 0},
+				"slow_factor": {"description": "撲咬附帶的緩速：移速乘上這個值。", "type": "number", "minimum": 0, "maximum": 1},
+				"slow_duration": {"description": "緩速秒數。", "type": "number", "minimum": 0},
+				"evolved_freeze_chance": {"description": "進化後撲咬凍結的機率。", "type": "number", "minimum": 0, "maximum": 1},
+				"evolved_freeze_duration": {"description": "凍結秒數。", "type": "number", "minimum": 0}
+			}
+		}
+	}
+}

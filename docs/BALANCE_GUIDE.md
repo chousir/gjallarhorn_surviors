@@ -203,6 +203,7 @@ data/stats/curves.json：所有收益遞減曲線（curves）與硬上限（caps
 | `balance.caps.card_projectiles` | 整數 | 卡片給一個技能的 +投射物 最多幾個（神祇、天賦另計）。0 = 不限。 |  | ≥ 0 |  | D-09 |
 | `balance.caps.card_targets` | 整數 | 卡片給一個技能的 +目標 最多幾個。0 = 不限。 |  | ≥ 0 |  |  |
 | `balance.caps.card_pulses` | 整數 | 卡片給一個技能的 +脈衝 最多幾個。0 = 不限。 |  | ≥ 0 |  |  |
+| `balance.caps.card_discovery` | 數字 | 卡片掉落：角色的發現率最多算到這麼多（卡片機率 × (1 + min(發現率, 上限))；1.0 = 最多兩倍）。0 = 不設上限。 |  | ≥ 0 | 調低 → 堆發現率對卡片的幫助變小（例如 0.5 → 最多 1.5 倍）；不影響裝備品質。 | S1.8-04 |
 
 ### 生成導演與菁英
 
@@ -407,6 +408,73 @@ data/economy/loot.json：永久裝備與卡片的掉落機率、地上的拾取�
 | `balance.pickups.attract_acceleration` | 數字 | 被吸過來的加速度（公尺／秒²）。 |  | ≥ 0 |  |  |
 | `balance.pickups.banner_duration` | 數字 | 撿到時橫幅顯示的秒數。 |  | ≥ 0 |  |  |
 | `balance.pickups.shard_tiers` | 陣列 | 魂晶合併的價值門檻（越大顯示越大顆）。 |  |  |  |  |
+
+### 寵物
+
+data/pets.json：親密度與花費的規則、四隻寵物的效果、配件、寵物蛋的來源與灰盒外觀（docs/design/09-pets.md、03-formulas.md 第 22 節）。蛋來源的跨欄位規則（怪物存在、每張地圖一隻頭目＋災主、每隻寵物一個來源）在 tests/gates/data_rules.gd。
+
+- 資料檔：`data/pets.json`；schema：`docs/schema/pets.schema.json`
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `rules` | 物件 | 親密度、花費、遠征後的親密度、進化倍率與跟隨。 |  |  |  |  |
+| `rules.stage_thresholds` | 陣列 | 生疏、熟悉、親密、摯愛四個階段的親密度門檻（遞增）。 |  | 4 筆 |  |  |
+| `rules.max_intimacy` | 整數 | 親密度上限。 |  | ≥ 1 |  |  |
+| `rules.accessory_stage` | 整數 | 可以買配件的最低階段（序號 0～3）。 |  | 0～3 |  |  |
+| `rules.evolve_stage` | 整數 | 可以進化的最低階段（序號 0～3）。 |  | 0～3 |  |  |
+| `rules.feed_cost` | 整數 | 餵食一次的盟約印記。 |  | ≥ 0 |  |  |
+| `rules.feed_intimacy` | 整數 | 餵食一次加的親密度。 |  | ≥ 0 |  |  |
+| `rules.accessory_cost` | 整數 | 配件的盟約印記。 |  | ≥ 0 |  |  |
+| `rules.evolve_cost` | 整數 | 進化的盟約印記。 |  | ≥ 0 |  |  |
+| `rules.run_intimacy` | 整數 | 出戰的寵物每局加的親密度。 |  | ≥ 0 |  |  |
+| `rules.clear_intimacy` | 整數 | 通關時出戰的寵物加的親密度（取代 run_intimacy）。 |  | ≥ 0 |  |  |
+| `rules.evolved_multiplier` | 數字 | 進化後基本效果的倍率。 |  | ≥ 0 |  |  |
+| `rules.follow_distance` | 數字 | 跟在玩家後面的距離（公尺）。 |  | ≥ 0 |  |  |
+| `rules.follow_speed` | 數字 | 跟隨的速度（公尺／秒）。 |  | ≥ 0 |  |  |
+| `rules.evolved_scale` | 數字 | 進化後灰盒外觀的縮放。 |  | ≥ 0 |  |  |
+| `pets` | 陣列 | 寵物清單（順序 = 馴獸師與寵物頁的順序）。 |  |  |  |  |
+| `pets[].id` | 字串 | 寵物 ID（pet_）。 |  |  |  |  |
+| `pets[].name` | 字串 | 顯示名稱（同步到翻譯表）。 |  |  |  |  |
+| `pets[].evolved_id` | 字串 | 進化形態的 ID（名稱的翻譯鍵用它）。 |  |  |  |  |
+| `pets[].accessory_id` | 字串 | 配件 ID（acc_）。 |  |  |  |  |
+| `pets[].color` | 字串 | 灰盒顏色（十六進位 RGB）。 |  |  |  |  |
+| `pets[].evolved_color` | 字串 | 進化後的灰盒顏色（十六進位 RGB）。 |  |  |  |  |
+| `pets[].shape` | 選項 | 灰盒形狀。 |  | `sphere`、`box`、`capsule`、`cylinder` |  |  |
+| `pets[].egg_sources` | 物件 | 寵物蛋的來源：怪物 ID → 每次擊殺掉蛋的機率。已經有的寵物不掉、同一局同一種最多一顆；不吃戰利品加成與發現率。 |  |  | 調高 → 取得那隻寵物需要的局數變少（打倒來源怪的局數約 1 ÷ 機率）。 |  |
+| `pets[].effect` | 物件 | 基本效果（依親密度階段）。 |  |  |  |  |
+| `pets[].effect.kind` | 選項 | 效果種類：stat 數值加成、sweep 定時吸取、bite 撲咬、bite_status 撲咬附帶異常、thunder 雷擊。 |  | `stat`、`sweep`、`bite`、`bite_status`、`thunder` |  |  |
+| `pets[].effect.stat` | 字串 | stat：加成的數值（StatIds）。 |  |  |  |  |
+| `pets[].effect.values` | 陣列 | 四個親密度階段的值（比例或倍率）。 |  | 4 筆 |  |  |
+| `pets[].effect.value` | 數字 | 配件的固定值（比例）。 |  | ≥ 0 |  |  |
+| `pets[].effect.evolved_value` | 數字 | 進化後的配件固定值。 |  | ≥ 0 |  |  |
+| `pets[].effect.interval` | 數字 | 觸發間隔（秒）。 |  | ≥ 0 |  |  |
+| `pets[].effect.evolved_interval` | 數字 | 進化後的觸發間隔（秒）。 |  | ≥ 0 |  |  |
+| `pets[].effect.range` | 數字 | 撲咬的距離（公尺）。 |  | ≥ 0 |  |  |
+| `pets[].effect.radius` | 數字 | 雷擊的半徑（公尺）。 |  | ≥ 0 |  |  |
+| `pets[].effect.evolved_radius` | 數字 | 進化後的雷擊半徑（公尺）。 |  | ≥ 0 |  |  |
+| `pets[].effect.ratio` | 數字 | 雷擊的 MATK 倍率。 |  | ≥ 0 |  |  |
+| `pets[].effect.evolved_ratio` | 數字 | 進化後的雷擊倍率。 |  | ≥ 0 |  |  |
+| `pets[].effect.slow_factor` | 數字 | 撲咬附帶的緩速：移速乘上這個值。 |  | 0～1 |  |  |
+| `pets[].effect.slow_duration` | 數字 | 緩速秒數。 |  | ≥ 0 |  |  |
+| `pets[].effect.evolved_freeze_chance` | 數字 | 進化後撲咬凍結的機率。 |  | 0～1 |  |  |
+| `pets[].effect.evolved_freeze_duration` | 數字 | 凍結秒數。 |  | ≥ 0 |  |  |
+| `pets[].accessory_effect` | 物件 | 配件的效果（穿著時才有；進化後改用 evolved_ 開頭的參數）。 |  |  |  |  |
+| `pets[].accessory_effect.kind` | 選項 | 效果種類：stat 數值加成、sweep 定時吸取、bite 撲咬、bite_status 撲咬附帶異常、thunder 雷擊。 |  | `stat`、`sweep`、`bite`、`bite_status`、`thunder` |  |  |
+| `pets[].accessory_effect.stat` | 字串 | stat：加成的數值（StatIds）。 |  |  |  |  |
+| `pets[].accessory_effect.values` | 陣列 | 四個親密度階段的值（比例或倍率）。 |  | 4 筆 |  |  |
+| `pets[].accessory_effect.value` | 數字 | 配件的固定值（比例）。 |  | ≥ 0 |  |  |
+| `pets[].accessory_effect.evolved_value` | 數字 | 進化後的配件固定值。 |  | ≥ 0 |  |  |
+| `pets[].accessory_effect.interval` | 數字 | 觸發間隔（秒）。 |  | ≥ 0 |  |  |
+| `pets[].accessory_effect.evolved_interval` | 數字 | 進化後的觸發間隔（秒）。 |  | ≥ 0 |  |  |
+| `pets[].accessory_effect.range` | 數字 | 撲咬的距離（公尺）。 |  | ≥ 0 |  |  |
+| `pets[].accessory_effect.radius` | 數字 | 雷擊的半徑（公尺）。 |  | ≥ 0 |  |  |
+| `pets[].accessory_effect.evolved_radius` | 數字 | 進化後的雷擊半徑（公尺）。 |  | ≥ 0 |  |  |
+| `pets[].accessory_effect.ratio` | 數字 | 雷擊的 MATK 倍率。 |  | ≥ 0 |  |  |
+| `pets[].accessory_effect.evolved_ratio` | 數字 | 進化後的雷擊倍率。 |  | ≥ 0 |  |  |
+| `pets[].accessory_effect.slow_factor` | 數字 | 撲咬附帶的緩速：移速乘上這個值。 |  | 0～1 |  |  |
+| `pets[].accessory_effect.slow_duration` | 數字 | 緩速秒數。 |  | ≥ 0 |  |  |
+| `pets[].accessory_effect.evolved_freeze_chance` | 數字 | 進化後撲咬凍結的機率。 |  | 0～1 |  |  |
+| `pets[].accessory_effect.evolved_freeze_duration` | 數字 | 凍結秒數。 |  | ≥ 0 |  |  |
 
 ### 限時藥水
 
@@ -988,7 +1056,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/monsters/elements.json` | — | `elements`、`player_statuses` | — |
 | `data/monsters/nidavellir_deeps.json` | `mobs`、`minibosses`、`bosses` | — | — |
 | `data/monsters/test.json` | `mobs` | — | — |
-| `data/pets.json` | `_doc`、`rules`、`pets` | — | — |
+| `data/pets.json` | `_doc`、`rules`、`pets` | — | pets.schema.json |
 | `data/progression/achievements.json` | `_doc`、`achievements` | — | — |
 | `data/progression/levels.json` | — | `run_level`、`character_level` | levels.schema.json |
 | `data/skills/mage/mg_basic.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`kind`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`use_weapon_interval`、`fixed_interval`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params` | — | skill.schema.json |

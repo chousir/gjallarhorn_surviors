@@ -365,3 +365,12 @@ func accessory_key(pet_id: String) -> String:
 func egg_sources(pet_id: String) -> Dictionary:
 	var sources: Variant = definition(pet_id).get("egg_sources", {})
 	return sources if sources is Dictionary else {}
+
+
+## 帳號打倒過這隻來源怪（成就的 records 有 slain:<怪物 ID>，遠征結算時寫入）。只讀，不在帳號檔
+## 建立 records。
+static func source_known(account: Dictionary, monster_id: String) -> bool:
+	var records: Variant = account.get(Achievements.KEY_RECORDS, {})
+	if not records is Dictionary:
+		return false
+	return int((records as Dictionary).get(Achievements.SLAIN_PREFIX + monster_id, 0)) > 0

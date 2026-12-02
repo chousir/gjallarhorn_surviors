@@ -244,6 +244,17 @@ static func loot_bonus(sliders: PackedFloat32Array, per_slider: float) -> float:
 	return per_slider * total
 
 
+## 卡片掉落機率 = 階級機率 × (1 + 戰利品加成) × (1 + min(發現率, 上限))。發現率是角色的（不含戰利品
+## 加成），負值當 0；上限 0 = 不設上限（同 caps 的慣例）。
+static func card_drop_chance(
+	base: float, loot_bonus_value: float, discovery: float, discovery_cap: float
+) -> float:
+	var counted: float = maxf(0.0, discovery)
+	if discovery_cap > 0.0:
+		counted = minf(counted, discovery_cap)
+	return maxf(0.0, base) * (1.0 + maxf(0.0, loot_bonus_value)) * (1.0 + counted)
+
+
 # ==== 第 16 節：裝備數值 ====
 
 

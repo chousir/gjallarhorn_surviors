@@ -75,7 +75,7 @@
 					"description": "硬上限。數字 0 = 不設上限。",
 					"type": "object",
 					"additionalProperties": false,
-					"required": ["damage_reduction", "min_damage_taken", "damage_rounding", "evasion", "crit_rate", "double_cast_rate", "lifesteal_per_second", "chest_discount", "pierce_chance", "pierce_targets", "card_projectiles", "card_targets", "card_pulses"],
+					"required": ["damage_reduction", "min_damage_taken", "damage_rounding", "evasion", "crit_rate", "double_cast_rate", "lifesteal_per_second", "chest_discount", "pierce_chance", "pierce_targets", "card_projectiles", "card_targets", "card_pulses", "card_discovery"],
 					"properties": {
 						"damage_reduction": {
 							"description": "百分比減傷的上限（比例）。",
@@ -124,7 +124,13 @@
 							"type": "integer", "minimum": 0
 						},
 						"card_targets": {"description": "卡片給一個技能的 +目標 最多幾個。0 = 不限。", "type": "integer", "minimum": 0},
-						"card_pulses": {"description": "卡片給一個技能的 +脈衝 最多幾個。0 = 不限。", "type": "integer", "minimum": 0}
+						"card_pulses": {"description": "卡片給一個技能的 +脈衝 最多幾個。0 = 不限。", "type": "integer", "minimum": 0},
+						"card_discovery": {
+							"description": "卡片掉落：角色的發現率最多算到這麼多（卡片機率 × (1 + min(發現率, 上限))；1.0 = 最多兩倍）。0 = 不設上限。",
+							"x-spec": "S1.8-04",
+							"x-impact": "調低 → 堆發現率對卡片的幫助變小（例如 0.5 → 最多 1.5 倍）；不影響裝備品質。",
+							"type": "number", "minimum": 0
+						}
 					}
 				}
 			}

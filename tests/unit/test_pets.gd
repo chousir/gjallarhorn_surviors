@@ -58,20 +58,10 @@ func test_data() -> void:
 		]:
 			assert_ne(tr(key), key, "%s 有翻譯 %s" % [id, key])
 		var sources: Dictionary = keeper.egg_sources(id)
-		assert_eq(sources.size(), 2 * maps.size(), "%s 每張地圖一個頭目、一個一般怪來源" % id)
-		for map_id: String in maps:
-			var bosses: int = 0
-			var mobs: int = 0
-			for monster_id: String in sources:
-				if not monsters_of[map_id].has(monster_id):
-					continue
-				if monster_id.begins_with("mob_"):
-					mobs += 1
-				else:
-					bosses += 1
-			assert_eq(bosses, 1, "%s 在 %s 有一個頭目來源" % [id, map_id])
-			assert_eq(mobs, 1, "%s 在 %s 有一個一般怪來源" % [id, map_id])
+		assert_eq(sources.size(), 1, "%s 一個蛋的來源（WP6D.3）" % id)
 		for monster_id: String in sources:
+			assert_false(monster_id.begins_with("mob_"), "%s 的來源 %s 不是一般怪" % [id, monster_id])
+			assert_almost_eq(float(sources[monster_id]), 0.1, 1e-9, "%s 的機率 10%%" % id)
 			var found: bool = false
 			for map_id: String in maps:
 				found = found or monsters_of[map_id].has(monster_id)
@@ -85,21 +75,48 @@ func test_data() -> void:
 		assert_eq((effect.get("values", []) as Array).size(), PetKeeper.STAGE_COUNT, "%s 四個階段" % id)
 
 
-## 蛋的來源依地圖分組（遠征清單的順序）。
-func test_source_text_groups_by_map() -> void:
+## 蛋的來源：帳號沒打倒過來源怪時寫「？？？」與說明、不洩漏名稱與地圖；有 slain: 紀錄後寫名稱與地圖。
+## 只讀帳號檔，不建立 records。
+func test_source_text_hidden_until_slain() -> void:
 	use_live_data()
 	var keeper: PetKeeper = PetKeeper.from_game_data()
-	var text: String = PetText.source_text(keeper, "pet_goat")
-	assert_string_contains(text, tr("MAP_MAP_ASHEN_MARCHES_NAME"))
-	assert_string_contains(text, tr("MAP_MAP_NIDAVELLIR_DEEPS_NAME"))
-	assert_string_contains(text, tr("MONSTER_MINI_FORGE_WARDEN_NAME"))
-	assert_string_contains(text, tr("MONSTER_MOB_ROCK_BEETLE_NAME"))
+	var account: Dictionary = {}
+	var hidden: String = PetText.source_text(keeper, "pet_goat", account)
+	assert_string_contains(hidden, tr("UI_PET_EGG_SOURCE_UNKNOWN"))
+	assert_string_contains(hidden, tr("UI_PET_EGG_SOURCE_HINT"))
+	assert_false(hidden.contains(tr("MONSTER_MINI_FALLEN_SMITH_NAME")), "沒打倒過：不寫名稱")
+	assert_false(hidden.contains(tr("MAP_MAP_NIDAVELLIR_DEEPS_NAME")), "沒打倒過：不寫地圖")
+	assert_false(account.has(Achievements.KEY_RECORDS), "不建立 records")
+	Achievements.add_record(account, Achievements.SLAIN_PREFIX + "mini_raven_witch", 1)
+	assert_false(PetKeeper.source_known(account, "mini_fallen_smith"), "打倒別隻不算")
+	Achievements.add_record(account, Achievements.SLAIN_PREFIX + "mini_fallen_smith", 1)
+	var shown: String = PetText.source_text(keeper, "pet_goat", account)
+	assert_string_contains(shown, tr("MONSTER_MINI_FALLEN_SMITH_NAME"))
+	assert_string_contains(shown, tr("MAP_MAP_NIDAVELLIR_DEEPS_NAME"))
+	assert_false(shown.contains(tr("UI_PET_EGG_SOURCE_UNKNOWN")), "打倒過：不再是問號")
+	gut.p(hidden)
+	gut.p(shown)
+
+
+## 多個來源時依地圖分組（遠征清單的順序）。
+func test_source_text_groups_by_map() -> void:
+	use_live_data()
+	var keeper: PetKeeper = PetKeeper.new(
+		{
+			"pets":
+			[{"id": "pet_goat", "egg_sources": {"mini_fallen_smith": 0.1, "mini_boar_king": 0.1}}]
+		}
+	)
+	var account: Dictionary = {}
+	for monster_id: String in ["mini_fallen_smith", "mini_boar_king"]:
+		Achievements.add_record(account, Achievements.SLAIN_PREFIX + monster_id, 1)
+	var text: String = PetText.source_text(keeper, "pet_goat", account)
+	assert_string_contains(text, tr("MONSTER_MINI_BOAR_KING_NAME"))
 	assert_lt(
 		text.find(tr("MAP_MAP_ASHEN_MARCHES_NAME")),
 		text.find(tr("MAP_MAP_NIDAVELLIR_DEEPS_NAME")),
 		"灰燼原野在前"
 	)
-	gut.p(text)
 
 
 func test_formula_vectors() -> void:

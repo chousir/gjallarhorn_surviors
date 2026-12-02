@@ -246,7 +246,7 @@ func _refresh_detail() -> void:
 	stage_label.visible = owned
 	intimacy_bar.visible = owned
 	source_label.visible = not owned
-	source_label.text = PetText.source_text(keeper, selected)
+	source_label.text = PetText.source_text(keeper, selected, account)
 	effect_label.text = tr("UI_PET_EFFECT") % PetText.effect_text(keeper, preview)
 	var stage: int = keeper.stage_of(preview)
 	next_label.visible = owned and stage + 1 < PetKeeper.STAGE_COUNT

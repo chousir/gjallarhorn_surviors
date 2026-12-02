@@ -575,8 +575,10 @@
 		const file = locate("quality");
 		const path = ["balance", "quality"];
 		const lootFile = locate("loot");
+		const curvesFile = locate("curves");
 		const local = { d: 1.0 };
 		const bars = h("div");
+		const cardHost = h("div");
 		const chartHost = h("div");
 		const legendEl = h("div");
 		const anchorsHost = h("div");
@@ -586,12 +588,13 @@
 			[0, 1, 2, 3, 4].map((i) => numberField(file, path.concat(["quality_base", i]), `基礎權重・${qualityName(i)}`, { min: 0, max: 100, step: 0.1 })),
 			model === "shift" ? [numberField(file, path.concat(["quality_shift_per_10pct"]), "每 10% 移走", { min: 0, max: 20, step: 0.1 }), [0, 1, 2, 3].map((i) => numberField(file, path.concat(["quality_shift_split", i]), `移轉比例・${qualityName(i + 1)}`, { min: 0, max: 5, step: 0.1 }))] : null,
 			lootFile ? selectField(lootFile, ["balance", "loot", "min_quality_mode"], "頭目的最低品質", [{ value: "exclude", label: "exclude（低於最低品質歸 0）" }, { value: "clamp", label: "clamp（拉到最低品質）" }]) : null,
+			curvesFile ? numberField(curvesFile, ["balance", "caps", "card_discovery"], "卡片：發現率最多算到（0 = 不設上限）", { min: 0, max: 5, step: 0.05 }) : null,
 			probe("發現率（探針）", { min: 0, max: 3, step: 0.01, value: local.d, fmt: (v) => "+" + pct(v, 0) }, (v) => {
 				local.d = v;
 				update();
 			})
 		);
-		main.append(page(controls, [card("五階機率（即時）", bars), card("各品質機率 vs 發現率", legendEl, chartHost), card("錨點：發現率 +100%", anchorsHost)]));
+		main.append(page(controls, [card("五階機率（即時）", bars), card("卡片掉落機率（發現率的第二個作用）", cardHost), card("各品質機率 vs 發現率", legendEl, chartHost), card("錨點：發現率 +100%", anchorsHost)]));
 		function update() {
 			const q = balance().quality;
 			const at = (d) => F.toPercent(F.qualityWeights(q, d));
@@ -609,6 +612,19 @@
 				qualityBar(`頭目（最低 ${qualityName(1)}）`, bossRow(1)),
 				qualityBar(`災主（最低 ${qualityName(2)}）`, bossRow(2)),
 				h("div", { class: "legend" }, [0, 1, 2, 3, 4].map((i) => h("span", {}, h("span", { class: "swatch block", style: `background:${QUALITY_COLORS[i]}` }), `${qualityName(i)} ${at(local.d)[i].toFixed(2)}%`)))
+			);
+			const cardRates = (balance().loot || {}).card_chance || {};
+			const cardCap = Number((balance().caps || {}).card_discovery || 0);
+			const rankNames = { normal: "一般怪", elite: "菁英", miniboss: "頭目", boss: "災主" };
+			const fmtRate = (x) => (x * 100).toFixed(x < 0.001 ? 3 : 2) + "%";
+			cardHost.replaceChildren(
+				h("p", { class: "muted", text: `卡片機率 = 階級機率 × (1 + 戰利品加成) × (1 + min(發現率, ${cardCap > 0 ? "+" + pct(cardCap, 0) : "不設上限"}))；這裡的發現率是角色的（裝備、寵物、道具），不含滑桿。` }),
+				h("table", {},
+					h("tr", {}, h("th", { text: "階級" }), h("th", { text: "發現率 0" }), h("th", { text: `發現率 +${pct(local.d, 0)}` }), h("th", { text: `同上、滑桿全滿（+100%）` })),
+					Object.keys(rankNames).map((rank) => {
+						const base = Number(cardRates[rank] || 0);
+						return h("tr", {}, h("td", { text: rankNames[rank] }), h("td", { text: fmtRate(F.cardDropChance(base, 0, 0, cardCap)) }), h("td", { text: fmtRate(F.cardDropChance(base, 0, local.d, cardCap)) }), h("td", { text: fmtRate(F.cardDropChance(base, 1, local.d, cardCap)) }));
+					}))
 			);
 			const series = [0, 1, 2, 3, 4].map((i) => ({ name: qualityName(i), color: QUALITY_COLORS[i], fn: (d) => at(d)[i] / 100 }));
 			legendEl.replaceChildren(legend(series));
@@ -1011,6 +1027,7 @@
 		}
 		for (const c of GOLDEN.cooldown) close(F.pooledCooldown(c.args[0], c.args[1], c.args[2], { type: "inverse", base: 100 }), c.pooled, 1e-12, "cooldown");
 		for (const c of GOLDEN.effective_attributes) close(F.effectiveAttribute(c.curve, c.allocated, c.bonus), c.value, 1e-12, "effective_attribute");
+		for (const c of GOLDEN.card_drop || []) close(F.cardDropChance(...c.args), c.value, 1e-12, "card_drop");
 		for (const c of GOLDEN.formulas) {
 			try {
 				close(F.evaluateFormula(c.text, c.names, c.inputs), c.value, 1e-12, "formula " + c.text);

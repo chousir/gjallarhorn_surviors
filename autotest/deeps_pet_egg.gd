@@ -1,16 +1,18 @@
 extends AutoTestScenario
-## deeps_pet_egg：廢棄礦坑的頭目也掉寵物蛋（09-pets.md 第 2.1 節）。用現行的 data/pets.json，只把
-## 礦坑頭目的機率換成 100%（真正的擲蛋與掉落路徑），其他照舊：
+## deeps_pet_egg：廢棄礦坑的寵物蛋來源（09-pets.md 第 2.1 節）：
 ## 1. 測試角色（劍士、沒有寵物）出發到廢棄礦坑；不生怪、玩家不受傷、關掉裝備與卡片的掉落。
-## 2. 玩家旁邊放一隻熔爐監工（HP 1）→ 劍士打死牠 → 地上一顆「小山羊之蛋」。截圖前暫時把掉落物的
-##    吸附與拾取半徑設成 0，蛋留在地上（截圖 01_egg），之後再恢復。
-## 3. 走過去撿起：中央提示寫小山羊之蛋（截圖 02_pickup）。
+## 2. 現行的 data/pets.json：打死熔爐監工（不再是來源）不掉蛋。
+## 3. 現行資料只把礦坑來源的機率換成 100%（真正的擲蛋與掉落路徑）：玩家旁邊放一隻法夫尼爾之影
+##    （災主，HP 1；直接放進怪物陣列、沒有頭目控制，打死不會通關）→ 地上一顆「松鼠信使之蛋」。
+##    截圖前暫時把掉落物的吸附與拾取半徑設成 0，蛋留在地上（截圖 01_egg），之後再恢復。
+## 4. 走過去撿起：中央提示寫松鼠信使之蛋（截圖 02_pickup）。
 ## 存檔放在 user://autotest_save/deeps_pet_egg，每次先清空。
 
 const SAVE_ROOT: String = "user://autotest_save/deeps_pet_egg"
 const DEEPS: String = "map_nidavellir_deeps"
-const BOSS_ID: String = "mini_forge_warden"
-const PET_ID: String = "pet_goat"
+const OLD_SOURCE_ID: String = "mini_forge_warden"
+const BOSS_ID: String = "boss_fafnir_shade"
+const PET_ID: String = "pet_squirrel"
 const STEP_LIMIT: int = 600
 ## 找放頭目的空地：從玩家往外找，距離 BOSS_REACH、每次轉 1/16 圈。
 const BOSS_REACH: float = 3.0
@@ -56,13 +58,19 @@ func run() -> void:
 	battle.player_damage_enabled = false
 	battle.gear_drops = null
 	battle.pet_eggs = PetEggs.new(
+		PetKeeper.from_game_data(), PetKeeper.owned_ids(SaveManager.account()), Rng.new(7)
+	)
+	await _kill(battle, OLD_SOURCE_ID)
+	check(battle.pet_eggs.dropped.is_empty(), "熔爐監工不再掉蛋（%s）" % [battle.pet_eggs.dropped])
+	check_equal(battle.drop_field.count(), 0, "地上沒有蛋")
+	battle.pet_eggs = PetEggs.new(
 		PetKeeper.new(_certain_deeps_eggs()), PetKeeper.owned_ids(SaveManager.account()), Rng.new(7)
 	)
 	await _kill_boss(battle)
 	await _pick_up(battle)
 
 
-## 現行的寵物資料，只把礦坑頭目的機率換成 1（灰燼原野與一般怪的來源不動）。
+## 現行的寵物資料，只把礦坑頭目與災主的機率換成 1（灰燼原野的來源不動）。
 func _certain_deeps_eggs() -> Dictionary:
 	var data: Dictionary = GameData.pets.duplicate(true)
 	var deeps_bosses: PackedStringArray = []
@@ -76,7 +84,8 @@ func _certain_deeps_eggs() -> Dictionary:
 	return data
 
 
-func _kill_boss(battle: Battle) -> void:
+## 在玩家旁邊放一隻 monster_id（HP 1），等劍士打死牠。
+func _kill(battle: Battle, monster_id: String) -> void:
 	var spot: Vector2 = battle.motor.position
 	for k: int in SEARCH_STEPS:
 		var at: Vector2 = (
@@ -85,23 +94,28 @@ func _kill_boss(battle: Battle) -> void:
 		if not battle.map.overlaps_circle(at, 1.0):
 			spot = at
 			break
-	var boss: int = battle.enemies.type_index_of(BOSS_ID)
-	if not check(boss >= 0, "礦坑有熔爐監工"):
+	var type_index: int = battle.enemies.type_index_of(monster_id)
+	if not check(type_index >= 0, "礦坑有 %s" % monster_id):
 		return
-	var index: int = battle.enemies.spawn(boss, spot)
+	var index: int = battle.enemies.spawn(type_index, spot)
 	battle.enemies.hp[index] = 1.0
-	var field: GearDropField = battle.drop_field
-	var magnet: float = field._magnet_radius
-	var collect: float = field._collect_radius
-	field._magnet_radius = 0.0
-	field._collect_radius = 0.0
 	var kills: int = battle.run.kills
 	for k: int in STEP_LIMIT:
 		await wait_frames(1)
 		if battle.run.kills > kills:
 			break
-	check(battle.run.kills > kills, "打死熔爐監工")
-	check(battle.pet_eggs.dropped.has(PET_ID), "掉的是小山羊（%s）" % [battle.pet_eggs.dropped])
+	check(battle.run.kills > kills, "打死 %s" % monster_id)
+	check(not battle.run.cleared, "沒有通關")
+
+
+func _kill_boss(battle: Battle) -> void:
+	var field: GearDropField = battle.drop_field
+	var magnet: float = field._magnet_radius
+	var collect: float = field._collect_radius
+	field._magnet_radius = 0.0
+	field._collect_radius = 0.0
+	await _kill(battle, BOSS_ID)
+	check(battle.pet_eggs.dropped.has(PET_ID), "掉的是松鼠信使（%s）" % [battle.pet_eggs.dropped])
 	var on_ground: bool = false
 	for drop: Dictionary in battle.drop_field.drop_list:
 		on_ground = on_ground or LootText.is_egg(drop)

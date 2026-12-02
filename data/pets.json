@@ -1,5 +1,5 @@
 {
-	"_doc": "寵物（WP6.2，docs/design/09-pets.md；數值是【提案】）。rules：親密度門檻（生疏、熟悉、親密、摯愛）、上限、餵食、配件與進化的花費（盟約印記）、遠征後的親密度、進化倍率。pets：每隻的效果（values 依階段）、配件效果、寵物蛋的來源（怪物 ID → 每次擊殺的機率；菁英算原本的一般怪；每張正式地圖各一個頭目、一個一般怪）、灰盒外觀。",
+	"_doc": "寵物（WP6.2，docs/design/09-pets.md；數值是【提案】）。rules：親密度門檻（生疏、熟悉、親密、摯愛）、上限、餵食、配件與進化的花費（盟約印記）、遠征後的親密度、進化倍率。pets：每隻的效果（values 依階段）、配件效果、寵物蛋的來源（怪物 ID → 每次擊殺的機率；每隻寵物一個來源，每張正式地圖是一隻頭目＋該圖的災主，WP6D.3）、灰盒外觀。",
 	"rules": {
 		"stage_thresholds": [0, 200, 500, 900],
 		"max_intimacy": 1000,
@@ -25,12 +25,7 @@
 			"color": "3d4250",
 			"evolved_color": "4a6fa5",
 			"shape": "sphere",
-			"egg_sources": {
-				"mini_raven_witch": 0.25,
-				"mob_raven": 0.0005,
-				"mini_fallen_smith": 0.25,
-				"mob_bat": 0.0005
-			},
+			"egg_sources": {"mini_raven_witch": 0.1},
 			"effect": {"kind": "stat", "stat": "pickup_radius", "values": [0.1, 0.15, 0.2, 0.25]},
 			"accessory_effect": {"kind": "sweep", "interval": 45.0, "evolved_interval": 30.0}
 		},
@@ -42,12 +37,7 @@
 			"color": "8a8f96",
 			"evolved_color": "bfe3f2",
 			"shape": "box",
-			"egg_sources": {
-				"boss_frostmane": 0.25,
-				"mob_ash_wolf": 0.0005,
-				"boss_fafnir_shade": 0.25,
-				"mob_shade_draugr": 0.0005
-			},
+			"egg_sources": {"boss_frostmane": 0.1},
 			"effect": {"kind": "bite", "interval": 2.0, "range": 4.0, "values": [0.3, 0.4, 0.5, 0.6]},
 			"accessory_effect": {
 				"kind": "bite_status",
@@ -65,12 +55,7 @@
 			"color": "d8cfb8",
 			"evolved_color": "f2d14a",
 			"shape": "capsule",
-			"egg_sources": {
-				"mini_boar_king": 0.25,
-				"mob_boar": 0.0005,
-				"mini_forge_warden": 0.25,
-				"mob_rock_beetle": 0.0005
-			},
+			"egg_sources": {"mini_fallen_smith": 0.1},
 			"effect": {"kind": "stat", "stat": "hp_pct", "values": [0.03, 0.04, 0.05, 0.06]},
 			"accessory_effect": {
 				"kind": "thunder",
@@ -89,12 +74,7 @@
 			"color": "a0522d",
 			"evolved_color": "6fbf73",
 			"shape": "cylinder",
-			"egg_sources": {
-				"mini_twin_troll": 0.25,
-				"mob_twig": 0.0005,
-				"mini_rune_golem": 0.25,
-				"mob_vein_worm": 0.0005
-			},
+			"egg_sources": {"boss_fafnir_shade": 0.1},
 			"effect": {"kind": "stat", "stat": "silver_gain", "values": [0.05, 0.08, 0.11, 0.15]},
 			"accessory_effect": {"kind": "stat", "stat": "discovery", "value": 0.05, "evolved_value": 0.08}
 		}

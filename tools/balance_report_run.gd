@@ -13,6 +13,13 @@ const DELTA: float = 1.0 / 30.0
 const DROP_RUNS: int = 1000
 const DROP_SEED: int = 7
 const RANK_IDS: PackedStringArray = ["normal", "elite", "miniboss", "boss"]
+## 滿難度（五個滑桿全滿、戰利品加成 +100%）通關一局的擊殺組成，取自平衡矩陣滑桿 1.0 的通關局
+## （docs/reports/balance-matrix.md），頭目與災主各打倒全部。
+const FULL_KILLS: PackedInt32Array = [13200, 80, 4, 1]
+## 預設難度通關一局的擊殺組成（平衡矩陣滑桿 0 的通關局）。未練角色的 bot 常活不到最後，
+## 所以另外列這一組固定的。
+const DEFAULT_KILLS: PackedInt32Array = [3800, 70, 4, 1]
+const FULL_LOOT_BONUS: float = 1.0
 
 
 ## 跑完所有局，回傳 Markdown。options：map、seeds（逗號分隔）。
@@ -43,22 +50,29 @@ static func run(options: Dictionary) -> String:
 		if finished > 0:
 			for rank: int in RANK_IDS.size():
 				kills[rank] /= finished
-			drop_rows.append(_drop_row(class_id, map_id, kills, finished))
+			var counts: PackedInt32Array = []
+			for rank: int in RANK_IDS.size():
+				counts.append(roundi(kills[rank]))
+			counts[3] = 1
+			drop_rows.append(_drop_row(class_id, "預設", map_id, counts, 0.0, str(finished)))
 		else:
-			drop_rows.append("| %s | — | — | — | 沒有活到最後的局 | — | — | 0 |" % class_id)
-	return _markdown(map_id, until, rows, drop_rows)
+			drop_rows.append("| %s | 預設 | — | — | — | 沒有活到最後的局 | — | — | 0 |" % class_id)
+		drop_rows.append(_drop_row(class_id, "預設（矩陣）", map_id, DEFAULT_KILLS, 0.0, "矩陣"))
+		drop_rows.append(_drop_row(class_id, "滿難度", map_id, FULL_KILLS, FULL_LOOT_BONUS, "矩陣"))
+	return _markdown(map_id, until, rows, drop_rows, _egg_rows())
 
 
-## 掉落模擬：一般怪、菁英、頭目用平均擊殺數（四捨五入），災主假設被打倒（1 隻）。
+## 掉落模擬：counts 是一般怪、菁英、頭目、災主的擊殺數；角色的發現率 0。
 static func _drop_row(
-	class_id: String, map_id: String, kills: PackedFloat32Array, finished: int
+	class_id: String,
+	label: String,
+	map_id: String,
+	counts: PackedInt32Array,
+	loot_bonus: float,
+	sample: String
 ) -> String:
-	var counts: PackedInt32Array = []
-	for rank: int in RANK_IDS.size():
-		counts.append(roundi(kills[rank]))
-	counts[3] = 1
 	var rng: Rng = Rng.new(DROP_SEED)
-	var table: GearDrops = Arena.make_gear_drops(map_id, class_id, 0.0, rng)
+	var table: GearDrops = Arena.make_gear_drops(map_id, class_id, loot_bonus, rng)
 	var gear_total: int = 0
 	var card_total: int = 0
 	var gear_in_range: int = 0
@@ -78,18 +92,51 @@ static func _drop_row(
 		if gear >= 2 and gear <= 4:
 			gear_in_range += 1
 	return (
-		"| %s | %d | %d | %d | %.2f | %.0f%% | %.2f | %d |"
+		"| %s | %s | %d | %d | %d | %.2f | %.0f%% | %.2f | %s |"
 		% [
 			class_id,
+			label,
 			counts[0],
 			counts[1],
 			counts[2],
 			float(gear_total) / DROP_RUNS,
 			100.0 * gear_in_range / DROP_RUNS,
 			float(card_total) / DROP_RUNS,
-			finished,
+			sample,
 		]
 	)
+
+
+static func _joined(values: PackedInt32Array) -> String:
+	var parts: PackedStringArray = []
+	for value: int in values:
+		parts.append(str(value))
+	return "／".join(parts)
+
+
+## 寵物蛋：每個來源打倒一次掉蛋的機率（不吃戰利品加成與發現率；已經有的不掉）。
+static func _egg_rows() -> PackedStringArray:
+	var keeper: PetKeeper = PetKeeper.from_game_data()
+	var result: PackedStringArray = []
+	for pet_id: String in keeper.ids():
+		var sources: Dictionary = keeper.egg_sources(pet_id)
+		for monster_id: Variant in sources:
+			var chance: float = float(sources[monster_id])
+			(
+				result
+				. append(
+					(
+						"| %s | `%s` | %.0f%% | %s |"
+						% [
+							pet_id,
+							monster_id,
+							chance * 100.0,
+							"%.0f" % (1.0 / chance) if chance > 0.0 else "—",
+						]
+					)
+				)
+			)
+	return result
 
 
 ## 一局的數字。
@@ -158,7 +205,11 @@ static func _row(s: Dictionary) -> String:
 
 
 static func _markdown(
-	map_id: String, until: float, rows: PackedStringArray, drop_rows: PackedStringArray
+	map_id: String,
+	until: float,
+	rows: PackedStringArray,
+	drop_rows: PackedStringArray,
+	egg_rows: PackedStringArray
 ) -> String:
 	var lines: PackedStringArray = [
 		"# 平衡報告",
@@ -183,11 +234,27 @@ static func _markdown(
 	lines.append("## 掉落模擬")
 	lines.append("")
 	lines.append(
-		"上表各職業**活到最後的局**的平均擊殺數（到模擬結束為止），加上打倒災主 1 隻，照現行掉落機率擲 %d 局（預設難度，戰利品加成 0）。" % DROP_RUNS
+		(
+			"「預設」用上表各職業**活到最後的局**的平均擊殺數（到模擬結束為止），加上打倒災主 1 隻，戰利品加成 0。"
+			+ "「預設（矩陣）」與「滿難度」用 WP6B.11 平衡矩陣通關局的擊殺組成（一般怪／菁英／頭目／災主："
+			+ (
+				"預設 %s，滿難度 %s），滿難度的戰利品加成 +%d%%。"
+				% [_joined(DEFAULT_KILLS), _joined(FULL_KILLS), roundi(FULL_LOOT_BONUS * 100.0)]
+			)
+		)
 	)
+	lines.append("照現行掉落機率各擲 %d 局；角色的發現率 0（發現率會把卡片機率最多乘到 caps.card_discovery 的倍數）。" % DROP_RUNS)
 	lines.append("災主戰實際打多久因人而異，這裡只算到模擬結束；打得越久，災主戰的菁英掉得越多。")
 	lines.append("")
-	lines.append("| 職業 | 一般怪 | 菁英 | 頭目 | 裝備（平均） | 2～4 件的局 | 卡片（平均） | 取樣局數 |")
-	lines.append("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+	lines.append("| 職業 | 難度 | 一般怪 | 菁英 | 頭目 | 裝備（平均） | 2～4 件的局 | 卡片（平均） | 取樣局數 |")
+	lines.append("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
 	lines.append_array(drop_rows)
+	lines.append("")
+	lines.append("## 寵物蛋")
+	lines.append("")
+	lines.append("每個來源打倒一次掉蛋的機率（`data/pets.json`）；頭目與災主每局各出現一次，所以「平均局數」是打倒那隻來源怪的局數。")
+	lines.append("")
+	lines.append("| 寵物 | 來源 | 每次機率 | 平均局數 |")
+	lines.append("| --- | --- | ---: | ---: |")
+	lines.append_array(egg_rows)
 	return "\n".join(lines) + "\n"

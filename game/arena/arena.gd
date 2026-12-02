@@ -282,7 +282,7 @@ static func make_gear_drops(
 	var tiers: Vector2i = catalog.gear_tiers(index)
 	if tiers == Vector2i.ZERO:
 		return null
-	return GearDrops.new(
+	var table: GearDrops = GearDrops.new(
 		GameData.get_balance_section("loot").merged(GameData.get_balance_section("quality")),
 		GearGenerator.new(GearCatalog.from_game_data()),
 		target_class_id,
@@ -290,6 +290,10 @@ static func make_gear_drops(
 		loot_bonus,
 		gear_rng
 	)
+	table.card_discovery_cap = StatCaps.from_balance(GameData.balance).limit(
+		StatCaps.CARD_DISCOVERY
+	)
+	return table
 
 
 ## 決定這一場的職業：requested_class_id → 命令列 --class=<ID> → fallback。

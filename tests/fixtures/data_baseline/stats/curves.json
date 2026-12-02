@@ -26,7 +26,8 @@
 			"pierce_targets": 8,
 			"card_projectiles": 3,
 			"card_targets": 4,
-			"card_pulses": 4
+			"card_pulses": 4,
+			"card_discovery": 1.0
 		}
 	}
 }

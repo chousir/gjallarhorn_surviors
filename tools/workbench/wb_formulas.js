@@ -4,6 +4,7 @@
 // - pooledCooldown、actualCooldown → core/formulas.gd 第 4 節
 // - qualityWeights、withoutBelow、upgradeFactor、integerUpgrade → core/stats/quality_model.gd、formulas.gd 第 13 節
 // - effectiveAttribute          → core/stats/effective_attributes.gd
+// - cardDropChance              → core/formulas.gd 第 15 節（卡片機率的發現率加成）
 // - evaluateFormula             → core/stats/formula_set.gd（Godot Expression 的子集：整數與小數分開、
 //                                 整數字面值相除是整數除法、min／max／clamp 回傳勝出的那個參數）
 // - characterSheet              → core/stats/character_stats.gd（素質與跨職模擬器用）
@@ -508,6 +509,13 @@
 		cast_time_area: ["base_cast", "cast_speed"],
 	};
 
+	// 卡片機率 = 階級機率 × (1 + 戰利品加成) × (1 + min(發現率, 上限))；上限 0 = 不設上限。
+	function cardDropChance(base, lootBonus, discovery, discoveryCap) {
+		let counted = maxf(0.0, discovery);
+		if (discoveryCap > 0.0) counted = minf(counted, discoveryCap);
+		return maxf(0.0, base) * (1.0 + maxf(0.0, lootBonus)) * (1.0 + counted);
+	}
+
 	function capLimit(caps, id) {
 		const v = caps[id];
 		return typeof v === "number" ? v : 0.0;
@@ -599,6 +607,7 @@
 		evaluateFormula,
 		characterSheet,
 		capClamp,
+		cardDropChance,
 		roundAway,
 	};
 	if (typeof module !== "undefined" && module.exports) module.exports = api;

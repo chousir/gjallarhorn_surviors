@@ -1,9 +1,15 @@
 extends GutTest
 ## 閘門：資料的跨欄位規則（讀現行資料）。檢查邏輯在 data_rules.gd。
 ## - 寶箱道具（S1.6-02）：每件都有合法的 group；加同一個 stat 的道具必須同組。
+## - 寵物蛋（09-pets.md 2.1）：每隻寵物一個來源；每張正式地圖恰好一隻頭目＋該圖的災主，沒有一般怪或菁英。
 
 const DataRules = preload("res://tests/gates/data_rules.gd")
 const RUN_ITEMS_PATH: String = "res://data/draft/run_items.json"
+const PETS_PATH: String = "res://data/pets.json"
+const SAMPLE_MAPS: Dictionary = {
+	"map_a": {"minibosses": ["mini_a1", "mini_a2"], "calamity": "boss_a"},
+	"map_b": {"minibosses": ["mini_b1"], "calamity": "boss_b"},
+}
 
 
 func _read_json(path: String) -> Dictionary:
@@ -34,4 +40,49 @@ func test_run_items_groups() -> void:
 	var items: Array = _read_json(RUN_ITEMS_PATH).get("items", [])
 	assert_gt(items.size(), 0, "讀到道具")
 	var problems: PackedStringArray = DataRules.item_group_problems(items)
+	assert_eq(problems, PackedStringArray(), "\n".join(problems))
+
+
+func test_self_check_egg_sources() -> void:
+	var good: Array = [
+		{"id": "p1", "egg_sources": {"mini_a1": 0.1}},
+		{"id": "p2", "egg_sources": {"boss_a": 0.1}},
+		{"id": "p3", "egg_sources": {"mini_b1": 0.1}},
+		{"id": "p4", "egg_sources": {"boss_b": 0.1}},
+	]
+	assert_eq(DataRules.egg_source_problems(good, SAMPLE_MAPS), PackedStringArray(), "好樣本通過")
+	var two: Array = good.duplicate(true)
+	two[0]["egg_sources"]["mini_a2"] = 0.1
+	assert_gt(DataRules.egg_source_problems(two, SAMPLE_MAPS).size(), 0, "一隻寵物兩個來源擋下")
+	var none: Array = good.duplicate(true)
+	none[0]["egg_sources"] = {}
+	assert_gt(DataRules.egg_source_problems(none, SAMPLE_MAPS).size(), 0, "沒有來源擋下")
+	var mob: Array = good.duplicate(true)
+	mob[0]["egg_sources"] = {"mob_x": 0.1}
+	assert_gt(DataRules.egg_source_problems(mob, SAMPLE_MAPS).size(), 0, "一般怪來源擋下")
+	var same_map: Array = good.duplicate(true)
+	same_map[2]["egg_sources"] = {"mini_a2": 0.1}
+	assert_gt(DataRules.egg_source_problems(same_map, SAMPLE_MAPS).size(), 0, "一張地圖兩隻頭目擋下")
+
+
+## 正式地圖（遠征清單、不含試煉場）的頭目與災主取自地圖檔的 bosses（map_monsters 在地圖沒有
+## monsters 鍵時回傳全部怪物，不能拿來判斷）。
+func test_pet_egg_sources() -> void:
+	var catalog: MapCatalog = MapCatalog.from_data(GameData.expeditions)
+	var maps: Dictionary = {}
+	for index: int in catalog.count():
+		var map_id: String = catalog.map_id(index)
+		if map_id == catalog.proving_id:
+			continue
+		var info: Dictionary = {"minibosses": [], "calamity": ""}
+		for boss: Dictionary in MapCatalog.bosses(GameData.get_map(map_id)):
+			if bool(boss["calamity"]):
+				info["calamity"] = boss["id"]
+			else:
+				info["minibosses"].append(boss["id"])
+		maps[map_id] = info
+	assert_true(maps.has("map_ashen_marches") and maps.has("map_nidavellir_deeps"), "兩張正式地圖")
+	var pets: Array = _read_json(PETS_PATH).get("pets", [])
+	assert_gt(pets.size(), 0, "讀到寵物")
+	var problems: PackedStringArray = DataRules.egg_source_problems(pets, maps)
 	assert_eq(problems, PackedStringArray(), "\n".join(problems))

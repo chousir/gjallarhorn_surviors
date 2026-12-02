@@ -15,6 +15,8 @@ const PIERCE_CHANCE: String = "pierce_chance"
 const LIFESTEAL_PER_SECOND: String = "lifesteal_per_second"
 ## 每一發最多穿過幾隻（必定穿透 + 機率貫穿合計；S1.5-07）。
 const PIERCE_TARGETS: String = "pierce_targets"
+## 卡片掉落時角色的發現率最多算到多少（03-formulas.md 第 15 節）。
+const CARD_DISCOVERY: String = "card_discovery"
 ## damage_rounding 的值：none 不取整、round 四捨五入（0.5 進位）。
 const ROUNDING_NONE: String = "none"
 const ROUNDING_ROUND: String = "round"

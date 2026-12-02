@@ -162,6 +162,7 @@ static func golden_text() -> String:
 		"cooldown": _golden_cooldown(),
 		"effective_attributes": _golden_attributes(),
 		"formulas": _golden_formulas(),
+		"card_drop": _golden_card_drop(),
 		"anchors": anchors,
 	}
 	return _module("WB_GOLDEN", JSON.stringify(golden, "\t", true, true))
@@ -311,6 +312,26 @@ static func _golden_attributes() -> Array:
 				result.append(
 					{"curve": curve, "allocated": allocated, "bonus": bonus, "value": value}
 				)
+	return result
+
+
+static func _golden_card_drop() -> Array:
+	var result: Array = []
+	for base: float in [0.0001, 0.005, 0.01]:
+		for loot_bonus: float in [0.0, 0.6, 1.0]:
+			for discovery: float in [-1.0, 0.0, 0.3, 1.0, 3.0]:
+				for cap: float in [0.0, 0.5, 1.0]:
+					var args: Array = [base, loot_bonus, discovery, cap]
+					(
+						result
+						. append(
+							{
+								"args": args,
+								"value":
+								Formulas.card_drop_chance(base, loot_bonus, discovery, cap),
+							}
+						)
+					)
 	return result
 
 

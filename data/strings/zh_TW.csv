@@ -1169,6 +1169,8 @@ UI_PET_MARKS,盟約印記 %d
 UI_PET_NOT_OWNED,未取得
 UI_PET_EGG_SOURCE,擊敗 %s 有機率掉寵物蛋（撿起後在結算時孵化）
 UI_PET_EGG_SOURCE_MAP,%s（%s）
+UI_PET_EGG_SOURCE_UNKNOWN,？？？
+UI_PET_EGG_SOURCE_HINT,打倒過那隻怪物後才會顯示名稱（這一局打倒的，結算後回到號角堡才顯示）
 UI_PET_EFFECT,效果：%s
 UI_PET_NEXT_STAGE,下一階段（%s）：%s
 UI_PET_STAGE_LINE,%s　親密度 %d／%d

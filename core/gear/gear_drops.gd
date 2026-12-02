@@ -3,7 +3,8 @@ extends RefCounted
 ## 遠征中的永久裝備與卡片掉落（S1.8-04～05、S1.1-03；03-formulas.md 第 15 節）。不依賴場景樹。
 ##
 ## - 每隻怪死亡時依階級擲裝備（gear_chance）與卡片（card_chance）；參數在平衡區段 loot。
-## - 沒有每局上限（S1.8-04）；戰利品加成乘在機率上：機率 × (1 + 戰利品加成)。
+## - 沒有每局上限（S1.8-04）；戰利品加成乘在機率上：機率 × (1 + 戰利品加成)。卡片另外乘
+##   (1 + min(角色的發現率, caps.card_discovery))（Formulas.card_drop_chance）。
 ## - 品質：QualityModel（發現率 = 戰利品加成 + 角色的發現率加成），再套階級的最低品質（min_quality_mode）。
 ## - 階級：地圖的 gear_tiers（最低, 最高），top_tier_chance 的機率是最高階；災主一律最高階。
 ## - 基底：只出掉落時的職業能穿的（先均勻抽部位，再均勻抽該部位的基底）。
@@ -30,6 +31,8 @@ var regular_dropped: int = 0
 var calamity_dropped: int = 0
 var cards_dropped: int = 0
 var loot_bonus: float = 0.0
+## 卡片掉落時角色的發現率最多算到多少（caps.card_discovery）；0 = 不設上限。
+var card_discovery_cap: float = 0.0
 
 var _config: Dictionary = {}
 var _generator: GearGenerator
@@ -90,7 +93,7 @@ func roll_kill(
 			else:
 				regular_dropped += 1
 			result.append({KEY_KIND: KIND_GEAR, KEY_ITEM: item})
-	if not card_monster_id.is_empty() and _rng.chance(card_chance(rank_id)):
+	if not card_monster_id.is_empty() and _rng.chance(card_chance(rank_id, discovery)):
 		cards_dropped += 1
 		result.append({KEY_KIND: KIND_CARD, KEY_CARD: card_id(card_monster_id)})
 	return result
@@ -125,9 +128,11 @@ func gear_chance(rank_id: String) -> float:
 	return _rank_value("gear_chance", rank_id, 0.0) * (1.0 + loot_bonus)
 
 
-## 某階級的怪死亡時掉卡片的機率（已乘戰利品加成）。
-func card_chance(rank_id: String) -> float:
-	return _rank_value("card_chance", rank_id, 0.0) * (1.0 + loot_bonus)
+## 某階級的怪死亡時掉卡片的機率（已乘戰利品加成與角色的發現率 discovery）。
+func card_chance(rank_id: String, discovery: float = 0.0) -> float:
+	return Formulas.card_drop_chance(
+		_rank_value("card_chance", rank_id, 0.0), loot_bonus, discovery, card_discovery_cap
+	)
 
 
 func _rank_value(key: String, rank_id: String, fallback: float) -> float:

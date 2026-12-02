@@ -82,7 +82,8 @@
 - **裝備**：`GearCatalog.from_game_data()` → `GearGenerator`；生成器不發 uid，存進倉庫要用 `next_gear_uid`（`GearDrops.deposit` 會做）。穿戴 `GearLoadout`、背包 `GearBag`；「穿著中」要看所有角色（`Session.worn_by_others()`）。精煉的「+n」不在 `GearItem.display_name` 裡，各介面自己加。
 - **卡片**：`account.cards` = 沒鑲的張數，鑲著的用 `CardSockets.socketed_count`。衍生傷害（持續傷害、爆炸、脈衝）要從 `HitLog.base_amounts` 算，否則「對某種怪的傷害」倍率乘兩次。
 - **天賦**：`TalentTree.from_game_data` → `TalentLoadout.build` → `Battle.apply_talents`。條件式的來源是 `TalentRuntime.SOURCE`，只在條件簽章變了才重建。燎原在 `Battle.step` 的神祇之後、`effects.step` 之前（換順序會失效）。新增目標狀態種類要同時改 `StatIds.TARGET_STATUSES`、`HitLog` 的 `bonus_vs_*` 與 `Battle._refresh_type_multipliers`。說明文字用 `TalentText.fill`（不用 `%`，說明裡有「50%」）。
-- **成就**：新成就加 `data/progression/achievements.json` 與翻譯；累積紀錄寫在帳號檔 `records`，只增不減。
+- **成就**：新成就加 `data/progression/achievements.json` 與翻譯；累積紀錄寫在帳號檔 `records`，只增不減。`Achievements.records()` 會在帳號檔建立空的 `records`；介面只讀時用 `account.get("records", {})`（例如 `PetKeeper.source_known`）。
+- **地圖的怪物**：`GameData.map_monsters(地圖)` 在地圖檔沒有 `monsters` 鍵時回傳**全部**怪物；要判斷「這張圖的頭目／災主」用 `MapCatalog.bosses(GameData.get_map(地圖))`（`calamity` 旗標）。
 - **寵物**：帳號檔 `pets` 一律經過 `PetKeeper` 讀寫；寵物蛋與出戰寵物只在有登入角色的遠征。
 - **主城**：版面在 `data/world/hub.json`，不放 `data/world/maps/`（那裡每張圖都要過 `test_map_rules`）；移動 NPC 或障礙物後跑 `test_hub`。
 - **菁英**：`Battle.roster` = 怪物清單 + 菁英版，索引 = `EnemyManager` 的種類索引；`GameData.monsters` 只有一般怪。`EnemyManager.max_radius` 會在戰鬥中變大，不要存成別的物件的成員。

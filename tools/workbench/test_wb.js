@@ -105,6 +105,11 @@ section("素質的有效點數", () => {
 	}
 });
 
+section("卡片機率（發現率加成與上限）", () => {
+	if (!G.card_drop || G.card_drop.length === 0) fail("wb_golden.js 沒有 card_drop");
+	for (const c of G.card_drop || []) close(F.cardDropChance(...c.args), c.value, 1e-12, `card_drop ${JSON.stringify(c.args)}`);
+});
+
 section("算式（Godot Expression 子集）", () => {
 	for (const c of G.formulas) {
 		close(F.evaluateFormula(c.text, c.names, c.inputs), c.value, 1e-12, `${c.text} ${JSON.stringify(c.inputs)}`);

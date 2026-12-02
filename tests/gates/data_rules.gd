@@ -31,3 +31,50 @@ static func item_group_problems(items: Array) -> PackedStringArray:
 				)
 			)
 	return problems
+
+
+## 寵物蛋的來源（09-pets.md 2.1）：每隻寵物恰好一個來源；來源都是某張正式地圖的頭目或災主；每張地圖
+## 恰好兩個來源，一隻頭目＋該圖的災主。maps：地圖 ID → {minibosses: 頭目 ID 清單, calamity: 災主 ID}。
+static func egg_source_problems(pets: Array, maps: Dictionary) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var map_of: Dictionary = {}
+	for map_id: Variant in maps:
+		var info: Dictionary = maps[map_id]
+		for boss_id: Variant in info.get("minibosses", []):
+			map_of[str(boss_id)] = str(map_id)
+		map_of[str(info.get("calamity", ""))] = str(map_id)
+	var minibosses_on: Dictionary = {}
+	var calamity_on: Dictionary = {}
+	for entry: Variant in pets:
+		var data: Dictionary = entry if entry is Dictionary else {}
+		var pet_id: String = str(data.get("id", "?"))
+		var sources: Variant = data.get("egg_sources", {})
+		var source_ids: Array = (sources as Dictionary).keys() if sources is Dictionary else []
+		if source_ids.size() != 1:
+			problems.append("%s：蛋的來源要恰好一個（現在 %d 個）" % [pet_id, source_ids.size()])
+		for monster_id: Variant in source_ids:
+			var id: String = str(monster_id)
+			if not map_of.has(id):
+				problems.append("%s：來源 %s 不是任何正式地圖的頭目或災主" % [pet_id, id])
+				continue
+			var map_id: String = map_of[id]
+			if id == str((maps[map_id] as Dictionary).get("calamity", "")):
+				calamity_on[map_id] = int(calamity_on.get(map_id, 0)) + 1
+			else:
+				minibosses_on[map_id] = int(minibosses_on.get(map_id, 0)) + 1
+	for map_id: Variant in maps:
+		if int(minibosses_on.get(map_id, 0)) != 1 or int(calamity_on.get(map_id, 0)) != 1:
+			(
+				problems
+				. append(
+					(
+						"%s：蛋的來源要是一隻頭目＋災主（現在頭目 %d、災主 %d）"
+						% [
+							map_id,
+							int(minibosses_on.get(map_id, 0)),
+							int(calamity_on.get(map_id, 0)),
+						]
+					)
+				)
+			)
+	return problems
