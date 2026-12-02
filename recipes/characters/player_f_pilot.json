@@ -1,0 +1,116 @@
+{
+  "schema_version": "2.0",
+  "kind": "character",
+  "id": "player_f_pilot",
+  "pipeline": "p1_player",
+  "defaults": "${PROJECT}/pipelines/p1_player.json",
+  "gender": "f",
+  "height_m": 1.7,
+  "skeleton": {
+    "rig_id": "rig_f",
+    "source": "${ART_SOURCE}/mixamo/rigged/pro_sword_and_shield_pack/body_head_mixamo.fbx",
+    "bone_prefix": "mixamorig:",
+    "keep_scale": 0.01,
+    "max_influences": 4,
+    "extra_bones": {
+      "skirt": {
+        "enabled": true,
+        "front_segments": 2,
+        "back_segments": 1,
+        "smooth_iter": 20
+      }
+    },
+    "sockets": [
+      { "name": "staff_socket", "bone": "mixamorig:LeftHand", "along": 0.55, "palm_cm": 2.5 }
+    ]
+  },
+  "parts": {
+    "body": "${PROJECT}/recipes/parts/body_f.json",
+    "head": "${PROJECT}/recipes/parts/head_f.json",
+    "hair": [
+      "${PROJECT}/recipes/parts/hair_f_01.json"
+    ],
+    "top": [
+      "${PROJECT}/recipes/parts/top_robe_f.json"
+    ],
+    "bottom": [
+      "${PROJECT}/recipes/parts/bottom_robe_f.json"
+    ],
+    "shoes": [
+      "${PROJECT}/recipes/parts/shoes_robe_f.json"
+    ]
+  },
+  "animations": {
+    "staff_check": {
+      "length_m": 1.7,
+      "grip_m": 1.05
+    },
+    "clips": {
+      "idle": {
+        "source_type": "mixamo_fbx",
+        "path": "${ART_SOURCE}/mixamo/packs/single/Idle.fbx",
+        "loop": true,
+        "pose_fix": {
+          "lean_target_deg": 2.0,
+          "arm_out_deg": 3.0,
+          "staff_left": true,
+          "head_pitch_deg": -6.0
+        }
+      },
+      "run": {
+        "source_type": "mixamo_fbx",
+        "path": "${ART_SOURCE}/mixamo/rigged/pro_sword_and_shield_pack/sword and shield run.fbx",
+        "loop": true,
+        "pose_fix": {
+          "lean_target_deg": 12.0,
+          "arm_out_deg": 8.0,
+          "staff_left": {
+            "upper": [0.25, -0.93, -0.05],
+            "fore": [0.15, 0.1, 1.0],
+            "hand": [0.0, -0.7, 0.71],
+            "palm": [-0.99, -0.12, 0.0]
+          },
+          "head_pitch_deg": -5.0
+        }
+      },
+      "cast": {
+        "source_type": "mixamo_fbx",
+        "path": "${ART_SOURCE}/mixamo/rigged/pro_magic_pack/standing 1H cast spell 01.fbx",
+        "loop": false,
+        "pose_fix": {
+          "lean_target_deg": 4.0,
+          "arm_out_deg": 7.0,
+          "staff_left": true,
+          "declip": true,
+          "head_pitch_deg": 0.0
+        }
+      }
+    },
+    "hand_layers": {}
+  },
+  "export": {
+    "mode": "split",
+    "out_dir": "${PROJECT}/assets/models/review/pilot_f",
+    "image_format": "WEBP",
+    "image_quality": 90
+  },
+  "qa": {
+    "combo_matrix": [
+      { "name": "braid_full", "hair": "hair_f_01", "top": "top_robe_f", "bottom": "bottom_robe_f", "shoes": "shoes_robe_f" },
+      { "name": "bare_empty", "hair": null, "top": null, "bottom": null, "shoes": null }
+    ],
+    "thresholds": {
+      "baseline_commit": "8acba42",
+      "no_regression_vs_baseline": true,
+      "height_tol_m": 0.05,
+      "max_travel_yaw_deg": 30.0,
+      "max_staff_hit_frames": 0
+    },
+    "godot_scenario": {
+      "name": "pilot_character",
+      "modes": ["default", "outfit_matrix"],
+      "time": "noon",
+      "weather": "clear"
+    }
+  }
+}

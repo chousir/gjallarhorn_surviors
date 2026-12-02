@@ -113,6 +113,8 @@ def _build_part_plan(
     loaded: dict[str, Any],
     blender_bin: pathlib.Path | None,
     blender_version: str,
+    art_source_override: str | None = None,
+    rig_source_override: str | None = None,
 ) -> list[dict[str, Any]]:
     rec = loaded["recipe"]
     meta = loaded["meta"]
@@ -134,6 +136,8 @@ def _build_part_plan(
     bl = str(blender_bin) if blender_bin else "blender"
     py = sys.executable
     pipeline_json = _resolve_pipeline_json(rec, proj)
+    art_args = ["--art-source", art_source_override] if art_source_override else []
+    rig_args = ["--rig", rig_source_override] if rig_source_override else []
 
     specs: list[dict[str, Any]] = [
         {
@@ -163,13 +167,19 @@ def _build_part_plan(
             "step": "review_raw",
             "scripts": [proj / "tools/blender/review_render.py"],
             "inputs": [raw_glb] if raw_glb else [],
-            "outputs": [review_dir / "front_clay.png", review_dir / "front_tex.png"],
+            "outputs": (
+                [review_dir / "full_front_clay.png", review_dir / "full_front_tex.png"]
+                if rec["slot"] == "body"
+                else [review_dir / "front_clay.png", review_dir / "front_tex.png"]
+            ),
             "params": {"front_axis": src.get("front_axis", "+x"), "slot": rec["slot"]},
             "cmd": (
                 [
                     bl,
                     "--background",
                     "--factory-startup",
+                    "--python-exit-code",
+                    "1",
                     "--python",
                     str(proj / "tools/blender/review_render.py"),
                     "--",
@@ -195,10 +205,13 @@ def _build_part_plan(
                 bl,
                 "--background",
                 "--factory-startup",
+                "--python-exit-code",
+                "1",
                 "--python",
                 str(proj / "tools/blender/fit_part.py"),
                 "--",
                 str(meta["recipe_path"]),
+                *art_args,
             ],
             "needs_blender": True,
         },
@@ -212,10 +225,13 @@ def _build_part_plan(
                 bl,
                 "--background",
                 "--factory-startup",
+                "--python-exit-code",
+                "1",
                 "--python",
                 str(proj / "tools/blender/conform.py"),
                 "--",
                 str(meta["recipe_path"]),
+                *art_args,
             ],
             "needs_blender": True,
         },
@@ -229,10 +245,13 @@ def _build_part_plan(
                 bl,
                 "--background",
                 "--factory-startup",
+                "--python-exit-code",
+                "1",
                 "--python",
                 str(proj / "tools/blender/gen_masks.py"),
                 "--",
                 str(meta["recipe_path"]),
+                *art_args,
             ],
             "needs_blender": True,
         },
@@ -246,10 +265,14 @@ def _build_part_plan(
                 bl,
                 "--background",
                 "--factory-startup",
+                "--python-exit-code",
+                "1",
                 "--python",
                 str(proj / "tools/blender/skin_transfer.py"),
                 "--",
                 str(meta["recipe_path"]),
+                *rig_args,
+                *art_args,
             ],
             "needs_blender": True,
         },
@@ -263,10 +286,13 @@ def _build_part_plan(
                 bl,
                 "--background",
                 "--factory-startup",
+                "--python-exit-code",
+                "1",
                 "--python",
                 str(proj / "tools/blender/export_gltf.py"),
                 "--",
                 str(meta["recipe_path"]),
+                *art_args,
             ],
             "needs_blender": True,
         },
@@ -360,6 +386,7 @@ def _build_character_plan(
 
     # 彙整所有需取得的原始素材與缺檔參考積分（含各部件 raw_glb 與 Tripo 動作）
     acquire_inputs: list[pathlib.Path] = [skel_source]
+    part_skin_blends: list[pathlib.Path] = []
     est_missing_credits = 0
     for pp in part_paths:
         if not pp.exists():
@@ -367,6 +394,8 @@ def _build_character_plan(
             continue
         part_loaded = pr.load_recipe(pp, project_root=proj, art_source_override=art_source_override)
         part_rec = part_loaded["recipe"]
+        part_work = pathlib.Path(part_loaded["meta"]["work_dir"])
+        part_skin_blends.append(part_work / "skin" / f"{part_rec['id']}_skinned.blend")
         raw_glb_str = part_rec.get("source", {}).get("raw_glb")
         if raw_glb_str:
             raw_glb_p = pathlib.Path(raw_glb_str)
@@ -458,46 +487,62 @@ def _build_character_plan(
         },
         {
             "step": "anim_build",
-            "scripts": [
-                proj / "tools/blender/retarget_tripo.py",
-                proj / "tools/blender/pose_fix.py",
-                proj / "tools/blender/secondary_bones.py",
-            ],
-            "inputs": [skel_source, *clip_paths],
+            "scripts": (
+                [
+                    proj / "tools/blender/retarget_tripo.py",
+                    proj / "tools/blender/pose_fix.py",
+                    proj / "tools/blender/secondary_bones.py",
+                ]
+                if any(
+                    isinstance(c, dict) and c.get("source_type") == "tripo_anim_glb"
+                    for c in clips_cfg.values()
+                )
+                else [
+                    proj / "tools/blender/pose_fix.py",
+                    proj / "tools/blender/secondary_bones.py",
+                ]
+            ),
+            "inputs": [skel_source, *clip_paths, *part_skin_blends],
             "outputs": [anim_blend],
             "params": rec.get("animations", {}),
             "cmd": [
                 bl,
                 "--background",
                 "--factory-startup",
+                "--python-exit-code",
+                "1",
                 "--python",
                 str(proj / "tools/blender/pose_fix.py"),
                 "--",
                 str(meta["recipe_path"]),
+                *(["--art-source", art_source_override] if art_source_override else []),
             ],
             "needs_blender": True,
         },
         {
             "step": "export_split",
             "scripts": [proj / "tools/blender/export_gltf.py"],
-            "inputs": [anim_blend],
-            "outputs": [rig_glb],
+            "inputs": [anim_blend, *part_skin_blends],
+            "outputs": [rig_glb, out_dir / "character_manifest.json"],
             "params": rec.get("export", {}),
             "cmd": [
                 bl,
                 "--background",
                 "--factory-startup",
+                "--python-exit-code",
+                "1",
                 "--python",
                 str(proj / "tools/blender/export_gltf.py"),
                 "--",
                 str(meta["recipe_path"]),
+                *(["--art-source", art_source_override] if art_source_override else []),
             ],
             "needs_blender": True,
         },
         {
             "step": "qa_static_matrix",
             "scripts": [proj / "tools/asset_check/check_glb.py"],
-            "inputs": [rig_glb],
+            "inputs": [rig_glb, out_dir / "character_manifest.json", work / "export" / "export_report.json"],
             "outputs": [qa_json],
             "params": rec.get("qa", {}),
             "cmd": [
@@ -509,6 +554,8 @@ def _build_character_plan(
                 "character",
                 "--pipeline",
                 str(pipeline_json),
+                "--export-report",
+                str(work / "export" / "export_report.json"),
                 "--out",
                 str(qa_json),
             ],
@@ -555,12 +602,22 @@ def build_plan(
     loaded: dict[str, Any],
     blender_override: str | None = None,
     art_source_override: str | None = None,
+    rig_source_override: str | None = None,
 ) -> tuple[list[dict[str, Any]], str]:
     blender_bin = pc.resolve_blender_bin(blender_override)
     blender_version = pc.detect_blender_version(blender_bin)
     kind = loaded["recipe"]["kind"]
     if kind == "part":
-        return _build_part_plan(loaded, blender_bin, blender_version), blender_version
+        return (
+            _build_part_plan(
+                loaded,
+                blender_bin,
+                blender_version,
+                art_source_override=art_source_override,
+                rig_source_override=rig_source_override,
+            ),
+            blender_version,
+        )
     return (
         _build_character_plan(loaded, blender_bin, blender_version, art_source_override),
         blender_version,
@@ -575,13 +632,19 @@ def run_pipeline(
     force: bool = False,
     art_source_override: str | None = None,
     blender_override: str | None = None,
+    rig_source_override: str | None = None,
 ) -> int:
     loaded = pr.load_recipe(recipe_path, art_source_override=art_source_override)
     rec = loaded["recipe"]
     meta = loaded["meta"]
     order = PART_STEP_ORDER if rec["kind"] == "part" else CHARACTER_STEP_ORDER
     selected = set(_select_steps(order, only, start_from))
-    plan, blender_version = build_plan(loaded, blender_override, art_source_override)
+    plan, blender_version = build_plan(
+        loaded,
+        blender_override,
+        art_source_override,
+        rig_source_override=rig_source_override,
+    )
 
     log(
         f"id={rec['id']} kind={rec['kind']} worktree={meta['worktree_name']} "
@@ -590,10 +653,22 @@ def run_pipeline(
     log(f"art_source={meta['art_source']}")
     log(f"work_dir={meta['work_dir']}")
 
+    proj = pathlib.Path(meta["project_root"])
     for spec in plan:
         step = spec["step"]
         if step not in selected:
             continue
+        if not dry_run:
+            bv = blender_version if spec["needs_blender"] else "none"
+            spec["stamp"] = pc.compute_step_stamp(
+                step_id=step,
+                step_params=spec["params"],
+                input_files=spec["inputs"],
+                entry_scripts=spec["scripts"],
+                project_root=proj,
+                blender_version=bv,
+            )
+            spec["cached"] = pc.is_cache_hit(spec["stamp_path"], spec["stamp"], spec["outputs"])
         status = "CACHED" if (spec["cached"] and not force) else "RUN"
         missing_acquire: list[pathlib.Path] = []
         if spec["missing_scripts"]:
@@ -637,6 +712,7 @@ def run_pipeline(
             return 2
 
         if spec.get("delegate_parts"):
+            skel_src_str = rec.get("skeleton", {}).get("source") if step == "skin" else None
             for part_path in _collect_character_part_paths(rec):
                 if not part_path.exists():
                     log(f"  !! 找不到部件配方：{part_path}")
@@ -648,6 +724,7 @@ def run_pipeline(
                     force=force,
                     art_source_override=art_source_override,
                     blender_override=blender_override,
+                    rig_source_override=skel_src_str,
                 )
                 if code != 0:
                     return code
@@ -661,10 +738,29 @@ def run_pipeline(
             continue
 
         if spec.get("cmd"):
+            # qa_godot 前先無頭匯入，確保新匯出的 .glb 與無損遮罩 .import 生效
+            if step == "qa_godot":
+                godot_bin = os.environ.get("GODOT_BIN", DEFAULT_GODOT)
+                imp = subprocess.run([godot_bin, "--headless", "--path", str(meta["project_root"]), "--import"], check=False)
+                if imp.returncode != 0:
+                    log(f"  !! qa_godot 前置匯入失敗（exit={imp.returncode}）")
+                    return imp.returncode
             proc = subprocess.run(spec["cmd"], check=False)
             if proc.returncode != 0:
                 log(f"  !! 步驟 {step} 失敗（exit={proc.returncode}）")
                 return proc.returncode
+            if step == "qa_godot":
+                modes = spec.get("params", {}).get("modes", [])
+                if isinstance(modes, list) and "outfit_matrix" in modes:
+                    mat_cmd = [*spec["cmd"], "--outfit_matrix=1"]
+                    mat_proc = subprocess.run(mat_cmd, check=False)
+                    if mat_proc.returncode != 0:
+                        log(f"  !! qa_godot outfit_matrix 失敗（exit={mat_proc.returncode}）")
+                        return mat_proc.returncode
+            missing_out = [p for p in spec["outputs"] if not p.exists()]
+            if missing_out:
+                log(f"  !! 步驟 {step} 結束但缺少預期輸出：{missing_out}")
+                return 1
             pc.write_stamp(spec["stamp_path"], spec["stamp"])
 
     log("完成" + ("（dry-run）" if dry_run else ""))

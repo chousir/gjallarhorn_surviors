@@ -199,6 +199,24 @@ def test_character_recipe_dry_run_and_step_selection() -> None:
         )
 
 
+def test_pilot_character_zero_pending_scripts() -> None:
+    """驗證 A-1 的 0 積分女法師配方全 11 步驟腳本皆已就緒，且快取追蹤各部件 skinned.blend。"""
+    proj = pr.detect_project_root()
+    pilot_recipe = proj / "recipes/characters/player_f_pilot.json"
+    assert pilot_recipe.is_file(), f"找不到 A-1 配方：{pilot_recipe}"
+    with tempfile.TemporaryDirectory() as td:
+        empty_art = pathlib.Path(td) / "empty_art"
+        empty_art.mkdir()
+        loaded = pr.load_recipe(pilot_recipe, project_root=proj, art_source_override=str(empty_art))
+        plan, _ = prun.build_plan(loaded, art_source_override=str(empty_art))
+        missing = {s["step"]: s["missing_scripts"] for s in plan if s["missing_scripts"]}
+        assert not missing, f"A-1 配方仍有缺腳本步驟：{missing}"
+        anim_step = next(s for s in plan if s["step"] == "anim_build")
+        export_step = next(s for s in plan if s["step"] == "export_split")
+        assert any(p.name == "bottom_robe_f_skinned.blend" for p in anim_step["inputs"])
+        assert any(p.name == "bottom_robe_f_skinned.blend" for p in export_step["inputs"])
+
+
 def main() -> int:
     tests = [
         test_recipe_validation,
@@ -207,6 +225,7 @@ def main() -> int:
         test_recursive_import_hash_invalidation,
         test_dry_run_and_manual_acquire_guard,
         test_character_recipe_dry_run_and_step_selection,
+        test_pilot_character_zero_pending_scripts,
     ]
     for fn in tests:
         fn()

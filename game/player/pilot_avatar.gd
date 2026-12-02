@@ -1,22 +1,32 @@
 class_name PilotAvatar
 extends Node3D
-## 角色試作（docs/reports/pilot-character-f.md）的外觀：把 assets/models/review/pilot_f/pilot_f.glb 掛在玩家節點下。
-## 身體用 character_body.gdshader（隱藏遮罩、頭皮染髮色）；左手掌心的掛點 staff_socket 掛一根灰盒法杖。
-## 動作用 AnimationTree：待機與跑步依移動速度交叉淡入，跑步的播放速度跟著移動速度（腳不打滑）；
-## 施法是 OneShot：站著時全身播（施法動作的骨盆會轉開，只換上半身會讓軀幹多轉一截），
-## 移動時只蓋上半身（脊椎以上），腿照跑。
+## 角色試作（docs/reports/pilot-character-f.md）的外觀：優先載入分檔（rig_f.glb + body_head_f.glb + parts/*.glb），
+## 並保留單檔 pilot_f.glb 備援。身體用 character_body.gdshader，可穿戴部件共用 character_part.gdshader。
+## 動作用 AnimationTree：待機與跑步依移動速度交叉淡入，跑步的播放速度跟著移動速度；
+## 施法是 OneShot：站著時全身播，移動時只蓋上半身（脊椎以上），腿照跑。
 ## 給情境 pilot_character 與試玩用（arena 的命令列 --pilot_model）；模型檔不進版控，找不到時 available() 為 false。
 
 const MODEL_DIR: String = "res://assets/models/review/pilot_f/"
+const RIG_PATH: String = MODEL_DIR + "rig_f.glb"
+const BODY_PATH: String = MODEL_DIR + "body_head_f.glb"
+const PARTS_DIR: String = MODEL_DIR + "parts/"
 const MODEL_PATH: String = MODEL_DIR + "pilot_f.glb"
 const MASK_PREFIX: String = MODEL_DIR + "pilot_f_mask_"
 const BODY_SHADER: String = "res://game/player/character_body.gdshader"
+const PART_SHADER: String = "res://game/player/character_part.gdshader"
 const PARTS: Array[String] = ["body_head", "hair", "top", "bottom", "shoes"]
 const GARMENTS: Array[String] = ["top", "bottom", "shoes"]
+const WEARABLE_SLOTS: Array[String] = ["hair", "top", "bottom", "shoes"]
+const DEFAULT_PART_IDS: Dictionary[String, String] = {
+	"hair": "hair_f_01",
+	"top": "top_robe_f",
+	"bottom": "bottom_robe_f",
+	"shoes": "shoes_robe_f",
+}
 const LOOPED: Array[String] = ["idle", "run"]
 ## 模型正面朝 +Z（glTF），玩家節點的正面是 -Z（Arena.facing_to_yaw）。
 const MODEL_YAW: float = PI
-## 灰盒法杖：長度、握點離杖底的距離、半徑（公尺）；和 pilot_export 設定的 staff 相同。
+## 灰盒法杖：長度、握點離杖底的距離、半徑（公尺）；和匯出設定的 staff 相同。
 const STAFF_LENGTH: float = 1.7
 const STAFF_GRIP: float = 1.05
 const STAFF_RADIUS: float = 0.016
@@ -24,8 +34,7 @@ const STAFF_COLOR: Color = Color(0.36, 0.25, 0.16)
 const CRYSTAL_RADIUS: float = 0.05
 const CRYSTAL_COLOR: Color = Color(0.55, 0.8, 1.0)
 const CRYSTAL_GLOW: float = 1.6
-## 跑步動作原本的前進速度（公尺／秒）：pilot_export 報告的 drift_before_m ÷ 片段長度
-## （sword and shield run：2.935 m ÷ 21 格 ÷ 30 fps）。玩家 5 m/s 時以 5 ÷ 4.19 = 1.19 倍速播。
+## 跑步動作原本的前進速度（公尺／秒）：2.935 m ÷ 21 格 ÷ 30 fps。
 const RUN_CLIP_SPEED: float = 4.19
 const RUN_SPEED_MIN: float = 0.6
 const RUN_SPEED_MAX: float = 1.6
@@ -50,6 +59,8 @@ var tree: AnimationTree
 var skeleton: Skeleton3D
 var body_material: ShaderMaterial
 var parts: Dictionary[String, MeshInstance3D] = {}
+var part_materials: Dictionary[String, ShaderMaterial] = {}
+var is_split: bool = false
 var socket: Node3D
 var staff: Node3D
 ## 眨眼（情境要固定畫面時用 set_blink，會把它關掉）。
@@ -60,14 +71,82 @@ var _moving: bool = false
 var _blink_wait: float = 1.0
 var _blink_time: float = -1.0
 var _blink_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _hide_masks: Dictionary[String, Texture2D] = {}
+var _scalp_mask: Texture2D
+var _eyes_mask_path: String = ""
+var _eyes_json_path: String = ""
+
+
+static func split_available() -> bool:
+	return ResourceLoader.exists(RIG_PATH) and ResourceLoader.exists(BODY_PATH)
 
 
 static func available() -> bool:
-	return ResourceLoader.exists(MODEL_PATH)
+	return split_available() or ResourceLoader.exists(MODEL_PATH)
 
 
 ## 載入模型、換材質、掛法杖、建 AnimationTree。缺東西時回傳 false（missing 說明缺什麼）。
 func setup(missing: Array[String]) -> bool:
+	if split_available():
+		return _setup_split(missing)
+	return _setup_combined(missing)
+
+
+func _setup_split(missing: Array[String]) -> bool:
+	is_split = true
+	model = (load(RIG_PATH) as PackedScene).instantiate() as Node3D
+	model.rotation.y = MODEL_YAW
+	add_child(model)
+	skeleton = _find(model, "Skeleton3D") as Skeleton3D
+	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	socket = model.find_child("staff_socket", true, false) as Node3D
+	if skeleton == null:
+		missing.append("Skeleton3D")
+	if anim == null:
+		missing.append("AnimationPlayer")
+	if socket == null:
+		missing.append("staff_socket")
+	if not missing.is_empty():
+		return false
+
+	var body_mesh: MeshInstance3D = _attach_split_mesh(BODY_PATH, "body_head")
+	if body_mesh == null:
+		missing.append("body_head")
+	else:
+		parts["body_head"] = body_mesh
+
+	for slot: String in WEARABLE_SLOTS:
+		var part_id: String = DEFAULT_PART_IDS[slot]
+		var glb_path: String = PARTS_DIR + "%s.glb" % part_id
+		if not ResourceLoader.exists(glb_path):
+			missing.append(part_id)
+			continue
+		var mesh_inst: MeshInstance3D = _attach_split_mesh(glb_path, part_id)
+		if mesh_inst == null:
+			missing.append(part_id)
+			continue
+		parts[slot] = mesh_inst
+		var pmat: ShaderMaterial = _make_part_material(mesh_inst, part_id)
+		mesh_inst.material_override = pmat
+		part_materials[slot] = pmat
+		var hide_path: String = PARTS_DIR + "%s_mask_hide.png" % part_id
+		if ResourceLoader.exists(hide_path):
+			_hide_masks[slot] = load(hide_path) as Texture2D
+		if slot == "hair":
+			var scalp_path: String = PARTS_DIR + "%s_mask_scalp.png" % part_id
+			if ResourceLoader.exists(scalp_path):
+				_scalp_mask = load(scalp_path) as Texture2D
+
+	if not missing.is_empty():
+		return false
+
+	_eyes_mask_path = MODEL_DIR + "body_head_f_mask_eyes.png"
+	_eyes_json_path = MODEL_DIR + "body_head_f_eyes.json"
+	return _finalize_setup()
+
+
+func _setup_combined(missing: Array[String]) -> bool:
+	is_split = false
 	model = (load(MODEL_PATH) as PackedScene).instantiate() as Node3D
 	model.rotation.y = MODEL_YAW
 	add_child(model)
@@ -88,33 +167,91 @@ func setup(missing: Array[String]) -> bool:
 		missing.append("staff_socket")
 	if not missing.is_empty():
 		return false
+	for slot: String in GARMENTS:
+		var hide_path: String = MASK_PREFIX + "hide_%s.png" % slot
+		if ResourceLoader.exists(hide_path):
+			_hide_masks[slot] = load(hide_path) as Texture2D
+	var scalp_path: String = MASK_PREFIX + "scalp_hair.png"
+	if ResourceLoader.exists(scalp_path):
+		_scalp_mask = load(scalp_path) as Texture2D
+	_eyes_mask_path = MASK_PREFIX + "eyes.png"
+	_eyes_json_path = MASK_PREFIX + "eyes.json"
+	return _finalize_setup()
+
+
+func _finalize_setup() -> bool:
 	for clip: String in LOOPED:
 		if anim.has_animation(clip):
 			anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	body_material = _make_body_material()
 	parts["body_head"].material_override = body_material
+	set_hair_visible(true)
 	wear(GARMENTS)
 	_attach_staff()
 	return true
+
+
+## 從獨立部件 .glb 取出第一個（或同名）MeshInstance3D 並掛載至共用 Skeleton3D。
+func _attach_split_mesh(glb_path: String, expected_name: String) -> MeshInstance3D:
+	var scene: PackedScene = load(glb_path) as PackedScene
+	if scene == null:
+		return null
+	var wrapper: Node3D = scene.instantiate() as Node3D
+	var mesh_inst: MeshInstance3D = wrapper.find_child(expected_name, true, false) as MeshInstance3D
+	if mesh_inst == null:
+		mesh_inst = _find(wrapper, "MeshInstance3D") as MeshInstance3D
+	if mesh_inst == null:
+		wrapper.free()
+		return null
+	var saved_xform: Transform3D = mesh_inst.transform
+	mesh_inst.get_parent().remove_child(mesh_inst)
+	mesh_inst.owner = null
+	skeleton.add_child(mesh_inst)
+	mesh_inst.transform = saved_xform
+	mesh_inst.skeleton = mesh_inst.get_path_to(skeleton)
+	wrapper.free()
+	return mesh_inst
 
 
 ## 只顯示 worn 裡的衣服，身體只用這幾件的遮罩。
 func wear(worn: Array[String]) -> void:
 	for part: String in GARMENTS:
 		var on: bool = worn.has(part)
-		parts[part].visible = on
-		var mask: Texture2D = load(MASK_PREFIX + "hide_%s.png" % part) as Texture2D if on else null
+		if parts.has(part):
+			parts[part].visible = on
+		var mask: Texture2D = _hide_masks.get(part, null) if on else null
 		body_material.set_shader_parameter("hide_%s" % part, mask)
 
 
-## AO 開關：身體用 shader 的 ao_strength，其他部件用匯入材質的 ao_enabled。
+## 切換髮型顯示，同時開關頭皮染色遮罩（光頭時不染頭皮）。
+func set_hair_visible(on: bool) -> void:
+	if parts.has("hair"):
+		parts["hair"].visible = on
+	if body_material != null:
+		body_material.set_shader_parameter("scalp_mask", _scalp_mask if on else null)
+
+
+## 切換髮型的帽線裁切（cap 模式頭飾用）。
+func set_hide_crown(on: bool) -> void:
+	if part_materials.has("hair"):
+		part_materials["hair"].set_shader_parameter("hide_crown", 1.0 if on else 0.0)
+
+
+## AO 開關：身體與分檔部件統一由 shader 的 ao_strength 控制；單檔備援用材質的 ao_enabled。
 func set_ao(on: bool) -> void:
-	body_material.set_shader_parameter("ao_strength", 1.0 if on else 0.0)
+	var strength: float = 1.0 if on else 0.0
+	body_material.set_shader_parameter("ao_strength", strength)
 	for part: String in parts:
 		if part == "body_head":
 			continue
-		var material: BaseMaterial3D = parts[part].mesh.surface_get_material(0) as BaseMaterial3D
-		material.ao_enabled = on
+		if part_materials.has(part):
+			part_materials[part].set_shader_parameter("ao_strength", strength)
+		else:
+			var material: BaseMaterial3D = (
+				parts[part].mesh.surface_get_material(0) as BaseMaterial3D
+			)
+			if material != null:
+				material.ao_enabled = on
 
 
 ## 停在某個動作的某個比例（0～1）那一格（情境用；不經過 AnimationTree）。
@@ -130,7 +267,6 @@ func pose(clip: String, ratio: float) -> void:
 func start_tree(cast_clip: String = "cast") -> void:
 	anim.stop()
 	if tree != null and cast_clip == _cast_clip:
-		# 已經建過（例如 arena 建好、情境的 pose 暫停過）：重新接手即可
 		tree.active = true
 		return
 	if tree != null:
@@ -178,7 +314,7 @@ func _build_tree() -> AnimationNodeBlendTree:
 	cast_anim.animation = _cast_clip
 	var run_speed: AnimationNodeTimeScale = AnimationNodeTimeScale.new()
 	var cast_speed: AnimationNodeTimeScale = AnimationNodeTimeScale.new()
-	# 一個節點的輸出只能接一個輸入（共用會報 output == p_output_node），上半身的施法另建一組。
+	# 一個節點的輸出只能接一個輸入，上半身的施法另建一組。
 	var cast_upper_anim: AnimationNodeAnimation = AnimationNodeAnimation.new()
 	cast_upper_anim.animation = _cast_clip
 	var cast_upper_speed: AnimationNodeTimeScale = AnimationNodeTimeScale.new()
@@ -243,8 +379,7 @@ func _attach_staff() -> void:
 	var socket_scale: float = socket.global_basis.get_scale().x
 	if socket_scale > 0.0:
 		staff.scale = Vector3.ONE / socket_scale
-	# 掛點在 Blender 的 Y 軸 = 杖的方向；glTF 匯出時節點的區域軸跟著換座標（Blender 的 Y → glTF 的 -Z），
-	# 所以法杖（沿自己的 Y 建）繞 X 轉 -90°，對回掛點的 -Z。
+	# glTF 匯出時節點區域軸從 Blender +Y 轉為 -Z，沿自己 Y 軸建的法杖需繞 X 轉 -90°。
 	staff.rotation.x = -PI / 2.0
 	var shaft: MeshInstance3D = MeshInstance3D.new()
 	var cylinder: CylinderMesh = CylinderMesh.new()
@@ -273,6 +408,27 @@ func _attach_staff() -> void:
 	staff.add_child(crystal)
 
 
+## 可穿戴部件材質：共用 character_part.gdshader，讀取 glTF PBR 貼圖與可選 cap／dye 遮罩。
+func _make_part_material(mesh_inst: MeshInstance3D, part_id: String) -> ShaderMaterial:
+	var source: BaseMaterial3D = mesh_inst.mesh.surface_get_material(0) as BaseMaterial3D
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = load(PART_SHADER) as Shader
+	if source != null:
+		material.set_shader_parameter("albedo_tex", source.albedo_texture)
+		material.set_shader_parameter("normal_tex", source.normal_texture)
+		var orm: Texture2D = source.roughness_texture
+		if source is ORMMaterial3D:
+			orm = (source as ORMMaterial3D).orm_texture
+		material.set_shader_parameter("orm_tex", orm)
+	var cap_path: String = PARTS_DIR + "%s_mask_cap.png" % part_id
+	if ResourceLoader.exists(cap_path):
+		material.set_shader_parameter("cap_mask", load(cap_path) as Texture2D)
+	var dye_path: String = PARTS_DIR + "%s_mask_dye.png" % part_id
+	if ResourceLoader.exists(dye_path):
+		material.set_shader_parameter("dye_mask", load(dye_path) as Texture2D)
+	return material
+
+
 ## 身體的材質：從匯入的 glTF 材質取貼圖，換成帶遮罩的 shader。
 func _make_body_material() -> ShaderMaterial:
 	var source: BaseMaterial3D = parts["body_head"].mesh.surface_get_material(0) as BaseMaterial3D
@@ -284,19 +440,21 @@ func _make_body_material() -> ShaderMaterial:
 	if source is ORMMaterial3D:
 		orm = (source as ORMMaterial3D).orm_texture
 	material.set_shader_parameter("orm_tex", orm)
-	material.set_shader_parameter("scalp_mask", load(MASK_PREFIX + "scalp_hair.png") as Texture2D)
-	material.set_shader_parameter("hair_color", _mean_color(parts["hair"]))
+	material.set_shader_parameter("scalp_mask", _scalp_mask)
+	if parts.has("hair"):
+		material.set_shader_parameter("hair_color", _mean_color(parts["hair"]))
 	_apply_eyes(material)
 	return material
 
 
-## 眼睛遮罩與說明（tools/blender/pilot_eyes.py）；沒有時眼睛照原樣。
+## 眼睛遮罩與說明（tools/blender/gen_eyes.py）；沒有時眼睛照原樣。
 func _apply_eyes(material: ShaderMaterial) -> void:
-	var mask_path: String = MASK_PREFIX + "eyes.png"
-	if not ResourceLoader.exists(mask_path):
+	if _eyes_mask_path.is_empty() or not ResourceLoader.exists(_eyes_mask_path):
 		return
-	material.set_shader_parameter("eye_mask", load(mask_path) as Texture2D)
-	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string(MASK_PREFIX + "eyes.json"))
+	material.set_shader_parameter("eye_mask", load(_eyes_mask_path) as Texture2D)
+	if not FileAccess.file_exists(_eyes_json_path):
+		return
+	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string(_eyes_json_path))
 	if info is Dictionary:
 		var lid: Array = (info as Dictionary).get("eyelid_color", [])
 		if lid.size() == 3:

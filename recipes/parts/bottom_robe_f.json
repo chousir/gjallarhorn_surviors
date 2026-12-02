@@ -34,7 +34,10 @@
     "mode": "hybrid_skin_region",
     "near_skin_m": 0.02,
     "far_skin_m": 0.04,
-    "skirt_participate": true
+    "skirt_participate": true,
+    "skirt": {
+      "smooth_iter": 20
+    }
   },
   "masks": {
     "body_hide_mask": { "enabled": true, "out_m": 0.025, "in_m": 0.045, "opening_m": 0.015 },

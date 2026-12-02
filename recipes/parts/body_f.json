@@ -22,8 +22,8 @@
     "height_m": 1.7
   },
   "lod0": {
-    "tris_budget": [4000, 6000],
-    "tris_target": 5000,
+    "tris_budget": [6000, 9000],
+    "tris_target": 8000,
     "tex_px": 2048,
     "bake_margin_px": 16,
     "ao_floor": 0.4

@@ -1,22 +1,19 @@
 extends AutoTestScenario
 ## pilot_character：角色試作（docs/reports/pilot-character-f.md）在灰燼原野的樣子。
-## 把灰盒玩家的膠囊換成 PilotAvatar（assets/models/review/pilot_f/pilot_f.glb：Mixamo 骨架、三個動作、左手的法杖掛點）。
-## 截圖：每個動作停在中間那一格，戰鬥鏡頭（55°、距離 40）與近拍各一張；臉部特寫（正面、斜角、半閉、閉眼、
-## 不加眼睛處理的對照 face_close_plain）；
-## 再用近拍看四種穿法（整套、沒穿上衣、沒穿下衣、沒穿鞋）的遮罩；最後關掉 AO 再拍一次整套與施法（_noao）。
-## 光照固定（--time=、--weather=，預設正午、晴朗），每次跑的截圖才能互相比較。
-## --sheet=1：改拍動作拼圖：每個動作 8 格，正面、側面、背面各一張（sheet_<動作>_<格>_<front|side|back>）。
-## --at=<動作>:<格>：只拍那一格（Blender 的格數，30 fps，從 1 起算），正面、側面、背面、兩個斜角的近拍（at_<view>）。
-## --no_shadow=1：關掉方向光的影子（和其他模式一起用，分辨影子與穿模）。
-## --play=1：改用 AnimationTree 實際走一段、停下、施法，每 0.25 秒拍一張（play_<編號>）；鏡頭從斜前方跟著角色。
-## 模型檔不進版控（.gitignore）：找不到時情境判為失敗並說明。
+## 把灰盒玩家的膠囊換成 PilotAvatar（分檔 rig_f.glb + body_head_f.glb + parts/*.glb，或單檔備援）。
+## 預設截圖：三個動作戰鬥鏡頭與近拍、臉部特寫與眨眼對照、四種穿法遮罩與 AO 開關對照。
+## --outfit_matrix=1：拍 hair_f_01 戴／脫 × 法袍三件（top/bottom/shoes）全部 16 種穿脫組合，另附 1 張帽線裁切驗證。
+## --sheet=1：拍動作拼圖（每個動作 8 格 × 正面／側面／背面）。
+## --at=<動作>:<格>：拍指定影格（30 fps，從 1 起算）五個視角近拍。
+## --no_shadow=1：關掉方向光陰影。
+## --play=1：用 AnimationTree 實際走一段、停下、施法並連拍。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const MAP_ID: String = "map_ashen_marches"
 const CLIPS: Array[String] = ["idle", "run", "cast"]
-## Mixamo 的 65 根 + 裙片骨 3 根（tools/blender/pilot_skirt.py）。
+## Mixamo 的 65 根 + 裙片骨 3 根。
 const BONE_COUNT: int = 68
-## 身體網格的高度（pilot_assemble.py 對齊成 1.70 m）。
+## 身體網格高度（公尺）。
 const MODEL_HEIGHT: float = 1.70
 const HEIGHT_TOLERANCE: float = 0.05
 ## 近拍：鏡頭到角色的水平距離、高度，對準的高度。
@@ -40,7 +37,7 @@ const PLAY_MOVE_TIME: float = 2.0
 const PLAY_STILL_TIME: float = 0.75
 const PLAY_SHOT_INTERVAL: float = 0.25
 const PLAY_CAST_INTERVAL: float = 1.2
-## --play 的跟拍鏡頭：相對角色的位置（世界座標，不跟著角色轉）、對準的高度。
+## --play 的跟拍鏡頭：相對角色的位置（世界座標）、對準的高度。
 const PLAY_CAMERA_OFFSET: Vector3 = Vector3(3.2, 1.7, 3.2)
 const PLAY_CAMERA_TARGET: float = 0.9
 
@@ -50,7 +47,7 @@ var _close_camera: Camera3D
 
 
 func run() -> void:
-	if not check(PilotAvatar.available(), "試作模型存在（不進版控，先跑 tools/blender/pilot_export.py）"):
+	if not check(PilotAvatar.available(), "試作模型存在（不進版控，先跑 tools/pipeline/run.py）"):
 		return
 	Arena.map_override = MAP_ID
 	Arena.requested_class_id = "mage"
@@ -69,16 +66,16 @@ func run() -> void:
 	_arena._apply_ambience(RunAmbience.make(Arena._ambience_config(), time_id, weather_id))
 	print("[pilot_character] 光照 %s／%s" % [time_id, weather_id])
 	if args.has("no_shadow"):
-		# 分辨「影子」與「穿模」：關掉方向光的影子再拍同樣的格
 		for light: Node in _arena.find_children("*", "DirectionalLight3D", true, false):
 			(light as DirectionalLight3D).shadow_enabled = false
 	if not _attach_model():
 		return
 	await wait_seconds(1.0)
-	if args.has("sheet"):
+	if args.has("outfit_matrix"):
+		await _outfit_matrix()
+	elif args.has("sheet"):
 		await _sheet()
-		return
-	if args.has("at"):
+	elif args.has("at"):
 		var spec: PackedStringArray = str(args["at"]).split(":")
 		var clip: String = spec[0]
 		var seconds: float = (float(spec[1]) - 1.0) / CLIP_FPS
@@ -86,10 +83,13 @@ func run() -> void:
 		await wait_frames(2)
 		for view: String in AT_VIEWS:
 			await _close_shot("at_%s" % view, AT_VIEWS[view], 2.6, 1.3, 1.0)
-		return
-	if args.has("play"):
+	elif args.has("play"):
 		await _play()
-		return
+	else:
+		await _default_shots()
+
+
+func _default_shots() -> void:
 	for clip: String in CLIPS:
 		await _pose(clip, 0.5)
 		await screenshot("%s_combat" % clip)
@@ -120,6 +120,36 @@ func run() -> void:
 	await _pose("cast", 0.5)
 	await _close_shot("cast_close_noao")
 	_avatar.set_ao(true)
+
+
+## 拍攝 hair_f_01 戴／脫 × 法袍三件全部 16 種組合，以及帽線遮罩驗證。
+func _outfit_matrix() -> void:
+	await _pose("idle", 0.3)
+	_avatar.set_blink(0.0)
+	var flags: Array[bool] = [true, false]
+	for hair_on: bool in flags:
+		_avatar.set_hair_visible(hair_on)
+		for top_on: bool in flags:
+			for bottom_on: bool in flags:
+				for shoes_on: bool in flags:
+					var worn: Array[String] = []
+					if top_on:
+						worn.append("top")
+					if bottom_on:
+						worn.append("bottom")
+					if shoes_on:
+						worn.append("shoes")
+					_avatar.wear(worn)
+					var label: String = (
+						"matrix_h%d_t%d_b%d_s%d"
+						% [int(hair_on), int(top_on), int(bottom_on), int(shoes_on)]
+					)
+					await _close_shot(label)
+	_avatar.set_hair_visible(true)
+	_avatar.wear(["top", "bottom", "shoes"])
+	_avatar.set_hide_crown(true)
+	await _close_shot("matrix_hair_cap_preview", PI / 6.0, 2.2, 1.55, 1.48)
+	_avatar.set_hide_crown(false)
 
 
 func _sheet() -> void:
@@ -168,7 +198,6 @@ func _attach_model() -> bool:
 	if not check(_avatar != null, "arena 建出 PilotAvatar"):
 		return false
 	var skeleton: Skeleton3D = _avatar.skeleton
-	# 頭頂骨（HeadTop_End，名稱的冒號匯入後可能被換掉）的靜止位置 = 光頭的頭頂
 	var head_y: float = -1.0
 	for bone: int in skeleton.get_bone_count():
 		if skeleton.get_bone_name(bone).ends_with("HeadTop_End"):
@@ -176,11 +205,15 @@ func _attach_model() -> bool:
 			head_y = rest.origin.y - player.global_position.y
 	print(
 		(
-			"[pilot_character] 頭頂骨的靜止高度 %.3f m；骨架縮放 %s"
-			% [head_y, str(skeleton.global_transform.basis.get_scale())]
+			"[pilot_character] 模式=%s；頭頂骨靜止高度 %.3f m；骨架縮放 %s"
+			% [
+				"split" if _avatar.is_split else "combined",
+				head_y,
+				str(skeleton.global_transform.basis.get_scale()),
+			]
 		)
 	)
-	check(absf(head_y - MODEL_HEIGHT) <= HEIGHT_TOLERANCE, "頭頂約 %.2f m" % MODEL_HEIGHT)
+	check(absf(head_y - MODEL_HEIGHT) <= HEIGHT_TOLERANCE, "頭頂高度在 %.2f m 誤差內" % MODEL_HEIGHT)
 	check(skeleton.get_bone_count() == BONE_COUNT, "骨架 %d 根（Mixamo 65 + 裙片 3）" % BONE_COUNT)
 	for clip: String in CLIPS:
 		if not check(_avatar.anim.has_animation(clip), "有動作 %s" % clip):
@@ -207,7 +240,6 @@ func _close_shot(
 	var player: Node3D = _arena.get_node("%Player") as Node3D
 	var center: Vector3 = player.global_position
 	var main_camera: Camera3D = get_viewport().get_camera_3d()
-	# 角色的正面朝玩家節點的 -Z，鏡頭放在正面那一側再繞著轉。
 	var front: Vector3 = -player.global_basis.z
 	var offset: Vector3 = (front * distance).rotated(Vector3.UP, yaw) + Vector3(0.0, height, 0.0)
 	_close_camera.global_position = center + offset
