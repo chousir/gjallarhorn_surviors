@@ -92,6 +92,7 @@ S1.2-01（髮型與染色的實際外觀）、S1.2-04～06、D-06、D-17、D-19�
   - 買 Tripo **API** 積分（第一次花在 WP7.5）。
   - ~~STATUS 第 47 項的參考圖~~：使用者回覆已處理（2026-11-28）；板甲與舊法袍移到 `ref3d/_rejected/`，法袍拆成上衣／下衣／鞋子三張。
   - 把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
+- **閘門**（WP6D.8 指派，`docs/reports/gate-inventory.md` 第 3 節）：`art_source/prompts/` 第一份提示詞進版控時，加進 `test_gate_names` 的 `CONTENT_DIRS`；玩家部件的檔名前綴與 `_m`／`_f` 結尾在 WP7.6、AGY 特殊材質名稱在 WP7.3 的收件體檢補閘門。
 - **重新檢視**：`art_source/ref3d/` 的現況（`08-asset-pipeline.md` 第 7 節）與 `art_source/downloads/`（授權、面數、骨架、動作）；`art_source/icons_raw/` 的圖示表與 `art_source/audio/` 的配樂試作（原第 47 項第 5 點，由我檢視）。
 - **使用者自己做的 Tripo 生成**：`art_source/tripo_raw/` 已有女性身體、頭、兩個髮型、法袍三件與組裝試作（2026-11-28 前）；補記進積分帳、對一次餘額，決定哪些可以直接當 WP7.6 的輸入。
 - **`pipelines/`**：六個 JSON（狀態 `draft`，欄位見 08 2.1）與格式驗證。

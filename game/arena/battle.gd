@@ -1,6 +1,6 @@
 class_name Battle
 extends RefCounted
-## 一場戰鬥的邏輯（階段 1）：玩家移動、怪物生成與移動、普攻、投射物、傷害數字、魂晶、
+## 一場戰鬥的邏輯：玩家移動、怪物生成與移動、普攻、投射物、傷害數字、魂晶、
 ## 本局等級、玩家受傷與死亡。全部是 RefCounted，不依賴場景樹，所以可以在 headless 測試裡
 ## 以固定的 delta 與種子完整重現一局（tests/integration/test_battle_level_up.gd）。
 ## Arena 只負責輸入、鏡頭與把狀態畫出來。

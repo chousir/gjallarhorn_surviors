@@ -2,9 +2,15 @@ extends RefCounted
 ## 註解與交接檔的檢查邏輯（test_gate_comments、test_gate_status 共用）。
 ## 輸入是原始碼文字，回傳違規清單（空 = 通過），所以能用壞樣本自我測試。
 
-## 註解不得出現的字樣：估算、預測、量測數字與工作包編號會過時，留在程式裡只會誤導。
-## 單獨的「約」不禁（盟約、約束、契約、節約），只禁後面接數字的。
-const BANNED_PATTERN: String = "推算|估計|預估|預計|大概|大約|約為|約\\s*[0-9０-９]|實測|WP\\d"
+## 註解不得出現的字樣：估算、量測數字、工作包與專案階段的編號會過時，預測性的寫法不是現況，
+## 留在程式裡只會誤導。
+## 單獨的「約」不禁（盟約、約束、契約、節約），只禁後面接數字的。「以後」「暫時」「先不」「之後會」
+## 多半在講執行期的先後（受擊後暫時無敵、之後會被推開），不禁；「之後再」只禁後面接工作的動詞。
+## 「即將來襲」不算預測。
+const BANNED_PATTERN: String = (
+	"推算|估計|預估|預計|大概|大約|約為|約\\s*[0-9０-９]|實測|WP\\d"
+	+ "|階段\\s*[0-9０-９]|之後再(接|做|補|改|換|實作)|(?<!即)將來|日後|TODO|FIXME|v1\\.1"
+)
 
 
 ## GDScript 原始碼裡的註解，每筆 {text, line}；text 從 # 開始。
@@ -67,11 +73,27 @@ static func _is_word_at(source: String, index: int) -> bool:
 	)
 
 
-## 註解裡的禁用字樣，每筆「第 n 行：命中的字」。
-static func banned_in_comments(source: String) -> PackedStringArray:
+## 其他語言（PowerShell、Python 的 #，JavaScript 的 //）的整行註解，每筆 {text, line}。
+## 只看整行的註解：行尾註解要逐語言解析字串，這幾個工具腳本不值得。
+static func line_comments(source: String, marker: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var lines: PackedStringArray = source.split("\n")
+	for k: int in lines.size():
+		var text: String = lines[k].strip_edges()
+		if text.begins_with(marker):
+			result.append({"text": text, "line": k + 1})
+	return result
+
+
+## 註解裡的禁用字樣，每筆「第 n 行：命中的字」。marker 空字串 = GDScript（含行尾註解）；
+## 其他是整行註解的開頭符號（見 line_comments）。
+static func banned_in_comments(source: String, marker: String = "") -> PackedStringArray:
 	var regex: RegEx = RegEx.create_from_string(BANNED_PATTERN)
 	var result: PackedStringArray = []
-	for comment: Dictionary in comments(source):
+	var found_comments: Array[Dictionary] = (
+		comments(source) if marker.is_empty() else line_comments(source, marker)
+	)
+	for comment: Dictionary in found_comments:
 		for found: RegExMatch in regex.search_all(comment["text"]):
 			result.append("第 %d 行：%s" % [comment["line"], found.get_string()])
 	return result

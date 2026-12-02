@@ -1,7 +1,7 @@
 extends "res://tests/fixtures/baseline_test.gd"
 ## 角色面板的狀態頁與配點（S1.1-04、S1.2-03、SV-13、SX-02）：角色檔 → 戰鬥數值、
 ## Base 升級的素質點以遞增消耗分配（下限 = 已存檔的值）、確定後寫回並存檔、衍生數值總覽、
-## 遠征使用角色的真實素質與 Base 等級（取代階段 3 的固定範本）、角色面板的操作。
+## 遠征使用角色的真實素質與 Base 等級（不用固定範本）、角色面板的操作。
 
 const ROOT: String = "user://test_saves/character_sheet"
 

@@ -317,7 +317,7 @@ func test_classes() -> void:
 		var basic_id: String = str(entry.get("basic_attack", ""))
 		assert_true(GameData.skills.has(basic_id), "%s 的普攻技能存在：%s" % [class_id, basic_id])
 		_check_basic_attack(class_id, GameData.skills.get(basic_id, {}))
-		# 階段 5 之前的暫用被動：有這個欄位，列出的被動都存在而且是這個職業普攻的。
+		# 沒有天賦資料時的暫用被動：有這個欄位，列出的被動都存在而且是這個職業普攻的。
 		var passives: Variant = entry.get("pre_talent_passives")
 		assert_true(passives is Dictionary, "%s 有 pre_talent_passives" % class_id)
 		if passives is Dictionary:
@@ -332,7 +332,7 @@ func test_classes() -> void:
 	assert_eq(ids, expected, "v1.0 的兩個職業都有資料")
 
 
-## 階段 4 之前的暫用角色必須是「剛創角的合法角色」：素質用 48 點按消耗公式買得起，
+## 職業資料的暫用角色（沒有登入角色時用）必須是「剛創角的合法角色」：素質用 48 點按消耗公式買得起，
 ## 暫用武器在 Tier 1 的 25～45 之內（03-formulas.md 第 1、16 節）。
 func _check_default_character(class_id: String, entry: Dictionary) -> void:
 	var attributes: Dictionary = CharacterStats.default_attributes(entry)
@@ -428,7 +428,7 @@ func test_quality_bonus_tables() -> void:
 
 ## 技能資料（data/skills/*.json）：必要欄位、ID 與檔名一致、前綴對應職業、行為基底存在、
 ## 詞條池只能用標籤允許的詞條（S1.5-04，對照 data/draft/level_up.json 的 tags）。
-## god 的交叉引用要等階段 3 的 data/draft/gods.json；目前只檢查前綴。
+## god 只檢查前綴。
 func test_skills() -> void:
 	var tag_table: Dictionary = GameData.skill_tags.get("tags", {})
 	var behaviors: Array = GameData.skill_tags.get("behaviors", [])

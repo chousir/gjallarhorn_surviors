@@ -46,7 +46,7 @@ $result = Invoke-Godot -GodotArgs $gutArgs
 # 所以除了離開碼，還要求輸出中出現全數通過的結語。
 $allPassed = @($result.Lines | Where-Object { $_ -match 'All tests passed!' }).Count -gt 0
 
-# 實測（GUT 9.7.1）：測試檔有語法或型別錯誤時，GUT 只印警告並略過該檔，其餘測試照跑、離開碼仍是 0。
+# GUT 9.7.1 的行為：測試檔有語法或型別錯誤時，GUT 只印警告並略過該檔，其餘測試照跑、離開碼仍是 0。
 # 被略過的測試等於沒跑，所以這裡視為失敗。
 $notLoaded = @($result.Lines | Where-Object {
         $_ -match 'Parse Error:|Failed to load script|Ignoring script '

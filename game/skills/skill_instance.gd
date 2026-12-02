@@ -3,7 +3,7 @@ extends RefCounted
 ## 本局持有的一個主動技能（04-architecture.md 第 7 節）：資料、等級、已取得的詞條、冷卻與詠唱狀態。
 ## 數值一律從 data/skills/<職業>/<id>.json 讀；詞條（S1.5-04）只改變這裡算出來的有效值，行為腳本不必知道詞條。
 ##
-## 詞條的套用方式【提案】（數值本身在階段 3 的 data/draft/level_up.json 的 affixes）：
+## 詞條的套用方式【提案】（數值本身在 data/draft/level_up.json 的 affixes）：
 ## - damage、duration、speed：相加後乘上 (1 + 合計)。
 ## - range：射程 = 基礎 × (1 + curves.attack_range(合計))；area：範圍詞條和角色的範圍加成、破陣
 ##   加總後過一次 curves.area（ScaleCurves）。
@@ -44,7 +44,7 @@ const CAST_THRESHOLD_AREA: String = "area"
 var id: String = ""
 var data: Dictionary = {}
 var behavior: SkillBehavior
-## 技能等級（每拿到一張強化卡 +1；階段 3 接上卡池）。
+## 技能等級（每拿到一張強化卡 +1）。
 var level: int = 1
 ## 詞條合計。
 var affixes: Dictionary[String, float] = {}

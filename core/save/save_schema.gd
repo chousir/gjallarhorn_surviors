@@ -20,11 +20,11 @@ const ACCOUNT_FIELDS: Dictionary = {
 	"saga_points": 0,
 	## 抽選特權 ID → 等級；沒有列出的用 平衡區段 privileges 的初始等級。
 	"privilege_levels": {},
-	## 裝備倉庫（階段 5）：裝備實例的清單。
+	## 裝備倉庫：裝備實例的清單。
 	"gear_storage": [],
 	## 下一個裝備實例 ID（角色檔的 equipped 存的是這個 ID）。
 	"next_gear_uid": 1,
-	## 卡片收藏（階段 5）：卡片 ID → 張數。
+	## 卡片收藏：卡片 ID → 張數。
 	"cards": {},
 	## 精煉礦石（向行商購買、精煉時消耗）：礦石 ID → 個數。
 	"ores": {},
@@ -33,7 +33,7 @@ const ACCOUNT_FIELDS: Dictionary = {
 	"pets": [],
 	## 沒有使用（配件記在 pets 的每一筆）；保留欄位不刪。
 	"pet_accessories": [],
-	## 已解鎖染料（階段 6）。
+	## 已解鎖染料。
 	"dyes": [],
 	## 成就 ID → 1 = 已在吟遊史官領取傳頌點數（Achievements；進度由 records 與 cleared_maps 算）。
 	"achievements": {},
@@ -69,9 +69,9 @@ const CHARACTER_FIELDS: Dictionary = {
 	"attributes": {},
 	## 還沒分配的素質點（創角剩下的與 Base 升級取得的）。
 	"unspent_points": 0,
-	## 天賦節點 ID → 等級（階段 5）。
+	## 天賦節點 ID → 等級。
 	"talents": {},
-	## 裝備欄 → 裝備實例 ID（階段 5）。
+	## 裝備欄 → 裝備實例 ID。
 	"equipped": {},
 	## 已經發過初始裝備（GearLoadout.grant_starter_gear；舊角色讀進來是 false，進入時補發）。
 	"starter_gear_granted": false,

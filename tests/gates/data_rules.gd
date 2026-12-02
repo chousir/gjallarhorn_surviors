@@ -153,3 +153,19 @@ static func cone_track_problems(monsters: Array, abilities: Array) -> PackedStri
 						)
 					)
 	return problems
+
+
+## 資料 ID 的前綴（02-naming.md）：每個 ID 都要以 prefixes 的其中一個開頭。label 是錯誤訊息裡的種類。
+static func id_prefix_problems(
+	ids: PackedStringArray, prefixes: PackedStringArray, label: String
+) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	for id: String in ids:
+		var matched: bool = false
+		for prefix: String in prefixes:
+			if id.begins_with(prefix):
+				matched = true
+				break
+		if not matched:
+			problems.append("%s %s 的前綴不是 %s" % [label, id, "、".join(prefixes)])
+	return problems

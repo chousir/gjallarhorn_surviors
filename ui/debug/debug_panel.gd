@@ -27,9 +27,9 @@ var spawn_count: SpinBox
 var invincible: CheckBox
 var weapon_picker: OptionButton
 var shield_box: CheckBox
-## 抽選特權的等級（階段 6 之前從這裡設定）。
+## 抽選特權的等級（覆寫史官特權給的等級）。
 var privilege_boxes: Dictionary[String, SpinBox] = {}
-## 普攻被動的等級（階段 5 的天賦樹之前從這裡設定）。只列出目前職業的被動。
+## 普攻被動的等級（覆寫天賦給的等級）。只列出目前職業的被動。
 var passive_boxes: Dictionary[String, SpinBox] = {}
 var time_scale: HSlider
 var time_scale_label: Label

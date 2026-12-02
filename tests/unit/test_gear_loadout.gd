@@ -390,7 +390,7 @@ func test_affix_consumers_in_battle() -> void:
 	assert_almost_eq(bolt.multiplier(), multiplier, EPSILON)
 
 
-## 階段 5 驗收：提升 GS 後第二張地圖的 GS 條件可被滿足（SX-08；地圖本體在階段 6）。初始裝備不夠；
+## 提升 GS 後第二張地圖的 GS 條件可被滿足（SX-08）。初始裝備不夠；
 ## 第一張地圖掉得到的最高階、一般品質（最差的品質）裝備穿滿全身就夠。
 func test_second_map_gs_reachable() -> void:
 	var maps: MapCatalog = MapCatalog.from_data(GameData.expeditions)

@@ -1,11 +1,14 @@
 extends GutTest
 ## 閘門：顯示文字走翻譯表（data/strings/zh_TW.csv）。
 ## (1) 程式裡的翻譯鍵字面值都在翻譯表；(2) 用資料 ID 組出來的鍵都在；(3) 翻譯表沒有重複的鍵；
-## (4) 玩家看得到的中文不寫死在程式（log 與錯誤訊息除外）。
+## (4) 玩家看得到的中文不寫死在程式（log 與錯誤訊息除外）；(5) 不可逆操作一律用確認視窗（ConfirmDialog），
+## 翻譯表不得有要玩家「再按一次」來確認的文字。
 
 const Checks = preload("res://tests/gates/gate_checks.gd")
 const DataStrings = preload("res://tools/data_strings.gd")
 const CSV_PATH: String = "res://data/strings/zh_TW.csv"
+## 「再按一次確認」式的文字（不可逆操作改用 ConfirmDialog）。「再點一次取消」是取消選取，不算。
+const PRESS_AGAIN_PATTERN: String = "再(按|點)一(次|下)(?!取消)"
 ## 查翻譯鍵字面值的目錄。
 const KEY_DIRS: PackedStringArray = [
 	"res://core", "res://game", "res://ui", "res://meta", "res://autoload", "res://autotest"
@@ -91,6 +94,13 @@ func test_self_check_hardcoded_text() -> void:
 		PackedStringArray(["第 1 行：中文"]),
 		"log、全形標點、例外清單都不算"
 	)
+
+
+func test_self_check_press_again() -> void:
+	var rows: Dictionary[String, String] = {
+		"UI_A": "再按一次確認重置", "UI_B": "再點一下以進化", "UI_C": "確定要重置嗎？", "UI_D": "點一下標記、再點一次取消"
+	}
+	assert_eq(_press_again(rows), PackedStringArray(["UI_A", "UI_B"]))
 
 
 # --- 實際檢查 ---
@@ -185,4 +195,31 @@ func _data_keys() -> PackedStringArray:
 			result.append(PetText.prefix(str(pet["id"])) + suffix)
 	for achievement: Dictionary in GameData.achievements:
 		result.append(Achievements.name_key(str(achievement["id"])))
+	return result
+
+
+func test_no_press_again_confirmation() -> void:
+	var found: PackedStringArray = _press_again(_csv_rows())
+	assert_true(found.is_empty(), "要玩家再按一次確認的文字（改用 ConfirmDialog）：" + "、".join(found))
+
+
+## 翻譯表的 鍵 → 文字。
+func _csv_rows() -> Dictionary[String, String]:
+	var csv: Dictionary[String, String] = {}
+	var file: FileAccess = FileAccess.open(CSV_PATH, FileAccess.READ)
+	file.get_csv_line()
+	while not file.eof_reached():
+		var row: PackedStringArray = file.get_csv_line()
+		if row.size() >= 2:
+			csv[row[0]] = row[1]
+	return csv
+
+
+## 文字符合 PRESS_AGAIN_PATTERN 的鍵。
+func _press_again(rows: Dictionary[String, String]) -> PackedStringArray:
+	var regex: RegEx = RegEx.create_from_string(PRESS_AGAIN_PATTERN)
+	var result: PackedStringArray = []
+	for key: String in rows:
+		if regex.search(rows[key]) != null:
+			result.append(key)
 	return result

@@ -1,7 +1,7 @@
 class_name KiteBot
 extends RefCounted
-## 簡易自動操作（階段 1）：只決定每一幀的鍵盤方向，跟真人一樣透過 Battle.move_player 移動。
-## 給 headless 測試與情境驗證「兩個職業都能從 Lv.1 打到 Lv.10」用；階段 3 的 bot_run 會取代。
+## 簡易自動操作：只決定每一幀的鍵盤方向，跟真人一樣透過 Battle.move_player 移動。
+## 給 headless 測試與情境驗證「兩個職業都能從 Lv.1 打到 Lv.10」用；完整一局的 bot 是 BotRun。
 ##
 ## 每一幀：
 ## 1. 附近怪物的「威脅」= 每隻怪從牠指向玩家、強度與距離成反比的向量加總；地圖邊緣也會推開玩家。

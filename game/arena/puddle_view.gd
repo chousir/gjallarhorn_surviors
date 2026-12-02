@@ -1,7 +1,7 @@
 class_name PuddleView
 extends Node3D
 ## 水坑的灰盒（Puddles）：每個水坑一片貼地的深色反光圓盤，比地面高一點點、比地面預警低。
-## 顏色在地圖檔 hazards.puddles.color。階段 7 再換材質。只有顯示。
+## 顏色在地圖檔 hazards.puddles.color（灰盒的單色）。只有顯示。
 
 const KEY_COLOR: String = "color"
 ## 圓盤離地的高度（地面預警在 0.04～0.05）。

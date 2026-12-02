@@ -12,7 +12,7 @@ extends RefCounted
 ##   （Formulas.pooled_cooldown）；separate 或缺少時走舊的獨立縮減曲線（D-14，Formulas.actual_cooldown）。
 ## - 來源曲線 by_source：某個來源給的某個數值先在來源內加總、過自己的曲線，再和其他來源相加。
 ##   card = 升級卡給技能的詞條；talent = 天賦給技能的詞條與天賦的數值修正；run_item = 局內道具的數值修正。
-##   potion（限時藥水）之後再接。空的 = 不遞減。數值修正只看 FLAT（這些加成都是相加的 FLAT）。
+##   限時藥水沒有來源曲線。空的 = 不遞減。數值修正只看 FLAT（這些加成都是相加的 FLAT）。
 ## 曲線在建立時先解析成數字，每幀呼叫（環繞火焰的半徑）不查字典。不依賴場景樹。
 
 const CARD_POINTS_POOL: String = "haste_pool"

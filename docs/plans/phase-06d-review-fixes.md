@@ -307,6 +307,14 @@
 
 **驗收**：`.\tools\run_tests.ps1 -Select gate`；`gate-inventory.md`；`check.ps1` 全綠。
 
+**實作紀錄**（2026-12-02）：
+- `BANNED_PATTERN` 加上：`階段\s*數字`（專案階段編號，和 `WP\d` 同理會過時；全專案的註解沒有用「階段 N」講頭目階段，頭目用「第二階段」）、`之後再(接|做|補|改|換|實作)`、`將來`（「即將來襲」排除）、`日後`、`TODO`、`FIXME`、`v1.1`。「以後」「暫時」「先不」「之後會」「暫用」逐筆看過都是在講執行期的先後或目前的備用值，不禁；這些句子放進自測的好例子。
+- 改寫 39 行註解（28 個檔）：預測性的（「階段 7 換成正式資產」「於階段 8 實作」「之後再接」）改成現況或刪掉；過時的歷史（`RunState` 寫「階段 1 直接扣原始傷害」，實際由 `Battle` 先減免）改成現況。只改註解文字。
+- 註解閘門也掃工具腳本（`tools/` 的 `.ps1`、`.py` 的 `#`，`.js` 的 `//`；只看整行註解，產生出來的 `wb_data.js`、`wb_golden.js` 不查）；改了 `run_tests.ps1` 一處「實測」。
+- 新閘門：ID 前綴（`god_`、`pet_`、`npc_`、`elx_`／`bls_`／`dish_`，`test_gate_data_rules.test_id_prefixes`）、規格 ID 都在追溯表（`test_gate_docs`，邏輯 `doc_checks.gd`）、翻譯表不得有「再按一次」式的確認（`test_gate_strings`；「再點一次取消」是取消選取，排除）。
+- 盤點 `docs/reports/gate-inventory.md`：其餘指派到 WP6F.1（資料 ID 都列在命名表）、WP7.0／7.3／7.6（提示詞目錄、AGY 材質名、玩家部件檔名），已寫進各規劃書。
+- 「註解不要太多」照【待決定】的預設：只套用到新寫和改到的程式。
+
 ### WP6D.9 回歸
 
 1. 平衡矩陣 108 局（五個程序平行，約 20 分）＋合併；`balance_report`。
@@ -354,7 +362,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 - [x] 怒吼冷卻 30 秒；天賦重置跳確認視窗；不可逆操作盤點（WP6D.5）
 - [x] 頭目紅框、災主深紅脈動、預備時變亮（WP6D.6）
 - [x] 扇形不追蹤；法夫尼爾之影第二階段節奏（WP6D.7）
-- [ ] 註解閘門擴充、`gate-inventory.md`（WP6D.8）
+- [x] 註解閘門擴充、`gate-inventory.md`（WP6D.8）
 - [ ] 矩陣、報告、`stress_600` 不退步；追溯表、`check.ps1` 全綠（WP6D.9）
 
 ## 6. 使用者試玩清單

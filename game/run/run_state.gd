@@ -1,13 +1,13 @@
 class_name RunState
 extends RefCounted
-## 一局遠征的局內狀態（階段 1 的最小版本）：本局等級與經驗、玩家 HP、存活時間、擊殺數、
+## 一局遠征的局內狀態：本局等級與經驗、玩家 HP、存活時間、擊殺數、
 ## 各來源的累計傷害。不依賴場景樹；場景結束時跟著 Battle 一起釋放，局內資料自然重置（S1.1-01）。
 ##
 ## 規則（S1.5-01）：
 ## - 本局從 Lv.1、經驗 0 開始。
 ## - 每升 1 級：總傷害 +3%、最大 HP +0.5%（都由 Lv.1 的基礎值重算，不複利）、立即回復升級後最大 HP 的 30%。
 ## - 一次拿到很多經驗時可以連升好幾級，多出來的經驗留到下一級。
-## 承傷：階段 1 直接扣原始傷害（沒有迴避、護甲、減傷）；階段 2 在 take_hit 套用 03-formulas.md 第 9 節。
+## 承傷：迴避、護甲、減傷（03-formulas.md 第 9 節）由 Battle 先算好，這裡只扣傳進來的量。
 
 ## 本局等級。
 var level: int = 1
@@ -105,7 +105,7 @@ func settlement_ratio() -> float:
 	return settlement_xp / settlement_full_xp if settlement_full_xp > 0.0 else 1.0
 
 
-## 受到一下傷害（階段 1 不減免），回傳實際扣掉的 HP。HP 歸零即死亡。
+## 受到一下傷害（減免由呼叫端處理），回傳實際扣掉的 HP。HP 歸零即死亡。
 func take_hit(raw_damage: float) -> float:
 	if not is_alive() or raw_damage <= 0.0:
 		return 0.0

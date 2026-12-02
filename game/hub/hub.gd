@@ -31,7 +31,7 @@ const NAMEPLATE_FONT_SIZE: int = 44
 const NAMEPLATE_PIXEL_SIZE: float = 0.008
 const NAMEPLATE_COLOR: Color = Color(0.95, 0.95, 0.97)
 const NAMEPLATE_ACTIVE_COLOR: Color = Color(1.0, 0.82, 0.38)
-## 灰盒的顏色（05-art-direction.md；階段 7 換成正式資產）。
+## 灰盒的顏色（05-art-direction.md）。
 const KIND_COLORS: Dictionary[String, Color] = {
 	"landmark": Color(0.5, 0.48, 0.45),
 	"brazier": Color(0.22, 0.2, 0.19),

@@ -6,19 +6,20 @@
 
 ## 目前位置
 
-- **階段**：階段 6、6A、6B（12／12）、6C（4／4）的工作包都完成；階段 1～5、3A、3B 也已完成。階段 6 的驗收清單只剩「追溯表的規格 ID 都是已驗證」（要使用者試玩，`phase-06-regression.md`）。2026-11-30 依使用者的審稿回覆追加階段 6D～6I（55 個工作包）；6D 已完成 7／9。
-- **下一個工作包**：**WP6D.8**（`phase-06d-review-fixes.md`）。順序 6D（9）→ 6E（7）→ 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- **階段**：階段 6、6A、6B（12／12）、6C（4／4）的工作包都完成；階段 1～5、3A、3B 也已完成。階段 6 的驗收清單只剩「追溯表的規格 ID 都是已驗證」（要使用者試玩，`phase-06-regression.md`）。2026-11-30 依使用者的審稿回覆追加階段 6D～6I（55 個工作包）；6D 已完成 8／9。
+- **下一個工作包**：**WP6D.9**（`phase-06d-review-fixes.md`）。順序 6D（9）→ 6E（7）→ 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
 - 3D 地形與自由鏡頭的評估 `docs/reports/3d-terrain-evaluation.md`（6E、6I 引用它的節號）；回覆原文 `docs/archive/response-2026-11-30.md`。
 - 調參指南 `docs/BALANCE_GUIDE.md` 由 `tools/gen_balance_guide.gd` 從 `docs/schema/` 產生（不要手改）；`check.ps1` 會檢查是否最新。WP6B.11 重定基準後**凍結快照也是新規則**；測舊行為的測試要明確帶舊參數（規劃書 WP6B.11 的實作紀錄）。
 - 調參工作台（WP6B.10）：瀏覽器直接開 `tools/balance_workbench.html`。資料改了要重跑 `tools/build_workbench.gd`（產生 `tools/workbench/wb_data.js`）；改了公式程式（`Curves`、承傷、冷卻、`QualityModel`、`EffectiveAttributes`、`FormulaSet`、`CharacterStats`）要同步改 `tools/workbench/wb_formulas.js`，`check.ps1` 的黃金向量與 node 測試會擋（規劃書 WP6B.10 的實作紀錄）。
 - 掉落（WP6D.3）：卡片另乘發現率（上限 `caps.card_discovery`）；「？？？」看 `PetKeeper.source_known`。
 - 寵物只做輔助（WP6D.4，閘門 `pet_effect_problems`）；角色面板狀態頁含出戰寵物。
 - 怪物外框：`appearance.json` 的 `enemy_outline`；預備旗標 `EnemyView.FLAG_WINDUP`。
-- 不可逆操作的確認用 `ConfirmDialog`（`ui/common/`，WP6D.5），不用「再按一次」。
+- 不可逆操作的確認用 `ConfirmDialog`（`ui/common/`，WP6D.5），不用「再按一次」（翻譯表由閘門擋）。
+- 閘門盤點 `docs/reports/gate-inventory.md`：註解不得有階段編號與預測寫法。
 - 寶箱卡池（WP6D.1）：道具的 `group`（同組互斥）、神祇卡合計權重 `gods.chest_weight_total` 與每箱上限 `max_per_chest`；資料的跨欄位閘門放 `tests/gates/data_rules.gd`。
 - 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
 - 階段 7（`phase-07-art-3d.md`，D-19）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產。Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
-- WP6.5 定案：平衡報告 `docs/reports/phase-06-balance.md`（範本角色、矩陣、`RunBot` 會躲落石與礦車）；`test_bot_run` 用範本角色 `sw_weapon`／`mg_fire` 種子 2，角色檔凍結在 `tests/fixtures/balance_profiles.json`。
+- 平衡報告 `phase-06-balance.md`；`test_bot_run` 用範本角色 `sw_weapon`／`mg_fire` 種子 2（`tests/fixtures/balance_profiles.json`）。
 - 頭目 `BossController`、`MonsterCast`、`HazardField`、`PlayerStatuses`（元素 `elements.json`）。
 - 卡片部位 `slots`（存檔 v2 遷移退回鑲錯的卡；之後改 `slots` 不會自動退）、`AttributeReset`、`TalentConditions`。
 - 鐵匠 `SmithInfo`（失敗退卡 `returned_cards`）；施法條 `CastBarHud`（職業資料 `cast_bars`）。
@@ -30,12 +31,11 @@
 - 資料檔（怪物技能庫、素質算式、新增方式）看 `data/README.md`；改了 `name`／`desc` 要跑 `tools/sync_strings.gd`。
 - 測試分兩種資料（WP6A.4）：機制與平衡測試在凍結快照 `tests/fixtures/data_baseline/` 上跑（2026-11-29 重凍），資料閘門讀現行資料（`docs/dev-notes.md` 第 2 節）。平衡變化看 `docs/reports/balance-latest.md`、`balance-matrix.md`。
 - 使用者要求：遇到處理不了的難題時，用 Agent 工具指定 `model: "fable"` 求助。
-- 展示圖 `art_source/mockups/`（不進版控）。
 
 ## 待使用者審稿
 
 58. **階段 6D～6I 的【待決定】與主要【提案】**（標記說明在各規劃書開頭；沒有回覆就照預設，可以在各工作包開工前改）：
-   - 6D：寵物蛋來源（渡鴉女巫→幼渡鴉、霜鬃→幼狼、墮落鍛造師→小山羊、法夫尼爾之影→松鼠，各 10%）；幼狼改爆擊率、山羊配件改 VIT +3；裝備掉率約減半；卡片的發現率加成最多兩倍；狂戰怒吼 30 秒；「註解不要太多」只管新寫與改到的程式。
+   - 6D：寵物蛋來源（渡鴉女巫→幼渡鴉、霜鬃→幼狼、墮落鍛造師→小山羊、法夫尼爾之影→松鼠，各 10%）；幼狼改爆擊率、山羊配件改 VIT +3；裝備掉率約減半；卡片的發現率加成最多兩倍；狂戰怒吼 30 秒；「註解不要太多」只管新寫與改到的程式；決策 D-xx 要不要也進追溯表（`gate-inventory.md` 第 4 節）。
    - 6E：衝刺／瞬移 4 公尺、冷卻 4 秒；瞬移**不能**越過障礙物與懸崖。
    - 6F：毒 → 地屬性、巨魔 → 邪惡型；一般怪的屬性與種族表；相剋水 > 火 > 地 > 風 > 水、聖暗互剋。
    - 6G：飾品池（發現率、碎銀、經驗、拾取、移速）；防具的 HP、DEF、回復調低後的數值。
@@ -62,7 +62,7 @@
 - 狂戰怒吼冷卻 30 秒（WP6D.5）的節奏。
 - WP6D.6 外框辨識度、災主脈動（試玩第 4 項）。
 - 頭目：連招、貼身、閃離、毒池的手感與難度（情境不閃躲）；WP6D.7 法夫尼爾之影的扇形不追蹤、第二階段連發躲不躲得掉（試玩第 5 項）。
-- WP6A.9：橫掃 40° 的手感、數量卡疊很多張的畫面；變換神祇從一般神祇換成轉化神祇只有單元測試（情境走的是一般換一般）。
+- WP6A.9：橫掃 40° 的手感、數量卡疊很多張的畫面；一般神祇換成轉化神祇只有單元測試。
 - 真正打死頭目後的首殺紀錄、真正精煉成功的通知（情境直接寫資料）。
 - 完整 12 分鐘後的結算（情境直接給經驗）；一局實際掉幾件裝備。
 - 從主城出發進礦坑完整一局（解鎖：戰備值 150 + 通關灰燼原野）；鑽地、隱形、餘燼的手感；礦坑施法光源在暗處的效果；魔法師在礦坑的視線判定。

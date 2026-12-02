@@ -48,7 +48,7 @@ const GATE_MIN_FPS: float = 45.0
 const GATE_AVG_FPS: float = 60.0
 const PROJECTILE_SPEED: float = 16.0
 const PROJECTILE_RADIUS: float = 0.25
-## 傷害隨戰鬥的數值尺度（基礎攻擊 74、怪物 HP ×3.7）同比放大，負載與階段 1 的報告可比。
+## 傷害隨戰鬥的數值尺度（基礎攻擊 74、怪物 HP ×3.7）同比放大，負載和最早的效能報告可比。
 const PROJECTILE_DAMAGE: float = 14.8
 const PROJECTILE_RANGE: float = 18.0
 const PROJECTILE_SOURCE: String = "stress"

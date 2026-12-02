@@ -2,7 +2,7 @@ class_name EventHud
 extends Control
 ## 生成導演與事件的畫面提示：
 ## - 公告橫幅：頭目登場、災主降臨、圍攻潮預告、菁英小隊、定點防守的開始與結果（畫面上方三分之一）。
-## - 圍攻潮預告期間畫面邊緣閃紅（EventDirector.warning_active）。音效掛點：AudioManager 在階段 8。
+## - 圍攻潮預告期間畫面邊緣閃紅（EventDirector.warning_active）。音效掛點：AudioManager（目前是空殼）。
 ## - 頭目血條：場上有頭目或災主時，在上方計時下面顯示名稱與 HP（災主優先）。
 ## - 定點防守進度：已守住的秒數與剩餘時間。
 

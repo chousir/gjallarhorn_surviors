@@ -230,7 +230,7 @@ func set_passive(data: Dictionary, level: int) -> void:
 			pierce_bonus = value
 
 
-## 依「被動 ID → 等級」套用一組被動（data/classes/ 的 pre_talent_passives；階段 5 起由天賦給）。
+## 依「被動 ID → 等級」套用一組被動（data/classes/ 的 pre_talent_passives，或天賦給的）。
 func apply_passives(table: Dictionary, levels: Dictionary) -> void:
 	for passive_id: Variant in levels:
 		var data: Variant = table.get(passive_id)
