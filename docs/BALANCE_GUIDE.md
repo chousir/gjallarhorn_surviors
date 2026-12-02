@@ -863,6 +863,9 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `default_settings.sfx_volume` | 數字 |
 | `default_settings.window_mode` | 字串 |
 | `default_settings.resolution` | 字串 |
+| `default_settings.camera_wheel_zoom` | 布林 |
+| `default_settings.camera_sensitivity` | 數字 |
+| `default_settings.camera_invert_pitch` | 布林 |
 | `name_max_length` | 數字 |
 
 ### `data/engine/system.json` → `balance.settings`
@@ -871,6 +874,9 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | --- | --- |
 | `window_modes` | 陣列（字串） |
 | `resolutions` | 陣列（字串） |
+| `camera_sensitivity_min` | 數字 |
+| `camera_sensitivity_max` | 數字 |
+| `camera_sensitivity_step` | 數字 |
 
 ### `data/monsters/abilities.json` → `balance.boss_ai`
 

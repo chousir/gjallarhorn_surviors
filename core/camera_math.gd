@@ -1,6 +1,7 @@
 class_name CameraMath
 extends RefCounted
-## 環繞鏡頭的幾何（純函式，不依賴場景樹）：畫面四個角照到的地面範圍、地面範圍塞進邏輯視野的最大距離。
+## 環繞鏡頭的幾何（純函式，不依賴場景樹）：畫面四個角照到的地面範圍、地面範圍塞進邏輯視野的最大距離、
+## 移動輸入相對鏡頭的換算。
 ##
 ## 座標：以焦點為原點、鏡頭朝向為 −Z 的局部 XZ 平面（Vector2 的 y 是 Z）；鏡頭在焦點的 +Z 上方，
 ## 偏移 (0, sin 俯角, cos 俯角) × 距離（和 FollowCamera 一樣）。視角是垂直視角，水平視角由長寬比推得
@@ -56,6 +57,14 @@ static func logic_half(
 	for corner: Vector2 in footprint(pitch_deg, distance, vfov_deg, aspect):
 		widest = maxf(widest, absf(corner.x))
 	return Vector2(maxf(half.x, widest - margin), half.y)
+
+
+## 移動輸入（畫面方向：x 正 = 畫面右、y 負 = 畫面上）→ 世界 XZ 方向：繞 −yaw 轉，和 ViewFrame 的換算一致。
+## yaw == 0.0 時直接回傳原值（保證和不轉的結果位元一致）。
+static func relative_move(input: Vector2, yaw: float) -> Vector2:
+	if yaw == 0.0:
+		return input
+	return input.rotated(-yaw)
 
 
 ## |start + slope × d| ≤ limit 成立的最大 d（d ≥ 0）。

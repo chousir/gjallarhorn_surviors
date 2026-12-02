@@ -3,7 +3,8 @@ extends Control
 ## 小地圖（S1.4-10）：右上角的正方形，以玩家為中心、北方（−Z）朝上，和戰鬥鏡頭的方向一致。
 ## 畫出地圖範圍與地圖外（較暗）、障礙物的輪廓（室內地圖反過來：通道亮、岩壁暗）、玩家位置與朝向（箭頭）、寶箱（金色方塊，每一個都畫）、
 ## 菁英（橘點）、頭目與災主（紅色大點）、定點防守的烽火圈、地上的裝備與卡片（品質色的菱形）。地圖名與座標、＋／－ 與統計按鈕由 BattleHud
-## 排在旁邊。縮放：平衡區段 minimap.spans 是各級顯示的世界寬度（單位），＋ 放大（看得較小範圍）。
+## 排在旁邊。小地圖不跟著鏡頭轉（維持北朝上）：另外畫出鏡頭照到的地面（旋轉後的梯形外框）與上緣的北方標記，
+## 對照得出畫面朝哪個方向。縮放：平衡區段 minimap.spans 是各級顯示的世界寬度（單位），＋ 放大（看得較小範圍）。
 ## 座標 = 玩家位置 − 地圖範圍的左上角，取整數（所以永遠是正數，左上角是 (0, 0)）。
 ## 效能：每幀收集標記與重畫在 600 隻怪時太貴，所以改成每 refresh_interval 秒
 ## （平衡區段，0.05 = 每秒 20 次）更新一次；掃描怪物時用區域變數與預先算好的「種類 → 標記」表。
@@ -26,6 +27,9 @@ const CHEST_COLOR: Color = Color(1.0, 0.82, 0.2)
 const ELITE_COLOR: Color = Color(1.0, 0.55, 0.15)
 const BOSS_COLOR: Color = Color(1.0, 0.18, 0.2)
 const BEACON_COLOR: Color = Color(1.0, 0.8, 0.4, 0.8)
+const VIEW_COLOR: Color = Color(1.0, 1.0, 1.0, 0.55)
+const NORTH_COLOR: Color = Color(0.95, 0.9, 0.75)
+const NORTH_FONT_SIZE: int = 16
 const PLAYER_ARROW: float = 11.0
 const CHEST_MARK: float = 9.0
 const ELITE_MARK: float = 4.0
@@ -49,8 +53,11 @@ var boss_points: PackedVector2Array = []
 ## 地上的裝備與卡片（位置與顏色）。
 var drop_points: PackedVector2Array = []
 var drop_colors: PackedColorArray = []
+## 鏡頭照到的地面（世界座標，順序：左上、右上、右下、左下，可直接當多邊形畫）；沒有鏡頭時是空的。
+var view_points: PackedVector2Array = []
 
 var _battle: Battle
+var _camera: FollowCamera
 var _refresh_interval: float = 0.0
 var _refresh_timer: float = 0.0
 ## 怪物種類索引 → MARK_*（種類表在戰鬥中不變，建一次）。
@@ -78,6 +85,11 @@ func setup(battle: Battle, config: Dictionary) -> void:
 		elif rank >= EnemyManager.RANK_MINIBOSS:
 			mark = MARK_BOSS
 		_type_marks.append(mark)
+
+
+## 畫鏡頭照到的地面用（BattleHud.bind_camera 時設定；沒有時不畫）。
+func set_camera(camera: FollowCamera) -> void:
+	_camera = camera
 
 
 ## 目前顯示的世界寬度。
@@ -130,6 +142,11 @@ func _process(delta: float) -> void:
 ## 收集標記（由 _process 定時呼叫；測試可以直接呼叫）。
 func collect_markers() -> void:
 	center = _battle.motor.position
+	view_points.clear()
+	if _camera != null:
+		var corners: PackedVector2Array = _camera.ground_corners()
+		if corners.size() == 4:
+			view_points.append_array([corners[0], corners[1], corners[3], corners[2]])
 	chest_points.clear()
 	if _battle.loot_enabled:
 		chest_points.append_array(_battle.chests.positions)
@@ -200,8 +217,39 @@ func _draw() -> void:
 		draw_colored_polygon(diamond, drop_colors[k])
 	for point: Vector2 in boss_points:
 		draw_circle(_clamp_inside(_to_map(point)), BOSS_MARK, BOSS_COLOR)
+	_draw_view()
 	_draw_player()
 	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), BORDER, false, 3.0)
+	_draw_north()
+
+
+func _draw_view() -> void:
+	if view_points.size() != 4:
+		return
+	var outline: PackedVector2Array = []
+	for point: Vector2 in view_points:
+		outline.append(_to_map(point))
+	outline.append(outline[0])
+	draw_polyline(outline, VIEW_COLOR, 1.5)
+
+
+## 上緣中央的「北」與小三角（北方 = −Z = 小地圖的上方）。
+func _draw_north() -> void:
+	var font: Font = get_theme_default_font()
+	var text: String = tr("UI_MINIMAP_NORTH")
+	var text_size: Vector2 = font.get_string_size(
+		text, HORIZONTAL_ALIGNMENT_LEFT, -1, NORTH_FONT_SIZE
+	)
+	var top: float = EDGE_INSET
+	var tip: Vector2 = Vector2(MAP_SIZE.x * 0.5, top - 2.0)
+	draw_colored_polygon([tip, tip + Vector2(-5.0, 6.0), tip + Vector2(5.0, 6.0)], NORTH_COLOR)
+	var at: Vector2 = Vector2(
+		(MAP_SIZE.x - text_size.x) * 0.5, top + 6.0 + font.get_ascent(NORTH_FONT_SIZE)
+	)
+	draw_string_outline(
+		font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, NORTH_FONT_SIZE, 3, Color.BLACK
+	)
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, NORTH_FONT_SIZE, NORTH_COLOR)
 
 
 func _draw_player() -> void:

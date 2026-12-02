@@ -91,6 +91,7 @@ func _ready() -> void:
 		layout.map.bounds,
 		float(GameData.get_balance_section("spawner").get("view_margin", 0.0))
 	)
+	camera.apply_settings(SaveManager.account().get("settings", {}))
 	camera.snap_to(motor.position)
 	_build_ground()
 	_build_obstacles()
@@ -111,14 +112,16 @@ func _ready() -> void:
 	hud.beastmaster.changed.connect(_on_beastmaster_changed)
 	hud.menu.title_requested.connect(Session.return_to_title)
 	hud.menu.quit_requested.connect(_quit)
+	hud.menu.settings_panel.closed.connect(_apply_camera_settings)
 	_update_player_view(0.0)
 	_update_reach()
 
 
 func _process(delta: float) -> void:
+	camera.controls_enabled = not hud.is_modal()
 	if not hud.is_modal():
-		var input_direction: Vector2 = Input.get_vector(
-			ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN
+		var input_direction: Vector2 = camera.relative_move(
+			Input.get_vector(ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN)
 		)
 		motor.step(input_direction, delta)
 	camera.follow(motor.position, delta)
@@ -167,6 +170,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		var hit: Variant = screen_to_ground((event as InputEventMouseButton).position)
 		if hit is Vector2:
 			motor.set_destination(hit)
+
+
+## 設定選單關閉時重新套用鏡頭設定。
+func _apply_camera_settings() -> void:
+	camera.apply_settings(SaveManager.account().get("settings", {}))
 
 
 ## 與目前可以交談的 NPC 交談（Space）；沒有時回傳 false。

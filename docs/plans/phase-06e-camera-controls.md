@@ -128,6 +128,16 @@
 
 **重凍**：不用（yaw 0 位元一致）。
 
+**實作紀錄**（2026-12-02）：
+- WASD 相對鏡頭：`CameraMath.relative_move(input, yaw)`（yaw 剛好 0.0 時原樣回傳）與 `FollowCamera.relative_move`。`Arena` 只轉鍵盤那一支（`autopilot` 本來就是世界座標，不轉）；`Hub` 同樣。用 `Input.action_press` 走路線的情境在 yaw 0 時不變；`stress_600 --yaw=45` 時正方形路線跟著鏡頭轉。
+- 小地圖：維持北朝上，`world_to_map` 不變。`MinimapHud.set_camera`（`BattleHud.bind_camera` 時設定）之後，每次收集標記時把鏡頭的 `ground_corners()` 依左上、右上、右下、左下存成 `view_points`（`ground_corners` 的順序是左上、右上、左下、右下，直接畫會交叉），畫成白色外框；上緣中央畫小三角與「北」（`UI_MINIMAP_NORTH`）。沒有鏡頭時（無頭、`test_hud_logic`）不畫。礦坑的亮底上白框的對比較低（試玩）。
+- 主城：同一套 `FollowCamera`，沒有視窗時 `controls_enabled`。**`hub.json` 沒有加新的鏡頭限制**：依俯角的距離上限已經讓照到的地面落在焦點的邏輯視野外推邊距之內，主城的延伸地面有 40 公尺；`hub_walk` 在主城四角 × 4 個姿勢（yaw 0／90／180／270、俯角 40 或 70、拉到最遠）量到離延伸地面邊緣最近 16.2 公尺。`hub.json` 原有的 `distance` 34 照舊。主城建築 6 公尺高，低俯角、鏡頭轉到北側時可能擋住玩家（試玩）。
+- 設定：**和規劃書不同，沒有另開 `user://settings.cfg`**。設定選單（SX-13）早就有了，音量與視窗設定存在帳號檔的 `settings`（預設值是 `system.json` 的 `save.default_settings`，讀檔時 `SaveSchema._conform` 補上缺的鍵，不用遷移、不改既有欄位）；鏡頭的三項放在同一處，免得一個設定選單寫兩個檔。新鍵：`camera_wheel_zoom`（預設開）、`camera_sensitivity`（倍率，預設 1.0；滑桿範圍 `settings.camera_sensitivity_min`～`max` 為 0.5～2.0、間距 0.1）、`camera_invert_pitch`（預設關）。`FollowCamera.apply_settings` 在進場時、暫停選單與主城選項的設定選單關閉時套用。拖曳靈敏度 = `camera.json` 的 `orbit_sensitivity` × 倍率；滾輪縮放關掉時不吃掉滾輪事件。設定頁多一節「鏡頭」，按鍵說明加上鏡頭操作；1600×900（`canvas_items`）放得下（欄距 14 → 10、邊距 36 → 28，`create_character --scale=canvas_items` 截圖）。
+- `stress_600` 的 `--yaw=`、`--pitch=`：載入後 `set_pose`（距離維持預設），`perf.json` 記下 yaw、俯角與實際距離。
+- 情境 `camera_orbit`（`--map=deeps` 改用礦坑）：`spawn_batch` 在正式地圖要靠生成導演給的種類權重，導演關掉時一隻都生不出來，所以改成每種一般怪與菁英各用 `pick_position` 生 10 隻（同一個環帶、同一個邏輯視野）。計數有兩種：中心點；身體 = 腳下與頭頂各一圈 16 點（半徑、身高取自 `battle.roster`）。結果：24 個姿勢的中心點入鏡都是 0；最近距離（24 公尺）連身體也都是 0；最遠距離時每個姿勢 160 隻裡身體入鏡 0～10 隻（灰燼原野共 33 隻、礦坑 30 隻），最多露出 19.2 像素（畫面高 1080），只出現在 40° 與 55° 拉到上限時（畫面邊緣貼著生怪帶內緣）；70° 時 45 公尺還沒到上限，0。照本規劃書不改邏輯視野，列入試玩。結果寫 `orbit.json`。
+- 效能（`stress_600`，和 6E 之前的 `efd0ade` 交錯各跑兩次；平均 FPS／最低 FPS）：預設地圖 6E 前 141.2／55.1、141.4／62.0，現在 139.5／50.7、142.1／59.5；`--map=ashen` 6E 前 114.6／51.1、119.1／35.3，現在 112.5／41.7、119.2／45.4（兩邊都有一次最低 FPS 低於 45 的門檻，是已知的雜訊）；`--yaw=45`（預設地圖）135.4／52.5、137.4／50.6。戰鬥邏輯各段耗時（`battle_avg_ms`）前後相同，沒有退步。
+- 參考項「bot 用 yaw 90° 跑幾個種子」**未驗證**：無頭的 `BotRun` 視野固定 yaw 0，要另外接 yaw 參數；不是門檻。
+
 ### WP6E.5 衝刺／瞬移的核心
 
 **規則**【使用者】加衝刺、不無敵；魔法師是瞬移。數值【提案】：
@@ -192,8 +202,8 @@
 
 - [x] 邏輯視野與鏡頭脫鉤；yaw 0 位元一致（WP6E.1、6E.2）
 - [x] 右鍵旋轉、俯角 40°～70°、滾輪縮放與上限、重設（WP6E.3）
-- [ ] WASD 相對鏡頭、小地圖、主城、設定（WP6E.4）
-- [ ] `camera_orbit`：生成那一幀入鏡計數 0（WP6E.4）
+- [x] WASD 相對鏡頭、小地圖、主城、設定（WP6E.4）
+- [x] `camera_orbit`：生成那一幀入鏡計數 0（WP6E.4；中心點 0，最遠距離時身體露出最多 19 像素列入試玩）
 - [ ] 衝刺與瞬移；空白鍵不和介面確認衝突（WP6E.5）
 - [ ] HUD、特效、bot 會用衝刺（WP6E.6）
 - [ ] 重凍、矩陣、報告、`stress_600` 不退步；追溯表、`check.ps1` 全綠（WP6E.7）

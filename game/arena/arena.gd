@@ -222,6 +222,7 @@ func _ready() -> void:
 	_view_half = ViewFrame.half_from(GameData.get_balance_section("camera"))
 	_view_margin = float(GameData.get_balance_section("spawner").get("view_margin", 0.0))
 	camera.configure(GameData.get_balance_section("camera"), map.bounds, _view_margin)
+	camera.apply_settings(SaveManager.account().get("settings", {}))
 	camera.snap_to(motor.position)
 	_enemy_view.setup(enemies, battle.roster, map.bounds)
 	_enemy_view.director = battle.director
@@ -264,6 +265,7 @@ func _ready() -> void:
 	if Session.has_character():
 		hud.player_frame.set_display_name(str(Session.character.get("name", "")))
 	hud.bind_camera(camera)
+	hud.pause_menu.settings_panel.closed.connect(_apply_camera_settings)
 	if proving:
 		_build_proving_panel(map_data)
 	var lighting: Dictionary = map_data.get("lighting", {})
@@ -489,7 +491,9 @@ func _process(frame_delta: float) -> void:
 		var input_direction: Vector2 = (
 			autopilot.decide(battle, delta)
 			if autopilot != null
-			else Input.get_vector(ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN)
+			else camera.relative_move(
+				Input.get_vector(ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN)
+			)
 		)
 		battle.move_player(input_direction, delta)
 		camera.follow(motor.position, delta)
@@ -524,6 +528,11 @@ func _process(frame_delta: float) -> void:
 		# 試煉場不結算（顯示重新開始按鈕）；有登入角色時另外給「返回號角堡」。
 		if proving and Session.has_character():
 			hud.result_panel.hub_button.visible = true
+
+
+## 設定選單關閉時重新套用鏡頭設定（滾輪縮放、靈敏度、上下反轉）。
+func _apply_camera_settings() -> void:
+	camera.apply_settings(SaveManager.account().get("settings", {}))
 
 
 ## 遠征結算：有登入角色時把經驗、撿到的裝備與卡片存進存檔（Session.settle_expedition），

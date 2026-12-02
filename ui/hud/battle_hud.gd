@@ -137,9 +137,10 @@ func bind(battle: Battle, class_id: String, map_id: String) -> void:
 	pause_menu.abandon_confirmed.connect(abandon_requested.emit)
 
 
-## 需要世界鏡頭的元件（寶箱方向箭頭、腳下的 HP 條、頭上的施法條）。Arena 在 bind 之後呼叫；
+## 需要世界鏡頭的元件（寶箱方向箭頭、腳下的 HP 條、頭上的施法條、小地圖的鏡頭範圍）。Arena 在 bind 之後呼叫；
 ## 畫在其他 HUD 的下面。
 func bind_camera(camera: Camera3D) -> void:
+	minimap.set_camera(camera as FollowCamera)
 	chest_marker = ChestMarker.new()
 	add_child(chest_marker)
 	move_child(chest_marker, 0)

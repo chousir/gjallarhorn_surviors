@@ -38,6 +38,8 @@ extends AutoTestScenario
 ## - --extra-count=N：搭配 --skills=on，每個技能與普攻各多 N 發投射物（夾到卡片的上限
 ##   caps.card_projectiles，0 = 不夾：正式遊玩最多拿得到的量）；
 ##   perf.json 多記同時存在的投射物最多幾顆、池子滿而丟掉幾顆。搭配 --projectiles=0 量技能自己的投射物。
+## - --yaw=度、--pitch=度：載入後把鏡頭轉到這個姿勢（距離維持預設，受依俯角的上限限制）。
+##   邏輯視野跟著轉，正方形路線的方向鍵也相對鏡頭，所以繞行方向跟著轉。預設 yaw 0、預設俯角。
 ## 結果寫進 <輸出目錄>/perf.json，供 docs/reports/phase-01-perf.md 引用。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -163,6 +165,12 @@ func run() -> void:
 	if not check(_arena != null, "已載入灰盒地圖"):
 		return
 	_battle = _arena.battle
+	var camera: FollowCamera = _arena.camera
+	camera.set_pose(
+		deg_to_rad(get_arg("yaw", "0").to_float()),
+		get_arg("pitch", str(camera.pitch_deg)).to_float(),
+		camera.user_distance
+	)
 	_arena.rng.seed = SEED
 	_arena.battle.reseed_combat()
 	_battle.spawner.enabled = false
@@ -423,6 +431,9 @@ func _report(duration: float, vsync: bool) -> void:
 		"skills": _skills_on,
 		"homing": _homing_on,
 		"map": _formal_map if _ashen else "map_test_arena",
+		"camera_yaw_deg": rad_to_deg(_arena.camera.yaw),
+		"camera_pitch_deg": _arena.camera.pitch_deg,
+		"camera_distance": _arena.camera.distance,
 		"loot": _loot_on,
 		"map_hazards": _battle.map_hazards != null,
 		"fog_patches": _arena.fog_view != null and _arena.fog_view.shown_count() > 0,

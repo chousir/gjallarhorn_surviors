@@ -7,13 +7,19 @@
 				"music_volume": 0.8,
 				"sfx_volume": 0.8,
 				"window_mode": "windowed",
-				"resolution": "1600x900"
+				"resolution": "1600x900",
+				"camera_wheel_zoom": true,
+				"camera_sensitivity": 1.0,
+				"camera_invert_pitch": false
 			},
 			"name_max_length": 12
 		},
 		"settings": {
 			"window_modes": ["windowed", "fullscreen"],
-			"resolutions": ["1280x720", "1600x900", "1920x1080", "2560x1440"]
+			"resolutions": ["1280x720", "1600x900", "1920x1080", "2560x1440"],
+			"camera_sensitivity_min": 0.5,
+			"camera_sensitivity_max": 2.0,
+			"camera_sensitivity_step": 0.1
 		}
 	}
 }

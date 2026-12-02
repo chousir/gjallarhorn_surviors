@@ -7,6 +7,8 @@ extends AutoTestScenario
 ## 右上的按鈕 → Esc 選項選單 → X 回選角畫面 → 再進入 → 統領「出發」→ 遠征（角色的職業、預設的地圖）。
 ## 統領的視窗是選圖介面（選圖、難度與結算的細節在 expedition_flow）。
 ## C 開啟角色面板（配點的細節在 character_panel）。
+## 鏡頭（SX-34）：主城也能旋轉與縮放；站在主城的角落轉幾個姿勢（俯角 40／70、拉到最遠），照到的地面
+## 都在延伸地面內；yaw 90° 時按上往 −X 走（WASD 相對鏡頭）；設定的上下反轉在選單關閉後套用到鏡頭。
 ## 存檔放在 user://autotest_save/hub_walk，每次先清空。
 
 const SAVE_ROOT: String = "user://autotest_save/hub_walk"
@@ -16,6 +18,11 @@ const SILVER: int = 1234
 const MARKS: int = 56
 ## 點地或鍵盤走到目的地的時間上限（秒）。
 const WALK_TIMEOUT: float = 10.0
+## 主城角落要檢查的鏡頭姿勢：[yaw 度, 俯角]（使用者距離拉到最遠）。
+const CORNER_POSES: Array[Vector2] = [
+	Vector2(0.0, 40.0), Vector2(90.0, 40.0), Vector2(180.0, 70.0), Vector2(270.0, 40.0)
+]
+const MOVE_SECONDS: float = 0.4
 
 var _hub: Hub
 
@@ -42,6 +49,7 @@ func run() -> void:
 	if not await _enter_from_select(front):
 		return
 	await _spawn()
+	await _camera_poses()
 	await _talk_to_marshal()
 	await _trader_by_keyboard()
 	await _modal_blocks_movement()
@@ -74,6 +82,66 @@ func _spawn() -> void:
 	check_equal(_hub.player_avatar.hair_part_count(), 2, "主城的玩家用角色的髮型（女性第 3 種）")
 	await wait_seconds(0.3)
 	await screenshot("01_hub_spawn")
+
+
+## 主城的鏡頭：可以操作；四個角落各轉幾個姿勢，照到的地面都在延伸地面內；yaw 90° 時按上往 −X 走。
+## 做完回到出生點、鏡頭重設。
+func _camera_poses() -> void:
+	var camera: FollowCamera = _hub.camera
+	var start: Vector2 = _hub.motor.position
+	await wait_frames(2)
+	check(camera.controls_enabled, "主城（沒有視窗時）可以操作鏡頭")
+	var bounds: Rect2 = _hub.layout.map.bounds
+	var ground: Rect2 = bounds.grow(Hub.GROUND_PADDING)
+	var corners: Array[Vector2] = [
+		bounds.position,
+		Vector2(bounds.end.x, bounds.position.y),
+		bounds.end,
+		Vector2(bounds.position.x, bounds.end.y)
+	]
+	var worst: float = INF
+	for corner: Vector2 in corners:
+		camera.snap_to(corner)
+		for pose: Vector2 in CORNER_POSES:
+			camera.set_pose(deg_to_rad(pose.x), pose.y, camera.distance_range().y)
+			var view: Rect2 = camera.view_bounds()
+			worst = minf(worst, _inset(ground, view))
+			check(
+				ground.encloses(view),
+				(
+					"主城角落 %s、yaw %.0f°、%.0f°、%.1f 公尺：照到的地面 %s 在延伸地面 %s 內"
+					% [corner, pose.x, camera.pitch_deg, camera.distance, view, ground]
+				)
+			)
+	print("[hub_walk] 鏡頭照到的地面離延伸地面邊緣最近 %.1f 公尺" % worst)
+	camera.set_pose(deg_to_rad(90.0), 40.0, camera.distance_range().y)
+	_hub.motor.position = bounds.end - Vector2.ONE
+	camera.snap_to(_hub.motor.position)
+	await wait_frames(2)
+	await screenshot("01b_hub_corner_yaw90")
+	_hub.motor.position = start
+	camera.snap_to(start)
+	await wait_frames(2)
+	await press_action(&"move_up")
+	await wait_seconds(MOVE_SECONDS)
+	await release_action(&"move_up")
+	await wait_frames(2)
+	var moved: Vector2 = _hub.motor.position - start
+	check(
+		moved.x < -0.5 and absf(moved.y) < absf(moved.x) * 0.05, "yaw 90° 時按上往 −X 走（移動 %s）" % moved
+	)
+	_hub.motor.position = start
+	camera.reset_view()
+	camera.snap_to(start)
+	await wait_frames(2)
+
+
+## view 的每一邊離 outer 對應邊的距離取最小（負數 = 超出）。
+static func _inset(outer: Rect2, view: Rect2) -> float:
+	return minf(
+		minf(view.position.x - outer.position.x, outer.end.x - view.end.x),
+		minf(view.position.y - outer.position.y, outer.end.y - view.end.y)
+	)
 
 
 ## 點地走到統領前方 → 提示 → Space 開選圖介面（放開空白鍵後仍開著）→ Esc 關閉。
@@ -188,9 +256,18 @@ func _shortcuts() -> void:
 	await screenshot("06_options_menu")
 	await _click(menu.settings_button)
 	check(menu.settings_panel.visible, "選項 → 設定")
+	menu.settings_panel.set_camera_flag(FollowCamera.SETTING_INVERT_PITCH, true)
+	await screenshot("06b_settings_camera")
 	await tap_action(&"pause")
 	await wait_frames(SETTLE_FRAMES)
 	check(not menu.settings_panel.visible, "Esc 先關設定")
+	var camera: FollowCamera = _hub.camera
+	var pitch: float = camera.pitch_deg
+	camera.orbit(Vector2(0.0, -4.0))
+	check(camera.pitch_deg > pitch, "設定關閉後套用上下反轉：往上拖俯角變大")
+	menu.settings_panel.set_camera_flag(FollowCamera.SETTING_INVERT_PITCH, false)
+	camera.apply_settings(SaveManager.account()["settings"])
+	camera.reset_view()
 	check(menu.visible, "設定關閉後回到選項選單")
 	await tap_action(&"pause")
 	await wait_frames(SETTLE_FRAMES)

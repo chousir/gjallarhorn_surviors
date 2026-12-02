@@ -10,7 +10,8 @@ extends Camera3D
 ## （CameraMath.max_distance）。寬螢幕多照到的左右由 CameraMath.logic_half 加寬邏輯視野處理，
 ## 而畫面上下緣照到哪裡和長寬比無關，所以上限一律以 16:9 計算。
 ## 操作只在 controls_enabled 時有效：右鍵拖曳轉 yaw 與俯角（捕捉滑鼠，放開還原游標）、滾輪縮放、
-## 中鍵或 Home 重設、Q／E 旋轉。參數來自平衡區段的 "camera" 區段（見 configure）。
+## 中鍵或 Home 重設、Q／E 旋轉。參數來自平衡區段的 "camera" 區段（見 configure）；
+## 玩家的偏好（滾輪縮放開關、靈敏度倍率、上下反轉）來自帳號檔的 settings（見 apply_settings）。
 
 ## 地面高度（Y）。
 const GROUND_HEIGHT: float = 0.0
@@ -22,6 +23,10 @@ const ACTION_ROTATE_LEFT: StringName = &"camera_rotate_left"
 const ACTION_ROTATE_RIGHT: StringName = &"camera_rotate_right"
 ## 距離上限的基準長寬比（平衡與測試一律 16:9）。
 const REFERENCE_ASPECT: float = 16.0 / 9.0
+## 帳號檔 settings 的鍵（預設值在平衡區段 save.default_settings）。
+const SETTING_WHEEL_ZOOM: String = "camera_wheel_zoom"
+const SETTING_SENSITIVITY: String = "camera_sensitivity"
+const SETTING_INVERT_PITCH: String = "camera_invert_pitch"
 
 ## 繞 Y 軸的角度（弧度，0 = 朝 −Z），範圍 [0, 2π)。
 var yaw: float = 0.0
@@ -52,6 +57,10 @@ var _orbit_sensitivity: float = 0.25
 var _zoom_step: float = 2.0
 ## Q／E 每秒轉幾度。
 var _rotate_speed: float = 90.0
+## 玩家設定：滾輪縮放開關、拖曳靈敏度的倍率、上下反轉。
+var _wheel_zoom: bool = true
+var _sensitivity_scale: float = 1.0
+var _invert_pitch: bool = false
 ## 距離上限的條件：邏輯視野的半寬與生怪邊距。
 var _logic_half: Vector2 = Vector2.ZERO
 var _view_margin: float = 0.0
@@ -82,6 +91,13 @@ func configure(camera: Dictionary, map_bounds: Rect2, view_margin: float) -> voi
 	_update_distance()
 
 
+## 套用玩家設定（帳號檔的 settings；缺的鍵維持預設：滾輪開、倍率 1、不反轉）。
+func apply_settings(settings: Dictionary) -> void:
+	_wheel_zoom = bool(settings.get(SETTING_WHEEL_ZOOM, true))
+	_sensitivity_scale = maxf(0.0, float(settings.get(SETTING_SENSITIVITY, 1.0)))
+	_invert_pitch = bool(settings.get(SETTING_INVERT_PITCH, false))
+
+
 ## 直接對準目標（不做平滑），例如剛進場時。
 func snap_to(target: Vector2) -> void:
 	focus = target
@@ -98,10 +114,13 @@ func follow(target: Vector2, delta: float) -> void:
 	_apply_focus()
 
 
-## 拖曳 screen_delta 像素（螢幕像素，不受介面縮放影響）：往右拖畫面往右轉、往下拖俯角變大。
+## 拖曳 screen_delta 像素（螢幕像素，不受介面縮放影響）：往右拖畫面往右轉、往下拖俯角變大
+## （設定上下反轉時往上拖俯角變大）。靈敏度 = camera.json 的 orbit_sensitivity × 設定的倍率。
 func orbit(screen_delta: Vector2) -> void:
-	_set_yaw(yaw - deg_to_rad(screen_delta.x * _orbit_sensitivity))
-	pitch_deg = clampf(pitch_deg + screen_delta.y * _orbit_sensitivity, _pitch_min, _pitch_max)
+	var degrees_per_pixel: float = _orbit_sensitivity * _sensitivity_scale
+	var vertical: float = -screen_delta.y if _invert_pitch else screen_delta.y
+	_set_yaw(yaw - deg_to_rad(screen_delta.x * degrees_per_pixel))
+	pitch_deg = clampf(pitch_deg + vertical * degrees_per_pixel, _pitch_min, _pitch_max)
 	_update_distance()
 	_place_at(focus)
 
@@ -148,6 +167,15 @@ func is_dragging() -> bool:
 	return _dragging
 
 
+## 移動輸入（畫面方向）→ 世界方向：WASD 相對鏡頭（CameraMath.relative_move）。
+func relative_move(input: Vector2) -> Vector2:
+	return CameraMath.relative_move(input, yaw)
+
+
+func wheel_zoom_enabled() -> bool:
+	return _wheel_zoom
+
+
 ## 鏡頭相對焦點的位置（世界座標）。
 static func eye_offset(yaw_rad: float, pitch: float, eye_distance: float) -> Vector3:
 	var pitch_rad: float = deg_to_rad(pitch)
@@ -188,9 +216,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(ACTION_ORBIT):
 		_begin_drag()
-	elif event.is_action_pressed(ACTION_ZOOM_IN):
+	elif event.is_action_pressed(ACTION_ZOOM_IN) and _wheel_zoom:
 		zoom(-_wheel_factor(event))
-	elif event.is_action_pressed(ACTION_ZOOM_OUT):
+	elif event.is_action_pressed(ACTION_ZOOM_OUT) and _wheel_zoom:
 		zoom(_wheel_factor(event))
 	elif event.is_action_pressed(ACTION_RESET):
 		reset_view()

@@ -38,13 +38,23 @@ func _settings() -> void:
 	check(absf(AudioServer.get_bus_volume_db(bus) - linear_to_db(0.5)) < 0.01, "主音量 50% 立即套用")
 	check(AudioServer.get_bus_index(&"Music") >= 0, "有音樂匯流排")
 	check(AudioServer.get_bus_index(&"SFX") >= 0, "有音效匯流排")
+	panel.set_camera_sensitivity(1.53)
+	panel.set_camera_flag(FollowCamera.SETTING_WHEEL_ZOOM, false)
+	check_equal(panel.sensitivity_label.text, "×1.5", "靈敏度倍率對齊滑桿的間距")
+	check(not panel.wheel_zoom_check.button_pressed, "滾輪縮放的勾選跟著設定")
 	await screenshot("02_settings")
 	await wait_frames(SETTLE_FRAMES)
 	await _click(panel.back_button)
 	check(not panel.visible, "返回關閉設定選單")
 	var saved: Dictionary = _read_json("account.json")
 	check_equal(float(saved.get("settings", {}).get("master_volume", -1.0)), 0.5, "設定寫進帳號檔")
+	var saved_settings: Dictionary = saved.get("settings", {})
+	var saved_scale: float = float(saved_settings.get(FollowCamera.SETTING_SENSITIVITY, -1.0))
+	check(absf(saved_scale - 1.5) < 1e-6, "鏡頭靈敏度寫進帳號檔（%s）" % saved_scale)
+	check_equal(saved_settings.get(FollowCamera.SETTING_WHEEL_ZOOM, true), false, "滾輪縮放開關寫進帳號檔")
 	panel.set_volume(GameSettings.KEY_MASTER_VOLUME, 1.0)
+	panel.set_camera_sensitivity(1.0)
+	panel.set_camera_flag(FollowCamera.SETTING_WHEEL_ZOOM, true)
 
 
 func _select_empty() -> void:

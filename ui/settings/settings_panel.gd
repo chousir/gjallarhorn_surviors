@@ -1,6 +1,7 @@
 class_name SettingsPanel
 extends Control
-## 設定選單基本版（SX-13）：音量（主音量、音樂、音效）、視窗模式與解析度、按鍵說明。
+## 設定選單基本版（SX-13）：音量（主音量、音樂、音效）、視窗模式與解析度、
+## 鏡頭（滾輪縮放開關、旋轉靈敏度倍率、上下反轉；SX-34）、按鍵說明。
 ## 蓋住整個畫面；改動立即套用並寫進傳入的 settings 字典，按「返回」（或 Esc）時發出 closed，
 ## 由呼叫端存帳號檔。標題畫面與遠征的暫停選單共用。
 
@@ -26,6 +27,10 @@ var volume_sliders: Dictionary[String, HSlider] = {}
 var volume_labels: Dictionary[String, Label] = {}
 var window_mode_option: OptionButton
 var resolution_option: OptionButton
+var wheel_zoom_check: CheckBox
+var sensitivity_slider: HSlider
+var sensitivity_label: Label
+var invert_pitch_check: CheckBox
 var back_button: Button
 
 var _settings: Dictionary = {}
@@ -57,10 +62,10 @@ func _ready() -> void:
 	center.add_child(panel)
 	var margin: MarginContainer = MarginContainer.new()
 	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 36)
+		margin.add_theme_constant_override("margin_" + side, 28)
 	panel.add_child(margin)
 	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
+	column.add_theme_constant_override("separation", 10)
 	margin.add_child(column)
 	var title: Label = _label(column, "UI_SETTINGS_TITLE", TITLE_FONT_SIZE)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -76,6 +81,25 @@ func _ready() -> void:
 	for resolution: String in _resolutions:
 		resolution_option.add_item(resolution.replace("x", " × "))
 	resolution_option.item_selected.connect(_on_resolution_selected)
+	_section(column, "UI_SETTINGS_CAMERA")
+	wheel_zoom_check = _check_row(column, "UI_SETTINGS_CAMERA_WHEEL_ZOOM")
+	wheel_zoom_check.toggled.connect(_on_camera_toggled.bind(FollowCamera.SETTING_WHEEL_ZOOM))
+	var sensitivity_row: HBoxContainer = _row(column, "UI_SETTINGS_CAMERA_SENSITIVITY")
+	sensitivity_slider = HSlider.new()
+	sensitivity_slider.min_value = float(config.get("camera_sensitivity_min", 1.0))
+	sensitivity_slider.max_value = float(config.get("camera_sensitivity_max", 1.0))
+	sensitivity_slider.step = float(config.get("camera_sensitivity_step", SLIDER_STEP))
+	sensitivity_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sensitivity_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sensitivity_slider.value_changed.connect(set_camera_sensitivity)
+	sensitivity_row.add_child(sensitivity_slider)
+	sensitivity_label = Label.new()
+	sensitivity_label.custom_minimum_size = Vector2(VALUE_WIDTH, 0.0)
+	sensitivity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	sensitivity_label.add_theme_font_size_override("font_size", ROW_FONT_SIZE)
+	sensitivity_row.add_child(sensitivity_label)
+	invert_pitch_check = _check_row(column, "UI_SETTINGS_CAMERA_INVERT_PITCH")
+	invert_pitch_check.toggled.connect(_on_camera_toggled.bind(FollowCamera.SETTING_INVERT_PITCH))
 	_section(column, "UI_SETTINGS_KEYS")
 	var keys: Label = _label(column, "UI_SETTINGS_KEYS_TEXT", KEYS_FONT_SIZE)
 	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -107,6 +131,16 @@ func open(settings: Dictionary) -> void:
 		maxi(0, _resolutions.find(str(settings.get(GameSettings.KEY_RESOLUTION, ""))))
 	)
 	_update_resolution_enabled()
+	wheel_zoom_check.set_pressed_no_signal(
+		bool(settings.get(FollowCamera.SETTING_WHEEL_ZOOM, true))
+	)
+	sensitivity_slider.set_value_no_signal(
+		float(settings.get(FollowCamera.SETTING_SENSITIVITY, 1.0))
+	)
+	_update_sensitivity_label()
+	invert_pitch_check.set_pressed_no_signal(
+		bool(settings.get(FollowCamera.SETTING_INVERT_PITCH, false))
+	)
 	visible = true
 	back_button.grab_focus()
 
@@ -124,6 +158,33 @@ func set_volume(key: String, value: float) -> void:
 	volume_sliders[key].set_value_no_signal(float(_settings[key]))
 	_update_volume_label(key)
 	GameSettings.apply_audio(_settings)
+
+
+## 鏡頭旋轉靈敏度的倍率（夾在滑桿範圍內）；情境也用它。鏡頭在選單關閉時才套用（closed）。
+func set_camera_sensitivity(value: float) -> void:
+	_settings[FollowCamera.SETTING_SENSITIVITY] = snappedf(
+		clampf(value, sensitivity_slider.min_value, sensitivity_slider.max_value),
+		sensitivity_slider.step
+	)
+	sensitivity_slider.set_value_no_signal(float(_settings[FollowCamera.SETTING_SENSITIVITY]))
+	_update_sensitivity_label()
+
+
+## 鏡頭的開關設定（滾輪縮放、上下反轉）；情境也用它。
+func set_camera_flag(key: String, on: bool) -> void:
+	_settings[key] = on
+	if key == FollowCamera.SETTING_WHEEL_ZOOM:
+		wheel_zoom_check.set_pressed_no_signal(on)
+	elif key == FollowCamera.SETTING_INVERT_PITCH:
+		invert_pitch_check.set_pressed_no_signal(on)
+
+
+func _on_camera_toggled(on: bool, key: String) -> void:
+	set_camera_flag(key, on)
+
+
+func _update_sensitivity_label() -> void:
+	sensitivity_label.text = ("×%.1f" % float(_settings.get(FollowCamera.SETTING_SENSITIVITY, 1.0)))
 
 
 func set_window_mode(index: int) -> void:
@@ -178,6 +239,14 @@ func _volume_row(parent: Control, key: String) -> void:
 	row.add_child(value)
 	volume_sliders[key] = slider
 	volume_labels[key] = value
+
+
+func _check_row(parent: Control, key: String) -> CheckBox:
+	var row: HBoxContainer = _row(parent, key)
+	var check: CheckBox = CheckBox.new()
+	check.add_theme_font_size_override("font_size", ROW_FONT_SIZE)
+	row.add_child(check)
+	return check
 
 
 func _option_row(parent: Control, key: String) -> OptionButton:
