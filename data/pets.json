@@ -1,5 +1,5 @@
 {
-	"_doc": "寵物（WP6.2，docs/design/09-pets.md；數值是【提案】）。rules：親密度門檻（生疏、熟悉、親密、摯愛）、上限、餵食、配件與進化的花費（盟約印記）、遠征後的親密度、進化倍率。pets：每隻的效果（values 依階段）、配件效果、寵物蛋的來源（怪物 ID → 每次擊殺的機率；每隻寵物一個來源，每張正式地圖是一隻頭目＋該圖的災主，WP6D.3）、灰盒外觀。",
+	"_doc": "寵物（WP6.2，docs/design/09-pets.md；數值是【提案】）。rules：親密度門檻（生疏、熟悉、親密、摯愛）、上限、餵食、配件與進化的花費（盟約印記）、遠征後的親密度、進化倍率。pets：每隻的效果（values 依階段；只有輔助類 stat、sweep，WP6D.4）、配件效果、寵物蛋的來源（怪物 ID → 每次擊殺的機率；每隻寵物一個來源，每張正式地圖是一隻頭目＋該圖的災主，WP6D.3）、灰盒外觀。",
 	"rules": {
 		"stage_thresholds": [0, 200, 500, 900],
 		"max_intimacy": 1000,
@@ -38,14 +38,8 @@
 			"evolved_color": "bfe3f2",
 			"shape": "box",
 			"egg_sources": {"boss_frostmane": 0.1},
-			"effect": {"kind": "bite", "interval": 2.0, "range": 4.0, "values": [0.3, 0.4, 0.5, 0.6]},
-			"accessory_effect": {
-				"kind": "bite_status",
-				"slow_factor": 0.7,
-				"slow_duration": 1.5,
-				"evolved_freeze_chance": 0.1,
-				"evolved_freeze_duration": 1.0
-			}
+			"effect": {"kind": "stat", "stat": "crit_bonus", "values": [0.02, 0.03, 0.04, 0.05]},
+			"accessory_effect": {"kind": "stat", "stat": "crit_damage_bonus", "value": 0.05, "evolved_value": 0.1}
 		},
 		{
 			"id": "pet_goat",
@@ -57,14 +51,7 @@
 			"shape": "capsule",
 			"egg_sources": {"mini_fallen_smith": 0.1},
 			"effect": {"kind": "stat", "stat": "hp_pct", "values": [0.03, 0.04, 0.05, 0.06]},
-			"accessory_effect": {
-				"kind": "thunder",
-				"interval": 8.0,
-				"radius": 3.0,
-				"ratio": 0.4,
-				"evolved_radius": 4.0,
-				"evolved_ratio": 0.6
-			}
+			"accessory_effect": {"kind": "stat", "stat": "vit", "value": 3, "evolved_value": 5}
 		},
 		{
 			"id": "pet_squirrel",

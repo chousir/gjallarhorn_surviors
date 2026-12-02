@@ -442,39 +442,21 @@ data/pets.json：親密度與花費的規則、四隻寵物的效果、配件、
 | `pets[].shape` | 選項 | 灰盒形狀。 |  | `sphere`、`box`、`capsule`、`cylinder` |  |  |
 | `pets[].egg_sources` | 物件 | 寵物蛋的來源：怪物 ID → 每次擊殺掉蛋的機率。已經有的寵物不掉、同一局同一種最多一顆；不吃戰利品加成與發現率。 |  |  | 調高 → 取得那隻寵物需要的局數變少（打倒來源怪的局數約 1 ÷ 機率）。 |  |
 | `pets[].effect` | 物件 | 基本效果（依親密度階段）。 |  |  |  |  |
-| `pets[].effect.kind` | 選項 | 效果種類：stat 數值加成、sweep 定時吸取、bite 撲咬、bite_status 撲咬附帶異常、thunder 雷擊。 |  | `stat`、`sweep`、`bite`、`bite_status`、`thunder` |  |  |
+| `pets[].effect.kind` | 選項 | 效果種類：stat 數值加成、sweep 定時吸取。寵物只做輔助（WP6D.4），stat 不能是傷害類，由 tests/gates/data_rules.gd 檢查。 |  | `stat`、`sweep` |  |  |
 | `pets[].effect.stat` | 字串 | stat：加成的數值（StatIds）。 |  |  |  |  |
 | `pets[].effect.values` | 陣列 | 四個親密度階段的值（比例或倍率）。 |  | 4 筆 |  |  |
-| `pets[].effect.value` | 數字 | 配件的固定值（比例）。 |  | ≥ 0 |  |  |
+| `pets[].effect.value` | 數字 | 配件的固定值（比例；素質是點數）。 |  | ≥ 0 |  |  |
 | `pets[].effect.evolved_value` | 數字 | 進化後的配件固定值。 |  | ≥ 0 |  |  |
 | `pets[].effect.interval` | 數字 | 觸發間隔（秒）。 |  | ≥ 0 |  |  |
 | `pets[].effect.evolved_interval` | 數字 | 進化後的觸發間隔（秒）。 |  | ≥ 0 |  |  |
-| `pets[].effect.range` | 數字 | 撲咬的距離（公尺）。 |  | ≥ 0 |  |  |
-| `pets[].effect.radius` | 數字 | 雷擊的半徑（公尺）。 |  | ≥ 0 |  |  |
-| `pets[].effect.evolved_radius` | 數字 | 進化後的雷擊半徑（公尺）。 |  | ≥ 0 |  |  |
-| `pets[].effect.ratio` | 數字 | 雷擊的 MATK 倍率。 |  | ≥ 0 |  |  |
-| `pets[].effect.evolved_ratio` | 數字 | 進化後的雷擊倍率。 |  | ≥ 0 |  |  |
-| `pets[].effect.slow_factor` | 數字 | 撲咬附帶的緩速：移速乘上這個值。 |  | 0～1 |  |  |
-| `pets[].effect.slow_duration` | 數字 | 緩速秒數。 |  | ≥ 0 |  |  |
-| `pets[].effect.evolved_freeze_chance` | 數字 | 進化後撲咬凍結的機率。 |  | 0～1 |  |  |
-| `pets[].effect.evolved_freeze_duration` | 數字 | 凍結秒數。 |  | ≥ 0 |  |  |
 | `pets[].accessory_effect` | 物件 | 配件的效果（穿著時才有；進化後改用 evolved_ 開頭的參數）。 |  |  |  |  |
-| `pets[].accessory_effect.kind` | 選項 | 效果種類：stat 數值加成、sweep 定時吸取、bite 撲咬、bite_status 撲咬附帶異常、thunder 雷擊。 |  | `stat`、`sweep`、`bite`、`bite_status`、`thunder` |  |  |
+| `pets[].accessory_effect.kind` | 選項 | 效果種類：stat 數值加成、sweep 定時吸取。寵物只做輔助（WP6D.4），stat 不能是傷害類，由 tests/gates/data_rules.gd 檢查。 |  | `stat`、`sweep` |  |  |
 | `pets[].accessory_effect.stat` | 字串 | stat：加成的數值（StatIds）。 |  |  |  |  |
 | `pets[].accessory_effect.values` | 陣列 | 四個親密度階段的值（比例或倍率）。 |  | 4 筆 |  |  |
-| `pets[].accessory_effect.value` | 數字 | 配件的固定值（比例）。 |  | ≥ 0 |  |  |
+| `pets[].accessory_effect.value` | 數字 | 配件的固定值（比例；素質是點數）。 |  | ≥ 0 |  |  |
 | `pets[].accessory_effect.evolved_value` | 數字 | 進化後的配件固定值。 |  | ≥ 0 |  |  |
 | `pets[].accessory_effect.interval` | 數字 | 觸發間隔（秒）。 |  | ≥ 0 |  |  |
 | `pets[].accessory_effect.evolved_interval` | 數字 | 進化後的觸發間隔（秒）。 |  | ≥ 0 |  |  |
-| `pets[].accessory_effect.range` | 數字 | 撲咬的距離（公尺）。 |  | ≥ 0 |  |  |
-| `pets[].accessory_effect.radius` | 數字 | 雷擊的半徑（公尺）。 |  | ≥ 0 |  |  |
-| `pets[].accessory_effect.evolved_radius` | 數字 | 進化後的雷擊半徑（公尺）。 |  | ≥ 0 |  |  |
-| `pets[].accessory_effect.ratio` | 數字 | 雷擊的 MATK 倍率。 |  | ≥ 0 |  |  |
-| `pets[].accessory_effect.evolved_ratio` | 數字 | 進化後的雷擊倍率。 |  | ≥ 0 |  |  |
-| `pets[].accessory_effect.slow_factor` | 數字 | 撲咬附帶的緩速：移速乘上這個值。 |  | 0～1 |  |  |
-| `pets[].accessory_effect.slow_duration` | 數字 | 緩速秒數。 |  | ≥ 0 |  |  |
-| `pets[].accessory_effect.evolved_freeze_chance` | 數字 | 進化後撲咬凍結的機率。 |  | 0～1 |  |  |
-| `pets[].accessory_effect.evolved_freeze_duration` | 數字 | 凍結秒數。 |  | ≥ 0 |  |  |
 
 ### 限時藥水
 

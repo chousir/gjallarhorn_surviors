@@ -66,12 +66,20 @@ func test_data() -> void:
 			for map_id: String in maps:
 				found = found or monsters_of[map_id].has(monster_id)
 			assert_true(found, "%s 的蛋來源 %s 在某張地圖裡" % [id, monster_id])
+		var known: Array[StringName] = [
+			StatIds.PICKUP_RADIUS,
+			StatIds.HP_PCT,
+			StatIds.SILVER_GAIN,
+			StatIds.DISCOVERY,
+			StatIds.CRIT_BONUS,
+			StatIds.CRIT_DAMAGE_BONUS,
+			StatIds.VIT,
+		]
+		for key: String in ["effect", "accessory_effect"]:
+			var part: Dictionary = keeper.definition(id).get(key, {})
+			if str(part.get("kind", "")) == PetKeeper.EFFECT_STAT:
+				assert_has(known, StringName(str(part["stat"])), "%s 的 %s 有人讀" % [id, key])
 		var effect: Dictionary = keeper.definition(id).get("effect", {})
-		if str(effect.get("kind", "")) == PetKeeper.EFFECT_STAT:
-			var known: Array[StringName] = [
-				StatIds.PICKUP_RADIUS, StatIds.HP_PCT, StatIds.SILVER_GAIN, StatIds.DISCOVERY
-			]
-			assert_has(known, StringName(str(effect["stat"])), "%s 的數值 ID 有人讀" % id)
 		assert_eq((effect.get("values", []) as Array).size(), PetKeeper.STAGE_COUNT, "%s 四個階段" % id)
 
 
@@ -210,7 +218,7 @@ func test_evolve() -> void:
 	assert_true(wolf["evolved"])
 	assert_eq(_keeper.evolve(account, "pet_wolf"), PetKeeper.DENY_EVOLVED, "不能再進化")
 	assert_eq(_keeper.name_key("pet_wolf", true), "PET_FROST_FANG_NAME")
-	assert_almost_eq(_keeper.effect_value(wolf), 0.9, 1e-6, "摯愛 60% × 1.5")
+	assert_almost_eq(_keeper.effect_value(wolf), 0.075, 1e-6, "摯愛爆擊率 5% × 1.5")
 
 
 func test_grant_expedition() -> void:
@@ -322,49 +330,71 @@ func test_stat_effects() -> void:
 	assert_eq(none.pickups.radius_scale, 1.0)
 
 
-func test_wolf_bite() -> void:
-	var battle: Battle = _battle("swordsman")
-	var wolf: PetCompanion = PetCompanion.new(_keeper, _pet("pet_wolf", 0, true), Vector2.ZERO)
-	battle.pet = wolf
-	var type_index: int = battle.enemies.type_index_of("mob_troll_whelp")
-	var target: int = battle.enemies.spawn(type_index, wolf.position + Vector2(2.0, 0.0))
-	battle.enemies.spawn(type_index, wolf.position + Vector2(10.0, 0.0))
-	battle.enemies.grid.rebuild(battle.enemies.positions, battle.enemies.count)
-	battle.hits.clear()
-	wolf.step(battle, 0.05)
-	assert_eq(wolf.bites, 1, "4 公尺內有敵人：咬")
-	assert_eq(battle.hits.size(), 1, "只咬最近的一隻")
-	assert_eq(battle.hits.sources[0], "pet_wolf", "傷害記在寵物名下")
-	assert_eq(battle.hits.indices[0], target)
-	assert_gt(battle.enemies.statuses.slow_remaining[target], 0.0, "獸骨項圈：緩速")
-	battle.hits.clear()
-	wolf.step(battle, 1.0)
-	assert_eq(wolf.bites, 1, "2 秒一次")
-	wolf.step(battle, 1.1)
-	assert_eq(wolf.bites, 2)
+## 幼狼（輔助）：爆擊率 2／3／4／5%（進化 × 1.5）；獸骨項圈爆擊傷害 +5%（進化 +10%）。
+## 寵物本身不造成傷害：身邊有敵人也沒有命中。
+func test_wolf_crit() -> void:
+	var none: Battle = _battle("swordsman")
+	var young: Battle = _battle("swordsman")
+	Arena.apply_pet(young, {"pet": "pet_wolf"}, {"pets": [_pet("pet_wolf", 0)]})
+	assert_almost_eq(young.stats.bonus(StatIds.CRIT_BONUS), 0.02, 1e-6, "生疏 +2%")
+	assert_eq(young.stats.bonus(StatIds.CRIT_DAMAGE_BONUS), 0.0, "沒有項圈")
+	assert_gt(young.stats.crit_rate(), none.stats.crit_rate(), "爆擊率變高")
+	var collar: Battle = _battle("swordsman")
+	Arena.apply_pet(collar, {"pet": "pet_wolf"}, {"pets": [_pet("pet_wolf", 500, true)]})
+	assert_almost_eq(collar.stats.bonus(StatIds.CRIT_BONUS), 0.04, 1e-6, "親密 +4%")
+	assert_almost_eq(collar.stats.bonus(StatIds.CRIT_DAMAGE_BONUS), 0.05, 1e-6, "項圈 +5%")
+	assert_gt(collar.stats.crit_damage(), none.stats.crit_damage(), "爆擊傷害變高")
+	var evolved: Battle = _battle("swordsman")
+	Arena.apply_pet(evolved, {"pet": "pet_wolf"}, {"pets": [_pet("pet_wolf", 950, true, true)]})
+	assert_almost_eq(evolved.stats.bonus(StatIds.CRIT_BONUS), 0.075, 1e-6, "霜牙狼 5% × 1.5")
+	assert_almost_eq(evolved.stats.bonus(StatIds.CRIT_DAMAGE_BONUS), 0.1, 1e-6, "進化項圈 +10%")
+	var wolf: PetCompanion = evolved.pet
+	var type_index: int = evolved.enemies.type_index_of("mob_troll_whelp")
+	evolved.enemies.spawn(type_index, wolf.position + Vector2(1.0, 0.0))
+	evolved.enemies.grid.rebuild(evolved.enemies.positions, evolved.enemies.count)
+	evolved.hits.clear()
+	for k: int in 100:
+		wolf.step(evolved, 0.1)
+	assert_eq(evolved.hits.size(), 0, "寵物不造成傷害")
 
 
-func test_goat_thunder_and_raven_sweep() -> void:
+## 小山羊：最大 HP +3～6%；雷紋鞍袋 VIT +3（進化 +5），最大 HP 跟著變高。寵物本身不造成傷害。
+func test_goat_saddlebag() -> void:
+	var bare: Battle = _battle("mage")
+	Arena.apply_pet(bare, {"pet": "pet_goat"}, {"pets": [_pet("pet_goat", 500)]})
+	var saddle: Battle = _battle("mage")
+	Arena.apply_pet(saddle, {"pet": "pet_goat"}, {"pets": [_pet("pet_goat", 500, true)]})
+	assert_almost_eq(saddle.stats.bonus(StatIds.HP_PCT), 0.05, 1e-6, "親密 +5%")
+	assert_almost_eq(
+		saddle.stats.bonus(StatIds.VIT) - bare.stats.bonus(StatIds.VIT), 3.0, 1e-6, "鞍袋 VIT +3"
+	)
+	assert_gt(saddle.run.max_hp, bare.run.max_hp, "VIT 讓最大 HP 變高")
+	var evolved: Battle = _battle("mage")
+	Arena.apply_pet(evolved, {"pet": "pet_goat"}, {"pets": [_pet("pet_goat", 950, true, true)]})
+	assert_almost_eq(
+		evolved.stats.bonus(StatIds.VIT) - bare.stats.bonus(StatIds.VIT), 5.0, 1e-6, "進化 VIT +5"
+	)
+	var goat: PetCompanion = saddle.pet
+	var type_index: int = saddle.enemies.type_index_of("mob_troll_whelp")
+	saddle.enemies.spawn(type_index, goat.position + Vector2(1.0, 0.0))
+	saddle.enemies.grid.rebuild(saddle.enemies.positions, saddle.enemies.count)
+	saddle.hits.clear()
+	goat.step(saddle, 20.0)
+	assert_eq(saddle.hits.size(), 0, "寵物不造成傷害")
+
+
+func test_raven_sweep() -> void:
 	var battle: Battle = _battle("mage")
-	var goat: PetCompanion = PetCompanion.new(_keeper, _pet("pet_goat", 500, true), Vector2.ZERO)
-	var type_index: int = battle.enemies.type_index_of("mob_troll_whelp")
-	for offset: Vector2 in [Vector2(1.0, 0.0), Vector2(0.0, 2.0), Vector2(8.0, 0.0)]:
-		battle.enemies.spawn(type_index, goat.position + offset)
-	battle.enemies.grid.rebuild(battle.enemies.positions, battle.enemies.count)
-	battle.hits.clear()
-	goat.step(battle, 7.9)
-	assert_eq(goat.thunders, 0, "8 秒一次")
-	goat.step(battle, 0.2)
-	assert_eq(goat.thunders, 1)
-	assert_eq(battle.hits.size(), 2, "半徑 3 公尺內的兩隻")
-	var no_accessory: PetCompanion = PetCompanion.new(_keeper, _pet("pet_goat", 950), Vector2.ZERO)
-	no_accessory.step(battle, 20.0)
-	assert_eq(no_accessory.thunders, 0, "沒穿雷紋鞍袋不雷擊")
 	var raven: PetCompanion = PetCompanion.new(_keeper, _pet("pet_raven", 600, true), Vector2.ZERO)
 	battle.pickups.drop(Vector2(30.0, 30.0), 1.0)
-	raven.step(battle, 45.0)
+	raven.step(battle, 44.9)
+	assert_eq(raven.sweeps, 0, "45 秒一次")
+	raven.step(battle, 0.2)
 	assert_eq(raven.sweeps, 1, "45 秒飛一圈")
 	assert_gt(battle.pickups.speeds[0], 0.0, "全場魂晶開始飛向玩家")
+	var no_accessory: PetCompanion = PetCompanion.new(_keeper, _pet("pet_raven", 600), Vector2.ZERO)
+	no_accessory.step(battle, 100.0)
+	assert_eq(no_accessory.sweeps, 0, "沒穿符文腳環不飛")
 
 
 func test_follow() -> void:

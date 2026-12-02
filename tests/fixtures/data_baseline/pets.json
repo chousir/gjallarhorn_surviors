@@ -48,14 +48,8 @@
 				"boss_fafnir_shade": 0.25,
 				"mob_shade_draugr": 0.0005
 			},
-			"effect": {"kind": "bite", "interval": 2.0, "range": 4.0, "values": [0.3, 0.4, 0.5, 0.6]},
-			"accessory_effect": {
-				"kind": "bite_status",
-				"slow_factor": 0.7,
-				"slow_duration": 1.5,
-				"evolved_freeze_chance": 0.1,
-				"evolved_freeze_duration": 1.0
-			}
+			"effect": {"kind": "stat", "stat": "crit_bonus", "values": [0.02, 0.03, 0.04, 0.05]},
+			"accessory_effect": {"kind": "stat", "stat": "crit_damage_bonus", "value": 0.05, "evolved_value": 0.1}
 		},
 		{
 			"id": "pet_goat",
@@ -72,14 +66,7 @@
 				"mob_rock_beetle": 0.0005
 			},
 			"effect": {"kind": "stat", "stat": "hp_pct", "values": [0.03, 0.04, 0.05, 0.06]},
-			"accessory_effect": {
-				"kind": "thunder",
-				"interval": 8.0,
-				"radius": 3.0,
-				"ratio": 0.4,
-				"evolved_radius": 4.0,
-				"evolved_ratio": 0.6
-			}
+			"accessory_effect": {"kind": "stat", "stat": "vit", "value": 3, "evolved_value": 5}
 		},
 		{
 			"id": "pet_squirrel",

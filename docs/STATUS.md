@@ -6,12 +6,13 @@
 
 ## 目前位置
 
-- **階段**：階段 6、6A、6B（12／12）、6C（4／4）的工作包都完成；階段 1～5、3A、3B 也已完成。階段 6 的驗收清單只剩「追溯表的規格 ID 都是已驗證」（要使用者試玩，`phase-06-regression.md`）。2026-11-30 依使用者的審稿回覆追加階段 6D～6I（55 個工作包）；6D 已完成 3／9。
-- **下一個工作包**：**WP6D.4**（`phase-06d-review-fixes.md`）。順序 6D（9）→ 6E（7）→ 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- **階段**：階段 6、6A、6B（12／12）、6C（4／4）的工作包都完成；階段 1～5、3A、3B 也已完成。階段 6 的驗收清單只剩「追溯表的規格 ID 都是已驗證」（要使用者試玩，`phase-06-regression.md`）。2026-11-30 依使用者的審稿回覆追加階段 6D～6I（55 個工作包）；6D 已完成 4／9。
+- **下一個工作包**：**WP6D.5**（`phase-06d-review-fixes.md`）。順序 6D（9）→ 6E（7）→ 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
 - 3D 地形與自由鏡頭的評估 `docs/reports/3d-terrain-evaluation.md`（6E、6I 引用它的節號）；回覆原文 `docs/archive/response-2026-11-30.md`。
 - 調參指南 `docs/BALANCE_GUIDE.md` 由 `tools/gen_balance_guide.gd` 從 `docs/schema/` 產生（不要手改）；`check.ps1` 會檢查是否最新。WP6B.11 重定基準後**凍結快照也是新規則**；測舊行為的測試要明確帶舊參數（規劃書 WP6B.11 的實作紀錄）。
 - 調參工作台（WP6B.10）：瀏覽器直接開 `tools/balance_workbench.html`。資料改了要重跑 `tools/build_workbench.gd`（產生 `tools/workbench/wb_data.js`）；改了公式程式（`Curves`、承傷、冷卻、`QualityModel`、`EffectiveAttributes`、`FormulaSet`、`CharacterStats`）要同步改 `tools/workbench/wb_formulas.js`，`check.ps1` 的黃金向量與 node 測試會擋（規劃書 WP6B.10 的實作紀錄）。
-- 掉落（WP6D.3）：卡片另乘發現率（上限 `caps.card_discovery`）；蛋的來源閘門在 `data_rules.gd`；「？？？」看 `PetKeeper.source_known`。
+- 掉落（WP6D.3）：卡片另乘發現率（上限 `caps.card_discovery`）；「？？？」看 `PetKeeper.source_known`。
+- 寵物只做輔助（WP6D.4，閘門 `pet_effect_problems`）；角色面板狀態頁含出戰寵物。
 - 寶箱卡池（WP6D.1）：道具的 `group`（同組互斥）、神祇卡合計權重 `gods.chest_weight_total` 與每箱上限 `max_per_chest`；資料的跨欄位閘門放 `tests/gates/data_rules.gd`。
 - 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
 - 階段 7（`phase-07-art-3d.md`，D-19）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產。Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
@@ -56,7 +57,7 @@
 - WP6C.1：災主戰 10 隻的難度（列入 6C 試玩清單第 3 項）；重置一次 100 碎銀在實際遊玩的花費感。
 - 劍士四個金框與魔法師四個金框的演出（破陣、迴旋刃舞、燎原、碎冰沒有專屬特效）。
 - WP6D.3：新掉率的掉落感（期望預設 2.0 件、0.40 張，滿難度 3.9 件、2.8 張）；蛋 10% 的節奏；真的打倒來源怪後「？？？」才顯示、頭目真的掉蛋（情境直接寫紀錄、機率換成 1）。
-- 幼渡鴉的拾取範圍、松鼠的碎銀與發現率、霜牙狼的凍結只有單元測試。
+- 幼渡鴉的拾取範圍、松鼠的碎銀與發現率、幼狼的爆擊（WP6D.4）只有單元測試。
 - 頭目：連招、追蹤、貼身、閃離、毒池在實際遊玩的手感與難度（情境把玩家搬到招式距離內、不閃躲）。
 - WP6A.9：橫掃 40° 的手感、數量卡疊很多張的畫面（只在 `stress_600 --extra-count=10` 看過）；變換神祇從一般神祇換成轉化神祇只有單元測試（情境走的是一般換一般）。
 - 真正打死頭目後的首殺紀錄、真正精煉成功的通知（情境直接寫資料）。

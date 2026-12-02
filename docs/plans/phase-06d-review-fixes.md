@@ -196,6 +196,13 @@
 
 **驗收**：`test_pets`；情境 `pet_follow` 截圖（幼狼跟隨、角色面板數值多了爆擊率）。
 
+**實作紀錄**（2026-12-02）：
+- 資料照規劃：幼狼 `crit_bonus` 0.02～0.05、獸骨項圈 `crit_damage_bonus` 0.05／0.10、雷紋鞍袋 `vit` 3／5（都是 `stat`，開局由 `Arena.apply_pet` 以 FLAT 加進角色）。schema 的 `kind` 只剩 `stat`、`sweep`，撲咬與雷擊的參數欄位刪掉。凍結快照 `pets.json` 只手改這兩隻的效果（舊的蛋來源照舊），因為程式已不支援 `bite`、`thunder`。
+- `PetCompanion` 只剩跟隨與飛一圈；`PetKeeper` 的 `EFFECT_BITE`、`EFFECT_BITE_STATUS`、`EFFECT_THUNDER` 刪除；字串 `SKILL_PET_WOLF_NAME`、`SKILL_PET_GOAT_NAME`（傷害排行）、`PET_WOLF_ACCESSORY_EVOLVED` 刪除。`PetText` 的配件說明多一個 `{points}`（素質點數；`{value}` 會 × 100），沒人用的佔位拿掉。
+- 閘門 `DataRules.pet_effect_problems`（`test_gate_data_rules.test_pet_effects` 與自測）：種類只能 `stat`、`sweep`；`stat` 必須是 `StatIds` 的常數，而且不是 `damage_bonus`、`physical_damage_bonus`、`magical_damage_bonus`、`dot_bonus`、`equipment_atk`、`equipment_matk`，也不以 `skill_damage:`、`damage_vs:`、`damage_vs_status:` 開頭。爆擊率與爆擊傷害是回覆裡同意的輔助，不擋。
+- 「角色面板數值多了爆擊率」：原本 `CharacterSheet.stats_of` 不含寵物（小山羊的 HP +6% 也沒顯示）。只在角色面板狀態頁的衍生數值加上出戰寵物的數值類效果（`CharacterPanel._derived_stats`），`stats_of` 的其他呼叫端不變；說明文字 `UI_CHARPANEL_DERIVED_NOTE` 補「出戰的寵物」。驗收放在 `pet_ui`（已經在角色面板選幼狼出戰）：06 狀態頁出戰前後的爆擊率、爆擊傷害不同；`pet_follow` 改帶幼狼（遠征中爆擊率 +5%、身邊三隻怪 3 秒沒有寵物傷害），蛋改成小山羊之蛋（已有的寵物不掉蛋）。
+- 情境前要先匯入（`--import` 或 `check.ps1`）：翻譯表沒重新匯入時馴獸師仍顯示舊句子。`pet_ui` 加了效果全文與「沒有未填的 `{` 佔位」兩項檢查。
+
 ### WP6D.5 狂戰怒吼冷卻、重置確認
 
 **狂戰怒吼**【使用者】冷卻再加長：`data/skills/swordsman/sw_berserk_roar.json` 的 `base_cooldown` 16 → **30**【提案】（持續 6 秒不變；基本覆蓋率 37.5% → 20%，天賦「戰吼回響」滿 2 級 26%）。說明文字、`07-talents.md` 的節點說明若寫了秒數一併改。
@@ -309,7 +316,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 - [x] 同組道具互斥；神祇卡頻率在目標 ±3%；每箱最多一張（WP6D.1）
 - [x] 災主登場不清場（WP6D.2）
 - [x] 新掉落機率；發現率加成卡片；蛋的新來源與「？？？」（WP6D.3）
-- [ ] 寵物只剩輔助效果（WP6D.4）
+- [x] 寵物只剩輔助效果（WP6D.4）
 - [ ] 怒吼冷卻 30 秒；天賦重置跳確認視窗；不可逆操作盤點（WP6D.5）
 - [ ] 頭目紅框、災主深紅脈動、預備時變亮（WP6D.6）
 - [ ] 扇形不追蹤；法夫尼爾之影第二階段節奏（WP6D.7）

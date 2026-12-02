@@ -61,22 +61,13 @@
 			"additionalProperties": false,
 			"required": ["kind"],
 			"properties": {
-				"kind": {"description": "效果種類：stat 數值加成、sweep 定時吸取、bite 撲咬、bite_status 撲咬附帶異常、thunder 雷擊。", "enum": ["stat", "sweep", "bite", "bite_status", "thunder"]},
+				"kind": {"description": "效果種類：stat 數值加成、sweep 定時吸取。寵物只做輔助（WP6D.4），stat 不能是傷害類，由 tests/gates/data_rules.gd 檢查。", "enum": ["stat", "sweep"]},
 				"stat": {"description": "stat：加成的數值（StatIds）。", "type": "string"},
 				"values": {"description": "四個親密度階段的值（比例或倍率）。", "type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0}},
-				"value": {"description": "配件的固定值（比例）。", "type": "number", "minimum": 0},
+				"value": {"description": "配件的固定值（比例；素質是點數）。", "type": "number", "minimum": 0},
 				"evolved_value": {"description": "進化後的配件固定值。", "type": "number", "minimum": 0},
 				"interval": {"description": "觸發間隔（秒）。", "type": "number", "minimum": 0},
-				"evolved_interval": {"description": "進化後的觸發間隔（秒）。", "type": "number", "minimum": 0},
-				"range": {"description": "撲咬的距離（公尺）。", "type": "number", "minimum": 0},
-				"radius": {"description": "雷擊的半徑（公尺）。", "type": "number", "minimum": 0},
-				"evolved_radius": {"description": "進化後的雷擊半徑（公尺）。", "type": "number", "minimum": 0},
-				"ratio": {"description": "雷擊的 MATK 倍率。", "type": "number", "minimum": 0},
-				"evolved_ratio": {"description": "進化後的雷擊倍率。", "type": "number", "minimum": 0},
-				"slow_factor": {"description": "撲咬附帶的緩速：移速乘上這個值。", "type": "number", "minimum": 0, "maximum": 1},
-				"slow_duration": {"description": "緩速秒數。", "type": "number", "minimum": 0},
-				"evolved_freeze_chance": {"description": "進化後撲咬凍結的機率。", "type": "number", "minimum": 0, "maximum": 1},
-				"evolved_freeze_duration": {"description": "凍結秒數。", "type": "number", "minimum": 0}
+				"evolved_interval": {"description": "進化後的觸發間隔（秒）。", "type": "number", "minimum": 0}
 			}
 		}
 	}

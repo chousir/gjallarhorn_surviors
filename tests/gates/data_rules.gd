@@ -4,6 +4,19 @@ extends RefCounted
 
 ## 組名的樣子（同 run_items.schema.json 的 group pattern）。
 const GROUP_PATTERN: String = "^[a-z][a-z0-9_]*$"
+## 寵物效果允許的種類（09-pets.md 第 3 節：寵物只做輔助）。
+const PET_EFFECT_KINDS: PackedStringArray = ["stat", "sweep"]
+## 寵物的 stat 不能加的傷害類數值；開頭符合 PET_DAMAGE_PREFIXES 的也不行。爆擊率、爆擊傷害是使用者
+## 同意的輔助（2026-11-30 的回覆），不在清單裡。
+const PET_DAMAGE_STATS: PackedStringArray = [
+	"damage_bonus",
+	"physical_damage_bonus",
+	"magical_damage_bonus",
+	"dot_bonus",
+	"equipment_atk",
+	"equipment_matk",
+]
+const PET_DAMAGE_PREFIXES: PackedStringArray = ["skill_damage:", "damage_vs:", "damage_vs_status:"]
 
 
 ## 寶箱道具的組別（S1.6-02 的同性質道具）：每件都有合法的 group；加同一個 stat 的道具必須同組。
@@ -77,4 +90,30 @@ static func egg_source_problems(pets: Array, maps: Dictionary) -> PackedStringAr
 					)
 				)
 			)
+	return problems
+
+
+## 寵物的效果（09-pets.md 第 3 節）：基本效果與配件效果的種類都在 PET_EFFECT_KINDS；stat 必須是
+## known 裡的數值 ID，而且不是傷害類。
+static func pet_effect_problems(pets: Array, known: PackedStringArray) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	for entry: Variant in pets:
+		var data: Dictionary = entry if entry is Dictionary else {}
+		var pet_id: String = str(data.get("id", "?"))
+		for key: String in ["effect", "accessory_effect"]:
+			var effect: Dictionary = data.get(key, {}) if data.get(key) is Dictionary else {}
+			var kind: String = str(effect.get("kind", ""))
+			if not PET_EFFECT_KINDS.has(kind):
+				problems.append("%s 的 %s：種類 %s 不是輔助類" % [pet_id, key, kind])
+				continue
+			if kind != "stat":
+				continue
+			var stat: String = str(effect.get("stat", ""))
+			if not known.has(stat):
+				problems.append("%s 的 %s：%s 不是數值 ID" % [pet_id, key, stat])
+			if PET_DAMAGE_STATS.has(stat):
+				problems.append("%s 的 %s：%s 是傷害類" % [pet_id, key, stat])
+			for prefix: String in PET_DAMAGE_PREFIXES:
+				if stat.begins_with(prefix):
+					problems.append("%s 的 %s：%s 是傷害類" % [pet_id, key, stat])
 	return problems

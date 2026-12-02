@@ -2,6 +2,7 @@ extends GutTest
 ## 閘門：資料的跨欄位規則（讀現行資料）。檢查邏輯在 data_rules.gd。
 ## - 寶箱道具（S1.6-02）：每件都有合法的 group；加同一個 stat 的道具必須同組。
 ## - 寵物蛋（09-pets.md 2.1）：每隻寵物一個來源；每張正式地圖恰好一隻頭目＋該圖的災主，沒有一般怪或菁英。
+## - 寵物效果（09-pets.md 第 3 節）：只有輔助類（stat、sweep），stat 是數值 ID 而且不是傷害類。
 
 const DataRules = preload("res://tests/gates/data_rules.gd")
 const RUN_ITEMS_PATH: String = "res://data/draft/run_items.json"
@@ -85,4 +86,47 @@ func test_pet_egg_sources() -> void:
 	var pets: Array = _read_json(PETS_PATH).get("pets", [])
 	assert_gt(pets.size(), 0, "讀到寵物")
 	var problems: PackedStringArray = DataRules.egg_source_problems(pets, maps)
+	assert_eq(problems, PackedStringArray(), "\n".join(problems))
+
+
+func test_self_check_pet_effects() -> void:
+	var known: PackedStringArray = ["vit", "crit_bonus", "crit_damage_bonus", "damage_bonus"]
+	var good: Array = [
+		{
+			"id": "p1",
+			"effect": {"kind": "stat", "stat": "crit_bonus"},
+			"accessory_effect": {"kind": "stat", "stat": "crit_damage_bonus"},
+		},
+		{
+			"id": "p2",
+			"effect": {"kind": "stat", "stat": "vit"},
+			"accessory_effect": {"kind": "sweep"},
+		},
+	]
+	assert_eq(DataRules.pet_effect_problems(good, known), PackedStringArray(), "好樣本通過")
+	var bite: Array = good.duplicate(true)
+	bite[0]["effect"] = {"kind": "bite"}
+	assert_eq(DataRules.pet_effect_problems(bite, known).size(), 1, "撲咬擋下")
+	var thunder: Array = good.duplicate(true)
+	thunder[1]["accessory_effect"] = {"kind": "thunder"}
+	assert_eq(DataRules.pet_effect_problems(thunder, known).size(), 1, "配件的雷擊擋下")
+	for stat: String in ["damage_bonus", "skill_damage:sw_bash", "damage_vs:beast"]:
+		var damage: Array = good.duplicate(true)
+		damage[1]["effect"]["stat"] = stat
+		known.append(stat)
+		assert_gt(DataRules.pet_effect_problems(damage, known).size(), 0, "%s 擋下" % stat)
+	var unknown: Array = good.duplicate(true)
+	unknown[0]["accessory_effect"]["stat"] = "no_such_stat"
+	assert_eq(DataRules.pet_effect_problems(unknown, known).size(), 1, "不存在的數值擋下")
+
+
+func test_pet_effects() -> void:
+	var known: PackedStringArray = []
+	var constants: Dictionary = StatIds.new().get_script().get_script_constant_map()
+	for value: Variant in constants.values():
+		if value is StringName:
+			known.append(String(value))
+	var pets: Array = _read_json(PETS_PATH).get("pets", [])
+	assert_gt(pets.size(), 0, "讀到寵物")
+	var problems: PackedStringArray = DataRules.pet_effect_problems(pets, known)
 	assert_eq(problems, PackedStringArray(), "\n".join(problems))

@@ -445,14 +445,8 @@ static func _fill_bar(bar: ProgressBar, xp: int, to_next: int, maxed: bool) -> v
 func _refresh_derived() -> void:
 	var balance: Dictionary = GameData.balance
 	var base_level: int = int(character.get(CharacterSheet.KEY_BASE_LEVEL, 1))
-	var now: Array[Dictionary] = CharacterSheet.derived(
-		CharacterSheet.stats_of(character, _class_data, balance, account, catalog),
-		base_level,
-		balance
-	)
-	var pending: CharacterStats = CharacterSheet.stats_of(
-		character, _class_data, balance, account, catalog
-	)
+	var now: Array[Dictionary] = CharacterSheet.derived(_derived_stats(), base_level, balance)
+	var pending: CharacterStats = _derived_stats()
 	CharacterSheet.set_attributes(pending.block, allocation.to_dictionary())
 	var after: Array[Dictionary] = CharacterSheet.derived(pending, base_level, balance)
 	for i: int in now.size():
@@ -462,6 +456,17 @@ func _refresh_derived() -> void:
 		derived_labels[id].text = current_text
 		pending_labels[id].text = "" if after_text == current_text else "→ " + after_text
 	_refresh_effective(pending)
+
+
+## 狀態頁的衍生數值：穿著的裝備，加上出戰寵物的數值類效果（遠征開局由 Arena.apply_pet 加的那些）。
+func _derived_stats() -> CharacterStats:
+	var stats: CharacterStats = _worn_stats()
+	var pet_id: String = PetKeeper.active_of(character, account)
+	if not pet_id.is_empty():
+		var keeper: PetKeeper = PetKeeper.from_game_data()
+		for modifier: Modifier in keeper.stat_modifiers(PetKeeper.entry(account, pet_id)):
+			stats.block.add_modifier(modifier)
+	return stats
 
 
 ## 素質曲線有遞減時，在效果說明前面寫配點後的有效點數（含裝備等加成）；不遞減時只有效果說明。

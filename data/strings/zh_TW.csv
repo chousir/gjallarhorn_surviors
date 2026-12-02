@@ -534,7 +534,7 @@ UI_ATTR_RESET_DENY_PENDING,先確定或取消這次的配點，才能重置素�
 UI_CHARPANEL_CONFIRM,確定配點
 UI_CHARPANEL_ATTR_NOTE,素質點來自 Base 升級（升到 Lv.n 得 n÷5 取整 + 3 點）。素質越高，再加 1 點的消耗越多。按「確定配點」才會存檔，確定後不能退回；沒確定就關閉面板會取消。
 UI_CHARPANEL_DERIVED,衍生數值
-UI_CHARPANEL_DERIVED_NOTE,以本局等級 1 與穿著的裝備（含鑲在上面的卡片）計算；不含局內的技能、道具、神祇。
+UI_CHARPANEL_DERIVED_NOTE,以本局等級 1、穿著的裝備（含鑲在上面的卡片）與出戰的寵物計算；不含局內的技能、道具、神祇。
 UI_STAT_MAX_HP,最大 HP
 UI_STAT_MAX_HP_VALUE,%.0f
 UI_STAT_ATK,ATK
@@ -1156,8 +1156,6 @@ ACC_RUNE_ANKLET_NAME,符文腳環
 ACC_BONE_COLLAR_NAME,獸骨項圈
 ACC_THUNDER_SADDLEBAG_NAME,雷紋鞍袋
 ACC_ACORN_PACK_NAME,橡實背包
-SKILL_PET_WOLF_NAME,寵物撲咬
-SKILL_PET_GOAT_NAME,寵物雷擊
 UI_PET_STAGE_0,生疏
 UI_PET_STAGE_1,熟悉
 UI_PET_STAGE_2,親密
@@ -1206,13 +1204,12 @@ UI_PETS_PAGE_ACTIVE,出戰中
 UI_PETS_PAGE_STATE_ACTIVE,出戰中：跟著這個角色遠征。
 UI_PETS_PAGE_STATE_IDLE,休息中（點左邊的寵物出戰）。
 PET_RAVEN_EFFECT,魂晶與碎銀的拾取範圍 +{value}%
-PET_WOLF_EFFECT,每 {interval} 秒撲咬 {range} 公尺內最近的一隻敵人（攻擊力 × {value}%）
+PET_WOLF_EFFECT,爆擊率 +{value}%
 PET_GOAT_EFFECT,最大 HP +{value}%
 PET_SQUIRREL_EFFECT,局內碎銀獲取 +{value}%
 PET_RAVEN_ACCESSORY,每 {interval} 秒飛一圈，把全場的魂晶吸向你
-PET_WOLF_ACCESSORY,撲咬附帶緩速 {slow}%（{duration} 秒）
-PET_WOLF_ACCESSORY_EVOLVED,撲咬有 {chance}% 機率凍結敵人 {freeze} 秒
-PET_GOAT_ACCESSORY,每 {interval} 秒對身邊 {radius} 公尺的敵人雷擊（MATK × {ratio}%）
+PET_WOLF_ACCESSORY,爆擊傷害 +{value}%
+PET_GOAT_ACCESSORY,VIT +{points}
 PET_SQUIRREL_ACCESSORY,發現率 +{value}%
 UI_STATS_PAGE_DEALT,造成的傷害
 UI_STATS_PAGE_TAKEN,受到的傷害

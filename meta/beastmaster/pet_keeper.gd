@@ -24,12 +24,9 @@ const KEY_EVOLVED: String = "evolved"
 const KIND_EGG: String = "pet_egg"
 const KEY_PET: String = "pet"
 
-## 效果種類（pets.json 的 effect.kind／accessory_effect.kind）。
+## 效果種類（pets.json 的 effect.kind／accessory_effect.kind）。寵物只做輔助，沒有傷害類的效果。
 const EFFECT_STAT: String = "stat"
-const EFFECT_BITE: String = "bite"
-const EFFECT_BITE_STATUS: String = "bite_status"
 const EFFECT_SWEEP: String = "sweep"
-const EFFECT_THUNDER: String = "thunder"
 
 ## 數值修正的來源：SOURCE_PREFIX + 寵物 ID。
 const SOURCE_PREFIX: String = "pet:"
@@ -311,8 +308,9 @@ static func accessory_param(definition_data: Dictionary, pet: Dictionary, key: S
 	return float(effect.get(key, 0.0))
 
 
-## 數值類效果（基本效果與配件效果中 kind = stat 的）的修正，來源 pet:<ID>。這些數值都是「各來源相加」的比例
-## （hp_pct、pickup_radius、silver_gain、discovery），所以用 FLAT。
+## 數值類效果（基本效果與配件效果中 kind = stat 的）的修正，來源 pet:<ID>。這些數值都是「各來源相加」的
+## 比例（hp_pct、pickup_radius、silver_gain、discovery、crit_bonus、crit_damage_bonus）或素質點數（vit），
+## 所以用 FLAT。
 func stat_modifiers(pet: Dictionary) -> Array[Modifier]:
 	var result: Array[Modifier] = []
 	var id: String = str(pet.get(KEY_ID, ""))

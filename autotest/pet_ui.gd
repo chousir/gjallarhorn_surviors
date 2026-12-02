@@ -7,7 +7,8 @@ extends AutoTestScenario
 ## 4. 選幼渡鴉（未取得）：沒打倒過渡鴉女巫時來源寫「？？？」與說明（截圖 03）；帳號加上
 ##    slain:mini_raven_witch 的紀錄後重新整理，寫出渡鴉女巫與灰燼原野（截圖 03b）；沒有按鈕。
 ## 5. 回到幼狼：餵食 4 次 → 950（摯愛）→ 進化按一次是確認、再按一次進化成霜牙狼（截圖 04）；印記 200 − 4 − 20 − 16 − 60 = 100。
-## 6. Esc 關閉；帳號檔已存。C 角色面板 → 寵物頁 → 點霜牙狼出戰（截圖 05）；角色檔 pet = pet_wolf。
+## 6. Esc 關閉；帳號檔已存。C 角色面板 → 寵物頁 → 點霜牙狼出戰（截圖 05）；角色檔 pet = pet_wolf；
+##    狀態頁的爆擊率、爆擊傷害比出戰前高（霜牙狼 +7.5%、獸骨項圈進化 +10%）（截圖 06）。
 ## 7. 結算（直接呼叫 Session.settle_expedition，撿到幼渡鴉的蛋、陣亡）→ 孵化幼渡鴉、霜牙狼親密度 +25。
 ## 存檔放在 user://autotest_save/pet_ui，每次先清空。
 
@@ -141,7 +142,15 @@ func _evolve() -> void:
 	check(bool(PetKeeper.entry(panel.account, WOLF)[PetKeeper.KEY_EVOLVED]), "進化")
 	check_equal(panel.name_label.text, tr("PET_FROST_FANG_NAME"), "名稱換成霜牙狼")
 	check_equal(int(panel.account[PetKeeper.KEY_MARKS]), 100, "200 − 4 − 20 − 16 − 60")
-	check(panel.effect_label.text.contains("90"), "摯愛 60%% × 1.5（%s）" % panel.effect_label.text)
+	check(panel.effect_label.text.contains("7.5"), "摯愛爆擊率 5%% × 1.5（%s）" % panel.effect_label.text)
+	check_equal(
+		panel.effect_label.text,
+		tr("UI_PET_EFFECT") % tr("PET_WOLF_EFFECT").format({"value": "7.5"}),
+		"霜牙狼的效果是爆擊率"
+	)
+	check(
+		not panel.accessory_label.text.contains("{"), "配件說明的佔位都有填（%s）" % panel.accessory_label.text
+	)
 	await wait_seconds(0.2)
 	await screenshot("04_evolved")
 	await tap_action(&"pause")
@@ -160,6 +169,9 @@ func _character_tab() -> void:
 	var panel: CharacterPanel = _hub.hud.character_panel
 	if not check(panel.visible, "C → 角色面板"):
 		return
+	await _click(panel.tab_buttons[CharacterPanel.TAB_STATUS])
+	var crit_before: String = panel.derived_labels["crit_rate"].text
+	var crit_damage_before: String = panel.derived_labels["crit_damage"].text
 	await _click(panel.tab_buttons[CharacterPanel.TAB_PETS])
 	check(panel.pets_page.visible, "寵物頁")
 	check(not panel.pets_page.empty_label.visible, "有寵物")
@@ -171,6 +183,16 @@ func _character_tab() -> void:
 	await screenshot("05_pets_tab")
 	var saved: Dictionary = SaveManager.repository().load_character(str(Session.character["id"]))
 	check_equal(str(saved.get(PetKeeper.KEY_ACTIVE, "")), WOLF, "角色檔：pet")
+	await _click(panel.tab_buttons[CharacterPanel.TAB_STATUS])
+	var crit_after: String = panel.derived_labels["crit_rate"].text
+	var crit_damage_after: String = panel.derived_labels["crit_damage"].text
+	check(crit_after != crit_before, "狀態頁：爆擊率 %s → %s" % [crit_before, crit_after])
+	check(
+		crit_damage_after != crit_damage_before,
+		"狀態頁：爆擊傷害 %s → %s" % [crit_damage_before, crit_damage_after]
+	)
+	await wait_seconds(0.2)
+	await screenshot("06_status_crit")
 	await tap_action(&"pause")
 	await wait_frames(SETTLE_FRAMES)
 
