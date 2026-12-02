@@ -3,10 +3,12 @@ extends GutTest
 ## - 寶箱道具（S1.6-02）：每件都有合法的 group；加同一個 stat 的道具必須同組。
 ## - 寵物蛋（09-pets.md 2.1）：每隻寵物一個來源；每張正式地圖恰好一隻頭目＋該圖的災主，沒有一般怪或菁英。
 ## - 寵物效果（09-pets.md 第 3 節）：只有輔助類（stat、sweep），stat 是數值 ID 而且不是傷害類。
+## - 怪物招式：扇形（cone）不追蹤，每隻怪物的招式表、各階段與技能庫的預設值，track 都是 0 或不寫。
 
 const DataRules = preload("res://tests/gates/data_rules.gd")
 const RUN_ITEMS_PATH: String = "res://data/draft/run_items.json"
 const PETS_PATH: String = "res://data/pets.json"
+const MONSTERS_DIR: String = "res://data/monsters/"
 const SAMPLE_MAPS: Dictionary = {
 	"map_a": {"minibosses": ["mini_a1", "mini_a2"], "calamity": "boss_a"},
 	"map_b": {"minibosses": ["mini_b1"], "calamity": "boss_b"},
@@ -129,4 +131,42 @@ func test_pet_effects() -> void:
 	var pets: Array = _read_json(PETS_PATH).get("pets", [])
 	assert_gt(pets.size(), 0, "讀到寵物")
 	var problems: PackedStringArray = DataRules.pet_effect_problems(pets, known)
+	assert_eq(problems, PackedStringArray(), "\n".join(problems))
+
+
+func test_self_check_cone_track() -> void:
+	var good: Array = [
+		{
+			"id": "boss_a",
+			"skills": [{"id": "cone"}, {"id": "line_charge", "track": 0.3}],
+			"phases": [{"skills": [{"id": "cone", "track": 0.0}, {"id": "pounce", "track": 0.2}]}],
+		},
+		{"id": "mob_a", "skills": [{"id": "cone", "track": 0}]},
+	]
+	var library: Array = [{"id": "cone", "params": {"windup": 0.8}}]
+	assert_eq(DataRules.cone_track_problems(good, library), PackedStringArray(), "好樣本通過")
+	var base: Array = good.duplicate(true)
+	base[0]["skills"][0]["track"] = 0.4
+	assert_eq(DataRules.cone_track_problems(base, library).size(), 1, "招式表的扇形追蹤擋下")
+	var phase: Array = good.duplicate(true)
+	phase[0]["phases"][0]["skills"][0]["track"] = 0.3
+	assert_eq(DataRules.cone_track_problems(phase, library).size(), 1, "第二階段的扇形追蹤擋下")
+	var tracked_library: Array = [{"id": "cone", "params": {"track": 0.2}}]
+	assert_eq(DataRules.cone_track_problems(good, tracked_library).size(), 1, "技能庫的預設追蹤擋下")
+
+
+func test_cone_track() -> void:
+	var monsters: Array = []
+	var abilities: Array = []
+	for file: String in DirAccess.get_files_at(MONSTERS_DIR):
+		if not file.ends_with(".json"):
+			continue
+		var data: Dictionary = _read_json(MONSTERS_DIR + file)
+		abilities.append_array(data.get("abilities", []))
+		for key: String in data:
+			if key != "abilities" and data[key] is Array:
+				monsters.append_array(data[key])
+	assert_gt(monsters.size(), 0, "讀到怪物")
+	assert_gt(abilities.size(), 0, "讀到技能庫")
+	var problems: PackedStringArray = DataRules.cone_track_problems(monsters, abilities)
 	assert_eq(problems, PackedStringArray(), "\n".join(problems))

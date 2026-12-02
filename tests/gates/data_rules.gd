@@ -117,3 +117,39 @@ static func pet_effect_problems(pets: Array, known: PackedStringArray) -> Packed
 				if stat.begins_with(prefix):
 					problems.append("%s 的 %s：%s 是傷害類" % [pet_id, key, stat])
 	return problems
+
+
+## 扇形招式不追蹤（使用者 2026-11-30 的回覆：扇形追蹤躲不過）：每隻怪物的招式表（含各階段）與技能庫
+## 的預設值裡，cone 的 track 必須是 0 或不寫。monsters：怪物資料清單；abilities：技能庫的 abilities。
+static func cone_track_problems(monsters: Array, abilities: Array) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	for entry: Variant in abilities:
+		var ability: Dictionary = entry if entry is Dictionary else {}
+		var params: Dictionary = (
+			ability.get("params", {}) if ability.get("params") is Dictionary else {}
+		)
+		if str(ability.get("id", "")) == "cone" and float(params.get("track", 0.0)) != 0.0:
+			problems.append("技能庫的 cone：track %s 必須是 0" % str(params["track"]))
+	for entry: Variant in monsters:
+		var data: Dictionary = entry if entry is Dictionary else {}
+		var monster_id: String = str(data.get("id", "?"))
+		var tables: Array = [["招式表", data.get("skills", [])]]
+		var phases: Array = data.get("phases", []) if data.get("phases") is Array else []
+		for k: int in phases.size():
+			var phase: Dictionary = phases[k] if phases[k] is Dictionary else {}
+			tables.append(["第 %d 階段" % (k + 2), phase.get("skills", [])])
+		for table: Array in tables:
+			var skills: Array = table[1] if table[1] is Array else []
+			for skill: Variant in skills:
+				if (
+					skill is Dictionary
+					and str(skill.get("id", "")) == "cone"
+					and float(skill.get("track", 0.0)) != 0.0
+				):
+					problems.append(
+						(
+							"%s 的%s：cone 的 track %s 必須是 0 或不寫"
+							% [monster_id, table[0], str(skill["track"])]
+						)
+					)
+	return problems

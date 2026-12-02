@@ -276,6 +276,11 @@
 
 **驗收**：`test_boss_moves`、`test_deeps_abilities`；情境 `deeps_boss` 截圖第二階段的連發。
 
+**實作紀錄**（2026-12-02）：
+- 資料照上面的數值改；扇形的 `track` 直接拿掉（不寫 = 0）。衝撞的連發用現有的 `combo`（每段重新瞄準、預警完整），不用新程式；間隔 0.6 秒長於衝刺 0.5 秒，第二段不會在衝刺途中開始。凍結快照的兩個怪物檔照 WP6C.1 只手改這幾個鍵。
+- 閘門 `test_gate_data_rules.test_cone_track`（檢查邏輯 `data_rules.cone_track_problems`）：每隻怪物的招式表、各階段與技能庫的預設值，`cone` 的 `track` 都是 0 或不寫；自測 `test_self_check_cone_track`。
+- 新增 `test_boss_ai.test_combo_segments_keep_full_windup`：連招每一段的預警都是完整的 windup，兩段相隔 windup + interval。
+
 ### WP6D.8 規範落地：閘門與註解
 
 **CLAUDE.md**（建立本規劃的 commit 已寫入「程式慣例」）：
@@ -348,7 +353,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 - [x] 寵物只剩輔助效果（WP6D.4）
 - [x] 怒吼冷卻 30 秒；天賦重置跳確認視窗；不可逆操作盤點（WP6D.5）
 - [x] 頭目紅框、災主深紅脈動、預備時變亮（WP6D.6）
-- [ ] 扇形不追蹤；法夫尼爾之影第二階段節奏（WP6D.7）
+- [x] 扇形不追蹤；法夫尼爾之影第二階段節奏（WP6D.7）
 - [ ] 註解閘門擴充、`gate-inventory.md`（WP6D.8）
 - [ ] 矩陣、報告、`stress_600` 不退步；追溯表、`check.ps1` 全綠（WP6D.9）
 

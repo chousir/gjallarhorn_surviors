@@ -703,7 +703,6 @@
 					"angle_deg": 60.0,
 					"damage": 110.0,
 					"cooldown": 6.0,
-					"track": 0.4,
 					"element": "fire"
 				},
 				{
@@ -744,7 +743,7 @@
 			"phases": [
 				{
 					"hp_below": 0.5,
-					"tempo": 0.85,
+					"tempo": 1.0,
 					"skills": [
 						{
 							"id": "slam",
@@ -769,11 +768,10 @@
 							"angle_deg": 60.0,
 							"damage": 110.0,
 							"cooldown": 9.0,
-							"track": 0.4,
 							"element": "fire",
 							"combo": {
-								"repeat": 3.0,
-								"interval": 0.5
+								"repeat": 2.0,
+								"interval": 1.0
 							}
 						},
 						{
@@ -801,7 +799,11 @@
 							"width": 3.0,
 							"damage": 110.0,
 							"dash_time": 0.5,
-							"cooldown": 7.0
+							"cooldown": 7.0,
+							"combo": {
+								"repeat": 2.0,
+								"interval": 0.6
+							}
 						},
 						{
 							"id": "summon",

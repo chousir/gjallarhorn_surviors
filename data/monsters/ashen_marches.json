@@ -597,8 +597,7 @@
 					"radius": 8.0,
 					"angle_deg": 70.0,
 					"damage": 78.0,
-					"cooldown": 6.0,
-					"track": 0.3
+					"cooldown": 6.0
 				},
 				{
 					"id": "slam",
@@ -630,8 +629,7 @@
 							"radius": 8.0,
 							"angle_deg": 70.0,
 							"damage": 78.0,
-							"cooldown": 6.0,
-							"track": 0.3
+							"cooldown": 6.0
 						},
 						{
 							"id": "slam",

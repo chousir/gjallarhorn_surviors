@@ -199,6 +199,38 @@ func test_combo_reaims_every_time() -> void:
 	assert_true(directions[1].dot(directions[2]) < 0.5, "第 3 段重新瞄準")
 
 
+## 連招的每一段都有完整的預警（不因為是後段就縮短）；下一段在上一段出招後 interval 秒才開始預備。
+func test_combo_segments_keep_full_windup() -> void:
+	var windup: float = 0.9
+	var interval: float = 0.6
+	var charge: Dictionary = {
+		"id": "line_charge",
+		"windup": windup,
+		"length": 6.0,
+		"dash_time": 0.5,
+		"combo": {"repeat": 2.0, "interval": interval}
+	}
+	var boss: BossController = _boss([charge], Vector2(6.0, 0.0))
+	var seen: Array[HazardField.Hazard] = []
+	var started: PackedFloat32Array = []
+	var elapsed: float = 0.0
+	for k: int in roundi(20.0 / DELTA):
+		_battle.step(DELTA, VIEW)
+		elapsed += DELTA
+		for hazard: HazardField.Hazard in _battle.hazards.hazards:
+			if not seen.has(hazard):
+				seen.append(hazard)
+				started.append(elapsed)
+		if boss.attacks_done >= 1:
+			break
+	assert_eq(boss.casts_done, 2, "連放 2 段")
+	assert_eq(seen.size(), 2, "2 個預警")
+	for hazard: HazardField.Hazard in seen:
+		assert_almost_eq(hazard.windup, windup, EPSILON, "每一段的預警都是完整的 %.1f 秒" % windup)
+	if started.size() == 2:
+		assert_almost_eq(started[1] - started[0], windup + interval, DELTA * 2.0, "兩段相隔：預警 + 間隔")
+
+
 func test_track_locks_before_release() -> void:
 	var boss: BossController = _boss(
 		[{"id": "cone", "windup": 1.0, "track": 0.4}], Vector2(6.0, 0.0)
