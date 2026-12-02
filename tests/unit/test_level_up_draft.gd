@@ -232,7 +232,7 @@ func _fire_test_bolt(battle: Battle, pierce: float) -> void:
 	if pierce > 0.0:
 		battle.projectiles.set_last_pierce(pierce)
 	for k: int in 120:
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 
 
 func test_pierce_hits_each_overlapping_enemy_once() -> void:
@@ -292,7 +292,7 @@ func _gain_levels(battle: Battle, levels: int) -> void:
 		)
 	battle.pickups.drop(battle.motor.position, xp + 0.01)
 	for k: int in 10:
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		if battle.run.level > 1 or battle.is_over():
 			return
 
@@ -305,7 +305,7 @@ func test_multiple_levels_queue_and_pause() -> void:
 	assert_eq(_battle.pending_levels, 2, "排了兩次選卡")
 	var elapsed: float = _battle.run.elapsed
 	for k: int in 30:
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	assert_almost_eq(_battle.run.elapsed, elapsed, EPSILON, "選卡期間計時停止")
 	var first: Array[DraftCard] = _battle.current_draft()
 	assert_eq(first.size(), 3, "三張卡")
@@ -325,7 +325,7 @@ func test_multiple_levels_queue_and_pause() -> void:
 		)
 	_battle.choose_card(0)
 	assert_false(_battle.awaiting_draft(), "處理完")
-	_battle.step(DELTA, VIEW)
+	_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	assert_gt(_battle.run.elapsed, elapsed, "選完繼續計時")
 
 

@@ -61,7 +61,7 @@ func _dummy(at: Vector2) -> int:
 
 func _run(seconds: float) -> void:
 	for k: int in roundi(seconds / DELTA):
-		_battle.step(DELTA, Rect2(-24.0, -14.0, 48.0, 28.0))
+		_battle.step(DELTA, ViewFrame.from_rect(Rect2(-24.0, -14.0, 48.0, 28.0)))
 
 
 func _damage_of(skill_id: String) -> float:
@@ -85,7 +85,7 @@ func test_basic_attack_interval_follows_weapon() -> void:
 	assert_almost_eq(battle.basic_attack_interval(), expected, EPSILON, "單手劍 1.0 秒")
 	battle.stats.weapon_class = "two_hand_sword"
 	assert_almost_eq(battle.basic_attack_interval(), 1.25 * 100.0 / 103.19, EPSILON, "雙手劍 1.25 秒")
-	battle.step(DELTA, Rect2(-24.0, -14.0, 48.0, 28.0))
+	battle.step(DELTA, ViewFrame.from_rect(Rect2(-24.0, -14.0, 48.0, 28.0)))
 	assert_almost_eq(battle.attack.interval, 1.25 * 100.0 / 103.19, EPSILON, "每一步更新普攻的間隔")
 
 

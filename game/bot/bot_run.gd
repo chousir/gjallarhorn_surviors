@@ -101,7 +101,7 @@ func advance() -> void:
 			battle.run.abandoned = true
 		return
 	battle.move_player(bot.decide(battle, delta), delta)
-	battle.step(delta, ViewFrame.around(battle.motor.position, view_half).aabb())
+	battle.step(delta, ViewFrame.around(battle.motor.position, view_half))
 	observe(delta)
 
 

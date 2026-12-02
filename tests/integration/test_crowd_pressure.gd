@@ -220,11 +220,9 @@ func _make_battle(class_id: String) -> Battle:
 	return battle
 
 
-func _view() -> Rect2:
-	return (
-		ViewFrame
-		. around(PLAYER_SPOT, ViewFrame.half_from(GameData.get_balance_section("camera")))
-		. aabb()
+func _view() -> ViewFrame:
+	return ViewFrame.around(
+		PLAYER_SPOT, ViewFrame.half_from(GameData.get_balance_section("camera"))
 	)
 
 

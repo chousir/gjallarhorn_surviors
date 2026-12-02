@@ -42,7 +42,7 @@ func _run(class_id: String, seed_value: int) -> Dictionary:
 			battle.choose_card(0)
 			continue
 		battle.move_player(_decide(battle, bot), DELTA)
-		var view: Rect2 = ViewFrame.around(battle.motor.position, view_half).aabb()
+		var view: ViewFrame = ViewFrame.around(battle.motor.position, view_half)
 		battle.step(DELTA, view)
 		var now: float = battle.run.elapsed
 		if float(result["affordable_at"]) < 0.0 and battle.silver_earned >= first_price:

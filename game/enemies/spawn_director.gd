@@ -157,7 +157,7 @@ func boss_times() -> PackedFloat32Array:
 
 
 ## 前進一步（取代 EnemySpawner.step 的生成；回收仍由 EnemySpawner 做）。
-func step(battle: Battle, delta: float, view: Rect2) -> void:
+func step(battle: Battle, delta: float, view: ViewFrame) -> void:
 	announcements.clear()
 	if delta <= 0.0:
 		return
@@ -204,13 +204,13 @@ func step_bosses(battle: Battle, delta: float) -> void:
 
 
 ## 讓第 k 個頭目立刻登場（計時到了、情境與除錯用），回傳索引；放不下時回傳 NONE（下一步再試）。
-func spawn_boss(battle: Battle, k: int, view: Rect2) -> int:
+func spawn_boss(battle: Battle, k: int, view: ViewFrame) -> int:
 	var enemies: EnemyManager = battle.enemies
 	var type_index: int = _boss_types[k]
 	if type_index < 0:
 		return EnemyManager.NONE
 	var point: Vector2 = battle.spawner.pick_position(
-		view.grow(_boss_margin), enemies.type_radius[type_index]
+		view.grown(_boss_margin), enemies.type_radius[type_index]
 	)
 	if not point.is_finite():
 		return EnemyManager.NONE
@@ -272,7 +272,7 @@ func announce(kind: String, id: String, text: String = "") -> void:
 
 ## 生一隻菁英，回傳索引。near 有限時生在它附近（菁英小隊），否則生在畫面外的環帶上。
 ## 種類依目前時段的權重抽；抽不到位置或已達容量時回傳 NONE。
-func spawn_elite(battle: Battle, view: Rect2, near: Vector2) -> int:
+func spawn_elite(battle: Battle, view: ViewFrame, near: Vector2) -> int:
 	var enemies: EnemyManager = battle.enemies
 	var weights: PackedFloat32Array = _segment_weights[segment_at(elapsed)].duplicate()
 	for type_index: int in weights.size():
@@ -297,7 +297,7 @@ func spawn_elite(battle: Battle, view: Rect2, near: Vector2) -> int:
 
 ## 依權重抽一種怪，在畫面外生一隻（成群的怪生一群，散在 group_spread 內）。回傳生了幾隻。
 ## limit：最多生幾隻（含成群）。
-func spawn_from(battle: Battle, weights: PackedFloat32Array, view: Rect2, limit: int) -> int:
+func spawn_from(battle: Battle, weights: PackedFloat32Array, view: ViewFrame, limit: int) -> int:
 	var type_index: int = battle.rng.pick_weighted(weights)
 	if type_index < 0 or limit <= 0:
 		return 0
@@ -329,7 +329,7 @@ func spawn_group(battle: Battle, type_index: int, point: Vector2, limit: int) ->
 	return spawned
 
 
-func _spawn_normal(battle: Battle, delta: float, view: Rect2) -> void:
+func _spawn_normal(battle: Battle, delta: float, view: ViewFrame) -> void:
 	var enemies: EnemyManager = battle.enemies
 	var room: int = calamity.room(enemies) if calamity.active else _normal_cap - enemies.count
 	if room <= 0:

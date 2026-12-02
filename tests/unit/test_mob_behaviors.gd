@@ -215,7 +215,7 @@ func test_archer_arrows_hit_the_player_through_battle() -> void:
 	var start: float = battle.run.hp
 	var lowest: float = start
 	for k: int in 360:
-		battle.step(DELTA, Rect2(-30.0, -20.0, 60.0, 40.0))
+		battle.step(DELTA, ViewFrame.from_rect(Rect2(-30.0, -20.0, 60.0, 40.0)))
 		lowest = minf(lowest, battle.run.hp)
 	gut.p(
 		(

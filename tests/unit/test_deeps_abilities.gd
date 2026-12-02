@@ -228,6 +228,6 @@ func test_burning_remains_leaves_fire_on_death() -> void:
 	# 玩家站在火裡 2 秒：有受傷紀錄。
 	var hp_before: float = battle.run.hp
 	for k: int in 120:
-		battle.step(DELTA, Rect2(-24.0, -14.0, 48.0, 28.0))
+		battle.step(DELTA, ViewFrame.from_rect(Rect2(-24.0, -14.0, 48.0, 28.0)))
 	assert_gt(battle.damage_taken.hit_counts[source], 0, "站在火裡會被燒")
 	assert_lt(battle.run.hp, hp_before)

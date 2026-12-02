@@ -279,7 +279,7 @@ func test_blood_flurry_lifesteal_ignores_overkill() -> void:
 	_battle.enemies.hp[index] = 5.0
 	_battle.run.hp = 50.0
 	for k: int in 2:
-		_battle.step(DELTA, Rect2(-24.0, -14.0, 48.0, 28.0))
+		_battle.step(DELTA, ViewFrame.from_rect(Rect2(-24.0, -14.0, 48.0, 28.0)))
 	assert_eq(flurry.cast_count, 1, "施放")
 	assert_gt(float(_battle.run.damage_by_source.get("sw_blood_flurry", 0.0)), 5.0, "傷害數字是整下")
 	assert_almost_eq(_battle.run.hp, 50.0 + 5.0 * flurry.param("lifesteal"), 0.01, "只回 5 × 比例")

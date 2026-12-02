@@ -58,6 +58,14 @@
 
 **驗收**：`test_spawn_rotation`：yaw 90° 與 37° 時，生成點都在旋轉後的視野＋邊距之外，回收也用旋轉後的矩形；yaw 0 的結果與改動前逐位元相同。
 
+**實作紀錄**（2026-12-02）：
+- `battle.step(delta, view: ViewFrame)` 直接收視野，**沒有另做 `set_view_frame`**（沒有其他地方要讀目前的視野）。生成器、事件、頭目的公開函式（`pick_position`、`spawn_batch`、`spawn_elite`、`spawn_boss`、`spawn_from`、`trigger_siege`）都改收 `ViewFrame`；固定矩形用 `ViewFrame.from_rect(rect)`（yaw 0）。
+- 在局部座標算完、通過前才 `to_world`，亂數的呼叫順序不變；障礙物、地圖範圍、走得到的檢查都用世界座標。回收照舊用含四邊的 `_inside`（`ViewFrame.contains` 不含右、下兩邊），點先 `to_local`。
+- 遊戲內是 `Arena.view_frame()`：pivot = `camera.focus`（平滑、夾限後），yaw 0（鏡頭還沒有 yaw，WP6E.3 接上）；寬螢幕半寬 `CameraMath.logic_half`（16:9 就是 24）。
+- 6 個情境的 `spawn_batch`／`pick_position`／`spawn_elite` 暫時包 `ViewFrame.from_rect(camera.view_bounds())`，行為不變；改用 `Arena.view_frame()` 是 WP6E.3 的「連帶」。
+- 遊戲內的生怪帶變了（不在凍結基準內）：前方 19.1 → 17 公尺、後方 14 → 17 公尺、左右不變（評估報告第 3.0 節）。
+- 驗證：`balance_report` 前後除了產生時間完全相同；`test_bot_run` 與全部測試不變。反向檢查：拿掉 `to_world`／`to_local` 時 `test_spawn_rotation` 會失敗。
+
 ### WP6E.3 環繞鏡頭
 
 **改動**（`game/camera/follow_camera.gd` 擴充，類別名不變）：
@@ -170,7 +178,7 @@
 
 ## 6. 階段驗收清單
 
-- [ ] 邏輯視野與鏡頭脫鉤；yaw 0 位元一致（WP6E.1、6E.2）
+- [x] 邏輯視野與鏡頭脫鉤；yaw 0 位元一致（WP6E.1、6E.2）
 - [ ] 右鍵旋轉、俯角 40°～70°、滾輪縮放與上限、重設（WP6E.3）
 - [ ] WASD 相對鏡頭、小地圖、主城、設定（WP6E.4）
 - [ ] `camera_orbit`：生成那一幀入鏡計數 0（WP6E.4）

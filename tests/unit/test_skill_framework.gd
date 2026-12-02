@@ -68,7 +68,7 @@ func _spawn(type_index: int, at: Vector2) -> int:
 ## 推進 seconds 秒（每步都完整走 Battle.step）。
 func _run(seconds: float) -> void:
 	for k: int in roundi(seconds / DELTA):
-		_battle.step(DELTA, Rect2(-24.0, -14.0, 48.0, 28.0))
+		_battle.step(DELTA, ViewFrame.from_rect(Rect2(-24.0, -14.0, 48.0, 28.0)))
 
 
 func _damage_of(skill_id: String) -> float:

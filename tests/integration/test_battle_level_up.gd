@@ -36,12 +36,8 @@ func _make_battle(class_id: String, seed_value: int = SEEDS[0]) -> Battle:
 	)
 
 
-func _view_around(position: Vector2) -> Rect2:
-	return (
-		ViewFrame
-		. around(position, ViewFrame.half_from(GameData.get_balance_section("camera")))
-		. aabb()
-	)
+func _view_around(position: Vector2) -> ViewFrame:
+	return ViewFrame.around(position, ViewFrame.half_from(GameData.get_balance_section("camera")))
 
 
 ## 讓 bot 玩到 target 等級、死亡或時間用完；回傳 [到達等級的時間（沒到達為 -1）, 每一級的到達時間]。

@@ -240,7 +240,7 @@ func _elite() -> void:
 	_battle.combat_enabled = false
 	enemies.clear()
 	var view: Rect2 = _arena.camera.view_bounds()
-	var index: int = _battle.spawner.spawn_elite(view)
+	var index: int = _battle.spawner.spawn_elite(ViewFrame.from_rect(view))
 	if not check(index != EnemyManager.NONE, "生成器生出一隻菁英"):
 		return
 	var type_index: int = enemies.types[index]

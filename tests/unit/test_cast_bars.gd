@@ -35,7 +35,7 @@ func test_progress_runs_from_zero_to_release() -> void:
 	assert_eq(battle.skills.cast_progress(0), -1.0, "還沒詠唱")
 	var seen: PackedFloat32Array = []
 	for k: int in 120:
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		var progress: float = battle.skills.cast_progress(0)
 		if progress >= 0.0:
 			seen.append(progress)
@@ -59,7 +59,7 @@ func test_instant_skills_never_show() -> void:
 		battle.enemies.type_index_of(GRUNT), battle.motor.position + Vector2(4.0, 0.0)
 	)
 	for k: int in 180:
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		assert_eq(battle.skills.cast_progress(0), -1.0, "詠唱時間為 0 不顯示")
 	assert_gt(battle.skills.skills[0].cast_count, 0, "有放出來")
 

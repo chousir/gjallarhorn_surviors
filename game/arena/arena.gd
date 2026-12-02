@@ -117,6 +117,9 @@ var proving_panel: ProvingPanel = null
 
 var _turn_rate: float = 0.0
 var _swing_show_time: float = 0.0
+## 邏輯視野的基本半寬（camera.json）與生怪帶的內距（spawner.view_margin），寬螢幕加寬用。
+var _view_half: Vector2 = Vector2.ZERO
+var _view_margin: float = 0.0
 var _swing_timer: float = 0.0
 ## 目前扇形網格的半角（-1 = 還沒建立）與已顯示過的橫掃次數。
 var _swing_half_arc: float = -1.0
@@ -217,6 +220,8 @@ func _ready() -> void:
 	_build_swing()
 	camera.configure(GameData.get_balance_section("camera"), map.bounds)
 	camera.snap_to(motor.position)
+	_view_half = ViewFrame.half_from(GameData.get_balance_section("camera"))
+	_view_margin = float(GameData.get_balance_section("spawner").get("view_margin", 0.0))
 	_enemy_view.setup(enemies, battle.roster, map.bounds)
 	_enemy_view.director = battle.director
 	_projectile_view.setup(battle.projectiles, map.bounds)
@@ -483,7 +488,7 @@ func _process(frame_delta: float) -> void:
 		)
 		battle.move_player(input_direction, delta)
 		camera.follow(motor.position, delta)
-		battle.step(delta, camera.view_bounds())
+		battle.step(delta, view_frame())
 	var clock: int = Time.get_ticks_usec()
 	_enemy_view.sync()
 	clock = _view_lap(VIEW_TIMING_ENEMIES, clock)
@@ -579,6 +584,16 @@ func _view_lap(stage: int, since: int) -> int:
 	var now: int = Time.get_ticks_usec()
 	view_timings[stage] = now - since
 	return now
+
+
+## 邏輯視野：以平滑後的鏡頭焦點為中心；寬螢幕時半寬加寬到蓋住鏡頭照到的地面（CameraMath.logic_half）。
+func view_frame() -> ViewFrame:
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	var aspect: float = size.x / size.y if size.y > 0.0 else 1.0
+	var half: Vector2 = CameraMath.logic_half(
+		_view_half, camera.pitch_deg, camera.distance, camera.fov, aspect, _view_margin
+	)
+	return ViewFrame.around(camera.focus, half)
 
 
 ## 畫面座標（視埠座標）→ 地面上的 XZ 位置；照不到地面時回傳 null。

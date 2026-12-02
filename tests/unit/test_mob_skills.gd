@@ -102,7 +102,7 @@ func test_normal_mob_slam_warns_then_hits() -> void:
 	var warned: bool = false
 	var stood_still: bool = false
 	for k: int in roundi(3.0 / DELTA):
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		for hazard: HazardField.Hazard in battle.hazards.hazards:
 			if hazard.damage > 0.0 and not hazard.resolved:
 				warned = true
@@ -122,7 +122,7 @@ func test_plain_mob_never_casts() -> void:
 	var enemies: EnemyManager = battle.enemies
 	enemies.spawn(enemies.type_index_of("mob_draugr"), Vector2(1.5, 0.0))
 	for k: int in roundi(3.0 / DELTA):
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	assert_eq(battle.hazards.total_resolved, 0, "沒有技能就沒有預警範圍")
 
 
@@ -135,7 +135,7 @@ func test_cast_limit() -> void:
 		enemies.spawn(draugr, Vector2(1.5, 0.0).rotated(TAU * k / 3.0))
 	var most: int = 0
 	for k: int in roundi(2.0 / DELTA):
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		var warning: int = 0
 		for hazard: HazardField.Hazard in battle.hazards.hazards:
 			warning += 1 if not hazard.resolved else 0

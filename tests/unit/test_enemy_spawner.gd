@@ -74,7 +74,7 @@ func test_positions_are_on_the_band_outside_the_view() -> void:
 	var sides: Dictionary[String, int] = {"top": 0, "bottom": 0, "left": 0, "right": 0}
 	var placed: int = 0
 	for index: int in 2000:
-		var point: Vector2 = spawner.pick_position(VIEW, 0.5)
+		var point: Vector2 = spawner.pick_position(ViewFrame.from_rect(VIEW), 0.5)
 		if not point.is_finite():
 			continue
 		placed += 1
@@ -102,7 +102,7 @@ func test_positions_are_on_the_band_outside_the_view() -> void:
 
 func test_no_position_when_band_is_outside_the_map() -> void:
 	var spawner: EnemySpawner = _make_spawner(2)
-	var whole_map: Rect2 = Rect2(-50.0, -50.0, 100.0, 100.0)
+	var whole_map: ViewFrame = ViewFrame.from_rect(Rect2(-50.0, -50.0, 100.0, 100.0))
 	assert_false(spawner.pick_position(whole_map, 0.5).is_finite(), "環帶全在地圖外時抽不到位置")
 	assert_eq(spawner.spawn_batch(10, whole_map), 0, "也就不會生成")
 	assert_eq(_manager.count, 0, "場上沒有怪")
@@ -111,7 +111,7 @@ func test_no_position_when_band_is_outside_the_map() -> void:
 func test_band_partly_outside_the_map_still_spawns_inside() -> void:
 	var spawner: EnemySpawner = _make_spawner(3)
 	# 畫面在地圖右下角：環帶的右側與下側都在地圖外。
-	var corner_view: Rect2 = Rect2(20.0, 30.0, 33.0, 23.0)
+	var corner_view: ViewFrame = ViewFrame.from_rect(Rect2(20.0, 30.0, 33.0, 23.0))
 	var spawned: int = spawner.spawn_batch(60, corner_view)
 	assert_gt(spawned, 20, "仍然生成了一部分（%d／60）" % spawned)
 	for index: int in _manager.count:
@@ -125,7 +125,7 @@ func test_rate_grows_linearly_with_time() -> void:
 	assert_almost_eq(spawner.current_rate(), 2.0, EPSILON, "起始生成率")
 	var total: int = 0
 	for index: int in 600:
-		total += spawner.step(0.05, VIEW)
+		total += spawner.step(0.05, ViewFrame.from_rect(VIEW))
 	assert_almost_eq(spawner.elapsed, 30.0, 0.01, "經過 30 秒")
 	assert_almost_eq(spawner.current_rate(), 5.0, 0.01, "30 秒後：2 + 6 × 0.5")
 	# 生成率從 2 線性升到 5，30 秒的期望值是 105 隻；少數幾隻可能因為抽不到位置而放棄。
@@ -136,13 +136,13 @@ func test_rate_grows_linearly_with_time() -> void:
 func test_stops_at_max_alive_and_resumes_after_kills() -> void:
 	var spawner: EnemySpawner = _make_spawner(5, {"base_rate": 100.0})
 	for index: int in 100:
-		spawner.step(0.05, VIEW)
+		spawner.step(0.05, ViewFrame.from_rect(VIEW))
 	assert_eq(_manager.count, 50, "到達同時上限就不再生成")
 	for index: int in 10:
 		_manager.damage(index, 1000.0)
 	_manager.step(0.01, Vector2.ZERO, 0.45)
 	assert_eq(_manager.count, 40, "打死 10 隻")
-	spawner.step(0.05, VIEW)
+	spawner.step(0.05, ViewFrame.from_rect(VIEW))
 	assert_eq(_manager.count, 45, "下一步只補上這一步該生成的量（100／秒 × 0.05 秒），不會一次補滿")
 
 
@@ -150,23 +150,23 @@ func test_disabled_spawner_does_nothing() -> void:
 	var spawner: EnemySpawner = _make_spawner(6)
 	spawner.enabled = false
 	for index: int in 100:
-		assert_eq(spawner.step(0.05, VIEW), 0, "停用時不生成")
+		assert_eq(spawner.step(0.05, ViewFrame.from_rect(VIEW)), 0, "停用時不生成")
 	assert_almost_eq(spawner.elapsed, 0.0, EPSILON, "也不計時")
-	assert_eq(spawner.spawn_batch(5, VIEW), 5, "但仍可指定數量生成")
+	assert_eq(spawner.spawn_batch(5, ViewFrame.from_rect(VIEW)), 5, "但仍可指定數量生成")
 
 
 func test_spawn_batch_ignores_max_alive_but_not_capacity() -> void:
 	var spawner: EnemySpawner = _make_spawner(7)
-	assert_eq(spawner.spawn_batch(200, VIEW), 200, "指定 200 隻（超過同時上限 50）")
+	assert_eq(spawner.spawn_batch(200, ViewFrame.from_rect(VIEW)), 200, "指定 200 隻（超過同時上限 50）")
 	assert_eq(_manager.count, 200, "場上 200 隻")
-	var more: int = spawner.spawn_batch(500, VIEW)
+	var more: int = spawner.spawn_batch(500, ViewFrame.from_rect(VIEW))
 	assert_eq(_manager.count, 400, "不超過 EnemyManager 的容量")
 	assert_eq(more, 200, "回傳實際生成的數量")
 
 
 func test_types_follow_spawn_weights() -> void:
 	var spawner: EnemySpawner = _make_spawner(8)
-	spawner.spawn_batch(400, VIEW)
+	spawner.spawn_batch(400, ViewFrame.from_rect(VIEW))
 	var counts: PackedInt32Array = [0, 0, 0]
 	for index: int in _manager.count:
 		counts[_manager.types[index]] += 1
@@ -175,15 +175,15 @@ func test_types_follow_spawn_weights() -> void:
 
 
 func test_same_seed_spawns_the_same_horde() -> void:
-	_make_spawner(99).spawn_batch(80, VIEW)
+	_make_spawner(99).spawn_batch(80, ViewFrame.from_rect(VIEW))
 	var first_positions: PackedVector2Array = _manager.positions.slice(0, _manager.count)
 	var first_types: PackedInt32Array = _manager.types.slice(0, _manager.count)
 	_manager.clear()
-	_make_spawner(99).spawn_batch(80, VIEW)
+	_make_spawner(99).spawn_batch(80, ViewFrame.from_rect(VIEW))
 	assert_eq(_manager.positions.slice(0, _manager.count), first_positions, "同種子：位置完全相同")
 	assert_eq(_manager.types.slice(0, _manager.count), first_types, "同種子：種類完全相同")
 	_manager.clear()
-	_make_spawner(100).spawn_batch(80, VIEW)
+	_make_spawner(100).spawn_batch(80, ViewFrame.from_rect(VIEW))
 	assert_ne(_manager.positions.slice(0, _manager.count), first_positions, "不同種子：位置不同")
 
 
@@ -222,7 +222,7 @@ func test_reachable_positions_only() -> void:
 	var placed: int = 0
 	var bad: int = 0
 	for index: int in 10000:
-		var point: Vector2 = spawner.pick_position(VIEW, 0.75)
+		var point: Vector2 = spawner.pick_position(ViewFrame.from_rect(VIEW), 0.75)
 		if not point.is_finite():
 			continue
 		placed += 1
@@ -241,7 +241,7 @@ func test_reachable_positions_only() -> void:
 	var in_room: int = 0
 	var detour: int = 0
 	for index: int in 10000:
-		var point: Vector2 = unchecked.pick_position(VIEW, 0.75)
+		var point: Vector2 = unchecked.pick_position(ViewFrame.from_rect(VIEW), 0.75)
 		if not point.is_finite():
 			continue
 		if room.has_point(point):
@@ -255,4 +255,4 @@ func test_reachable_positions_only() -> void:
 func test_reachability_skipped_before_first_flow_result() -> void:
 	var spawner: EnemySpawner = _make_spawner(12, {"max_path_ratio": 2.0})
 	assert_eq(_manager.flow.target_cell, FlowField.NO_CELL, "流場還沒有結果")
-	assert_eq(spawner.spawn_batch(20, VIEW), 20, "流場還沒有結果時不檢查，照常生成")
+	assert_eq(spawner.spawn_batch(20, ViewFrame.from_rect(VIEW)), 20, "流場還沒有結果時不檢查，照常生成")

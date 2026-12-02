@@ -6,7 +6,7 @@ extends RefCounted
 ## Arena 只負責輸入、鏡頭與把狀態畫出來。
 ##
 ## 每一幀：
-## 1. move_player：玩家移動（之後 Arena 讓鏡頭跟上，再用新的畫面範圍生成怪物）。
+## 1. move_player：玩家移動（之後 Arena 讓鏡頭跟上，再用跟著鏡頭的邏輯視野生成怪物）。
 ## 2. step：
 ##    生成 → 怪物移動與接觸傷害 → 玩家承受這一步的接觸傷害（死亡就停在這裡）
 ##    → 普攻 → 投射物 → 結算這一步的每一下傷害（傷害數字、累計傷害、擊殺、掉魂晶）
@@ -355,8 +355,9 @@ func move_player(input_direction: Vector2, delta: float) -> void:
 	motor.step(input_direction, delta)
 
 
-## 推進戰鬥一步。view：畫面照到的地面範圍（生成器用來把怪生在畫面外）。
-func step(delta: float, view: Rect2) -> void:
+## 推進戰鬥一步。view：邏輯視野（ViewFrame；生成、回收、事件與頭目用來把怪生在畫面外）。
+## 遊戲內以平滑後的鏡頭焦點與 yaw 為準，無頭模式以玩家為中心、yaw 0。
+func step(delta: float, view: ViewFrame) -> void:
 	step_hits_taken = 0
 	step_misses = 0
 	step_levels_gained = 0

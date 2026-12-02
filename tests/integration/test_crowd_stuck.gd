@@ -70,7 +70,7 @@ func _run(balance: Dictionary) -> Dictionary:
 	var view_half: Vector2 = ViewFrame.half_from(GameData.get_balance_section("camera"))
 	for step: int in steps:
 		battle.move_player(bot.decide(battle, DELTA), DELTA)
-		battle.step(DELTA, ViewFrame.around(battle.motor.position, view_half).aabb())
+		battle.step(DELTA, ViewFrame.around(battle.motor.position, view_half))
 		spawn_usec += battle.timings[Battle.TIMING_SPAWN]
 		if (step + 1) % steps_per_sample != 0:
 			continue

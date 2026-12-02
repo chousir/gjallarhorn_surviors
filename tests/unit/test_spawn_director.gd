@@ -31,11 +31,9 @@ func _make(settings: DifficultySettings = null, loot: bool = false) -> Battle:
 	return battle
 
 
-func _view(battle: Battle) -> Rect2:
-	return (
-		ViewFrame
-		. around(battle.motor.position, ViewFrame.half_from(GameData.get_balance_section("camera")))
-		. aabb()
+func _view(battle: Battle) -> ViewFrame:
+	return ViewFrame.around(
+		battle.motor.position, ViewFrame.half_from(GameData.get_balance_section("camera"))
 	)
 
 
@@ -206,7 +204,7 @@ func test_bosses_arrive_on_schedule_offscreen() -> void:
 		float(GameData.get_balance_section("spawner")["view_margin"])
 		+ float(GameData.get_balance_section("director")["boss_extra_margin"])
 	)
-	assert_false(_view(battle).grow(margin - 0.5).has_point(position), "頭目生在畫面外更遠處")
+	assert_false(_view(battle).grown(margin - 0.5).contains(position), "頭目生在畫面外更遠處")
 	# 頭目從畫面下緣露出的頭也要在畫面外（身高 ÷ tan(俯角) + 半徑 ≤ 邊距）。
 	var pitch: float = deg_to_rad(float(GameData.get_balance_section("camera")["pitch_deg"]))
 	for monster: Dictionary in GameData.map_monsters(MAP_ID):

@@ -93,7 +93,7 @@ func _dummy(at: Vector2, type_index: int = -1) -> int:
 
 func _run(seconds: float) -> void:
 	for k: int in roundi(seconds / DELTA):
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 
 
 ## 手動記一下 source 的命中，再呼叫神祇的 on_hit。回傳 hits 的索引。

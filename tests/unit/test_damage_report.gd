@@ -64,7 +64,7 @@ func test_report_matches_hand_calculated_battle() -> void:
 	)
 	battle.enemies.statuses.apply_stun(index, battle.enemies.types[index], 999.0)
 	for k: int in roundi(3.2 / DELTA):
-		battle.step(DELTA, Rect2(-24.0, -14.0, 48.0, 28.0))
+		battle.step(DELTA, ViewFrame.from_rect(Rect2(-24.0, -14.0, 48.0, 28.0)))
 	# 狂擊在 0 秒與 3 秒各打一下：2 × ATK 40 × 2.2 = 176。
 	var rows: Array[Dictionary] = DamageReport.rows(battle.run.damage_by_source, battle.run.elapsed)
 	assert_eq(rows[0][DamageReport.KEY_ID], "sw_bash", "狂擊在第一列")

@@ -362,11 +362,11 @@ func test_data_matches_the_design() -> void:
 	var full_hp: float = battle.enemies.hp[aside]
 	# 4 發共 256，超過慢而硬的 HP：先把目標的 HP 加高，不讓牠中途死掉。
 	battle.enemies.hp[target] = 10000.0
-	battle.step(DELTA, VIEW)
+	battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	assert_eq(battle.projectiles.count, 4, "4 發")
 	attack.cooldown = 999.0
 	for k: int in roundi(1.2 / DELTA):
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	assert_almost_eq(10000.0 - battle.enemies.hp[target], 4.0 * 40.0 * 1.6, 0.001, "4 發都打在目標上")
 	assert_eq(battle.enemies.hp[aside], full_hp, "旁邊的怪沒被打")
 
@@ -379,20 +379,20 @@ func test_shots_fly_straight_after_the_target_dies() -> void:
 	# 另一隻比目標遠（不會先被當成目標），也不在兩發的直線上。
 	var other: int = _dummy(battle, Vector2(4.0, 10.0))
 	var other_uid: int = battle.enemies.uids[other]
-	battle.step(DELTA, VIEW)
+	battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	battle.attack.cooldown = 999.0
 	assert_eq(battle.projectiles.count, 2, "兩發在飛")
 	var directions: PackedVector2Array = battle.projectiles.velocities.slice(0, 2)
 	battle.enemies.damage(target, 1.0e9)
 	# 目標在兩發還在直飛時死亡。過了直飛的那一段（9 × 40% ÷ 18 = 0.19 秒）之後也沒有轉向。
 	for tick: int in 24:
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	assert_eq(battle.projectiles.count, 2, "目標死了，兩發還在飛")
 	for k: int in 2:
 		assert_eq(battle.projectiles.homing_uids[k], 0, "第 %d 發不再追蹤" % k)
 		assert_eq(battle.projectiles.velocities[k], directions[k], "第 %d 發的方向沒有變" % k)
 	for tick: int in roundi(1.2 / DELTA):
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	assert_eq(battle.projectiles.count, 0, "飛完射程後消失")
 	var survivor: int = battle.enemies.index_of_uid(other_uid)
 	assert_eq(

@@ -218,7 +218,7 @@ func _shoot(battle: Battle, chance: float, sure: int) -> void:
 	battle.projectiles.fire(Vector2(0.5, 0.0), Vector2.RIGHT, 8.0, 0.2, 1.0, 30.0, "test_bolt")
 	battle.projectiles.set_last_pierce(chance, 0.0, sure)
 	for k: int in 300:
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 
 
 ## 必定穿透不擲骰：貫穿 0%、目標 2 → 穿過 2 隻、打到第 3 隻後消失。
@@ -287,7 +287,7 @@ func test_fire_ball_explodes_at_each_pierced_target() -> void:
 		var full: float = _battle.enemies.hp[line[0]]
 		ball.behavior.fire(_battle, ball, line[0], _battle.enemies.positions[line[0]])
 		for k: int in 120:
-			_battle.step(DELTA, VIEW)
+			_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		if sure <= 0.0:
 			assert_eq(_damaged(_battle, line, full), 1, "沒有目標：只打第一隻")
 			assert_eq(_battle.enemies.hp[beside[0]], full, "第二隻沒被打到，旁邊的也沒事")
@@ -307,7 +307,7 @@ func test_homing_bolt_flies_straight_after_piercing_target() -> void:
 	_battle.projectiles.set_last_pierce(0.0, 0.0, 1)
 	_battle.projectiles.set_last_homing(_battle.enemies.uids[line[0]], 6.0)
 	for k: int in 45:
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	assert_lt(_battle.enemies.hp[line[0]], full, "打到追蹤的那隻")
 	assert_eq(_battle.projectiles.count, 1, "穿過去了")
 	assert_eq(_battle.projectiles.homing_uids[0], 0, "不再追蹤")
@@ -315,7 +315,7 @@ func test_homing_bolt_flies_straight_after_piercing_target() -> void:
 		_battle.projectiles.velocities[0].normalized(), Vector2.RIGHT, Vector2(0.01, 0.01), "直線往後"
 	)
 	for k: int in 120:
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	assert_lt(_battle.enemies.hp[line[1]], full, "打到後面那隻")
 
 

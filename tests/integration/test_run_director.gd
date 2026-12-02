@@ -52,11 +52,9 @@ func _make(settings: DifficultySettings) -> Battle:
 	return battle
 
 
-func _view(battle: Battle) -> Rect2:
-	return (
-		ViewFrame
-		. around(battle.motor.position, ViewFrame.half_from(GameData.get_balance_section("camera")))
-		. aabb()
+func _view(battle: Battle) -> ViewFrame:
+	return ViewFrame.around(
+		battle.motor.position, ViewFrame.half_from(GameData.get_balance_section("camera"))
 	)
 
 
@@ -183,12 +181,12 @@ func test_siege_spawns_offscreen() -> void:
 	# 單獨發動一波，檢查每一隻的位置都在畫面外。
 	var battle: Battle = _make(null)
 	battle.director.elapsed = 200.0
-	var view: Rect2 = _view(battle)
+	var view: ViewFrame = _view(battle)
 	var spawned: int = battle.director.events.trigger_siege(battle, view)
 	assert_eq(spawned, battle.director.events.siege_count(200.0), "數量 = 20 + 6 × 分鐘")
 	for index: int in battle.enemies.count:
 		var position: Vector2 = battle.enemies.positions[index]
-		assert_false(view.has_point(position), "生在畫面外：%s" % position)
+		assert_false(view.contains(position), "生在畫面外：%s" % position)
 		assert_false(battle.map.overlaps_circle(position, battle.enemies.radii[index]), "不壓到障礙物")
 
 

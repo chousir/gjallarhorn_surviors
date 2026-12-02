@@ -187,7 +187,7 @@ func _heal_after(battle: Battle, seconds: float) -> float:
 	copy.run.hp = 1.0
 	var steps: int = roundi(seconds / 0.1)
 	for k: int in steps:
-		copy.step(0.1, Rect2(-10.0, -10.0, 20.0, 20.0))
+		copy.step(0.1, ViewFrame.from_rect(Rect2(-10.0, -10.0, 20.0, 20.0)))
 	return copy.run.hp - 1.0
 
 
@@ -198,7 +198,7 @@ func _silver_from(battle: Battle, amount: float) -> float:
 		copy.add_item(item_id, battle.inventory.totals[item_id], LEGENDARY)
 	copy.loot_enabled = true
 	copy.silver_pickups.drop(copy.motor.position, amount)
-	copy.step(0.1, Rect2(-10.0, -10.0, 20.0, 20.0))
+	copy.step(0.1, ViewFrame.from_rect(Rect2(-10.0, -10.0, 20.0, 20.0)))
 	return copy.silver
 
 
@@ -207,7 +207,7 @@ func _xp_from(battle: Battle, amount: float) -> float:
 	for item_id: String in battle.inventory.order:
 		copy.add_item(item_id, battle.inventory.totals[item_id], LEGENDARY)
 	copy.pickups.drop(copy.motor.position, amount)
-	copy.step(0.1, Rect2(-10.0, -10.0, 20.0, 20.0))
+	copy.step(0.1, ViewFrame.from_rect(Rect2(-10.0, -10.0, 20.0, 20.0)))
 	return copy.run.xp
 
 
@@ -268,9 +268,9 @@ func test_periodic_heal_exact() -> void:
 	battle.run.hp = 1.0
 	var regen: float = battle.stats.regen()
 	for k: int in 49:
-		battle.step(0.1, Rect2(-10.0, -10.0, 20.0, 20.0))
+		battle.step(0.1, ViewFrame.from_rect(Rect2(-10.0, -10.0, 20.0, 20.0)))
 	assert_almost_eq(battle.run.hp, 1.0 + regen * 4.9, 1e-3, "4.9 秒：還沒觸發")
-	battle.step(0.1001, Rect2(-10.0, -10.0, 20.0, 20.0))
+	battle.step(0.1001, ViewFrame.from_rect(Rect2(-10.0, -10.0, 20.0, 20.0)))
 	assert_almost_eq(
 		battle.run.hp, 1.0 + regen * 5.0001 + battle.run.max_hp * 0.05, 1e-2, "5 秒：回復最大 HP 5%"
 	)
@@ -301,7 +301,7 @@ func test_xp_gain_applies_to_shards_already_on_ground() -> void:
 	battle.pickups.drop(battle.motor.position + Vector2(3.0, 0.0), 2.0)
 	battle.add_item("bls_wisdom", 0.2, LEGENDARY)
 	for k: int in 20:
-		battle.step(0.1, Rect2(-10.0, -10.0, 20.0, 20.0))
+		battle.step(0.1, ViewFrame.from_rect(Rect2(-10.0, -10.0, 20.0, 20.0)))
 	assert_almost_eq(battle.run.xp, 2.4, 1e-4, "撿起時才乘，所以先掉的魂晶也算")
 
 

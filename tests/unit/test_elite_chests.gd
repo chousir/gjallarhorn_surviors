@@ -46,7 +46,7 @@ func _kill_next_to_player(battle: Battle, type_index: int) -> Vector2:
 		var current: int = battle.enemies.index_of_uid(uid)
 		if current != EnemyManager.NONE:
 			last = battle.enemies.positions[current]
-		battle.step(STEP, VIEW)
+		battle.step(STEP, ViewFrame.from_rect(VIEW))
 		if battle.run.kills > kills:
 			break
 	assert_eq(battle.run.kills, kills + 1, "打死了那一隻")
@@ -143,7 +143,7 @@ func test_elite_schedule() -> void:
 	var times: PackedFloat32Array = []
 	var seen: int = 0
 	while spawner.elapsed < first + (interval + jitter) * 3.0 + 1.0:
-		spawner.step(STEP, VIEW)
+		spawner.step(STEP, ViewFrame.from_rect(VIEW))
 		if spawner.elites_spawned > seen:
 			seen = spawner.elites_spawned
 			times.append(spawner.elapsed)
@@ -168,7 +168,7 @@ func test_no_elites_when_loot_disabled() -> void:
 	battle.loot_enabled = false
 	battle.spawner.enabled = true
 	while battle.spawner.elapsed < float(_elites()["first_time"]) + 10.0:
-		battle.spawner.step(STEP, VIEW)
+		battle.spawner.step(STEP, ViewFrame.from_rect(VIEW))
 	assert_eq(battle.spawner.elites_spawned, 0, "不開戰利品就沒有菁英")
 	for index: int in battle.enemies.count:
 		assert_eq(
@@ -185,7 +185,7 @@ func test_elites_do_not_disturb_world_rng() -> void:
 		battle.loot_enabled = with_elites
 		battle.spawner.enabled = true
 		while battle.spawner.elapsed < float(_elites()["first_time"]) + 5.0:
-			battle.spawner.step(STEP, VIEW)
+			battle.spawner.step(STEP, ViewFrame.from_rect(VIEW))
 		assert_eq(battle.spawner.elites_spawned, 1 if with_elites else 0, "菁英數")
 		states.append(battle.rng.state)
 		normal_counts.append(battle.enemies.count - battle.spawner.elites_spawned)
@@ -328,7 +328,7 @@ func _collect_silver(battle: Battle) -> void:
 	for k: int in 200:
 		if battle.silver_pickups.count == 0:
 			break
-		battle.step(STEP, VIEW)
+		battle.step(STEP, ViewFrame.from_rect(VIEW))
 	assert_eq(battle.silver_pickups.count, 0, "地上的碎銀都撿起來了")
 
 
@@ -347,10 +347,10 @@ func test_multiple_chests_open_in_turn_with_rising_price() -> void:
 	battle.silver = 30.0 + 57.0 + 86.0
 	var prices: Array[int] = []
 	for k: int in spots.size():
-		battle.step(STEP, VIEW)
+		battle.step(STEP, ViewFrame.from_rect(VIEW))
 		assert_false(battle.awaiting_draft(), "沒踩到寶箱時不會打開")
 		battle.motor.position = spots[k]
-		battle.step(STEP, VIEW)
+		battle.step(STEP, ViewFrame.from_rect(VIEW))
 		assert_true(battle.awaiting_draft(), "走到第 %d 個：打開" % (k + 1))
 		prices.append(battle.last_chest_price)
 		assert_eq(battle.chests.count(), spots.size() - k - 1, "場上少一個")
@@ -368,16 +368,16 @@ func test_overlapping_chests_open_one_per_step() -> void:
 	battle.chests.place(spot)
 	battle.chests.place(spot + Vector2(0.2, 0.0))
 	battle.silver = 30.0 + 57.0
-	battle.step(STEP, VIEW)
+	battle.step(STEP, ViewFrame.from_rect(VIEW))
 	assert_true(battle.awaiting_draft(), "打開第一個")
 	assert_eq(battle.chests.count(), 1, "還剩一個")
 	assert_almost_eq(battle.silver, 57.0, 1e-4, "只扣一次")
 	battle.choose_card(0)
-	battle.step(STEP, VIEW)
+	battle.step(STEP, ViewFrame.from_rect(VIEW))
 	assert_true(battle.awaiting_draft(), "接著打開第二個")
 	assert_almost_eq(battle.silver, 0.0, 1e-4, "扣 57")
 	battle.choose_card(0)
-	battle.step(STEP, VIEW)
+	battle.step(STEP, ViewFrame.from_rect(VIEW))
 	assert_false(battle.awaiting_draft(), "都開完了")
 
 
@@ -388,11 +388,11 @@ func test_denied_once_per_entry_with_several_chests() -> void:
 	battle.chests.place(origin + Vector2(0.5, 0.0))
 	battle.chests.place(origin + Vector2(8.0, 0.0))
 	battle.silver = 5.0
-	battle.step(STEP, VIEW)
+	battle.step(STEP, ViewFrame.from_rect(VIEW))
 	assert_true(battle.step_chest_denied, "走進第一個：提示")
-	battle.step(STEP, VIEW)
+	battle.step(STEP, ViewFrame.from_rect(VIEW))
 	assert_false(battle.step_chest_denied, "待著不重複提示")
 	battle.motor.position = origin + Vector2(8.0, 0.0)
-	battle.step(STEP, VIEW)
+	battle.step(STEP, ViewFrame.from_rect(VIEW))
 	assert_true(battle.step_chest_denied, "走進第二個：再提示一次")
 	assert_eq(battle.chests.count(), 2, "兩個都還在")

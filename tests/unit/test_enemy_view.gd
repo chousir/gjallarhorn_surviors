@@ -122,13 +122,13 @@ func test_boss_windup_sets_flag() -> void:
 	var boss: BossController = _battle.director.place_boss(_battle, BODY, Vector2(4.0, 0.0))
 	assert_not_null(boss, "頭目登場")
 	var type: int = _battle.enemies.type_index_of(BODY)
-	_battle.step(DELTA, VIEW)
+	_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	_view.sync()
 	assert_eq(boss.state, BossController.STATE_CHASE, "剛登場在追擊")
 	assert_eq(_view.instance_flags(type, 0) & EnemyView.FLAG_WINDUP, 0, "追擊時沒有預備的位元")
 	var started: bool = false
 	for k: int in roundi(10.0 / DELTA):
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		if boss.state == BossController.STATE_WINDUP:
 			started = true
 			break

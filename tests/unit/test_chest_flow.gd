@@ -28,7 +28,7 @@ func _battle(class_id: String = "swordsman") -> Battle:
 ## 把寶箱放在玩家旁邊，走一步碰到它。
 func _touch_chest(battle: Battle) -> void:
 	battle.chests.place(battle.motor.position + Vector2(0.5, 0.0))
-	battle.step(0.05, VIEW)
+	battle.step(0.05, ViewFrame.from_rect(VIEW))
 
 
 # ---- 價格（第 14 節、SV-09） ----
@@ -135,7 +135,7 @@ func test_not_enough_silver_denies_without_charge() -> void:
 	assert_almost_eq(battle.silver, 29.0, 1e-6, "沒有扣款")
 	assert_eq(battle.chests.count(), 1, "寶箱還在")
 	assert_false(battle.awaiting_draft(), "沒有暫停")
-	battle.step(0.05, VIEW)
+	battle.step(0.05, ViewFrame.from_rect(VIEW))
 	assert_false(battle.step_chest_denied, "待在寶箱上不會每一步都提示")
 
 
@@ -145,7 +145,7 @@ func test_standing_on_chest_opens_when_silver_arrives() -> void:
 	_touch_chest(battle)
 	assert_true(battle.step_chest_denied, "走進來時碎銀不足")
 	battle.silver_pickups.drop(battle.motor.position, 10.0)
-	battle.step(0.05, VIEW)
+	battle.step(0.05, ViewFrame.from_rect(VIEW))
 	assert_true(battle.awaiting_draft(), "站在寶箱上撿到碎銀，夠了就打開")
 	assert_almost_eq(battle.silver, 0.0, 1e-6, "扣 30")
 	assert_false(battle.step_chest_denied, "打開的那一步沒有不足提示")
@@ -163,13 +163,13 @@ func test_open_charges_pauses_and_applies() -> void:
 	assert_eq(battle.draft_mode(), Battle.DRAFT_CHEST, "寶箱模式")
 	assert_eq(battle.current_draft().size(), 3, "三張")
 	var elapsed: float = battle.run.elapsed
-	battle.step(0.5, VIEW)
+	battle.step(0.5, ViewFrame.from_rect(VIEW))
 	assert_eq(battle.run.elapsed, elapsed, "選卡期間戰鬥停止")
 	var chosen: String = battle.current_draft()[1].item_id
 	assert_true(battle.choose_card(1), "選第二張")
 	assert_true(battle.inventory.has_item(chosen), "取得 %s" % chosen)
 	assert_false(battle.awaiting_draft(), "選完繼續")
-	battle.step(0.5, VIEW)
+	battle.step(0.5, ViewFrame.from_rect(VIEW))
 	assert_gt(battle.run.elapsed, elapsed, "計時繼續")
 
 
@@ -190,7 +190,7 @@ func test_level_up_and_chest_in_same_step() -> void:
 	battle.silver = 30.0
 	battle.chests.place(battle.motor.position + Vector2(0.5, 0.0))
 	battle.pickups.drop(battle.motor.position, battle.run.xp_to_next + 0.01)
-	battle.step(0.05, VIEW)
+	battle.step(0.05, ViewFrame.from_rect(VIEW))
 	assert_eq(battle.pending_levels, 1, "升了一級")
 	assert_false(battle.chest_cards.is_empty(), "也打開了寶箱")
 	assert_eq(battle.draft_mode(), Battle.DRAFT_LEVEL, "先處理升級")
@@ -213,12 +213,12 @@ func test_kill_drops_silver() -> void:
 	battle.enemies.spawn(0, battle.motor.position + Vector2(1.5, 0.0))
 	var steps: int = 0
 	while battle.run.kills == 0 and steps < 400:
-		battle.step(0.05, VIEW)
+		battle.step(0.05, ViewFrame.from_rect(VIEW))
 		steps += 1
 	assert_eq(battle.run.kills, 1, "打死一隻")
 	assert_eq(battle.silver_pickups.total_dropped, 1, "掉一顆碎銀（drop_chance 1.0）")
 	for k: int in 40:
-		battle.step(0.05, VIEW)
+		battle.step(0.05, ViewFrame.from_rect(VIEW))
 	assert_almost_eq(battle.silver, 1.0, 1e-6, "走過去撿到 1 碎銀")
 
 
@@ -227,7 +227,7 @@ func test_loot_disabled_drops_nothing() -> void:
 	battle.loot_enabled = false
 	battle.enemies.spawn(0, battle.motor.position + Vector2(1.5, 0.0))
 	for k: int in 400:
-		battle.step(0.05, VIEW)
+		battle.step(0.05, ViewFrame.from_rect(VIEW))
 		if battle.run.kills > 0:
 			break
 	assert_eq(battle.silver_pickups.total_dropped, 0, "關閉時不掉碎銀")
@@ -254,12 +254,12 @@ func test_magnet_pulls_shards_and_silver() -> void:
 	battle.pickups.drop(Vector2(30.0, 0.0), 1.0)
 	battle.silver_pickups.drop(Vector2(-30.0, 5.0), 3.0)
 	battle.magnets.drop(battle.motor.position + Vector2(0.3, 0.0), 1.0)
-	battle.step(0.05, VIEW)
+	battle.step(0.05, ViewFrame.from_rect(VIEW))
 	assert_true(battle.step_magnet, "撿到磁鐵")
 	assert_eq(battle.magnets_collected, 1, "磁鐵數 1")
 	var magnet_step: bool = false
 	for k: int in 200:
-		battle.step(0.05, VIEW)
+		battle.step(0.05, ViewFrame.from_rect(VIEW))
 		magnet_step = magnet_step or battle.step_magnet
 	assert_false(magnet_step, "橫幅事件只有撿到的那一步")
 	assert_eq(battle.pickups.count, 0, "魂晶全部飛回來")

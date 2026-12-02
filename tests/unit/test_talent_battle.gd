@@ -236,7 +236,7 @@ func test_break_formation_clears_after_release() -> void:
 	_battle.enemies.statuses.apply_stun(enemy, _battle.enemies.types[enemy], 999.0)
 	_battle.player_damage_enabled = false
 	for k: int in 600:
-		_battle.step(1.0 / 60.0, Rect2(-24.0, -14.0, 48.0, 28.0))
+		_battle.step(1.0 / 60.0, ViewFrame.from_rect(Rect2(-24.0, -14.0, 48.0, 28.0)))
 	assert_gte(burst.cast_count, 1)
 	assert_false(burst.forced_crit)
 	assert_eq(burst.burst_area, 0.0)

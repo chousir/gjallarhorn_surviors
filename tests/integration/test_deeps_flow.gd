@@ -66,11 +66,9 @@ func _battle(map_id: String, combat: bool, waves_from: String = "") -> Battle:
 	return battle
 
 
-func _view(battle: Battle) -> Rect2:
-	return (
-		ViewFrame
-		. around(battle.motor.position, ViewFrame.half_from(GameData.get_balance_section("camera")))
-		. aabb()
+func _view(battle: Battle) -> ViewFrame:
+	return ViewFrame.around(
+		battle.motor.position, ViewFrame.half_from(GameData.get_balance_section("camera"))
 	)
 
 

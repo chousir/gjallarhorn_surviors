@@ -47,6 +47,17 @@ static func max_distance(
 	return maxf(best, 0.0)
 
 
+## 寬螢幕的邏輯半寬：半寬取 max(half.x, 地面範圍半寬 − margin)，半高不變。
+## camera.json 的預設鏡頭在 16:9 時就是 half（平衡與測試一律以 16:9 為準）。照不到地面時回傳 half。
+static func logic_half(
+	half: Vector2, pitch_deg: float, distance: float, vfov_deg: float, aspect: float, margin: float
+) -> Vector2:
+	var widest: float = 0.0
+	for corner: Vector2 in footprint(pitch_deg, distance, vfov_deg, aspect):
+		widest = maxf(widest, absf(corner.x))
+	return Vector2(maxf(half.x, widest - margin), half.y)
+
+
 ## |start + slope × d| ≤ limit 成立的最大 d（d ≥ 0）。
 static func _axis_limit(start: float, slope: float, limit: float) -> float:
 	if absf(start) > limit:

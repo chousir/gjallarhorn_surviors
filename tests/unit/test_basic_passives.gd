@@ -79,7 +79,7 @@ func _dummy(at: Vector2) -> int:
 
 func _run(seconds: float) -> void:
 	for k: int in roundi(seconds / DELTA):
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 
 
 func _lost(index: int) -> float:
@@ -208,7 +208,7 @@ func test_vidar_counts_only_primary_hits() -> void:
 	var vidar: GodNthHitShock = _battle.god as GodNthHitShock
 	var splashes: int = 0
 	for k: int in roundi(5.5 / DELTA):
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		for h: int in _battle.hits.size():
 			splashes += _battle.hits.splash[h]
 	var swings: int = _battle.attack.attack_count

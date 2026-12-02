@@ -70,7 +70,7 @@ func _dummy(at: Vector2, type_index: int = -1) -> int:
 
 func _run(seconds: float) -> void:
 	for k: int in roundi(seconds / DELTA):
-		_battle.step(DELTA, Rect2(-24.0, -14.0, 48.0, 28.0))
+		_battle.step(DELTA, ViewFrame.from_rect(Rect2(-24.0, -14.0, 48.0, 28.0)))
 
 
 func _damage_of(skill_id: String) -> float:
@@ -130,7 +130,7 @@ func test_fire_wall_blocks_non_boss() -> void:
 	assert_eq(_battle.walls.count(), 1, "立起火牆")
 	var crossed: bool = false
 	for k: int in roundi(4.0 / DELTA):
-		_battle.step(DELTA, Rect2(-24.0, -14.0, 48.0, 28.0))
+		_battle.step(DELTA, ViewFrame.from_rect(Rect2(-24.0, -14.0, 48.0, 28.0)))
 		if _battle.enemies.is_alive(walker) and _battle.enemies.positions[walker].x < 3.0:
 			crossed = true
 	assert_false(crossed, "火牆持續期間一般怪過不去")

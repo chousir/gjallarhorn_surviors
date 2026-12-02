@@ -94,7 +94,7 @@ func _dummy(at: Vector2, type: int = -1) -> int:
 
 func _run(seconds: float) -> void:
 	for k: int in roundi(seconds / DELTA):
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 
 
 ## 目前還在顯示的光束終點。
@@ -351,7 +351,7 @@ func test_every_instant_hit_is_visible_while_walking_around_wall() -> void:
 		var steps: int = ceili(from.distance_to(to) / (speed * DELTA))
 		for k: int in steps + 1:
 			_battle.motor.position = from.lerp(to, float(k) / float(steps))
-			_battle.step(DELTA, VIEW)
+			_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 			var hits: HitLog = _battle.hits
 			for h: int in hits.size():
 				if hits.damage_types[h] == HitLog.TYPE_DOT:

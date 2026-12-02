@@ -60,7 +60,7 @@ func _until_attacks(
 	for k: int in roundi(seconds / DELTA):
 		if boss.attacks_done >= attack_count:
 			return
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 
 
 func test_hazard_shapes() -> void:
@@ -103,7 +103,7 @@ func test_boar_king_charges_along_the_telegraph() -> void:
 	var line_seen: bool = false
 	var start: Vector2 = Vector2.ZERO
 	for k: int in roundi(4.0 / DELTA):
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		for hazard: HazardField.Hazard in battle.hazards.hazards:
 			if hazard.shape == HazardField.SHAPE_LINE and not line_seen:
 				line_seen = true
@@ -114,7 +114,7 @@ func test_boar_king_charges_along_the_telegraph() -> void:
 	assert_lt(battle.run.hp, start_hp, "站在長條上被撞到")
 	# 衝刺：之後 0.5 秒沿長條衝出去。
 	for k: int in roundi(0.6 / DELTA):
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	var end: Vector2 = battle.enemies.positions[boss.index_in(battle.enemies)]
 	gut.p("野豬王從 %s 衝到 %s" % [start, end])
 	# 衝到玩家身上就被身體擋住（怪物不能走進玩家），所以停在玩家旁邊。
@@ -133,7 +133,7 @@ func test_dodging_the_slam() -> void:
 		if not battle.hazards.hazards.is_empty() and not moved:
 			moved = true
 		battle.move_player(Vector2.LEFT if moved else Vector2.ZERO, DELTA)
-		battle.step(DELTA, ViewFrame.around(battle.motor.position, view_half).aabb())
+		battle.step(DELTA, ViewFrame.around(battle.motor.position, view_half))
 		if boss.attacks_done >= 1:
 			break
 	var contact: float = battle.enemies.total_contact_damage
@@ -170,7 +170,7 @@ func test_witch_barrage_and_volley() -> void:
 			break
 		var at: Vector2 = battle.enemies.positions[boss.index_in(battle.enemies)]
 		battle.motor.position = at + Vector2(-keep, 0.0)
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	assert_eq(battle.hostile.total_fired, ring + fan, "第二招：朝玩家 %d 發" % fan)
 	_until_attacks(battle, boss, 3, 2.0)
 	assert_gt(battle.hostile.total_hits, 0, "朝玩家的扇形打得到")
@@ -195,7 +195,7 @@ func test_boss_pushes_small_monsters_out() -> void:
 	for k: int in 6:
 		enemies.spawn(draugr, Vector2(15.0, 0.0) + Vector2.RIGHT.rotated(k) * 0.3)
 	for k: int in 3:
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	var boss_at: Vector2 = enemies.positions[0]
 	for index: int in range(1, enemies.count):
 		var reach: float = (enemies.radii[0] + enemies.radii[index]) * 0.75

@@ -39,7 +39,7 @@ func _open_battle(class_id: String = "swordsman") -> Battle:
 func _run(battle: Battle, seconds: float) -> void:
 	for k: int in roundi(seconds / DELTA):
 		battle.move_player(Vector2.ZERO, DELTA)
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 
 
 func test_map_is_flagged_and_has_every_monster() -> void:
@@ -117,7 +117,7 @@ func test_test_invincible_never_ends_the_run() -> void:
 	var lowest: float = INF
 	for k: int in roundi(60.0 / DELTA):
 		battle.move_player(Vector2.ZERO, DELTA)
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		lowest = minf(lowest, battle.run.hp)
 	assert_false(battle.is_over(), "一分鐘後仍在進行")
 	assert_gt(lowest, 0.0, "HP 從沒歸零")

@@ -38,11 +38,9 @@ func _make(waves_patch: Dictionary, director_patch: Dictionary, loot: bool) -> B
 	return battle
 
 
-func _view(battle: Battle) -> Rect2:
-	return (
-		ViewFrame
-		. around(battle.motor.position, ViewFrame.half_from(GameData.get_balance_section("camera")))
-		. aabb()
+func _view(battle: Battle) -> ViewFrame:
+	return ViewFrame.around(
+		battle.motor.position, ViewFrame.half_from(GameData.get_balance_section("camera"))
 	)
 
 

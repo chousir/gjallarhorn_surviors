@@ -217,7 +217,7 @@ func test_natural_regen() -> void:
 	battle.spawner.enabled = false
 	battle.run.hp = 50.0
 	for k: int in 120:
-		battle.step(1.0 / 60.0, Rect2(-24.0, -14.0, 48.0, 28.0))
+		battle.step(1.0 / 60.0, ViewFrame.from_rect(Rect2(-24.0, -14.0, 48.0, 28.0)))
 	assert_almost_eq(battle.run.hp, 52.0, 0.01, "2 秒回 2")
 
 

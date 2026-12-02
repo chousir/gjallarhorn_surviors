@@ -98,12 +98,12 @@ func _run(seconds: float) -> Dictionary[int, bool]:
 	return moved
 
 
-func _view() -> Rect2:
-	return Rect2(VIEW.position + _player, VIEW.size)
+func _view() -> ViewFrame:
+	return ViewFrame.from_rect(Rect2(VIEW.position + _player, VIEW.size))
 
 
 func _check_spawn_point(point: Vector2, radius: float) -> void:
-	var visible: Rect2 = _view().grow(float(SPAWNER_CONFIG["view_margin"]))
+	var visible: Rect2 = _view().rect.grow(float(SPAWNER_CONFIG["view_margin"]))
 	assert_false(visible.has_point(point), "搬到畫面外（%s）" % point)
 	assert_false(_map.overlaps_circle(point, radius), "不壓到障礙物（%s）" % point)
 	var path: float = _manager.flow.distance_at(point)
@@ -203,7 +203,7 @@ func test_recycle_per_step_limit() -> void:
 	var most: int = 0
 	var seen: int = 0
 	for step: int in roundi(8.0 / DELTA):
-		_spawner.step(DELTA, VIEW)
+		_spawner.step(DELTA, ViewFrame.from_rect(VIEW))
 		most = maxi(most, _spawner.recycled_total - seen)
 		seen = _spawner.recycled_total
 		_manager.step(DELTA, PLAYER, PLAYER_RADIUS)

@@ -5,8 +5,8 @@ extends RefCounted
 ##   頭目或災主登場的前後 quiet_around_boss 秒內不發動（順延到登場後 quiet_around_boss 秒）。
 ##   發動前 warning_time 秒預告（公告 siege_warning，warning_active 期間畫面邊緣閃紅）。
 ##   數量 = (base_count + count_per_minute × 已進行的分鐘數) × 敵人數量倍率 × 事件倍率；
-##   沿「畫面範圍往外 ring_margin」的矩形一整圈平均分布（每個點在自己的間隔內偏移 ± slot_jitter、
-##   往外的深度也隨機），壓到障礙物、
+##   沿「邏輯視野往外 ring_margin」的矩形（視野的局部座標，跟著 yaw 旋轉）一整圈平均分布
+##   （每個點在自己的間隔內偏移 ± slot_jitter、往外的深度也隨機），壓到障礙物、
 ##   在地圖外或走不到的點略過，數量補到下一圈（往外 ring_depth）。怪種是目前時段的 siege_weights。
 ##   事件生的怪不受平時的同時上限（75%）限制，只受 EnemyManager 的容量限制。
 ## - 菁英小隊：elite_squad.first_time 起每 interval ± jitter 秒 ÷ 事件倍率，在畫面外一處生
@@ -94,7 +94,7 @@ func postponed(time: float) -> float:
 	return result
 
 
-func step(battle: Battle, delta: float, view: Rect2) -> void:
+func step(battle: Battle, delta: float, view: ViewFrame) -> void:
 	var director: SpawnDirector = _director.get_ref()
 	var now: float = director.elapsed
 	_step_siege(battle, director, now, view)
@@ -126,12 +126,12 @@ func halt() -> void:
 
 
 ## 立刻發動一波圍攻潮（不預告；情境與測試用），回傳生了幾隻。
-func trigger_siege(battle: Battle, view: Rect2) -> int:
+func trigger_siege(battle: Battle, view: ViewFrame) -> int:
 	var director: SpawnDirector = _director.get_ref()
 	return _spawn_siege(battle, director, director.elapsed, view)
 
 
-func _step_siege(battle: Battle, director: SpawnDirector, now: float, view: Rect2) -> void:
+func _step_siege(battle: Battle, director: SpawnDirector, now: float, view: ViewFrame) -> void:
 	var warning: float = float(_siege.get("warning_time", 0.0))
 	if not warning_active and now >= next_siege_at - warning:
 		var moved: float = postponed(next_siege_at)
@@ -146,7 +146,7 @@ func _step_siege(battle: Battle, director: SpawnDirector, now: float, view: Rect
 		next_siege_at = now + _interval(battle, _siege, director)
 
 
-func _spawn_siege(battle: Battle, director: SpawnDirector, now: float, view: Rect2) -> int:
+func _spawn_siege(battle: Battle, director: SpawnDirector, now: float, view: ViewFrame) -> int:
 	var wanted: int = siege_count(now)
 	var weights: PackedFloat32Array = director.siege_weights(director.segment_at(now))
 	var enemies: EnemyManager = battle.enemies
@@ -156,7 +156,7 @@ func _spawn_siege(battle: Battle, director: SpawnDirector, now: float, view: Rec
 	var spawned: int = 0
 	var ring: int = 0
 	while spawned < wanted and ring < MAX_RINGS and enemies.count < enemies.capacity:
-		var rect: Rect2 = view.grow(margin + depth * ring)
+		var rect: Rect2 = view.rect.grow(margin + depth * ring)
 		var remaining: int = wanted - spawned
 		var phase: float = battle.rng.randf()
 		for k: int in remaining:
@@ -166,7 +166,7 @@ func _spawn_siege(battle: Battle, director: SpawnDirector, now: float, view: Rec
 			var along: float = (
 				(float(k) + phase + battle.rng.randf_range(-jitter, jitter)) / remaining
 			)
-			var point: Vector2 = (
+			var point: Vector2 = view.to_world(
 				_on_rect(rect, along) + _outward(rect, along) * battle.rng.randf() * depth * 0.5
 			)
 			var radius: float = enemies.type_radius[type_index]
@@ -189,7 +189,7 @@ func _spawn_siege(battle: Battle, director: SpawnDirector, now: float, view: Rec
 	return spawned
 
 
-func _start_squad(battle: Battle, director: SpawnDirector, view: Rect2) -> void:
+func _start_squad(battle: Battle, director: SpawnDirector, view: ViewFrame) -> void:
 	var amount: int = battle.loot_rng.randi_range(
 		int(_squad.get("min_count", 1)), int(_squad.get("max_count", 1))
 	)
@@ -240,7 +240,7 @@ func _start_defense(battle: Battle, director: SpawnDirector) -> bool:
 
 
 func _step_defense(
-	battle: Battle, director: SpawnDirector, delta: float, now: float, view: Rect2
+	battle: Battle, director: SpawnDirector, delta: float, now: float, view: ViewFrame
 ) -> void:
 	if battle.motor.position.distance_to(defense_center) <= defense_radius:
 		defense_held += delta

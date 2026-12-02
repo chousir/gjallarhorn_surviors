@@ -60,7 +60,8 @@ func view_extents() -> Rect2:
 
 
 ## 涵蓋畫面照到的所有地面的矩形（梯形的外接矩形），世界座標。
-## 在這個矩形外的地面一定不在畫面上（生成怪物用）。鏡頭照不到地面時回傳空矩形。
+## 在這個矩形外的地面一定不在畫面上（情境的入鏡檢查用；生怪看 Arena.view_frame 的邏輯視野）。
+## 鏡頭照不到地面時回傳空矩形。
 func view_bounds() -> Rect2:
 	var hits: Array[Vector2] = _ground_corners()
 	if hits.is_empty():

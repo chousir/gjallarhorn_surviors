@@ -233,7 +233,7 @@ func test_overload_on_release() -> void:
 	_battle.enemies.statuses.apply_stun(enemy, _battle.enemies.types[enemy], 999.0)
 	_battle.player_damage_enabled = false
 	for k: int in 300:
-		_battle.step(1.0 / 60.0, Rect2(-24.0, -14.0, 48.0, 28.0))
+		_battle.step(1.0 / 60.0, ViewFrame.from_rect(Rect2(-24.0, -14.0, 48.0, 28.0)))
 	assert_gte(bolt.cast_count, 1)
 	assert_gte(_battle.talent_runtime.overload_triggers, bolt.cast_count)
 

@@ -74,13 +74,13 @@ func _boss(skills: Array, at: Vector2) -> BossController:
 
 func _run(seconds: float) -> void:
 	for k: int in roundi(seconds / DELTA):
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 
 
 ## 跑到頭目開始預備（回傳是否開始了）。
 func _until_windup(boss: BossController) -> bool:
 	for k: int in roundi(5.0 / DELTA):
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		if boss.state == BossController.STATE_WINDUP:
 			return true
 	return false
@@ -188,7 +188,7 @@ func test_blink_bursts_then_teleports_away() -> void:
 	var start: Vector2 = _battle.enemies.positions[index]
 	var before: int = _hits()
 	for k: int in roundi(3.0 / DELTA):
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		if boss.attacks_done >= 1:
 			break
 	index = boss.index_in(_battle.enemies)
@@ -232,7 +232,7 @@ func test_summon_cap_is_per_monster() -> void:
 	var raven: Dictionary = {"id": "summon", "monster": "mob_raven", "count": 2.0, "radius": 2.0}
 	var boss: BossController = _boss([draugr, raven], Vector2(6.0, 0.0))
 	for k: int in roundi(20.0 / DELTA):
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		if boss.attacks_done >= 2:
 			break
 	assert_eq(boss.alive_summons(_battle.enemies, "mob_draugr"), 2, "屍鬼 2 隻")

@@ -307,11 +307,11 @@ func _kill_beside(battle: Battle, type_index: int) -> void:
 	battle.enemies.hp[index] = 1.0
 	var kills: int = battle.run.kills
 	for k: int in 200:
-		battle.step(STEP, VIEW)
+		battle.step(STEP, ViewFrame.from_rect(VIEW))
 		if battle.run.kills > kills:
 			break
 	for k: int in 20:
-		battle.step(STEP, VIEW)
+		battle.step(STEP, ViewFrame.from_rect(VIEW))
 
 
 func test_battle_elite_kill_drops_gear_and_base_monster_card() -> void:
@@ -370,7 +370,7 @@ func test_calamity_killed_in_combat_drops_one_extra_top_tier_item() -> void:
 	assert_not_null(boss, "放下災主")
 	battle.enemies.hp[boss.index_in(battle.enemies)] = 1.0
 	for k: int in 400:
-		battle.step(STEP, VIEW)
+		battle.step(STEP, ViewFrame.from_rect(VIEW))
 		if battle.run.cleared:
 			break
 	assert_true(battle.run.cleared, "普攻打死災主 = 通關")

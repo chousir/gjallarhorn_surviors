@@ -28,6 +28,11 @@ static func around(center: Vector2, half: Vector2, frame_yaw: float = 0.0) -> Vi
 	return ViewFrame.new(center, frame_yaw, Rect2(center - half, half * 2.0))
 
 
+## 不旋轉的視野，直接用 rect（pivot 取中心；yaw 0 時 pivot 不影響結果）。
+static func from_rect(frame_rect: Rect2) -> ViewFrame:
+	return ViewFrame.new(frame_rect.get_center(), 0.0, frame_rect)
+
+
 ## camera：平衡區段的 "camera" 區段。缺欄位時回報錯誤並回傳零向量。
 static func half_from(camera: Dictionary) -> Vector2:
 	var value: Variant = camera.get(HALF_KEY)

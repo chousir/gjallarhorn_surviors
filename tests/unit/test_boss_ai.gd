@@ -73,7 +73,7 @@ func _boss(
 
 func _run(seconds: float) -> void:
 	for k: int in roundi(seconds / DELTA):
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 
 
 ## 跑到這個頭目出完第 count 招（或 seconds 秒），回傳每一招的索引（依出招順序）。
@@ -83,7 +83,7 @@ func _picks(boss: BossController, count: int, seconds: float) -> PackedInt32Arra
 	for k: int in roundi(seconds / DELTA):
 		if boss.attacks_done >= count:
 			break
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		if boss.state == BossController.STATE_WINDUP and last_state != BossController.STATE_WINDUP:
 			picks.append(boss.attack_index)
 		last_state = boss.state
@@ -180,7 +180,7 @@ func test_combo_reaims_every_time() -> void:
 	var seen: Array[HazardField.Hazard] = []
 	var spots: Array[Vector2] = [Vector2(0.0, 6.0), Vector2(-6.0, 0.0)]
 	for k: int in roundi(20.0 / DELTA):
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		for hazard: HazardField.Hazard in _battle.hazards.hazards:
 			if seen.has(hazard):
 				continue
@@ -215,7 +215,7 @@ func test_combo_segments_keep_full_windup() -> void:
 	var started: PackedFloat32Array = []
 	var elapsed: float = 0.0
 	for k: int in roundi(20.0 / DELTA):
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		elapsed += DELTA
 		for hazard: HazardField.Hazard in _battle.hazards.hazards:
 			if not seen.has(hazard):
@@ -286,7 +286,7 @@ func test_close_range_always_hits_exactly_once() -> void:
 		var before: int = _battle.hazards.total_hits + _battle.hostile.total_hits
 		for k: int in roundi(3.0 / DELTA):
 			_battle.motor.position = spot
-			_battle.step(DELTA, VIEW)
+			_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 			if boss.attacks_done >= 1 and _battle.hostile.count == 0:
 				break
 		var hits: int = _battle.hazards.total_hits + _battle.hostile.total_hits - before
@@ -356,7 +356,7 @@ func test_projectile_element_and_status_countdown_while_damage_off() -> void:
 	var boss: BossController = _boss([volley], Vector2(4.0, 0.0))
 	_picks(boss, 1, 5.0)
 	for k: int in roundi(2.0 / DELTA):
-		_battle.step(DELTA, VIEW)
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		if _battle.player_statuses.active.has(PlayerStatuses.SLOW):
 			break
 	assert_true(_battle.player_statuses.active.has(PlayerStatuses.SLOW), "冰元素的投射物命中：緩速")

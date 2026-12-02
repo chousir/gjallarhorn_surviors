@@ -200,7 +200,7 @@ func test_fog_does_not_slow_or_hurt() -> void:
 	var hp_before: float = battle.run.hp
 	for k: int in 60:
 		battle.move_player(Vector2.LEFT, DELTA)
-		battle.step(DELTA, VIEW)
+		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	assert_almost_eq(battle.motor.speed_scale, 1.0, EPSILON, "霧裡不減速")
 	assert_eq(battle.run.hp, hp_before, "霧不扣血")
 
@@ -222,7 +222,7 @@ func test_puddles_slow_only_the_player() -> void:
 	for k: int in 60:
 		for battle: Battle in [plain, wet]:
 			battle.move_player(Vector2.ZERO, DELTA)
-			battle.step(DELTA, VIEW)
+			battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	assert_eq(wet.enemies.positions[mobs[1]], plain.enemies.positions[mobs[0]], "怪物不受水坑影響")
 	assert_ne(plain.enemies.positions[mobs[0]], Vector2(15.0, 5.0), "怪真的有在走")
 	# 玩家往左走 1 秒（遠離怪，一直在大水坑裡）：只走 80%。

@@ -157,12 +157,12 @@ func test_ambience_strings_and_apply() -> void:
 
 func test_abandon_ends_run() -> void:
 	var battle: Battle = _battle()
-	battle.step(0.1, Rect2(-10.0, -10.0, 20.0, 20.0))
+	battle.step(0.1, ViewFrame.from_rect(Rect2(-10.0, -10.0, 20.0, 20.0)))
 	var elapsed: float = battle.run.elapsed
 	assert_eq(ResultPanel.outcome_of(battle.run), ResultPanel.OUTCOME_DEFEAT, "還沒結束時當作陣亡")
 	battle.run.abandoned = true
 	assert_true(battle.is_over(), "放棄遠征 = 戰鬥結束")
-	battle.step(0.1, Rect2(-10.0, -10.0, 20.0, 20.0))
+	battle.step(0.1, ViewFrame.from_rect(Rect2(-10.0, -10.0, 20.0, 20.0)))
 	assert_eq(battle.run.elapsed, elapsed, "之後不再推進")
 	assert_eq(ResultPanel.outcome_of(battle.run), ResultPanel.OUTCOME_ABANDONED, "結果：放棄遠征")
 	battle.run.cleared = true

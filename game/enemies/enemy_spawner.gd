@@ -2,7 +2,8 @@ class_name EnemySpawner
 extends RefCounted
 ## 簡易生成器（沒有 SpawnDirector 時用：測試地圖與既有測試）：在鏡頭看不到的環帶上生成怪物，生成率隨時間線性提高。
 ##
-## 環帶 = 畫面照到的地面範圍（矩形）往外 view_margin 之後，再往外 band_width 的那一圈。
+## 環帶 = 邏輯視野（ViewFrame，跟著鏡頭 yaw 旋轉的矩形）往外 view_margin 之後，再往外 band_width 的那一圈；
+## 在視野的局部座標抽點，再換回世界座標。
 ## 生成點必須在地圖內且不能壓到障礙物；玩家靠近地圖邊緣時，環帶有一部分在地圖外，
 ## 抽不到合格位置的那一隻就放棄，不會卡住。
 ## 種類依 data/monsters/ 的 spawn_weight 加權抽選。所有亂數都來自傳入的 Rng，同種子可重現。
@@ -10,7 +11,7 @@ extends RefCounted
 ## 走得到與回收（docs/plans/phase-03a-review-fixes.md 第 2.2 節）：
 ## - 生成點要走得到：流場算得到這一點，而且路徑距離不超過直線距離的 max_path_ratio 倍
 ##   （流場還沒有結果時不檢查）。沒寫 max_path_ratio 時不檢查。
-## - 回收：一般怪在畫面外（畫面範圍往外 view_margin 以外）待超過 recycle_offscreen_time 秒，
+## - 回收：一般怪在畫面外（邏輯視野往外 view_margin 以外）待超過 recycle_offscreen_time 秒，
 ##   而且「流場沒算到牠」「離玩家超過 recycle_distance」「recycle_stall_time 秒內路徑距離沒有比參考點
 ##   縮短一格以上」任一項成立（參考點見 _should_recycle），就搬到新的生成點（保留 HP，清掉異常狀態）。每一步只檢查一部分怪
 ##   （每隻約每 recycle_check_interval 秒輪到一次），最多搬 recycle_per_step 隻。
@@ -119,9 +120,9 @@ func current_rate() -> float:
 	return _base_rate + _rate_growth_per_minute * elapsed / SECONDS_PER_MINUTE
 
 
-## 每幀呼叫。view：畫面照到的地面範圍（世界座標）。回傳這一步生成了幾隻。
+## 每幀呼叫。view：邏輯視野。回傳這一步生成了幾隻。
 ## 場上已達 max_alive 時不生成，也不累積待生成數（回收照常進行）。
-func step(delta: float, view: Rect2) -> int:
+func step(delta: float, view: ViewFrame) -> int:
 	if not enabled or delta <= 0.0:
 		return 0
 	elapsed += delta
@@ -143,13 +144,13 @@ func step(delta: float, view: Rect2) -> int:
 
 ## 立刻生成 amount 隻（不看生成率與 max_alive，只受 EnemyManager 的容量限制）。
 ## 回傳實際生成的數量。
-func spawn_batch(amount: int, view: Rect2) -> int:
+func spawn_batch(amount: int, view: ViewFrame) -> int:
 	return _spawn(amount, view)
 
 
 ## 立刻在畫面外生成一隻菁英（計時到了、情境與除錯用），回傳牠的索引；
 ## 沒有菁英種類、抽不到位置或怪物已達容量時回傳 EnemyManager.NONE。
-func spawn_elite(view: Rect2) -> int:
+func spawn_elite(view: ViewFrame) -> int:
 	if _elite_rng == null:
 		return EnemyManager.NONE
 	var base: int = _elite_rng.pick_weighted(_elite_weights)
@@ -167,17 +168,17 @@ func spawn_elite(view: Rect2) -> int:
 
 ## 在環帶上抽一個放得下半徑 radius、而且走得到的位置；
 ## 試了 placement_attempts 次都不合格時回傳 NO_POSITION。
-func pick_position(view: Rect2, radius: float) -> Vector2:
+func pick_position(view: ViewFrame, radius: float) -> Vector2:
 	return _pick(view, radius, _rng)
 
 
-func _pick(view: Rect2, radius: float, rng: Rng) -> Vector2:
-	var inner: Rect2 = view.grow(_view_margin)
+func _pick(view: ViewFrame, radius: float, rng: Rng) -> Vector2:
+	var inner: Rect2 = view.rect.grow(_view_margin)
 	var perimeter: float = (inner.size.x + inner.size.y) * 2.0
 	for attempt: int in _placement_attempts:
 		var along: float = rng.randf() * perimeter
 		var depth: float = rng.randf() * _band_width
-		var point: Vector2 = _point_on_band(inner, along, depth)
+		var point: Vector2 = view.to_world(_point_on_band(inner, along, depth))
 		if not _map.overlaps_circle_indexed(point, radius) and is_reachable(point):
 			return point
 	pick_failures += 1
@@ -196,7 +197,7 @@ func is_reachable(point: Vector2) -> bool:
 	return path >= 0.0 and path <= point.distance_to(target) * _max_path_ratio
 
 
-func _spawn(amount: int, view: Rect2) -> int:
+func _spawn(amount: int, view: ViewFrame) -> int:
 	var spawned: int = 0
 	for index: int in amount:
 		var type_index: int = _rng.pick_weighted(_weights)
@@ -215,7 +216,7 @@ func _spawn(amount: int, view: Rect2) -> int:
 
 
 ## 檢查這一步輪到的怪，把符合條件的搬到新的生成點。
-func _recycle(delta: float, view: Rect2) -> void:
+func _recycle(delta: float, view: ViewFrame) -> void:
 	var count: int = _manager.count
 	if _recycle_offscreen_time <= 0.0 or _recycle_check_interval <= 0.0 or count == 0:
 		return
@@ -225,7 +226,7 @@ func _recycle(delta: float, view: Rect2) -> void:
 	_check_backlog += float(count) * delta / _recycle_check_interval
 	var checks: int = mini(int(_check_backlog), count)
 	_check_backlog -= float(int(_check_backlog))
-	var visible: Rect2 = view.grow(_view_margin)
+	var visible: ViewFrame = view.grown(_view_margin)
 	var moved: int = 0
 	for k: int in checks:
 		_check_cursor = (_check_cursor + 1) % count
@@ -237,8 +238,8 @@ func _recycle(delta: float, view: Rect2) -> void:
 				recycled_total += 1
 
 
-## 更新第 index 隻的回收紀錄，回傳是否該回收。visible：畫面範圍加 view_margin（在裡面的不搬）。
-func _should_recycle(index: int, visible: Rect2, target: Vector2) -> bool:
+## 更新第 index 隻的回收紀錄，回傳是否該回收。visible：邏輯視野加 view_margin（在裡面的不搬）。
+func _should_recycle(index: int, visible: ViewFrame, target: Vector2) -> bool:
 	var manager: EnemyManager = _manager
 	if not manager.is_alive(index):
 		return false
@@ -246,7 +247,7 @@ func _should_recycle(index: int, visible: Rect2, target: Vector2) -> bool:
 		return false
 	var position: Vector2 = manager.positions[index]
 	var path: float = manager.flow.distance_at(position)
-	if _inside(visible, position):
+	if _inside(visible.rect, visible.to_local(position)):
 		manager.offscreen_since[index] = -1.0
 		manager.best_path[index] = path if path >= 0.0 else INF
 		manager.progress_at[index] = elapsed
@@ -272,7 +273,7 @@ func _should_recycle(index: int, visible: Rect2, target: Vector2) -> bool:
 	)
 
 
-## 點是否在矩形內（含四邊）。
+## 點是否在矩形內（含四邊；ViewFrame.contains 不含右、下兩邊，回收的邊界規則以這裡為準）。
 static func _inside(rect: Rect2, point: Vector2) -> bool:
 	return (
 		point.x >= rect.position.x

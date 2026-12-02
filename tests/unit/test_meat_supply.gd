@@ -111,7 +111,7 @@ func test_battle_heals_on_pickup() -> void:
 		battle.meat.heal_min
 	)
 	battle.meat.pickups.drop(battle.motor.position + Vector2(0.3, 0.0), 1.0)
-	battle.step(STEP, VIEW)
+	battle.step(STEP, ViewFrame.from_rect(VIEW))
 	assert_eq(battle.step_meat_eaten, 1, "吃到一塊")
 	var regen: float = battle.stats.regen() * STEP
 	assert_almost_eq(
@@ -126,7 +126,7 @@ func test_battle_elite_kill_drops_meat_and_magnet_ignores_it() -> void:
 	var index: int = battle.enemies.spawn(elite, battle.motor.position + Vector2(1.6, 0.0))
 	battle.enemies.hp[index] = 1.0
 	for k: int in 200:
-		battle.step(STEP, VIEW)
+		battle.step(STEP, ViewFrame.from_rect(VIEW))
 		if battle.run.kills > 0:
 			break
 	assert_eq(battle.run.kills, 1, "打死菁英")
@@ -136,7 +136,7 @@ func test_battle_elite_kill_drops_meat_and_magnet_ignores_it() -> void:
 	battle.pickups.attract_all()
 	battle.silver_pickups.attract_all()
 	for k: int in 40:
-		battle.step(STEP, VIEW)
+		battle.step(STEP, ViewFrame.from_rect(VIEW))
 	assert_eq(battle.meat.pickups.count, 1, "烤肉不受磁鐵影響，留在原地")
 
 
@@ -144,11 +144,11 @@ func test_meat_disabled_by_default_and_pity_only_while_stepping() -> void:
 	var battle: Battle = _battle()
 	battle.meat_enabled = false
 	for k: int in 20:
-		battle.step(STEP, VIEW)
+		battle.step(STEP, ViewFrame.from_rect(VIEW))
 	assert_almost_eq(battle.meat.since_last_drop, 0.0, EPSILON, "關閉時保底不計時")
 	battle.meat_enabled = true
 	for k: int in 20:
-		battle.step(STEP, VIEW)
+		battle.step(STEP, ViewFrame.from_rect(VIEW))
 	assert_almost_eq(battle.meat.since_last_drop, 1.0, 0.001, "開啟後隨戰鬥推進計時")
 	var fresh: Battle = Battle.new(
 		battle.map,

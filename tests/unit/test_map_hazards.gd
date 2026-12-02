@@ -162,7 +162,7 @@ func test_cart_hit_and_cooldown() -> void:
 	var hits: Array[float] = []
 	for k: int in 150:
 		var before: float = _battle.run.hp
-		_battle.step(DELTA, Rect2())
+		_battle.step(DELTA, ViewFrame.from_rect(Rect2()))
 		if _battle.run.hp < before - EPSILON:
 			hits.append(_battle.run.elapsed)
 		_battle.run.hp = _battle.run.max_hp
@@ -220,7 +220,7 @@ func test_carts_hit_mobs_but_not_bosses() -> void:
 	for index: int in [normal, elite, mini, calamity]:
 		enemies.type_speed[enemies.types[index]] = 0.0
 	# 走完整的一步（怪物的空間索引在 enemies.step 建好，之後才輪到地圖危險）。
-	_battle.step(DELTA, Rect2())
+	_battle.step(DELTA, ViewFrame.from_rect(Rect2()))
 	var expected: float = (
 		enemies.type_max_hp[enemies.types[normal]] * enemies.hp_scales[normal] * 0.3
 	)
@@ -233,7 +233,7 @@ func test_carts_hit_mobs_but_not_bosses() -> void:
 	assert_eq(enemies.hp[calamity], hp_before[calamity], "災主不受影響")
 	assert_eq(hazards.total_mob_hits, 2)
 	assert_eq(_battle.hits.damage_types[0], HitLog.TYPE_HAZARD)
-	_battle.step(DELTA, Rect2())
+	_battle.step(DELTA, ViewFrame.from_rect(Rect2()))
 	assert_eq(hazards.total_mob_hits, 2, "同一台對同一隻怪也有 1 秒冷卻")
 
 
@@ -248,7 +248,7 @@ func test_hazard_kill_counts_as_player_kill_without_skill_damage() -> void:
 	var type: int = enemies.type_index_of("mob_boar")
 	enemies.type_speed[type] = 0.0
 	enemies.spawn(type, hazards.carts.positions[0])
-	_battle.step(DELTA, Rect2())
+	_battle.step(DELTA, ViewFrame.from_rect(Rect2()))
 	assert_eq(_battle.run.kills, 1, "算玩家的擊殺")
 	assert_gt(_battle.pickups.count, 0, "掉魂晶")
 	assert_false(_battle.run.damage_by_source.has(MapHazards.HIT_SOURCE), "不記在技能的累計傷害")
@@ -282,7 +282,7 @@ func test_zero_mob_ratio_skips_mobs() -> void:
 	var cart_mob_hits: int = 0
 	var rock_mob_hits: int = 0
 	for k: int in int(3.0 / DELTA):
-		_battle.step(DELTA, Rect2())
+		_battle.step(DELTA, ViewFrame.from_rect(Rect2()))
 		player_hits += hazards.step_player_ratios.size()
 		cart_mob_hits += hazards.carts.step_mob_hits.size()
 		rock_mob_hits += hazards.rockfall.step_mob_hits.size()
@@ -309,7 +309,7 @@ func test_rockfall_timing_and_target() -> void:
 	var elapsed: float = 0.0
 	_battle.test_invincible = true
 	while elapsed < 120.0:
-		_battle.step(DELTA, Rect2())
+		_battle.step(DELTA, ViewFrame.from_rect(Rect2()))
 		elapsed += DELTA
 		if rockfall.total_drops > drop_times.size():
 			drop_times.append(elapsed)
@@ -340,7 +340,7 @@ func test_rockfall_windup_and_dodge() -> void:
 	var hit_at: float = -1.0
 	var elapsed: float = 0.0
 	while elapsed < 2.0 and hit_at < 0.0:
-		_battle.step(DELTA, Rect2())
+		_battle.step(DELTA, ViewFrame.from_rect(Rect2()))
 		elapsed += DELTA
 		if _battle.run.hp < max_hp - EPSILON:
 			hit_at = elapsed
@@ -352,7 +352,7 @@ func test_rockfall_windup_and_dodge() -> void:
 	_battle.motor.position += Vector2(10.0, 0.0)
 	var counted: int = 0
 	for k: int in 120:
-		_battle.step(DELTA, Rect2())
+		_battle.step(DELTA, ViewFrame.from_rect(Rect2()))
 		counted += hazards.rockfall.step_player_hits
 	assert_eq(counted, 0, "離開預警圈就不會被砸到")
 
