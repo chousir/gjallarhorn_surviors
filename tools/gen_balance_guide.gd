@@ -16,7 +16,7 @@ const DATA_DIR: String = "res://data"
 const OUTPUT: String = "res://docs/BALANCE_GUIDE.md"
 const SKIP_DIRS: PackedStringArray = ["strings"]
 ## 不在 balance 區段、但屬於引擎與呈現類的資料檔：整個檔列出欄位。
-const ENGINE_FILES: PackedStringArray = ["data/engine/appearance.json", "data/world/hub.json"]
+const ENGINE_FILES: PackedStringArray = ["data/world/hub.json"]
 const DOC_KEY: String = "_doc"
 const MAX_DEPTH: int = 5
 const TYPE_NAMES: Dictionary = {

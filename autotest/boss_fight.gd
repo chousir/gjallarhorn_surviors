@@ -5,6 +5,7 @@ extends AutoTestScenario
 ## 預警過半時，第二段在連招的第二段（沒有連招時用第二段新加的招：環形重擊的預警過半、多波彈幕的
 ## 第二波射出後）。
 ## 第一段放完後清掉召喚物、把 HP 壓到一半以下，等它換階段。
+## 第一隻與災主登場後、還沒出招前多截一張（看平常的外框）；每張預備中的截圖都檢查外框有「預備」的旗標。
 ## 最後把災主打死：戰鬥結束、結算顯示「遠征成功」（截圖）。
 ## 玩家無敵、不攻擊（只看頭目）；一般生成全部停止；遊戲速度 ×2（等冷卻）。
 ## --from=<n>：從第 n 隻（1 起算）開始，前面的跳過（只看後面幾隻時用）。
@@ -32,6 +33,7 @@ const PLACE_TURNS_DEG: PackedFloat32Array = [0.0, 90.0, -90.0, 180.0]
 
 var _arena: Arena
 var _battle: Battle
+var _view: EnemyView
 
 
 func run() -> void:
@@ -46,6 +48,7 @@ func run() -> void:
 	if not check(_arena != null, "已載入 %s" % _map_id()):
 		return
 	_battle = _arena.battle
+	_view = _arena.get_node("%Enemies") as EnemyView
 	if not check(_battle.director != null, "有生成導演"):
 		return
 	_arena.rng.seed = SEED
@@ -95,6 +98,14 @@ func _show_boss(monster_id: String, step: int) -> void:
 		event_hud.banner_text.contains(tr(EventHud.monster_name_key(monster_id))),
 		"%s：登場橫幅" % monster_id
 	)
+	var type: int = _battle.enemies.type_index_of(monster_id)
+	check(_view.outline_material(type) != null, "%s：有外框" % monster_id)
+	if step == 1 or boss.calamity:
+		check_equal(boss.state, BossController.STATE_CHASE, "%s：還沒出招" % monster_id)
+		check_equal(_view.instance_flags(type, 0) & EnemyView.FLAG_WINDUP, 0, "平常的外框")
+		Engine.time_scale = 0.0
+		await screenshot("%02d0_%s_outline" % [step, monster_id])
+		Engine.time_scale = TIME_SCALE
 	await _cover_phase(boss, data["skills"], 0, "%02da_%s" % [step, monster_id])
 	var phases: Array = data.get("phases", [])
 	if not check(not phases.is_empty(), "%s：有第二階段" % monster_id):
@@ -157,6 +168,11 @@ func _cover_phase(boss: BossController, skills: Array, phase: int, shot: String)
 			and _ready_to_shoot(boss, skills[target], casts_at_start, fired_at_start)
 		):
 			Engine.time_scale = 0.0
+			if boss.state == BossController.STATE_WINDUP:
+				check(
+					(_view.instance_flags(boss.type_index, 0) & EnemyView.FLAG_WINDUP) != 0,
+					"%s：預備中的外框" % boss.monster_id
+				)
 			await screenshot(shot)
 			Engine.time_scale = TIME_SCALE
 			shot_taken = true

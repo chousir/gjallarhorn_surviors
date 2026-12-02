@@ -48,6 +48,49 @@ data/equipment/affixes.json：品質的詞綴結構、詞綴表、裝備的階�
 | `balance.gear.weapon_power_by_quality` | 陣列 | 武器的 ATK／MATK 依品質乘的倍率（普通 … 傳說）。 |  | 5 筆 | 傳說武器的倍率調高 → 刷高品質武器更值得。 | S1.9-04 |
 | `balance.gear.max_refine` | 整數 | 最高精煉等級。 |  | ≥ 0 |  |  |
 
+### 外觀（灰盒）
+
+data/engine/appearance.json：玩家角色的灰盒外觀選項（建立角色、主城、遠征），以及怪物的外框（EnemyView）。
+
+- 資料檔：`data/engine/appearance.json`；schema：`docs/schema/appearance.schema.json`
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `genders` | 陣列 | 性別與各自的髮型。 |  | 1～∞ 筆 |  |  |
+| `genders[].id` | 字串 | 性別 ID（存檔與翻譯表用）。 |  |  |  |  |
+| `genders[].hair_styles` | 陣列 | 髮型清單（建立角色時依序切換）。 |  | 1～∞ 筆 |  |  |
+| `genders[].hair_styles[].id` | 字串 | 髮型 ID。 |  |  |  |  |
+| `genders[].hair_styles[].parts` | 陣列 | 組成髮型的幾何體（GreyboxAvatar.build_part），座標以頭部中心為原點。 |  | 1～∞ 筆 |  |  |
+| `genders[].hair_styles[].parts[].mesh` | 選項 | 幾何體種類；其他值畫成球。 |  | `sphere`、`hemisphere`、`box`、`cylinder`、`cone`、`capsule`、`torus` |  |  |
+| `genders[].hair_styles[].parts[].size` | 陣列 | 尺寸：球與半球 [半徑]；方塊 [x, y, z]；圓柱與圓錐 [半徑, 高]；膠囊 [半徑, 高]；環 [內半徑, 外半徑]。 | 公尺 | 1～3 筆 |  |  |
+| `genders[].hair_styles[].parts[].offset` | 陣列 | 位置偏移（公尺）。 |  | 0～3 筆 |  |  |
+| `genders[].hair_styles[].parts[].rotation` | 陣列 | 旋轉（度，XYZ）。 |  | 0～3 筆 |  |  |
+| `hair_colors` | 陣列 | 可選的髮色。 |  | 1～∞ 筆 |  |  |
+| `outfit_colors` | 陣列 | 可選的服裝顏色。 |  | 1～∞ 筆 |  |  |
+| `skin_color` | 字串 | 膚色（固定）。 |  |  |  |  |
+| `default_hair_color` | 整數 | 建立角色時預設的髮色（hair_colors 的索引）。 |  | ≥ 0 |  |  |
+| `default_outfit_color` | 整數 | 建立角色時預設的服裝顏色（outfit_colors 的索引）。 |  | ≥ 0 |  |  |
+| `enemy_outline` | 物件 | 怪物的外框（第二道材質，只畫在輪廓外圍）。沒列出的階級沒有外框。 |  |  |  |  |
+| `enemy_outline.ranks` | 物件 | 依階級（EnemyManager.RANK_IDS）的外框。 |  |  |  |  |
+| `enemy_outline.ranks.elite` | 物件 | 菁英。 |  |  |  |  |
+| `enemy_outline.ranks.elite.color` | 字串 | 外框顏色。 |  |  |  |  |
+| `enemy_outline.ranks.elite.width` | 數字 | 外框寬度（模型沿法線往外推的距離，公尺）。 | 公尺 | 0～1 | 調高 → 外框更粗、更好認，但怪擠在一起時外框會互相蓋住。 |  |
+| `enemy_outline.ranks.elite.pulse_min` | 數字 | 脈動時亮度的下限（0～1，上限是 1）；缺少時是 1 = 不變暗。 |  | 0～1 |  |  |
+| `enemy_outline.ranks.elite.pulse_period` | 數字 | 脈動週期（秒）；缺少或 0 = 不脈動。 | 秒 | ≥ 0 |  |  |
+| `enemy_outline.ranks.miniboss` | 物件 | 頭目。 |  |  |  |  |
+| `enemy_outline.ranks.miniboss.color` | 字串 | 外框顏色。 |  |  |  |  |
+| `enemy_outline.ranks.miniboss.width` | 數字 | 外框寬度（模型沿法線往外推的距離，公尺）。 | 公尺 | 0～1 | 調高 → 外框更粗、更好認，但怪擠在一起時外框會互相蓋住。 |  |
+| `enemy_outline.ranks.miniboss.pulse_min` | 數字 | 脈動時亮度的下限（0～1，上限是 1）；缺少時是 1 = 不變暗。 |  | 0～1 |  |  |
+| `enemy_outline.ranks.miniboss.pulse_period` | 數字 | 脈動週期（秒）；缺少或 0 = 不脈動。 | 秒 | ≥ 0 |  |  |
+| `enemy_outline.ranks.boss` | 物件 | 災主。 |  |  |  |  |
+| `enemy_outline.ranks.boss.color` | 字串 | 外框顏色。 |  |  |  |  |
+| `enemy_outline.ranks.boss.width` | 數字 | 外框寬度（模型沿法線往外推的距離，公尺）。 | 公尺 | 0～1 | 調高 → 外框更粗、更好認，但怪擠在一起時外框會互相蓋住。 |  |
+| `enemy_outline.ranks.boss.pulse_min` | 數字 | 脈動時亮度的下限（0～1，上限是 1）；缺少時是 1 = 不變暗。 |  | 0～1 |  |  |
+| `enemy_outline.ranks.boss.pulse_period` | 數字 | 脈動週期（秒）；缺少或 0 = 不脈動。 | 秒 | ≥ 0 |  |  |
+| `enemy_outline.windup_color` | 字串 | 出招預備時外框往這個顏色混。 |  |  |  |  |
+| `enemy_outline.windup_mix` | 數字 | 出招預備時往 windup_color 混的比例（0 = 不變、1 = 完全變成 windup_color）。 |  | 0～1 | 調高 → 出招前的外框變化更明顯。 |  |
+| `enemy_outline.windup_width_scale` | 數字 | 出招預備時外框寬度的倍數。 |  | ≥ 1 | 調高 → 出招前外框更粗。 |  |
+
 ### 素質與衍生數值
 
 data/stats/attributes.json：加點規則與素質換算的算式（FormulaSet 求值，寫法見 data/README.md「算式」）。算式本身由 test_gate_formulas 檢查能解析、只用認得的輸入。
@@ -710,21 +753,6 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `radius` | 數字 |
 | `turn_rate` | 數字 |
 
-### `data/engine/appearance.json`
-
-| 欄位 | 型別 |
-| --- | --- |
-| `genders` | 陣列（物件） |
-| `genders[].id` | 字串 |
-| `genders[].hair_styles` | 陣列（物件） |
-| `genders[].hair_styles[].id` | 字串 |
-| `genders[].hair_styles[].parts` | 陣列（物件） |
-| `hair_colors` | 陣列（字串） |
-| `outfit_colors` | 陣列（字串） |
-| `skin_color` | 字串 |
-| `default_hair_color` | 數字 |
-| `default_outfit_color` | 數字 |
-
 ### `data/engine/camera.json` → `balance.camera`
 
 | 欄位 | 型別 |
@@ -1024,7 +1052,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/economy/potions.json` | `_doc`、`potions` | `potion_drops` | potions.schema.json |
 | `data/economy/refine.json` | `ores` | `refine` | refine.schema.json |
 | `data/economy/trader.json` | — | `trader` | trader.schema.json |
-| `data/engine/appearance.json` | `genders`、`hair_colors`、`outfit_colors`、`skin_color`、`default_hair_color`、`default_outfit_color` | — | — |
+| `data/engine/appearance.json` | `genders`、`hair_colors`、`outfit_colors`、`enemy_outline`、`skin_color`、`default_hair_color`、`default_outfit_color` | — | appearance.schema.json |
 | `data/engine/camera.json` | — | `camera` | — |
 | `data/engine/crowd.json` | — | `navigation`、`enemies` | — |
 | `data/engine/effects.json` | — | `projectiles`、`damage_numbers` | — |

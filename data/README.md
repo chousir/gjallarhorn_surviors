@@ -50,7 +50,7 @@
 | `progression/levels.json` | `balance.run_level`（本局等級的經驗曲線、每級的傷害與最大 HP 加成、升級回復比例）、`character_level`（Base／Job 經驗曲線、結算比例） |
 | `progression/achievements.json` | 成就 |
 | `pets.json` | 寵物、配件、進化、寵物蛋的來源（`rules` 是親密度與花費） |
-| `engine/*.json` | 不影響平衡的引擎參數：鏡頭 `camera`、怪群 `crowd`、投射物與傷害數字 `effects`、小地圖與時段天氣 `hud`、存檔與設定 `system`、創角外觀 `appearance` |
+| `engine/*.json` | 不影響平衡的引擎參數：鏡頭 `camera`、怪群 `crowd`、投射物與傷害數字 `effects`、小地圖與時段天氣 `hud`、存檔與設定 `system`、創角外觀與怪物外框 `appearance`（有 schema） |
 | `strings/zh_TW.csv` | 所有顯示文字（翻譯表） |
 
 ### 地圖危險（`hazards`）

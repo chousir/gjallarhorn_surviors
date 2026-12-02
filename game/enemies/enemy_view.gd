@@ -8,11 +8,12 @@ extends Node3D
 ## 再整塊交給 MultiMesh。旋轉與縮放固定不變，所以每隻怪每幀只需要改寫位置與閃白三個數字。
 ## 鑽地的怪在地下時往下沉，只露出頂端（像土堆）；會隱形的怪用隱形版 shader，隱形中只畫一部分像素。
 ## 有局部濃霧（fog）時，藏在霧裡的一般怪與菁英不畫（FogPatches.conceals；頭目與災主照畫）。
+## 菁英、頭目、災主多一道外框材質（顏色、寬度、脈動依階級，data/engine/appearance.json 的 enemy_outline）；
+## 正在出招預備時，狀態旗標多一個 FLAG_WINDUP，外框變亮變粗。
 
 const SHADER: Shader = preload("res://game/enemies/enemy_greybox.gdshader")
-## 菁英的黃色外框（05-art-direction.md 的灰盒色碼：同色加大 + 黃色外框光）：第二道材質，
-## 把模型沿法線放大一點、只畫背面。只有菁英的種類有這道材質。
-const OUTLINE_SHADER: Shader = preload("res://game/enemies/enemy_elite_outline.gdshader")
+## 外框（05-art-direction.md 的灰盒色碼）：第二道材質，把模型沿法線放大一點、只畫背面。
+const OUTLINE_SHADER: Shader = preload("res://game/enemies/enemy_outline.gdshader")
 const STEALTH_SHADER: Shader = preload("res://game/enemies/enemy_stealth.gdshader")
 ## 每個實例在緩衝區佔幾個 float，以及其中各欄位的位置。
 const STRIDE: int = 16
@@ -22,6 +23,10 @@ const OFFSET_Z: int = 11
 const OFFSET_FLASH: int = 12
 ## custom.y：異常狀態旗標（EnemyStatuses.FLAG_* 的組合），shader 依旗標上色。
 const OFFSET_STATUS: int = 13
+## 寫進 custom.y 的額外位元：正在出招預備（外框 shader 讀）。不和 EnemyStatuses.FLAG_* 重疊。
+const FLAG_WINDUP: int = 512
+## appearance.json 裡外框設定的鍵。
+const OUTLINE_KEY: String = "enemy_outline"
 ## custom.z：隱形中（隱形版 shader 讀）。
 const OFFSET_CONCEAL: int = 14
 ## 鑽在地下時露出地面的高度（身體半徑的倍數）。
@@ -31,6 +36,8 @@ const DIAGONAL_OFFSETS: PackedInt32Array = [0, 5, 10]
 
 ## 灰燼原野的局部濃霧（沒有時 null）：藏在霧裡的一般怪與菁英不畫。
 var fog: FogPatches = null
+## 生成導演（沒有時 null）：頭目與災主的出招預備從它的 bosses 取得。
+var director: SpawnDirector = null
 
 var _manager: EnemyManager
 var _multimeshes: Array[MultiMesh] = []
@@ -43,10 +50,22 @@ var _sunk_heights: PackedFloat32Array = []
 var _stealthy: PackedByteArray = []
 ## 每種怪：會不會被濃霧藏住（一般怪與菁英 1，頭目與災主 0）。
 var _concealable: PackedByteArray = []
+## 每種怪：有沒有外框（有才檢查出招預備）。
+var _outlined: PackedByteArray = []
+## 每種怪的外框材質（沒有外框時 null；測試用）。
+var _outlines: Array[ShaderMaterial] = []
+## 這一幀正在出招預備的頭目與災主（EnemyManager 的索引）。
+var _windup_bosses: PackedInt32Array = []
 
 
 ## monsters：data/monsters/ 的怪物清單（順序須與 EnemyManager 相同）；bounds：地圖範圍。
-func setup(manager: EnemyManager, monsters: Array[Dictionary], bounds: Rect2) -> void:
+## outline_config：appearance.json 的 enemy_outline（預設讀 GameData）。
+func setup(
+	manager: EnemyManager,
+	monsters: Array[Dictionary],
+	bounds: Rect2,
+	outline_config: Dictionary = GameData.appearance.get(OUTLINE_KEY, {})
+) -> void:
 	_manager = manager
 	_inv_flash_time = 1.0 / manager.hit_flash_time if manager.hit_flash_time > 0.0 else 0.0
 	_cursors.resize(monsters.size())
@@ -59,7 +78,7 @@ func setup(manager: EnemyManager, monsters: Array[Dictionary], bounds: Rect2) ->
 		Vector3(bounds.size.x, max_height, bounds.size.y)
 	)
 	for monster: Dictionary in monsters:
-		_add_type(monster, aabb)
+		_add_type(monster, aabb, outline_config)
 	for rank: int in manager.type_rank:
 		_concealable.append(1 if rank < EnemyManager.RANK_MINIBOSS else 0)
 
@@ -73,6 +92,8 @@ func sync() -> void:
 	var status_flags: PackedInt32Array = _manager.statuses.flags
 	var hidden: PackedByteArray = _manager.abilities.hidden
 	var fogged: bool = fog != null and fog.hiding()
+	var casts: Array[MonsterCast] = _manager.abilities.casts
+	_collect_windup_bosses()
 	for index: int in _manager.count:
 		var type_index: int = types[index]
 		var position: Vector2 = positions[index]
@@ -84,7 +105,12 @@ func sync() -> void:
 		buffer[base + OFFSET_X] = position.x
 		buffer[base + OFFSET_Z] = position.y
 		buffer[base + OFFSET_FLASH] = flash_timers[index] * _inv_flash_time
-		buffer[base + OFFSET_STATUS] = float(status_flags[index])
+		var flags: int = status_flags[index]
+		if _outlined[type_index] != 0:
+			var cast: MonsterCast = casts[index]
+			if (cast != null and cast.active) or _windup_bosses.has(index):
+				flags |= FLAG_WINDUP
+		buffer[base + OFFSET_STATUS] = float(flags)
 		var concealed: bool = hidden[index] != 0
 		buffer[base + OFFSET_Y] = (
 			_sunk_heights[type_index] if concealed else _center_heights[type_index]
@@ -102,7 +128,28 @@ func visible_count(type_index: int) -> int:
 	return _multimeshes[type_index].visible_instance_count
 
 
-func _add_type(monster: Dictionary, aabb: AABB) -> void:
+## 某一種怪第 slot 個畫出的實例寫進 custom.y 的旗標（測試與情境用）。
+func instance_flags(type_index: int, slot: int) -> int:
+	return int(_buffers[type_index][slot * STRIDE + OFFSET_STATUS])
+
+
+## 某一種怪的外框材質（沒有外框時 null；測試與情境用）。
+func outline_material(type_index: int) -> ShaderMaterial:
+	return _outlines[type_index]
+
+
+func _collect_windup_bosses() -> void:
+	_windup_bosses.clear()
+	if director == null:
+		return
+	for boss: BossController in director.bosses:
+		if boss.state == BossController.STATE_WINDUP:
+			var index: int = boss.index_in(_manager)
+			if index != EnemyManager.NONE:
+				_windup_bosses.append(index)
+
+
+func _add_type(monster: Dictionary, aabb: AABB, outline_config: Dictionary) -> void:
 	var height: float = float(monster.get("height", 0.0))
 	var radius: float = float(monster.get("radius", 0.0))
 	var mesh: CapsuleMesh = CapsuleMesh.new()
@@ -116,10 +163,10 @@ func _add_type(monster: Dictionary, aabb: AABB) -> void:
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = STEALTH_SHADER if stealthy else SHADER
 	material.set_shader_parameter(&"base_color", Color(str(monster.get("greybox_color", ""))))
-	if EliteRoster.is_elite(monster):
-		var outline: ShaderMaterial = ShaderMaterial.new()
-		outline.shader = OUTLINE_SHADER
-		material.next_pass = outline
+	var outline: ShaderMaterial = _outline_for(str(monster.get("rank", "")), outline_config)
+	material.next_pass = outline
+	_outlines.append(outline)
+	_outlined.append(1 if outline != null else 0)
 	mesh.material = material
 	var multimesh: MultiMesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -142,3 +189,23 @@ func _add_type(monster: Dictionary, aabb: AABB) -> void:
 	add_child(instance)
 	_multimeshes.append(multimesh)
 	_buffers.append(buffer)
+
+
+## 這個階級的外框材質；設定裡沒有這個階級時 null（不畫外框）。
+static func _outline_for(rank: String, config: Dictionary) -> ShaderMaterial:
+	var ranks: Dictionary = config.get("ranks", {})
+	if not ranks.has(rank):
+		return null
+	var entry: Dictionary = ranks[rank]
+	var outline: ShaderMaterial = ShaderMaterial.new()
+	outline.shader = OUTLINE_SHADER
+	outline.set_shader_parameter(&"outline_color", Color(str(entry.get("color", "ffffff"))))
+	outline.set_shader_parameter(&"width", float(entry.get("width", 0.0)))
+	outline.set_shader_parameter(&"pulse_min", float(entry.get("pulse_min", 1.0)))
+	outline.set_shader_parameter(&"pulse_period", float(entry.get("pulse_period", 0.0)))
+	outline.set_shader_parameter(&"windup_color", Color(str(config.get("windup_color", "ffffff"))))
+	outline.set_shader_parameter(&"windup_mix", float(config.get("windup_mix", 0.0)))
+	outline.set_shader_parameter(
+		&"windup_width_scale", float(config.get("windup_width_scale", 1.0))
+	)
+	return outline

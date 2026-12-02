@@ -69,6 +69,16 @@
 	],
 	"hair_colors": ["2b2420", "5a3a22", "8c5a2b", "c8a165", "e3d3b0", "a8331f", "9aa0a6", "3b4a6b"],
 	"outfit_colors": ["6b6f76", "336bd9", "8a4fc4", "7a2a2a", "3f6b3a", "b08a3c", "2d2f36", "c9c2b0"],
+	"enemy_outline": {
+		"ranks": {
+			"elite": {"color": "ffd11a", "width": 0.12},
+			"miniboss": {"color": "f0143c", "width": 0.16},
+			"boss": {"color": "9c0040", "width": 0.24, "pulse_min": 0.7, "pulse_period": 1.5}
+		},
+		"windup_color": "fff0f0",
+		"windup_mix": 0.55,
+		"windup_width_scale": 1.35
+	},
 	"skin_color": "e0b896",
 	"default_hair_color": 1,
 	"default_outfit_color": 0

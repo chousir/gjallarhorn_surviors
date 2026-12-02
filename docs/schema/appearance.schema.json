@@ -1,0 +1,129 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "外觀（灰盒）",
+	"description": "data/engine/appearance.json：玩家角色的灰盒外觀選項（建立角色、主城、遠征），以及怪物的外框（EnemyView）。",
+	"x-data": ["data/engine/appearance.json"],
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["genders", "hair_colors", "outfit_colors", "skin_color", "default_hair_color", "default_outfit_color", "enemy_outline"],
+	"definitions": {
+		"color": {"description": "六位十六進位色碼（不含 #）。", "type": "string"},
+		"vector": {
+			"description": "[x, y, z]（缺少的分量是 0）。",
+			"type": "array", "maxItems": 3,
+			"items": {"description": "分量。", "type": "number"}
+		},
+		"outline": {
+			"description": "一個階級的外框。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["color", "width"],
+			"properties": {
+				"color": {"$ref": "#/definitions/color", "description": "外框顏色。"},
+				"width": {
+					"description": "外框寬度（模型沿法線往外推的距離，公尺）。",
+					"x-unit": "公尺",
+					"x-impact": "調高 → 外框更粗、更好認，但怪擠在一起時外框會互相蓋住。",
+					"type": "number", "minimum": 0, "maximum": 1
+				},
+				"pulse_min": {
+					"description": "脈動時亮度的下限（0～1，上限是 1）；缺少時是 1 = 不變暗。",
+					"type": "number", "minimum": 0, "maximum": 1
+				},
+				"pulse_period": {
+					"description": "脈動週期（秒）；缺少或 0 = 不脈動。",
+					"x-unit": "秒",
+					"type": "number", "minimum": 0
+				}
+			}
+		}
+	},
+	"properties": {
+		"genders": {
+			"description": "性別與各自的髮型。",
+			"type": "array", "minItems": 1,
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["id", "hair_styles"],
+				"properties": {
+					"id": {"description": "性別 ID（存檔與翻譯表用）。", "type": "string"},
+					"hair_styles": {
+						"description": "髮型清單（建立角色時依序切換）。",
+						"type": "array", "minItems": 1,
+						"items": {
+							"type": "object",
+							"additionalProperties": false,
+							"required": ["id", "parts"],
+							"properties": {
+								"id": {"description": "髮型 ID。", "type": "string"},
+								"parts": {
+									"description": "組成髮型的幾何體（GreyboxAvatar.build_part），座標以頭部中心為原點。",
+									"type": "array", "minItems": 1,
+									"items": {
+										"type": "object",
+										"additionalProperties": false,
+										"required": ["mesh", "size"],
+										"properties": {
+											"mesh": {"description": "幾何體種類；其他值畫成球。", "enum": ["sphere", "hemisphere", "box", "cylinder", "cone", "capsule", "torus"]},
+											"size": {
+												"description": "尺寸：球與半球 [半徑]；方塊 [x, y, z]；圓柱與圓錐 [半徑, 高]；膠囊 [半徑, 高]；環 [內半徑, 外半徑]。",
+												"x-unit": "公尺",
+												"type": "array", "minItems": 1, "maxItems": 3,
+												"items": {"description": "尺寸分量。", "type": "number", "minimum": 0}
+											},
+											"offset": {"$ref": "#/definitions/vector", "description": "位置偏移（公尺）。"},
+											"rotation": {"$ref": "#/definitions/vector", "description": "旋轉（度，XYZ）。"}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"hair_colors": {
+			"description": "可選的髮色。",
+			"type": "array", "minItems": 1,
+			"items": {"$ref": "#/definitions/color"}
+		},
+		"outfit_colors": {
+			"description": "可選的服裝顏色。",
+			"type": "array", "minItems": 1,
+			"items": {"$ref": "#/definitions/color"}
+		},
+		"skin_color": {"$ref": "#/definitions/color", "description": "膚色（固定）。"},
+		"default_hair_color": {"description": "建立角色時預設的髮色（hair_colors 的索引）。", "type": "integer", "minimum": 0},
+		"default_outfit_color": {"description": "建立角色時預設的服裝顏色（outfit_colors 的索引）。", "type": "integer", "minimum": 0},
+		"enemy_outline": {
+			"description": "怪物的外框（第二道材質，只畫在輪廓外圍）。沒列出的階級沒有外框。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["ranks", "windup_color", "windup_mix", "windup_width_scale"],
+			"properties": {
+				"ranks": {
+					"description": "依階級（EnemyManager.RANK_IDS）的外框。",
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"elite": {"$ref": "#/definitions/outline", "description": "菁英。"},
+						"miniboss": {"$ref": "#/definitions/outline", "description": "頭目。"},
+						"boss": {"$ref": "#/definitions/outline", "description": "災主。"}
+					}
+				},
+				"windup_color": {"$ref": "#/definitions/color", "description": "出招預備時外框往這個顏色混。"},
+				"windup_mix": {
+					"description": "出招預備時往 windup_color 混的比例（0 = 不變、1 = 完全變成 windup_color）。",
+					"x-impact": "調高 → 出招前的外框變化更明顯。",
+					"type": "number", "minimum": 0, "maximum": 1
+				},
+				"windup_width_scale": {
+					"description": "出招預備時外框寬度的倍數。",
+					"x-impact": "調高 → 出招前外框更粗。",
+					"type": "number", "minimum": 1
+				}
+			}
+		}
+	}
+}

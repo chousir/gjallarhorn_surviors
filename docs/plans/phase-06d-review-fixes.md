@@ -252,6 +252,14 @@
 
 **驗收**：情境 `boss_fight`（或灰燼原野頭目情境）截圖：頭目外框、預備時變亮；`stress_600` 不退步（外框只多幾個實例）。
 
+**實作紀錄（2026-12-02）**：
+- shader 改名 `game/enemies/enemy_outline.gdshader`（菁英、頭目、災主共用）；參數在 `appearance.json` 的 `enemy_outline`：`ranks.<階級>` 的 `color`、`width`、`pulse_min`、`pulse_period`，以及共用的 `windup_color`、`windup_mix`、`windup_width_scale`。補了整份 `appearance.schema.json`，調參指南把它從「其他區段」移到第 1 節。
+- 預備的位元是 `EnemyView.FLAG_WINDUP`（512），不放進 `EnemyStatuses.flags`（那邊每步重算會清掉），在 `EnemyView.sync` 寫 custom.y 時才合併。頭目與災主看 `BossController.state == STATE_WINDUP`（`EnemyView.director` 由 Arena 設定），菁英看 `abilities.casts[i].active`；只有掛外框的種類才查。預備期間包含重擊的補圓與多波彈幕的後幾波（整個 `STATE_WINDUP`）。
+- 顏色結論（截圖比較 `boss_fight`、`deeps_boss`）：預警是地上半透明的紅橘（`ThreatView.AREA_COLOR`）或元素色，外框是身上的實色圈。頭目 `f0143c` 本來就偏洋紅，和紅橘、火焰橘分得開；災主原本試 `a8001e`，站在紅色預警上時太接近，改成 `9c0040`（偏洋紅）。預備時往淡粉白 `fff0f0` 混 55%、寬度 ×1.35，和平常的紅框一眼可分，也不會和紅色預警混。
+- 情境 `boss_fight`／`deeps_boss`：第一隻與災主登場後、出招前多截一張 `x0_<id>_outline`；每張預備中的截圖檢查旗標。6H 要看「預讀」時直接用這個旗標。
+- `stress_600`（測試地圖沒有菁英與頭目，只多了每隻怪一個「有沒有外框」的判斷）：怪物顯示 0.296／0.297 ms、GPU 2.19／2.21 ms、最低 FPS 60.9／55.1，在 6C 的基準範圍內（`phase-06c-perf.md`）。
+- 未驗證：脈動的動態（截圖只有一格；參數在 `test_enemy_view`）、正常遊玩（1600×900、`canvas_items`）的辨識度。
+
 ### WP6D.7 礦坑災主的急修
 
 **改動**【使用者】扇形不要追蹤；第二階段放太快，要連續但不用多；衝刺也可以連續。數值【提案】：
@@ -339,7 +347,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 - [x] 新掉落機率；發現率加成卡片；蛋的新來源與「？？？」（WP6D.3）
 - [x] 寵物只剩輔助效果（WP6D.4）
 - [x] 怒吼冷卻 30 秒；天賦重置跳確認視窗；不可逆操作盤點（WP6D.5）
-- [ ] 頭目紅框、災主深紅脈動、預備時變亮（WP6D.6）
+- [x] 頭目紅框、災主深紅脈動、預備時變亮（WP6D.6）
 - [ ] 扇形不追蹤；法夫尼爾之影第二階段節奏（WP6D.7）
 - [ ] 註解閘門擴充、`gate-inventory.md`（WP6D.8）
 - [ ] 矩陣、報告、`stress_600` 不退步；追溯表、`check.ps1` 全綠（WP6D.9）
