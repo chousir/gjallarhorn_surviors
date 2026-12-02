@@ -4,7 +4,7 @@ extends Control
 ## - 上方：標題、右上的盟約印記。
 ## - 左邊：四隻寵物（名稱、階段；還沒有的寫「未取得」）。點一下選取。
 ## - 右邊：選取的寵物——名稱（進化後是新名稱）、階段與親密度條、目前效果、下一階段、配件、
-##   還沒有時寫蛋的來源；按鈕「餵食」「購買配件／穿上／卸下」「進化」（進化要按兩次：第二次確認）。
+##   還沒有時寫蛋的來源；按鈕「餵食」「購買配件／穿上／卸下」「進化」（進化先跳確認視窗 ConfirmDialog）。
 ## 規則與帳號檔的修改在 PetKeeper；這裡只顯示。有變更後發 changed（Hub 存帳號檔）。Esc 由 Hub 轉交 close()。
 
 signal changed
@@ -27,8 +27,8 @@ const ACTIVE_COLOR: Color = Color(0.45, 0.85, 0.45)
 var account: Dictionary = {}
 var keeper: PetKeeper
 var selected: String = ""
-## 進化的確認中（第一次按下之後）。
-var confirming_evolve: bool = false
+## 進化的確認視窗。
+var confirm_dialog: ConfirmDialog
 
 var title_label: Label
 var marks_label: Label
@@ -91,6 +91,8 @@ func _ready() -> void:
 	close_button = TraderPanel._button(buttons, "UI_HUB_CLOSE", BUTTON_FONT_SIZE + 2)
 	close_button.custom_minimum_size = Vector2(200.0, 60.0)
 	close_button.pressed.connect(close)
+	confirm_dialog = ConfirmDialog.new()
+	add_child(confirm_dialog)
 
 
 func _build_detail(body: HBoxContainer) -> void:
@@ -148,19 +150,22 @@ func open(owner_account: Dictionary, table: PetKeeper = null) -> void:
 	keeper = table if table != null else PetKeeper.from_game_data()
 	var owned: PackedStringArray = PetKeeper.owned_ids(account)
 	selected = owned[0] if not owned.is_empty() else keeper.ids()[0]
-	confirming_evolve = false
+	confirm_dialog.close()
 	message_label.text = ""
 	visible = true
 	refresh()
 
 
+## 關閉；確認視窗開著時只關確認視窗（Esc 由 Hub 轉交到這裡）。
 func close() -> void:
+	if confirm_dialog.visible:
+		confirm_dialog.close()
+		return
 	visible = false
 
 
 func select(id: String) -> void:
 	selected = id
-	confirming_evolve = false
 	message_label.text = ""
 	refresh()
 
@@ -185,19 +190,38 @@ func press_accessory() -> String:
 	return reason
 
 
-## 進化按鈕：第一次按 → 確認（按鈕改成「確認進化」）；第二次才進化。
+## 進化按鈕：可以進化時打開確認視窗（這時還不扣印記）。回傳 PetKeeper.OK 或原因。
 func press_evolve() -> String:
 	var reason: String = keeper.check_evolve(account, selected)
 	if reason != PetKeeper.OK:
 		_report(reason, "")
 		return reason
-	if not confirming_evolve:
-		confirming_evolve = true
-		message_label.text = tr("UI_PET_EVOLVE_CONFIRM_NOTE")
-		refresh()
-		return reason
-	confirming_evolve = false
-	reason = keeper.evolve(account, selected)
+	var cost: int = int(keeper.rule("evolve_cost"))
+	var marks: int = int(account.get(PetKeeper.KEY_MARKS, 0))
+	(
+		confirm_dialog
+		. open(
+			tr("UI_PET_EVOLVE_TITLE"),
+			(
+				tr("UI_PET_EVOLVE_BODY")
+				% [
+					tr(keeper.name_key(selected, false)),
+					tr(keeper.name_key(selected, true)),
+					cost,
+					marks,
+				]
+			),
+			tr("UI_PET_EVOLVE_OK"),
+			confirm_evolve,
+			marks >= cost
+		)
+	)
+	return reason
+
+
+## 確認視窗按下「確定進化」。回傳 PetKeeper.OK 或原因。
+func confirm_evolve() -> String:
+	var reason: String = keeper.evolve(account, selected)
 	_report(reason, "UI_PET_EVOLVED")
 	return reason
 
@@ -305,9 +329,5 @@ func _refresh_buttons(owned: bool, pet: Dictionary) -> void:
 		evolve_button.text = tr("UI_PET_EVOLVED_DONE")
 		evolve_button.disabled = true
 	else:
-		evolve_button.text = (
-			tr("UI_PET_EVOLVE_CONFIRM")
-			if confirming_evolve
-			else tr("UI_PET_EVOLVE") % int(keeper.rule("evolve_cost"))
-		)
+		evolve_button.text = tr("UI_PET_EVOLVE") % int(keeper.rule("evolve_cost"))
 		evolve_button.disabled = keeper.check_evolve(account, selected) != PetKeeper.OK

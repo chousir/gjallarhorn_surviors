@@ -351,7 +351,9 @@ UI_PAUSE_TITLE,暫停
 UI_PAUSE_RESUME,繼續
 UI_PAUSE_OPTIONS,選項
 UI_PAUSE_ABANDON,放棄遠征
-UI_PAUSE_ABANDON_CONFIRM,確定放棄？（再按一次）
+UI_PAUSE_ABANDON_TITLE,放棄遠征？
+UI_PAUSE_ABANDON_BODY,遠征會立刻結束並結算：已撿起的經驗、碎銀與戰利品照常入帳，地上還沒撿的不算。
+UI_PAUSE_ABANDON_OK,確定放棄
 UI_RESULT_ABANDONED,放棄遠征
 UI_RESULT_STATS_HEADING,遠征統計
 UI_RESULT_RANKING_HEADING,技能傷害排行
@@ -526,7 +528,7 @@ UI_ATTR_RESET_BUTTON,重置素質（%d 碎銀）
 UI_ATTR_EFFECTIVE,有效 %.1f
 UI_ATTR_RESET_TITLE,重置素質
 UI_ATTR_RESET_BODY,六項素質全部回到 %d，返還 %d 素質點。\n花費 %d 碎銀（持有 %d）。重置後要重新配點並按「確定配點」。
-UI_ATTR_RESET_CANCEL,取消
+UI_CONFIRM_CANCEL,取消
 UI_ATTR_RESET_OK,確定重置
 UI_ATTR_RESET_DENY_EMPTY,素質都在初始值，沒有可以重置的。
 UI_ATTR_RESET_DENY_SILVER,碎銀不夠。
@@ -943,7 +945,9 @@ UI_TALENT_POINTS,剩餘天賦點數 %d（可用 %d：Job Lv.%d 每級 1 點，�
 UI_TALENT_CANCEL,取消
 UI_TALENT_CONFIRM,確定
 UI_TALENT_RESET,重置（%d 碎銀）
-UI_TALENT_RESET_CONFIRM,再按一次重置（%d 碎銀）
+UI_TALENT_RESET_TITLE,重置天賦
+UI_TALENT_RESET_BODY,清空所有天賦，返還 %d 點。\n花費 %d 碎銀（持有 %d）。重置後要重新加點並按「確定」。
+UI_TALENT_RESET_OK,確定重置
 UI_TALENT_DEBUG_JOB,（除錯）Job +5
 UI_TALENT_BRANCH,%s　%d 點　%s
 UI_TALENT_DETAIL_HINT,滑鼠停在節點上看效果與加點條件。左鍵加點、右鍵拿回還沒確定的點；分支每投入 5 點開下一列，箭頭的前置要點滿。確定後只能全部重置。
@@ -1181,8 +1185,9 @@ UI_PET_BUY_ACCESSORY,購買配件（%d 印記）
 UI_PET_EQUIP,穿上配件
 UI_PET_UNEQUIP,卸下配件
 UI_PET_EVOLVE,進化（%d 印記）
-UI_PET_EVOLVE_CONFIRM,確認進化（不可逆）
-UI_PET_EVOLVE_CONFIRM_NOTE,進化後不能復原；再按一次「確認進化」。
+UI_PET_EVOLVE_TITLE,進化寵物
+UI_PET_EVOLVE_BODY,「%s」進化成「%s」。\n花費 %d 盟約印記（持有 %d）。進化後不能復原。
+UI_PET_EVOLVE_OK,確定進化
 UI_PET_EVOLVED_DONE,已進化
 UI_PET_FED,%s 吃得很開心。
 UI_PET_ACCESSORY_BOUGHT,%s 戴上了新配件。

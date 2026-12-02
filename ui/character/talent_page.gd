@@ -12,8 +12,8 @@ extends VBoxContainer
 ##   （TalentConditions.of：剩餘點數、列門檻、前置、未滿級，逐項 ✓／✗）、武器限制；
 ##   綠框另外列出技能說明。
 ## 左鍵加 1 點（暫存）、右鍵拿回暫存的點（TalentTree.can_lower 的規則）；「確定」寫回角色檔並發
-## talents_changed（Hub 存檔），「取消」或關閉面板 = 放棄暫存。重置按兩次（第一次變成確認文字），
-## 扣帳號的碎銀並清空天賦（TalentTree.reset）。除錯版另有「Job +5」按鈕（給沒有打很多局的試玩用）。
+## talents_changed（Hub 存檔），「取消」或關閉面板 = 放棄暫存。「重置」跳確認視窗（ConfirmDialog，
+## 角色面板給的，和素質重置共用），確定後扣帳號的碎銀並清空天賦（TalentTree.reset）。除錯版另有「Job +5」按鈕（給沒有打很多局的試玩用）。
 
 signal talents_changed
 
@@ -62,8 +62,8 @@ var weapon_class: String = ""
 var has_shield: bool = false
 ## 說明區顯示的節點（滑鼠停留或剛點過的）。
 var focused_node: String = ""
-## 重置等待第二次確認。
-var reset_armed: bool = false
+## 重置的確認視窗（角色面板指定；沒有時直接重置，給單獨測試這一頁用）。
+var confirm_dialog: ConfirmDialog
 
 var points_label: Label
 var detail_label: Label
@@ -125,7 +125,6 @@ func open(target: Dictionary, gear_account: Dictionary, weapon: String, shield: 
 	saved = TalentTree.talents_of(character)
 	pending = saved.duplicate()
 	focused_node = ""
-	reset_armed = false
 	message_label.text = ""
 	message_label.visible = false
 	refresh()
@@ -180,14 +179,12 @@ func lower_node(node_id: String) -> String:
 func _show_reason(reason: String) -> void:
 	message_label.text = "" if reason == TalentTree.OK else tr(reason)
 	message_label.visible = not message_label.text.is_empty()
-	reset_armed = false
 	refresh()
 
 
 ## 放棄暫存的點。
 func cancel() -> void:
 	pending = saved.duplicate()
-	reset_armed = false
 	refresh()
 
 
@@ -202,20 +199,34 @@ func confirm() -> bool:
 	return true
 
 
-## 重置（SX-04）：第一次按下只是變成確認；第二次才扣碎銀、清空。回傳 TalentTree.OK 或原因。
+## 「重置」（SX-04）：可以重置時打開確認視窗，這時還不扣碎銀。回傳 TalentTree.OK 或原因。
 func request_reset() -> String:
 	var reason: String = tree.can_reset(character, account)
 	if reason != TalentTree.OK:
 		_show_reason(reason)
 		return reason
-	if not reset_armed:
-		reset_armed = true
-		refresh()
-		return TalentTree.OK
-	reason = tree.reset(character, account)
+	if confirm_dialog == null:
+		return confirm_reset()
+	var cost: int = tree.reset_cost(saved)
+	var silver: int = int(account.get(TalentTree.KEY_SILVER, 0))
+	confirm_dialog.open(
+		tr("UI_TALENT_RESET_TITLE"),
+		tr("UI_TALENT_RESET_BODY") % [tree.total(saved), cost, silver],
+		tr("UI_TALENT_RESET_OK"),
+		confirm_reset,
+		silver >= cost
+	)
+	return reason
+
+
+## 確認視窗按下「確定重置」：扣碎銀、清空天賦，發 talents_changed。回傳 TalentTree.OK 或原因。
+func confirm_reset() -> String:
+	var reason: String = tree.reset(character, account)
+	if reason != TalentTree.OK:
+		_show_reason(reason)
+		return reason
 	message_label.text = ""
 	message_label.visible = false
-	reset_armed = false
 	saved = {}
 	pending = {}
 	refresh()
@@ -237,9 +248,7 @@ func refresh() -> void:
 	cancel_button.disabled = not has_pending()
 	confirm_button.disabled = not has_pending()
 	var cost: int = tree.reset_cost(saved)
-	reset_button.text = (
-		tr("UI_TALENT_RESET_CONFIRM") % cost if reset_armed else tr("UI_TALENT_RESET") % cost
-	)
+	reset_button.text = tr("UI_TALENT_RESET") % cost
 	reset_button.disabled = tree.can_reset(character, account) != TalentTree.OK or has_pending()
 	debug_button.disabled = (
 		job_level() >= int(GameData.get_balance_section("character_level").get("job_max_level", 0))

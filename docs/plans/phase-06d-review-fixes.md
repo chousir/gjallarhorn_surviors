@@ -217,6 +217,26 @@
 
 **驗收**：新測試 `test_reset_confirm`（按一下只開視窗、取消不扣碎銀、確定才重置）；情境 `talent_swordsman` 截圖確認視窗；盤點清單。
 
+**實作紀錄**（2026-12-02）：
+- 狂戰怒吼 `base_cooldown` 16 → 30；說明文字與 `07-talents.md` 都沒寫秒數，不用改。凍結快照只手改這個鍵（`sw_berserk_roar.json`）；改完全套測試 1091／1092 過（唯一失敗是當時還沒加字串的新檔），平衡測試不受影響。重產 `wb_data.js`。
+- `AttributeResetDialog` 一般化成 `ConfirmDialog`（`ui/common/confirm_dialog.gd`）：`open(標題, 內文, 確定按鈕文字, 確定時呼叫的 Callable, 能不能按)`，按確定先關視窗再呼叫；取消字串共用 `UI_CONFIRM_CANCEL`（取代 `UI_ATTR_RESET_CANCEL`）。角色面板只有一個視窗（`reset_dialog`），素質重置與天賦頁（`TalentPage.confirm_dialog`）共用；天賦頁是捲動容器裡的 `VBoxContainer`，自己掛全畫面的子節點會被排版，所以由面板提供。天賦頁沒有指定視窗時（單獨測試這一頁）直接重置。
+- 能不能按由呼叫端給（碎銀或印記 ≥ 花費）；「重置」按鈕本身在碎銀不夠時已停用，所以實際上視窗打開時都能按。
+- 盤點：
+
+| 操作 | 原本 | 處理 |
+| --- | --- | --- |
+| 天賦重置 | 再按一次 | 改成確認視窗 |
+| 寵物進化 | 再按一次（`confirming_evolve`） | 改成確認視窗（內文：進化後的名稱、花費與持有印記） |
+| 放棄遠征（暫停選單） | 再按一次（`PauseMenu.confirming`） | 改成確認視窗（不在規劃的清單裡，同屬「再按一次」）；Esc 只關視窗，重新打開選單時不殘留 |
+| 素質重置 | 確認視窗 | 換成共用視窗，行為不變 |
+| 賣裝備、賣卡（行商） | 確認視窗（`TraderPanel` 的 `confirm_layer`） | 不改 |
+| 精煉 +5 起（鐵匠） | 確認視窗（`SmithPanel` 的 `confirm_layer`） | 不改；+1～+4 不會失敗，直接精煉 |
+| 刪除角色 | 確認視窗（`CharacterSelect` 的 `confirm_panel`） | 不改 |
+| 拆卡（裝備頁卸下卡片） | 沒有確認 | 不加：卡片回到收藏，可以再鑲，不是不可逆 |
+
+- 刪掉 `reset_armed`、`confirming_evolve`、`PauseMenu.confirming` 與字串 `UI_TALENT_RESET_CONFIRM`、`UI_PET_EVOLVE_CONFIRM`、`UI_PET_EVOLVE_CONFIRM_NOTE`、`UI_PAUSE_ABANDON_CONFIRM`。行商、鐵匠、刪除角色的視窗各自一份，沒有換成共用視窗（行為已符合，換了只是搬程式）。
+- 測試：`test_reset_confirm` 5 項；情境 `talent_swordsman`（04 改成確認視窗，加取消與 Esc）、`pet_ui`（新截圖 `04a_evolve_confirm`）、`result_screen`（`02_abandon_confirm`，加取消與 Esc）、`character_panel` 重跑通過，四張確認視窗的截圖都看過。
+
 ### WP6D.6 頭目與災主的紅色外框
 
 **改動**【使用者提問「要不要發紅光」】＋做法【提案】：
@@ -317,7 +337,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 - [x] 災主登場不清場（WP6D.2）
 - [x] 新掉落機率；發現率加成卡片；蛋的新來源與「？？？」（WP6D.3）
 - [x] 寵物只剩輔助效果（WP6D.4）
-- [ ] 怒吼冷卻 30 秒；天賦重置跳確認視窗；不可逆操作盤點（WP6D.5）
+- [x] 怒吼冷卻 30 秒；天賦重置跳確認視窗；不可逆操作盤點（WP6D.5）
 - [ ] 頭目紅框、災主深紅脈動、預備時變亮（WP6D.6）
 - [ ] 扇形不追蹤；法夫尼爾之影第二階段節奏（WP6D.7）
 - [ ] 註解閘門擴充、`gate-inventory.md`（WP6D.8）

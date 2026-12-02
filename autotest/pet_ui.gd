@@ -135,10 +135,27 @@ func _evolve() -> void:
 	check(panel.stage_label.text.contains(tr("UI_PET_STAGE_3")), "摯愛")
 	check(not panel.evolve_button.disabled, "摯愛且穿著配件：可以進化")
 	await _click(panel.evolve_button)
-	check(panel.confirming_evolve, "第一次按：確認")
-	check_equal(panel.evolve_button.text, tr("UI_PET_EVOLVE_CONFIRM"), "按鈕寫確認進化")
+	var dialog: ConfirmDialog = panel.confirm_dialog
+	check(dialog.visible, "按一下：跳出確認視窗")
+	var marks: int = int(panel.account[PetKeeper.KEY_MARKS])
+	check_equal(
+		dialog.body_label.text,
+		tr("UI_PET_EVOLVE_BODY") % [tr("PET_WOLF_NAME"), tr("PET_FROST_FANG_NAME"), 60, marks],
+		"內文寫進化後的名稱、花費與持有印記"
+	)
 	check(not bool(PetKeeper.entry(panel.account, WOLF)[PetKeeper.KEY_EVOLVED]), "還沒進化")
+	await wait_seconds(0.2)
+	await screenshot("04a_evolve_confirm")
+	await _click(dialog.cancel_button)
+	check(not dialog.visible and panel.visible, "取消：只關確認視窗")
+	check(not bool(PetKeeper.entry(panel.account, WOLF)[PetKeeper.KEY_EVOLVED]), "取消不進化")
+	check_equal(int(panel.account[PetKeeper.KEY_MARKS]), marks, "取消不扣印記")
 	await _click(panel.evolve_button)
+	await tap_action(&"pause")
+	await wait_frames(SETTLE_FRAMES)
+	check(not dialog.visible and panel.visible, "Esc 只關確認視窗")
+	await _click(panel.evolve_button)
+	await _click(dialog.confirm_button)
 	check(bool(PetKeeper.entry(panel.account, WOLF)[PetKeeper.KEY_EVOLVED]), "進化")
 	check_equal(panel.name_label.text, tr("PET_FROST_FANG_NAME"), "名稱換成霜牙狼")
 	check_equal(int(panel.account[PetKeeper.KEY_MARKS]), 100, "200 − 4 − 20 − 16 − 60")

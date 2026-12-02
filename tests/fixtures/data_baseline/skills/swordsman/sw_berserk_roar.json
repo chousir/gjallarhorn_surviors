@@ -13,7 +13,7 @@
 	"target_rule": "self",
 	"base_multiplier": 0.0,
 	"quality_stat": "strength",
-	"base_cooldown": 16.0,
+	"base_cooldown": 30.0,
 	"base_cast": 0.0,
 	"cast_threshold": "single",
 	"range": 8.0,

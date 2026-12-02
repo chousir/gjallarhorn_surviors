@@ -11,7 +11,7 @@ extends Control
 ## 狀態頁：
 ## - 左欄：Base／Job 等級與經驗條、剩餘素質點、六項素質的配點（「＋ 消耗 n 點」、退回、取消配點、
 ##   確定配點）。素質點來自 Base 升級（角色檔的 unspent_points）；下限是已存檔的值（AttributeAllocation）。
-##   「重置素質」（AttributeReset）：跳確認視窗（AttributeResetDialog），確定後素質回到初始值、返還點數、
+##   「重置素質」（AttributeReset）：跳確認視窗（ConfirmDialog），確定後素質回到初始值、返還點數、
 ##   扣帳號的碎銀，發 attributes_reset；有沒確定的配點、沒有可重置的、碎銀不夠時停用，原因寫在按鈕旁。
 ## - 右欄：衍生數值總覽（CharacterSheet.derived），配點還沒確定時顯示「目前 → 配點後」。
 ## 「確定配點」把結果寫回角色檔並發 committed 訊號（存檔由 Hub 負責）；沒確定就關閉 = 取消。
@@ -105,10 +105,10 @@ var derived_labels: Dictionary[String, Label] = {}
 var pending_labels: Dictionary[String, Label] = {}
 var reset_button: Button
 var confirm_button: Button
-## 「重置素質」按鈕、停用的原因、確認視窗。
+## 「重置素質」按鈕、停用的原因；確認視窗（素質與天賦的重置共用）。
 var attr_reset_button: Button
 var attr_reset_note: Label
-var reset_dialog: AttributeResetDialog
+var reset_dialog: ConfirmDialog
 var close_button: Button
 ## 面板本體（固定大小；測試比較各分頁的尺寸用）。
 var panel_box: PanelContainer
@@ -184,9 +184,9 @@ func _ready() -> void:
 	_add_scrolled(pages, talent_page)
 	placeholder_page = _build_placeholder_page()
 	_add_filled(pages, placeholder_page)
-	reset_dialog = AttributeResetDialog.new()
-	reset_dialog.confirmed.connect(_on_attribute_reset_confirmed)
+	reset_dialog = ConfirmDialog.new()
 	add_child(reset_dialog)
+	talent_page.confirm_dialog = reset_dialog
 
 
 ## 以 target（角色檔的內容）打開，預設在「狀態」頁。gear_account：帳號檔（倉庫）；worn：別的角色
@@ -328,11 +328,25 @@ func confirm() -> bool:
 func request_attribute_reset() -> String:
 	var reason: String = _attribute_reset_reason()
 	if reason == AttributeReset.OK:
-		reset_dialog.open(
-			int(_attributes_config.get("initial_value", 1)),
-			AttributeReset.refund(character, _attributes_config),
-			AttributeReset.cost(character, _attributes_config),
-			int(account.get(AttributeReset.KEY_SILVER, 0))
+		var cost: int = AttributeReset.cost(character, _attributes_config)
+		var silver: int = int(account.get(AttributeReset.KEY_SILVER, 0))
+		(
+			reset_dialog
+			. open(
+				tr("UI_ATTR_RESET_TITLE"),
+				(
+					tr("UI_ATTR_RESET_BODY")
+					% [
+						int(_attributes_config.get("initial_value", 1)),
+						AttributeReset.refund(character, _attributes_config),
+						cost,
+						silver,
+					]
+				),
+				tr("UI_ATTR_RESET_OK"),
+				_on_attribute_reset_confirmed,
+				silver >= cost
+			)
 		)
 	return reason
 

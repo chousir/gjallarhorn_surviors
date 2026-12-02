@@ -191,14 +191,34 @@ func _confirm() -> void:
 func _reset() -> void:
 	var page: TalentPage = _page()
 	check(not page.reset_button.disabled, "可以重置")
+	var talents_before: Dictionary = TalentTree.talents_of(Session.character)
+	var points: int = page.tree.total(page.saved)
 	await _click(page.reset_button)
-	check(page.reset_armed, "第一次按：等待確認")
+	var dialog: ConfirmDialog = page.confirm_dialog
+	check(dialog.visible, "按一下：跳出確認視窗")
 	var cost: int = _reset_cost()
 	check(cost > 0 and cost <= SILVER, "重置一次 %d 碎銀" % cost)
-	check_equal(page.reset_button.text, tr("UI_TALENT_RESET_CONFIRM") % cost, "按鈕寫出花費")
+	check_equal(page.reset_button.text, tr("UI_TALENT_RESET") % cost, "按鈕寫出花費")
+	check_equal(
+		dialog.body_label.text,
+		tr("UI_TALENT_RESET_BODY") % [points, cost, SILVER],
+		"內文寫返還點數、花費與持有碎銀"
+	)
+	check(not dialog.confirm_button.disabled, "碎銀夠：確定可以按")
+	check_equal(int(SaveManager.account()[TalentTree.KEY_SILVER]), SILVER, "開視窗不扣碎銀")
 	await wait_seconds(0.2)
-	await screenshot("04_reset_armed")
+	await screenshot("04_reset_confirm")
+	await _click(dialog.cancel_button)
+	check(not dialog.visible, "取消：關閉")
+	check_equal(int(SaveManager.account()[TalentTree.KEY_SILVER]), SILVER, "取消不扣碎銀")
+	check_equal(TalentTree.talents_of(Session.character), talents_before, "取消不清天賦")
 	await _click(page.reset_button)
+	await tap_action(&"pause")
+	await wait_frames(2)
+	check(not dialog.visible and page.is_visible_in_tree(), "Esc 只關確認視窗")
+	await _click(page.reset_button)
+	await _click(dialog.confirm_button)
+	check(not dialog.visible, "確定後關閉")
 	check_equal(int(SaveManager.account()[TalentTree.KEY_SILVER]), SILVER - cost, "扣 %d 碎銀" % cost)
 	check_equal(TalentTree.talents_of(Session.character), {}, "天賦清空")
 	check_equal(page.remaining(), JOB_LEVEL, "點數全部退回")
