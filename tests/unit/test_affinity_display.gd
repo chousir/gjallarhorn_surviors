@@ -15,7 +15,7 @@ func _races() -> PackedStringArray:
 
 
 func _ranks() -> PackedStringArray:
-	return EnemyManager.RANK_IDS.slice(EnemyManager.RANK_ELITE)
+	return EnemyManager.RANK_IDS
 
 
 func test_no_rows_without_bonuses() -> void:

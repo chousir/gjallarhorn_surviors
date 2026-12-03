@@ -78,8 +78,8 @@ func _setup_save() -> bool:
 	var generator: GearGenerator = GearGenerator.new(_catalog)
 	var drop_list: Array[Dictionary] = []
 	for spec: Array in [
-		["broadsword", "eq_broadsword", 2, GearItem.QUALITY_RARE, "swordsman", 11],
-		["greatsword", "eq_greatsword", 1, GearItem.QUALITY_EPIC, "swordsman", 12],
+		["broadsword", "eq_broadsword", 2, GearItem.QUALITY_EPIC, "swordsman", 11],
+		["greatsword", "eq_greatsword", 1, GearItem.QUALITY_LEGENDARY, "swordsman", 12],
 		["helm", "eq_iron_helm", 2, GearItem.QUALITY_UNCOMMON, "swordsman", 13],
 		["amulet", "eq_amulet", 1, GearItem.QUALITY_LEGENDARY, "swordsman", 14],
 		["robe", "eq_rune_robe", 1, GearItem.QUALITY_RARE, "mage", 15],
@@ -218,20 +218,21 @@ func _equip_and_status() -> void:
 	await _click(panel.tab_buttons[CharacterPanel.TAB_STATUS])
 	var after: Dictionary = _derived()
 	var sword: Dictionary = GearLoadout.find(SaveManager.account(), _uids["broadsword"])
-	var str_bonus: float = GearItem.stat_values(sword, _catalog).get(StatIds.STR, 0.0)
-	check(
+	var values: Dictionary[StringName, float] = GearItem.stat_values(sword, _catalog)
+	var expected_atk: float = Formulas.attack_with_pct(
 		(
-			absf(
-				(
-					after["atk"]
-					- before["atk"]
-					- (GearItem.base_value(sword, _catalog) - 35.0)
-					- 3.0 * str_bonus
-				)
-			)
-			< EPSILON
+			before["atk"]
+			+ (values.get(StatIds.EQUIPMENT_ATK, 0.0) - 35.0)
+			+ 3.0 * values.get(StatIds.STR, 0.0)
 		),
-		"ATK %.0f → %.0f = 武器差 + 3 × STR 詞綴" % [before["atk"], after["atk"]]
+		values.get(StatIds.ATK_PCT, 0.0)
+	)
+	check(
+		absf(after["atk"] - expected_atk) < EPSILON,
+		(
+			"ATK %.1f → %.1f =（原本 + 武器 ATK 差 + 3 × STR）×（1 + ATK%%）= %.1f"
+			% [before["atk"], after["atk"], expected_atk]
+		)
 	)
 	check(after["def"] > before["def"], "DEF 減傷變高")
 	for id: String in ["atk", "def", "max_hp", "crit_rate"]:
@@ -356,12 +357,12 @@ func _saved_and_expedition() -> void:
 			absf(
 				(
 					battle.stats.block.value_of(StatIds.EQUIPMENT_ATK)
-					- GearItem.base_value(greatsword, _catalog)
+					- GearItem.stat_values(greatsword, _catalog).get(StatIds.EQUIPMENT_ATK, 0.0)
 				)
 			)
 			< EPSILON
 		),
-		"遠征的裝備 ATK = 巨劍"
+		"遠征的裝備 ATK = 巨劍（基礎數值 + 附加能力的 ATK）"
 	)
 
 

@@ -20,9 +20,29 @@ const PERCENT_STATS: Array[String] = [
 	"hp_pct",
 	"dot_bonus",
 	"discovery",
+	"atk_pct",
+	"matk_pct",
+	"crit_damage_bonus",
+	"melee_range_bonus",
+	"silver_gain",
+	"xp_gain",
+	"pickup_radius",
+]
+## 以百分比顯示的前綴（值是比例）。
+const PERCENT_PREFIXES: Array[String] = [
+	StatIds.SKILL_DAMAGE_PREFIX,
+	StatIds.DAMAGE_VS_PREFIX,
+	StatIds.DAMAGE_VS_ELEMENT_PREFIX,
+	StatIds.RESIST_RACE_PREFIX,
+	StatIds.RESIST_ELEMENT_PREFIX,
 ]
 ## 顯示到小數一位的數值 ID。
-const DECIMAL_STATS: Array[String] = ["armor", "kill_heal"]
+const DECIMAL_STATS: Array[String] = ["armor", "kill_heal", "regen_bonus"]
+## 附加能力的詞條文字裡，擲到的目標代入的位置（data/strings 的 GEAR_AFFIX_*）。
+const ELEMENT_SLOT: String = "{element}"
+const RACE_SLOT: String = "{race}"
+## 附加能力的第 4 行（傳說池）用傳說的品質色。
+const LEGENDARY_LINE: int = 4
 ## 比較時忽略的極小差距。
 const EPSILON: float = 0.0001
 
@@ -70,41 +90,54 @@ static func gear_score_text(value: float) -> String:
 ## 詳細資料：基礎數值、詞綴、傳說詞綴（單件戰備值與卡片插槽由 GearDetailBox 另外放一行）。
 static func detail_lines(item: Dictionary, catalog: GearCatalog) -> PackedStringArray:
 	var lines: PackedStringArray = []
-	var base_stat: String = str(catalog.base(GearItem.base_id(item)).get("stat", ""))
-	if not base_stat.is_empty():
-		lines.append(
-			(
-				TranslationServer.translate("GEAR_STAT_" + base_stat.to_upper())
-				% roundi(GearItem.base_value(item, catalog))
-			)
-		)
-	for affix: Dictionary in GearItem.affixes(item):
-		lines.append(affix_line(affix))
-	var bonus: Dictionary = GearItem.legendary(item)
-	if not bonus.is_empty():
-		lines.append(
-			(
-				TranslationServer.translate("GEAR_AFFIX_SKILL_DAMAGE")
-				% [
-					TranslationServer.translate(
-						GearItem.skill_name_key(str(bonus.get(GearItem.KEY_SKILL, "")))
-					),
-					float(bonus.get("value", 0.0)) * 100.0
-				]
-			)
-		)
+	for row: Dictionary in detail_rows(item, catalog):
+		lines.append(str(row["text"]))
 	return lines
 
 
-## 一個詞綴的文字（GEAR_AFFIX_<ID> 的格式；百分比類 × 100）。
+## 詳細資料的每一行：{text, legendary}。附加能力（SX-39）的裝備每一條前面加行號，第 4 行
+## legendary = true（用傳說的品質色）；舊裝備照舊：詞綴不加行號，最後是傳說的指定技能傷害。
+static func detail_rows(item: Dictionary, catalog: GearCatalog) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	var base_stat: String = str(catalog.base(GearItem.base_id(item)).get("stat", ""))
+	if not base_stat.is_empty():
+		var base_text: String = (
+			TranslationServer.translate("GEAR_STAT_" + base_stat.to_upper())
+			% roundi(GearItem.base_value(item, catalog))
+		)
+		rows.append({"text": base_text, "legendary": false})
+	var lined: bool = GearItem.has_lines(item)
+	var affixes: Array[Dictionary] = GearItem.affixes(item)
+	for k: int in affixes.size():
+		var text: String = affix_line(affixes[k])
+		if lined:
+			text = TranslationServer.translate("UI_GEAR_AFFIX_LINE") % [k + 1, text]
+		rows.append({"text": text, "legendary": lined and k + 1 == LEGENDARY_LINE})
+	var bonus: Dictionary = GearItem.legendary(item)
+	if not bonus.is_empty():
+		var skill: String = TranslationServer.translate(
+			GearItem.skill_name_key(str(bonus.get(GearItem.KEY_SKILL, "")))
+		)
+		var skill_text: String = (
+			TranslationServer.translate("GEAR_AFFIX_SKILL_DAMAGE")
+			% [skill, float(bonus.get("value", 0.0)) * 100.0]
+		)
+		rows.append({"text": skill_text, "legendary": false})
+	return rows
+
+
+## 一個詞綴的文字（GEAR_AFFIX_<ID> 的格式；百分比類 × 100；擲到的屬性或種族代入 {element}、{race}）。
 static func affix_line(affix: Dictionary) -> String:
 	var stat: String = str(affix.get(GearItem.KEY_STAT, ""))
 	var value: float = float(affix.get("value", 0.0))
-	if PERCENT_STATS.has(stat):
+	if is_percent(stat):
 		value *= 100.0
 	var format: String = TranslationServer.translate(
 		GearItem.affix_text_key(str(affix.get(GearItem.KEY_ID, "")))
 	)
+	var target: String = stat.get_slice(":", 1) if stat.contains(":") else ""
+	format = format.replace(ELEMENT_SLOT, TranslationServer.translate(element_name_key(target)))
+	format = format.replace(RACE_SLOT, TranslationServer.translate(target_name_key(target)))
 	if format.contains("%d"):
 		return format % roundi(value)
 	return format % value
@@ -162,18 +195,21 @@ static func target_name_key(target: String) -> String:
 
 ## 比較列的一個值（百分比類 × 100 加 %；護甲一位小數；其他整數，戰備值有小數時一位）。
 static func stat_value(stat: String, value: float) -> String:
-	if (
-		PERCENT_STATS.has(stat)
-		or stat.begins_with(StatIds.SKILL_DAMAGE_PREFIX)
-		or stat.begins_with(StatIds.DAMAGE_VS_PREFIX)
-		or stat.begins_with(StatIds.DAMAGE_VS_ELEMENT_PREFIX)
-		or stat.begins_with(StatIds.RESIST_RACE_PREFIX)
-		or stat.begins_with(StatIds.RESIST_ELEMENT_PREFIX)
-	):
+	if is_percent(stat):
 		return "%.1f%%" % (value * 100.0)
 	if DECIMAL_STATS.has(stat):
 		return "%.1f" % value
 	return number(value)
+
+
+## 以百分比顯示的數值（PERCENT_STATS，或開頭是 PERCENT_PREFIXES 之一）。
+static func is_percent(stat: String) -> bool:
+	if PERCENT_STATS.has(stat):
+		return true
+	for prefix: String in PERCENT_PREFIXES:
+		if stat.begins_with(prefix):
+			return true
+	return false
 
 
 ## 比較列的差距：「▲5」「▼2.5%」「＝」。

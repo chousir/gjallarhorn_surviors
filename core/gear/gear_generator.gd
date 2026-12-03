@@ -46,7 +46,7 @@ func generate(base_id: String, tier: int, quality: int, class_id: String, rng: R
 				rolled.append_array(_roll_group(group, count, base_id, class_id, clamped_tier, rng))
 		if bool(shape.get("legendary", false)):
 			bonus = _roll_legendary(base_id, class_id, clamped_tier, rng)
-	return GearItem.make(
+	var item: Dictionary = GearItem.make(
 		base_id,
 		clamped_tier,
 		clamped_quality,
@@ -56,6 +56,9 @@ func generate(base_id: String, tier: int, quality: int, class_id: String, rng: R
 		catalog.card_slots(clamped_quality),
 		false
 	)
+	if catalog.has_pools():
+		item[GearItem.KEY_LINES] = true
+	return item
 
 
 ## 職業的初始裝備（data/classes/ 的 starter_gear：[{base, value}]）：Tier 1、普通、數值固定、

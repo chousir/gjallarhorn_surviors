@@ -479,7 +479,7 @@ func _refresh_affinity() -> void:
 	var races: PackedStringArray = PackedStringArray(
 		GameData.balance.get(CardCatalog.KEY_RACES, [])
 	)
-	var ranks: PackedStringArray = EnemyManager.RANK_IDS.slice(EnemyManager.RANK_ELITE)
+	var ranks: PackedStringArray = EnemyManager.RANK_IDS
 	var lines: PackedStringArray = []
 	for row: Dictionary in CharacterSheet.affinity_rows(_derived_stats(), races, ranks):
 		var id: String = str(row[CharacterSheet.KEY_ID])

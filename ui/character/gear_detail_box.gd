@@ -64,8 +64,13 @@ func show_item(
 	summary_label.text = GearText.summary(item, catalog)
 	summary_label.tooltip_text = tr("UI_GEAR_TIER_TIP")
 	_clear(lines_box)
-	for line: String in GearText.detail_lines(item, catalog):
-		_label(lines_box, ROW_FONT_SIZE).text = line
+	for row: Dictionary in GearText.detail_rows(item, catalog):
+		var line: Label = _label(lines_box, ROW_FONT_SIZE)
+		line.text = str(row["text"])
+		if bool(row["legendary"]):
+			line.add_theme_color_override(
+				"font_color", LootText.quality_color(GearItem.QUALITY_LEGENDARY)
+			)
 	# 「戰備值 25　卡片插槽 1」同一行（比較表長時面板才放得下）。
 	var score: Label = _label(lines_box, ROW_FONT_SIZE)
 	score.text = (

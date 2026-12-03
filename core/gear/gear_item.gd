@@ -10,6 +10,7 @@ extends RefCounted
 ## - affixes：[{id, stat, value}]，依行的順序（附加能力 SX-39：第 1～4 行；舊裝備是主要素質在前，再來是
 ##   攻擊類、防禦類）；value 已含階級成長。一條給好幾個數值時另有 stats（全部的數值 ID，stat 是第一個）。
 ##   擲到目標的詞條，stat 是完整的鍵（例如 damage_vs_element:fire）。
+## - lines：附加能力（SX-39）生成的裝備是 true，說明逐行顯示行號；舊裝備沒有這個鍵。
 ## - legendary：舊的傳說詞綴 {skill, value}（技能傷害 +value）；新裝備與不是傳說時是空字典。
 ## - cards：卡片插槽，長度 = 品質的插槽數，空插槽是空字串。
 ## - starter：初始裝備（不可精煉、不可販賣）。
@@ -29,6 +30,7 @@ const KEY_CARDS: String = "cards"
 const KEY_STARTER: String = "starter"
 const KEY_NEW: String = "new"
 const KEY_OWNER: String = "owner"
+const KEY_LINES: String = "lines"
 ## affixes 每一筆與 legendary 的鍵。
 const KEY_ID: String = "id"
 const KEY_STAT: String = "stat"
@@ -111,6 +113,11 @@ static func affix_stats(affix: Dictionary) -> PackedStringArray:
 	if list is Array and not (list as Array).is_empty():
 		return PackedStringArray(list)
 	return PackedStringArray([str(affix.get(KEY_STAT, ""))])
+
+
+## 附加能力（SX-39）生成的裝備（說明逐行顯示行號）；舊裝備是 false。
+static func has_lines(item: Dictionary) -> bool:
+	return bool(item.get(KEY_LINES, false))
 
 
 static func legendary(item: Dictionary) -> Dictionary:

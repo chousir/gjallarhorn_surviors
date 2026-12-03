@@ -182,6 +182,17 @@ func _clear_and_settle() -> void:
 	for item: Variant in storage:
 		uids.append(int((item as Dictionary).get("uid", 0)))
 	check_equal(uids, range(1, total + 1), "uid 依序 1～%d" % total)
+	# 附加能力（SX-39）：撿到的新裝備行數 = 品質（盾牌 0 行），逐行顯示。
+	var wrong_lines: Array[String] = []
+	for item: Variant in storage:
+		var gear: Dictionary = item as Dictionary
+		if GearItem.is_starter(gear):
+			continue
+		var shield: bool = _generator.catalog.slot_of(GearItem.base_id(gear)) == GearSlots.SHIELD
+		var expected_lines: int = 0 if shield else GearItem.quality(gear)
+		if GearItem.affixes(gear).size() != expected_lines or not GearItem.has_lines(gear):
+			wrong_lines.append(GearItem.base_id(gear))
+	check(wrong_lines.is_empty(), "新裝備的行數 = 品質、盾牌 0 行（%s）" % ", ".join(wrong_lines))
 	var cards: Dictionary = account.get("cards", {})
 	var counted: int = 0
 	for card: String in cards:
