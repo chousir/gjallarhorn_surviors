@@ -6,6 +6,7 @@
 // - effectiveAttribute          → core/stats/effective_attributes.gd
 // - cardDropChance              → core/formulas.gd 第 15 節（卡片機率的發現率加成）
 // - elementDamageMultiplier     → core/formulas.gd 第 26 節（屬性相剋 × 對某種怪的加成）
+// - attackWithPct               → core/formulas.gd 第 2 節（ATK／MATK 的百分比加成）
 // - evaluateFormula             → core/stats/formula_set.gd（Godot Expression 的子集：整數與小數分開、
 //                                 整數字面值相除是整數除法、min／max／clamp 回傳勝出的那個參數）
 // - characterSheet              → core/stats/character_stats.gd（素質與跨職模擬器用）
@@ -494,7 +495,7 @@
 
 	// ==== 角色數值（core/stats/character_stats.gd；給素質與跨職模擬器）====
 	// options：classData（data/classes 的 class）、weaponClass、allocated／bonus（素質 ID → 點數）、
-	// baseLevel、runLevel、equipmentAtk、equipmentMatk、hasteBonus、critBonus、doubleCastBonus、evasionBonus、
+	// baseLevel、runLevel、equipmentAtk、equipmentMatk、atkPct、matkPct、hasteBonus、critBonus、doubleCastBonus、evasionBonus、
 	// hpFlat、hpPct、castSpeed、baseCast、cooldownPoints、baseCooldown。balance：併好的平衡區段。
 	const CHARACTER_INPUTS = {
 		atk_melee: ["equipment_atk"],
@@ -522,6 +523,11 @@
 	// 屬性相剋與「對某種怪」的倍率 = 相剋 × (1 + 對種族 + 對階級 + 對屬性)。
 	function elementDamageMultiplier(chart, raceBonus, rankBonus, elementBonus) {
 		return chart * (1.0 + raceBonus + rankBonus + elementBonus);
+	}
+
+	// ATK（或 MATK）的百分比加成乘在素質算式的結果上。
+	function attackWithPct(formulaValue, pct) {
+		return formulaValue * (1.0 + pct);
 	}
 
 	function capLimit(caps, id) {
@@ -562,8 +568,8 @@
 			effective: effective,
 			attackType: attackType,
 			atkFormula: atkId,
-			atk: run(atkId, [options.equipmentAtk || 0]),
-			matk: run("matk", [options.equipmentMatk || 0]),
+			atk: attackWithPct(run(atkId, [options.equipmentAtk || 0]), options.atkPct || 0),
+			matk: attackWithPct(run("matk", [options.equipmentMatk || 0]), options.matkPct || 0),
 			haste: haste,
 			cooldownRemaining: applyCurve(cooldown, haste + (options.cooldownPoints || 0)),
 			critRate: capClamp(caps, "crit_rate", run("crit_rate", [options.critBonus || 0])),
@@ -617,6 +623,7 @@
 		capClamp,
 		cardDropChance,
 		elementDamageMultiplier,
+		attackWithPct,
 		roundAway,
 	};
 	if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -785,7 +785,7 @@
 
 	// ==== 素質與跨職模擬器 ====
 
-	const statsLocal = { classFile: null, weapon: null, allocated: null, bonus: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 }, baseLevel: 1, runLevel: 1, equipmentAtk: 35, equipmentMatk: 0, hasteBonus: 0, cooldownPoints: 0, baseCast: 1.0 };
+	const statsLocal = { classFile: null, weapon: null, allocated: null, bonus: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 }, baseLevel: 1, runLevel: 1, equipmentAtk: 35, equipmentMatk: 0, atkPct: 0, matkPct: 0, hasteBonus: 0, cooldownPoints: 0, baseCast: 1.0 };
 	const ATTR_LABELS = { str: "STR", agi: "AGI", vit: "VIT", int: "INT", dex: "DEX", luk: "LUK" };
 
 	function viewStats(main) {
@@ -817,7 +817,8 @@
 		const formulaFields = Object.keys((balance().attribute_formulas || {})).filter((k) => k !== "_doc").map((k) => textField(formulaFile, ["balance", "attribute_formulas", k], k));
 		const controls = [
 			card("角色", row("職業", classSelect), row("武器類別", weaponSelect), row("Base 等級", numInput(statsLocal, "baseLevel")), row("本局等級", numInput(statsLocal, "runLevel")),
-				row("裝備 ATK", numInput(statsLocal, "equipmentAtk")), row("裝備 MATK", numInput(statsLocal, "equipmentMatk")), row("急速加成", numInput(statsLocal, "hasteBonus")),
+				row("裝備 ATK", numInput(statsLocal, "equipmentAtk")), row("裝備 MATK", numInput(statsLocal, "equipmentMatk")),
+				row("ATK%（小數）", numInput(statsLocal, "atkPct", { step: 0.01 })), row("MATK%（小數）", numInput(statsLocal, "matkPct", { step: 0.01 })), row("急速加成", numInput(statsLocal, "hasteBonus")),
 				row("技能的冷卻點數", numInput(statsLocal, "cooldownPoints")), row("技能的基礎詠唱（秒）", numInput(statsLocal, "baseCast", { step: 0.1 }))),
 			card("素質", attrs, h("p", { class: "muted", text: "有效點數 = 素質曲線（曲線頁「素質遞減」）套在配點或配點 + 加成。換職業會換回該職業的推薦配點。" })),
 		];
@@ -861,6 +862,25 @@
 		return h("table", {}, h("tr", {}, headers.map((x) => h("th", { class: x.num ? "num" : "", text: x.label || x }))), rows.map((r) => h("tr", {}, r.map((c, i) => h("td", { class: headers[i] && headers[i].num ? "num" : "", text: c })))));
 	}
 
+	// 附加能力的池：每條一列（池、行、詞條名、數值 ID、Tier 1 範圍、目標或職業限定）。
+	function gearAffixRows() {
+		const file = Object.keys(S.files).find((f) => S.files[f].json.pools && S.files[f].json.legendary_pool);
+		if (!file) return { rows: [], lines: [] };
+		const data = effective(file);
+		const rows = [];
+		const add = (group, line, entry) => {
+			const format = tr("GEAR_AFFIX_" + String(entry.id).toUpperCase(), entry.id);
+			const percent = format.includes("%%");
+			const range = percent ? `${pct(entry.min)}～${pct(entry.max)}` : `${entry.min}～${entry.max}`;
+			const name = format.replace(/\s*[+]?%[.0-9]*[df]%*/, "").replace("{element}", "某屬性").replace("{race}", "某種族");
+			const limit = entry.target ? `擲${entry.target === "race" ? "種族" : "屬性"}` : (entry.classes || []).join("、");
+			rows.push([group, line, name, (entry.stats || [entry.stat]).join("、"), range, limit]);
+		};
+		for (const group of Object.keys(data.pools || {})) (data.pools[group] || []).forEach((pool, i) => (pool || []).forEach((entry) => add(group, i + 1, entry)));
+		for (const entry of data.legendary_pool || []) add("傳說池", 4, entry);
+		return { rows: rows, lines: data.lines_by_quality || [] };
+	}
+
 	function viewOverview(main) {
 		const b = balance();
 		const capsFile = locate("caps");
@@ -871,6 +891,7 @@
 		const q = b.quality || {};
 		const gear = b.gear || {};
 		const qRows = [0, 1, 2, 3, 4].map((i) => [qualityName(i), num((q.quality_base || [])[i], 2), "×" + num(F.upgradeFactor(q, i), 3), "+" + F.integerUpgrade(q, i), "×" + num((gear.weapon_power_by_quality || [])[i], 3)]);
+		const affixRows = gearAffixRows();
 		const potionFile = Object.keys(S.files).find((f) => Array.isArray(S.files[f].json.potions));
 		const potions = potionFile ? effective(potionFile).potions : [];
 		const potionChance = (b.potion_drops || {}).chance || {};
@@ -900,6 +921,8 @@
 					h("p", { class: "muted", text: "掉落機率：" + Object.keys(potionChance).map((k) => `${RANK_NAMES[k] || k} ${pct(potionChance[k], 0)}`).join("、") })),
 				card("雙效神祇", table(["神祇", "效果一", "效果二"], fortune.map((g) => [g.name, ...(g.affixes || []).map((a) => `${STAT_NAMES[a.stat] || a.stat} +${pct(a.min, 0)}～${pct(a.max, 0)}`)])))
 			),
+			card("裝備附加能力（affixes.json，SX-39）", table(["池", { label: "行", num: true }, "詞條", "數值", { label: "Tier 1", num: true }, "限定"], affixRows.rows),
+				h("p", { class: "muted", text: `各品質的行數 ${JSON.stringify(affixRows.lines)}；同一個數值最多 ${gear.max_same_stat} 次，第 4 行（傳說池）不和前三行重複；盾牌沒有附加能力。` })),
 			card("技能", table(["技能", "職業", "類型", "傷害", "射程", "屬性", "目標", { label: "倍率", num: true }, { label: "冷卻", num: true }], skills.map((s) => [s.name, s.class, tr("TAG_" + String(s.skill_type || "").toUpperCase(), s.skill_type), tr("SKILL_CATEGORY_" + String(s.damage_category || "").toUpperCase(), s.damage_category), tr("SKILL_RANGE_" + String(s.range_style || "").toUpperCase(), s.range_style), tr("SKILL_ELEMENT_" + String(s.element || "").toUpperCase(), s.element), tr("SKILL_TARGET_" + String(s.target_rule || "").toUpperCase(), s.target_rule), num(Number(s.base_multiplier || 0), 2), s.base_cooldown !== undefined ? s.base_cooldown + " 秒" : "—"]))),
 			card("怪物", table(["地圖檔", "名稱", "階級", { label: "等級", num: true }, { label: "經驗", num: true }, { label: "HP", num: true }], monsters))
 		);

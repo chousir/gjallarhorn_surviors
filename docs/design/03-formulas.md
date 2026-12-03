@@ -823,6 +823,8 @@ W_i = W_base_i × (1 + e)^i  i = 0（普通）… 4（傳說），再正規化
 
 ## 23. 收益遞減曲線與上限（SX-25，WP6B.1 起）
 
+裝備附加能力（SX-39）每個數值鍵對應的上限或曲線、全身的理論最大值見 `docs/reports/phase-06g-balance.md`（WP6G.3；上限與曲線套在總和上，不分來源）。
+
 所有曲線與硬上限在 `data/stats/curves.json`（`balance.curves`、`balance.caps`）；欄位說明在 `docs/schema/curves.schema.json`。曲線是 `core/curves.gd` 的純函式 `Curves.apply(定義, x)`，上限由 `core/stats/stat_caps.gd`（`StatCaps`）讀。上限 0 = 不設上限；`by_source` 空 = 不遞減。
 
 | `type` | 公式 | 參數 |
