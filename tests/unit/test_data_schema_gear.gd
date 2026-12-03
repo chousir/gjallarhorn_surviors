@@ -53,8 +53,9 @@ func test_equipment_bases() -> void:
 	assert_eq(actual, expected, "每種武器類別都有基底")
 
 
+## 舊的詞綴結構與詞綴表（legacy；新的附加能力在閘門 test_gate_gear_affixes）。
 func test_equipment_affixes() -> void:
-	var data: Dictionary = GameData.equipment_affixes
+	var data: Dictionary = GameData.equipment_affixes.get("legacy", {})
 	var structure: Variant = data.get("quality_structure", [])
 	assert_true(structure is Array and (structure as Array).size() == 5, "五種品質的詞綴結構")
 	var groups: Array[String] = ["main", "offense", "defense", "legendary"]

@@ -1,89 +1,152 @@
 {
-	"quality_structure": [
-		{"main": 0, "offense": 0, "defense": 0, "legendary": false},
-		{"main": 1, "offense": 0, "defense": 0, "legendary": false},
-		{"main": 1, "offense": 1, "defense": 0, "legendary": false},
-		{"main": 2, "offense": 1, "defense": 1, "legendary": false},
-		{"main": 2, "offense": 1, "defense": 1, "legendary": true}
+	"lines_by_quality": [0, 1, 2, 3, 4],
+	"slot_groups": {
+		"head": "armor",
+		"armor": "armor",
+		"bottom": "armor",
+		"boots": "armor",
+		"accessory": "accessory"
+	},
+	"pools": {
+		"melee": [
+			[
+				{"id": "atk", "stat": "equipment_atk", "min": 5, "max": 15, "step": 1},
+				{"id": "atk_pct", "stat": "atk_pct", "min": 0.01, "max": 0.03, "step": 0.001}
+			],
+			[
+				{"id": "haste", "stat": "haste", "min": 3, "max": 7, "step": 1},
+				{"id": "evasion", "stat": "evasion_bonus", "min": 0.01, "max": 0.04, "step": 0.001},
+				{"id": "crit", "stat": "crit_bonus", "min": 0.01, "max": 0.04, "step": 0.001},
+				{"id": "crit_damage", "stat": "crit_damage_bonus", "min": 0.05, "max": 0.1, "step": 0.001},
+				{"id": "vs_element", "stat": "damage_vs_element", "min": 0.05, "max": 0.1, "step": 0.001, "target": "element"},
+				{"id": "melee_range", "stat": "melee_range_bonus", "min": 0.04, "max": 0.1, "step": 0.001},
+				{"id": "area", "stat": "area_bonus", "min": 0.04, "max": 0.1, "step": 0.001}
+			],
+			[
+				{"id": "vs_race", "stat": "damage_vs", "min": 0.05, "max": 0.1, "step": 0.001, "target": "race"},
+				{"id": "vs_normal", "stats": ["damage_vs:normal", "damage_vs:elite"], "min": 0.03, "max": 0.07, "step": 0.001},
+				{"id": "vs_boss", "stats": ["damage_vs:miniboss", "damage_vs:boss"], "min": 0.03, "max": 0.07, "step": 0.001}
+			]
+		],
+		"ranged": [
+			[
+				{"id": "atk", "stat": "equipment_atk", "min": 5, "max": 15, "step": 1},
+				{"id": "atk_pct", "stat": "atk_pct", "min": 0.01, "max": 0.03, "step": 0.001}
+			],
+			[
+				{"id": "haste", "stat": "haste", "min": 3, "max": 7, "step": 1},
+				{"id": "evasion", "stat": "evasion_bonus", "min": 0.01, "max": 0.04, "step": 0.001},
+				{"id": "crit", "stat": "crit_bonus", "min": 0.01, "max": 0.04, "step": 0.001},
+				{"id": "crit_damage", "stat": "crit_damage_bonus", "min": 0.05, "max": 0.1, "step": 0.001},
+				{"id": "vs_element", "stat": "damage_vs_element", "min": 0.05, "max": 0.1, "step": 0.001, "target": "element"},
+				{"id": "area", "stat": "area_bonus", "min": 0.04, "max": 0.1, "step": 0.001}
+			],
+			[
+				{"id": "vs_race", "stat": "damage_vs", "min": 0.05, "max": 0.1, "step": 0.001, "target": "race"},
+				{"id": "vs_normal", "stats": ["damage_vs:normal", "damage_vs:elite"], "min": 0.03, "max": 0.07, "step": 0.001},
+				{"id": "vs_boss", "stats": ["damage_vs:miniboss", "damage_vs:boss"], "min": 0.03, "max": 0.07, "step": 0.001}
+			]
+		],
+		"magic": [
+			[
+				{"id": "matk", "stat": "equipment_matk", "min": 5, "max": 15, "step": 1},
+				{"id": "matk_pct", "stat": "matk_pct", "min": 0.01, "max": 0.03, "step": 0.001}
+			],
+			[
+				{"id": "haste", "stat": "haste", "min": 3, "max": 7, "step": 1},
+				{"id": "evasion", "stat": "evasion_bonus", "min": 0.01, "max": 0.04, "step": 0.001},
+				{"id": "crit", "stat": "crit_bonus", "min": 0.01, "max": 0.04, "step": 0.001},
+				{"id": "crit_damage", "stat": "crit_damage_bonus", "min": 0.05, "max": 0.1, "step": 0.001},
+				{"id": "vs_element", "stat": "damage_vs_element", "min": 0.05, "max": 0.1, "step": 0.001, "target": "element"},
+				{"id": "area", "stat": "area_bonus", "min": 0.04, "max": 0.1, "step": 0.001}
+			],
+			[
+				{"id": "vs_race", "stat": "damage_vs", "min": 0.05, "max": 0.1, "step": 0.001, "target": "race"},
+				{"id": "vs_normal", "stats": ["damage_vs:normal", "damage_vs:elite"], "min": 0.03, "max": 0.07, "step": 0.001},
+				{"id": "vs_boss", "stats": ["damage_vs:miniboss", "damage_vs:boss"], "min": 0.03, "max": 0.07, "step": 0.001}
+			]
+		],
+		"armor": [
+			[
+				{"id": "hp", "stat": "hp_flat", "min": 10, "max": 25, "step": 1},
+				{"id": "hp_pct", "stat": "hp_pct", "min": 0.01, "max": 0.05, "step": 0.001}
+			],
+			[
+				{"id": "regen", "stat": "regen_bonus", "min": 0.5, "max": 1.5, "step": 0.1},
+				{"id": "haste", "stat": "haste", "min": 3, "max": 7, "step": 1},
+				{"id": "evasion", "stat": "evasion_bonus", "min": 0.01, "max": 0.04, "step": 0.001},
+				{"id": "def", "stat": "def", "min": 2, "max": 6, "step": 1},
+				{"id": "resist_element", "stat": "resist_element", "min": 0.01, "max": 0.05, "step": 0.001, "target": "element"},
+				{"id": "armor", "stat": "armor", "min": 0.5, "max": 1.5, "step": 0.5}
+			],
+			[
+				{"id": "hp", "stat": "hp_flat", "min": 10, "max": 25, "step": 1},
+				{"id": "resist_race", "stat": "resist_race", "min": 0.03, "max": 0.07, "step": 0.001, "target": "race"}
+			]
+		],
+		"accessory": [
+			[
+				{"id": "str", "stat": "str", "min": 2, "max": 5, "step": 1, "classes": ["swordsman"]},
+				{"id": "agi", "stat": "agi", "min": 2, "max": 5, "step": 1},
+				{"id": "vit", "stat": "vit", "min": 2, "max": 5, "step": 1},
+				{"id": "int", "stat": "int", "min": 2, "max": 5, "step": 1, "classes": ["mage"]},
+				{"id": "dex", "stat": "dex", "min": 2, "max": 5, "step": 1},
+				{"id": "luk", "stat": "luk", "min": 2, "max": 5, "step": 1}
+			],
+			[
+				{"id": "discovery", "stat": "discovery", "min": 0.03, "max": 0.08, "step": 0.001},
+				{"id": "silver_gain", "stat": "silver_gain", "min": 0.03, "max": 0.08, "step": 0.001},
+				{"id": "xp_gain", "stat": "xp_gain", "min": 0.02, "max": 0.05, "step": 0.001},
+				{"id": "pickup", "stat": "pickup_radius", "min": 0.05, "max": 0.15, "step": 0.001},
+				{"id": "speed", "stat": "move_speed_bonus", "min": 0.02, "max": 0.05, "step": 0.001}
+			],
+			[
+				{"id": "hp", "stat": "hp_flat", "min": 10, "max": 25, "step": 1},
+				{"id": "evasion", "stat": "evasion_bonus", "min": 0.01, "max": 0.03, "step": 0.001},
+				{"id": "crit", "stat": "crit_bonus", "min": 0.01, "max": 0.03, "step": 0.001},
+				{"id": "haste", "stat": "haste", "min": 2, "max": 5, "step": 1}
+			]
+		]
+	},
+	"legendary_pool": [
+		{"id": "str", "stat": "str", "min": 2, "max": 5, "step": 1, "classes": ["swordsman"]},
+		{"id": "agi", "stat": "agi", "min": 2, "max": 5, "step": 1},
+		{"id": "vit", "stat": "vit", "min": 2, "max": 5, "step": 1},
+		{"id": "int", "stat": "int", "min": 2, "max": 5, "step": 1, "classes": ["mage"]},
+		{"id": "dex", "stat": "dex", "min": 2, "max": 5, "step": 1},
+		{"id": "luk", "stat": "luk", "min": 2, "max": 5, "step": 1},
+		{"id": "crit", "stat": "crit_bonus", "min": 0.02, "max": 0.05, "step": 0.001},
+		{"id": "haste", "stat": "haste", "min": 3, "max": 8, "step": 1},
+		{"id": "area", "stat": "area_bonus", "min": 0.04, "max": 0.1, "step": 0.001},
+		{"id": "hp", "stat": "hp_flat", "min": 10, "max": 25, "step": 1},
+		{"id": "armor", "stat": "armor", "min": 0.5, "max": 1.5, "step": 0.5}
 	],
-	"affixes": [
-		{
-			"id": "str",
-			"group": "main",
-			"stat": "str",
-			"min": 2,
-			"max": 5,
-			"step": 1,
-			"classes": ["swordsman"]
-		},
-		{"id": "agi", "group": "main", "stat": "agi", "min": 2, "max": 5, "step": 1},
-		{"id": "vit", "group": "main", "stat": "vit", "min": 2, "max": 5, "step": 1},
-		{
-			"id": "int",
-			"group": "main",
-			"stat": "int",
-			"min": 2,
-			"max": 5,
-			"step": 1,
-			"classes": ["mage"]
-		},
-		{"id": "dex", "group": "main", "stat": "dex", "min": 2, "max": 5, "step": 1},
-		{"id": "luk", "group": "main", "stat": "luk", "min": 2, "max": 5, "step": 1},
-		{
-			"id": "crit",
-			"group": "offense",
-			"stat": "crit_bonus",
-			"min": 0.02,
-			"max": 0.05,
-			"step": 0.001
-		},
-		{"id": "haste", "group": "offense", "stat": "haste", "min": 3, "max": 8, "step": 1},
-		{
-			"id": "area",
-			"group": "offense",
-			"stat": "area_bonus",
-			"min": 0.04,
-			"max": 0.1,
-			"step": 0.001
-		},
-		{
-			"id": "pierce",
-			"group": "offense",
-			"stat": "pierce_bonus",
-			"min": 0.02,
-			"max": 0.06,
-			"step": 0.001,
-			"slots": ["weapon", "head", "armor", "shield", "bottom", "boots"],
-			"weapon_classes": ["staff", "rune_book"]
-		},
-		{"id": "hp", "group": "defense", "stat": "hp_flat", "min": 10, "max": 25, "step": 1},
-		{"id": "armor", "group": "defense", "stat": "armor", "min": 0.5, "max": 1.5, "step": 0.5},
-		{
-			"id": "speed",
-			"group": "defense",
-			"stat": "move_speed_bonus",
-			"min": 0.03,
-			"max": 0.06,
-			"step": 0.001
-		},
-		{
-			"id": "evasion",
-			"group": "defense",
-			"stat": "evasion_bonus",
-			"min": 0.01,
-			"max": 0.03,
-			"step": 0.001
-		},
-		{
-			"id": "skill_damage",
-			"group": "legendary",
-			"stat": "skill_damage",
-			"min": 0.1,
-			"max": 0.2,
-			"step": 0.01,
-			"tier_scaled": false
-		}
-	],
+	"legacy": {
+		"quality_structure": [
+			{"main": 0, "offense": 0, "defense": 0, "legendary": false},
+			{"main": 1, "offense": 0, "defense": 0, "legendary": false},
+			{"main": 1, "offense": 1, "defense": 0, "legendary": false},
+			{"main": 2, "offense": 1, "defense": 1, "legendary": false},
+			{"main": 2, "offense": 1, "defense": 1, "legendary": true}
+		],
+		"affixes": [
+			{"id": "str", "group": "main", "stat": "str", "min": 2, "max": 5, "step": 1, "classes": ["swordsman"]},
+			{"id": "agi", "group": "main", "stat": "agi", "min": 2, "max": 5, "step": 1},
+			{"id": "vit", "group": "main", "stat": "vit", "min": 2, "max": 5, "step": 1},
+			{"id": "int", "group": "main", "stat": "int", "min": 2, "max": 5, "step": 1, "classes": ["mage"]},
+			{"id": "dex", "group": "main", "stat": "dex", "min": 2, "max": 5, "step": 1},
+			{"id": "luk", "group": "main", "stat": "luk", "min": 2, "max": 5, "step": 1},
+			{"id": "crit", "group": "offense", "stat": "crit_bonus", "min": 0.02, "max": 0.05, "step": 0.001},
+			{"id": "haste", "group": "offense", "stat": "haste", "min": 3, "max": 8, "step": 1},
+			{"id": "area", "group": "offense", "stat": "area_bonus", "min": 0.04, "max": 0.1, "step": 0.001},
+			{"id": "pierce", "group": "offense", "stat": "pierce_bonus", "min": 0.02, "max": 0.06, "step": 0.001, "slots": ["weapon", "head", "armor", "shield", "bottom", "boots"], "weapon_classes": ["staff", "rune_book"]},
+			{"id": "hp", "group": "defense", "stat": "hp_flat", "min": 10, "max": 25, "step": 1},
+			{"id": "armor", "group": "defense", "stat": "armor", "min": 0.5, "max": 1.5, "step": 0.5},
+			{"id": "speed", "group": "defense", "stat": "move_speed_bonus", "min": 0.03, "max": 0.06, "step": 0.001},
+			{"id": "evasion", "group": "defense", "stat": "evasion_bonus", "min": 0.01, "max": 0.03, "step": 0.001},
+			{"id": "skill_damage", "group": "legendary", "stat": "skill_damage", "min": 0.1, "max": 0.2, "step": 0.01, "tier_scaled": false}
+		]
+	},
 	"balance": {
 		"gear": {
 			"tier_count": 10,

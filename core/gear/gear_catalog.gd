@@ -6,10 +6,11 @@ extends RefCounted
 ## - 基底（data/equipment/ 的 bases）：id、slot（GearSlots 的部位）、class（空字串 = 兩職業都能穿）、
 ##   weapon_class（武器才有，平衡區段 weapon_classes 的鍵）、stat（基礎數值的 StatIds）、
 ##   min／max（Tier 1 的範圍，整數）、blocks_shield（會佔用盾牌欄的武器）。
-## - 詞綴（data/equipment/affixes.json 的 affixes）：id、group（main／offense／defense／legendary）、
-##   stat、min／max（Tier 1 的範圍）、step（取值的間隔）、可選 classes（限定職業）、slots（限定部位）、
-##   weapon_classes（部位是武器時，限定武器類別）、tier_scaled（false = 不隨階級成長）。
-## - 品質的詞綴結構（quality_structure）：每種品質的主要素質數、攻擊類數、防禦類數、有沒有傳說詞綴。
+## - 詞綴（data/equipment/affixes.json 的 legacy.affixes；沒有 legacy 時讀最上層）：id、
+##   group（main／offense／defense／legendary）、stat、min／max（Tier 1 的範圍）、step（取值的間隔）、
+##   可選 classes（限定職業）、slots（限定部位）、weapon_classes（部位是武器時，限定武器類別）、
+##   tier_scaled（false = 不隨階級成長）。
+## - 品質的詞綴結構（legacy.quality_structure）：每種品質的主要素質數、攻擊類數、防禦類數、有沒有傳說詞綴。
 
 const GROUP_MAIN: String = "main"
 const GROUP_OFFENSE: String = "offense"
@@ -43,10 +44,11 @@ func _init(
 	for entry: Variant in bases_data.get("bases", []):
 		if entry is Dictionary:
 			bases[str((entry as Dictionary).get("id", ""))] = entry
-	for entry: Variant in affixes_data.get("affixes", []):
+	var legacy: Dictionary = affixes_data.get("legacy", affixes_data)
+	for entry: Variant in legacy.get("affixes", []):
 		if entry is Dictionary:
 			affixes.append(entry)
-	for entry: Variant in affixes_data.get("quality_structure", []):
+	for entry: Variant in legacy.get("quality_structure", []):
 		if entry is Dictionary:
 			quality_structure.append(entry)
 	config = gear_config

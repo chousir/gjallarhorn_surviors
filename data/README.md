@@ -41,7 +41,7 @@
 | `draft/privileges.json` | `balance.privileges`：重抽、放逐、專注等特權的次數 |
 | `equipment/weapons.json` | 武器基底；`balance.weapon_classes`（武器類別的攻擊間隔等） |
 | `equipment/armor.json` | 防具基底（頭、身、盾……） |
-| `equipment/affixes.json` | 裝備詞綴：`quality_structure`（各品質幾條詞綴）、`affixes`；`balance.gear`（戰備值、插槽、精煉加成、武器 ATK／MATK 的品質倍率 `weapon_power_by_quality`） |
+| `equipment/affixes.json` | 裝備附加能力（SX-39）：`lines_by_quality`（各品質幾行）、`slot_groups`（部位 → 池；盾牌不列 = 沒有附加能力）、`pools`（武器系列或部位組的第 1～3 行池）、`legendary_pool`（第 4 行，不可有增傷類）；舊裝備用的 `legacy`（舊的詞綴結構與詞綴）；`balance.gear`（戰備值、插槽、精煉加成、武器 ATK／MATK 的品質倍率 `weapon_power_by_quality`） |
 | `cards/<地圖>.json` | 魔物卡片：`cards`（`id` = `card_` + 怪物 ID，`slots` 是可以鑲的部位，`effects` 是加成） |
 | `cards/rules.json` | `rank_targets`（「對某種怪的傷害」除了種族之外還可指定的階級；種族在 `combat/elements.json`） |
 | `economy/potions.json` | 限時藥水 `potions`（加成的數值、量、秒數、`diminish`）；`balance.potion_drops`（菁英、頭目、災主掉一瓶的機率；`capacity` 每種同時留在地上的瓶數；磁吸、拾取半徑與飛行速度） |
@@ -218,7 +218,9 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 
 **一張卡**：在 `cards/<地圖>.json` 的 `cards` 加 `{"id": "card_<怪物 ID>", "slots": ["weapon"], "effects": [{"stat": "…", "value": …}]}`。卡片的名稱跟著怪物的名稱。
 
-**一件裝備（基底）**：在 `equipment/weapons.json` 或 `armor.json` 的 `bases` 加一筆，`id` 前綴 `eq_`。`slot` 是部位，`class` 空字串 = 兩職業都能用，`min`／`max` 是 Tier 1 的數值範圍（更高 Tier 依 `balance.gear` 成長）。武器另外要 `weapon_class`（`balance.weapon_classes` 的鍵）。
+**一件裝備（基底）**：在 `equipment/weapons.json` 或 `armor.json` 的 `bases` 加一筆，`id` 前綴 `eq_`。`slot` 是部位，`class` 空字串 = 兩職業都能用，`min`／`max` 是 Tier 1 的數值範圍（更高 Tier 依 `balance.gear` 成長）。武器另外要 `weapon_class`（`balance.weapon_classes` 的鍵）與 `series`（附加能力的池：`melee`、`ranged`、`magic`；`magic` 一定是 MATK 武器）。
+
+**一條附加能力**：加進 `equipment/affixes.json` 對應的池（`pools.<系列或部位組>[行號 - 1]`，或 `legendary_pool`）：`{"id", "stat", "min", "max", "step"}`；一條給兩個數值用 `stats`，要擲屬性或種族目標時 `stat` 寫前綴（`damage_vs`、`damage_vs_element`、`resist_race`、`resist_element`）並加 `target`（`element`／`race`）。新的 `id` 要在 `strings/zh_TW.csv` 加 `GEAR_AFFIX_<ID>`；同一個 `id` 在各池必須是同一個數值（閘門會擋）。
 
 **一個技能**：照 `.claude/skills/add-skill` 的檢查表。資料放 `skills/<職業>/<技能 ID>.json`（前綴 劍士 `sw_`、魔法師 `mg_`），行為要有程式實作；只改數值不必動程式。
 

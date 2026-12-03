@@ -1,46 +1,102 @@
 {
 	"$schema": "http://json-schema.org/draft-07/schema#",
 	"title": "裝備詞綴與裝備數值",
-	"description": "data/equipment/affixes.json：品質的詞綴結構、詞綴表、裝備的階級與戰備值（03-formulas.md 第 16 節）。",
+	"description": "data/equipment/affixes.json：附加能力的行數與詞條池、舊的詞綴結構、裝備的階級與戰備值（03-formulas.md 第 16 節）。",
 	"x-data": ["data/equipment/affixes.json"],
-	"x-spec": "S1.9-01～S1.9-04",
+	"x-spec": "S1.9-01～S1.9-04、SX-39",
 	"type": "object",
 	"additionalProperties": false,
-	"required": ["quality_structure", "affixes", "balance"],
+	"required": ["lines_by_quality", "slot_groups", "pools", "legendary_pool", "legacy", "balance"],
+	"definitions": {
+		"line": {
+			"description": "一行的詞條池：生成時從中均勻抽一條。",
+			"type": "array",
+			"items": {"$ref": "#/definitions/entry"}
+		},
+		"entry": {
+			"description": "附加能力的詞條。數值在 Tier 1 的 min～max 以 step 為間隔均勻取值，再乘詞綴的階級成長。stat 與 stats 擇一。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["id", "min", "max", "step"],
+			"properties": {
+				"id": {"description": "詞條 ID（顯示文字 GEAR_AFFIX_<ID>；不同池的同一個 ID 必須是同一個數值）。", "type": "string"},
+				"stat": {"description": "加成的數值（StatIds）。有 target 時是前綴（damage_vs、damage_vs_element、resist_race、resist_element），生成時接上擲到的目標。", "type": "string"},
+				"stats": {"description": "一條給好幾個數值時用（同值），例如對頭目與災主。", "type": "array", "items": {"type": "string"}},
+				"target": {"description": "要擲目標：element（七屬性平均抽）或 race（八種族平均抽）。", "enum": ["element", "race"]},
+				"min": {"description": "Tier 1 的最小值。", "type": "number", "minimum": 0},
+				"max": {"description": "Tier 1 的最大值。", "type": "number", "minimum": 0},
+				"step": {"description": "取值的間隔。", "type": "number", "minimum": 0},
+				"classes": {"description": "只出現在這些職業（例如 STR 限劍士、INT 限魔法師）。", "type": "array", "items": {"enum": ["swordsman", "mage"]}},
+				"tier_scaled": {"description": "是否隨階級成長（預設是）。", "type": "boolean"}
+			}
+		}
+	},
 	"properties": {
-		"quality_structure": {
-			"description": "五種品質各有幾個主屬性、攻擊、防禦詞綴，傳說是否有技能詞綴（依序普通 … 傳說）。",
+		"lines_by_quality": {
+			"description": "各品質的附加能力行數（依序普通 … 傳說）；第 N 行只在行數 ≥ N 的品質出現（SX-39）。",
+			"x-spec": "SX-39",
 			"type": "array", "minItems": 5, "maxItems": 5,
-			"items": {
-				"type": "object",
-				"additionalProperties": false,
-				"required": ["main", "offense", "defense", "legendary"],
-				"properties": {
-					"main": {"description": "主屬性詞綴數。", "type": "integer", "minimum": 0},
-					"offense": {"description": "攻擊詞綴數。", "type": "integer", "minimum": 0},
-					"defense": {"description": "防禦詞綴數。", "type": "integer", "minimum": 0},
-					"legendary": {"description": "是否有傳說詞綴（指定技能傷害）。", "type": "boolean"}
-				}
+			"items": {"type": "integer", "minimum": 0, "maximum": 4}
+		},
+		"slot_groups": {
+			"description": "非武器部位 → 詞條池（pools 的鍵）。武器依基底的 series 找池；沒列的部位（盾牌）沒有附加能力。",
+			"type": "object",
+			"additionalProperties": {"description": "pools 的鍵。", "type": "string"}
+		},
+		"pools": {
+			"description": "詞條池：武器系列（melee、ranged、magic）或部位組（armor、accessory）→ 第 1～3 行的池。",
+			"type": "object",
+			"additionalProperties": {
+				"description": "第 1、2、3 行的池（依序）。",
+				"type": "array", "minItems": 3, "maxItems": 3,
+				"items": {"$ref": "#/definitions/line"}
 			}
 		},
-		"affixes": {
-			"description": "詞綴表。數值在 Tier 1 的 min～max 以 step 為間隔均勻取值，再乘階級成長。",
-			"type": "array",
-			"items": {
-				"type": "object",
-				"additionalProperties": false,
-				"required": ["id", "group", "stat", "min", "max", "step"],
-				"properties": {
-					"id": {"description": "詞綴 ID。", "type": "string"},
-					"group": {"description": "組別：main、offense、defense、legendary。", "enum": ["main", "offense", "defense", "legendary"]},
-					"stat": {"description": "加成的數值（StatIds；skill_damage 是指定技能傷害）。", "type": "string"},
-					"min": {"description": "Tier 1 的最小值。", "type": "number", "minimum": 0},
-					"max": {"description": "Tier 1 的最大值。", "type": "number", "minimum": 0},
-					"step": {"description": "取值的間隔。", "type": "number", "minimum": 0},
-					"classes": {"description": "只出現在這些職業。", "type": "array", "items": {"enum": ["swordsman", "mage"]}},
-					"slots": {"description": "只出現在這些部位。", "type": "array", "items": {"type": "string"}},
-					"weapon_classes": {"description": "武器部位只出現在這些武器類別。", "type": "array", "items": {"type": "string"}},
-					"tier_scaled": {"description": "是否隨階級成長（預設是）。", "type": "boolean"}
+		"legendary_pool": {
+			"description": "第 4 行（傳說）的池，各部位共用（盾牌除外）；不得有增傷類。",
+			"$ref": "#/definitions/line"
+		},
+		"legacy": {
+			"description": "舊的詞綴結構與詞綴表：舊裝備的說明文字與顯示查名稱用。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["quality_structure", "affixes"],
+			"properties": {
+				"quality_structure": {
+					"description": "五種品質各有幾個主屬性、攻擊、防禦詞綴，傳說是否有技能詞綴（依序普通 … 傳說）。",
+					"type": "array", "minItems": 5, "maxItems": 5,
+					"items": {
+						"type": "object",
+						"additionalProperties": false,
+						"required": ["main", "offense", "defense", "legendary"],
+						"properties": {
+							"main": {"description": "主屬性詞綴數。", "type": "integer", "minimum": 0},
+							"offense": {"description": "攻擊詞綴數。", "type": "integer", "minimum": 0},
+							"defense": {"description": "防禦詞綴數。", "type": "integer", "minimum": 0},
+							"legendary": {"description": "是否有傳說詞綴（指定技能傷害）。", "type": "boolean"}
+						}
+					}
+				},
+				"affixes": {
+					"description": "詞綴表。數值在 Tier 1 的 min～max 以 step 為間隔均勻取值，再乘階級成長。",
+					"type": "array",
+					"items": {
+						"type": "object",
+						"additionalProperties": false,
+						"required": ["id", "group", "stat", "min", "max", "step"],
+						"properties": {
+							"id": {"description": "詞綴 ID。", "type": "string"},
+							"group": {"description": "組別：main、offense、defense、legendary。", "enum": ["main", "offense", "defense", "legendary"]},
+							"stat": {"description": "加成的數值（StatIds；skill_damage 是指定技能傷害）。", "type": "string"},
+							"min": {"description": "Tier 1 的最小值。", "type": "number", "minimum": 0},
+							"max": {"description": "Tier 1 的最大值。", "type": "number", "minimum": 0},
+							"step": {"description": "取值的間隔。", "type": "number", "minimum": 0},
+							"classes": {"description": "只出現在這些職業。", "type": "array", "items": {"enum": ["swordsman", "mage"]}},
+							"slots": {"description": "只出現在這些部位。", "type": "array", "items": {"type": "string"}},
+							"weapon_classes": {"description": "武器部位只出現在這些武器類別。", "type": "array", "items": {"type": "string"}},
+							"tier_scaled": {"description": "是否隨階級成長（預設是）。", "type": "boolean"}
+						}
+					}
 				}
 			}
 		},

@@ -14,6 +14,9 @@ const LUK: StringName = &"luk"
 # 攻擊（第 2、3 節）。「equipment_atk／matk」是素質換算之前的裝備攻擊力。
 const EQUIPMENT_ATK: StringName = &"equipment_atk"
 const EQUIPMENT_MATK: StringName = &"equipment_matk"
+## 總 ATK／MATK 的百分比（乘在素質算式的結果上；03-formulas.md 第 2 節）。
+const ATK_PCT: StringName = &"atk_pct"
+const MATK_PCT: StringName = &"matk_pct"
 const DAMAGE_BONUS: StringName = &"damage_bonus"
 ## 只加在物理／魔法傷害上的加成（一般神祇摩迪、密米爾），和 damage_bonus 相加。
 ## 物理 = 以 ATK（或 ATK + MATK）計算的技能與普攻；魔法 = 以 MATK 計算的。

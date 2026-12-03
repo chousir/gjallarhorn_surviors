@@ -11,29 +11,43 @@
 
 ### 裝備詞綴與裝備數值
 
-data/equipment/affixes.json：品質的詞綴結構、詞綴表、裝備的階級與戰備值（03-formulas.md 第 16 節）。
+data/equipment/affixes.json：附加能力的行數與詞條池、舊的詞綴結構、裝備的階級與戰備值（03-formulas.md 第 16 節）。
 
 - 資料檔：`data/equipment/affixes.json`；schema：`docs/schema/affixes.schema.json`
-- 規格：S1.9-01～S1.9-04
+- 規格：S1.9-01～S1.9-04、SX-39
 
 | 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `quality_structure` | 陣列 | 五種品質各有幾個主屬性、攻擊、防禦詞綴，傳說是否有技能詞綴（依序普通 … 傳說）。 |  | 5 筆 |  |  |
-| `quality_structure[].main` | 整數 | 主屬性詞綴數。 |  | ≥ 0 |  |  |
-| `quality_structure[].offense` | 整數 | 攻擊詞綴數。 |  | ≥ 0 |  |  |
-| `quality_structure[].defense` | 整數 | 防禦詞綴數。 |  | ≥ 0 |  |  |
-| `quality_structure[].legendary` | 布林 | 是否有傳說詞綴（指定技能傷害）。 |  |  |  |  |
-| `affixes` | 陣列 | 詞綴表。數值在 Tier 1 的 min～max 以 step 為間隔均勻取值，再乘階級成長。 |  |  |  |  |
-| `affixes[].id` | 字串 | 詞綴 ID。 |  |  |  |  |
-| `affixes[].group` | 選項 | 組別：main、offense、defense、legendary。 |  | `main`、`offense`、`defense`、`legendary` |  |  |
-| `affixes[].stat` | 字串 | 加成的數值（StatIds；skill_damage 是指定技能傷害）。 |  |  |  |  |
-| `affixes[].min` | 數字 | Tier 1 的最小值。 |  | ≥ 0 |  |  |
-| `affixes[].max` | 數字 | Tier 1 的最大值。 |  | ≥ 0 |  |  |
-| `affixes[].step` | 數字 | 取值的間隔。 |  | ≥ 0 |  |  |
-| `affixes[].classes` | 陣列 | 只出現在這些職業。 |  |  |  |  |
-| `affixes[].slots` | 陣列 | 只出現在這些部位。 |  |  |  |  |
-| `affixes[].weapon_classes` | 陣列 | 武器部位只出現在這些武器類別。 |  |  |  |  |
-| `affixes[].tier_scaled` | 布林 | 是否隨階級成長（預設是）。 |  |  |  |  |
+| `lines_by_quality` | 陣列 | 各品質的附加能力行數（依序普通 … 傳說）；第 N 行只在行數 ≥ N 的品質出現（SX-39）。 |  | 5 筆 |  | SX-39 |
+| `slot_groups` | 物件 | 非武器部位 → 詞條池（pools 的鍵）。武器依基底的 series 找池；沒列的部位（盾牌）沒有附加能力。 |  |  |  |  |
+| `pools` | 物件 | 詞條池：武器系列（melee、ranged、magic）或部位組（armor、accessory）→ 第 1～3 行的池。 |  |  |  |  |
+| `legendary_pool` | 陣列 | 第 4 行（傳說）的池，各部位共用（盾牌除外）；不得有增傷類。 |  |  |  |  |
+| `legendary_pool[].id` | 字串 | 詞條 ID（顯示文字 GEAR_AFFIX_<ID>；不同池的同一個 ID 必須是同一個數值）。 |  |  |  |  |
+| `legendary_pool[].stat` | 字串 | 加成的數值（StatIds）。有 target 時是前綴（damage_vs、damage_vs_element、resist_race、resist_element），生成時接上擲到的目標。 |  |  |  |  |
+| `legendary_pool[].stats` | 陣列 | 一條給好幾個數值時用（同值），例如對頭目與災主。 |  |  |  |  |
+| `legendary_pool[].target` | 選項 | 要擲目標：element（七屬性平均抽）或 race（八種族平均抽）。 |  | `element`、`race` |  |  |
+| `legendary_pool[].min` | 數字 | Tier 1 的最小值。 |  | ≥ 0 |  |  |
+| `legendary_pool[].max` | 數字 | Tier 1 的最大值。 |  | ≥ 0 |  |  |
+| `legendary_pool[].step` | 數字 | 取值的間隔。 |  | ≥ 0 |  |  |
+| `legendary_pool[].classes` | 陣列 | 只出現在這些職業（例如 STR 限劍士、INT 限魔法師）。 |  |  |  |  |
+| `legendary_pool[].tier_scaled` | 布林 | 是否隨階級成長（預設是）。 |  |  |  |  |
+| `legacy` | 物件 | 舊的詞綴結構與詞綴表：舊裝備的說明文字與顯示查名稱用。 |  |  |  |  |
+| `legacy.quality_structure` | 陣列 | 五種品質各有幾個主屬性、攻擊、防禦詞綴，傳說是否有技能詞綴（依序普通 … 傳說）。 |  | 5 筆 |  |  |
+| `legacy.quality_structure[].main` | 整數 | 主屬性詞綴數。 |  | ≥ 0 |  |  |
+| `legacy.quality_structure[].offense` | 整數 | 攻擊詞綴數。 |  | ≥ 0 |  |  |
+| `legacy.quality_structure[].defense` | 整數 | 防禦詞綴數。 |  | ≥ 0 |  |  |
+| `legacy.quality_structure[].legendary` | 布林 | 是否有傳說詞綴（指定技能傷害）。 |  |  |  |  |
+| `legacy.affixes` | 陣列 | 詞綴表。數值在 Tier 1 的 min～max 以 step 為間隔均勻取值，再乘階級成長。 |  |  |  |  |
+| `legacy.affixes[].id` | 字串 | 詞綴 ID。 |  |  |  |  |
+| `legacy.affixes[].group` | 選項 | 組別：main、offense、defense、legendary。 |  | `main`、`offense`、`defense`、`legendary` |  |  |
+| `legacy.affixes[].stat` | 字串 | 加成的數值（StatIds；skill_damage 是指定技能傷害）。 |  |  |  |  |
+| `legacy.affixes[].min` | 數字 | Tier 1 的最小值。 |  | ≥ 0 |  |  |
+| `legacy.affixes[].max` | 數字 | Tier 1 的最大值。 |  | ≥ 0 |  |  |
+| `legacy.affixes[].step` | 數字 | 取值的間隔。 |  | ≥ 0 |  |  |
+| `legacy.affixes[].classes` | 陣列 | 只出現在這些職業。 |  |  |  |  |
+| `legacy.affixes[].slots` | 陣列 | 只出現在這些部位。 |  |  |  |  |
+| `legacy.affixes[].weapon_classes` | 陣列 | 武器部位只出現在這些武器類別。 |  |  |  |  |
+| `legacy.affixes[].tier_scaled` | 布林 | 是否隨階級成長（預設是）。 |  |  |  |  |
 | `balance` | 物件 | 平衡區段。 |  |  |  |  |
 | `balance.gear` | 物件 | 裝備的階級、戰備值、卡片插槽與精煉。 |  |  |  |  |
 | `balance.gear.tier_count` | 整數 | 裝備階級數。 |  | ≥ 1 |  |  |
@@ -924,6 +938,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `bases[].slot` | 選項 | 部位，固定 weapon。 |  | `weapon` |  |  |
 | `bases[].class` | 選項 | 職業。 |  | `swordsman`、`mage` |  |  |
 | `bases[].weapon_class` | 字串 | 武器類別（balance.weapon_classes 的 ID）。 |  |  |  |  |
+| `bases[].series` | 選項 | 附加能力的系列（只決定詞條池，和 attack_type 無關）：melee 近距離、ranged 遠距離、magic 魔法（SX-39）。 |  | `melee`、`ranged`、`magic` |  |  |
 | `bases[].stat` | 選項 | 基礎數值：equipment_atk 或 equipment_matk。 |  | `equipment_atk`、`equipment_matk` |  |  |
 | `bases[].min` | 整數 | Tier 1 的最小值。 |  | ≥ 0 |  |  |
 | `bases[].max` | 整數 | Tier 1 的最大值。 |  | ≥ 0 |  |  |
@@ -1203,7 +1218,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/engine/effects.json` | — | `projectiles`、`damage_numbers` | — |
 | `data/engine/hud.json` | — | `minimap`、`ambience` | — |
 | `data/engine/system.json` | — | `save`、`settings` | — |
-| `data/equipment/affixes.json` | `quality_structure`、`affixes` | `gear` | affixes.schema.json |
+| `data/equipment/affixes.json` | `lines_by_quality`、`slot_groups`、`pools`、`legendary_pool`、`legacy` | `gear` | affixes.schema.json |
 | `data/equipment/armor.json` | `bases` | — | — |
 | `data/equipment/weapons.json` | `bases` | `weapon_classes` | weapons.schema.json |
 | `data/monsters/abilities.json` | `abilities` | `boss_ai` | — |

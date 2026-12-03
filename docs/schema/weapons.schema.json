@@ -14,13 +14,14 @@
 			"items": {
 				"type": "object",
 				"additionalProperties": false,
-				"required": ["id", "name", "slot", "class", "weapon_class", "stat", "min", "max"],
+				"required": ["id", "name", "slot", "class", "weapon_class", "series", "stat", "min", "max"],
 				"properties": {
 					"id": {"description": "基底 ID（eq_）。", "type": "string"},
 					"name": {"description": "顯示名稱（同步到翻譯表）。", "type": "string"},
 					"slot": {"description": "部位，固定 weapon。", "enum": ["weapon"]},
 					"class": {"description": "職業。", "enum": ["swordsman", "mage"]},
 					"weapon_class": {"description": "武器類別（balance.weapon_classes 的 ID）。", "type": "string"},
+					"series": {"description": "附加能力的系列（只決定詞條池，和 attack_type 無關）：melee 近距離、ranged 遠距離、magic 魔法（SX-39）。", "enum": ["melee", "ranged", "magic"]},
 					"stat": {"description": "基礎數值：equipment_atk 或 equipment_matk。", "enum": ["equipment_atk", "equipment_matk"]},
 					"min": {"description": "Tier 1 的最小值。", "type": "integer", "minimum": 0},
 					"max": {"description": "Tier 1 的最大值。", "type": "integer", "minimum": 0},

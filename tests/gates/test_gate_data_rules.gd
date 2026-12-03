@@ -409,7 +409,7 @@ func test_self_check_stat_targets() -> void:
 	assert_eq(DataRules.stat_target_problems(bad, races, elements, ranks).size(), 4, "四個都擋下")
 
 
-## 卡片、天賦、寵物（與之後的詞條）裡 damage_vs:*、resist_*:* 的目標是合法的種族、屬性或階級。
+## 卡片、天賦、寵物、裝備詞條裡 damage_vs:*、resist_*:* 的目標是合法的種族、屬性或階級（含 stats 清單）。
 func test_stat_targets() -> void:
 	var stats: PackedStringArray = []
 	for path: String in DataLoader.list_json_files(DATA_ROOT):
@@ -419,7 +419,7 @@ func test_stat_targets() -> void:
 		stats,
 		PackedStringArray(GameData.balance.get("races", [])),
 		ElementIds.IDS,
-		EnemyManager.RANK_IDS.slice(EnemyManager.RANK_ELITE)
+		EnemyManager.RANK_IDS
 	)
 	assert_eq(problems, PackedStringArray(), "\n".join(problems))
 
@@ -429,6 +429,10 @@ func _collect_stats(value: Variant, stats: PackedStringArray) -> void:
 		var stat: Variant = (value as Dictionary).get("stat")
 		if stat is String:
 			stats.append(stat)
+		var list: Variant = (value as Dictionary).get("stats")
+		if list is Array:
+			for entry: Variant in list:
+				stats.append(str(entry))
 		for child: Variant in (value as Dictionary).values():
 			_collect_stats(child, stats)
 	elif value is Array:
