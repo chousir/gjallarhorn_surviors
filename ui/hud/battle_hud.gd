@@ -6,7 +6,8 @@ extends CanvasLayer
 ## - 上方中央（SV-02）：計時；下面一排擊殺、碎銀、下一個寶箱的價格；再下面是時段與天氣。
 ## - 右上（S1.4-10）：小地圖，左邊是 ＋／－ 縮放與 DPS（傷害統計）按鈕，下面是地圖名與座標；
 ##   傷害統計面板（S1.4-02，K 鍵或按鈕）開在地圖名的下面。
-## - 下方（SV-04）：技能列（普攻 + 4 格），正上方是道具列（格數 = run_items.slots）。
+## - 下方（SV-04）：技能列（普攻 + 4 格），右邊是閃避的冷卻格（DodgeSlotHud，SX-37），
+##   正上方是道具列（格數 = run_items.slots）。
 ## - 角色腳下：小 HP 條（FootHpBar）；頭上：施法條（CastBarHud，職業資料 cast_bars 開著時）。寶箱在畫面外時畫面邊緣有方向箭頭（ChestMarker）。
 ## - 升級三選一與寶箱（LevelUpPanel）；生成導演的橫幅、頭目血條、圍攻潮的邊緣閃紅（EventHud）。
 ## - 暫停選單（PauseMenu，Esc）；結算畫面（ResultPanel：陣亡、遠征成功、放棄遠征）。
@@ -39,6 +40,8 @@ const BANNER_TOP: float = 330.0
 const MAP_BUTTON_SIZE: Vector2 = Vector2(60.0, 60.0)
 ## 技能列的高度（格子 + 兩行字），道具列排在它上面。
 const SKILL_BAR_HEIGHT: float = 128.0
+## 閃避格和技能列之間的距離（比技能格之間寬，看得出不是技能欄的一格）。
+const DODGE_SLOT_GAP: float = 30.0
 const RESULT_DIM: Color = Color(0.0, 0.0, 0.0, 0.6)
 ## 結算時成就通知的位置（結算面板下方）。
 const RESULT_TOAST_TOP: float = 925.0
@@ -73,6 +76,7 @@ var restart_buttons: Array[Button] = []
 ## 公告橫幅、圍攻潮預告的邊緣閃紅、頭目血條、定點防守進度（有生成導演時才建立）。
 var event_hud: EventHud
 var skill_bar: SkillBarHud
+var dodge_slot: DodgeSlotHud
 var stats_panel: DamageStatsPanel
 var stats_button: Button
 var level_up: LevelUpPanel
@@ -188,6 +192,7 @@ func update_from(run: RunState) -> void:
 		]
 	)
 	skill_bar.refresh()
+	dodge_slot.refresh(delta)
 	stats_panel.tick(delta)
 	level_up.sync()
 	# 升級與寶箱面板的標題在畫面上方中央；面板顯示期間戰鬥停止，上方中央整組先藏起來。
@@ -319,6 +324,22 @@ func _build_bottom() -> void:
 	item_bar.setup(_battle)
 	# 技能的 tooltip 要在道具列之後加進來（畫在上面）：普攻的 tooltip 比較長，會蓋到道具列。
 	skill_bar.setup(_battle, self)
+	dodge_slot = DodgeSlotHud.new()
+	dodge_slot.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	var bar_half: float = (
+		(
+			SkillBarHud.SLOT_COUNT * SkillBarHud.SLOT_SIZE.x
+			+ (SkillBarHud.SLOT_COUNT - 1) * SkillBarHud.SEPARATION
+		)
+		* 0.5
+	)
+	dodge_slot.offset_left = bar_half + DODGE_SLOT_GAP
+	dodge_slot.offset_right = dodge_slot.offset_left + DodgeSlotHud.SLOT_SIZE.x
+	dodge_slot.offset_top = -10.0
+	dodge_slot.offset_bottom = -10.0
+	dodge_slot.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(dodge_slot)
+	dodge_slot.setup(_battle, self)
 	blessing_bar = BlessingBarHud.new()
 	blessing_bar.position = Vector2(MARGIN, player_frame.bottom() + 10.0)
 	add_child(blessing_bar)

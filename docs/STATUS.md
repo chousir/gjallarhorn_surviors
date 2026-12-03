@@ -6,11 +6,11 @@
 
 ## 目前位置
 
-- **階段**：1～6、3A、3B、6A～6D 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；6D 回歸 `phase-06d-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的 55 個工作包；6E 5／7。
-- **下一個工作包**：**WP6E.6**（`phase-06e-camera-controls.md`）。順序 6E（剩 2）→ 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
-- 3D 地形與鏡頭的評估 `docs/reports/3d-terrain-evaluation.md`；回覆原文 `docs/archive/response-2026-11-30.md`。
-- 鏡頭：`CameraMath`、`ViewFrame`（yaw 0 回傳原值）；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。生怪全收 `ViewFrame`，遊戲內來自 `Arena.view_frame()`（跟著鏡頭的 yaw）。`FollowCamera` 遠征與主城都能操作，WASD 相對鏡頭；鏡頭設定在帳號檔的 `settings`（不是 `settings.cfg`，見 WP6E.4 實作紀錄）。
-- 閃避（SX-37）：職業檔 `dodge`、`DodgeRules`、`PlayerMotor.try_dodge`、`Battle.move_player` 的 `dodge`（拒絕數 `dodge_denials`）；`Arena` 讀事件（別改查 `Input`）；快照的職業沒有 `dodge`。
+- **階段**：1～6、3A、3B、6A～6D 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；6D 回歸 `phase-06d-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的 55 個工作包；6E 6／7。
+- **下一個工作包**：**WP6E.7**（`phase-06e-camera-controls.md`）。順序 6E（剩 1）→ 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- 3D 地形與鏡頭的評估 `docs/reports/3d-terrain-evaluation.md`。
+- 鏡頭：`CameraMath`、`ViewFrame`（yaw 0 回傳原值）；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。生怪全收 `ViewFrame`，遊戲內來自 `Arena.view_frame()`（跟著鏡頭的 yaw）。`FollowCamera` 遠征與主城都能操作，WASD 相對鏡頭；鏡頭設定在帳號檔的 `settings`。
+- 閃避（SX-37）：職業檔 `dodge`、`DodgeRules`、`PlayerMotor.try_dodge`、`Battle.move_player` 的 `dodge`（拒絕數 `dodge_denials`）；`Arena` 讀事件（別改查 `Input`）。bot 的閃避門檻在 `tools/balance_profiles.json` 的 `bot_dodge`。
 - 調參指南 `docs/BALANCE_GUIDE.md` 由 `tools/gen_balance_guide.gd` 從 `docs/schema/` 產生（不要手改）。凍結快照是 WP6B.11 之後的新規則；測舊行為要明確帶舊參數。
 - 調參工作台 `tools/balance_workbench.html`：資料改了重跑 `tools/build_workbench.gd`；改了公式程式要同步改 `tools/workbench/wb_formulas.js`（`check.ps1` 會擋）。
 - 掉落（WP6D.3）：卡片另乘發現率（上限 `caps.card_discovery`）；「？？？」看 `PetKeeper.source_known`。
@@ -21,11 +21,10 @@
 - 寶箱卡池（WP6D.1）：道具的 `group`（同組互斥）、神祇卡合計權重 `gods.chest_weight_total` 與每箱上限 `max_per_chest`；資料的跨欄位閘門放 `tests/gates/data_rules.gd`。
 - 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
 - 階段 7（`phase-07-art-3d.md`，D-19）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產。Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
-- `test_bot_run` 用範本角色 `sw_weapon`／`mg_fire` 種子 2（`tests/fixtures/balance_profiles.json`）。
+- `test_bot_run` 用範本角色 `sw_weapon`／`mg_fire` 種子 2（`tests/fixtures/balance_profiles.json`）；快照的職業與 bot 設定都沒有閃避，重凍後才會變。
 - 卡片部位 `slots`（存檔 v2 遷移退回鑲錯的卡；之後改 `slots` 不會自動退）、`AttributeReset`、`TalentConditions`。
 - 礦坑的怪物特性（SX-24）：`EnemyAbilities.hidden`（鑽地、隱形）、`type_damage_taken`（堅甲）、`DeathFire`（餘燼）；情境 `deeps_boss`。
 - 地圖危險：`MapHazards`（礦車 `GhostCarts`、落石 `Rockfall`、軌道 `RailNetwork`、局部濃霧 `FogPatches`、水坑 `Puddles`），地圖檔 `hazards`、`rules`；情境 `deeps_hazards`、`ash_storm`（內容是濃霧）、`ash_puddles`。
-- 情境加 `--scale=canvas_items` 看 1600×900。
 - 平衡數字 `docs/reports/phase-06a-balance.md`（災主戰 `CalamityPhase`）；試煉場 `ProvingGrounds`（`-- --map=map_proving_grounds`）。
 - 資料檔（怪物技能庫、素質算式、新增方式）看 `data/README.md`；改了 `name`／`desc` 要跑 `tools/sync_strings.gd`。
 - 測試分兩種資料（WP6A.4）：機制與平衡測試在凍結快照 `tests/fixtures/data_baseline/` 上跑（2026-11-29 重凍），資料閘門讀現行資料（`docs/dev-notes.md` 第 2 節）。平衡變化看 `docs/reports/balance-latest.md`、`balance-matrix.md`。
@@ -47,13 +46,13 @@
 
 **平衡的觀察項**（WP6D.9 的矩陣，等試玩回饋）：預設難度兩張圖都 18／18 通關；高滑桿守護 8／12 領先、冰 1／12 最少；挑釁佔守護傷害 47～49%；不清場後災主戰變長（灰燼原野平均 29 → 39 秒）；神祇卡變少後 22／108 局沒拿到神祇（多是早死的高滑桿局）。
 
-**情境**：47 個（不含 `stress_600`；6E 加了 `camera_orbit`、`dodge_input`），2026-11-29 重定基準後全跑通過（`phase-06b-balance.md`）；之後只重跑改到的（見 commit 訊息與追溯表）。
+**情境**：48 個（不含 `stress_600`；6E 加了 `camera_orbit`、`dodge_input`、`dodge_basic`），2026-11-29 重定基準後全跑通過（`phase-06b-balance.md`）；之後只重跑改到的。
 
-**閃避（試玩）**：4 公尺／冷卻 4 秒的手感；空白鍵、左 Shift 只有情境送過事件。
+**閃避（試玩）**：4 公尺／冷卻 4 秒的手感；空白鍵、左 Shift 只有情境送過事件；殘影與光柱的辨識度（情境是放慢截圖）。bot 閃避後劍士存活沒變好（WP6E.6 紀錄）。
 
 **鏡頭（試玩）**：拖曳、滾輪、Q／E、WASD 相對鏡頭、設定三項沒用真的滑鼠鍵盤試過；拉到上限時剛生的怪身體露出最多 19 像素（`camera_orbit`）；礦坑小地圖的梯形對比、主城低俯角時建築擋人、yaw 任意時點地的準度。bot 用 yaw 90° 跑未驗證（參考項）。
 
-**只在情境（1920×1080）看過、正常遊玩（1600×900、`canvas_items`）沒看過的版面**：HUD（含施法條）、結算清單、選圖與難度（含試煉場）、試煉場左側面板、主城、寵物頁、行商、史官、馴獸師、礦坑；點地準確度同理。列入試玩。
+**只在情境（1920×1080）看過、正常遊玩（1600×900、`canvas_items`，情境加 `--scale=canvas_items`）沒看過的版面**：HUD（含施法條）、結算清單、選圖與難度（含試煉場）、試煉場左側面板、主城、寵物頁、行商、史官、馴獸師、礦坑；點地準確度同理。列入試玩。
 
 **沒有在完整一局裡看過的**：
 - WP6D.1：神祇卡變少（選定前約一成的寶箱有）之後的構築節奏；同組道具互斥會不會太綁手（6D 試玩清單第 1 項）。
@@ -75,7 +74,7 @@
 - WP6C.2 濃霧：出現頻率、霧的濃淡（每層 0.4）、霧裡突然冒出怪的感覺；水坑會不會太煩、灰盒好不好認。霧裡藏住的怪**仍會洩漏位置**：打中牠的傷害數字、技能特效、牠射出的投射物照常顯示（規劃書只要求藏怪物本體，沒有處理）。
 - 礦坑：溜怪難度、礦車與落石的預警與扣 20%；壓力測試出現過一幀 638 ms（原因未驗證）。
 
-**效能量測的雜訊**：`stress_600` 前後跑差很多；看各段耗時（`battle_avg_ms`），最低 FPS 每種模式至少跑兩次、每次都記；`--mob-skills=on` 一半左右的次數低於門檻（`phase-06a-data.md`）。
+**效能量測的雜訊**：`stress_600` 看各段耗時（`battle_avg_ms`），最低 FPS 每種模式至少跑兩次、每次都記（`phase-06a-data.md`）。
 
 **介面細節**：
 - 調參工作台只在 Edge headless 截圖看過各分頁；拖滑桿的手感、「讀取 data 資料夾」、下載、「寫回 data 資料夾」沒有驗證（列入試玩）。

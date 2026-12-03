@@ -10,6 +10,8 @@ const DEFAULT_SEEDS: PackedStringArray = ["1", "2", "3"]
 ## 災主登場後再玩這麼多秒（看進入災主戰的前段）。
 const AFTER_CALAMITY: float = 40.0
 const DELTA: float = 1.0 / 30.0
+## bot 的閃避門檻從平衡矩陣的設定檔讀（和平衡矩陣同一份）。
+const PROFILE_BUILDER: String = "res://tools/balance_profile.gd"
 const DROP_RUNS: int = 1000
 const DROP_SEED: int = 7
 const RANK_IDS: PackedStringArray = ["normal", "elite", "miniboss", "boss"]
@@ -144,6 +146,8 @@ static func play(class_id: String, map_id: String, seed_value: int, until: float
 	var start_skill: String = str(GameData.get_class_data(class_id).get(StartSkill.DEFAULT_KEY, ""))
 	var bot_run: BotRun = BotRun.create(GameData, class_id, map_id, seed_value, null, start_skill)
 	bot_run.delta = DELTA
+	var builder: GDScript = load(PROFILE_BUILDER)
+	bot_run.bot.configure_dodge(builder.bot_dodge(builder.load_config()))
 	var battle: Battle = bot_run.battle
 	battle.gear_drops = Arena.make_gear_drops(map_id, class_id, 0.0, battle.gear_rng)
 	bot_run.play(until)

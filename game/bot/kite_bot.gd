@@ -39,6 +39,8 @@ var ranged_threat_limit: float = RANGED_THREAT_LIMIT
 var panic_factor: float = PANIC_FACTOR
 ## 近戰的門檻是否隨 HP 比例降低（見 decide）。
 var cautious_when_hurt: bool = true
+## 這一幀要不要按閃避（decide 設定；KiteBot 不閃避，RunBot 見 BotDodge）。
+var wants_dodge: bool = false
 
 var _stuck_timer: float = 0.0
 var _detour_timer: float = 0.0

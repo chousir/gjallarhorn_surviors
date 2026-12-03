@@ -83,6 +83,7 @@
 - Windows PowerShell 5.1 的 `Get-Content -Raw`／`Set-Content` 用 ANSI 讀寫，會把 UTF-8 的中文原始碼弄壞（改出 parse error）：改檔用 Edit 或 Python，不要用 PowerShell 字串取代。
 - 改了翻譯表（含 `sync_strings` 新增的鍵）要再跑一次 `--import`，否則遊戲裡顯示原始鍵。
 - 有 class_name 的新腳本要先跑一次 `--import` 才會註冊；沒註冊時 `run_tests.ps1 -Select` 只會看到「找不到型別」。
+- 自動換行（`autowrap_mode`）的 `Label` 放在 `PanelContainer` 裡、沒有最小寬度時，會一個字一行、面板被撐成細長條（文字看不到）：給 `Label` 設 `custom_minimum_size.x`（`DodgeSlotHud` 的說明框）。
 
 ## 5. 子系統的接點
 
@@ -105,3 +106,5 @@
 - **受傷統計**：敵方投射物（`HostileProjectiles.fire` 的 `source`）與預警範圍（`Hazard.source`）都帶 `DamageTakenLog` 的來源 ID；新的傷害玩家的方式也要帶，否則不會出現在「受到的傷害」頁。
 - **試煉場**：地圖檔標 `proving_grounds`，`ProvingGrounds.setup` 關掉掉落、經驗與自動生成，`Arena.settle` 不結算。靜止木樁是 `EnemyStatuses.anchor`（要在 `spawn` 之後呼叫）。
 - **容量**：投射物 256（滿了放棄）、魂晶 800（滿了合併）、傷害數字 96 個（覆蓋最舊的）。
+- **bot 的閃避**：門檻在 `tools/balance_profiles.json` 的 `bot_dodge`，經 `RunBot.configure_dodge` 設定（`balance_profile.create_run`、`balance_report_run`、`bot_sweep`、`bot_run` 情境都有設；新的 bot 入口沒設就不閃避）。凍結的 `tests/fixtures/balance_profiles.json` 沒有這一節、快照的職業也沒有 `dodge`，所以 `test_bot_run` 的 bot 不閃避。規則在 `BotDodge`，閃避不能用時 `RunBot.decide` 的結果和沒有這套規則時相同（`test_bot_dodge`）。
+- **音效**：還沒有音效資產；呼叫點用 `AudioManager.cue(ID)`（只記次數，情境可以檢查），目前有 `dodge_dash`、`dodge_blink`。

@@ -50,6 +50,8 @@ var dodge_cooldown_left: float = 0.0
 var dash_time_left: float = 0.0
 ## 發動成功的次數。
 var dodge_count: int = 0
+## 最近一次發動時的位置（特效用）。
+var dodge_origin: Vector2 = Vector2.ZERO
 
 ## 點地移動剩下的轉折點（第一個是下一個要去的點）。
 var _path: PackedVector2Array = []
@@ -94,6 +96,7 @@ func try_dodge(input_direction: Vector2) -> int:
 		_path[0] - position if not has_input and not _path.is_empty() else Vector2.ZERO
 	)
 	var direction: Vector2 = DodgeRules.direction(input_direction, path_direction, facing)
+	var origin: Vector2 = position
 	if dodge_kind == DodgeRules.KIND_BLINK:
 		var landing: Vector2 = DodgeRules.blink_landing(
 			map, position, direction, dodge_distance, radius
@@ -109,6 +112,7 @@ func try_dodge(input_direction: Vector2) -> int:
 	facing = direction
 	dodge_cooldown_left = dodge_cooldown
 	dodge_count += 1
+	dodge_origin = origin
 	if dodge_kind == DodgeRules.KIND_BLINK:
 		_replan()
 	return DodgeResult.OK

@@ -87,6 +87,12 @@ UI_STATS_TOTAL,合計 %.0f　DPS %.1f
 UI_STATS_EMPTY,尚未造成傷害
 UI_SKILLBAR_LEVEL,Lv.%d
 UI_SKILLBAR_EMPTY,空
+UI_DODGE_DASH_NAME,衝刺
+UI_DODGE_BLINK_NAME,瞬移
+UI_DODGE_DASH_DESC,朝移動方向在 %s 秒內衝出 %s 公尺；碰到障礙物會貼著邊滑開。\n沒有無敵：途中照樣會被打到。\n冷卻 %s 秒（不受急速影響）。
+UI_DODGE_BLINK_DESC,朝移動方向瞬間移動 %s 公尺；路徑被障礙物或地圖邊緣擋住時停在擋住之前。\n沒有無敵。\n冷卻 %s 秒（不受急速影響）。
+UI_DODGE_KEY,按鍵：空白鍵／左 Shift（沒有移動時朝面向）
+UI_DODGE_KEY_SHORT,空白鍵
 UI_TOOLTIP_PER_HIT,每擊傷害 %.0f
 UI_TOOLTIP_TOTAL,總傷害 %.0f
 UI_TOOLTIP_COOLDOWN,冷卻 %.2f 秒
@@ -389,7 +395,7 @@ UI_SETTINGS_CAMERA,鏡頭
 UI_SETTINGS_CAMERA_WHEEL_ZOOM,滾輪縮放
 UI_SETTINGS_CAMERA_SENSITIVITY,旋轉靈敏度
 UI_SETTINGS_CAMERA_INVERT_PITCH,上下反轉
-UI_SETTINGS_KEYS_TEXT,移動：WASD／方向鍵（相對鏡頭）／滑鼠左鍵點地\n鏡頭：右鍵拖曳　滾輪縮放　Q／E 旋轉　中鍵／Home 重設\n選卡：1／2／3　　暫停／關閉視窗：Esc　　傷害統計：K\n主城：與 NPC 交談 Space　角色面板 C　切換角色 X
+UI_SETTINGS_KEYS_TEXT,移動：WASD／方向鍵（相對鏡頭）／滑鼠左鍵點地\n閃避：空白鍵／左 Shift（劍士衝刺、魔法師瞬移）\n鏡頭：右鍵拖曳　滾輪縮放　Q／E 旋轉　中鍵／Home 重設\n選卡：1／2／3　　暫停／關閉視窗：Esc　　傷害統計：K\n主城：與 NPC 交談 Space　角色面板 C　切換角色 X
 UI_SETTINGS_BACK,返回
 UI_SELECT_TITLE,選擇角色
 UI_SELECT_EMPTY_SLOT,（空位）建立新角色

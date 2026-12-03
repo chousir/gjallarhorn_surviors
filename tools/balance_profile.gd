@@ -5,11 +5,19 @@ extends RefCounted
 
 const CONFIG_PATH: String = "res://tools/balance_profiles.json"
 const CHARACTER_ID: String = "bot"
+## bot 的閃避門檻（RunBot.configure_dodge；沒有這一節時 bot 不閃避）。
+const KEY_BOT_DODGE: String = "bot_dodge"
 
 
 static func load_config(path: String = CONFIG_PATH) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return parsed if parsed is Dictionary else {}
+
+
+## bot 的閃避門檻（沒有時空字典）。
+static func bot_dodge(config: Dictionary) -> Dictionary:
+	var section: Variant = config.get(KEY_BOT_DODGE, {})
+	return section if section is Dictionary else {}
 
 
 static func profile_ids(config: Dictionary) -> PackedStringArray:
@@ -116,6 +124,7 @@ static func create_run(
 	else:
 		battle.learn_skill(GameData.get_skill(start_skill))
 	run.bot.preferred_skills = PackedStringArray(entry.get("preferred", []))
+	run.bot.configure_dodge(bot_dodge(config))
 	battle.gear_drops = Arena.make_gear_drops(
 		map_id, class_id, settings.loot_bonus() if settings != null else 0.0, battle.gear_rng
 	)

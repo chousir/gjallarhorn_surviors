@@ -100,7 +100,8 @@ func advance() -> void:
 			push_error("[BotRun] 選卡失敗（%d）" % index)
 			battle.run.abandoned = true
 		return
-	battle.move_player(bot.decide(battle, delta), delta)
+	var direction: Vector2 = bot.decide(battle, delta)
+	battle.move_player(direction, delta, bot.wants_dodge)
 	battle.step(delta, ViewFrame.around(battle.motor.position, view_half))
 	observe(delta)
 
@@ -197,6 +198,9 @@ func summary() -> Dictionary:
 		"chests": chests_opened,
 		"silver_earned": roundi(battle.silver_earned),
 		"meat_eaten": battle.meat.total_eaten,
+		"dodges": battle.motor.dodge_count,
+		"dodges_hazard": bot.dodge.hazard_dodges,
+		"dodges_crowd": bot.dodge.crowd_dodges,
 		"lowest_hp": snappedf(lowest_hp_ratio, 0.01),
 		"raw_taken": [roundi(raw_taken[0]), roundi(raw_taken[1]), roundi(raw_taken[2])],
 		"recent_taken": [roundi(recent_taken[0]), roundi(recent_taken[1]), roundi(recent_taken[2])],

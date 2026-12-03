@@ -35,6 +35,7 @@ var _shots_done: Dictionary[String, bool] = {}
 ## 等著截的圖：名稱 → 遊戲時間。
 var _pending_shots: Dictionary[String, float] = {}
 var _preferred: PackedStringArray = []
+var _bot_dodge: Dictionary = {}
 
 
 func run() -> void:
@@ -68,6 +69,7 @@ func run() -> void:
 		)
 	_tracker = BotRun.new(_battle)
 	_tracker.bot.preferred_skills = _preferred
+	_tracker.bot.configure_dodge(_bot_dodge)
 	_arena.autopilot = _tracker.bot
 	print("[bot_run] 職業 %s、倍速 %.1f、敵人數量滑桿 %.2f" % [class_id, _speed, count])
 	Engine.time_scale = _speed
@@ -92,6 +94,7 @@ func _apply_profile(profile_id: String) -> bool:
 	var entry: Dictionary = builder.profile(config, profile_id)
 	_battle.learn_skill(GameData.get_skill(str(entry.get("start_skill", ""))))
 	_preferred = PackedStringArray(entry.get("preferred", []))
+	_bot_dodge = builder.bot_dodge(config)
 	print("[bot_run] 流派 %s、最大 HP %.0f" % [profile_id, _battle.run.max_hp])
 	return true
 

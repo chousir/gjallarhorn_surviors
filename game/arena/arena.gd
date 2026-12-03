@@ -97,6 +97,8 @@ var battle: Battle
 var map: ArenaMap
 ## 玩家移動邏輯。
 var motor: PlayerMotor
+## 衝刺的殘影、瞬移的光柱。
+var dodge_view: DodgeView
 ## 本場戰鬥的亂數來源（生成器等共用）。情境可以改 rng.seed 以固定結果。
 var rng: Rng = Rng.new()
 ## 怪群邏輯。
@@ -219,6 +221,10 @@ func _ready() -> void:
 	_build_ground()
 	_build_obstacles(map_data.get("greybox_colors", {}))
 	_build_player(class_data)
+	dodge_view = DodgeView.new()
+	dodge_view.name = "Dodge"
+	add_child(dodge_view)
+	dodge_view.setup(motor, _player_body, _body_material.albedo_color)
 	dressing = MapDressing.new()
 	dressing.name = "Dressing"
 	add_child(dressing)
@@ -503,7 +509,11 @@ func _process(frame_delta: float) -> void:
 				Input.get_vector(ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN)
 			)
 		)
-		battle.move_player(input_direction, delta, _dodge_requested)
+		var dodge: bool = _dodge_requested or (autopilot != null and autopilot.wants_dodge)
+		var dodges_before: int = motor.dodge_count
+		battle.move_player(input_direction, delta, dodge)
+		if motor.dodge_count != dodges_before:
+			dodge_view.trigger(motor)
 		camera.follow(motor.position, delta)
 		battle.step(delta, view_frame())
 	_dodge_requested = false
@@ -525,6 +535,7 @@ func _process(frame_delta: float) -> void:
 	_damage_number_view.sync()
 	clock = _view_lap(VIEW_TIMING_DAMAGE_NUMBERS, clock)
 	_update_views(delta)
+	dodge_view.sync(delta)
 	hud.update_from(battle.run)
 	clock = _view_lap(VIEW_TIMING_HUD, clock)
 	_skill_view.sync()

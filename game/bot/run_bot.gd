@@ -10,6 +10,7 @@ extends KiteBot
 ##    HP 越低怪群的扣分越重，D-12：被包圍會快速掉血）；朝地圖邊緣、會踩進預警範圍的方向扣分；
 ##    分數最高的方向被障礙物擋住就換下一個。
 ## 3. 沒有目標、附近也沒有威脅時：遠程原地不動、近戰走向最近的怪（同 KiteBot）。
+## 4. 閃避（BotDodge）：逃不出預警範圍或被包圍時改朝安全的方向閃避（wants_dodge）。
 ## 參數都是 bot 的行為設定，不是遊戲平衡數值（不放 data/）。
 
 ## 打分數的方向數。
@@ -98,6 +99,9 @@ var picks: PackedStringArray = []
 ## 偏好的技能（含普攻）；空 = 沒有偏好（整合測試與平衡報告的 bot）。
 var preferred_skills: PackedStringArray = []
 
+## 閃避規則（configure_dodge 之前不閃避）。
+var dodge: BotDodge = BotDodge.new()
+
 var _directions: PackedVector2Array = []
 var _scores: PackedFloat32Array = []
 var _sectors: PackedFloat32Array = []
@@ -110,8 +114,28 @@ func _init() -> void:
 	_sectors.resize(DIRECTION_COUNT)
 
 
-## 決定這一幀的鍵盤方向（長度 0 或 1）。
+## 閃避規則的門檻（tools/balance_profiles.json 的 bot_dodge；空字典 = 不閃避）。
+func configure_dodge(config: Dictionary) -> void:
+	dodge.configure(config)
+
+
+## 決定這一幀的鍵盤方向（長度 0 或 1）；要閃避時 wants_dodge 為 true，回傳閃避的方向。
 func decide(battle: Battle, delta: float) -> Vector2:
+	var direction: Vector2 = _move(battle, delta)
+	wants_dodge = false
+	if not dodge.can_dodge(battle):
+		return direction
+	var motor: PlayerMotor = battle.motor
+	var escape: Vector2 = _hazard_escape(battle, motor.position, motor.radius)
+	var dodge_direction: Vector2 = dodge.pick(battle, self, direction, escape, _directions)
+	if dodge_direction == Vector2.ZERO:
+		return direction
+	wants_dodge = true
+	return dodge_direction
+
+
+## 走路的方向（不含閃避）。
+func _move(battle: Battle, delta: float) -> Vector2:
 	var motor: PlayerMotor = battle.motor
 	var position: Vector2 = motor.position
 	if _detour_timer > 0.0:
@@ -260,7 +284,7 @@ func _best_direction(battle: Battle, position: Vector2, pull: Vector2, hp_ratio:
 		var score: float = GOAL_WEIGHT * direction.dot(pull) - crowd * crowd_scale
 		score -= edge_push * maxf(0.0, direction.dot(outward_direction))
 		for distance: float in HAZARD_PROBE:
-			if _hazard_at(battle, position + direction * distance, radius):
+			if hazard_at(battle, position + direction * distance, radius):
 				score -= HAZARD_PENALTY
 		_scores[k] = score - _projectile_penalty(battle, position, direction * speed, radius)
 	# 分數最高、而且沒有被障礙物擋住的方向。
@@ -334,7 +358,7 @@ func _projectile_incoming(battle: Battle, position: Vector2, radius: float) -> b
 func _hazard_escape(battle: Battle, position: Vector2, pad: float) -> Vector2:
 	var escape: Vector2 = Vector2.ZERO
 	for hazard: HazardField.Hazard in battle.hazards.hazards:
-		if not _harmful(hazard) or not hazard.touches(position, pad):
+		if not harmful(hazard) or not hazard.touches(position, pad):
 			continue
 		var offset: Vector2 = position - hazard.origin
 		if hazard.shape == HazardField.SHAPE_CIRCLE:
@@ -352,9 +376,9 @@ func _hazard_escape(battle: Battle, position: Vector2, pad: float) -> Vector2:
 
 
 ## 點 point（半徑 pad 的身體）是否在還沒結算的預警範圍或礦車的預警光帶裡（有傷害的才算）。
-func _hazard_at(battle: Battle, point: Vector2, pad: float) -> bool:
+func hazard_at(battle: Battle, point: Vector2, pad: float) -> bool:
 	for hazard: HazardField.Hazard in battle.hazards.hazards:
-		if _harmful(hazard) and hazard.touches(point, pad):
+		if harmful(hazard) and hazard.touches(point, pad):
 			return true
 	var carts: GhostCarts = _carts(battle)
 	if carts != null:
@@ -365,7 +389,7 @@ func _hazard_at(battle: Battle, point: Vector2, pad: float) -> bool:
 
 
 ## 還沒結算、會扣血的預警範圍：固定傷害，或落石這類扣最大 HP 比例的（percent）。
-static func _harmful(hazard: HazardField.Hazard) -> bool:
+static func harmful(hazard: HazardField.Hazard) -> bool:
 	return not hazard.resolved and (hazard.damage > 0.0 or hazard.percent > 0.0)
 
 
