@@ -140,6 +140,12 @@ func _props_grip_shots() -> void:
 		await wait_frames(2)
 		await _close_shot("run_shield_close")
 		_avatar.set_shield_visible(false)
+	await _pose("cast", 0.18)
+	await _close_shot("cast_windup_close", -PI / 8.0)
+	await _pose("cast", 0.46)
+	await _close_shot("cast_apex_side", -PI / 3.0)
+	await _pose("cast", 0.85)
+	await _close_shot("cast_recover_close")
 
 
 func _socket_closeup(step: String, target_node: Node3D, yaw: float, distance: float) -> void:

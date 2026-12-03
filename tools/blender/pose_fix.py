@@ -13,7 +13,7 @@ from typing import Any
 sys.dont_write_bytecode = True
 
 import bpy  # noqa: E402
-from mathutils import Matrix, Vector  # noqa: E402
+from mathutils import Euler, Matrix, Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 BLENDER_DIR = pathlib.Path(__file__).resolve().parent
@@ -28,6 +28,13 @@ import retarget_anim as ra  # noqa: E402
 import secondary_bones as sb  # noqa: E402
 
 P = pp.P
+FINGER_CURL_DEG = (68.0, 82.0, 54.0)
+# 右手大拇指三軸對掌包握角（度，XYZ 局部歐拉角）；左手自動鏡像為 (rx, -ry, -rz)
+THUMB_WRAP_EULER_DEG = (
+    (46.0, -15.0, 0.0),
+    (-50.0, 0.0, 6.0),
+    (-48.0, 0.0, 6.0),
+)
 STAFF_POSE_R = {
     "upper": (-0.18, -0.97, 0.10),
     "fore": (-0.08, 0.05, 1.0),
@@ -145,15 +152,19 @@ def _apply_side_hold_pose(
         )
         pose.set(f"{side}Hand", hand)
     for f in pp.FINGERS:
-        for i, deg in enumerate(pp.FINGER_CURL_DEG, start=1):
+        for i, deg in enumerate(FINGER_CURL_DEG, start=1):
             n = f"{side}Hand{f}{i}"
             if n in pose.m:
                 rot = Matrix.Rotation(math.radians(deg) * signs[f], 4, "X")
                 pose.set(n, pose.from_parent(n, rot))
-    for i, deg in enumerate(pp.THUMB_CURL_DEG, start=1):
+    sgn = 1.0 if side == "Right" else -1.0
+    for i, (rx, ry, rz) in enumerate(THUMB_WRAP_EULER_DEG, start=1):
         n = f"{side}HandThumb{i}"
-        if n in pose.m and deg > 0.0:
-            rot = Matrix.Rotation(math.radians(deg) * signs["Thumb"], 4, "X")
+        if n in pose.m:
+            rot = Euler(
+                (math.radians(rx), math.radians(ry * sgn), math.radians(rz * sgn)),
+                "XYZ",
+            ).to_matrix().to_4x4()
             pose.set(n, pose.from_parent(n, rot))
 
 
@@ -287,6 +298,157 @@ def check_staff_hits(
     return f"{hits}/{frames}"
 
 
+def _ease_weight(u: float, kind: str) -> float:
+    u = max(0.0, min(1.0, u))
+    if kind == "snap_out":
+        # 快速向前猛彈：前段急加速、頂點收束
+        return 1.0 - (1.0 - u) ** 3
+    if kind == "snap_in":
+        return u ** 2 * (2.0 - u)
+    # 預設平滑緩入緩出（Hermite smoothstep）
+    return u * u * (3.0 - 2.0 * u)
+
+
+def _sample_procedural_kf(keyframes: list[dict[str, Any]], t: float) -> dict[str, Any]:
+    """於程序化動作的關鍵影格清單中依時間比例 t（0～1）內插脊椎角與右手姿勢。"""
+    kfs = sorted(keyframes, key=lambda k: float(k["t"]))
+    if t <= float(kfs[0]["t"]):
+        return kfs[0]
+    if t >= float(kfs[-1]["t"]):
+        return kfs[-1]
+    a, b = kfs[0], kfs[-1]
+    for i in range(len(kfs) - 1):
+        if float(kfs[i]["t"]) <= t <= float(kfs[i + 1]["t"]):
+            a, b = kfs[i], kfs[i + 1]
+            break
+    span = max(float(b["t"]) - float(a["t"]), 1e-6)
+    w = _ease_weight((t - float(a["t"])) / span, str(b.get("ease", "smooth")))
+
+    def lerp_f(key: str, default: float = 0.0) -> float:
+        return float(a.get(key, default)) * (1.0 - w) + float(b.get(key, default)) * w
+
+    sr_a = a.get("staff_right", {})
+    sr_b = b.get("staff_right", {})
+    sr_out: dict[str, tuple[float, float, float]] = {}
+    for part in ("upper", "fore", "hand", "palm"):
+        va = Vector(tuple(float(x) for x in sr_a[part])).normalized()
+        vb = Vector(tuple(float(x) for x in sr_b[part])).normalized()
+        vm = va.lerp(vb, w)
+        if vm.length < 1e-6:
+            vm = vb
+        else:
+            vm.normalize()
+        sr_out[part] = (vm.x, vm.y, vm.z)
+    return {
+        "spine_pitch_deg": lerp_f("spine_pitch_deg", 0.0),
+        "spine_yaw_deg": lerp_f("spine_yaw_deg", 0.0),
+        "staff_right": sr_out,
+    }
+
+
+def build_procedural_clip(
+    rig: bpy.types.Object,
+    clip_name: str,
+    base_act: bpy.types.Action,
+    base_slot: Any,
+    clip_spec: dict[str, Any],
+) -> tuple[bpy.types.Action, Any, dict[str, Any]]:
+    """以已完成校準的基礎動作（如 idle）前段為底，逐格烘焙快速前揮施法動作（保持左手與雙腳平穩）。"""
+    n_frames = max(int(clip_spec.get("frames", 25)), 5)
+    keyframes = list(clip_spec.get("keyframes", []))
+    if not keyframes:
+        raise ValueError(f"procedural_from_clip 缺少 keyframes：{clip_name}")
+
+    # 先從基礎動作讀取前 n_frames 格的全身骨骼狀態（左手與下半身原樣保留）
+    rig.animation_data.action = base_act
+    if base_slot is not None:
+        rig.animation_data.action_slot = base_slot
+    f_base0 = int(base_act.frame_range[0])
+    f_base1 = int(base_act.frame_range[1])
+
+    all_bones = [b.name for b in rig.pose.bones]
+    edit_names = ["Hips", *pp.SPINE, "Neck", "Head", *_side_arm_bones(rig, "Right")]
+    edit_names = [n for n in edit_names if P + n in rig.pose.bones]
+    signs_r = _side_finger_signs(rig, "Right")
+
+    sampled: list[tuple[int, dict[str, Any], Vector, dict[str, Any]]] = []
+    for idx in range(n_frames):
+        src_f = min(f_base0 + idx, f_base1)
+        bpy.context.scene.frame_set(src_f)
+        # 擷取基礎動作全部骨頭的局部旋轉與 Hips 位移
+        base_quats: dict[str, Any] = {}
+        for bname in all_bones:
+            pb = rig.pose.bones[bname]
+            if pb.rotation_mode == "QUATERNION":
+                base_quats[bname] = pb.rotation_quaternion.copy()
+            else:
+                base_quats[bname] = pb.rotation_euler.to_quaternion()
+        hips_loc = rig.pose.bones[P + "Hips"].location.copy()
+
+        # 於骨架空間套用上半身微前傾／微轉體（頭與視線保持看向前方）與右手快速揮杖
+        t = idx / max(n_frames - 1, 1)
+        kf = _sample_procedural_kf(keyframes, t)
+        pose = pp.PoseEdit(rig, edit_names)
+        orig_head = pose.m["Head"].to_3x3().copy() if "Head" in pose.m else None
+
+        pitch_deg = float(kf.get("spine_pitch_deg", 0.0))
+        yaw_deg = float(kf.get("spine_yaw_deg", 0.0))
+        if abs(pitch_deg) > 1e-4:
+            lat_axis = pp.rest_delta(rig, pose.m, "Hips") @ Vector((1.0, 0.0, 0.0))
+            for s in pp.SPINE:
+                pose.apply(
+                    s,
+                    pp.pivot_rotation(pose.m[s].translation, lat_axis, math.radians(pitch_deg) / len(pp.SPINE)),
+                )
+        if abs(yaw_deg) > 1e-4:
+            up_axis = Vector((0.0, 1.0, 0.0))
+            for s in pp.SPINE:
+                pose.apply(
+                    s,
+                    pp.pivot_rotation(pose.m[s].translation, up_axis, math.radians(yaw_deg) / len(pp.SPINE)),
+                )
+        if orig_head is not None and (abs(pitch_deg) > 1e-4 or abs(yaw_deg) > 1e-4):
+            pp.keep_head(pose, orig_head)
+
+        _apply_side_hold_pose(pose, "Right", signs_r, kf["staff_right"], pp.HEADING, curl_only=False)
+
+        # 將修改後的骨頭換回局部四元數並覆蓋 base_quats
+        for n in edit_names:
+            if n not in pose.changed:
+                continue
+            b = pp.pb(rig, n)
+            parent = b.bone.parent.name[len(P) :]
+            parent_m = pose.m[parent] if parent in pose.m else b.parent.matrix
+            basis = (parent_m @ pp.rest_rel(rig, n)).inverted() @ pose.m[n]
+            base_quats[P + n] = basis.to_quaternion().normalized()
+        sampled.append((idx + 1, base_quats, hips_loc, kf))
+
+    new_act = bpy.data.actions.new(name=clip_name)
+    rig.animation_data.action = new_act
+    for bname in all_bones:
+        rig.pose.bones[bname].rotation_mode = "QUATERNION"
+    prev_q: dict[str, Any] = {}
+    for frame_i, quats, hips_loc, _ in sampled:
+        hips_pb = rig.pose.bones[P + "Hips"]
+        hips_pb.location = hips_loc
+        hips_pb.keyframe_insert("location", frame=frame_i, group=hips_pb.name)
+        for bname, q in quats.items():
+            q_use = q.copy()
+            if bname in prev_q and q_use.dot(prev_q[bname]) < 0.0:
+                q_use.negate()
+            prev_q[bname] = q_use
+            pb = rig.pose.bones[bname]
+            pb.rotation_quaternion = q_use
+            pb.keyframe_insert("rotation_quaternion", frame=frame_i, group=pb.name)
+    new_slot = getattr(rig.animation_data, "action_slot", None)
+    info = {
+        "procedural_from": str(clip_spec.get("base_clip", "idle")),
+        "frames": [1, n_frames],
+        "keyframes": len(keyframes),
+    }
+    return new_act, new_slot, info
+
+
 def _push_nla_track(rig: bpy.types.Object, track_name: str, act: bpy.types.Action, slot: Any) -> None:
     track = rig.animation_data.nla_tracks.new()
     track.name = track_name
@@ -376,13 +538,48 @@ def main() -> int:
     baked_clips: dict[str, tuple[bpy.types.Action, Any]] = {}
 
     for clip_name, clip_spec in clips_cfg.items():
+        src_type = str(clip_spec.get("source_type", "mixamo_fbx"))
+        if src_type == "procedural_from_clip":
+            base_name = str(clip_spec.get("base_clip", "idle"))
+            if base_name not in baked_clips:
+                raise RuntimeError(f"procedural_from_clip '{clip_name}' 依賴的基礎片段 '{base_name}' 尚未建立")
+            b_act, b_slot = baked_clips[base_name]
+            act, slot, proc_info = build_procedural_clip(rig, clip_name, b_act, b_slot, clip_spec)
+            rig.animation_data.action = act
+            if slot is not None:
+                rig.animation_data.action_slot = slot
+            entry: dict[str, Any] = {"procedural": proc_info}
+            if skirt_on:
+                entry["skirt_peak_deg"] = sb.bake_skirt(rig, act)
+                if panels:
+                    entry["leg_poke"] = sb.measure_leg_poke(rig, act, body, panels)
+            chk = pp.check_clip(rig, act, body, garments)
+            if staff_sock_r is not None and float(staff_cfg.get("length_m", 0.0)) > 0.0:
+                chk["staff_hit_frames"] = check_staff_hits(
+                    act,
+                    body,
+                    garments,
+                    staff_sock_r,
+                    float(staff_cfg.get("length_m", 1.648)),
+                    float(staff_cfg.get("grip_m", 1.005)),
+                    axis_col=2,
+                )
+            entry["check_after"] = chk
+            entry["anatomy"] = ra.check_anatomy(rig, act)
+            report["clips"][clip_name] = entry
+            baked_clips[clip_name] = (act, slot)
+            rig.animation_data.action = None
+            _push_nla_track(rig, clip_name, act, slot)
+            log(f"{clip_name}: check_after={entry.get('check_after')} leg_poke={entry.get('leg_poke')} anatomy={entry['anatomy']}")
+            continue
+
         clip_path = str(pathlib.Path(clip_spec["path"]).resolve())
         act, slot, rt_info = ra.import_retargeted_action(clip_path, rig, clip_name)
         rig.animation_data.action = act
         if slot is not None:
             rig.animation_data.action_slot = slot
 
-        entry: dict[str, Any] = {"retarget": rt_info}
+        entry = {"retarget": rt_info}
         fix = clip_spec.get("pose_fix")
         if isinstance(fix, dict):
             entry["check_before"] = pp.check_clip(rig, act, body, garments)

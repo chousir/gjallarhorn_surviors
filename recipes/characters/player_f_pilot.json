@@ -21,8 +21,8 @@
       }
     },
     "sockets": [
-      { "name": "socket_hand_r", "bone": "mixamorig:RightHand", "along": 0.55, "palm_cm": 2.5 },
-      { "name": "socket_hand_l", "bone": "mixamorig:LeftHand", "along": 0.55, "palm_cm": 2.5 },
+      { "name": "socket_hand_r", "bone": "mixamorig:RightHand", "along": 0.52, "palm_cm": 2.45 },
+      { "name": "socket_hand_l", "bone": "mixamorig:LeftHand", "along": 0.52, "palm_cm": 2.45 },
       { "name": "socket_head", "bone": "mixamorig:Head", "offset_cm": [0.0, 0.0, 0.0] }
     ]
   },
@@ -47,7 +47,7 @@
       "glb": "${ART_SOURCE}/downloads/gemini_build_assets/05_mage_crystal_staff/05_mage_crystal_staff.glb",
       "socket": "socket_hand_r",
       "origin_offset_m": [0.0, 0.0, 0.18],
-      "scale": [0.54, 0.54, 0.92],
+      "scale": [0.40, 0.40, 0.92],
       "length_m": 1.516,
       "grip_m": 0.925
     },
@@ -97,16 +97,71 @@
         }
       },
       "cast": {
-        "source_type": "mixamo_fbx",
-        "path": "${ART_SOURCE}/mixamo/rigged/pro_magic_pack/standing 1H cast spell 01.fbx",
+        "source_type": "procedural_from_clip",
+        "base_clip": "idle",
+        "frames": 25,
         "loop": false,
-        "pose_fix": {
-          "lean_target_deg": 4.0,
-          "arm_out_deg": 5.0,
-          "staff_right": "curl_only",
-          "declip": true,
-          "head_pitch_deg": 0.0
-        }
+        "keyframes": [
+          {
+            "t": 0.0,
+            "spine_pitch_deg": 0.0,
+            "spine_yaw_deg": 0.0,
+            "staff_right": {
+              "upper": [-0.22, -0.95, 0.14],
+              "fore": [-0.14, 0.02, 0.99],
+              "hand": [-0.06, 0.16, 0.98],
+              "palm": [0.99, 0.0, 0.06]
+            }
+          },
+          {
+            "t": 0.18,
+            "ease": "smooth",
+            "spine_pitch_deg": -2.0,
+            "spine_yaw_deg": -6.0,
+            "staff_right": {
+              "upper": [-0.25, -0.94, 0.04],
+              "fore": [-0.16, 0.22, 0.96],
+              "hand": [-0.08, 0.38, 0.92],
+              "palm": [0.99, 0.0, 0.08]
+            }
+          },
+          {
+            "t": 0.46,
+            "ease": "snap_out",
+            "spine_pitch_deg": 6.5,
+            "spine_yaw_deg": 9.0,
+            "staff_right": {
+              "upper": [-0.28, -0.76, 0.58],
+              "fore": [-0.20, 0.12, 0.97],
+              "hand": [0.02, -0.76, 0.65],
+              "palm": [0.92, -0.32, 0.22]
+            }
+          },
+          {
+            "t": 0.58,
+            "ease": "smooth",
+            "spine_pitch_deg": 5.0,
+            "spine_yaw_deg": 6.0,
+            "staff_right": {
+              "upper": [-0.28, -0.82, 0.50],
+              "fore": [-0.22, 0.06, 0.97],
+              "hand": [0.0, -0.56, 0.83],
+              "palm": [0.92, -0.30, 0.22]
+            }
+          },
+          {
+            "t": 1.0,
+            "ease": "smooth",
+            "spine_pitch_deg": 0.0,
+            "spine_yaw_deg": 0.0,
+            "staff_right": {
+              "upper": [-0.22, -0.95, 0.14],
+              "fore": [-0.14, 0.02, 0.99],
+              "hand": [-0.06, 0.16, 0.98],
+              "palm": [0.99, 0.0, 0.06]
+            }
+          }
+        ]
       }
     },
     "hand_layers": {
