@@ -6,8 +6,8 @@
 
 ## 目前位置
 
-- **階段**：1～6、3A、3B、6A～6F 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；回歸 `phase-06d/06e/06f-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的工作包。
-- **下一個工作包**：**WP6G.6** 回歸（`phase-06g-gear-affixes.md`）。新裝備帶 `lines` 標記；舊裝備的相容夾具 `tests/fixtures/legacy_gear/`。順序 6G（剩 1）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- **階段**：1～6、3A、3B、6A～6G 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；回歸 `phase-06d/06e/06f/06g-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的工作包。
+- **下一個工作包**：**WP6H.1** 公平性模型與閘門（`phase-06h-boss-challenge.md`）。順序 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
 - 屬性與種族（SX-38）：`combat/elements.json`；狀態 `monsters/statuses.json`（招式寫 `status`）；相剋 `TypeMultipliers`（新的傷害路徑要給 `HitLog.strike` 技能的 `element`）；抗性 `PlayerResists`（承傷每下帶攻擊方種類與屬性）。
 - 3D 地形與鏡頭的評估 `docs/reports/3d-terrain-evaluation.md`。
 - 鏡頭：`CameraMath`、`ViewFrame`（yaw 0 回傳原值）；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。生怪全收 `ViewFrame`，遊戲內來自 `Arena.view_frame()`（跟著鏡頭的 yaw）。`FollowCamera` 遠征與主城都能操作，WASD 相對鏡頭；鏡頭設定在帳號檔的 `settings`。
@@ -38,7 +38,7 @@
 
 ## 未決事項
 
-**平衡的觀察項**（等試玩回饋）：6F 相剋後矩陣通關 59 → 62，火系變強、雷系變弱（地屬性怪多），霜鬃（水）讓火系災主戰慢約 15%（6G 後再看）；WP6E.8 無敵後 57 → 59；WP6E.7 bot 閃避後未練的劍士存活 10:48 → 7:19（backlog「近戰 bot 少閃避」）；高滑桿守護最多、武器最少；挑釁佔守護傷害約 46%；20／108 局沒拿到神祇。
+**平衡的觀察項**（等試玩回饋）：6G 新詞條後通關 62 → 78（防具 HP 讓存活提高；照預設不改，選項在 `phase-06g-balance.md`）；6F 相剋後 59 → 62，火系變強、雷系變弱（地屬性怪多），霜鬃（水）讓火系災主戰慢約 15%（6G 後再看）；WP6E.8 無敵後 57 → 59；WP6E.7 bot 閃避後未練的劍士存活 10:48 → 7:19（backlog「近戰 bot 少閃避」）；高滑桿守護最多、武器最少；挑釁佔守護傷害約 46%；20／108 局沒拿到神祇。
 
 **情境**：48 個（不含 `stress_600`），2026-11-29 重定基準後全跑通過（`phase-06b-balance.md`）；之後只重跑改到的（WP6E.7 重跑了鏡頭與閃避相關的 13 次）。
 

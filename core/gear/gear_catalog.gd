@@ -12,7 +12,7 @@ extends RefCounted
 ##   tier_scaled（false = 不隨階級成長）。
 ## - 品質的詞綴結構（legacy.quality_structure）：每種品質的主要素質數、攻擊類數、防禦類數、有沒有傳說詞綴。
 ## - 附加能力（SX-39）：lines_by_quality（各品質的行數）、slot_groups（非武器部位 → 池）、pools（武器的
-##   series 或部位組 → 第 1～3 行的池）、legendary_pool（第 4 行）。沒有 pools 的資料（凍結快照）照舊詞綴生成。
+##   series 或部位組 → 第 1～3 行的池）、legendary_pool（第 4 行）。沒有 pools 的資料照舊詞綴生成。
 
 const GROUP_MAIN: String = "main"
 const GROUP_OFFENSE: String = "offense"

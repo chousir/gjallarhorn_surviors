@@ -6,7 +6,7 @@ extends RefCounted
 ## - 附加能力（SX-39，資料有 pools 時）：品質決定行數，第 N 行從第 N 行的池均勻抽一條（第 4 行是傳說池）；
 ##   同一個數值最多 gear.max_same_stat 次（要擲目標的詞條以前綴算），第 4 行不能和前三行重複；
 ##   要擲目標的詞條再均勻抽一個屬性或種族，stat 存成完整的鍵。盾牌沒有池，0 行。
-## - 舊詞綴（資料沒有 pools 時，例如凍結快照）：依品質的詞綴結構（GearCatalog.structure）從各組抽，
+## - 舊詞綴（資料沒有 pools 時）：依品質的詞綴結構（GearCatalog.structure）從各組抽，
 ##   同一組不重複；傳說另外從職業的技能中均勻抽一個指定技能傷害（GearCatalog.legendary_skills）。
 ## - 數值都在 Tier 1 範圍內以 step 為間隔均勻取值，乘上詞綴的階級成長後對齊 step（tier_scaled 為 false 的不成長）。
 ## - 不發 uid（由加入倉庫的人用帳號檔的 next_gear_uid 發號）。
