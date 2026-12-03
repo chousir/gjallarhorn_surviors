@@ -7,8 +7,10 @@ extends RefCounted
 ## - base：基底 ID；tier：階級 1～10；quality：品質序號 0～4（普通、優良、稀有、史詩、傳說）。
 ## - value：擲出的基礎數值（已含階級成長、未含精煉；數值種類看基底的 stat）。
 ## - refine：精煉等級 0～10。
-## - affixes：[{id, stat, value}]（主要素質在前，再來是攻擊類、防禦類）；value 已含階級成長。
-## - legendary：傳說詞綴 {skill, value}（技能傷害 +value）；不是傳說時是空字典。
+## - affixes：[{id, stat, value}]，依行的順序（附加能力 SX-39：第 1～4 行；舊裝備是主要素質在前，再來是
+##   攻擊類、防禦類）；value 已含階級成長。一條給好幾個數值時另有 stats（全部的數值 ID，stat 是第一個）。
+##   擲到目標的詞條，stat 是完整的鍵（例如 damage_vs_element:fire）。
+## - legendary：舊的傳說詞綴 {skill, value}（技能傷害 +value）；新裝備與不是傳說時是空字典。
 ## - cards：卡片插槽，長度 = 品質的插槽數，空插槽是空字串。
 ## - starter：初始裝備（不可精煉、不可販賣）。
 ## - new：還沒在背包看過（「新取得」標記）。
@@ -30,6 +32,7 @@ const KEY_OWNER: String = "owner"
 ## affixes 每一筆與 legendary 的鍵。
 const KEY_ID: String = "id"
 const KEY_STAT: String = "stat"
+const KEY_STATS: String = "stats"
 const KEY_SKILL: String = "skill"
 
 const QUALITY_COMMON: int = 0
@@ -102,6 +105,14 @@ static func affixes(item: Dictionary) -> Array[Dictionary]:
 	return result
 
 
+## 一條詞條加的數值 ID：有 stats 時是 stats 的每一個，否則是 stat。
+static func affix_stats(affix: Dictionary) -> PackedStringArray:
+	var list: Variant = affix.get(KEY_STATS)
+	if list is Array and not (list as Array).is_empty():
+		return PackedStringArray(list)
+	return PackedStringArray([str(affix.get(KEY_STAT, ""))])
+
+
 static func legendary(item: Dictionary) -> Dictionary:
 	var value: Variant = item.get(KEY_LEGENDARY, {})
 	return value if value is Dictionary else {}
@@ -164,9 +175,8 @@ static func stat_values(item: Dictionary, catalog: GearCatalog) -> Dictionary[St
 	if not base_stat.is_empty():
 		_accumulate(result, StringName(base_stat), base_value(item, catalog))
 	for affix: Dictionary in affixes(item):
-		_accumulate(
-			result, StringName(str(affix.get(KEY_STAT, ""))), float(affix.get(KEY_VALUE, 0.0))
-		)
+		for stat: String in affix_stats(affix):
+			_accumulate(result, StringName(stat), float(affix.get(KEY_VALUE, 0.0)))
 	var bonus: Dictionary = legendary(item)
 	if not bonus.is_empty():
 		_accumulate(

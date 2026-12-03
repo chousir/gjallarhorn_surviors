@@ -61,11 +61,12 @@ source = allocated  有效 = 曲線(配點) + 加成          配點 = 來源種
 近戰 ATK = 算式 atk_melee（裝備 ATK + STR 換算）
 遠程 ATK = 算式 atk_ranged（裝備 ATK + STR 與 DEX 換算）
 MATK    = 算式 matk（裝備 MATK + INT 換算）
+ATK  ×= (1 + atk_pct)，MATK ×= (1 + matk_pct)（附加能力的 ATK%、MATK%，SX-39；`Formulas.attack_with_pct`）
 ```
 
 技能依自身標籤取 ATK、MATK 或兩者相加。近戰或遠程由**目前武器類別**的 `attack_type` 決定（平衡區段 `weapon_classes`：單手劍、雙手劍、長矛 `melee`；法杖、符文書 `ranged`；WP6B.1，S1.7-01、S1.7-05）；武器類別沒有寫時用職業的 `attack_type`。兩職業的武器都和職業一致，所以數字不變。
 
-測試向量：近戰 裝備 30、STR 20 → 90；遠程 裝備 30、STR 20、DEX 10 → 80；MATK 裝備 40、INT 25 → 115。
+測試向量：近戰 裝備 30、STR 20 → 90；遠程 裝備 30、STR 20、DEX 10 → 80；MATK 裝備 40、INT 25 → 115。百分比（WP6G.2）：90 × (1 + 0.03) = 92.7；115 × (1 + 0) = 115。
 
 ## 3. 技能傷害【提案】
 

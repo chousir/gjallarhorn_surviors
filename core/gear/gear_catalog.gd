@@ -11,11 +11,18 @@ extends RefCounted
 ##   可選 classes（限定職業）、slots（限定部位）、weapon_classes（部位是武器時，限定武器類別）、
 ##   tier_scaled（false = 不隨階級成長）。
 ## - 品質的詞綴結構（legacy.quality_structure）：每種品質的主要素質數、攻擊類數、防禦類數、有沒有傳說詞綴。
+## - 附加能力（SX-39）：lines_by_quality（各品質的行數）、slot_groups（非武器部位 → 池）、pools（武器的
+##   series 或部位組 → 第 1～3 行的池）、legendary_pool（第 4 行）。沒有 pools 的資料（凍結快照）照舊詞綴生成。
 
 const GROUP_MAIN: String = "main"
 const GROUP_OFFENSE: String = "offense"
 const GROUP_DEFENSE: String = "defense"
 const GROUP_LEGENDARY: String = "legendary"
+## 第 1～POOL_LINES 行各有自己的池，之後的行用傳說池。
+const POOL_LINES: int = 3
+## 詞條要擲的目標（affixes.json 的 target）。
+const TARGET_ELEMENT: String = "element"
+const TARGET_RACE: String = "race"
 
 ## 基底 ID → 資料，依檔案順序。
 var bases: Dictionary[String, Dictionary] = {}
@@ -23,6 +30,16 @@ var bases: Dictionary[String, Dictionary] = {}
 var affixes: Array[Dictionary] = []
 ## 品質序號（0～4）→ 詞綴結構。
 var quality_structure: Array[Dictionary] = []
+## 品質序號 → 附加能力的行數。
+var lines_by_quality: Array[int] = []
+## 非武器部位 → 池的鍵（沒列的部位沒有附加能力）。
+var slot_groups: Dictionary = {}
+## 池的鍵（武器 series 或部位組）→ 第 1～3 行的詞條清單。
+var pools: Dictionary[String, Array] = {}
+## 第 4 行（傳說）的詞條。
+var legendary_pool: Array[Dictionary] = []
+## 「對某種族」詞條可擲的種族（from_game_data 會填；空的 = 不出這類詞條）。
+var races: PackedStringArray = []
 ## 平衡區段 gear 區段。
 var config: Dictionary = {}
 ## 魔物卡片的資料（from_game_data 會填）。null = 不套卡片的效果（直接建立的測試資料）。
@@ -51,6 +68,15 @@ func _init(
 	for entry: Variant in legacy.get("quality_structure", []):
 		if entry is Dictionary:
 			quality_structure.append(entry)
+	for value: Variant in affixes_data.get("lines_by_quality", []):
+		lines_by_quality.append(int(value))
+	slot_groups = affixes_data.get("slot_groups", {})
+	var raw_pools: Dictionary = affixes_data.get("pools", {})
+	for group: Variant in raw_pools:
+		pools[str(group)] = raw_pools[group]
+	for entry: Variant in affixes_data.get("legendary_pool", []):
+		if entry is Dictionary:
+			legendary_pool.append(entry)
 	config = gear_config
 	_build_legendary_skills(skills, classes)
 
@@ -64,6 +90,7 @@ static func from_game_data() -> GearCatalog:
 		GameData.classes
 	)
 	catalog.cards = CardCatalog.from_game_data()
+	catalog.races = PackedStringArray(GameData.balance.get("races", []))
 	return catalog
 
 
@@ -115,7 +142,36 @@ func tier_count() -> int:
 
 
 func quality_count() -> int:
-	return quality_structure.size()
+	return lines_by_quality.size() if has_pools() else quality_structure.size()
+
+
+## 有附加能力的池（新的生成方式）；沒有時用舊的詞綴結構。
+func has_pools() -> bool:
+	return not pools.is_empty()
+
+
+## 基底的詞條池：武器是基底的 series，其他部位查 slot_groups；空字串 = 沒有附加能力（盾牌）。
+func _pool_group(base_id: String) -> String:
+	if slot_of(base_id) == GearSlots.WEAPON:
+		return str(base(base_id).get("series", ""))
+	return str(slot_groups.get(slot_of(base_id), ""))
+
+
+## 這個基底在這個品質有幾行附加能力（沒有池的部位是 0）。
+func line_count(base_id: String, quality: int) -> int:
+	if _pool_group(base_id).is_empty() or quality < 0 or quality >= lines_by_quality.size():
+		return 0
+	return lines_by_quality[quality]
+
+
+## 第 line 行（從 1 起算）的池：1～POOL_LINES 行是 group 自己的，之後是傳說池。
+func _line_pool(group: String, line: int) -> Array:
+	if line > POOL_LINES:
+		return legendary_pool
+	var lines: Array = pools.get(group, [])
+	if line < 1 or line > lines.size() or not lines[line - 1] is Array:
+		return []
+	return lines[line - 1]
 
 
 ## 品質的戰備值係數（第 16 節）。
@@ -153,6 +209,23 @@ func affix_candidates(group: String, base_id: String, class_id: String) -> Array
 			slot_type == GearSlots.WEAPON
 			and not _list_allows(affix, "weapon_classes", weapon_class)
 		):
+			continue
+		result.append(affix)
+	return result
+
+
+## 第 line 行可以擲的詞條（依檔案順序）：限定職業的照職業過濾（職業同 affix_candidates）；
+## 沒有種族清單時拿掉要擲種族的詞條。
+func line_candidates(base_id: String, class_id: String, line: int) -> Array[Dictionary]:
+	var owner: String = effective_class(base_id, class_id)
+	var result: Array[Dictionary] = []
+	for entry: Variant in _line_pool(_pool_group(base_id), line):
+		if not entry is Dictionary:
+			continue
+		var affix: Dictionary = entry
+		if not owner.is_empty() and not _list_allows(affix, "classes", owner):
+			continue
+		if str(affix.get("target", "")) == TARGET_RACE and races.is_empty():
 			continue
 		result.append(affix)
 	return result

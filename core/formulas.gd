@@ -266,6 +266,11 @@ static func card_drop_chance(
 # ==== 第 16 節：裝備數值 ====
 
 
+## 第 2 節：ATK（或 MATK）的百分比加成乘在素質算式的結果上 = 算式結果 × (1 + 百分比)（SX-39 的 ATK%、MATK%）。
+static func attack_with_pct(formula_value: float, pct: float) -> float:
+	return formula_value * (1.0 + pct)
+
+
 ## Tier n 基礎 = Tier 1 基礎 × (1 + 成長 × (n − 1))【規格，解讀為線性】。成長 0.1【規格 S1.9-02】在平衡區段
 ## gear.base_tier_growth（詞綴的成長是另一個係數 gear.affix_tier_growth）。
 static func tier_base_value(tier1_value: float, tier: int, growth: float) -> float:

@@ -61,6 +61,7 @@ data/equipment/affixes.json：附加能力的行數與詞條池、舊的詞綴�
 | `balance.gear.refine_base_bonus` | 數字 | 每精煉等級的基礎數值加成（比例）。 |  | ≥ 0 |  |  |
 | `balance.gear.weapon_power_by_quality` | 陣列 | 武器的 ATK／MATK 依品質乘的倍率（普通 … 傳說）。 |  | 5 筆 | 傳說武器的倍率調高 → 刷高品質武器更值得。 | S1.9-04 |
 | `balance.gear.max_refine` | 整數 | 最高精煉等級。 |  | ≥ 0 |  |  |
+| `balance.gear.max_same_stat` | 整數 | 附加能力：同一件裝備的同一個數值最多出現幾次（第 4 行的傳說池不能和前三行重複，另外檢查）。 |  | ≥ 1 | 調成 1 → 每一行都是不同的數值；調高 → 容易疊出單一數值很高的裝備。 | SX-39 |
 
 ### 外觀（灰盒）
 

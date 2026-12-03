@@ -108,6 +108,8 @@ func test_atk_and_matk() -> void:
 	assert_almost_eq(
 		_eval("matk", {"intelligence": 25}, [40.0]), 115.0, TOLERANCE, "MATK：40 + 3 × 25"
 	)
+	assert_almost_eq(Formulas.attack_with_pct(90.0, 0.03), 92.7, TOLERANCE, "ATK% 3%")
+	assert_almost_eq(Formulas.attack_with_pct(115.0, 0.0), 115.0, TOLERANCE, "沒有 MATK%")
 
 
 # ---- 第 3 節：技能傷害 ----

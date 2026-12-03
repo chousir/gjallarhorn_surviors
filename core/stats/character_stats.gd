@@ -118,20 +118,22 @@ func attribute(stat_id: StringName) -> float:
 	return block.value_of(stat_id)
 
 
-## ATK（第 2 節）：近戰用算式 atk_melee，遠程用 atk_ranged；近戰或遠程看目前的武器類別。
+## ATK（第 2 節）：近戰用算式 atk_melee，遠程用 atk_ranged；近戰或遠程看目前的武器類別。再乘 (1 + atk_pct)。
 ## 快取的鍵就是算式 ID，所以換武器類別（不一定改到 block）也不會拿到另一種的舊值。
 func atk() -> float:
 	var type: String = _weapon_attack_types.get(weapon_class, attack_type)
 	var id: StringName = &"atk_melee" if type == ATTACK_TYPE_MELEE else &"atk_ranged"
 	if _cached(id):
 		return _cache[id]
-	return _store(id, _evaluate(String(id), [block.value_of(StatIds.EQUIPMENT_ATK)]))
+	var value: float = _evaluate(String(id), [block.value_of(StatIds.EQUIPMENT_ATK)])
+	return _store(id, Formulas.attack_with_pct(value, block.value_of(StatIds.ATK_PCT)))
 
 
 func matk() -> float:
 	if _cached(&"matk"):
 		return _cache[&"matk"]
-	return _store(&"matk", _evaluate("matk", [block.value_of(StatIds.EQUIPMENT_MATK)]))
+	var value: float = _evaluate("matk", [block.value_of(StatIds.EQUIPMENT_MATK)])
+	return _store(&"matk", Formulas.attack_with_pct(value, block.value_of(StatIds.MATK_PCT)))
 
 
 ## 技能的基礎攻擊力（S1.7-07）：scaling 為 atk、matk 或 hybrid（兩者相加）。

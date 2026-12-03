@@ -136,7 +136,13 @@
 							"type": "array", "minItems": 5, "maxItems": 5,
 							"items": {"type": "number", "minimum": 0}
 						},
-						"max_refine": {"description": "最高精煉等級。", "type": "integer", "minimum": 0}
+						"max_refine": {"description": "最高精煉等級。", "type": "integer", "minimum": 0},
+						"max_same_stat": {
+							"description": "附加能力：同一件裝備的同一個數值最多出現幾次（第 4 行的傳說池不能和前三行重複，另外檢查）。",
+							"x-spec": "SX-39",
+							"x-impact": "調成 1 → 每一行都是不同的數值；調高 → 容易疊出單一數值很高的裝備。",
+							"type": "integer", "minimum": 1
+						}
 					}
 				}
 			}
