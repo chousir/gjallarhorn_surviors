@@ -6,8 +6,8 @@
 
 ## 目前位置
 
-- **階段**：1～6、3A、3B、6A～6E 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；回歸 `phase-06d-balance.md`、`phase-06e-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的 55 個工作包。
-- **下一個工作包**：**WP6F.1**（`phase-06f-elements-races.md`）。順序 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- **階段**：1～6、3A、3B、6A～6D 完成、6E 7／8（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；回歸 `phase-06d-balance.md`、`phase-06e-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的工作包（加上 2026-12-03 的 WP6E.8 共 56 個）。
+- **下一個工作包**：**WP6E.8** 閃避的無敵時間與貼牆瞬移（`phase-06e-camera-controls.md`）。順序 6E（剩 1）→ 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
 - 3D 地形與鏡頭的評估 `docs/reports/3d-terrain-evaluation.md`。
 - 鏡頭：`CameraMath`、`ViewFrame`（yaw 0 回傳原值）；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。生怪全收 `ViewFrame`，遊戲內來自 `Arena.view_frame()`（跟著鏡頭的 yaw）。`FollowCamera` 遠征與主城都能操作，WASD 相對鏡頭；鏡頭設定在帳號檔的 `settings`。
 - 閃避（SX-37）：職業檔 `dodge`、`DodgeRules`、`PlayerMotor.try_dodge`、`Battle.move_player` 的 `dodge`（拒絕數 `dodge_denials`）；`Arena` 讀事件（別改查 `Input`）。bot 的閃避門檻在 `tools/balance_profiles.json` 的 `bot_dodge`（不閃避的對照見 `dev-notes.md`）。
@@ -32,15 +32,7 @@
 
 ## 待使用者審稿
 
-58. **階段 6D～6I 的【待決定】與主要【提案】**（標記說明在各規劃書開頭；沒有回覆就照預設，可以在各工作包開工前改）：
-   - 6D 都照預設做了（數值在資料檔，試玩後可改）；還沒回覆的一題：決策 D-xx 要不要也進追溯表（`gate-inventory.md` 第 4 節）。
-   - 6E：衝刺／瞬移 4 公尺、冷卻 4 秒；瞬移**不能**越過障礙物與懸崖（WP6E.5 照這樣做了）；另加的【提案】：瞬移臉貼著牆不發動也不進冷卻、衝刺途中被定身就中止。
-   - 6F：毒 → 地屬性、巨魔 → 邪惡型；一般怪的屬性與種族表；相剋水 > 火 > 地 > 風 > 水、聖暗互剋。
-   - 6G：飾品池（發現率、碎銀、經驗、拾取、移速）；防具的 HP、DEF、回復調低後的數值。
-   - 6H：擊殺時間頭目 30～45 秒、災主 90～150 秒。
-   - 6I：礦坑的採礦梯田（預設做）。
-
-55. **階段 7 規劃書的【提案】**（`phase-07-art-3d.md` 第 5 節；預算已回覆：3,000 點、不刪減）：Tripo 路線「H 系列高細節 + 專案重拓撲與烘焙」（`08-asset-pipeline.md` 8.1）；新的分配 1,920 + 預備 1,080；面數表、陰影與層級的對策、GPU 監看門檻。
+（無。2026-12-03 使用者清掉：6D～6I 與階段 7 的【提案】照預設做；閃避改成有無敵時間、瞬移貼牆原地發動（WP6E.8）；採礦梯田不做。）
 
 ## 未決事項
 
