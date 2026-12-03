@@ -129,6 +129,32 @@ static func derived(
 	return rows
 
 
+## 狀態頁的「種族與屬性」：對種族、對階級、對屬性的傷害加成與種族、屬性抗性，只列非零的。
+## 回傳 [{id: 數值 ID, value: 比例}]，依「對種族 → 對階級 → 對屬性 → 種族抗性 → 屬性抗性」排；
+## 抗性是夾過上限（caps.resist_race、caps.resist_element）之後的值。ranks：可當目標的階級 ID。
+static func affinity_rows(
+	stats: CharacterStats, races: PackedStringArray, ranks: PackedStringArray
+) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for target: String in races + ranks:
+		_append_nonzero(rows, StatIds.damage_vs(target), stats.bonus(StatIds.damage_vs(target)))
+	for element: String in ElementIds.IDS:
+		var id: StringName = StatIds.damage_vs_element(element)
+		_append_nonzero(rows, id, stats.bonus(id))
+	for race: String in races:
+		var id: StringName = StatIds.resist_race(race)
+		_append_nonzero(rows, id, stats.caps.clamp_value(StatCaps.RESIST_RACE, stats.bonus(id)))
+	for element: String in ElementIds.IDS:
+		var id: StringName = StatIds.resist_element(element)
+		_append_nonzero(rows, id, stats.caps.clamp_value(StatCaps.RESIST_ELEMENT, stats.bonus(id)))
+	return rows
+
+
+static func _append_nonzero(rows: Array[Dictionary], id: StringName, value: float) -> void:
+	if absf(value) > 1e-6:
+		rows.append({KEY_ID: str(id), KEY_VALUE: value})
+
+
 static func _section(balance: Dictionary, key: String) -> Dictionary:
 	var section: Variant = balance.get(key, {})
 	return section if section is Dictionary else {}

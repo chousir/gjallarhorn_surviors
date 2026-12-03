@@ -9,7 +9,8 @@ const DOWN_COLOR: Color = Color(0.95, 0.4, 0.35)
 const SAME_COLOR: Color = Color(0.65, 0.66, 0.7)
 const STARTER_COLOR: Color = Color(0.75, 0.75, 0.8)
 ## 以百分比顯示的數值 ID（值是比例）。技能傷害（skill_damage:<技能>）也是百分比。
-## 魔物卡片的對某種怪傷害（damage_vs:<目標>）也是百分比。
+## 對某種怪、某屬性的傷害（damage_vs:、damage_vs_element:）與種族、屬性抗性（resist_race:、
+## resist_element:）也是百分比。
 const PERCENT_STATS: Array[String] = [
 	"crit_bonus",
 	"area_bonus",
@@ -125,7 +126,30 @@ static func stat_name(stat: String) -> String:
 			TranslationServer.translate("UI_GEAR_STATNAME_DAMAGE_VS")
 			% TranslationServer.translate(target_name_key(target))
 		)
+	if stat.begins_with(StatIds.DAMAGE_VS_ELEMENT_PREFIX):
+		var element: String = stat.substr(StatIds.DAMAGE_VS_ELEMENT_PREFIX.length())
+		return (
+			TranslationServer.translate("UI_GEAR_STATNAME_DAMAGE_VS")
+			% TranslationServer.translate(element_name_key(element))
+		)
+	if stat.begins_with(StatIds.RESIST_RACE_PREFIX):
+		var race: String = stat.substr(StatIds.RESIST_RACE_PREFIX.length())
+		return (
+			TranslationServer.translate("UI_GEAR_STATNAME_RESIST")
+			% TranslationServer.translate(target_name_key(race))
+		)
+	if stat.begins_with(StatIds.RESIST_ELEMENT_PREFIX):
+		var element: String = stat.substr(StatIds.RESIST_ELEMENT_PREFIX.length())
+		return (
+			TranslationServer.translate("UI_GEAR_STATNAME_RESIST")
+			% TranslationServer.translate(element_name_key(element))
+		)
 	return TranslationServer.translate("UI_GEAR_STATNAME_" + stat.to_upper())
+
+
+## 屬性的名稱鍵（ELEMENT_）。
+static func element_name_key(element: String) -> String:
+	return "ELEMENT_" + element.to_upper()
 
 
 ## 「對某種怪的傷害」目標的名稱鍵：種族是 RACE_，階級是 CARD_TARGET_。
@@ -142,6 +166,9 @@ static func stat_value(stat: String, value: float) -> String:
 		PERCENT_STATS.has(stat)
 		or stat.begins_with(StatIds.SKILL_DAMAGE_PREFIX)
 		or stat.begins_with(StatIds.DAMAGE_VS_PREFIX)
+		or stat.begins_with(StatIds.DAMAGE_VS_ELEMENT_PREFIX)
+		or stat.begins_with(StatIds.RESIST_RACE_PREFIX)
+		or stat.begins_with(StatIds.RESIST_ELEMENT_PREFIX)
 	):
 		return "%.1f%%" % (value * 100.0)
 	if DECIMAL_STATS.has(stat):

@@ -247,6 +247,28 @@ static func element_race_problems(
 	return problems
 
 
+## 數值 ID 的目標（SX-38）：damage_vs: 是種族或階級，damage_vs_element: 與 resist_element: 是屬性，
+## resist_race: 是種族。stats：資料裡所有 stat 欄位的值；ranks：可當目標的階級。
+static func stat_target_problems(
+	stats: PackedStringArray,
+	races: PackedStringArray,
+	elements: PackedStringArray,
+	ranks: PackedStringArray
+) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var allowed: Dictionary[String, PackedStringArray] = {
+		"damage_vs:": races + ranks,
+		"damage_vs_element:": elements,
+		"resist_race:": races,
+		"resist_element:": elements,
+	}
+	for stat: String in stats:
+		for prefix: String in allowed:
+			if stat.begins_with(prefix) and not allowed[prefix].has(stat.substr(prefix.length())):
+				problems.append("%s 的目標不合法" % stat)
+	return problems
+
+
 static func _tag_problems(
 	data: Dictionary, where: String, elements: PackedStringArray, statuses: PackedStringArray
 ) -> PackedStringArray:

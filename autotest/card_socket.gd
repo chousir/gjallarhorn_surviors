@@ -10,6 +10,8 @@ extends AutoTestScenario
 ##    DEX +3。穿上護符 → 飾品 1 → 第 1 格只列渡鴉 → 鑲上；第 2 格沒有可以鑲的（寫出部位）。
 ## 4. 卡片頁：弓手卡的詳細資料列出「鐵盔（穿著中・頭部）」。背包選護符：詳細資料列出鑲著的渡鴉卡。
 ## 5. 裝備頁卸下鐵盔上的弓手卡（免費）→ 回到收藏、DEX 回到原值 → 再鑲回去。
+## 5b. 狀態頁的「種族與屬性」（SX-38）：暫時把霜鬃卡（對頭目、對災主）鑲進護符第 2 格 → 列出兩行 → 卸下、
+##     從收藏移除（之後的存檔檢查不受影響）。
 ## 6. 關閉 → 帳號檔已存（收藏張數、裝備上的卡）→ 出發：遠征的 DEX +3、LUK +2。
 ## 存檔放在 user://autotest_save/card_socket，每次先清空。
 
@@ -21,6 +23,7 @@ const BOAR: String = "card_mob_boar"
 const RAVEN: String = "card_mob_raven"
 const ARCHER: String = "card_mob_draugr_archer"
 const BOAR_KING: String = "card_mini_boar_king"
+const FROSTMANE: String = "card_boss_frostmane"
 const UNKNOWN: String = "card_mob_deleted"
 const EPSILON: float = 0.01
 
@@ -52,6 +55,7 @@ func run() -> void:
 	await _socket_amulet()
 	await _card_detail_and_bag()
 	await _remove_and_reinsert()
+	await _status_affinity()
 	await _saved_and_expedition()
 
 
@@ -234,6 +238,35 @@ func _remove_and_reinsert() -> void:
 	)
 	await wait_seconds(0.2)
 	await screenshot("07_helm_socketed")
+
+
+func _status_affinity() -> void:
+	var panel: CharacterPanel = _panel()
+	var account: Dictionary = SaveManager.account()
+	check(panel.affinity_label != null, "狀態頁有「種族與屬性」")
+	var amulet: Dictionary = GearLoadout.find(account, _amulet)
+	CardSockets.collection(account)[FROSTMANE] = 1
+	check_equal(
+		CardSockets.insert(account, amulet, 1, FROSTMANE, _catalog), CardSockets.OK, "鑲上霜鬃卡"
+	)
+	panel.refresh()
+	await _click(panel.tab_buttons[CharacterPanel.TAB_STATUS])
+	await wait_frames(SETTLE_FRAMES)
+	var expected: String = (
+		"\n"
+		. join(
+			[
+				"%s　%s" % [GearText.stat_name("damage_vs:miniboss"), "10.0%"],
+				"%s　%s" % [GearText.stat_name("damage_vs:boss"), "10.0%"],
+			]
+		)
+	)
+	check_equal(panel.affinity_label.text, expected, "列出對頭目、對災主的傷害")
+	await screenshot("07b_status_affinity")
+	check_equal(CardSockets.remove(account, amulet, 1), FROSTMANE, "卸下霜鬃卡")
+	CardSockets.collection(account).erase(FROSTMANE)
+	panel.refresh()
+	check_equal(panel.affinity_label.text, tr("UI_CHARPANEL_AFFINITY_NONE"), "卸下後沒有")
 
 
 func _saved_and_expedition() -> void:

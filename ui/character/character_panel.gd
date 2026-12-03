@@ -103,6 +103,8 @@ var effect_labels: Dictionary[String, Label] = {}
 ## 衍生數值 ID → 目前值、配點後的值。
 var derived_labels: Dictionary[String, Label] = {}
 var pending_labels: Dictionary[String, Label] = {}
+## 「種族與屬性」：非零的對種族／階級／屬性的傷害加成與抗性，一行一項（CharacterSheet.affinity_rows）。
+var affinity_label: Label
 var reset_button: Button
 var confirm_button: Button
 ## 「重置素質」按鈕、停用的原因；確認視窗（素質與天賦的重置共用）。
@@ -470,6 +472,29 @@ func _refresh_derived() -> void:
 		derived_labels[id].text = current_text
 		pending_labels[id].text = "" if after_text == current_text else "→ " + after_text
 	_refresh_effective(pending)
+	_refresh_affinity()
+
+
+func _refresh_affinity() -> void:
+	var races: PackedStringArray = PackedStringArray(
+		GameData.balance.get(CardCatalog.KEY_RACES, [])
+	)
+	var ranks: PackedStringArray = EnemyManager.RANK_IDS.slice(EnemyManager.RANK_ELITE)
+	var lines: PackedStringArray = []
+	for row: Dictionary in CharacterSheet.affinity_rows(_derived_stats(), races, ranks):
+		var id: String = str(row[CharacterSheet.KEY_ID])
+		lines.append(
+			(
+				"%s　%s"
+				% [
+					GearText.stat_name(id),
+					GearText.stat_value(id, float(row[CharacterSheet.KEY_VALUE]))
+				]
+			)
+		)
+	affinity_label.text = (
+		"\n".join(lines) if not lines.is_empty() else tr("UI_CHARPANEL_AFFINITY_NONE")
+	)
 
 
 ## 狀態頁的衍生數值：穿著的裝備，加上出戰寵物的數值類效果（遠征開局由 Arena.apply_pet 加的那些）。
@@ -603,6 +628,11 @@ func _build_derived_column() -> Control:
 	note.text = tr("UI_CHARPANEL_DERIVED_NOTE")
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_color_override("font_color", NOTE_COLOR)
+	var affinity_header: Label = _label(column, HEADER_FONT_SIZE)
+	affinity_header.text = tr("UI_CHARPANEL_AFFINITY")
+	affinity_header.add_theme_color_override("font_color", FrontTheme.GOLD_COLOR)
+	affinity_label = _label(column, DERIVED_FONT_SIZE)
+	affinity_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return column
 
 
