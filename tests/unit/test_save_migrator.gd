@@ -124,3 +124,20 @@ func test_real_account_migration_uses_live_card_slots() -> void:
 	assert_eq(int(result["version"]), SaveSchema.ACCOUNT_VERSION, "遷移到目前版本")
 	assert_eq(int(result["cards"].get(card_id, 0)), 1, "%s 退回收藏" % card_id)
 	assert_eq(result["gear_storage"][0]["cards"], [""], "插槽清空")
+
+
+## 舊詞綴裝備的帳號檔（tests/fixtures/legacy_gear）當成第 1 版遷移：裝備一件都不變（遷移不碰詞綴）。
+func test_legacy_gear_survives_migration() -> void:
+	var fixture: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://tests/fixtures/legacy_gear/legacy_save.json")
+	)
+	var source: Dictionary = (fixture["account"] as Dictionary).duplicate(true)
+	source["version"] = 1
+	var migrator: SaveMigrator = SaveMigrator.for_kind(SaveSchema.KIND_ACCOUNT)
+	var result: Dictionary = migrator.migrate(source)
+	assert_eq(migrator.last_result, SaveMigrator.Result.OK, "成功")
+	assert_eq(
+		JSON.stringify(result["gear_storage"], "", true, true),
+		JSON.stringify(fixture["account"]["gear_storage"], "", true, true),
+		"舊裝備不變"
+	)

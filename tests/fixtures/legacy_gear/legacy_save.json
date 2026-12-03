@@ -1,0 +1,711 @@
+{
+	"account": {
+		"version": 2,
+		"gear_storage": [
+			{
+				"uid": 1,
+				"base": "eq_broadsword",
+				"tier": 3,
+				"quality": 4,
+				"value": 30.0,
+				"refine": 0,
+				"affixes": [
+					{
+						"id": "str",
+						"stat": "str",
+						"value": 2.0
+					},
+					{
+						"id": "luk",
+						"stat": "luk",
+						"value": 6.0
+					},
+					{
+						"id": "crit",
+						"stat": "crit_bonus",
+						"value": 0.04
+					},
+					{
+						"id": "speed",
+						"stat": "move_speed_bonus",
+						"value": 0.054
+					}
+				],
+				"legendary": {
+					"skill": "sw_sword_wave",
+					"value": 0.19
+				},
+				"cards": [
+					"",
+					""
+				],
+				"starter": false,
+				"new": false
+			},
+			{
+				"uid": 2,
+				"base": "eq_oak_staff",
+				"tier": 2,
+				"quality": 3,
+				"value": 34.0,
+				"refine": 6,
+				"affixes": [
+					{
+						"id": "agi",
+						"stat": "agi",
+						"value": 3.0
+					},
+					{
+						"id": "luk",
+						"stat": "luk",
+						"value": 3.0
+					},
+					{
+						"id": "haste",
+						"stat": "haste",
+						"value": 7.0
+					},
+					{
+						"id": "speed",
+						"stat": "move_speed_bonus",
+						"value": 0.043000000000000003
+					}
+				],
+				"legendary": {},
+				"cards": [
+					"",
+					""
+				],
+				"starter": false,
+				"new": false
+			},
+			{
+				"uid": 3,
+				"base": "eq_iron_helm",
+				"tier": 4,
+				"quality": 2,
+				"value": 9.0,
+				"refine": 0,
+				"affixes": [
+					{
+						"id": "luk",
+						"stat": "luk",
+						"value": 4.0
+					},
+					{
+						"id": "crit",
+						"stat": "crit_bonus",
+						"value": 0.057
+					}
+				],
+				"legendary": {},
+				"cards": [
+					""
+				],
+				"starter": false,
+				"new": false
+			},
+			{
+				"uid": 4,
+				"base": "eq_amulet",
+				"tier": 1,
+				"quality": 4,
+				"value": 2.0,
+				"refine": 0,
+				"affixes": [
+					{
+						"id": "luk",
+						"stat": "luk",
+						"value": 4.0
+					},
+					{
+						"id": "dex",
+						"stat": "dex",
+						"value": 2.0
+					},
+					{
+						"id": "area",
+						"stat": "area_bonus",
+						"value": 0.043000000000000003
+					},
+					{
+						"id": "hp",
+						"stat": "hp_flat",
+						"value": 18.0
+					}
+				],
+				"legendary": {
+					"skill": "mg_frost_bolt",
+					"value": 0.19
+				},
+				"cards": [
+					"",
+					""
+				],
+				"starter": false,
+				"new": false
+			},
+			{
+				"uid": 5,
+				"base": "eq_kite_shield",
+				"tier": 2,
+				"quality": 3,
+				"value": 8.0,
+				"refine": 2,
+				"affixes": [
+					{
+						"id": "str",
+						"stat": "str",
+						"value": 6.0
+					},
+					{
+						"id": "luk",
+						"stat": "luk",
+						"value": 4.0
+					},
+					{
+						"id": "haste",
+						"stat": "haste",
+						"value": 8.0
+					},
+					{
+						"id": "evasion",
+						"stat": "evasion_bonus",
+						"value": 0.031
+					}
+				],
+				"legendary": {},
+				"cards": [
+					"",
+					""
+				],
+				"starter": false,
+				"new": false
+			},
+			{
+				"uid": 6,
+				"base": "eq_chain_mail",
+				"tier": 5,
+				"quality": 4,
+				"value": 13.0,
+				"refine": 0,
+				"affixes": [
+					{
+						"id": "vit",
+						"stat": "vit",
+						"value": 3.0
+					},
+					{
+						"id": "str",
+						"stat": "str",
+						"value": 7.0
+					},
+					{
+						"id": "pierce",
+						"stat": "pierce_bonus",
+						"value": 0.066
+					},
+					{
+						"id": "hp",
+						"stat": "hp_flat",
+						"value": 24.0
+					}
+				],
+				"legendary": {
+					"skill": "sw_flame_burst",
+					"value": 0.2
+				},
+				"cards": [
+					"",
+					""
+				],
+				"starter": false,
+				"new": false
+			},
+			{
+				"uid": 7,
+				"base": "eq_iron_boots",
+				"tier": 2,
+				"quality": 1,
+				"value": 4.0,
+				"refine": 0,
+				"affixes": [
+					{
+						"id": "str",
+						"stat": "str",
+						"value": 6.0
+					}
+				],
+				"legendary": {},
+				"cards": [
+					""
+				],
+				"starter": false,
+				"new": false
+			},
+			{
+				"uid": 8,
+				"base": "eq_arm_ring",
+				"tier": 3,
+				"quality": 3,
+				"value": 4.0,
+				"refine": 0,
+				"affixes": [
+					{
+						"id": "str",
+						"stat": "str",
+						"value": 5.0
+					},
+					{
+						"id": "agi",
+						"stat": "agi",
+						"value": 5.0
+					},
+					{
+						"id": "haste",
+						"stat": "haste",
+						"value": 4.0
+					},
+					{
+						"id": "evasion",
+						"stat": "evasion_bonus",
+						"value": 0.016
+					}
+				],
+				"legendary": {},
+				"cards": [
+					"",
+					""
+				],
+				"starter": false,
+				"new": false
+			},
+			{
+				"uid": 9,
+				"base": "eq_rune_robe",
+				"tier": 2,
+				"quality": 4,
+				"value": 8.0,
+				"refine": 0,
+				"affixes": [
+					{
+						"id": "int",
+						"stat": "int",
+						"value": 6.0
+					},
+					{
+						"id": "luk",
+						"stat": "luk",
+						"value": 4.0
+					},
+					{
+						"id": "crit",
+						"stat": "crit_bonus",
+						"value": 0.055
+					},
+					{
+						"id": "hp",
+						"stat": "hp_flat",
+						"value": 24.0
+					}
+				],
+				"legendary": {
+					"skill": "mg_fire_orbit",
+					"value": 0.2
+				},
+				"cards": [
+					"",
+					""
+				],
+				"starter": false,
+				"new": false
+			},
+			{
+				"uid": 10,
+				"base": "eq_greatsword",
+				"tier": 6,
+				"quality": 4,
+				"value": 59.0,
+				"refine": 9,
+				"affixes": [
+					{
+						"id": "dex",
+						"stat": "dex",
+						"value": 8.0
+					},
+					{
+						"id": "luk",
+						"stat": "luk",
+						"value": 5.0
+					},
+					{
+						"id": "haste",
+						"stat": "haste",
+						"value": 9.0
+					},
+					{
+						"id": "hp",
+						"stat": "hp_flat",
+						"value": 32.0
+					}
+				],
+				"legendary": {
+					"skill": "sw_whirlwind",
+					"value": 0.18
+				},
+				"cards": [
+					"",
+					""
+				],
+				"starter": false,
+				"new": true
+			}
+		],
+		"next_gear_uid": 11
+	},
+	"characters": [
+		{
+			"version": 1,
+			"id": "legacy_sw",
+			"name": "legacy_sw",
+			"class_id": "swordsman",
+			"base_level": 30,
+			"attributes": {
+				"str": 13.0,
+				"agi": 4.0,
+				"vit": 7.0,
+				"int": 1.0,
+				"dex": 3.0,
+				"luk": 1.0
+			},
+			"equipped": {
+				"weapon": 1,
+				"head": 3,
+				"shield": 5,
+				"armor": 6,
+				"boots": 7,
+				"accessory_1": 8
+			}
+		},
+		{
+			"version": 1,
+			"id": "legacy_mg",
+			"name": "legacy_mg",
+			"class_id": "mage",
+			"base_level": 30,
+			"attributes": {
+				"str": 1.0,
+				"agi": 4.0,
+				"vit": 3.0,
+				"int": 13.0,
+				"dex": 7.0,
+				"luk": 1.0
+			},
+			"equipped": {
+				"weapon": 2,
+				"accessory_1": 4,
+				"armor": 9
+			}
+		}
+	],
+	"expected": {
+		"items": [
+			{
+				"uid": 1,
+				"stat_values": {
+					"equipment_atk": 36.0,
+					"str": 2.0,
+					"luk": 6.0,
+					"crit_bonus": 0.04,
+					"move_speed_bonus": 0.054,
+					"skill_damage:sw_sword_wave": 0.19
+				},
+				"gear_score": 75.0,
+				"name": "劍氣斬之・鍛鋼闊劍",
+				"summary": "Tier 3　傳說　單手劍",
+				"detail_lines": [
+					"ATK 36",
+					"STR +2",
+					"LUK +6",
+					"爆擊率 +4.0%",
+					"移動速度 +5.4%",
+					"劍氣斬 傷害 +19%"
+				]
+			},
+			{
+				"uid": 2,
+				"stat_values": {
+					"equipment_matk": 50.83,
+					"agi": 3.0,
+					"luk": 3.0,
+					"haste": 7.0,
+					"move_speed_bonus": 0.043000000000000003
+				},
+				"gear_score": 104.0,
+				"name": "迅捷之・古木法杖",
+				"summary": "Tier 2　史詩　法杖",
+				"detail_lines": [
+					"MATK 51",
+					"AGI +3",
+					"LUK +3",
+					"急速 +7",
+					"移動速度 +4.3%"
+				]
+			},
+			{
+				"uid": 3,
+				"stat_values": {
+					"def": 9.0,
+					"luk": 4.0,
+					"crit_bonus": 0.057
+				},
+				"gear_score": 60.0,
+				"name": "幸運之・鐵盔",
+				"summary": "Tier 4　稀有　頭部",
+				"detail_lines": [
+					"DEF 9",
+					"LUK +4",
+					"爆擊率 +5.7%"
+				]
+			},
+			{
+				"uid": 4,
+				"stat_values": {
+					"def": 2.0,
+					"luk": 4.0,
+					"dex": 2.0,
+					"area_bonus": 0.043000000000000003,
+					"hp_flat": 18.0,
+					"skill_damage:mg_frost_bolt": 0.19
+				},
+				"gear_score": 25.0,
+				"name": "冰矢之・護符",
+				"summary": "Tier 1　傳說　飾品",
+				"detail_lines": [
+					"DEF 2",
+					"LUK +4",
+					"DEX +2",
+					"技能範圍 +4.3%",
+					"最大 HP +18",
+					"冰矢 傷害 +19%"
+				]
+			},
+			{
+				"uid": 5,
+				"stat_values": {
+					"def": 8.8,
+					"str": 6.0,
+					"luk": 4.0,
+					"haste": 8.0,
+					"evasion_bonus": 0.031
+				},
+				"gear_score": 44.0,
+				"name": "力量之・鳶盾",
+				"summary": "Tier 2　史詩　盾牌",
+				"detail_lines": [
+					"DEF 9",
+					"STR +6",
+					"LUK +4",
+					"急速 +8",
+					"迴避率 +3.1%"
+				]
+			},
+			{
+				"uid": 6,
+				"stat_values": {
+					"def": 13.0,
+					"vit": 3.0,
+					"str": 7.0,
+					"pierce_bonus": 0.066,
+					"hp_flat": 24.0,
+					"skill_damage:sw_flame_burst": 0.2
+				},
+				"gear_score": 125.0,
+				"name": "烈焰爆斬之・鎖甲",
+				"summary": "Tier 5　傳說　護甲",
+				"detail_lines": [
+					"DEF 13",
+					"VIT +3",
+					"STR +7",
+					"貫穿機率 +6.6%",
+					"最大 HP +24",
+					"烈焰爆斬 傷害 +20%"
+				]
+			},
+			{
+				"uid": 7,
+				"stat_values": {
+					"def": 4.0,
+					"str": 6.0
+				},
+				"gear_score": 25.0,
+				"name": "力量之・鐵靴",
+				"summary": "Tier 2　優良　鞋子",
+				"detail_lines": [
+					"DEF 4",
+					"STR +6"
+				]
+			},
+			{
+				"uid": 8,
+				"stat_values": {
+					"def": 4.0,
+					"str": 5.0,
+					"agi": 5.0,
+					"haste": 4.0,
+					"evasion_bonus": 0.016
+				},
+				"gear_score": 60.0,
+				"name": "力量之・臂環",
+				"summary": "Tier 3　史詩　飾品",
+				"detail_lines": [
+					"DEF 4",
+					"STR +5",
+					"AGI +5",
+					"急速 +4",
+					"迴避率 +1.6%"
+				]
+			},
+			{
+				"uid": 9,
+				"stat_values": {
+					"def": 8.0,
+					"int": 6.0,
+					"luk": 4.0,
+					"crit_bonus": 0.055,
+					"hp_flat": 24.0,
+					"skill_damage:mg_fire_orbit": 0.2
+				},
+				"gear_score": 50.0,
+				"name": "環繞火焰之・符文法袍",
+				"summary": "Tier 2　傳說　護甲",
+				"detail_lines": [
+					"DEF 8",
+					"INT +6",
+					"LUK +4",
+					"爆擊率 +5.5%",
+					"最大 HP +24",
+					"環繞火焰 傷害 +20%"
+				]
+			},
+			{
+				"uid": 10,
+				"stat_values": {
+					"equipment_atk": 102.66,
+					"dex": 8.0,
+					"luk": 5.0,
+					"haste": 9.0,
+					"hp_flat": 32.0,
+					"skill_damage:sw_whirlwind": 0.18
+				},
+				"gear_score": 336.0,
+				"name": "旋風斬之・雙手巨劍",
+				"summary": "Tier 6　傳說　雙手劍",
+				"detail_lines": [
+					"ATK 103",
+					"DEX +8",
+					"LUK +5",
+					"急速 +9",
+					"最大 HP +32",
+					"旋風斬 傷害 +18%"
+				]
+			}
+		],
+		"characters": [
+			{
+				"id": "legacy_sw",
+				"equip_results": [
+					"",
+					"",
+					"",
+					"",
+					"",
+					""
+				],
+				"stats": {
+					"atk": 153.0,
+					"matk": 3.0,
+					"crit_rate": 0.14200000000000002,
+					"crit_damage": 1.5,
+					"evasion_rate": 0.08,
+					"max_hp": 328.8,
+					"armor": 2.0,
+					"def_percent": 0.32659932659932656,
+					"regen": 1.0,
+					"haste": 18.03,
+					"weapon_class": "one_hand_sword",
+					"has_shield": true,
+					"bonus": {
+						"equipment_atk": 36.0,
+						"str": 39.0,
+						"luk": 15.0,
+						"crit_bonus": 0.097,
+						"move_speed_bonus": 0.054,
+						"skill_damage:sw_sword_wave": 0.19,
+						"equipment_matk": 0.0,
+						"agi": 9.0,
+						"haste": 12.0,
+						"def": 38.8,
+						"dex": 3.0,
+						"area_bonus": 0.0,
+						"hp_flat": 24.0,
+						"skill_damage:mg_frost_bolt": 0.0,
+						"evasion_bonus": 0.047,
+						"vit": 10.0,
+						"pierce_bonus": 0.066,
+						"skill_damage:sw_flame_burst": 0.2,
+						"int": 1.0,
+						"skill_damage:mg_fire_orbit": 0.0,
+						"skill_damage:sw_whirlwind": 0.0
+					}
+				}
+			},
+			{
+				"id": "legacy_mg",
+				"equip_results": [
+					"",
+					"",
+					""
+				],
+				"stats": {
+					"atk": 28.0,
+					"matk": 107.83,
+					"crit_rate": 0.091,
+					"crit_damage": 1.5,
+					"evasion_rate": 0.026000000000000002,
+					"max_hp": 288.32,
+					"armor": 0.0,
+					"def_percent": 0.1111111111111111,
+					"regen": 0.30000000000000004,
+					"haste": 11.690000000000001,
+					"weapon_class": "staff",
+					"has_shield": false,
+					"bonus": {
+						"equipment_atk": 0.0,
+						"str": 1.0,
+						"luk": 12.0,
+						"crit_bonus": 0.055,
+						"move_speed_bonus": 0.043000000000000003,
+						"skill_damage:sw_sword_wave": 0.0,
+						"equipment_matk": 50.83,
+						"agi": 7.0,
+						"haste": 7.0,
+						"def": 10.0,
+						"dex": 9.0,
+						"area_bonus": 0.043000000000000003,
+						"hp_flat": 42.0,
+						"skill_damage:mg_frost_bolt": 0.19,
+						"evasion_bonus": 0.0,
+						"vit": 3.0,
+						"pierce_bonus": 0.0,
+						"skill_damage:sw_flame_burst": 0.0,
+						"int": 19.0,
+						"skill_damage:mg_fire_orbit": 0.2,
+						"skill_damage:sw_whirlwind": 0.0
+					}
+				}
+			}
+		]
+	},
+	"source": "commit 7067483（附加能力之前）的 GearGenerator 用舊詞綴生成；expected 是當時的程式算出的數值與說明"
+}

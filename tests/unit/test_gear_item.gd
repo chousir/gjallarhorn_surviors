@@ -178,3 +178,30 @@ func test_equip_slots() -> void:
 	for base_id: String in _catalog.bases_for(GearSlots.WEAPON, MAGE):
 		assert_true(_catalog.blocks_shield(base_id), "%s 佔用盾牌欄" % base_id)
 	assert_false(_catalog.blocks_shield("eq_broadsword"), "單手劍可以配盾")
+
+
+## 舊詞綴的裝備（tests/fixtures/legacy_gear，附加能力之前的程式生成）用現行資料算：數值與戰備值和當時相同。
+func test_legacy_fixture_items() -> void:
+	var fixture: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://tests/fixtures/legacy_gear/legacy_save.json")
+	)
+	var items: Array = fixture["account"]["gear_storage"]
+	var expected: Array = fixture["expected"]["items"]
+	assert_eq(items.size(), expected.size(), "夾具的裝備與預期一樣多")
+	for i: int in items.size():
+		var item: Dictionary = items[i]
+		var want: Dictionary = expected[i]
+		var values: Dictionary[StringName, float] = GearItem.stat_values(item, _catalog)
+		for key: String in want["stat_values"]:
+			assert_almost_eq(
+				values.get(StringName(key), INF),
+				float(want["stat_values"][key]),
+				TOLERANCE,
+				"第 %d 件的 %s" % [i + 1, key]
+			)
+		assert_almost_eq(
+			GearItem.gear_score(item, _catalog),
+			float(want["gear_score"]),
+			TOLERANCE,
+			"第 %d 件的戰備值" % [i + 1]
+		)
