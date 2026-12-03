@@ -27,7 +27,7 @@
 - **把 `Battle` 的私有函式搬到輔助類別時**，先 `grep` 測試有沒有直接呼叫（WP6B.8 搬 `_drop_loot` 時 `test_monster_growth` 直接呼叫它，只在完整測試時才炸）。變數名也會撞禁用名稱清單（例如英文的複數掉落），閘門會擋。
 - **讀現行資料、又寫死數值的舊測試**（`extends GutTest`）：切換現行資料前先查這幾個——`test_draft_pool`（品質分布、數量上限）、`test_gear_drops`（發現率對品質）、`test_gear_bag.test_compare_rows`、`test_gear_item.test_modifiers_sum_base_and_affixes`（武器 ATK）。改法是期望值由模型或倍率算（`QualityModel.weights`、`GearItem.quality_power`），或改用明確參數，不要把新數值寫死進去。另外三個寫死規則的：`test_level_up_draft` 的 `BEHAVIOR_READS` 與 `_signature`（每個卡池詞條都要改變行為讀到的值：行為多讀一個新值就要加鍵，例如 `sure_pierces`）、`test_data_schema.test_quality_bonus_tables`（只檢查有寫的 `quality_damage`）、`test_draft_pool.test_sampling_respects_all_rules`（品質分布排除 `fixed_quality` 的詞條）。
 - **改資料的鍵名**（格式變了）而不想重定基準時：快照裡同一個檔只手改那一個鍵（例如 WP6C.1 的 `reset_silver`），不要跑 `freeze_baseline.gd`——它會把 `data/` 其他還沒重定的變化一起帶進快照。程式不留舊鍵的相容讀法。
-- **重新產生快照**（`tools/freeze_baseline.gd`）：只在改資料格式或刻意重定基準時。先產生、確認整合測試的數字不變，再做平衡改動。重定基準後會有一批測試變紅：測**規則本身**的（新舊行為都該對）改成在測試裡明確帶參數（複製 `GameData.balance` 改一個鍵，或直接改 `DraftContext.config`），不要依賴快照剛好是哪一版；測**數值**的改期望值並把前後數字記進報告（2026-11-29 重凍時的 30 項在 `phase-06b-balance.md`）。用 Python 的 `str.replace` 改測試檔時，先確認要換的片段不是空字串（空字串會插在每個字元之間，檔案暴增）。
+- **重新產生快照**（`tools/freeze_baseline.gd`）：只在改資料格式或刻意重定基準時。先產生、確認整合測試的數字不變，再做平衡改動。重定基準後會有一批測試變紅：測**規則本身**的（新舊行為都該對）改成在測試裡明確帶參數（複製 `GameData.balance` 改一個鍵，或直接改 `DraftContext.config`），不要依賴快照剛好是哪一版；測**數值**的改期望值並把前後數字記進報告（2026-11-29 重凍時的 30 項在 `phase-06b-balance.md`；2026-12-03 重凍只有 `test_bot_run` 的輸出改變，在 `phase-06e-balance.md`）。用 Python 的 `str.replace` 改測試檔時，先確認要換的片段不是空字串（空字串會插在每個字元之間，檔案暴增）。
 - 測試檔也要全面靜態型別（`untyped_declaration` 是錯誤）。測試檔有語法錯誤時 GUT 只印警告並略過；`run_tests.ps1` 已把它判為失敗。
 - `.gutconfig.json` 把 `push_error` 當失敗：預期的錯誤用 `assert_push_error("關鍵字")` 承接；讀 JSON 用 `JSON.new().parse()`（`JSON.parse_string` 失敗會印錯誤）。
 - GUT 斷言訊息用了 `%` 格式化時，百分比寫成 `%%`。`assert_eq` 比字典時 1 和 1.0 不相等；`assert_almost_eq` 比 Vector2 時誤差也給 Vector2。
@@ -106,5 +106,5 @@
 - **受傷統計**：敵方投射物（`HostileProjectiles.fire` 的 `source`）與預警範圍（`Hazard.source`）都帶 `DamageTakenLog` 的來源 ID；新的傷害玩家的方式也要帶，否則不會出現在「受到的傷害」頁。
 - **試煉場**：地圖檔標 `proving_grounds`，`ProvingGrounds.setup` 關掉掉落、經驗與自動生成，`Arena.settle` 不結算。靜止木樁是 `EnemyStatuses.anchor`（要在 `spawn` 之後呼叫）。
 - **容量**：投射物 256（滿了放棄）、魂晶 800（滿了合併）、傷害數字 96 個（覆蓋最舊的）。
-- **bot 的閃避**：門檻在 `tools/balance_profiles.json` 的 `bot_dodge`，經 `RunBot.configure_dodge` 設定（`balance_profile.create_run`、`balance_report_run`、`bot_sweep`、`bot_run` 情境都有設；新的 bot 入口沒設就不閃避）。凍結的 `tests/fixtures/balance_profiles.json` 沒有這一節、快照的職業也沒有 `dodge`，所以 `test_bot_run` 的 bot 不閃避。規則在 `BotDodge`，閃避不能用時 `RunBot.decide` 的結果和沒有這套規則時相同（`test_bot_dodge`）。
+- **bot 的閃避**：門檻在 `tools/balance_profiles.json` 的 `bot_dodge`，經 `RunBot.configure_dodge` 設定（`balance_profile.create_run`、`balance_report_run`、`bot_sweep`、`bot_run` 情境都有設；新的 bot 入口沒設就不閃避）。2026-12-03 重凍後快照的職業有 `dodge`、凍結的 `tests/fixtures/balance_profiles.json` 也有這一節，所以 `test_bot_run` 的 bot 會閃避；要比較閃避與不閃避，平衡矩陣用 `--config=` 指向拿掉 `bot_dodge` 的設定檔（路徑要是 `res://`，放 `.artifacts/` 底下）。規則在 `BotDodge`，閃避不能用時 `RunBot.decide` 的結果和沒有這套規則時相同（`test_bot_dodge`）。
 - **音效**：還沒有音效資產；呼叫點用 `AudioManager.cue(ID)`（只記次數，情境可以檢查），目前有 `dodge_dash`、`dodge_blink`。

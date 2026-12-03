@@ -127,7 +127,7 @@ func test_never_requests_when_unavailable() -> void:
 	assert_false(bot.wants_dodge, "定身中不按")
 
 
-## 沒有閃避（職業沒有 dodge，例如凍結快照）或 bot 沒有設定時，走法和沒有這套規則時完全相同。
+## 沒有閃避（職業沒有 dodge）或 bot 沒有設定時，走法和沒有這套規則時完全相同。
 func test_unchanged_without_dodge() -> void:
 	for case: int in 2:
 		var battle: Battle = _battle("swordsman")

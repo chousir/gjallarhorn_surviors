@@ -120,6 +120,8 @@ static func play(
 	record["raw_taken"] = summary["raw_taken"]
 	record["recent_taken"] = summary["recent_taken"]
 	record["near_at_end"] = summary["near_at_end"]
+	for key: String in ["dodges", "dodges_hazard", "dodges_crowd"]:
+		record[key] = summary[key]
 	var taken_rows: Array = []
 	for row: Dictionary in battle.damage_taken.rows(battle.run.elapsed).slice(0, TAKEN_ROWS):
 		(
@@ -371,8 +373,8 @@ static func _detail_table(
 	var lines: PackedStringArray = [
 		"## %s（預設難度）" % map_id,
 		"",
-		"| 流派 | 局數 | 開局最大 HP | Lv.10 | Lv.20 | Lv.30 | 災主登場時 | 打倒災主的時間 | 擊殺 | 最低 HP | 神祇 |",
-		"| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+		"| 流派 | 局數 | 開局最大 HP | Lv.10 | Lv.20 | Lv.30 | 災主登場時 | 打倒災主的時間 | 擊殺 | 最低 HP | 閃避（預警／被包圍） | 神祇 |",
+		"| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
 	]
 	for profile_id: String in profiles:
 		var runs: Array[Dictionary] = _select(records, profile_id, map_id, "0")
@@ -383,9 +385,15 @@ static func _detail_table(
 		var clear_times: PackedStringArray = []
 		var kills: float = 0.0
 		var lowest: float = 0.0
+		var dodges: Vector3 = Vector3.ZERO
 		for record: Dictionary in runs:
 			kills += float(record["kills"])
 			lowest += float(record["lowest_hp"])
+			dodges += Vector3(
+				float(record.get("dodges", 0)),
+				float(record.get("dodges_hazard", 0)),
+				float(record.get("dodges_crowd", 0))
+			)
 			if int(record["calamity_level"]) > 0:
 				calamity_levels.append("Lv.%d" % int(record["calamity_level"]))
 			if bool(record["cleared"]):
@@ -397,7 +405,7 @@ static func _detail_table(
 			lines
 			. append(
 				(
-					"| %s | %d | %d | %s | %s | %s | %s | %s | %.0f | %.0f%% | %s |"
+					"| %s | %d | %d | %s | %s | %s | %s | %s | %.0f | %.0f%% | %.0f（%.1f／%.0f） | %s |"
 					% [
 						profile_id,
 						runs.size(),
@@ -409,6 +417,9 @@ static func _detail_table(
 						"、".join(clear_times) if not clear_times.is_empty() else "—",
 						kills / runs.size(),
 						100.0 * lowest / runs.size(),
+						dodges.x / runs.size(),
+						dodges.y / runs.size(),
+						dodges.z / runs.size(),
 						"、".join(gods) if not gods.is_empty() else "—",
 					]
 				)

@@ -1,7 +1,7 @@
 extends GutTest
 ## 閃避（SX-37，03-formulas.md 第 25 節）：PlayerMotor 的衝刺與瞬移、DodgeRules 的方向與落點、
 ## Battle.move_player 的閃避（定身、選卡、沒有閃避的職業）、不影響詠唱。
-## 數值用手寫的設定（同現行資料：4 公尺、0.15 秒、冷卻 4 秒），不讀凍結快照（快照的職業沒有 dodge）。
+## 數值用手寫的設定（4 公尺、0.15 秒、冷卻 4 秒），不依賴資料檔的現行值。
 
 const SPEED: float = 5.0
 const RADIUS: float = 0.45
@@ -200,7 +200,7 @@ func test_class_without_dodge() -> void:
 	var battle: Battle = Battle.new(
 		map, class_data, GameData.map_monsters("map_test_arena"), GameData.balance, Rng.new(SEED)
 	)
-	assert_eq(_press(battle, LEFT), PlayerMotor.DodgeResult.UNAVAILABLE, "職業資料沒有 dodge（凍結快照）")
+	assert_eq(_press(battle, LEFT), PlayerMotor.DodgeResult.UNAVAILABLE, "職業資料沒有 dodge")
 	assert_eq(battle.dodge_denials, 0, "不算拒絕")
 
 

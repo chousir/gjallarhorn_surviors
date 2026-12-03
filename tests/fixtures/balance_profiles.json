@@ -9,6 +9,14 @@
 		"mage": {"int": 12, "vit": 12, "dex": 5, "agi": 2}
 	},
 	"gear_seed": 6501,
+	"bot_dodge": {
+		"_doc": "RunBot 的閃避規則（game/bot/bot_dodge.gd）：半徑 crowd_radius 公尺內超過 crowd_count 隻怪、而且有一個方向的落點與路徑中點 clear_radius 公尺內沒有怪時閃避；逃不出預警範圍（照這一幀要走的方向走完剩下的時間 + hazard_slack 秒）時閃避；落點離原地至少 min_landing_ratio × 閃避距離。拿掉這一節 bot 就不閃避。",
+		"crowd_radius": 3.0,
+		"crowd_count": 5,
+		"clear_radius": 1.5,
+		"min_landing_ratio": 0.75,
+		"hazard_slack": 0.1
+	},
 	"profiles": [
 		{
 			"id": "sw_weapon",
