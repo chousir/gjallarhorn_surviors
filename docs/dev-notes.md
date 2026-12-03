@@ -50,6 +50,7 @@
 - **存檔**：情境用存檔一律 `SaveStore.remove_tree` 後 `SaveManager.open("user://autotest_save/<情境名>")`，不碰正式的 `user://save`；有登入角色時遠征一結束就會寫存檔。`FrontEnd._ready` 會開存檔。
 - **快速結束一局**：`battle.run.take_hit(hp + 1000)`、`battle.run.cleared = true`、`arena.abandon()`；先關 `director.spawning_enabled` 與 `level_up_draft`（見 `expedition_flow`）。
 - **放東西**：裝備與卡片 `GearDrops.deposit(帳號檔, [...])`（見 `equip_compare._setup_save`、`card_socket._setup_save`）；地上 `battle.drop_field.drop(...)`；強制必掉照 `loot_drops._elite_kill`；寶箱 `chests.clear()` 再 `place()`；菁英 `battle.spawner.spawn_elite(...)`；烤肉 `battle.meat.pickups.drop(位置, 1.0)`；寵物掉蛋照 `pet_follow`；鐵匠固定成敗照 `smith_refine._seed_for`。
+- 要測「空白鍵和介面確認（`ui_accept`）會不會衝突」時，按鍵事件的 `keycode` 與 `physical_keycode` 都要設（`tap_action` 複製的登記事件只有 physical，對不到 `ui_accept` 用 keycode 登記的空白鍵）；`Input.parse_input_event` 的事件下一幀開頭才送出，按下後至少等一幀再檢查（`dodge_input._key`）。
 - **主城**：站到 NPC 前 `_hub.motor.position = _hub.layout.npc_front(索引, 1.4)` 再 `tap_action(&"interact")`。
 - 暫停是 `Arena` 不推進戰鬥（不是 `get_tree().paused`），`wait_seconds` 照樣會等。時段與天氣每局隨機，要固定就 `arena.set_ambience("noon", "clear")`。
 - 效能比較：同一時段交替跑改動前後（另一個 worktree 或 `git stash`），不要只拿舊報告比；垂直同步要關；HUD 加每幀邏輯時用 `stress_600` 前後對照。
@@ -77,7 +78,9 @@
   - `--script` 啟動時 `_initialize` 裡 `root.get_window()` 是 null，直接用 `root`（它就是 `Window`）；要求 1600×900 的視窗，系統給的是 1604×881。
 - `ArenaMap.segment_clear(a, b, 0)` 不能當視線用（偵測不到方塊）：視線一律 `ArenaMap.line_of_sight`，索敵一律走 `Targeting`。
 - `Expression`（資料檔的算式，`FormulaSet`）：輸入名不能和全域函式同名（`str`、`int` 解析失敗）；`a if c else b` 能解析但算錯（回傳 a）；未知的名稱要到 `execute` 才失敗；兩個整數相除是整數除法（輸入一律轉成浮點數）；`sqrt(-1)`、`1 / 0` 不報錯而是 nan、inf；`execute` 要傳 `show_error = false`，否則引擎錯誤會讓 GUT 判失敗。數字的解析和 GDScript 常數一致（改寫前後 1044 個數值逐位元相同）。
-- gdlint 的 `max-public-methods` 是 20：`Battle` 已經 20 個，要加功能用欄位或另開類別（例如 `ProvingGrounds` 的靜態函式）。
+- gdlint 的 `max-public-methods` 是 20：`Battle` 已經 20 個，要加功能用欄位、參數或另開類別（例如 `ProvingGrounds` 的靜態函式；閃避是 `move_player` 的 `dodge` 參數）。
+- 會和介面共用的按鍵（空白鍵）要在 `_unhandled_input` 讀事件，不要在 `_process` 查 `Input.is_action_just_pressed`：有焦點的按鈕吃掉事件後，`Input` 的按下狀態照樣會變。動作事件的 `location`（左／右 Shift）在比對時有效；按住 Shift 時其他鍵的事件帶 `shift_pressed`，仍對得到沒設修飾鍵的動作（情境 `dodge_input` 實測）。
+- Windows PowerShell 5.1 的 `Get-Content -Raw`／`Set-Content` 用 ANSI 讀寫，會把 UTF-8 的中文原始碼弄壞（改出 parse error）：改檔用 Edit 或 Python，不要用 PowerShell 字串取代。
 - 改了翻譯表（含 `sync_strings` 新增的鍵）要再跑一次 `--import`，否則遊戲裡顯示原始鍵。
 - 有 class_name 的新腳本要先跑一次 `--import` 才會註冊；沒註冊時 `run_tests.ps1 -Select` 只會看到「找不到型別」。
 

@@ -92,6 +92,7 @@ gdformat <檔案或目錄>                        # 自動排版（check.ps1 只
 .\tools\run_scenario.ps1 stress_600 --map=ashen --fog=on              # 灰燼原野＋兩個不會結束的濃霧（量霧的成本）；--puddles=off 拿掉水坑
 .\tools\run_scenario.ps1 stress_600 --yaw=45 --pitch=40                # 鏡頭轉到指定姿勢再量（邏輯視野與走路路線跟著轉）
 .\tools\run_scenario.ps1 camera_orbit                                  # 各種鏡頭姿勢下剛生的怪不入鏡、WASD 相對鏡頭、小地圖的鏡頭範圍；--map=deeps 用礦坑
+.\tools\run_scenario.ps1 dodge_input                                   # 閃避鍵（空白鍵、左 Shift）：衝刺／瞬移、冷卻，選卡、寶箱、暫停時不衝刺
 
 # 只做匯入檢查
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
