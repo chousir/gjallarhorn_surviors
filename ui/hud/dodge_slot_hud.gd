@@ -1,8 +1,8 @@
 class_name DodgeSlotHud
 extends VBoxContainer
 ## 閃避的冷卻格（SX-37）：技能列右邊一格，圖示（灰盒佔位圖）與冷卻（由下往上變暗 + 剩餘秒數），
-## 格子下面是名稱（衝刺／瞬移）與按鍵。按下卻沒有發動（冷卻中、定身、瞬移被擋住：Battle.dodge_denials
-## 變多）時格子閃紅。滑鼠停在格子上顯示說明（距離、時間、冷卻取自職業資料）。
+## 格子下面是名稱（衝刺／瞬移）與按鍵。按下卻沒有發動（冷卻中、定身：Battle.dodge_denials
+## 變多）時格子閃紅。滑鼠停在格子上顯示說明（距離、時間、無敵、冷卻取自職業資料）。
 ## 職業沒有閃避時整格不顯示。介面在程式中建立（灰盒），文字走翻譯表。
 
 const SLOT_SIZE: Vector2 = SkillBarHud.SLOT_SIZE
@@ -117,17 +117,25 @@ func hide_tooltip() -> void:
 	tooltip.visible = false
 
 
-## 說明文字：名稱、效果（距離、時間、冷卻取自職業資料）、按鍵。
+## 說明文字：名稱、效果（距離、時間、無敵、冷卻取自職業資料）、按鍵。
 func description() -> String:
 	var motor: PlayerMotor = battle.motor
 	var body: String = (
-		tr("UI_DODGE_BLINK_DESC") % [_number(motor.dodge_distance), _number(motor.dodge_cooldown)]
+		(
+			tr("UI_DODGE_BLINK_DESC")
+			% [
+				_number(motor.dodge_distance),
+				_number(motor.dodge_invulnerable),
+				_number(motor.dodge_cooldown),
+			]
+		)
 		if motor.dodge_kind == DodgeRules.KIND_BLINK
 		else (
 			tr("UI_DODGE_DASH_DESC")
 			% [
 				_number(motor.dodge_duration),
 				_number(motor.dodge_distance),
+				_number(motor.dodge_invulnerable),
 				_number(motor.dodge_cooldown),
 			]
 		)

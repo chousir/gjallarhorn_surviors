@@ -138,7 +138,10 @@ func speed_multiplier(player: Vector2) -> float:
 
 
 ## 把這一步打中玩家的地圖傷害套用到玩家（Battle 在 player_damage_enabled 時呼叫）。
+## 閃避的無敵時間裡不扣血、不記、不算被打中（打中的次數 total_player_hits 照記）。
 func apply_player_hits(battle: Battle) -> void:
+	if battle.motor.is_invulnerable():
+		return
 	var run: RunState = battle.run
 	for k: int in step_player_ratios.size():
 		if battle.is_over():

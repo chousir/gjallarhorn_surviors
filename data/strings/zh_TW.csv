@@ -89,8 +89,8 @@ UI_SKILLBAR_LEVEL,Lv.%d
 UI_SKILLBAR_EMPTY,空
 UI_DODGE_DASH_NAME,衝刺
 UI_DODGE_BLINK_NAME,瞬移
-UI_DODGE_DASH_DESC,朝移動方向在 %s 秒內衝出 %s 公尺；碰到障礙物會貼著邊滑開。\n沒有無敵：途中照樣會被打到。\n冷卻 %s 秒（不受急速影響）。
-UI_DODGE_BLINK_DESC,朝移動方向瞬間移動 %s 公尺；路徑被障礙物或地圖邊緣擋住時停在擋住之前。\n沒有無敵。\n冷卻 %s 秒（不受急速影響）。
+UI_DODGE_DASH_DESC,朝移動方向在 %s 秒內衝出 %s 公尺；碰到障礙物會貼著邊滑開。\n按下後 %s 秒內無敵（定身、緩速照樣生效）。\n冷卻 %s 秒（不受急速影響）。
+UI_DODGE_BLINK_DESC,朝移動方向瞬間移動 %s 公尺；路徑被障礙物或地圖邊緣擋住時停在擋住之前，\n臉貼著牆時留在原地。按下後 %s 秒內無敵（定身、緩速照樣生效）。\n冷卻 %s 秒（不受急速影響）。
 UI_DODGE_KEY,按鍵：空白鍵／左 Shift（沒有移動時朝面向）
 UI_DODGE_KEY_SHORT,空白鍵
 UI_TOOLTIP_PER_HIT,每擊傷害 %.0f

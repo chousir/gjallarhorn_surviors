@@ -1,11 +1,11 @@
 class_name DodgeRules
 extends RefCounted
 ## 閃避（SX-37，03-formulas.md 第 25 節）的純計算：方向與瞬移的落點。不依賴場景樹。
-## 劍士衝刺（dash）、魔法師瞬移（blink），都沒有無敵；狀態與冷卻在 PlayerMotor。
+## 劍士衝刺（dash）、魔法師瞬移（blink）；狀態、冷卻與無敵時間在 PlayerMotor。
 
 const KIND_DASH: String = "dash"
 const KIND_BLINK: String = "blink"
-## 瞬移落點的二分搜尋做到這個精度（公尺）。落點比這個值還近就算被擋住、不發動。
+## 瞬移落點的二分搜尋做到這個精度（公尺）。落點比這個值還近就留在原地（PlayerMotor）。
 const LANDING_PRECISION: float = 0.01
 ## 向量長度平方小於這個值視為沒有方向。
 const DIRECTION_EPSILON: float = 0.000001

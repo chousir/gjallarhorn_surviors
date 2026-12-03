@@ -208,21 +208,34 @@ func test_id_prefixes() -> void:
 
 
 func test_self_check_dodge() -> void:
-	var dash: Dictionary = {"kind": "dash", "distance": 4.0, "duration": 0.15, "cooldown": 4.0}
-	var blink: Dictionary = {"kind": "blink", "distance": 4.0, "duration": 0.0, "cooldown": 4.0}
+	var dash: Dictionary = {
+		"kind": "dash", "distance": 4.0, "duration": 0.15, "cooldown": 4.0, "invulnerable": 0.25
+	}
+	var blink: Dictionary = {
+		"kind": "blink", "distance": 4.0, "duration": 0.0, "cooldown": 4.0, "invulnerable": 0.25
+	}
 	var good: Array = [{"id": "a", "dodge": dash}, {"id": "b", "dodge": blink}]
 	assert_eq(DataRules.dodge_problems(good), PackedStringArray(), "好樣本通過")
 	assert_eq(DataRules.dodge_problems([{"id": "a"}]).size(), 1, "沒有 dodge 擋下")
 	var zero: Dictionary = dash.duplicate()
 	zero["distance"] = 0.0
 	zero["cooldown"] = 0.0
-	assert_eq(DataRules.dodge_problems([{"id": "a", "dodge": zero}]).size(), 2, "距離與冷卻 0 擋下")
+	zero["invulnerable"] = 0.0
+	assert_eq(
+		DataRules.dodge_problems([{"id": "a", "dodge": zero}]).size(), 3, "距離與冷卻 0 擋下（無敵不比冷卻短）"
+	)
 	var instant_dash: Dictionary = dash.duplicate()
 	instant_dash["duration"] = 0.0
 	assert_eq(DataRules.dodge_problems([{"id": "a", "dodge": instant_dash}]).size(), 1, "衝刺時間 0 擋下")
 	var slow_blink: Dictionary = blink.duplicate()
 	slow_blink["duration"] = 0.2
 	assert_eq(DataRules.dodge_problems([{"id": "b", "dodge": slow_blink}]).size(), 1, "瞬移有時間擋下")
+	var endless: Dictionary = dash.duplicate()
+	endless["invulnerable"] = 4.0
+	assert_eq(DataRules.dodge_problems([{"id": "a", "dodge": endless}]).size(), 1, "無敵和冷卻一樣長擋下")
+	var none: Dictionary = blink.duplicate()
+	none["invulnerable"] = 0.0
+	assert_eq(DataRules.dodge_problems([{"id": "b", "dodge": none}]), PackedStringArray(), "沒有無敵可以")
 
 
 func test_class_dodge() -> void:

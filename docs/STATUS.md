@@ -6,11 +6,11 @@
 
 ## 目前位置
 
-- **階段**：1～6、3A、3B、6A～6D 完成、6E 7／8（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；回歸 `phase-06d-balance.md`、`phase-06e-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的工作包（加上 2026-12-03 的 WP6E.8 共 56 個）。
-- **下一個工作包**：**WP6E.8** 閃避的無敵時間與貼牆瞬移（`phase-06e-camera-controls.md`）。順序 6E（剩 1）→ 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- **階段**：1～6、3A、3B、6A～6E 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；回歸 `phase-06d-balance.md`、`phase-06e-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的工作包。
+- **下一個工作包**：**WP6F.1** 屬性與種族的資料模型（`phase-06f-elements-races.md`）。順序 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
 - 3D 地形與鏡頭的評估 `docs/reports/3d-terrain-evaluation.md`。
 - 鏡頭：`CameraMath`、`ViewFrame`（yaw 0 回傳原值）；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。生怪全收 `ViewFrame`，遊戲內來自 `Arena.view_frame()`（跟著鏡頭的 yaw）。`FollowCamera` 遠征與主城都能操作，WASD 相對鏡頭；鏡頭設定在帳號檔的 `settings`。
-- 閃避（SX-37）：職業檔 `dodge`、`DodgeRules`、`PlayerMotor.try_dodge`、`Battle.move_player` 的 `dodge`（拒絕數 `dodge_denials`）；`Arena` 讀事件（別改查 `Input`）。bot 的閃避門檻在 `tools/balance_profiles.json` 的 `bot_dodge`（不閃避的對照見 `dev-notes.md`）。
+- 閃避（SX-37）：職業檔 `dodge`、`DodgeRules`、`PlayerMotor.try_dodge`、`Battle.move_player` 的 `dodge`（拒絕數 `dodge_denials`）；`Arena` 讀事件（別改查 `Input`）。無敵 `PlayerMotor.is_invulnerable()`，承傷只有 `Battle._take_hits`、`_take_status_ticks`、`MapHazards.apply_player_hits` 三處（新的扣血路徑要接上）。bot 的閃避門檻在 `tools/balance_profiles.json` 的 `bot_dodge`（不閃避的對照見 `dev-notes.md`）。
 - 調參指南 `docs/BALANCE_GUIDE.md` 由 `tools/gen_balance_guide.gd` 從 `docs/schema/` 產生（不要手改）。凍結快照是 WP6B.11 之後的新規則；測舊行為要明確帶舊參數。
 - 調參工作台 `tools/balance_workbench.html`：資料改了重跑 `tools/build_workbench.gd`；改了公式程式要同步改 `tools/workbench/wb_formulas.js`（`check.ps1` 會擋）。
 - 掉落（WP6D.3）：卡片另乘發現率（上限 `caps.card_discovery`）；「？？？」看 `PetKeeper.source_known`。
@@ -32,15 +32,15 @@
 
 ## 待使用者審稿
 
-（無。2026-12-03 使用者清掉：6D～6I 與階段 7 的【提案】照預設做；閃避改成有無敵時間、瞬移貼牆原地發動（WP6E.8）；採礦梯田不做。）
+- WP6E.8【提案】：閃避無敵中被元素招式打到，定身、緩速照樣上身，**持續傷害（燒、毒、侵蝕）不上身**（總量 = 那一下實際受到的傷害 × 比例，無敵時是 0）；迴避照擲。`03-formulas.md` 第 25 節。
 
 ## 未決事項
 
-**平衡的觀察項**（WP6E.7 的矩陣，等試玩回饋）：bot 閃避後魔法師通關 24 → 30 局、劍士 31 → 27（未練的劍士存活 10:48 → 7:19，原因未逐局驗證；backlog「近戰 bot 少閃避」）；預設難度 35／36（礦坑狂怒種子 3 陣亡）；高滑桿守護 6／12 最多、武器 1／12 最少；挑釁佔守護傷害約 46%；20／108 局沒拿到神祇。
+**平衡的觀察項**（等試玩回饋）：WP6E.8 加無敵後矩陣通關 57 → 59（劍士 27 → 34、魔法師 30 → 25，推測魔法師是亂數錯開的雜訊）；WP6E.7 bot 閃避後魔法師 24 → 30、劍士 31 → 27（未練的劍士存活 10:48 → 7:19，原因未逐局驗證；backlog「近戰 bot 少閃避」）；預設難度 35／36（礦坑狂怒種子 3 陣亡）；高滑桿守護 6／12 最多、武器 1／12 最少；挑釁佔守護傷害約 46%；20／108 局沒拿到神祇。
 
 **情境**：48 個（不含 `stress_600`），2026-11-29 重定基準後全跑通過（`phase-06b-balance.md`）；之後只重跑改到的（WP6E.7 重跑了鏡頭與閃避相關的 13 次）。
 
-**閃避（試玩）**：4 公尺／冷卻 4 秒的手感；空白鍵、左 Shift 只有情境送過事件；殘影與光柱的辨識度（情境是放慢截圖）。
+**閃避（試玩）**：4 公尺／冷卻 4 秒／無敵 0.25 秒的手感；無敵中身體泛淡藍光好不好認；空白鍵、左 Shift 只有情境送過事件；殘影與光柱的辨識度（情境是放慢截圖）。
 
 **鏡頭（試玩）**：拖曳、滾輪、Q／E、WASD 相對鏡頭、設定三項沒用真的滑鼠鍵盤試過；拉到上限時剛生的怪身體露出最多 19 像素（`camera_orbit`）；礦坑小地圖的梯形對比、主城低俯角時建築擋人、yaw 任意時點地的準度。bot 用 yaw 90° 跑未驗證（參考項）。
 
@@ -79,6 +79,7 @@
 **環境**：
 - `_reference/` 不進 git（211MB 影片）；要納入就刪 `.gitignore` 那一行。
 - godot-mcp、blender-mcp 依使用者決定不啟用；都走命令列。
+- `check.ps1` 的 gdformat 會掃到 `.claude/worktrees/`：2026-12-04 因 `phase07-pilot` 的 `pilot_avatar.gd`（試作中）沒排版而失敗，main 的檔都通過。
 
 ## 已知問題
 

@@ -1,11 +1,11 @@
 extends AutoTestScenario
 ## dodge_basic（SX-37）：閃避的特效與 HUD 冷卻格。按鍵走 dodge 動作在輸入對應表的第一個鍵（空白鍵）。
 ## 特效只留 0.4 秒，衝刺與瞬移的那一段放慢成 SLOW_MOTION 倍速再截圖。
-## 1. 劍士往空地衝刺：留下殘影、呼叫衝刺音效、冷卻格變暗並寫秒數（截圖）。
+## 1. 劍士往空地衝刺：留下殘影、呼叫衝刺音效、冷卻格變暗並寫秒數、無敵中身體泛淡藍光（截圖）。
 ## 2. 劍士斜著衝向牆：碰到牆貼著邊滑開、殘影沿著牆（截圖）。
 ## 3. 冷卻中再按：沒有發動、冷卻格閃紅（截圖）；滑鼠停在冷卻格上顯示說明（截圖）。
 ## 4. 魔法師往空地瞬移：起點與落點各一道光柱、呼叫瞬移音效（截圖）。
-## 5. 魔法師臉貼著牆瞬移：被擋住、不發動也不進冷卻、冷卻格閃紅（截圖）。
+## 5. 魔法師臉貼著牆瞬移：留在原地照樣發動，原地一道光柱、進冷卻、有無敵、不算拒絕也不閃紅（截圖）。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const TEST_MAP: String = "map_test_arena"
@@ -42,7 +42,7 @@ func run() -> void:
 	if not await _load("mage"):
 		return
 	await _blink_open()
-	await _blink_blocked()
+	await _blink_in_place()
 
 
 func _load(class_id: String) -> bool:
@@ -100,12 +100,16 @@ func _dash_open() -> void:
 	var slot: DodgeSlotHud = _arena.hud.dodge_slot
 	check(not slot.cooldown_label.text.is_empty(), "冷卻格寫秒數（%s）" % slot.cooldown_label.text)
 	check_equal(slot.name_label.text, tr("UI_DODGE_DASH_NAME"), "冷卻格寫「衝刺」")
+	check(motor.is_invulnerable(), "按下 0.18 秒後仍無敵")
+	check_equal(_arena.body_glow(), Arena.INVULNERABLE_COLOR, "無敵中身體泛淡藍光")
 	await screenshot("01_dash_ghosts")
 
 
 func _dash_wall() -> void:
 	var motor: PlayerMotor = _battle.motor
 	await wait_seconds(DASH_WAIT)
+	check(not motor.is_invulnerable(), "無敵結束")
+	check_equal(_arena.body_glow(), Color.TRANSPARENT, "無敵結束後身體不再發光")
 	await _place(WALL_START, WALL_DIRECTION)
 	Engine.time_scale = SLOW_MOTION
 	await tap_action(ACTION_DODGE)
@@ -165,16 +169,25 @@ func _blink_open() -> void:
 	await screenshot("05_blink_flashes")
 
 
-func _blink_blocked() -> void:
+func _blink_in_place() -> void:
 	var motor: PlayerMotor = _battle.motor
 	await wait_seconds(DASH_WAIT)
+	check_equal(_arena.dodge_view.visible_flashes(), 0, "上一次的光柱已經淡完")
 	var against: Vector2 = Vector2(WALL_FACE_X - motor.radius, 0.0)
 	await _place(against, Vector2(1.0, 0.0))
 	var denials: int = _battle.dodge_denials
+	var cues: int = _cues(DodgeView.SFX_BLINK)
+	Engine.time_scale = SLOW_MOTION
 	await tap_action(ACTION_DODGE)
-	check_equal(motor.dodge_count, 1, "臉貼著牆：不發動")
-	check_equal(motor.dodge_cooldown_left, 0.0, "不進冷卻")
-	check_equal(motor.position, against, "位置不變")
-	check_equal(_battle.dodge_denials, denials + 1, "記一次拒絕")
-	check(_arena.hud.dodge_slot.is_flashing(), "冷卻格閃紅")
-	await screenshot("06_blink_blocked")
+	await wait_seconds(AFTER_BLINK)
+	Engine.time_scale = 1.0
+	check_equal(motor.dodge_count, 2, "臉貼著牆：照樣發動")
+	check_equal(motor.position, against, "留在原地")
+	check(motor.dodge_cooldown_left > 0.0, "進冷卻（%.2f 秒）" % motor.dodge_cooldown_left)
+	check_equal(_battle.dodge_denials, denials, "不算拒絕")
+	check(not _arena.hud.dodge_slot.is_flashing(), "冷卻格不閃紅")
+	check_equal(_arena.dodge_view.visible_flashes(), 1, "原地一道光柱")
+	check_equal(_cues(DodgeView.SFX_BLINK), cues + 1, "呼叫一次瞬移音效")
+	check(motor.is_invulnerable(), "有無敵時間")
+	check_equal(_arena.body_glow(), Arena.INVULNERABLE_COLOR, "身體泛淡藍光")
+	await screenshot("06_blink_in_place")

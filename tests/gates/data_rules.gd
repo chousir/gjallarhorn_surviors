@@ -172,7 +172,8 @@ static func id_prefix_problems(
 
 
 ## 職業的閃避（SX-37，03-formulas.md 第 25 節）：每個職業都有 dodge；距離與冷卻 > 0；衝刺（dash）
-## 的時間 > 0，瞬移（blink）的時間 = 0。kind 是否合法由 classes.schema.json 檢查。classes：職業資料清單。
+## 的時間 > 0，瞬移（blink）的時間 = 0；無敵時間比冷卻短（否則一直按就一直無敵）。
+## kind 是否合法、無敵時間 ≥ 0 由 classes.schema.json 檢查。classes：職業資料清單。
 static func dodge_problems(classes: Array) -> PackedStringArray:
 	var problems: PackedStringArray = []
 	for entry: Variant in classes:
@@ -186,6 +187,8 @@ static func dodge_problems(classes: Array) -> PackedStringArray:
 		for key: String in ["distance", "cooldown"]:
 			if float(config.get(key, 0.0)) <= 0.0:
 				problems.append("職業 %s 的 dodge.%s 要 > 0" % [class_id, key])
+		if float(config.get("invulnerable", 0.0)) >= float(config.get("cooldown", 0.0)):
+			problems.append("職業 %s 的 dodge.invulnerable 要比 cooldown 短" % class_id)
 		var duration: float = float(config.get("duration", -1.0))
 		match str(config.get("kind", "")):
 			"dash":

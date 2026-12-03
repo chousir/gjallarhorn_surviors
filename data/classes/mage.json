@@ -28,7 +28,7 @@
 		"greybox_weapon_color": "7a5230",
 		"greybox_weapon_size": [0.1, 1.5, 0.1],
 		"pre_talent_passives": {},
-		"dodge": {"kind": "blink", "distance": 4.0, "duration": 0.0, "cooldown": 4.0},
+		"dodge": {"kind": "blink", "distance": 4.0, "duration": 0.0, "cooldown": 4.0, "invulnerable": 0.25},
 		"basic_attack": "mg_basic",
 		"cast_bars": true,
 		"default_start_skill": "mg_fire_bolt",

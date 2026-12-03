@@ -43,6 +43,8 @@ const SWING_HEIGHT: float = 0.06
 ## 玩家受擊時身體閃紅。
 const HURT_COLOR: Color = Color(1.0, 0.15, 0.1)
 const HURT_FLASH_TIME: float = 0.15
+## 閃避的無敵時間裡身體泛的光（灰盒提示；受擊閃紅優先）。
+const INVULNERABLE_COLOR: Color = Color(0.55, 0.85, 1.0)
 ## view_timings 的索引：上一幀各顯示同步的耗時（微秒）。
 const VIEW_TIMING_ENEMIES: int = 0
 const VIEW_TIMING_PROJECTILES: int = 1
@@ -663,11 +665,17 @@ func _update_views(delta: float) -> void:
 		var destination: Vector2 = motor.get_destination()
 		_destination_marker.position = Vector3(destination.x, 0.0, destination.y)
 	_update_swing(delta)
-	# 受擊：身體短暫閃紅。
+	# 受擊：身體短暫閃紅；閃避的無敵時間裡泛淡藍光。
 	if battle.step_hits_taken > 0:
 		_hurt_timer = HURT_FLASH_TIME
 	_hurt_timer = maxf(0.0, _hurt_timer - delta)
-	_body_material.emission_enabled = _hurt_timer > 0.0
+	_body_material.emission = HURT_COLOR if _hurt_timer > 0.0 else INVULNERABLE_COLOR
+	_body_material.emission_enabled = _hurt_timer > 0.0 or motor.is_invulnerable()
+
+
+## 玩家身體目前泛的光（沒有時是透明；情境用）。
+func body_glow() -> Color:
+	return _body_material.emission if _body_material.emission_enabled else Color.TRANSPARENT
 
 
 ## 橫掃（普攻的被動）：有這個被動的揮砍出手的那一幀亮起扇形（朝揮出的方向、半徑 = 當時的
@@ -694,7 +702,6 @@ func _build_player(class_data: Dictionary) -> void:
 	_body_material = StandardMaterial3D.new()
 	_body_material.albedo_color = Color(str(class_data.get("greybox_body_color", "ffffff")))
 	_body_material.roughness = 0.6
-	_body_material.emission = HURT_COLOR
 	_player_body.material_override = _body_material
 	var weapon_material: StandardMaterial3D = StandardMaterial3D.new()
 	weapon_material.albedo_color = Color(str(class_data.get("greybox_weapon_color", "ffffff")))

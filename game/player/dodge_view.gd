@@ -2,7 +2,7 @@ class_name DodgeView
 extends Node3D
 ## 閃避的灰盒特效（SX-37）：
 ## - 衝刺：沿路留下殘影（玩家身體形狀的半透明膠囊，起點一個、衝刺中每 GHOST_INTERVAL 秒一個），各自淡出。
-## - 瞬移：起點與落點各亮一道光柱，放大並淡出。
+## - 瞬移：起點與落點各亮一道光柱，放大並淡出；臉貼著牆留在原地時只有原地一道。
 ## 發動時呼叫音效（AudioManager.cue）。Arena 在 motor.dodge_count 變多的那一幀呼叫 trigger，每幀呼叫 sync；
 ## 暫停時 delta 為 0，特效停住。特效留得比衝刺本身（0.15 秒）久，截圖才拍得到。
 
@@ -61,7 +61,8 @@ func setup(motor: PlayerMotor, body: MeshInstance3D, body_color: Color) -> void:
 func trigger(motor: PlayerMotor) -> void:
 	if motor.dodge_kind == DodgeRules.KIND_BLINK:
 		_flash(0, motor.dodge_origin)
-		_flash(1, motor.position)
+		if motor.position != motor.dodge_origin:
+			_flash(1, motor.position)
 		AudioManager.cue(SFX_BLINK)
 	else:
 		_ghost(motor.dodge_origin)

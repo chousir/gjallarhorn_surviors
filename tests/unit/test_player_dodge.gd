@@ -1,7 +1,8 @@
 extends GutTest
 ## 閃避（SX-37，03-formulas.md 第 25 節）：PlayerMotor 的衝刺與瞬移、DodgeRules 的方向與落點、
-## Battle.move_player 的閃避（定身、選卡、沒有閃避的職業）、不影響詠唱。
-## 數值用手寫的設定（4 公尺、0.15 秒、冷卻 4 秒），不依賴資料檔的現行值。
+## Battle.move_player 的閃避（定身、選卡、沒有閃避的職業）、不影響詠唱、無敵時間的長短。
+## 數值用手寫的設定（4 公尺、0.15 秒、冷卻 4 秒、無敵 0.25 秒），不依賴資料檔的現行值。
+## 無敵時間裡各種傷害來源的處理在 test_dodge_invulnerable。
 
 const SPEED: float = 5.0
 const RADIUS: float = 0.45
@@ -9,8 +10,13 @@ const EPSILON: float = 0.001
 const DT: float = 1.0 / 60.0
 const PLAYER: Dictionary = {"move_speed": SPEED, "radius": RADIUS, "turn_rate": 14.0}
 const NAVIGATION: Dictionary = {"grid_margin": 0.05, "stuck_time": 0.5, "stuck_progress_ratio": 0.1}
-const DASH: Dictionary = {"kind": "dash", "distance": 4.0, "duration": 0.15, "cooldown": 4.0}
-const BLINK: Dictionary = {"kind": "blink", "distance": 4.0, "duration": 0.0, "cooldown": 4.0}
+const DASH: Dictionary = {
+	"kind": "dash", "distance": 4.0, "duration": 0.15, "cooldown": 4.0, "invulnerable": 0.25
+}
+const BLINK: Dictionary = {
+	"kind": "blink", "distance": 4.0, "duration": 0.0, "cooldown": 4.0, "invulnerable": 0.25
+}
+const FRAME_RATES: Array[float] = [1.0 / 30.0, 1.0 / 60.0, 1.0 / 144.0]
 ## 牆的左面在 x = 5（z −6～6），玩家貼著牆時圓心在 x = 5 − 半徑。
 const WALL_FACE: float = 5.0
 const LEFT: Vector2 = Vector2(-1.0, 0.0)
@@ -62,7 +68,7 @@ func _finish_dash(motor: PlayerMotor, delta: float, input: Vector2 = Vector2.ZER
 
 
 func test_dash_moves_the_distance_in_the_duration_at_any_frame_rate() -> void:
-	for delta: float in [1.0 / 30.0, 1.0 / 60.0, 1.0 / 144.0]:
+	for delta: float in FRAME_RATES:
 		var motor: PlayerMotor = _motor(DASH)
 		assert_eq(motor.try_dodge(LEFT), PlayerMotor.DodgeResult.OK, "可以衝刺")
 		assert_true(motor.is_dashing(), "衝刺中")
@@ -138,13 +144,64 @@ func test_blink_stops_before_an_obstacle() -> void:
 	assert_false(motor.map.overlaps_circle(motor.position, RADIUS), "落點不在牆裡")
 
 
-func test_blink_against_a_wall_does_nothing() -> void:
+func test_blink_against_a_wall_fires_in_place() -> void:
 	var motor: PlayerMotor = _motor(BLINK)
-	motor.position = Vector2(WALL_FACE - RADIUS, 0.0)
-	assert_eq(motor.try_dodge(RIGHT), PlayerMotor.DodgeResult.BLOCKED, "臉貼著牆不發動")
-	assert_eq(motor.position, Vector2(WALL_FACE - RADIUS, 0.0), "沒有移動")
-	assert_eq(motor.dodge_cooldown_left, 0.0, "不進冷卻")
-	assert_eq(motor.dodge_count, 0, "不算發動")
+	var against: Vector2 = Vector2(WALL_FACE - RADIUS, 0.0)
+	motor.position = against
+	motor.facing = LEFT
+	assert_eq(motor.try_dodge(RIGHT), PlayerMotor.DodgeResult.OK, "臉貼著牆照樣發動")
+	assert_eq(motor.position, against, "留在原地")
+	assert_eq(motor.dodge_origin, against, "特效的起點在原地")
+	assert_eq(motor.facing, RIGHT, "面向瞬移的方向")
+	assert_eq(motor.dodge_cooldown_left, 4.0, "進入冷卻")
+	assert_eq(motor.dodge_count, 1, "算發動")
+	assert_true(motor.is_invulnerable(), "照樣有無敵時間")
+	assert_eq(motor.try_dodge(RIGHT), PlayerMotor.DodgeResult.COOLDOWN, "再按是冷卻中")
+
+
+func test_battle_wall_blink_is_not_a_denial() -> void:
+	var battle: Battle = _battle("mage")
+	var motor: PlayerMotor = battle.motor
+	motor.configure_dodge(BLINK)
+	motor.map.add_box(Rect2(motor.position.x + RADIUS, motor.position.y - 3.0, 1.0, 6.0))
+	var start: Vector2 = motor.position
+	assert_eq(_press(battle, RIGHT), PlayerMotor.DodgeResult.OK, "臉貼著牆照樣發動")
+	assert_eq(motor.position, start, "留在原地")
+	assert_eq(battle.dodge_denials, 0, "不算拒絕（冷卻格不閃紅）")
+
+
+## 無敵從按下那一刻起算 0.25 秒：任何幀率下 0.249 秒仍無敵、0.25 秒時結束。
+func test_invulnerable_window_at_any_frame_rate() -> void:
+	for delta: float in FRAME_RATES:
+		for config: Dictionary in [DASH, BLINK]:
+			var label: String = "%s 每步 %.4f 秒" % [config["kind"], delta]
+			var motor: PlayerMotor = _motor(config)
+			assert_false(motor.is_invulnerable(), "%s：按下前不是無敵" % label)
+			motor.try_dodge(LEFT)
+			assert_true(motor.is_invulnerable(), "%s：按下就無敵" % label)
+			var elapsed: float = 0.0
+			while elapsed + delta <= 0.249:
+				motor.step(Vector2.ZERO, delta)
+				elapsed += delta
+			motor.step(Vector2.ZERO, 0.249 - elapsed)
+			assert_true(motor.is_invulnerable(), "%s：0.249 秒仍無敵" % label)
+			motor.step(Vector2.ZERO, 0.001)
+			assert_false(motor.is_invulnerable(), "%s：0.25 秒時結束" % label)
+
+
+func test_invulnerable_does_not_count_while_paused() -> void:
+	var motor: PlayerMotor = _motor(DASH)
+	motor.try_dodge(LEFT)
+	motor.step(Vector2.ZERO, 0.0)
+	assert_eq(motor.invulnerable_left, 0.25, "delta 0（暫停、選卡）不倒數")
+
+
+func test_no_invulnerability_when_zero() -> void:
+	var config: Dictionary = DASH.duplicate()
+	config["invulnerable"] = 0.0
+	var motor: PlayerMotor = _motor(config)
+	motor.try_dodge(LEFT)
+	assert_false(motor.is_invulnerable(), "invulnerable 0 = 沒有無敵")
 
 
 func test_blink_stays_inside_the_map() -> void:
@@ -189,6 +246,8 @@ func test_root_stops_a_dash() -> void:
 	motor.step(Vector2.ZERO, DT)
 	assert_false(motor.is_dashing(), "定身中止衝刺")
 	assert_eq(motor.position, stopped_at, "沒有再移動")
+	assert_true(motor.is_invulnerable(), "無敵不因定身縮短")
+	assert_almost_eq(motor.invulnerable_left, 0.25 - DT * 2.0, EPSILON, "照常倒數")
 
 
 func test_class_without_dodge() -> void:

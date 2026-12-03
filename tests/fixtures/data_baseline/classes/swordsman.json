@@ -29,7 +29,7 @@
 		"greybox_weapon_color": "999a9e",
 		"greybox_weapon_size": [0.12, 0.12, 1.1],
 		"pre_talent_passives": {},
-		"dodge": {"kind": "dash", "distance": 4.0, "duration": 0.15, "cooldown": 4.0},
+		"dodge": {"kind": "dash", "distance": 4.0, "duration": 0.15, "cooldown": 4.0, "invulnerable": 0.25},
 		"basic_attack": "sw_basic",
 		"cast_bars": false,
 		"default_start_skill": "sw_bash",

@@ -80,13 +80,13 @@
 				"cast_light": {"description": "普攻時在玩家位置產生動態光源（S1.2-06，礦坑的暗處用）。", "type": "boolean"},
 				"cast_light_color": {"description": "普攻光源的顏色（十六進位 RGB；沒寫是白色）。", "type": "string"},
 				"dodge": {
-					"description": "閃避（SX-37，D-22）：空白鍵或左 Shift。劍士衝刺、魔法師瞬移，都沒有無敵；冷卻不吃急速。方向照移動輸入，沒有輸入時照面向，點地移動中照目前的移動方向。定身中不能用。",
+					"description": "閃避（SX-37，D-22）：空白鍵或左 Shift。劍士衝刺、魔法師瞬移，按下後 invulnerable 秒內無敵（只擋傷害，定身、緩速照樣生效）；冷卻不吃急速。方向照移動輸入，沒有輸入時照面向，點地移動中照目前的移動方向。定身中不能用。",
 					"x-spec": "03-formulas.md 第 25 節",
 					"type": "object",
 					"additionalProperties": false,
-					"required": ["kind", "distance", "duration", "cooldown"],
+					"required": ["kind", "distance", "duration", "cooldown", "invulnerable"],
 					"properties": {
-						"kind": {"description": "dash = 衝刺（在 duration 秒內移動，碰到障礙物貼邊滑）；blink = 瞬移（瞬間到落點，路徑被障礙物或地圖邊界擋住就停在擋住之前）。", "type": "string", "enum": ["dash", "blink"]},
+						"kind": {"description": "dash = 衝刺（在 duration 秒內移動，碰到障礙物貼邊滑）；blink = 瞬移（瞬間到落點，路徑被障礙物或地圖邊界擋住就停在擋住之前；臉貼著牆時留在原地，照樣進冷卻與無敵）。", "type": "string", "enum": ["dash", "blink"]},
 						"distance": {
 							"description": "位移距離（固定，不受移速、緩速、水坑影響）。",
 							"x-unit": "公尺",
@@ -103,6 +103,12 @@
 							"description": "冷卻（不吃急速；選卡與暫停時不倒數）。",
 							"x-unit": "秒",
 							"x-impact": "調小 → 更常閃避，預警與包圍的威脅變小。",
+							"type": "number", "minimum": 0
+						},
+						"invulnerable": {
+							"description": "無敵時間，從按下的那一刻起算：接觸、投射物、預警、地圖危險、持續傷害都不扣 HP、不算被打中；定身、緩速照樣上身（那一下不給持續傷害）。0 = 沒有無敵；要比 cooldown 短（dodge_problems 檢查）。",
+							"x-unit": "秒",
+							"x-impact": "調大 → 閃避更能穿過攻擊；太大會讓預警與包圍形同虛設。",
 							"type": "number", "minimum": 0
 						}
 					}

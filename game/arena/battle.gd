@@ -515,6 +515,8 @@ func _step_hostile(delta: float) -> void:
 ## 裝備 DEF%、依 caps.damage_rounding 取整，最低 1。
 ## 持續傷害與地圖危險不走這裡、不取整。sources：與 raw_hits 同索引的來源 ID（DamageTakenLog；空 = 不記）。
 ## elements：與 raw_hits 同索引的元素（沒被迴避的那一下給玩家元素的異常狀態，PlayerStatuses）。
+## 閃避的無敵時間（SX-37）：迴避照擲；沒被迴避的那一下不扣護盾與 HP、不記統計、不顯示、不算被打中，
+## 只給定身、緩速（那一下沒有受到傷害，所以不給持續傷害）。優先於試煉場的測試無敵。
 func _take_hits(
 	raw_hits: PackedFloat32Array,
 	sources: PackedInt32Array = PackedInt32Array(),
@@ -526,11 +528,16 @@ func _take_hits(
 	var armor: float = stats.armor()
 	var reduction: float = stats.damage_reduction()
 	var def_pct: float = stats.def_percent()
+	var invulnerable: bool = motor.is_invulnerable()
 	for k: int in raw_hits.size():
 		var raw: float = raw_hits[k]
 		if combat_rng.chance(evasion):
 			step_misses += 1
 			damage_numbers.spawn(motor.position, 0.0, DamageNumberManager.KIND_MISS)
+			continue
+		if invulnerable:
+			if k < elements.size():
+				_apply_control(elements[k], sources[k] if k < sources.size() else -1)
 			continue
 		var mitigated: float = Formulas.damage_taken(
 			raw,
@@ -557,11 +564,21 @@ func _take_hits(
 				player_statuses.apply(spec, mitigated, sources[k] if k < sources.size() else -1)
 
 
+## 無敵時間裡被打中：元素的異常狀態只給定身、緩速。
+func _apply_control(element: String, source: int) -> void:
+	if not element_table.has(element):
+		return
+	var spec: Variant = element_table[element].get("status", {})
+	if spec is Dictionary and str((spec as Dictionary).get("id", "")) != PlayerStatuses.DOT:
+		player_statuses.apply(spec, 0.0, source)
+
+
 ## 異常狀態的倒數與持續傷害：護盾照常吸收、記在命中那一招名下；不擲迴避、不再扣護甲，
-## 不算「被打中」（不觸發神祇的受傷效果）。關掉玩家受傷（除錯無敵）時照樣倒數，只是不扣血。
+## 不算「被打中」（不觸發神祇的受傷效果）。關掉玩家受傷（除錯無敵）或閃避的無敵時間裡照樣倒數
+## （那幾下作廢），只是不扣血。
 func _take_status_ticks(delta: float) -> void:
 	player_statuses.step(delta)
-	if not player_damage_enabled:
+	if not player_damage_enabled or motor.is_invulnerable():
 		return
 	for k: int in player_statuses.step_ticks.size():
 		if is_over():

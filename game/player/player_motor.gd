@@ -9,17 +9,18 @@ extends RefCounted
 ## - 朝向跟隨移動方向，站著不動時保持原本的朝向。
 ## 閃避（SX-37，03-formulas.md 第 25 節；計算在 DodgeRules）：
 ## - 衝刺：duration 秒內等速移動 distance 公尺，期間不吃移動輸入；每一小段照常 resolve_circle 貼邊滑。
-## - 瞬移：瞬間到落點（路徑被擋就停在擋住之前）；落點太近（臉貼著牆）不發動、不進冷卻。
+## - 瞬移：瞬間到落點（路徑被擋就停在擋住之前）；落點太近（臉貼著牆）時留在原地，照樣算發動。
+## - 無敵：按下起 dodge_invulnerable 秒（獨立倒數，定身中止衝刺也不縮短）；只擋傷害，由 Battle 判斷。
 ## - 距離固定，不受移速、緩速、水坑影響；冷卻不吃急速，只在 step 裡倒數（選卡、暫停時不動）。
 ## - 點地移動中閃避：閃避結束後重新規劃到原本的目的地（不走回已經越過的轉折點）。
 ## 不依賴場景樹；顯示由 Arena 讀取 position 與 facing。
 
 ## try_dodge 的結果。UNAVAILABLE：這個職業沒有閃避，或現在不能操作（Battle 判斷）。
-enum DodgeResult { OK, UNAVAILABLE, COOLDOWN, ROOTED, BLOCKED }
+enum DodgeResult { OK, UNAVAILABLE, COOLDOWN, ROOTED }
 
 ## 移動量小於這個值視為沒有移動（不更新朝向、不累計卡住）。
 const MOVE_EPSILON: float = 0.000001
-## 衝刺剩下的時間小於這個值就算結束（固定步長累減的浮點誤差）。
+## 衝刺、無敵剩下的時間小於這個值就算結束（固定步長累減的浮點誤差）。
 const DASH_TIME_EPSILON: float = 0.000001
 
 var map: ArenaMap
@@ -44,6 +45,10 @@ var dodge_kind: String = ""
 var dodge_distance: float = 0.0
 var dodge_duration: float = 0.0
 var dodge_cooldown: float = 0.0
+## 發動後的無敵秒數（0 = 沒有無敵）。
+var dodge_invulnerable: float = 0.0
+## 無敵剩下的秒數（0 = 不是無敵）。
+var invulnerable_left: float = 0.0
 ## 閃避冷卻剩下的秒數（0 = 可以用）。
 var dodge_cooldown_left: float = 0.0
 ## 衝刺剩下的秒數（0 = 沒有在衝刺）。
@@ -73,16 +78,22 @@ func _init(arena_map: ArenaMap, player: Dictionary, navigation: Dictionary) -> v
 	position = map.resolve_circle(map.spawn, radius)
 
 
-## 閃避的設定（data/classes/ 的 dodge：{kind, distance, duration, cooldown}）。空字典 = 沒有閃避。
+## 閃避的設定（data/classes/ 的 dodge：{kind, distance, duration, cooldown, invulnerable}）。
+## 空字典 = 沒有閃避。
 func configure_dodge(config: Dictionary) -> void:
 	dodge_kind = str(config.get("kind", ""))
 	dodge_distance = float(config.get("distance", 0.0))
 	dodge_duration = float(config.get("duration", 0.0))
 	dodge_cooldown = float(config.get("cooldown", 0.0))
+	dodge_invulnerable = float(config.get("invulnerable", 0.0))
 
 
 func is_dashing() -> bool:
 	return dash_time_left > 0.0
+
+
+func is_invulnerable() -> bool:
+	return invulnerable_left > 0.0
 
 
 ## 發動閃避（定身、選卡等由 Battle.move_player 先擋）。input_direction 同 step；回傳 DodgeResult。
@@ -101,9 +112,9 @@ func try_dodge(input_direction: Vector2) -> int:
 		var landing: Vector2 = DodgeRules.blink_landing(
 			map, position, direction, dodge_distance, radius
 		)
-		if landing.distance_to(position) < DodgeRules.LANDING_PRECISION:
-			return DodgeResult.BLOCKED
-		position = landing
+		# 臉貼著牆時落點離原地不到 1 公分：留在原地（不留下浮點的微小位移），照樣算發動。
+		if landing.distance_to(position) >= DodgeRules.LANDING_PRECISION:
+			position = landing
 	else:
 		_dash_direction = direction
 		dash_time_left = dodge_duration
@@ -111,6 +122,7 @@ func try_dodge(input_direction: Vector2) -> int:
 		clear_destination()
 	facing = direction
 	dodge_cooldown_left = dodge_cooldown
+	invulnerable_left = dodge_invulnerable
 	dodge_count += 1
 	dodge_origin = origin
 	if dodge_kind == DodgeRules.KIND_BLINK:
@@ -149,6 +161,9 @@ func step(input_direction: Vector2, delta: float) -> void:
 	if delta <= 0.0:
 		return
 	dodge_cooldown_left = maxf(dodge_cooldown_left - delta, 0.0)
+	invulnerable_left -= delta
+	if invulnerable_left <= DASH_TIME_EPSILON:
+		invulnerable_left = 0.0
 	if is_dashing():
 		_step_dash(delta)
 		return
