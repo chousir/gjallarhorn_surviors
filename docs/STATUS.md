@@ -7,7 +7,8 @@
 ## 目前位置
 
 - **階段**：1～6、3A、3B、6A～6E 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；回歸 `phase-06d-balance.md`、`phase-06e-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的工作包。
-- **下一個工作包**：**WP6F.1** 屬性與種族的資料模型（`phase-06f-elements-races.md`）。順序 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- **下一個工作包**：**WP6F.2** 傷害的相剋（`phase-06f-elements-races.md`）。順序 6F（剩 4）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- 屬性與種族（SX-38）：`data/combat/elements.json`（七屬性、八種族）；命中狀態 `monsters/statuses.json` 的 `hit_statuses`（招式寫 `status`，不繼承怪物屬性）；命中管線只帶狀態 ID，屬性在 6F.3 接上。
 - 3D 地形與鏡頭的評估 `docs/reports/3d-terrain-evaluation.md`。
 - 鏡頭：`CameraMath`、`ViewFrame`（yaw 0 回傳原值）；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。生怪全收 `ViewFrame`，遊戲內來自 `Arena.view_frame()`（跟著鏡頭的 yaw）。`FollowCamera` 遠征與主城都能操作，WASD 相對鏡頭；鏡頭設定在帳號檔的 `settings`。
 - 閃避（SX-37）：職業檔 `dodge`、`DodgeRules`、`PlayerMotor.try_dodge`、`Battle.move_player` 的 `dodge`（拒絕數 `dodge_denials`）；`Arena` 讀事件（別改查 `Input`）。無敵 `PlayerMotor.is_invulnerable()`，承傷只有 `Battle._take_hits`、`_take_status_ticks`、`MapHazards.apply_player_hits` 三處（新的扣血路徑要接上）。bot 的閃避門檻在 `tools/balance_profiles.json` 的 `bot_dodge`（不閃避的對照見 `dev-notes.md`）。

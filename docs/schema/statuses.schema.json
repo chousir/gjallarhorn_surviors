@@ -1,0 +1,113 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "命中狀態",
+	"description": "data/monsters/statuses.json：怪物招式命中玩家時給的異常狀態（招式與餘燼的 status 欄位指向這裡的 ID；03-formulas.md 第 9.1 節）與玩家異常狀態的共用參數。屬性不決定狀態（SX-38）。",
+	"x-spec": "SX-38",
+	"x-data": [
+		"data/monsters/statuses.json"
+	],
+	"type": "object",
+	"additionalProperties": false,
+	"required": [
+		"balance"
+	],
+	"properties": {
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"hit_statuses",
+				"player_statuses"
+			],
+			"properties": {
+				"hit_statuses": {
+					"description": "狀態 ID → 設定。",
+					"type": "object",
+					"additionalProperties": {
+						"description": "一種命中狀態。",
+						"type": "object",
+						"additionalProperties": false,
+						"required": [
+							"color",
+							"effect"
+						],
+						"properties": {
+							"color": {
+								"description": "帶這個狀態的招式的預警顏色（16 進位 RGB）。",
+								"type": "string"
+							},
+							"effect": {
+								"description": "給玩家的狀態（PlayerStatuses.apply 的參數）。",
+								"type": "object",
+								"additionalProperties": false,
+								"required": [
+									"id",
+									"duration"
+								],
+								"properties": {
+									"id": {
+										"description": "狀態種類：slow 緩速、root 定身、dot 持續傷害。",
+										"enum": [
+											"slow",
+											"root",
+											"dot"
+										]
+									},
+									"kind": {
+										"description": "dot 的種類（顯示名稱 PLAYER_STATUS_ 加大寫）：burn 燃燒、poison 中毒、corrosion 侵蝕。",
+										"enum": [
+											"burn",
+											"poison",
+											"corrosion"
+										]
+									},
+									"strength": {
+										"description": "slow 的緩速比例（0～1；移動速度 × (1 − strength)）。",
+										"type": "number",
+										"minimum": 0,
+										"maximum": 1
+									},
+									"ratio": {
+										"description": "dot 的總傷害 = 那一下實際受到的傷害 × ratio，在 duration 內平均扣完。",
+										"type": "number",
+										"minimum": 0
+									},
+									"duration": {
+										"description": "持續秒數（定身另受 player_statuses.root_max 限制）。",
+										"type": "number",
+										"minimum": 0,
+										"x-unit": "秒"
+									}
+								}
+							}
+						}
+					}
+				},
+				"player_statuses": {
+					"description": "玩家異常狀態的共用參數。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"tick",
+						"root_max"
+					],
+					"properties": {
+						"tick": {
+							"description": "持續傷害與毒池每下的間隔。",
+							"type": "number",
+							"minimum": 0,
+							"x-unit": "秒"
+						},
+						"root_max": {
+							"description": "定身最多幾秒（不論狀態寫多久）。",
+							"type": "number",
+							"minimum": 0,
+							"x-unit": "秒"
+						}
+					}
+				}
+			}
+		}
+	}
+}

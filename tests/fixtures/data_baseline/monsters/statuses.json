@@ -1,0 +1,13 @@
+{
+	"balance": {
+		"hit_statuses": {
+			"burn": {"color": "ff7a2a", "effect": {"id": "dot", "kind": "burn", "ratio": 0.3, "duration": 3.0}},
+			"chill": {"color": "7fd0ff", "effect": {"id": "slow", "strength": 0.4, "duration": 2.5}},
+			"poison": {"color": "7ad04a", "effect": {"id": "dot", "kind": "poison", "ratio": 0.4, "duration": 4.0}},
+			"root": {"color": "c8a050", "effect": {"id": "root", "duration": 0.4}},
+			"gust": {"color": "b8f0d8", "effect": {"id": "slow", "strength": 0.3, "duration": 2.0}},
+			"corrosion": {"color": "a060ff", "effect": {"id": "dot", "kind": "corrosion", "ratio": 0.3, "duration": 3.0}}
+		},
+		"player_statuses": {"tick": 0.5, "root_max": 0.6}
+	}
+}

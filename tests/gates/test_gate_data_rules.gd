@@ -7,11 +7,21 @@ extends GutTest
 ## - 職業的閃避（SX-37）：距離與冷卻 > 0；衝刺的時間 > 0、瞬移的時間 = 0。
 ## - ID 前綴（02-naming.md）：神祇 god_、寵物 pet_、主城 NPC npc_、寶箱道具 elx_／bls_／dish_。
 ##   技能、怪物、地圖、被動、卡片的前綴在 test_data_schema 與 test_data_schema_gear。
+## - 屬性與種族（SX-38）：怪物有合法的 race 與 element、沒有 family；招式與技能的 element、status 合法。
+## - 命名表：資料裡前綴是 NAMED_PREFIXES 的 ID，以及屬性、種族的 ID，都列在 02-naming.md。
 
 const DataRules = preload("res://tests/gates/data_rules.gd")
 const RUN_ITEMS_PATH: String = "res://data/draft/run_items.json"
 const PETS_PATH: String = "res://data/pets.json"
 const MONSTERS_DIR: String = "res://data/monsters/"
+const ABILITIES_PATH: String = "res://data/monsters/abilities.json"
+const NAMING_PATH: String = "res://docs/design/02-naming.md"
+const DATA_ROOT: String = "res://data"
+## 命名表要列出的資料 ID 前綴（CLAUDE.md 的程式慣例）；卡片 card_ 由怪物 ID 組成，不另列。
+const NAMED_PREFIXES: PackedStringArray = [
+	"sw_", "mg_", "mob_", "mini_", "boss_", "god_", "pet_", "npc_", "map_", "hub_"
+]
+const TEST_ID_MARK: String = "_test_"
 const SAMPLE_MAPS: Dictionary = {
 	"map_a": {"minibosses": ["mini_a1", "mini_a2"], "calamity": "boss_a"},
 	"map_b": {"minibosses": ["mini_b1"], "calamity": "boss_b"},
@@ -242,3 +252,128 @@ func test_class_dodge() -> void:
 	assert_gt(GameData.classes.size(), 0, "讀到職業")
 	var problems: PackedStringArray = DataRules.dodge_problems(GameData.classes)
 	assert_eq(problems, PackedStringArray(), "\n".join(problems))
+
+
+func test_self_check_element_race() -> void:
+	var elements: PackedStringArray = ["neutral", "fire", "earth"]
+	var races: PackedStringArray = ["animal", "demon"]
+	var statuses: PackedStringArray = ["burn"]
+	var good: Array = [
+		{
+			"id": "boss_a",
+			"race": "demon",
+			"element": "fire",
+			"skills": [{"id": "cone", "element": "fire", "status": "burn"}, "summon"],
+			"phases": [{"skills": [{"id": "slam", "element": "earth"}]}],
+		},
+		{"id": "mob_a", "race": "animal", "element": "neutral", "skills": ["charge"]},
+	]
+	var library: Array = [{"id": "pool", "params": {"element": "fire", "status": "burn"}}]
+	var skills: Array = [{"id": "mg_a", "element": "fire"}]
+	assert_eq(
+		DataRules.element_race_problems(good, library, skills, elements, races, statuses),
+		PackedStringArray(),
+		"好樣本通過"
+	)
+	var old: Array = good.duplicate(true)
+	old[1]["family"] = "beast"
+	old[1]["race"] = "beast"
+	assert_eq(
+		DataRules.element_race_problems(old, library, skills, elements, races, statuses).size(),
+		2,
+		"舊欄位 family 與不合法的種族擋下"
+	)
+	var no_element: Array = good.duplicate(true)
+	no_element[1].erase("element")
+	assert_eq(
+		(
+			DataRules
+			. element_race_problems(no_element, library, skills, elements, races, statuses)
+			. size()
+		),
+		1,
+		"怪物沒寫屬性擋下"
+	)
+	var bad_skill: Array = good.duplicate(true)
+	bad_skill[0]["phases"][0]["skills"][0]["element"] = "frost"
+	bad_skill[0]["skills"][0]["status"] = "chill"
+	assert_eq(
+		(
+			DataRules
+			. element_race_problems(bad_skill, library, skills, elements, races, statuses)
+			. size()
+		),
+		2,
+		"招式的舊屬性與不存在的狀態擋下"
+	)
+	var bad_library: Array = [{"id": "pool", "params": {"element": "shadow"}}]
+	var bad_player: Array = [{"id": "mg_a", "element": "lightning"}]
+	assert_eq(
+		(
+			DataRules
+			. element_race_problems(good, bad_library, bad_player, elements, races, statuses)
+			. size()
+		),
+		2,
+		"技能庫與玩家技能的不合法屬性擋下"
+	)
+
+
+func test_element_race() -> void:
+	var monsters: Array = []
+	for file: String in DirAccess.get_files_at(MONSTERS_DIR):
+		if not file.ends_with(".json") or MONSTERS_DIR + file == ABILITIES_PATH:
+			continue
+		var data: Dictionary = _read_json(MONSTERS_DIR + file)
+		for key: String in data:
+			if data[key] is Array:
+				monsters.append_array(data[key])
+	var abilities: Array = _read_json(ABILITIES_PATH).get("abilities", [])
+	var elements: PackedStringArray = PackedStringArray(GameData.balance.get("elements", {}).keys())
+	var races: PackedStringArray = PackedStringArray(GameData.balance.get("races", []))
+	var statuses: PackedStringArray = PackedStringArray(
+		GameData.balance.get("hit_statuses", {}).keys()
+	)
+	assert_eq(elements.size(), 7, "七屬性")
+	assert_eq(races.size(), 8, "八種族")
+	assert_gt(monsters.size(), 0, "讀到怪物")
+	assert_gt(statuses.size(), 0, "讀到命中狀態")
+	var problems: PackedStringArray = DataRules.element_race_problems(
+		monsters, abilities, GameData.skills.values(), elements, races, statuses
+	)
+	assert_eq(problems, PackedStringArray(), "\n".join(problems))
+
+
+func test_self_check_naming() -> void:
+	var doc: String = "| 劍士 | `sw_basic` |\n| 火 | `fire` |"
+	assert_eq(DataRules.naming_problems(["sw_basic", "fire"], doc), PackedStringArray(), "好樣本通過")
+	assert_eq(DataRules.naming_problems(["sw_bash", "sw_basi"], doc).size(), 2, "沒列的 ID 擋下（要完整比對）")
+
+
+func test_ids_listed_in_naming() -> void:
+	var ids: Dictionary = {}
+	for path: String in DataLoader.list_json_files(DATA_ROOT):
+		_collect_ids(DataLoader.load_json_dictionary(path), ids)
+	for element: Variant in GameData.balance.get("elements", {}):
+		ids[str(element)] = true
+	for race: Variant in GameData.balance.get("races", []):
+		ids[str(race)] = true
+	assert_gt(ids.size(), 50, "收到資料 ID")
+	var doc: String = FileAccess.get_file_as_string(NAMING_PATH)
+	var problems: PackedStringArray = DataRules.naming_problems(PackedStringArray(ids.keys()), doc)
+	assert_eq(problems, PackedStringArray(), "\n".join(problems))
+
+
+## 收集 value 裡（任意深度）物件的 id，只收前綴是 NAMED_PREFIXES、而且不是測試用的。
+func _collect_ids(value: Variant, ids: Dictionary) -> void:
+	if value is Dictionary:
+		var id: Variant = (value as Dictionary).get("id")
+		if id is String and not (id as String).contains(TEST_ID_MARK):
+			for prefix: String in NAMED_PREFIXES:
+				if (id as String).begins_with(prefix):
+					ids[id] = true
+		for child: Variant in (value as Dictionary).values():
+			_collect_ids(child, ids)
+	elif value is Array:
+		for child: Variant in value:
+			_collect_ids(child, ids)

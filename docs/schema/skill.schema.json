@@ -74,9 +74,9 @@
 		},
 		"range_style": {"description": "施放距離的種類：melee（近戰）、ranged（遠程）、aura（自身周圍）。", "x-spec": "SX-28", "enum": ["melee", "ranged", "aura"]},
 		"element": {
-			"description": "屬性（只用來顯示；玩家沒有元素傷害系統）。",
-			"x-spec": "SX-28",
-			"enum": ["neutral", "fire", "frost", "lightning", "poison", "earth", "wind", "shadow"]
+			"description": "屬性（data/combat/elements.json 的七屬性；名稱鍵 ELEMENT_ 加大寫）。",
+			"x-spec": "SX-38",
+			"enum": ["neutral", "water", "earth", "fire", "wind", "holy", "dark"]
 		},
 		"target_rule": {
 			"description": "目標規則：single、multi、all_in_area、line、chain、projectile_path、self。",

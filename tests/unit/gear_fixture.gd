@@ -29,5 +29,6 @@ static func unslotted_catalog() -> GearCatalog:
 	for entry: Variant in data.get("cards", []):
 		if entry is Dictionary:
 			(entry as Dictionary).erase("slots")
+	data[CardCatalog.KEY_RACES] = GameData.balance.get(CardCatalog.KEY_RACES, [])
 	catalog.cards = CardCatalog.new(data)
 	return catalog

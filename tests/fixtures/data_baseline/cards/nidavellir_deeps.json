@@ -12,18 +12,18 @@
 			"slots": ["head"],
 			"effects": [{"stat": "dex", "value": 3}, {"stat": "crit_bonus", "value": 0.02}]
 		},
-		{"id": "card_mob_slag", "slots": ["weapon"], "effects": [{"stat": "damage_vs:construct", "value": 0.15}]},
+		{"id": "card_mob_slag", "slots": ["weapon"], "effects": [{"stat": "damage_vs:formless", "value": 0.15}]},
 		{"id": "card_mob_vein_worm", "slots": ["bottom"], "effects": [{"stat": "hp_pct", "value": 0.04}, {"stat": "vit", "value": 2}]},
 		{"id": "card_mob_rust_golem", "slots": ["armor"], "effects": [{"stat": "vit", "value": 3}, {"stat": "hp_pct", "value": 0.05}]},
 		{"id": "card_mob_shade_draugr", "slots": ["boots"], "effects": [{"stat": "move_speed_bonus", "value": 0.04}]},
 		{"id": "card_mini_forge_warden", "slots": ["armor"], "effects": [{"stat": "dot_bonus", "value": 0.15}]},
-		{"id": "card_mini_great_worm", "slots": ["weapon"], "effects": [{"stat": "damage_vs:beast", "value": 0.15}]},
+		{"id": "card_mini_great_worm", "slots": ["weapon"], "effects": [{"stat": "damage_vs:insect", "value": 0.15}]},
 		{
 			"id": "card_mini_rune_golem",
 			"slots": ["shield"],
 			"effects": [{"stat": "armor", "value": 1.5}, {"stat": "vit", "value": 2}]
 		},
-		{"id": "card_mini_fallen_smith", "slots": ["weapon"], "effects": [{"stat": "damage_vs:humanoid", "value": 0.15}]},
+		{"id": "card_mini_fallen_smith", "slots": ["weapon"], "effects": [{"stat": "damage_vs:human", "value": 0.15}]},
 		{
 			"id": "card_boss_fafnir_shade",
 			"slots": ["accessory"],

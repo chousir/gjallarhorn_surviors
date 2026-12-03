@@ -123,9 +123,17 @@ static func stat_name(stat: String) -> String:
 		var target: String = stat.substr(StatIds.DAMAGE_VS_PREFIX.length())
 		return (
 			TranslationServer.translate("UI_GEAR_STATNAME_DAMAGE_VS")
-			% TranslationServer.translate("CARD_TARGET_" + target.to_upper())
+			% TranslationServer.translate(target_name_key(target))
 		)
 	return TranslationServer.translate("UI_GEAR_STATNAME_" + stat.to_upper())
+
+
+## 「對某種怪的傷害」目標的名稱鍵：種族是 RACE_，階級是 CARD_TARGET_。
+static func target_name_key(target: String) -> String:
+	var races: Variant = GameData.balance.get(CardCatalog.KEY_RACES, [])
+	if races is Array and (races as Array).has(target):
+		return "RACE_" + target.to_upper()
+	return "CARD_TARGET_" + target.to_upper()
 
 
 ## 比較列的一個值（百分比類 × 100 加 %；護甲一位小數；其他整數，戰備值有小數時一位）。

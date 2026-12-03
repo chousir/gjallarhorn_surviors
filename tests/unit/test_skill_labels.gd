@@ -80,7 +80,7 @@ func test_tooltip_second_line() -> void:
 	var lines: PackedStringArray = SkillTooltip.lines(battle, skill)
 	assert_string_contains(lines[0], tr("SKILL_MG_CHAIN_LIGHTNING_NAME"), "第一行是名稱")
 	assert_eq(lines[1], "多目標・魔法／吃 MATK・遠程", "連鎖閃電：類型・傷害種類・距離")
-	assert_eq(lines[2], "雷屬性・連鎖", "連鎖閃電：屬性・目標規則")
+	assert_eq(lines[2], "風屬性・連鎖", "連鎖閃電：屬性・目標規則")
 	var basic: PackedStringArray = SkillTooltip.basic_lines(battle)
 	assert_eq(basic[0], tr("SKILL_MG_BASIC_NAME"), "普攻第一行是名稱")
 	assert_eq(basic[1], "單體・魔法／吃 MATK・遠程", "魔力彈")

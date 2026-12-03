@@ -1,0 +1,159 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "屬性與種族",
+	"description": "data/combat/elements.json：七屬性與八種族（SX-38）。怪物、怪物招式、玩家技能的 element 與怪物的 race 都要是這裡的 ID；名稱走翻譯表（ELEMENT_、RACE_ 加大寫 ID）。",
+	"x-spec": "SX-38",
+	"x-data": [
+		"data/combat/elements.json"
+	],
+	"type": "object",
+	"additionalProperties": false,
+	"required": [
+		"balance"
+	],
+	"properties": {
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"elements",
+				"races"
+			],
+			"properties": {
+				"elements": {
+					"description": "屬性 ID → 設定。沒寫屬性的技能與招式是無屬性（neutral）。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"neutral",
+						"water",
+						"earth",
+						"fire",
+						"wind",
+						"holy",
+						"dark"
+					],
+					"properties": {
+						"neutral": {
+							"description": "無屬性（名稱鍵 ELEMENT_NEUTRAL）。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"color"
+							],
+							"properties": {
+								"color": {
+									"description": "顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。",
+									"type": "string"
+								}
+							}
+						},
+						"water": {
+							"description": "水屬性（名稱鍵 ELEMENT_WATER）。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"color"
+							],
+							"properties": {
+								"color": {
+									"description": "顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。",
+									"type": "string"
+								}
+							}
+						},
+						"earth": {
+							"description": "地屬性（名稱鍵 ELEMENT_EARTH）。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"color"
+							],
+							"properties": {
+								"color": {
+									"description": "顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。",
+									"type": "string"
+								}
+							}
+						},
+						"fire": {
+							"description": "火屬性（名稱鍵 ELEMENT_FIRE）。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"color"
+							],
+							"properties": {
+								"color": {
+									"description": "顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。",
+									"type": "string"
+								}
+							}
+						},
+						"wind": {
+							"description": "風屬性（名稱鍵 ELEMENT_WIND）。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"color"
+							],
+							"properties": {
+								"color": {
+									"description": "顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。",
+									"type": "string"
+								}
+							}
+						},
+						"holy": {
+							"description": "聖屬性（名稱鍵 ELEMENT_HOLY）。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"color"
+							],
+							"properties": {
+								"color": {
+									"description": "顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。",
+									"type": "string"
+								}
+							}
+						},
+						"dark": {
+							"description": "暗屬性（名稱鍵 ELEMENT_DARK）。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"color"
+							],
+							"properties": {
+								"color": {
+									"description": "顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。",
+									"type": "string"
+								}
+							}
+						}
+					}
+				},
+				"races": {
+					"description": "種族 ID（怪物的 race；魔物卡片「對某種族的傷害」的目標）。",
+					"type": "array",
+					"minItems": 8,
+					"maxItems": 8,
+					"items": {
+						"enum": [
+							"formless",
+							"animal",
+							"plant",
+							"insect",
+							"demon",
+							"human",
+							"divine",
+							"dragon"
+						]
+					}
+				}
+			}
+		}
+	}
+}

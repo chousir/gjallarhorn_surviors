@@ -82,11 +82,13 @@ var hostile: HostileProjectiles
 var hazards: HazardField = HazardField.new()
 ## 地圖檔 hazards 的礦車與落石（MapHazards.attach；沒有時是 null）。
 var map_hazards: MapHazards = null
-## 玩家的異常狀態（怪物招式的元素命中時給）與元素表（平衡區段 elements：元素 ID → color、status）。
+## 玩家的異常狀態（怪物招式命中時給，招式的 status 欄位）。
 var player_statuses: PlayerStatuses = PlayerStatuses.new({})
 ## 閃避按了但沒發動（冷卻中、定身、瞬移被擋）的次數；介面用它的變化提示。
 var dodge_denials: int = 0
+## 屬性表（平衡區段 elements：屬性 ID → color）與命中狀態表（hit_statuses：狀態 ID → color、effect）。
 var element_table: Dictionary = {}
+var status_table: Dictionary = {}
 ## 頭目的貼身範圍（身體半徑之外再加的距離；平衡區段 boss_ai.close_reach，沒有時 0 = 不啟用）。
 var boss_close_reach: float = 0.0
 ## 這一場的怪物種類表：傳進來的清單 + 各種一般怪的菁英版（EliteRoster）。索引 = EnemyManager 的種類索引。
@@ -206,8 +208,8 @@ var periodic_heal_timer: float = 0.0
 
 ## 種類索引 → 掉落的經驗值。
 var _type_xp: PackedFloat32Array = []
-## 種類索引 → 種族（data/monsters/ 的 family；魔物卡片的「對某種怪的傷害」）。
-var _type_families: PackedStringArray = []
+## 種類索引 → 種族（data/monsters/ 的 race；魔物卡片的「對某種怪的傷害」）。
+var _type_races: PackedStringArray = []
 var _weapon_intervals: Dictionary[String, float] = {}
 ## 施法時是否產生動態光源（data/classes/ 的 cast_light，魔法師，S1.2-06）。
 var _cast_light: bool = false
@@ -267,6 +269,7 @@ func _init(
 	boss_close_reach = float(_section(balance, "boss_ai").get("close_reach", 0.0))
 	player_statuses = PlayerStatuses.new(_section(balance, "player_statuses"))
 	element_table = _section(balance, "elements")
+	status_table = _section(balance, "hit_statuses")
 	hostile = HostileProjectiles.new(
 		map, int(_section(balance, "projectiles").get("hostile_capacity", 0))
 	)
@@ -324,7 +327,7 @@ func _init(
 		_type_xp.append(float(monster.get("xp", 0.0)))
 		type_rank_ids.append(str(monster.get("rank", EliteRoster.RANK_NORMAL)))
 		type_card_monsters.append(str(monster.get(EliteRoster.KEY_BASE, monster.get("id", ""))))
-		_type_families.append(str(monster.get("family", "")))
+		_type_races.append(str(monster.get("race", "")))
 		type_levels.append(int(monster.get("level", 1)))
 	timings.resize(TIMING_COUNT)
 
@@ -404,8 +407,8 @@ func step(delta: float, view: ViewFrame) -> void:
 			god.on_player_hit(self, enemy)
 	if player_damage_enabled:
 		_take_hits(enemies.step_hits, damage_taken.contact_sources(enemies.step_hit_types))
-		_take_hits(hostile.step_hits, hostile.step_hit_sources, hostile.step_hit_elements)
-		_take_hits(hazards.step_hits, hazards.step_hit_sources, hazards.step_hit_elements)
+		_take_hits(hostile.step_hits, hostile.step_hit_sources, hostile.step_hit_statuses)
+		_take_hits(hazards.step_hits, hazards.step_hit_sources, hazards.step_hit_statuses)
 		if map_hazards != null:
 			map_hazards.apply_player_hits(self)
 	_take_status_ticks(delta)
@@ -514,13 +517,13 @@ func _step_hostile(delta: float) -> void:
 ## 每一下先擲迴避（成功 = Miss，傷害 0，在玩家頭上顯示 Miss），否則扣固定護甲、乘百分比減傷與
 ## 裝備 DEF%、依 caps.damage_rounding 取整，最低 1。
 ## 持續傷害與地圖危險不走這裡、不取整。sources：與 raw_hits 同索引的來源 ID（DamageTakenLog；空 = 不記）。
-## elements：與 raw_hits 同索引的元素（沒被迴避的那一下給玩家元素的異常狀態，PlayerStatuses）。
+## statuses：與 raw_hits 同索引的異常狀態 ID（status_table；沒被迴避的那一下給玩家，PlayerStatuses）。
 ## 閃避的無敵時間（SX-37）：迴避照擲；沒被迴避的那一下不扣護盾與 HP、不記統計、不顯示、不算被打中，
 ## 只給定身、緩速（那一下沒有受到傷害，所以不給持續傷害）。優先於試煉場的測試無敵。
 func _take_hits(
 	raw_hits: PackedFloat32Array,
 	sources: PackedInt32Array = PackedInt32Array(),
-	elements: PackedStringArray = PackedStringArray()
+	statuses: PackedStringArray = PackedStringArray()
 ) -> void:
 	if raw_hits.is_empty() or is_over():
 		return
@@ -536,8 +539,8 @@ func _take_hits(
 			damage_numbers.spawn(motor.position, 0.0, DamageNumberManager.KIND_MISS)
 			continue
 		if invulnerable:
-			if k < elements.size():
-				_apply_control(elements[k], sources[k] if k < sources.size() else -1)
+			if k < statuses.size():
+				_apply_control(statuses[k], sources[k] if k < sources.size() else -1)
 			continue
 		var mitigated: float = Formulas.damage_taken(
 			raw,
@@ -558,17 +561,17 @@ func _take_hits(
 		step_hits_taken += 1
 		if god != null and dealt > 0.0:
 			god.on_player_damaged(self, dealt)
-		if k < elements.size() and element_table.has(elements[k]):
-			var spec: Variant = element_table[elements[k]].get("status", {})
+		if k < statuses.size() and status_table.has(statuses[k]):
+			var spec: Variant = status_table[statuses[k]].get("effect", {})
 			if spec is Dictionary:
 				player_statuses.apply(spec, mitigated, sources[k] if k < sources.size() else -1)
 
 
-## 無敵時間裡被打中：元素的異常狀態只給定身、緩速。
-func _apply_control(element: String, source: int) -> void:
-	if not element_table.has(element):
+## 無敵時間裡被打中：異常狀態只給定身、緩速。
+func _apply_control(status: String, source: int) -> void:
+	if not status_table.has(status):
 		return
-	var spec: Variant = element_table[element].get("status", {})
+	var spec: Variant = status_table[status].get("effect", {})
 	if spec is Dictionary and str((spec as Dictionary).get("id", "")) != PlayerStatuses.DOT:
 		player_statuses.apply(spec, 0.0, source)
 
@@ -939,11 +942,11 @@ func _apply_starter_gear(class_data: Dictionary) -> void:
 ## 沒有任何這類加成時清空（HitLog 當作 1.0，不多乘）。
 func _refresh_type_multipliers() -> void:
 	var multipliers: PackedFloat32Array = []
-	multipliers.resize(_type_families.size())
+	multipliers.resize(_type_races.size())
 	var any: bool = false
-	for k: int in _type_families.size():
+	for k: int in _type_races.size():
 		var value: float = Formulas.target_damage_multiplier(
-			stats.bonus(StatIds.damage_vs(_type_families[k])),
+			stats.bonus(StatIds.damage_vs(_type_races[k])),
 			stats.bonus(StatIds.damage_vs(type_rank_ids[k]))
 		)
 		multipliers[k] = value

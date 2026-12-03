@@ -2,7 +2,7 @@ class_name SkillLabels
 extends RefCounted
 ## 技能的顯性欄位（SX-28）組成的標示：「範圍・物理／吃 ATK・光環・火屬性・範圍內全部」。
 ## 升級卡（新技能卡與強化卡）與技能 tooltip 共用。欄位值是 ID，顯示文字走翻譯表
-## （TAG_、SKILL_CATEGORY_、SKILL_RANGE_、SKILL_ELEMENT_、SKILL_TARGET_ 加上大寫的值）；
+## （TAG_、SKILL_CATEGORY_、SKILL_RANGE_、ELEMENT_、SKILL_TARGET_ 加上大寫的值）；
 ## 欄位缺少時不列那一項。不依賴場景樹。
 
 const SEPARATOR: String = "・"
@@ -10,7 +10,7 @@ const SEPARATOR: String = "・"
 const FIELD_PREFIXES: Dictionary[String, String] = {
 	"damage_category": "SKILL_CATEGORY_",
 	"range_style": "SKILL_RANGE_",
-	"element": "SKILL_ELEMENT_",
+	"element": "ELEMENT_",
 	"target_rule": "SKILL_TARGET_",
 }
 const TYPE_FIELD: String = "skill_type"

@@ -19,7 +19,15 @@ const LIBRARY: Array = [
 		"id": "burning_remains",
 		"name": "餘燼",
 		"kind": "trait",
-		"params": {"radius": 1.5, "windup": 0.5, "duration": 4.0, "damage": 6.0, "element": "fire"}
+		"params":
+		{
+			"radius": 1.5,
+			"windup": 0.5,
+			"duration": 4.0,
+			"damage": 6.0,
+			"element": "fire",
+			"status": "burn"
+		}
 	},
 	{
 		"id": "stealth",
@@ -30,7 +38,8 @@ const LIBRARY: Array = [
 ]
 const BASE: Dictionary = {
 	"rank": "normal",
-	"family": "beast",
+	"race": "animal",
+	"element": "neutral",
 	"max_hp": 100.0,
 	"move_speed": 2.0,
 	"radius": 0.5,
@@ -99,6 +108,7 @@ func test_traits_expand_to_fields() -> void:
 	var pool: Dictionary = monsters[4]["death_pool"]
 	assert_almost_eq(float(pool["damage"]), 6.0, EPSILON)
 	assert_eq(str(pool["element"]), "fire")
+	assert_eq(str(pool["status"]), "burn")
 	assert_false(pool.has("id"))
 
 
@@ -222,6 +232,7 @@ func test_burning_remains_leaves_fire_on_death() -> void:
 	assert_almost_eq(fire.persist, 4.0, EPSILON, "持續 4 秒")
 	assert_almost_eq(fire.tick_damage, 6.0 * 2.0 * tick, EPSILON, "每秒 6 × 生成時的傷害倍率 2")
 	assert_eq(fire.element, "fire")
+	assert_eq(fire.status, "burn")
 	assert_eq(fire.damage, 0.0, "落下的那一下不扣血（預警後才開始燒）")
 	var source: int = battle.damage_taken.source_id("mob_t_slag", DeathFire.ABILITY_ID)
 	assert_eq(fire.source, source, "受傷統計記在那種怪・餘燼")

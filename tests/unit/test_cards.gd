@@ -88,8 +88,8 @@ func test_catalog_reads_cards() -> void:
 	assert_almost_eq(values[StatIds.LUK], 2.0, EPSILON, "渡鴉：LUK +2")
 	assert_almost_eq(values[StatIds.DISCOVERY], 0.05, EPSILON, "渡鴉：發現率 +5%")
 	assert_true(_cards.stat_values("card_mob_nothing").is_empty(), "沒有的卡沒有效果")
-	assert_true(_cards.is_target("beast") and _cards.is_target("boss"), "種族與階級都能當目標")
-	assert_false(_cards.is_target("no_such_family"), "沒有的目標")
+	assert_true(_cards.is_target("animal") and _cards.is_target("boss"), "種族與階級都能當目標")
+	assert_false(_cards.is_target("no_such_race"), "沒有的目標")
 	# 直接建立的 GearCatalog（測試資料）沒有卡片資料 = 不套卡片。
 	assert_null(GearCatalog.new({}, {}, {}, {}, []).cards, "測試資料的 catalog 沒有卡片")
 
@@ -345,7 +345,7 @@ func test_damage_vs_target_in_battle() -> void:
 	assert_eq(battle.hits.type_multipliers.size(), 0, "沒有卡片時不多乘")
 	var source: String = CardSockets.SOURCE_PREFIX + "1:0"
 	battle.stats.block.add_modifier(
-		Modifier.flat(StatIds.damage_vs("humanoid"), 0.15, source, Modifier.SourceKind.CARD)
+		Modifier.flat(StatIds.damage_vs("human"), 0.15, source, Modifier.SourceKind.CARD)
 	)
 	battle.stats.block.add_modifier(
 		Modifier.flat(StatIds.damage_vs("normal"), 0.1, source, Modifier.SourceKind.CARD)
@@ -354,7 +354,7 @@ func test_damage_vs_target_in_battle() -> void:
 	assert_eq(battle.hits.type_multipliers.size(), battle.roster.size(), "每種怪一個倍率")
 	var index: int = battle.enemies.spawn(0, Vector2(3.0, 3.0))
 	assert_true(battle.hits.strike(battle.enemies, index, 10.0, "mg_basic"), "命中")
-	assert_eq(str(battle.roster[0].get("family", "")), "humanoid", "前提：測試怪是人形")
+	assert_eq(str(battle.roster[0].get("race", "")), "human", "前提：測試怪是人類型")
 	assert_eq(str(battle.roster[0].get("rank", "normal")), "normal", "前提：一般怪")
 	assert_almost_eq(battle.hits.amounts[0], 10.0 * 1.25, EPSILON, "種族與階級的加成相加")
 	battle.stats.block.remove_by_source_prefix(CardSockets.SOURCE_PREFIX)
@@ -382,7 +382,7 @@ func test_kill_heal_in_battle() -> void:
 func test_damage_vs_target_applies_once_to_dot() -> void:
 	var battle: Battle = _battle(MAGE)
 	battle.stats.block.add_modifier(
-		Modifier.flat(StatIds.damage_vs("humanoid"), 0.15, "card:1:0", Modifier.SourceKind.CARD)
+		Modifier.flat(StatIds.damage_vs("human"), 0.15, "card:1:0", Modifier.SourceKind.CARD)
 	)
 	battle.refresh_stats()
 	battle.learn_skill(GameData.skills["mg_fire_ball"])

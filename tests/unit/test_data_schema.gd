@@ -626,12 +626,12 @@ func _check_abilities(monster: Dictionary) -> void:
 
 
 ## 頭目：每一張招式表（登場時與每一段）都有一招從距離 0 起、範圍蓋到貼身（身體半徑 + close_reach），
-## 玩家貼著時不會一招都放不出來；招式的元素在 elements 平衡區段裡；異常狀態都有顯示名稱。
+## 玩家貼著時不會一招都放不出來；招式的命中狀態在 hit_statuses 平衡區段裡；異常狀態都有顯示名稱。
 func test_boss_skill_tables_cover_close_range() -> void:
 	var reach: float = float(GameData.balance.get("boss_ai", {}).get("close_reach", 0.0))
 	assert_gt(reach, 0.0, "boss_ai.close_reach 是正數")
-	var elements: Dictionary = GameData.balance.get("elements", {})
-	assert_false(elements.is_empty(), "有 elements 平衡區段")
+	var statuses: Dictionary = GameData.balance.get("hit_statuses", {})
+	assert_false(statuses.is_empty(), "有 hit_statuses 平衡區段")
 	for monster: Dictionary in GameData.monsters:
 		var monster_id: String = str(monster.get("id", ""))
 		if str(monster.get("rank", "normal")) == "normal":
@@ -649,16 +649,23 @@ func test_boss_skill_tables_cover_close_range() -> void:
 				)
 				if float(entry.get(MonsterAbilities.MIN_RANGE, 0.0)) <= 0.0 and close_enough:
 					covered = true
-				var element: String = str(entry.get("element", ""))
-				if not element.is_empty():
-					assert_true(elements.has(element), "%s 的元素 %s 有定義" % [monster_id, element])
+				var status: String = str(entry.get("status", ""))
+				if not status.is_empty():
+					assert_true(statuses.has(status), "%s 的狀態 %s 有定義" % [monster_id, status])
 			assert_true(covered, "%s 的每張招式表都有貼身能放的招" % monster_id)
-	for element: String in elements:
-		var data: Dictionary = elements[element]
-		assert_true(str(data.get("color", "")).is_valid_html_color(), "%s 的顏色" % element)
-		var status: Dictionary = data.get("status", {})
-		var key: String = str(status.get("kind", status.get("id", ""))).to_upper()
-		assert_ne(tr("PLAYER_STATUS_%s" % key), "PLAYER_STATUS_%s" % key, "%s 的狀態有名稱" % element)
+	for status_id: String in statuses:
+		var data: Dictionary = statuses[status_id]
+		assert_true(str(data.get("color", "")).is_valid_html_color(), "%s 的顏色" % status_id)
+		var effect: Dictionary = data.get("effect", {})
+		var key: String = str(effect.get("kind", effect.get("id", ""))).to_upper()
+		assert_ne(tr("PLAYER_STATUS_%s" % key), "PLAYER_STATUS_%s" % key, "%s 的狀態有名稱" % status_id)
+	for element: String in GameData.balance.get("elements", {}):
+		var color: String = str(GameData.balance["elements"][element].get("color", ""))
+		assert_true(color.is_valid_html_color(), "屬性 %s 的顏色" % element)
+		assert_ne(tr("ELEMENT_" + element.to_upper()), "ELEMENT_" + element.to_upper(), "屬性名稱")
+	for race: Variant in GameData.balance.get("races", []):
+		var race_key: String = "RACE_" + str(race).to_upper()
+		assert_ne(tr(race_key), race_key, "種族名稱")
 
 
 func test_monster_ability_library() -> void:

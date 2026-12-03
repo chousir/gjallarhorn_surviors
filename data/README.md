@@ -19,7 +19,8 @@
 | --- | --- |
 | `monsters/<地圖>.json` | 怪物：`mobs`（一般怪）、`minibosses`（頭目）、`bosses`（災主）。`level` 是怪物等級（結算的經驗等級差用，`curves.exp_level`：`enabled` 開關、Base 等級每高怪物一級 × `base`，最低 `floor`）。`test.json` 是測試地圖用的怪 |
 | `monsters/abilities.json` | 怪物技能庫：移動方式、技能、特性與它們的預設參數（見下方「怪物技能」） |
-| `monsters/elements.json` | 元素（預警顏色、命中時給玩家的異常狀態）與玩家異常狀態的參數（見下方「怪物技能」） |
+| `monsters/statuses.json` | 命中狀態表（招式的 `status` → 預警顏色與給玩家的異常狀態）與玩家異常狀態的參數（見下方「怪物技能」） |
+| `combat/elements.json` | 七屬性（ID 與顏色）、八種族（SX-38）；怪物的 `race`、`element`，技能與招式的 `element` 都要是這裡的 ID |
 | `world/maps/<地圖 ID>.json` | 地圖：`monsters`（出哪些一般怪）、`bosses`（頭目與災主的出場時間）、`waves`（波次表）、`layout`（地形版面）、`rules`（地圖規則的路徑倍率門檻 `max_detour_p95`、`max_detour`，沒寫用 2.0／3.0）、`hazards`（地圖危險，見下方「地圖危險」） |
 | `world/maps/map_proving_grounds.json` | 試煉場：`proving`（面板的預設生成距離 `spawn_distance`、數量上限 `max_spawn`、素質與等級上限、測試無敵預設 `test_invincible`）；不寫 `monsters` = 全部怪物 |
 | `world/director.json` | 生成：`spawner`、`director`（同場上限、開場緩衝、災主戰 `calamity`）、`events`（圍城、菁英小隊、防守）、`elites`（菁英的體型、HP、傷害、經驗倍率）、`difficulty`（難度滑桿的倍率範圍）。見下方「出怪與災主戰」 |
@@ -42,7 +43,7 @@
 | `equipment/armor.json` | 防具基底（頭、身、盾……） |
 | `equipment/affixes.json` | 裝備詞綴：`quality_structure`（各品質幾條詞綴）、`affixes`；`balance.gear`（戰備值、插槽、精煉加成、武器 ATK／MATK 的品質倍率 `weapon_power_by_quality`） |
 | `cards/<地圖>.json` | 魔物卡片：`cards`（`id` = `card_` + 怪物 ID，`slots` 是可以鑲的部位，`effects` 是加成） |
-| `cards/rules.json` | `families`（怪物種族）、`rank_targets`（「對某種怪的傷害」可指定的階級） |
+| `cards/rules.json` | `rank_targets`（「對某種怪的傷害」除了種族之外還可指定的階級；種族在 `combat/elements.json`） |
 | `economy/potions.json` | 限時藥水 `potions`（加成的數值、量、秒數、`diminish`）；`balance.potion_drops`（菁英、頭目、災主掉一瓶的機率；`capacity` 每種同時留在地上的瓶數；磁吸、拾取半徑與飛行速度） |
 | `economy/loot.json` | `balance.loot`（裝備與卡片的掉落率，依階級；沒有上限；`min_quality_mode` 是最低品質的套法 `clamp`／`exclude`）、`silver`、`magnet`、`meat`、`pickups` |
 | `economy/trader.json` | `balance.trader`：行商的收購價 |
@@ -198,19 +199,20 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
   - `weight`（預設 1）：出現次數的比例；權重相同又都能放時依序輪流。
   - `track`：預警的最後幾秒才鎖定方向（之前跟著玩家轉）。扇形（`cone`）不能寫（或寫 0），閘門會擋。
   - `combo: {"repeat": 3, "interval": 0.35}`：連放 3 段，每段重新瞄準。
-  - `element`：元素（`monsters/elements.json`）；寫在怪物上是每一招的預設。預警用元素的顏色，命中給玩家異常狀態。
+  - `element`：這一招的屬性（`combat/elements.json`；沒寫就是無屬性，不繼承怪物的屬性）。`status`：命中玩家時給的異常狀態（`monsters/statuses.json` 的 `hit_statuses`；沒寫就不給）。預警用狀態的顏色，沒有狀態時用屬性的顏色。
   - `phases: [{"hp_below": 0.5, "skills": [...], "tempo": 0.85, "banner": "翻譯鍵"}]`：HP 低於一半換成這張招式表（整張換掉：要保留的第一段的招也要寫進去），冷卻與預警 × 0.85；`banner` 沒寫用通用的橫幅。
   - 召喚的上限依召喚的怪物種類分開算（第一段的屍鬼還活著時，第二段照樣能召喚弓手）。
   - 資料閘門：每張招式表（含每一段）都要有一招從距離 0 開始、範圍蓋到「身體半徑 + `boss_ai.close_reach`」。玩家貼在頭目身邊時，每招有傷害的範圍一律命中。
 - `monsters/abilities.json` 的平衡區段 `boss_ai.close_reach`：貼身一律命中的距離（加在身體半徑上）。
-- `monsters/elements.json`：只有平衡區段——`elements`（每種元素的預警顏色 `color` 與命中時的狀態 `status`）、`player_statuses`（持續傷害的間隔 `tick`、定身上限 `root_max`）。新增元素時也要在 `strings/zh_TW.csv` 加狀態名 `PLAYER_STATUS_<狀態>`。
+- `monsters/statuses.json`：只有平衡區段——`hit_statuses`（狀態 ID → 預警顏色 `color` 與給玩家的 `effect`）、`player_statuses`（持續傷害的間隔 `tick`、定身上限 `root_max`）。新增一種持續傷害時也要在 `strings/zh_TW.csv` 加狀態名 `PLAYER_STATUS_<kind>`。
+- 每隻怪都要寫 `race`（種族）與 `element`（怪物本身的屬性）。
 - 想改某種技能的預設值（所有用它、又沒覆寫的怪都會變），改 `monsters/abilities.json`；只改一隻怪就在那隻怪的 `skills` 裡覆寫。
 
 ## 怎麼新增
 
 **一隻怪**
 
-1. 在 `monsters/<地圖>.json` 對應的組（`mobs`／`minibosses`／`bosses`）加一筆。`id` 前綴：一般怪 `mob_`、頭目 `mini_`、災主 `boss_`。欄位照同組的其他怪抄，`family` 要在 `cards/rules.json` 的 `families` 裡。行為用 `move`、`skills`、`traits` 組（見「怪物技能」）。
+1. 在 `monsters/<地圖>.json` 對應的組（`mobs`／`minibosses`／`bosses`）加一筆。`id` 前綴：一般怪 `mob_`、頭目 `mini_`、災主 `boss_`。欄位照同組的其他怪抄，`race` 與 `element` 要在 `combat/elements.json` 裡，ID 要列進 `docs/design/02-naming.md`（閘門會擋）。行為用 `move`、`skills`、`traits` 組（見「怪物技能」）。
 2. 讓它出場：一般怪加進 `world/maps/<地圖>.json` 的 `monsters` 與 `waves`；頭目與災主加進 `bosses`（含出場時間）。
 3. 每隻怪（`mob_test_*` 除外）都要一張卡：在 `cards/<地圖>.json` 加 `card_<怪物 ID>`。
 

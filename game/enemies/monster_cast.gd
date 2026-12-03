@@ -18,7 +18,7 @@ extends RefCounted
 ## - blink：自己腳下的圓（radius），出招時瞬移到離玩家更遠 distance 的地方（被擋住就換方向）。
 ## 毒池每 Battle.player_statuses.tick 秒扣一下（玩家異常狀態的間隔；0 = 毒池不扣血）。
 ## 範圍與投射物的傷害乘上 damage_scale（難度的敵人傷害倍率），並帶著「施放者／招式」的來源 ID
-## （Battle.damage_taken；受傷統計用）與招式的 element。
+## （Battle.damage_taken；受傷統計用）、招式的 element（屬性）與 status（命中時給玩家的異常狀態）。
 ## 頭目另外給：tempo（預備時間的倍數，第二階段變快）、guard_reach（有傷害的範圍加上貼身範圍：
 ## 結算時玩家離施放者中心「身體半徑 + guard_reach」以內也算命中）。同時結算的一組範圍（落石）與
 ## 多波彈幕只有第一個有貼身範圍（貼身時剛好一下）；環沒有（內圈本來就是安全區）。
@@ -255,6 +255,7 @@ func _scatter_hazards(
 		else:
 			hazard.source = source
 			hazard.element = str(skill.get("element", ""))
+			hazard.status = str(skill.get("status", ""))
 	return first
 
 
@@ -274,6 +275,7 @@ func _make_pool(
 func _mark_damaging(hazard: HazardField.Hazard, caster: Vector2) -> void:
 	hazard.source = source
 	hazard.element = str(skill.get("element", ""))
+	hazard.status = str(skill.get("status", ""))
 	if hazard.damage <= 0.0 or hazard.shape == HazardField.SHAPE_RING:
 		return
 	hazard.guard_center = caster
@@ -400,5 +402,5 @@ func _fire(battle: Battle, from: Vector2, direction: Vector2) -> void:
 		float(skill.get("damage", 0.0)) * damage_scale,
 		PROJECTILE_RANGE / speed,
 		source,
-		str(skill.get("element", ""))
+		str(skill.get("status", ""))
 	)

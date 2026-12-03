@@ -201,7 +201,7 @@
 			"id": "burning_remains",
 			"name": "餘燼",
 			"kind": "trait",
-			"params": {"radius": 1.6, "windup": 0.5, "duration": 4.0, "damage": 5.0, "element": "fire"}
+			"params": {"radius": 1.6, "windup": 0.5, "duration": 4.0, "damage": 5.0, "element": "fire", "status": "burn"}
 		},
 		{
 			"id": "stealth",

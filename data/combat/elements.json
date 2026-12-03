@@ -1,0 +1,14 @@
+{
+	"balance": {
+		"elements": {
+			"neutral": {"color": "d8d8d0"},
+			"water": {"color": "7fd0ff"},
+			"earth": {"color": "c8a050"},
+			"fire": {"color": "ff7a2a"},
+			"wind": {"color": "b8f0d8"},
+			"holy": {"color": "fff0a0"},
+			"dark": {"color": "a060ff"}
+		},
+		"races": ["formless", "animal", "plant", "insect", "demon", "human", "divine", "dragon"]
+	}
+}

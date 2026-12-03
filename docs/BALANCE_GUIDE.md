@@ -350,6 +350,33 @@ data/world/director.json：生成、波次事件、菁英、難度滑桿。菁�
 | `balance.elites.interval_jitter` | 數字 | 間隔的隨機浮動（± 秒）。 | 秒 | ≥ 0 |  |  |
 | `balance.difficulty` | 物件 | 難度滑桿（第 15 節）。 |  |  |  |  |
 
+### 屬性與種族
+
+data/combat/elements.json：七屬性與八種族（SX-38）。怪物、怪物招式、玩家技能的 element 與怪物的 race 都要是這裡的 ID；名稱走翻譯表（ELEMENT_、RACE_ 加大寫 ID）。
+
+- 資料檔：`data/combat/elements.json`；schema：`docs/schema/elements.schema.json`
+- 規格：SX-38
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.elements` | 物件 | 屬性 ID → 設定。沒寫屬性的技能與招式是無屬性（neutral）。 |  |  |  |  |
+| `balance.elements.neutral` | 物件 | 無屬性（名稱鍵 ELEMENT_NEUTRAL）。 |  |  |  |  |
+| `balance.elements.neutral.color` | 字串 | 顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。 |  |  |  |  |
+| `balance.elements.water` | 物件 | 水屬性（名稱鍵 ELEMENT_WATER）。 |  |  |  |  |
+| `balance.elements.water.color` | 字串 | 顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。 |  |  |  |  |
+| `balance.elements.earth` | 物件 | 地屬性（名稱鍵 ELEMENT_EARTH）。 |  |  |  |  |
+| `balance.elements.earth.color` | 字串 | 顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。 |  |  |  |  |
+| `balance.elements.fire` | 物件 | 火屬性（名稱鍵 ELEMENT_FIRE）。 |  |  |  |  |
+| `balance.elements.fire.color` | 字串 | 顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。 |  |  |  |  |
+| `balance.elements.wind` | 物件 | 風屬性（名稱鍵 ELEMENT_WIND）。 |  |  |  |  |
+| `balance.elements.wind.color` | 字串 | 顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。 |  |  |  |  |
+| `balance.elements.holy` | 物件 | 聖屬性（名稱鍵 ELEMENT_HOLY）。 |  |  |  |  |
+| `balance.elements.holy.color` | 字串 | 顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。 |  |  |  |  |
+| `balance.elements.dark` | 物件 | 暗屬性（名稱鍵 ELEMENT_DARK）。 |  |  |  |  |
+| `balance.elements.dark.color` | 字串 | 顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。 |  |  |  |  |
+| `balance.races` | 陣列 | 種族 ID（怪物的 race；魔物卡片「對某種族的傷害」的目標）。 |  | 8 筆 |  |  |
+
 ### 神祇
 
 data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神祇（kind = blessing，給素質與傷害加成）與雙效神祇（kind = fortune，發現率／經驗／碎銀擇二）；三類在寶箱卡池共用 balance.gods.chest_weight_total。一局只能有一位（SX-07）。
@@ -768,8 +795,30 @@ data/skills/<職業>/<技能>.json：一個檔一個技能（含普攻，behavio
 | `skill_type` | 選項 | 類型（= tags[0]），介面顯示用。 |  | `single`、`multi`、`projectile`、`area`、`control`、`zone`、`orbit`、`buff` |  | SX-28 |
 | `damage_category` | 選項 | 傷害種類：physical（物理／吃 ATK）、magical（魔法／吃 MATK）、both（兩者）、none（不造成傷害）。 |  | `physical`、`magical`、`both`、`none` |  | SX-28 |
 | `range_style` | 選項 | 施放距離的種類：melee（近戰）、ranged（遠程）、aura（自身周圍）。 |  | `melee`、`ranged`、`aura` |  | SX-28 |
-| `element` | 選項 | 屬性（只用來顯示；玩家沒有元素傷害系統）。 |  | `neutral`、`fire`、`frost`、`lightning`、`poison`、`earth`、`wind`、`shadow` |  | SX-28 |
+| `element` | 選項 | 屬性（data/combat/elements.json 的七屬性；名稱鍵 ELEMENT_ 加大寫）。 |  | `neutral`、`water`、`earth`、`fire`、`wind`、`holy`、`dark` |  | SX-38 |
 | `target_rule` | 選項 | 目標規則：single、multi、all_in_area、line、chain、projectile_path、self。 |  | `single`、`multi`、`all_in_area`、`line`、`chain`、`projectile_path`、`self` |  | SX-28 |
+
+### 命中狀態
+
+data/monsters/statuses.json：怪物招式命中玩家時給的異常狀態（招式與餘燼的 status 欄位指向這裡的 ID；03-formulas.md 第 9.1 節）與玩家異常狀態的共用參數。屬性不決定狀態（SX-38）。
+
+- 資料檔：`data/monsters/statuses.json`；schema：`docs/schema/statuses.schema.json`
+- 規格：SX-38
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.hit_statuses` | 物件 | 狀態 ID → 設定。 |  |  |  |  |
+| `balance.hit_statuses.<鍵>.color` | 字串 | 帶這個狀態的招式的預警顏色（16 進位 RGB）。 |  |  |  |  |
+| `balance.hit_statuses.<鍵>.effect` | 物件 | 給玩家的狀態（PlayerStatuses.apply 的參數）。 |  |  |  |  |
+| `balance.hit_statuses.<鍵>.effect.id` | 選項 | 狀態種類：slow 緩速、root 定身、dot 持續傷害。 |  | `slow`、`root`、`dot` |  |  |
+| `balance.hit_statuses.<鍵>.effect.kind` | 選項 | dot 的種類（顯示名稱 PLAYER_STATUS_ 加大寫）：burn 燃燒、poison 中毒、corrosion 侵蝕。 |  | `burn`、`poison`、`corrosion` |  |  |
+| `balance.hit_statuses.<鍵>.effect.strength` | 數字 | slow 的緩速比例（0～1；移動速度 × (1 − strength)）。 |  | 0～1 |  |  |
+| `balance.hit_statuses.<鍵>.effect.ratio` | 數字 | dot 的總傷害 = 那一下實際受到的傷害 × ratio，在 duration 內平均扣完。 |  | ≥ 0 |  |  |
+| `balance.hit_statuses.<鍵>.effect.duration` | 數字 | 持續秒數（定身另受 player_statuses.root_max 限制）。 | 秒 | ≥ 0 |  |  |
+| `balance.player_statuses` | 物件 | 玩家異常狀態的共用參數。 |  |  |  |  |
+| `balance.player_statuses.tick` | 數字 | 持續傷害與毒池每下的間隔。 | 秒 | ≥ 0 |  |  |
+| `balance.player_statuses.root_max` | 數字 | 定身最多幾秒（不論狀態寫多久）。 | 秒 | ≥ 0 |  |  |
 
 ### 侏儒行商
 
@@ -831,6 +880,12 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `move_speed` | 數字 |
 | `radius` | 數字 |
 | `turn_rate` | 數字 |
+
+### `data/combat/elements.json` → `balance.races`
+
+| 欄位 | 型別 |
+| --- | --- |
+| （整個值） | 陣列（字串） |
 
 ### `data/engine/crowd.json` → `balance.navigation`
 
@@ -938,56 +993,6 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | 欄位 | 型別 |
 | --- | --- |
 | `close_reach` | 數字 |
-
-### `data/monsters/elements.json` → `balance.elements`
-
-| 欄位 | 型別 |
-| --- | --- |
-| `fire` | 物件 |
-| `fire.color` | 字串 |
-| `fire.status` | 物件 |
-| `fire.status.id` | 字串 |
-| `fire.status.kind` | 字串 |
-| `fire.status.ratio` | 數字 |
-| `fire.status.duration` | 數字 |
-| `frost` | 物件 |
-| `frost.color` | 字串 |
-| `frost.status` | 物件 |
-| `frost.status.id` | 字串 |
-| `frost.status.strength` | 數字 |
-| `frost.status.duration` | 數字 |
-| `poison` | 物件 |
-| `poison.color` | 字串 |
-| `poison.status` | 物件 |
-| `poison.status.id` | 字串 |
-| `poison.status.kind` | 字串 |
-| `poison.status.ratio` | 數字 |
-| `poison.status.duration` | 數字 |
-| `earth` | 物件 |
-| `earth.color` | 字串 |
-| `earth.status` | 物件 |
-| `earth.status.id` | 字串 |
-| `earth.status.duration` | 數字 |
-| `wind` | 物件 |
-| `wind.color` | 字串 |
-| `wind.status` | 物件 |
-| `wind.status.id` | 字串 |
-| `wind.status.strength` | 數字 |
-| `wind.status.duration` | 數字 |
-| `shadow` | 物件 |
-| `shadow.color` | 字串 |
-| `shadow.status` | 物件 |
-| `shadow.status.id` | 字串 |
-| `shadow.status.kind` | 字串 |
-| `shadow.status.ratio` | 數字 |
-| `shadow.status.duration` | 數字 |
-
-### `data/monsters/elements.json` → `balance.player_statuses`
-
-| 欄位 | 型別 |
-| --- | --- |
-| `tick` | 數字 |
-| `root_max` | 數字 |
 
 ### `data/world/director.json` → `balance.spawner`
 
@@ -1115,10 +1120,11 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | --- | --- | --- | --- |
 | `data/cards/ashen_marches.json` | `cards` | — | — |
 | `data/cards/nidavellir_deeps.json` | `cards` | — | — |
-| `data/cards/rules.json` | `families`、`rank_targets` | — | — |
+| `data/cards/rules.json` | `rank_targets` | — | — |
 | `data/classes/mage.json` | `order`、`class`、`passives` | — | classes.schema.json |
 | `data/classes/player.json` | — | `player` | — |
 | `data/classes/swordsman.json` | `order`、`class`、`passives` | — | classes.schema.json |
+| `data/combat/elements.json` | — | `elements`、`races` | elements.schema.json |
 | `data/draft/gods.json` | `gods` | `gods` | gods.schema.json |
 | `data/draft/level_up.json` | `tags`、`behaviors`、`affixes` | `draft` | level_up.schema.json |
 | `data/draft/privileges.json` | — | `privileges` | privileges.schema.json |
@@ -1138,8 +1144,8 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/equipment/weapons.json` | `bases` | `weapon_classes` | weapons.schema.json |
 | `data/monsters/abilities.json` | `abilities` | `boss_ai` | — |
 | `data/monsters/ashen_marches.json` | `mobs`、`minibosses`、`bosses` | — | — |
-| `data/monsters/elements.json` | — | `elements`、`player_statuses` | — |
 | `data/monsters/nidavellir_deeps.json` | `mobs`、`minibosses`、`bosses` | — | — |
+| `data/monsters/statuses.json` | — | `hit_statuses`、`player_statuses` | statuses.schema.json |
 | `data/monsters/test.json` | `mobs` | — | — |
 | `data/pets.json` | `_doc`、`rules`、`pets` | — | pets.schema.json |
 | `data/progression/achievements.json` | `_doc`、`achievements` | — | — |

@@ -56,6 +56,7 @@
 | 下水道 | 尼達維勒・廢棄礦坑 | `map_nidavellir_deeps` | 室內，牆壁與通道 | v1.0 |
 | 斐楊洞穴 | 鐵森林・狼窟 | `map_ironwood_den` | 半室內 | v1.1 |
 | 吉芬塔地下 | 約頓海姆・霜塔地窖 | `map_utgard_undercroft` | 室內 | v1.1 |
+| （補充，練習用） | 試煉場 | `map_proving_grounds` | 灰盒，自選怪物與頭目練習（不在遠征清單） | v1.0 |
 
 ## 怪物
 
@@ -127,6 +128,32 @@
 | 魔法師 | 聖靈召喚／靈魂連擊 Soul Strike | 英靈彈 | `mg_einherjar_bolts` |
 | 魔法師 | 雷電風暴 Thunderstorm | 雷霆風暴 | `mg_thunderstorm` |
 | 魔法師 | 連鎖閃電 | 連鎖閃電 | `mg_chain_lightning` |
+
+天賦分支（`data/talents/`，ID 用職業前綴）：
+
+| 職業 | 分支名稱 | 英文 ID |
+| --- | --- | --- |
+| 劍士 | 武器 | `sw_weapon` |
+| 劍士 | 狂怒 | `sw_fury` |
+| 劍士 | 守護 | `sw_guard` |
+| 魔法師 | 火系 | `mg_fire` |
+| 魔法師 | 冰系 | `mg_frost` |
+| 魔法師 | 奧術 | `mg_arcane` |
+
+## 屬性與種族（SX-38，WP6F.1）
+
+資料在 `data/combat/elements.json`；名稱鍵 `ELEMENT_`、`RACE_` 加大寫 ID。
+
+| 屬性 | 英文 ID | 種族 | 英文 ID |
+| --- | --- | --- | --- |
+| 無 | `neutral` | 無型 | `formless` |
+| 水 | `water` | 動物型 | `animal` |
+| 地 | `earth` | 植物型 | `plant` |
+| 火 | `fire` | 昆蟲型 | `insect` |
+| 風 | `wind` | 邪惡型 | `demon` |
+| 聖 | `holy` | 人類型 | `human` |
+| 暗 | `dark` | 神聖型 | `divine` |
+| | | 龍族 | `dragon` |
 
 ## 一般神祇（WP3B.3，D-15【名稱為提案】）
 
@@ -249,6 +276,6 @@ WP5.1 的實作【名稱為提案】（`data/equipment/ 的 bases`，顯示文�
 
 魔物卡片（WP5.2）：每種怪物一張，ID = `card_` + 怪物 ID（例如 `card_mob_boar`），菁英掉原本那種一般怪的卡；顯示名稱是「怪物名 + 卡片」（荒原野豬卡片）。**WP5.4 定案【提案】**：沿用這個格式、不另取名（怪物名都是原創，卡片名跟著怪物走最好認）；效果在 `data/cards/`（`03-formulas.md` 第 16.1 節）。
 
-怪物種族（WP5.4，`data/monsters/` 的 `family`，卡片「對某種怪的傷害」的目標）：野獸 `beast`、不死 `undead`、植物 `plant`、巨魔 `troll`、人形 `humanoid`；階級目標：菁英 `elite`、頭目 `miniboss`、災主 `boss`。翻譯表 `CARD_TARGET_<大寫 ID>`。
+怪物種族（`data/monsters/` 的 `race`，卡片「對某種怪的傷害」的目標）：見上方「屬性與種族」（WP6F.1 取代 WP5.4 的 `family`）；翻譯表 `RACE_<大寫 ID>`。階級目標：菁英 `elite`、頭目 `miniboss`、災主 `boss`，翻譯表 `CARD_TARGET_<大寫 ID>`。
 
 名稱的組法：普通 = 基底名；優良到史詩 = 第一項主要素質的前綴 +「・」+ 基底名（力量之、迅捷之、堅韌之、智慧之、靈巧之、幸運之）；傳說 = 「〈技能名〉之・基底名」，例如「狂擊之・鍛鋼闊劍」。

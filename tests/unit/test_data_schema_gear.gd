@@ -140,10 +140,10 @@ func test_starter_gear() -> void:
 
 ## data/cards/：每種怪物（含頭目與災主，不含 mob_test_*）一張卡、ID = card_ + 怪物 ID、
 ## 效果的數值 ID 都有讀取端（素質、已知的數值、對某種怪的傷害的目標存在、指定技能存在）；
-## 每種怪物的種族都在 families 裡；每張卡都寫了 slots（非空、不重複、都是部位 ID）。
+## 每種怪物的種族都在 races 裡；每張卡都寫了 slots（非空、不重複、都是部位 ID）。
 func test_cards_data() -> void:
 	var cards: CardCatalog = CardCatalog.from_game_data()
-	assert_gt(cards.families.size(), 0, "有種族清單")
+	assert_gt(cards.races.size(), 0, "有種族清單")
 	var known: Array[String] = [
 		"str",
 		"agi",
@@ -168,7 +168,7 @@ func test_cards_data() -> void:
 	for monster: Dictionary in GameData.monsters:
 		var monster_id: String = str(monster.get("id", ""))
 		monster_ids.append(monster_id)
-		assert_has(cards.families, str(monster.get("family", "")), "%s 的種族合法" % monster_id)
+		assert_has(cards.races, str(monster.get("race", "")), "%s 的種族合法" % monster_id)
 		if monster_id.begins_with("mob_test_"):
 			continue
 		assert_true(cards.has_card(GearDrops.card_id(monster_id)), "%s 有對應的卡片" % monster_id)
@@ -203,8 +203,8 @@ func test_cards_data() -> void:
 				+ ("DAMAGE_VS" if stat.begins_with(StatIds.DAMAGE_VS_PREFIX) else stat.to_upper())
 			)
 			assert_ne(TranslationServer.translate(name_key), name_key, "缺數值名稱：%s" % name_key)
-	for target: String in cards.families + cards.rank_targets:
-		var key: String = "CARD_TARGET_" + target.to_upper()
+	for target: String in cards.races + cards.rank_targets:
+		var key: String = GearText.target_name_key(target)
 		assert_ne(TranslationServer.translate(key), key, "缺目標名稱：%s" % key)
 
 

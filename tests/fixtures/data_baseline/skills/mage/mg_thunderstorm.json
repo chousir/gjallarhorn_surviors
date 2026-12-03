@@ -9,7 +9,7 @@
 	"skill_type": "area",
 	"damage_category": "magical",
 	"range_style": "ranged",
-	"element": "lightning",
+	"element": "wind",
 	"target_rule": "all_in_area",
 	"base_multiplier": 0.55,
 	"quality_stat": "damage",

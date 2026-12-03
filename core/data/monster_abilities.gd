@@ -10,8 +10,9 @@ extends RefCounted
 ## stealth → stealth_reveal、stealth_time；burning_remains → death_pool（死後留下的火）。
 ## 沒有 heavy 的怪 cc_resistance = 0、knockback_immune = false；沒有 armored 的 damage_taken = 1。
 ##
-## 預警招式（CAST_SKILLS）另外可以寫技能庫沒有的 CAST_EXTRA_PARAMS（元素、追蹤、權重、連招），
-## range 可以寫成 [最小, 最大]（展開成 min_range 與 range）。怪物的 element 是它每一招的預設元素。
+## 預警招式（CAST_SKILLS）另外可以寫技能庫沒有的 CAST_EXTRA_PARAMS（屬性、命中狀態、追蹤、權重、連招），
+## range 可以寫成 [最小, 最大]（展開成 min_range 與 range）。招式沒寫 element 就是無屬性、沒寫 status
+## 就不給異常狀態（不繼承怪物的屬性；SX-38）。
 ## 頭目與災主：沒有自己寫 range、cooldown 的招不套技能庫的預設值（那是給一般怪的），
 ## 展開後沒有這兩個欄位 = 不限距離、沒有自己的冷卻（BossController）。
 ## phases 的每一段的 skills 照同樣規則展開。
@@ -50,7 +51,11 @@ const SLAM: String = "slam"
 const SLAM_TARGETS: PackedStringArray = ["self", "player"]
 ## 預警招式可以寫、技能庫裡沒有的參數與型別。
 const CAST_EXTRA_PARAMS: Dictionary = {
-	"element": TYPE_STRING, "track": TYPE_FLOAT, "weight": TYPE_FLOAT, "combo": TYPE_DICTIONARY
+	"element": TYPE_STRING,
+	"status": TYPE_STRING,
+	"track": TYPE_FLOAT,
+	"weight": TYPE_FLOAT,
+	"combo": TYPE_DICTIONARY
 }
 const RANGE: String = "range"
 const MIN_RANGE: String = "min_range"
@@ -123,13 +128,12 @@ func resolve(monster: Dictionary, monster_ids: Dictionary) -> Dictionary:
 		_entry(monster["move"], KIND_MOVE, where) if monster.has("move") else {"id": DEFAULT_MOVE}
 	)
 	var big: bool = RANKS_BIG.has(str(monster.get("rank", "normal")))
-	var element: String = str(monster.get("element", ""))
-	result["skills"] = _entries(monster.get("skills", []), KIND_SKILL, where, big, element)
+	result["skills"] = _entries(monster.get("skills", []), KIND_SKILL, where, big)
 	result["traits"] = _entries(monster.get("traits", []), KIND_TRAIT, where)
 	_apply_traits(result)
 	_check_skills(result, result["skills"], monster_ids, where)
 	if monster.has("phases"):
-		result["phases"] = _phases(monster, monster_ids, where, big, element)
+		result["phases"] = _phases(monster, monster_ids, where, big)
 	return result
 
 
@@ -147,7 +151,7 @@ func add_skills(monster: Dictionary, skills: Array, monster_ids: Dictionary) -> 
 ## 頭目的階段：[{"hp_below": 0～1, "skills": [...], "tempo": > 0, "banner": 翻譯鍵（可省略）}]，
 ## 依 hp_below 由大到小排好。
 func _phases(
-	monster: Dictionary, monster_ids: Dictionary, where: String, big: bool, element: String
+	monster: Dictionary, monster_ids: Dictionary, where: String, big: bool
 ) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var raw: Variant = monster["phases"]
@@ -161,7 +165,7 @@ func _phases(
 			problems.append("%s: phase hp_below must be between 0 and 1" % where)
 		if float(phase.get("tempo", 1.0)) <= 0.0:
 			problems.append("%s: phase tempo must be positive" % where)
-		phase["skills"] = _entries(phase.get("skills", []), KIND_SKILL, where, big, element)
+		phase["skills"] = _entries(phase.get("skills", []), KIND_SKILL, where, big)
 		_check_skills(monster, phase["skills"], monster_ids, where)
 		result.append(phase)
 	result.sort_custom(
@@ -170,10 +174,8 @@ func _phases(
 	return result
 
 
-## big：頭目（BOSS_OWN_PARAMS 沒寫就不套預設值）；element：沒寫元素的預警招式用的元素。
-func _entries(
-	raw: Variant, kind: String, where: String, big: bool = false, element: String = ""
-) -> Array[Dictionary]:
+## big：頭目（BOSS_OWN_PARAMS 沒寫就不套預設值）。
+func _entries(raw: Variant, kind: String, where: String, big: bool = false) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if not raw is Array:
 		problems.append("%s: %s must be a list" % [where, kind])
@@ -190,8 +192,6 @@ func _entries(
 						entry.erase(param)
 						if param == RANGE:
 							entry.erase(MIN_RANGE)
-			if not entry.has("element") and not element.is_empty():
-				entry["element"] = element
 		result.append(entry)
 	return result
 

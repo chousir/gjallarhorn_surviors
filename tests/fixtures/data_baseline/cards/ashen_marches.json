@@ -19,12 +19,12 @@
 		{
 			"id": "card_mini_boar_king",
 			"slots": ["weapon"],
-			"effects": [{"stat": "damage_vs:beast", "value": 0.15}]
+			"effects": [{"stat": "damage_vs:animal", "value": 0.15}]
 		},
 		{
 			"id": "card_mini_draugr_captain",
 			"slots": ["weapon"],
-			"effects": [{"stat": "damage_vs:undead", "value": 0.15}]
+			"effects": [{"stat": "damage_vs:demon", "value": 0.15}]
 		},
 		{
 			"id": "card_mini_twin_troll",

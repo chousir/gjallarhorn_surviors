@@ -29,10 +29,10 @@ const OPEN_MAP: Dictionary = {
 	"spawn": [0.0, 0.0],
 	"obstacles": [],
 }
-const ELEMENTS: Dictionary = {
-	"ice": {"status": {"id": "slow", "strength": 0.5, "duration": 2.0}},
-	"earth": {"status": {"id": "root", "duration": 1.0}},
-	"poison": {"status": {"id": "dot", "kind": "poison", "ratio": 1.0, "duration": 2.0}},
+const HIT_STATUSES: Dictionary = {
+	"chill": {"effect": {"id": "slow", "strength": 0.5, "duration": 2.0}},
+	"root": {"effect": {"id": "root", "duration": 1.0}},
+	"poison": {"effect": {"id": "dot", "kind": "poison", "ratio": 1.0, "duration": 2.0}},
 }
 const DASH: Dictionary = {
 	"kind": "dash", "distance": 4.0, "duration": 0.15, "cooldown": 4.0, "invulnerable": 0.25
@@ -75,7 +75,7 @@ func _setup(invulnerable: bool) -> void:
 	_battle.god_table = GameData.gods
 	_battle.attack.multiplier = 0.0
 	_battle.attack.cooldown = 999.0
-	_battle.element_table = ELEMENTS
+	_battle.status_table = HIT_STATUSES
 	_battle.player_statuses = PlayerStatuses.new(STATUSES)
 	_battle.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -10.0, "test"))
 	_battle.motor.invulnerable_left = LONG if invulnerable else 0.0
@@ -145,7 +145,7 @@ func test_contact() -> void:
 func test_hostile_projectile_and_slow() -> void:
 	for invulnerable: bool in [false, true]:
 		_setup(invulnerable)
-		_battle.hostile.fire(Vector2(3.0, 0.0), Vector2(-10.0, 0.0), 0.3, 50.0, 2.0, -1, "ice")
+		_battle.hostile.fire(Vector2(3.0, 0.0), Vector2(-10.0, 0.0), 0.3, 50.0, 2.0, -1, "chill")
 		var taken: int = _run(0.5)
 		assert_eq(_battle.hostile.total_hits, 1, "投射物打到玩家（無敵時也用掉）")
 		assert_eq(_battle.hostile.count, 0, "投射物消失")
@@ -160,7 +160,7 @@ func test_telegraph_and_root() -> void:
 	for invulnerable: bool in [false, true]:
 		_setup(invulnerable)
 		var hazard: HazardField.Hazard = _battle.hazards.add_circle(Vector2.ZERO, 2.0, 0.1, 50.0)
-		hazard.element = "earth"
+		hazard.status = "root"
 		var hits_before: int = _battle.hazards.total_hits
 		var taken: int = _battle.step_hits_taken
 		var rooted: bool = false
@@ -184,7 +184,7 @@ func test_hit_does_not_start_damage_over_time() -> void:
 	for invulnerable: bool in [false, true]:
 		_setup(invulnerable)
 		var hazard: HazardField.Hazard = _battle.hazards.add_circle(Vector2.ZERO, 2.0, 0.1, 50.0)
-		hazard.element = "poison"
+		hazard.status = "poison"
 		_run(0.2)
 		assert_eq(
 			_battle.player_statuses.active.has("poison"),
@@ -194,7 +194,7 @@ func test_hit_does_not_start_damage_over_time() -> void:
 
 
 func test_damage_over_time_ticks() -> void:
-	var spec: Dictionary = ELEMENTS["poison"]["status"]
+	var spec: Dictionary = HIT_STATUSES["poison"]["effect"]
 	for invulnerable: bool in [false, true]:
 		_setup(invulnerable)
 		_battle.player_statuses.apply(spec, 100.0, -1)

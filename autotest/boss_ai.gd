@@ -1,7 +1,7 @@
 extends AutoTestScenario
-## boss_ai：頭目的元素預警、換階段的橫幅、玩家異常狀態的 HUD。
-## 借用災主霜鬃的身體當一般頭目，招式換成測試用的：第一段冰元素的扇形（命中 → 緩速），
-## HP 降到一半後第二段火元素的自身重擊（命中 → 燃燒）。各截一張預警與一張命中後的增益列。
+## boss_ai：頭目的狀態色預警、換階段的橫幅、玩家異常狀態的 HUD。
+## 借用災主霜鬃的身體當一般頭目，招式換成測試用的：第一段水屬性、冰寒狀態的扇形（命中 → 緩速），
+## HP 降到一半後第二段火屬性、燃燒狀態的自身重擊（命中 → 燃燒）。各截一張預警與一張命中後的增益列。
 ## 玩家測試無敵（照常挨打、HP 不掉）、迴避壓到 0、不攻擊；一般生成全部停止。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -15,13 +15,15 @@ const PHASE_HP: float = 0.4
 const TEST_SKILLS: Dictionary = {
 	"id": BODY,
 	"rank": "miniboss",
-	"skills": [{"id": "cone", "element": "frost", "radius": 5.0, "angle_deg": 90.0}],
+	"skills":
+	[{"id": "cone", "element": "water", "status": "chill", "radius": 5.0, "angle_deg": 90.0}],
 	"phases":
 	[
 		{
 			"hp_below": 0.5,
 			"tempo": 0.85,
-			"skills": [{"id": "slam", "target": "self", "radius": 4.0, "element": "fire"}],
+			"skills":
+			[{"id": "slam", "target": "self", "radius": 4.0, "element": "fire", "status": "burn"}],
 		}
 	],
 }
@@ -49,12 +51,12 @@ func run() -> void:
 	_battle.enemies.clear()
 	_battle.test_invincible = true
 	_battle.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -10.0, "boss_ai"))
-	if not check(not _battle.element_table.is_empty(), "有元素表"):
+	if not check(not _battle.status_table.is_empty(), "有命中狀態表"):
 		return
 	var boss: BossController = _place_boss()
 	if not check(boss != null, "頭目登場"):
 		return
-	await _wait_hazard("frost")
+	await _wait_hazard("chill")
 	await screenshot("01_frost_cone")
 	await _wait_attacks(boss, 1)
 	await wait_frames(2)
@@ -70,7 +72,7 @@ func run() -> void:
 	check_equal(boss.phase, 1, "HP 40%：進入第二段")
 	var phase_text: String = tr("UI_BOSS_PHASE") % tr(EventHud.monster_name_key(BODY))
 	check_equal(_arena.hud.event_hud.banner_text, phase_text, "換階段的橫幅")
-	await _wait_hazard("fire")
+	await _wait_hazard("burn")
 	await screenshot("03_phase_fire_slam")
 	await _wait_attacks(boss, 2)
 	await wait_frames(40)
@@ -94,17 +96,17 @@ func _place_boss() -> BossController:
 	return _battle.director.place_boss(_battle, BODY, _battle.motor.position + BOSS_OFFSET)
 
 
-## 等到有這個元素的預警、進度過半。
-func _wait_hazard(element: String) -> void:
+## 等到帶這個命中狀態的預警、進度過半。
+func _wait_hazard(status: String) -> void:
 	var waited: float = 0.0
 	var found: bool = false
 	while waited < WAIT_LIMIT and not found:
 		for hazard: HazardField.Hazard in _battle.hazards.hazards:
-			if hazard.element == element and hazard.progress() >= SHOT_PROGRESS:
+			if hazard.status == status and hazard.progress() >= SHOT_PROGRESS:
 				found = not hazard.resolved
 		await wait_frames(1)
 		waited += get_process_delta_time()
-	check(found, "%s 元素的預警" % element)
+	check(found, "%s 狀態的預警" % status)
 
 
 func _wait_attacks(boss: BossController, count: int) -> void:

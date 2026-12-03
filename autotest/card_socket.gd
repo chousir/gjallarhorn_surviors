@@ -118,7 +118,7 @@ func _cards_page() -> void:
 	check_equal(page.card_buttons.keys(), [BOAR, RAVEN, ARCHER, BOAR_KING], "收藏 4 種（依資料順序；沒有的卡不列）")
 	check_equal(page.summary_label.text, tr("UI_CARD_PAGE_SUMMARY") % [4, 5], "收藏 4 種 5 張")
 	check(page.card_buttons[BOAR].text.contains("STR +3"), "野豬卡的效果")
-	check(page.card_buttons[BOAR_KING].text.contains(tr("CARD_TARGET_BEAST")), "野豬王卡：對野獸")
+	check(page.card_buttons[BOAR_KING].text.contains(tr("RACE_ANIMAL")), "野豬王卡：對動物型")
 	var head_text: String = tr("UI_CARD_PAGE_TAB") % [GearText.slot_name(GearSlots.HEAD), 2]
 	check_equal(page.filter_buttons[GearSlots.HEAD].text, head_text, "頭部分頁：弓手 2 張")
 	var weapon_text: String = tr("UI_CARD_PAGE_TAB") % [GearText.slot_name(GearSlots.WEAPON), 2]

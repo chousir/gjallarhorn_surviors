@@ -198,3 +198,69 @@ static func dodge_problems(classes: Array) -> PackedStringArray:
 				if duration != 0.0:
 					problems.append("職業 %s 的瞬移 duration 要是 0" % class_id)
 	return problems
+
+
+## 屬性與種族（SX-38）：每隻怪物有合法的 race 與 element，不得再有舊欄位 family；怪物招式表（含各階段）、
+## 技能庫的預設值與玩家技能寫了 element 就要是七屬性之一，寫了 status 就要在命中狀態表裡。
+## monsters：怪物資料清單；abilities：技能庫的 abilities；skills：玩家技能清單；
+## elements、races、statuses：合法的屬性、種族、命中狀態 ID。
+static func element_race_problems(
+	monsters: Array,
+	abilities: Array,
+	skills: Array,
+	elements: PackedStringArray,
+	races: PackedStringArray,
+	statuses: PackedStringArray
+) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	for entry: Variant in monsters:
+		var data: Dictionary = entry if entry is Dictionary else {}
+		var monster_id: String = str(data.get("id", "?"))
+		if data.has("family"):
+			problems.append("%s 還有舊欄位 family（改用 race）" % monster_id)
+		if not races.has(str(data.get("race", ""))):
+			problems.append("%s 的 race「%s」不合法" % [monster_id, str(data.get("race", ""))])
+		if not elements.has(str(data.get("element", ""))):
+			problems.append("%s 的 element「%s」不合法" % [monster_id, str(data.get("element", ""))])
+		var tables: Array = [data.get("skills", [])]
+		var phases: Array = data.get("phases", []) if data.get("phases") is Array else []
+		for phase: Variant in phases:
+			tables.append((phase as Dictionary).get("skills", []) if phase is Dictionary else [])
+		for table: Variant in tables:
+			for skill: Variant in table if table is Array else []:
+				if skill is Dictionary:
+					problems.append_array(_tag_problems(skill, monster_id, elements, statuses))
+	for entry: Variant in abilities:
+		var ability: Dictionary = entry if entry is Dictionary else {}
+		var params: Variant = ability.get("params", {})
+		if params is Dictionary:
+			problems.append_array(
+				_tag_problems(params, "技能庫 %s" % ability.get("id", "?"), elements, statuses)
+			)
+	for entry: Variant in skills:
+		var skill_data: Dictionary = entry if entry is Dictionary else {}
+		problems.append_array(
+			_tag_problems(skill_data, "技能 %s" % skill_data.get("id", "?"), elements, statuses)
+		)
+	return problems
+
+
+static func _tag_problems(
+	data: Dictionary, where: String, elements: PackedStringArray, statuses: PackedStringArray
+) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	if data.has("element") and not elements.has(str(data["element"])):
+		problems.append("%s 的 element「%s」不合法" % [where, str(data["element"])])
+	if data.has("status") and not statuses.has(str(data["status"])):
+		problems.append("%s 的 status「%s」不在命中狀態表" % [where, str(data["status"])])
+	return problems
+
+
+## 資料 ID 都列在命名表（02-naming.md 開頭：程式與資料以本檔的英文 ID 為準）：每個 ID 都要在
+## doc 裡以 `ID` 出現。ids 由呼叫端收集（卡片 ID、測試用的 *_test_* 不收）。
+static func naming_problems(ids: PackedStringArray, doc: String) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	for id: String in ids:
+		if not doc.contains("`%s`" % id):
+			problems.append("%s 沒有列在 02-naming.md" % id)
+	return problems

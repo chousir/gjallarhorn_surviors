@@ -32,6 +32,8 @@ const CORE_FILES: PackedStringArray = [
 	"data/economy/trader.json",
 	"data/draft/privileges.json",
 	"data/engine/camera.json",
+	"data/combat/elements.json",
+	"data/monsters/statuses.json",
 ]
 const LEVEL_UP_PATH: String = "res://data/draft/level_up.json"
 ## 升級卡詞條的 scale → 這種尺度一定要有的欄位。

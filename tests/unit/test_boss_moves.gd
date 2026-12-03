@@ -50,7 +50,7 @@ func _open_battle() -> Battle:
 	battle.test_invincible = true
 	battle.boss_close_reach = CLOSE_REACH
 	battle.player_statuses = PlayerStatuses.new({"tick": TICK, "root_max": 0.6})
-	battle.element_table = {}
+	battle.status_table = {}
 	battle.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -10.0, "test"))
 	return battle
 

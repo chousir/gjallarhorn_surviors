@@ -4,8 +4,9 @@
 			"id": "mob_boar",
 			"level": 3,
 			"name": "荒原野豬",
-			"family": "beast",
+			"race": "animal",
 			"rank": "normal",
+			"element": "earth",
 			"skills": [
 				"charge"
 			],
@@ -24,8 +25,9 @@
 			"id": "mob_toad",
 			"level": 6,
 			"name": "腐沼蟾蜍",
-			"family": "beast",
+			"race": "animal",
 			"rank": "normal",
+			"element": "water",
 			"move": "hop",
 			"max_hp": 45.0,
 			"move_speed": 2.4,
@@ -42,8 +44,9 @@
 			"id": "mob_raven",
 			"level": 3,
 			"name": "食腐渡鴉",
-			"family": "beast",
+			"race": "animal",
 			"rank": "normal",
+			"element": "wind",
 			"move": "flying",
 			"max_hp": 22.0,
 			"move_speed": 4.2,
@@ -60,8 +63,9 @@
 			"id": "mob_twig",
 			"level": 3,
 			"name": "枯木樹精",
-			"family": "plant",
+			"race": "plant",
 			"rank": "normal",
+			"element": "earth",
 			"traits": [
 				"swarm"
 			],
@@ -80,8 +84,9 @@
 			"id": "mob_draugr",
 			"level": 3,
 			"name": "屍鬼遊卒",
-			"family": "undead",
+			"race": "demon",
 			"rank": "normal",
+			"element": "dark",
 			"max_hp": 74.0,
 			"move_speed": 2.6,
 			"radius": 0.5,
@@ -97,8 +102,9 @@
 			"id": "mob_draugr_archer",
 			"level": 9,
 			"name": "屍鬼弓手",
-			"family": "undead",
+			"race": "demon",
 			"rank": "normal",
+			"element": "dark",
 			"skills": [
 				"shoot"
 			],
@@ -116,8 +122,9 @@
 			"id": "mob_ash_wolf",
 			"level": 6,
 			"name": "灰燼狼",
-			"family": "beast",
+			"race": "animal",
 			"rank": "normal",
+			"element": "fire",
 			"move": "flank",
 			"max_hp": 55.0,
 			"move_speed": 4.0,
@@ -134,8 +141,9 @@
 			"id": "mob_troll_whelp",
 			"level": 9,
 			"name": "沼地巨魔幼體",
-			"family": "troll",
+			"race": "demon",
 			"rank": "normal",
+			"element": "earth",
 			"traits": [
 				"heavy"
 			],
@@ -156,12 +164,14 @@
 			"id": "mini_boar_king",
 			"level": 8,
 			"name": "巨牙野豬王",
-			"family": "beast",
+			"race": "animal",
 			"rank": "miniboss",
 			"element": "earth",
 			"skills": [
 				{
 					"id": "line_charge",
+					"element": "earth",
+					"status": "root",
 					"range": [4.0, 14.0],
 					"windup": 0.9,
 					"length": 12.0,
@@ -173,6 +183,8 @@
 				},
 				{
 					"id": "slam",
+					"element": "earth",
+					"status": "root",
 					"range": [0.0, 3.5],
 					"target": "self",
 					"windup": 0.7,
@@ -182,6 +194,8 @@
 				},
 				{
 					"id": "cone",
+					"element": "earth",
+					"status": "root",
 					"range": [0.0, 4.0],
 					"windup": 0.6,
 					"radius": 3.5,
@@ -197,6 +211,8 @@
 					"skills": [
 						{
 							"id": "slam",
+							"element": "earth",
+							"status": "root",
 							"range": [0.0, 3.5],
 							"target": "self",
 							"windup": 0.7,
@@ -206,6 +222,8 @@
 						},
 						{
 							"id": "cone",
+							"element": "earth",
+							"status": "root",
 							"range": [0.0, 4.0],
 							"windup": 0.6,
 							"radius": 3.5,
@@ -215,6 +233,8 @@
 						},
 						{
 							"id": "line_charge",
+							"element": "earth",
+							"status": "root",
 							"range": [4.0, 16.0],
 							"windup": 0.8,
 							"length": 12.0,
@@ -229,6 +249,8 @@
 						},
 						{
 							"id": "rockfall",
+							"element": "earth",
+							"status": "root",
 							"range": [0.0, 16.0],
 							"windup": 1.2,
 							"radius": 1.8,
@@ -262,9 +284,9 @@
 			"id": "mini_draugr_captain",
 			"level": 10,
 			"name": "屍鬼百夫長",
-			"family": "undead",
+			"race": "demon",
 			"rank": "miniboss",
-			"element": "shadow",
+			"element": "dark",
 			"skills": [
 				{
 					"id": "summon",
@@ -276,6 +298,8 @@
 				},
 				{
 					"id": "cone",
+					"element": "dark",
+					"status": "corrosion",
 					"range": [0.0, 4.5],
 					"windup": 0.7,
 					"radius": 4.5,
@@ -285,6 +309,8 @@
 				},
 				{
 					"id": "line_charge",
+					"element": "dark",
+					"status": "corrosion",
 					"range": [4.0, 12.0],
 					"windup": 0.8,
 					"length": 10.0,
@@ -301,6 +327,8 @@
 					"skills": [
 						{
 							"id": "cone",
+							"element": "dark",
+							"status": "corrosion",
 							"range": [0.0, 4.5],
 							"windup": 0.7,
 							"radius": 4.5,
@@ -310,6 +338,8 @@
 						},
 						{
 							"id": "line_charge",
+							"element": "dark",
+							"status": "corrosion",
 							"range": [4.0, 12.0],
 							"windup": 0.8,
 							"length": 10.0,
@@ -320,6 +350,8 @@
 						},
 						{
 							"id": "slam",
+							"element": "dark",
+							"status": "corrosion",
 							"range": [2.0, 8.0],
 							"target": "self",
 							"windup": 1.0,
@@ -361,12 +393,14 @@
 			"id": "mini_twin_troll",
 			"level": 12,
 			"name": "雙頭沼巨魔",
-			"family": "troll",
+			"race": "demon",
 			"rank": "miniboss",
-			"element": "poison",
+			"element": "earth",
 			"skills": [
 				{
 					"id": "slam",
+					"element": "earth",
+					"status": "poison",
 					"range": [0.0, 10.0],
 					"target": "player",
 					"windup": 1.1,
@@ -378,6 +412,8 @@
 				},
 				{
 					"id": "slam",
+					"element": "earth",
+					"status": "poison",
 					"range": [0.0, 5.0],
 					"target": "self",
 					"windup": 1.0,
@@ -387,6 +423,8 @@
 				},
 				{
 					"id": "pool",
+					"element": "earth",
+					"status": "poison",
 					"range": [3.0, 12.0],
 					"windup": 0.8,
 					"radius": 2.0,
@@ -404,6 +442,8 @@
 					"skills": [
 						{
 							"id": "slam",
+							"element": "earth",
+							"status": "poison",
 							"range": [0.0, 5.0],
 							"target": "self",
 							"windup": 1.0,
@@ -413,6 +453,8 @@
 						},
 						{
 							"id": "pool",
+							"element": "earth",
+							"status": "poison",
 							"range": [3.0, 12.0],
 							"windup": 0.8,
 							"radius": 2.0,
@@ -424,6 +466,8 @@
 						},
 						{
 							"id": "slam",
+							"element": "earth",
+							"status": "poison",
 							"range": [0.0, 12.0],
 							"target": "player",
 							"windup": 0.9,
@@ -462,12 +506,14 @@
 			"id": "mini_raven_witch",
 			"level": 14,
 			"name": "渡鴉女巫",
-			"family": "humanoid",
+			"race": "human",
 			"rank": "miniboss",
 			"element": "wind",
 			"skills": [
 				{
 					"id": "barrage",
+					"element": "wind",
+					"status": "gust",
 					"range": [0.0, 14.0],
 					"windup": 0.8,
 					"count": 16,
@@ -478,6 +524,8 @@
 				},
 				{
 					"id": "volley",
+					"element": "wind",
+					"status": "gust",
 					"range": [5.0, 16.0],
 					"windup": 0.6,
 					"count": 5,
@@ -497,6 +545,8 @@
 				},
 				{
 					"id": "blink",
+					"element": "wind",
+					"status": "gust",
 					"range": [0.0, 3.0],
 					"windup": 0.5,
 					"radius": 2.5,
@@ -512,6 +562,8 @@
 					"skills": [
 						{
 							"id": "volley",
+							"element": "wind",
+							"status": "gust",
 							"range": [5.0, 16.0],
 							"windup": 0.6,
 							"count": 5,
@@ -531,6 +583,8 @@
 						},
 						{
 							"id": "blink",
+							"element": "wind",
+							"status": "gust",
 							"range": [0.0, 3.0],
 							"windup": 0.5,
 							"radius": 2.5,
@@ -540,6 +594,8 @@
 						},
 						{
 							"id": "barrage",
+							"element": "wind",
+							"status": "gust",
 							"range": [0.0, 14.0],
 							"windup": 0.8,
 							"count": 12,
@@ -578,12 +634,14 @@
 			"id": "boss_frostmane",
 			"level": 15,
 			"name": "霜鬃・巨狼之裔",
-			"family": "beast",
+			"race": "animal",
 			"rank": "boss",
-			"element": "frost",
+			"element": "water",
 			"skills": [
 				{
 					"id": "pounce",
+					"element": "water",
+					"status": "chill",
 					"range": [4.0, 14.0],
 					"windup": 1.0,
 					"radius": 3.5,
@@ -592,6 +650,8 @@
 				},
 				{
 					"id": "cone",
+					"element": "water",
+					"status": "chill",
 					"range": [0.0, 8.0],
 					"windup": 1.2,
 					"radius": 8.0,
@@ -601,6 +661,8 @@
 				},
 				{
 					"id": "slam",
+					"element": "water",
+					"status": "chill",
 					"range": [0.0, 4.5],
 					"target": "self",
 					"windup": 0.7,
@@ -624,6 +686,8 @@
 					"skills": [
 						{
 							"id": "cone",
+							"element": "water",
+							"status": "chill",
 							"range": [0.0, 8.0],
 							"windup": 1.2,
 							"radius": 8.0,
@@ -633,6 +697,8 @@
 						},
 						{
 							"id": "slam",
+							"element": "water",
+							"status": "chill",
 							"range": [0.0, 4.5],
 							"target": "self",
 							"windup": 0.7,
@@ -650,6 +716,8 @@
 						},
 						{
 							"id": "pounce",
+							"element": "water",
+							"status": "chill",
 							"range": [4.0, 16.0],
 							"windup": 0.8,
 							"radius": 3.5,
@@ -662,6 +730,8 @@
 						},
 						{
 							"id": "rockfall",
+							"element": "water",
+							"status": "chill",
 							"range": [0.0, 16.0],
 							"windup": 1.2,
 							"radius": 1.6,

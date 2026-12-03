@@ -288,8 +288,8 @@ static func item_gear_score(
 
 ## 第 16.1 節【提案】：魔物卡片「對某種怪的傷害 +n%」的倍率 = 1 + 對牠的種族的加成 + 對牠的階級的加成
 ## （兩種相加，再和目標易傷相乘）。沒有卡片時正好是 1.0。
-static func target_damage_multiplier(family_bonus: float, rank_bonus: float) -> float:
-	return 1.0 + family_bonus + rank_bonus
+static func target_damage_multiplier(race_bonus: float, rank_bonus: float) -> float:
+	return 1.0 + race_bonus + rank_bonus
 
 
 ## 第 16.2 節【提案】：裝備賣給行商的碎銀 = round(每點戰備值的碎銀 × 單件戰備值)（含精煉與欄位倍率）。

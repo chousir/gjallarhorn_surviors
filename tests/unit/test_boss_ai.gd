@@ -10,7 +10,7 @@ const VIEW: Rect2 = Rect2(-24.0, -14.0, 48.0, 28.0)
 const EPSILON: float = 0.001
 const CLOSE_REACH: float = 1.2
 const FROST: Dictionary = {
-	"color": "7fd0ff", "status": {"id": "slow", "strength": 0.4, "duration": 2.0}
+	"color": "7fd0ff", "effect": {"id": "slow", "strength": 0.4, "duration": 2.0}
 }
 
 var _battle: Battle
@@ -324,16 +324,16 @@ func test_player_statuses_timing_and_refresh() -> void:
 	assert_true(off.active.is_empty(), "沒有平衡區段時不給狀態")
 
 
-func test_element_hit_applies_status_and_shows_on_hud() -> void:
-	_battle.element_table = {"frost": FROST}
+func test_status_hit_applies_and_shows_on_hud() -> void:
+	_battle.status_table = {"chill": FROST}
 	_battle.player_statuses = PlayerStatuses.new({"tick": 0.5, "root_max": 0.6})
 	_battle.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -10.0, "test"))
 	var boss: BossController = _boss(
-		[_slam_self(3.0, {"element": "frost", "windup": 0.5})], Vector2(1.5, 0.0)
+		[_slam_self(3.0, {"element": "water", "status": "chill", "windup": 0.5})], Vector2(1.5, 0.0)
 	)
 	_picks(boss, 1, 5.0)
 	_run(DELTA)
-	assert_true(_battle.player_statuses.active.has("slow"), "冰元素命中：緩速")
+	assert_true(_battle.player_statuses.active.has("slow"), "帶冰寒狀態的招命中：緩速")
 	var speed: float = _battle.motor.move_speed
 	var before: Vector2 = _battle.motor.position
 	_battle.move_player(Vector2.LEFT, 1.0 / 60.0)
@@ -346,12 +346,12 @@ func test_element_hit_applies_status_and_shows_on_hud() -> void:
 	assert_eq(str(shown[BuffBarHud.KEY_NAME]), "緩速", "狀態名（翻譯表）")
 
 
-func test_projectile_element_and_status_countdown_while_damage_off() -> void:
-	_battle.element_table = {"frost": FROST}
+func test_projectile_status_countdown_while_damage_off() -> void:
+	_battle.status_table = {"chill": FROST}
 	_battle.player_statuses = PlayerStatuses.new({"tick": 0.5, "root_max": 0.6})
 	_battle.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -10.0, "test"))
 	var volley: Dictionary = {
-		"id": "volley", "count": 1.0, "damage": 10.0, "element": "frost", "windup": 0.5
+		"id": "volley", "count": 1.0, "damage": 10.0, "status": "chill", "windup": 0.5
 	}
 	var boss: BossController = _boss([volley], Vector2(4.0, 0.0))
 	_picks(boss, 1, 5.0)
@@ -359,7 +359,7 @@ func test_projectile_element_and_status_countdown_while_damage_off() -> void:
 		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
 		if _battle.player_statuses.active.has(PlayerStatuses.SLOW):
 			break
-	assert_true(_battle.player_statuses.active.has(PlayerStatuses.SLOW), "冰元素的投射物命中：緩速")
+	assert_true(_battle.player_statuses.active.has(PlayerStatuses.SLOW), "帶冰寒狀態的投射物命中：緩速")
 	_battle.player_damage_enabled = false
 	_run(2.5)
 	assert_false(_battle.player_statuses.active.has(PlayerStatuses.SLOW), "關掉玩家受傷時狀態照樣倒數到期")

@@ -1,6 +1,6 @@
 class_name PlayerStatuses
 extends RefCounted
-## 玩家身上的異常狀態：怪物招式的元素命中時給（data/monsters/elements.json 的 status；Battle 套用）。
+## 玩家身上的異常狀態：怪物招式命中時給（招式的 status → data/monsters/statuses.json 的 hit_statuses；Battle 套用）。
 ## - 緩速 slow：移速 × (1 − strength)，duration 秒。
 ## - 持續傷害 dot（kind：燃燒 burn、中毒 poison、侵蝕 corrosion）：總量 = 那一下實際受到的傷害 × ratio，
 ##   duration 秒內每 tick 秒扣一次（第一次在命中後 tick 秒）；不擲迴避、不再扣護甲。
