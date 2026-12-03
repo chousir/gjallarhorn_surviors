@@ -79,6 +79,11 @@ func step(delta: float) -> void:
 			active.erase(key)
 
 
+## 定身中（不能移動，也不能閃避）。
+func is_rooted() -> bool:
+	return active.has(ROOT)
+
+
 ## 移速倍數：定身 0、緩速 1 − strength、沒有時 1。
 func speed_multiplier() -> float:
 	if active.has(ROOT):

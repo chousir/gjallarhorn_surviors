@@ -4,6 +4,7 @@ extends GutTest
 ## - 寵物蛋（09-pets.md 2.1）：每隻寵物一個來源；每張正式地圖恰好一隻頭目＋該圖的災主，沒有一般怪或菁英。
 ## - 寵物效果（09-pets.md 第 3 節）：只有輔助類（stat、sweep），stat 是數值 ID 而且不是傷害類。
 ## - 怪物招式：扇形（cone）不追蹤，每隻怪物的招式表、各階段與技能庫的預設值，track 都是 0 或不寫。
+## - 職業的閃避（SX-37）：距離與冷卻 > 0；衝刺的時間 > 0、瞬移的時間 = 0。
 ## - ID 前綴（02-naming.md）：神祇 god_、寵物 pet_、主城 NPC npc_、寶箱道具 elx_／bls_／dish_。
 ##   技能、怪物、地圖、被動、卡片的前綴在 test_data_schema 與 test_data_schema_gear。
 
@@ -203,4 +204,28 @@ func test_id_prefixes() -> void:
 	for group: Array in groups:
 		assert_gt((group[1] as PackedStringArray).size(), 0, "讀到%s" % group[0])
 		problems.append_array(DataRules.id_prefix_problems(group[1], group[2], group[0]))
+	assert_eq(problems, PackedStringArray(), "\n".join(problems))
+
+
+func test_self_check_dodge() -> void:
+	var dash: Dictionary = {"kind": "dash", "distance": 4.0, "duration": 0.15, "cooldown": 4.0}
+	var blink: Dictionary = {"kind": "blink", "distance": 4.0, "duration": 0.0, "cooldown": 4.0}
+	var good: Array = [{"id": "a", "dodge": dash}, {"id": "b", "dodge": blink}]
+	assert_eq(DataRules.dodge_problems(good), PackedStringArray(), "好樣本通過")
+	assert_eq(DataRules.dodge_problems([{"id": "a"}]).size(), 1, "沒有 dodge 擋下")
+	var zero: Dictionary = dash.duplicate()
+	zero["distance"] = 0.0
+	zero["cooldown"] = 0.0
+	assert_eq(DataRules.dodge_problems([{"id": "a", "dodge": zero}]).size(), 2, "距離與冷卻 0 擋下")
+	var instant_dash: Dictionary = dash.duplicate()
+	instant_dash["duration"] = 0.0
+	assert_eq(DataRules.dodge_problems([{"id": "a", "dodge": instant_dash}]).size(), 1, "衝刺時間 0 擋下")
+	var slow_blink: Dictionary = blink.duplicate()
+	slow_blink["duration"] = 0.2
+	assert_eq(DataRules.dodge_problems([{"id": "b", "dodge": slow_blink}]).size(), 1, "瞬移有時間擋下")
+
+
+func test_class_dodge() -> void:
+	assert_gt(GameData.classes.size(), 0, "讀到職業")
+	var problems: PackedStringArray = DataRules.dodge_problems(GameData.classes)
 	assert_eq(problems, PackedStringArray(), "\n".join(problems))

@@ -148,6 +148,60 @@ data/engine/camera.json：戰鬥與主城的環繞鏡頭（主城可用 world/hu
 | `balance.camera.follow_rate` | 數字 | 跟隨速率：每幀靠近 1 − e^(−速率 × 幀時間) 的比例，與幀率無關。 | 每秒 | ≥ 0.1 | 調大 → 鏡頭跟得更緊；調小 → 更平滑但玩家會偏離畫面中心。 |  |
 | `balance.camera.logic_view_half` | 陣列 | 邏輯視野的 [半寬, 半高]（以鏡頭焦點為中心、跟著 yaw 旋轉的矩形；無頭模式以玩家為中心）。生怪、回收、事件與頭目的「畫面外」都以它為準。唯一的來源：程式與測試都由 ViewFrame.half_from 讀。 | 公尺 | 2 筆 | 調大 → 怪生得更遠、走更久才到，節奏變慢（凍結基準與平衡矩陣都用它）；調小 → 剛生的怪可能入鏡。 |  |
 
+### 職業
+
+data/classes/ 的職業檔（劍士、魔法師）：職業本身的基礎數值、初始配置、灰盒外觀、閃避（衝刺／瞬移），以及普攻的被動。同資料夾的 player.json 是玩家共用的平衡區段，不歸這個 schema。閃避的跨欄位規則（距離、冷卻 > 0；衝刺的時間 > 0、瞬移的時間 = 0）在 tests/gates/data_rules.gd。
+
+- 資料檔：`data/classes/swordsman.json`、`data/classes/mage.json`；schema：`docs/schema/classes.schema.json`
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `order` | 整數 | 選角畫面的順序（小的在前）。 |  | ≥ 0 |  |  |
+| `class` | 物件 | 職業資料。 |  |  |  |  |
+| `class.id` | 字串 | 職業 ID。 |  |  |  |  |
+| `class.name` | 字串 | 顯示名稱（同步到翻譯表）。 |  |  |  |  |
+| `class.desc` | 字串 | 選角畫面的說明（同步到翻譯表）。 |  |  |  |  |
+| `class.attack_type` | 選項 | 沒有武器時的近戰／遠程（有武器時依武器類別，weapons.json 的 weapon_classes）。 |  | `melee`、`ranged` |  |  |
+| `class.default_weapon` | 字串 | 沒有裝備武器時的武器類別（weapons.json 的 weapon_classes 的鍵）。 |  |  |  |  |
+| `class.base_hp` | 數字 | 最大 HP 算式（attributes.json 的 max_hp）的職業基礎值。 | HP | ≥ 1 | 調高 → 前期更耐打；後期 VIT 與等級的比重較大，影響漸小。 | 03-formulas.md 第 8 節 |
+| `class.hp_per_base_level` | 數字 | 每一級 Base 等級加的最大 HP。 | HP | ≥ 0 | 調高 → 等級越高越耐打。 |  |
+| `class.base_armor` | 數字 | 職業本身的 DEF（加在裝備之前）。 | DEF | ≥ 0 | 調高 → 承受的傷害變少（DEF 的減傷曲線見 combat.json）。 |  |
+| `class.default_attributes` | 物件 | 新角色的六項素質。 |  |  |  |  |
+| `class.default_attributes.str` | 整數 | 力量。 |  | ≥ 1 |  |  |
+| `class.default_attributes.agi` | 整數 | 敏捷。 |  | ≥ 1 |  |  |
+| `class.default_attributes.vit` | 整數 | 體力。 |  | ≥ 1 |  |  |
+| `class.default_attributes.int` | 整數 | 智力。 |  | ≥ 1 |  |  |
+| `class.default_attributes.dex` | 整數 | 靈巧。 |  | ≥ 1 |  |  |
+| `class.default_attributes.luk` | 整數 | 幸運。 |  | ≥ 1 |  |  |
+| `class.starter_gear` | 陣列 | 新角色的初始裝備（Tier 1、普通、數值固定）。 |  |  |  |  |
+| `class.starter_gear[].base` | 字串 | 裝備底材 ID（eq_）。 |  |  |  |  |
+| `class.starter_gear[].value` | 數字 | 主數值（武器是 ATK 或 MATK，防具是 DEF 等）。 |  | ≥ 0 |  |  |
+| `class.pre_talent_unlocked_skills` | 陣列 | 還沒點天賦就能在升級卡抽到的技能 ID。 |  |  |  |  |
+| `class.greybox_body_color` | 字串 | 灰盒角色身體的顏色（十六進位 RGB）。 |  |  |  |  |
+| `class.greybox_weapon_color` | 字串 | 灰盒武器的顏色（十六進位 RGB）。 |  |  |  |  |
+| `class.greybox_weapon_size` | 陣列 | 灰盒武器方塊的大小（公尺，x、y、z）。 |  | 3 筆 |  |  |
+| `class.pre_talent_passives` | 物件 | 沒有登入角色（直接開遠征場景、情境）時暫用的普攻被動（被動 ID → 等級；有角色時由天賦給）。 |  |  |  |  |
+| `class.basic_attack` | 字串 | 普攻的技能 ID。 |  |  |  |  |
+| `class.cast_bars` | 布林 | 是否顯示施法條（SX-21）。 |  |  |  |  |
+| `class.default_start_skill` | 字串 | 新角色的起始技能 ID。 |  |  |  |  |
+| `class.default_shield` | 布林 | 沒有裝備時是否當作有盾（測試資料用；除錯面板可切換）。 |  |  |  |  |
+| `class.cast_light` | 布林 | 普攻時在玩家位置產生動態光源（S1.2-06，礦坑的暗處用）。 |  |  |  |  |
+| `class.cast_light_color` | 字串 | 普攻光源的顏色（十六進位 RGB；沒寫是白色）。 |  |  |  |  |
+| `class.dodge` | 物件 | 閃避（SX-37，D-22）：空白鍵或左 Shift。劍士衝刺、魔法師瞬移，都沒有無敵；冷卻不吃急速。方向照移動輸入，沒有輸入時照面向，點地移動中照目前的移動方向。定身中不能用。 |  |  |  | 03-formulas.md 第 25 節 |
+| `class.dodge.kind` | 選項 | dash = 衝刺（在 duration 秒內移動，碰到障礙物貼邊滑）；blink = 瞬移（瞬間到落點，路徑被障礙物或地圖邊界擋住就停在擋住之前）。 |  | `dash`、`blink` |  |  |
+| `class.dodge.distance` | 數字 | 位移距離（固定，不受移速、緩速、水坑影響）。 | 公尺 | ≥ 0 | 調大 → 一次逃得更遠；太大會讓預警形同虛設。 |  |
+| `class.dodge.duration` | 數字 | 衝刺花的時間（瞬移是 0）。 | 秒 | ≥ 0 | 調大 → 衝刺變慢、比較看得清楚，但比較容易在途中被打到。 |  |
+| `class.dodge.cooldown` | 數字 | 冷卻（不吃急速；選卡與暫停時不倒數）。 | 秒 | ≥ 0 | 調小 → 更常閃避，預警與包圍的威脅變小。 |  |
+| `passives` | 陣列 | 普攻的被動（天賦點出來後生效）。 |  |  |  |  |
+| `passives[].id` | 字串 | 被動 ID（passive_）。 |  |  |  |  |
+| `passives[].class` | 字串 | 所屬職業 ID。 |  |  |  |  |
+| `passives[].branch` | 字串 | 所屬天賦分支 ID。 |  |  |  |  |
+| `passives[].skill` | 字串 | 作用的普攻技能 ID。 |  |  |  |  |
+| `passives[].effect` | 選項 | 效果種類：cleave = 橫掃旁邊的敵人；pierce = 普攻穿透。 |  | `cleave`、`pierce` |  |  |
+| `passives[].max_level` | 整數 | 最高等級。 |  | ≥ 1 |  |  |
+| `passives[].values` | 陣列 | 各等級的數值（cleave 是橫掃的傷害比例，pierce 是加上的穿透機率）。 |  |  |  |  |
+| `passives[].arc_deg` | 數字 | 橫掃的扇形角度（cleave 用）。 | 度 | 0～360 |  |  |
+
 ### 戰鬥常數
 
 data/stats/combat.json：揮砍顯示與異常狀態的共用常數。
@@ -1061,9 +1115,9 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/cards/ashen_marches.json` | `cards` | — | — |
 | `data/cards/nidavellir_deeps.json` | `cards` | — | — |
 | `data/cards/rules.json` | `families`、`rank_targets` | — | — |
-| `data/classes/mage.json` | `order`、`class`、`passives` | — | — |
+| `data/classes/mage.json` | `order`、`class`、`passives` | — | classes.schema.json |
 | `data/classes/player.json` | — | `player` | — |
-| `data/classes/swordsman.json` | `order`、`class`、`passives` | — | — |
+| `data/classes/swordsman.json` | `order`、`class`、`passives` | — | classes.schema.json |
 | `data/draft/gods.json` | `gods` | `gods` | gods.schema.json |
 | `data/draft/level_up.json` | `tags`、`behaviors`、`affixes` | `draft` | level_up.schema.json |
 | `data/draft/privileges.json` | — | `privileges` | privileges.schema.json |

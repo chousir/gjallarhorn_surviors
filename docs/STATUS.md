@@ -6,12 +6,13 @@
 
 ## 目前位置
 
-- **階段**：階段 1～6、3A、3B、6A、6B、6C 的工作包都完成。階段 6 的驗收清單只剩「追溯表的規格 ID 都是已驗證」（要使用者試玩，`phase-06-regression.md`）。2026-11-30 依使用者的審稿回覆追加階段 6D～6I（55 個工作包）；6D 已完成（9／9，回歸 `phase-06d-balance.md`）；6E 4／7。
-- **下一個工作包**：**WP6E.5**（`phase-06e-camera-controls.md`）。順序 6E（剩 3）→ 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
-- 3D 地形與自由鏡頭的評估 `docs/reports/3d-terrain-evaluation.md`（6E、6I 引用它的節號）；回覆原文 `docs/archive/response-2026-11-30.md`。
+- **階段**：1～6、3A、3B、6A～6D 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；6D 回歸 `phase-06d-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的 55 個工作包；6E 5／7。
+- **下一個工作包**：**WP6E.6**（`phase-06e-camera-controls.md`）。順序 6E（剩 2）→ 6F（5）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- 3D 地形與鏡頭的評估 `docs/reports/3d-terrain-evaluation.md`；回覆原文 `docs/archive/response-2026-11-30.md`。
 - 鏡頭：`CameraMath`、`ViewFrame`（yaw 0 回傳原值）；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。生怪全收 `ViewFrame`，遊戲內來自 `Arena.view_frame()`（跟著鏡頭的 yaw）。`FollowCamera` 遠征與主城都能操作，WASD 相對鏡頭；鏡頭設定在帳號檔的 `settings`（不是 `settings.cfg`，見 WP6E.4 實作紀錄）。
-- 調參指南 `docs/BALANCE_GUIDE.md` 由 `tools/gen_balance_guide.gd` 從 `docs/schema/` 產生（不要手改）；`check.ps1` 會檢查。WP6B.11 重定基準後**凍結快照也是新規則**；測舊行為的測試要明確帶舊參數（規劃書 WP6B.11 的實作紀錄）。
-- 調參工作台 `tools/balance_workbench.html`：資料改了重跑 `tools/build_workbench.gd`；改了公式程式要同步改 `tools/workbench/wb_formulas.js`（`check.ps1` 的黃金向量與 node 測試會擋；清單在規劃書 WP6B.10 的實作紀錄）。
+- 閃避（SX-37）：職業檔 `dodge`、`DodgeRules`、`PlayerMotor.try_dodge`、`Battle.move_player` 的 `dodge`（拒絕數 `dodge_denials`）；`Arena` 讀事件（別改查 `Input`）；快照的職業沒有 `dodge`。
+- 調參指南 `docs/BALANCE_GUIDE.md` 由 `tools/gen_balance_guide.gd` 從 `docs/schema/` 產生（不要手改）。凍結快照是 WP6B.11 之後的新規則；測舊行為要明確帶舊參數。
+- 調參工作台 `tools/balance_workbench.html`：資料改了重跑 `tools/build_workbench.gd`；改了公式程式要同步改 `tools/workbench/wb_formulas.js`（`check.ps1` 會擋）。
 - 掉落（WP6D.3）：卡片另乘發現率（上限 `caps.card_discovery`）；「？？？」看 `PetKeeper.source_known`。
 - 寵物只做輔助（WP6D.4，閘門 `pet_effect_problems`）；角色面板狀態頁含出戰寵物。
 - 怪物外框：`appearance.json` 的 `enemy_outline`；預備旗標 `EnemyView.FLAG_WINDUP`。
@@ -28,13 +29,13 @@
 - 平衡數字 `docs/reports/phase-06a-balance.md`（災主戰 `CalamityPhase`）；試煉場 `ProvingGrounds`（`-- --map=map_proving_grounds`）。
 - 資料檔（怪物技能庫、素質算式、新增方式）看 `data/README.md`；改了 `name`／`desc` 要跑 `tools/sync_strings.gd`。
 - 測試分兩種資料（WP6A.4）：機制與平衡測試在凍結快照 `tests/fixtures/data_baseline/` 上跑（2026-11-29 重凍），資料閘門讀現行資料（`docs/dev-notes.md` 第 2 節）。平衡變化看 `docs/reports/balance-latest.md`、`balance-matrix.md`。
-- 難題用 Agent 指定 `model: "fable"` 求助。
+- 難題用 Agent 指定 `model: "fable"`。
 
 ## 待使用者審稿
 
 58. **階段 6D～6I 的【待決定】與主要【提案】**（標記說明在各規劃書開頭；沒有回覆就照預設，可以在各工作包開工前改）：
    - 6D 都照預設做了（數值在資料檔，試玩後可改）；還沒回覆的一題：決策 D-xx 要不要也進追溯表（`gate-inventory.md` 第 4 節）。
-   - 6E：衝刺／瞬移 4 公尺、冷卻 4 秒；瞬移**不能**越過障礙物與懸崖。
+   - 6E：衝刺／瞬移 4 公尺、冷卻 4 秒；瞬移**不能**越過障礙物與懸崖（WP6E.5 照這樣做了）；另加的【提案】：瞬移臉貼著牆不發動也不進冷卻、衝刺途中被定身就中止。
    - 6F：毒 → 地屬性、巨魔 → 邪惡型；一般怪的屬性與種族表；相剋水 > 火 > 地 > 風 > 水、聖暗互剋。
    - 6G：飾品池（發現率、碎銀、經驗、拾取、移速）；防具的 HP、DEF、回復調低後的數值。
    - 6H：擊殺時間頭目 30～45 秒、災主 90～150 秒。
@@ -46,11 +47,13 @@
 
 **平衡的觀察項**（WP6D.9 的矩陣，等試玩回饋）：預設難度兩張圖都 18／18 通關；高滑桿守護 8／12 領先、冰 1／12 最少；挑釁佔守護傷害 47～49%；不清場後災主戰變長（灰燼原野平均 29 → 39 秒）；神祇卡變少後 22／108 局沒拿到神祇（多是早死的高滑桿局）。
 
-**情境**：46 個（不含 `stress_600`；WP6E.4 加 `camera_orbit`）2026-11-29 重定基準後全跑通過（`phase-06b-balance.md`）。之後各工作包只重跑改到的（清單見各 commit 訊息與追溯表）。
+**情境**：47 個（不含 `stress_600`；6E 加了 `camera_orbit`、`dodge_input`），2026-11-29 重定基準後全跑通過（`phase-06b-balance.md`）；之後只重跑改到的（見 commit 訊息與追溯表）。
 
-**鏡頭（WP6E.3～6E.4，試玩）**：拖曳、滾輪、Q／E、WASD 相對鏡頭、設定三項沒用真的滑鼠鍵盤試過；拉到上限時剛生的怪身體從畫面邊緣露出最多 19 像素（`camera_orbit`，中心點不入鏡）；礦坑小地圖的梯形對比、主城低俯角時建築擋人、yaw 任意時點地的準度。bot 用 yaw 90° 跑未驗證（參考項）。
+**閃避（試玩）**：4 公尺／冷卻 4 秒的手感；空白鍵、左 Shift 只有情境送過事件。
 
-**只有情境（1920×1080、`viewport` 縮放）驗證過，正常遊玩（`canvas_items` 縮放、1600×900）沒看過的版面**：HUD（含施法條）、結算清單、選圖與難度（含試煉場那一項）、試煉場的左側面板、主城、角色面板的寵物頁、行商、史官、馴獸師、礦坑。點地準確度同理。列入試玩。
+**鏡頭（試玩）**：拖曳、滾輪、Q／E、WASD 相對鏡頭、設定三項沒用真的滑鼠鍵盤試過；拉到上限時剛生的怪身體露出最多 19 像素（`camera_orbit`）；礦坑小地圖的梯形對比、主城低俯角時建築擋人、yaw 任意時點地的準度。bot 用 yaw 90° 跑未驗證（參考項）。
+
+**只在情境（1920×1080）看過、正常遊玩（1600×900、`canvas_items`）沒看過的版面**：HUD（含施法條）、結算清單、選圖與難度（含試煉場）、試煉場左側面板、主城、寵物頁、行商、史官、馴獸師、礦坑；點地準確度同理。列入試玩。
 
 **沒有在完整一局裡看過的**：
 - WP6D.1：神祇卡變少（選定前約一成的寶箱有）之後的構築節奏；同組道具互斥會不會太綁手（6D 試玩清單第 1 項）。

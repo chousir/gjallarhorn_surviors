@@ -161,6 +161,15 @@
 - `test_player_dodge`：距離、時間、冷卻；碰障礙物貼邊滑；瞬移被擋停在擋住之前；定身不能用；不影響詠唱。
 - 在選卡、寶箱、暫停等介面按空白鍵，只觸發介面確認（Godot 預設 `ui_accept`），**不會同時衝刺**。
 
+**實作紀錄**（2026-12-03）：
+- 數值照【提案】、瞬移照預設**不能越過**障礙物（【待決定】沒有回覆）。職業檔原本沒有 schema，新增 `classes.schema.json` 記載職業檔的全部欄位（`player.json` 形狀不同，不歸它）；schema 驗證器不支援 `exclusiveMinimum`，「> 0」與「衝刺時間 > 0、瞬移時間 = 0」放在 `data_rules.gd` 的 `dodge_problems`。
+- `PlayerMotor`：`configure_dodge`、`try_dodge`（回傳 `DodgeResult`）、`is_dashing`、`dodge_cooldown_left`、`dodge_count`。衝刺每一步用掉 min(delta, 剩下的時間)，所以任何幀率都剛好 4 公尺；每一小段不超過玩家半徑（一步 0.9 公尺時 `resolve_circle` 會穿過薄牆，測試有反向檢查）。距離不乘移速與緩速。冷卻在 `step` 開頭倒數，選卡、暫停不動。
+- 瞬移落點 `DodgeRules.blink_landing`：線段越短越不會碰到東西，所以沿路徑二分搜尋 `segment_clear` 到 1 公分；地圖邊界也一樣擋。落點離原地不到 1 公分（臉貼著牆）時**不發動、不進冷卻**（規劃書沒寫，【提案】）。
+- 規劃書沒寫的兩點（【提案】）：衝刺途中被定身就中止；點地移動中閃避，結束後重新規劃到原本的目的地（不走回越過的轉折點），用方向鍵閃避則取消點地移動（同方向鍵移動）。
+- 閃避併進 `Battle.move_player(input, delta, dodge)`（在移動之前發動；另開公開函式會超過 gdlint 的 20 個上限，而且擋的條件和移動相同），回傳 `DodgeResult`。結束、選卡中、職業沒有 `dodge`（凍結快照的職業檔沒有，所以 bot 與快照上的測試完全不變）→ `UNAVAILABLE`；定身 → `ROOTED`（`PlayerStatuses.is_rooted`）。冷卻中、定身、被擋時 `dodge_denials` 加一；**HUD 的「閃一下」沒有做**：冷卻格在 WP6E.6 才有，到時讀這個計數。
+- 按鍵：動作 `dodge` = 空白鍵 + 左 Shift（`location` 左；右 Shift 不觸發，情境實測）。`Arena._unhandled_input` 讀事件設旗標、同一幀的 `_process` 傳給 `move_player`，用完就清（暫停時丟掉，不會留到之後）。不用 `Input.is_action_just_pressed`：介面按鈕用空白鍵確認時事件被介面吃掉，`Input` 的狀態照樣會變。升級與寶箱的卡片按鈕本來就沒有焦點（`FOCUS_NONE`，用 1～3 選），所以空白鍵在那裡什麼都不做；暫停選單的「繼續」有焦點，空白鍵按下它、不衝刺。主城沒有接 `dodge`，空白鍵仍是 `interact`。
+- 情境 `dodge_input`（41 項，5 張截圖）：送的按鍵事件 keycode 與 physical_keycode 都有值（只有 physical 的話對不到 `ui_accept` 的空白鍵，測不到衝突）。按住 Shift 時 W 的事件帶 `shift_pressed`，仍對得到 `move_up`。
+
 ### WP6E.6 衝刺的介面與 bot
 
 1. HUD：技能列旁一格衝刺冷卻（圖示佔位照 `05-art-direction.md` 的灰盒規則）。
@@ -204,7 +213,7 @@
 - [x] 右鍵旋轉、俯角 40°～70°、滾輪縮放與上限、重設（WP6E.3）
 - [x] WASD 相對鏡頭、小地圖、主城、設定（WP6E.4）
 - [x] `camera_orbit`：生成那一幀入鏡計數 0（WP6E.4；中心點 0，最遠距離時身體露出最多 19 像素列入試玩）
-- [ ] 衝刺與瞬移；空白鍵不和介面確認衝突（WP6E.5）
+- [x] 衝刺與瞬移；空白鍵不和介面確認衝突（WP6E.5）
 - [ ] HUD、特效、bot 會用衝刺（WP6E.6）
 - [ ] 重凍、矩陣、報告、`stress_600` 不退步；追溯表、`check.ps1` 全綠（WP6E.7）
 

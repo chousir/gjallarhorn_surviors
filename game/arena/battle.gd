@@ -84,6 +84,8 @@ var hazards: HazardField = HazardField.new()
 var map_hazards: MapHazards = null
 ## 玩家的異常狀態（怪物招式的元素命中時給）與元素表（平衡區段 elements：元素 ID → color、status）。
 var player_statuses: PlayerStatuses = PlayerStatuses.new({})
+## 閃避按了但沒發動（冷卻中、定身、瞬移被擋）的次數；介面用它的變化提示。
+var dodge_denials: int = 0
 var element_table: Dictionary = {}
 ## 頭目的貼身範圍（身體半徑之外再加的距離；平衡區段 boss_ai.close_reach，沒有時 0 = 不啟用）。
 var boss_close_reach: float = 0.0
@@ -235,6 +237,8 @@ func _init(
 	rng = battle_rng
 	class_id = str(class_data.get("id", ""))
 	motor = PlayerMotor.new(map, _section(balance, "player"), _section(balance, "navigation"))
+	var dodge_config: Variant = class_data.get("dodge", {})
+	motor.configure_dodge(dodge_config if dodge_config is Dictionary else {})
 	stats = CharacterStats.new(class_data, CharacterStats.default_attributes(class_data), balance)
 	_apply_starter_gear(class_data)
 	run = RunState.new(stats.max_hp(1, 1), _section(balance, "run_level"))
@@ -345,14 +349,32 @@ func set_item_table(table: Dictionary[String, Dictionary]) -> void:
 	inventory = RunInventory.new(table, int(_items_config.get("slots", 0)))
 
 
-## 玩家移動（鍵盤方向 + 點地移動）。死亡後不動。
-func move_player(input_direction: Vector2, delta: float) -> void:
+## 玩家移動（鍵盤方向 + 點地移動）。死亡後、選卡中不動。
+## dodge：這一幀按了閃避（SX-37；空白鍵或左 Shift），在移動之前發動，方向同 input_direction。
+## 定身、冷卻中、瞬移被擋時不發動，dodge_denials 加一。回傳閃避的結果（PlayerMotor.DodgeResult；
+## 沒按、結束、選卡中、職業沒有閃避時是 UNAVAILABLE，不算拒絕）。
+func move_player(input_direction: Vector2, delta: float, dodge: bool = false) -> int:
 	if is_over() or awaiting_draft():
-		return
+		return PlayerMotor.DodgeResult.UNAVAILABLE
 	motor.speed_scale = player_statuses.speed_multiplier()
 	if map_hazards != null:
 		motor.speed_scale *= map_hazards.speed_multiplier(motor.position)
+	var result: int = _dodge(input_direction) if dodge else PlayerMotor.DodgeResult.UNAVAILABLE
 	motor.step(input_direction, delta)
+	return result
+
+
+func _dodge(input_direction: Vector2) -> int:
+	if motor.dodge_kind.is_empty():
+		return PlayerMotor.DodgeResult.UNAVAILABLE
+	var result: int = (
+		PlayerMotor.DodgeResult.ROOTED
+		if player_statuses.is_rooted()
+		else motor.try_dodge(input_direction)
+	)
+	if result != PlayerMotor.DodgeResult.OK:
+		dodge_denials += 1
+	return result
 
 
 ## 推進戰鬥一步。view：邏輯視野（ViewFrame；生成、回收、事件與頭目用來把怪生在畫面外）。

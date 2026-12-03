@@ -21,6 +21,9 @@ const ACTION_RIGHT: StringName = &"move_right"
 const ACTION_UP: StringName = &"move_up"
 const ACTION_DOWN: StringName = &"move_down"
 const ACTION_CLICK: StringName = &"move_click"
+## 閃避（空白鍵、左 Shift）。讀事件而不是在 _process 查 Input：介面按鈕用空白鍵確認時事件被介面吃掉，
+## 不會傳到這裡，Input 的按下狀態卻照樣會變。
+const ACTION_DODGE: StringName = &"dodge"
 ## 灰盒色碼（05-art-direction.md）：障礙物為深灰。
 const OBSTACLE_COLOR: Color = Color(0.25, 0.25, 0.27)
 ## 地面往地圖外多鋪的寬度：焦點只夾在地圖範圍內，玩家靠邊時畫面會照到地圖外；允許的鏡頭姿勢下
@@ -128,6 +131,8 @@ var _seen_cleaves: int = 0
 var _hurt_timer: float = 0.0
 var _body_material: StandardMaterial3D
 var _result_shown: bool = false
+## 這一幀收到閃避鍵（_process 用完就清掉，暫停或結束時不留到之後）。
+var _dodge_requested: bool = false
 ## 這張地圖的災主（結算的「已討伐」）。
 var _calamity_id: String = ""
 
@@ -472,6 +477,9 @@ func restart(next_class_id: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(ACTION_DODGE):
+		_dodge_requested = not battle.is_over() and not hud.is_paused()
+		return
 	if battle.is_over() or not event.is_action_pressed(ACTION_CLICK):
 		return
 	var mouse: InputEventMouseButton = event as InputEventMouseButton
@@ -495,9 +503,10 @@ func _process(frame_delta: float) -> void:
 				Input.get_vector(ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN)
 			)
 		)
-		battle.move_player(input_direction, delta)
+		battle.move_player(input_direction, delta, _dodge_requested)
 		camera.follow(motor.position, delta)
 		battle.step(delta, view_frame())
+	_dodge_requested = false
 	var clock: int = Time.get_ticks_usec()
 	_enemy_view.sync()
 	clock = _view_lap(VIEW_TIMING_ENEMIES, clock)

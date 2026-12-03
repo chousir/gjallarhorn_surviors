@@ -169,3 +169,29 @@ static func id_prefix_problems(
 		if not matched:
 			problems.append("%s %s 的前綴不是 %s" % [label, id, "、".join(prefixes)])
 	return problems
+
+
+## 職業的閃避（SX-37，03-formulas.md 第 25 節）：每個職業都有 dodge；距離與冷卻 > 0；衝刺（dash）
+## 的時間 > 0，瞬移（blink）的時間 = 0。kind 是否合法由 classes.schema.json 檢查。classes：職業資料清單。
+static func dodge_problems(classes: Array) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	for entry: Variant in classes:
+		var data: Dictionary = entry if entry is Dictionary else {}
+		var class_id: String = str(data.get("id", "?"))
+		var dodge: Variant = data.get("dodge")
+		if not dodge is Dictionary:
+			problems.append("職業 %s 沒有 dodge" % class_id)
+			continue
+		var config: Dictionary = dodge
+		for key: String in ["distance", "cooldown"]:
+			if float(config.get(key, 0.0)) <= 0.0:
+				problems.append("職業 %s 的 dodge.%s 要 > 0" % [class_id, key])
+		var duration: float = float(config.get("duration", -1.0))
+		match str(config.get("kind", "")):
+			"dash":
+				if duration <= 0.0:
+					problems.append("職業 %s 的衝刺 duration 要 > 0" % class_id)
+			"blink":
+				if duration != 0.0:
+					problems.append("職業 %s 的瞬移 duration 要是 0" % class_id)
+	return problems

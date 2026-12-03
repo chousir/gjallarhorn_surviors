@@ -1,0 +1,132 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "職業",
+	"description": "data/classes/ 的職業檔（劍士、魔法師）：職業本身的基礎數值、初始配置、灰盒外觀、閃避（衝刺／瞬移），以及普攻的被動。同資料夾的 player.json 是玩家共用的平衡區段，不歸這個 schema。閃避的跨欄位規則（距離、冷卻 > 0；衝刺的時間 > 0、瞬移的時間 = 0）在 tests/gates/data_rules.gd。",
+	"x-data": ["data/classes/swordsman.json", "data/classes/mage.json"],
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["order", "class", "passives"],
+	"properties": {
+		"order": {"description": "選角畫面的順序（小的在前）。", "type": "integer", "minimum": 0},
+		"class": {
+			"description": "職業資料。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"id", "name", "desc", "attack_type", "default_weapon", "base_hp", "hp_per_base_level", "base_armor",
+				"default_attributes", "starter_gear", "pre_talent_unlocked_skills", "basic_attack", "dodge"
+			],
+			"properties": {
+				"id": {"description": "職業 ID。", "type": "string"},
+				"name": {"description": "顯示名稱（同步到翻譯表）。", "type": "string"},
+				"desc": {"description": "選角畫面的說明（同步到翻譯表）。", "type": "string"},
+				"attack_type": {"description": "沒有武器時的近戰／遠程（有武器時依武器類別，weapons.json 的 weapon_classes）。", "type": "string", "enum": ["melee", "ranged"]},
+				"default_weapon": {"description": "沒有裝備武器時的武器類別（weapons.json 的 weapon_classes 的鍵）。", "type": "string"},
+				"base_hp": {
+					"description": "最大 HP 算式（attributes.json 的 max_hp）的職業基礎值。",
+					"x-unit": "HP",
+					"x-spec": "03-formulas.md 第 8 節",
+					"x-impact": "調高 → 前期更耐打；後期 VIT 與等級的比重較大，影響漸小。",
+					"type": "number", "minimum": 1
+				},
+				"hp_per_base_level": {
+					"description": "每一級 Base 等級加的最大 HP。",
+					"x-unit": "HP",
+					"x-impact": "調高 → 等級越高越耐打。",
+					"type": "number", "minimum": 0
+				},
+				"base_armor": {
+					"description": "職業本身的 DEF（加在裝備之前）。",
+					"x-unit": "DEF",
+					"x-impact": "調高 → 承受的傷害變少（DEF 的減傷曲線見 combat.json）。",
+					"type": "number", "minimum": 0
+				},
+				"default_attributes": {
+					"description": "新角色的六項素質。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["str", "agi", "vit", "int", "dex", "luk"],
+					"properties": {
+						"str": {"description": "力量。", "type": "integer", "minimum": 1},
+						"agi": {"description": "敏捷。", "type": "integer", "minimum": 1},
+						"vit": {"description": "體力。", "type": "integer", "minimum": 1},
+						"int": {"description": "智力。", "type": "integer", "minimum": 1},
+						"dex": {"description": "靈巧。", "type": "integer", "minimum": 1},
+						"luk": {"description": "幸運。", "type": "integer", "minimum": 1}
+					}
+				},
+				"starter_gear": {
+					"description": "新角色的初始裝備（Tier 1、普通、數值固定）。",
+					"type": "array",
+					"items": {
+						"type": "object",
+						"additionalProperties": false,
+						"required": ["base", "value"],
+						"properties": {
+							"base": {"description": "裝備底材 ID（eq_）。", "type": "string"},
+							"value": {"description": "主數值（武器是 ATK 或 MATK，防具是 DEF 等）。", "type": "number", "minimum": 0}
+						}
+					}
+				},
+				"pre_talent_unlocked_skills": {"description": "還沒點天賦就能在升級卡抽到的技能 ID。", "type": "array", "items": {"type": "string"}},
+				"greybox_body_color": {"description": "灰盒角色身體的顏色（十六進位 RGB）。", "type": "string"},
+				"greybox_weapon_color": {"description": "灰盒武器的顏色（十六進位 RGB）。", "type": "string"},
+				"greybox_weapon_size": {"description": "灰盒武器方塊的大小（公尺，x、y、z）。", "type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": 0}},
+				"pre_talent_passives": {"description": "沒有登入角色（直接開遠征場景、情境）時暫用的普攻被動（被動 ID → 等級；有角色時由天賦給）。", "type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+				"basic_attack": {"description": "普攻的技能 ID。", "type": "string"},
+				"cast_bars": {"description": "是否顯示施法條（SX-21）。", "type": "boolean"},
+				"default_start_skill": {"description": "新角色的起始技能 ID。", "type": "string"},
+				"default_shield": {"description": "沒有裝備時是否當作有盾（測試資料用；除錯面板可切換）。", "type": "boolean"},
+				"cast_light": {"description": "普攻時在玩家位置產生動態光源（S1.2-06，礦坑的暗處用）。", "type": "boolean"},
+				"cast_light_color": {"description": "普攻光源的顏色（十六進位 RGB；沒寫是白色）。", "type": "string"},
+				"dodge": {
+					"description": "閃避（SX-37，D-22）：空白鍵或左 Shift。劍士衝刺、魔法師瞬移，都沒有無敵；冷卻不吃急速。方向照移動輸入，沒有輸入時照面向，點地移動中照目前的移動方向。定身中不能用。",
+					"x-spec": "03-formulas.md 第 25 節",
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["kind", "distance", "duration", "cooldown"],
+					"properties": {
+						"kind": {"description": "dash = 衝刺（在 duration 秒內移動，碰到障礙物貼邊滑）；blink = 瞬移（瞬間到落點，路徑被障礙物或地圖邊界擋住就停在擋住之前）。", "type": "string", "enum": ["dash", "blink"]},
+						"distance": {
+							"description": "位移距離（固定，不受移速、緩速、水坑影響）。",
+							"x-unit": "公尺",
+							"x-impact": "調大 → 一次逃得更遠；太大會讓預警形同虛設。",
+							"type": "number", "minimum": 0
+						},
+						"duration": {
+							"description": "衝刺花的時間（瞬移是 0）。",
+							"x-unit": "秒",
+							"x-impact": "調大 → 衝刺變慢、比較看得清楚，但比較容易在途中被打到。",
+							"type": "number", "minimum": 0
+						},
+						"cooldown": {
+							"description": "冷卻（不吃急速；選卡與暫停時不倒數）。",
+							"x-unit": "秒",
+							"x-impact": "調小 → 更常閃避，預警與包圍的威脅變小。",
+							"type": "number", "minimum": 0
+						}
+					}
+				}
+			}
+		},
+		"passives": {
+			"description": "普攻的被動（天賦點出來後生效）。",
+			"type": "array",
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["id", "class", "branch", "skill", "effect", "max_level", "values"],
+				"properties": {
+					"id": {"description": "被動 ID（passive_）。", "type": "string"},
+					"class": {"description": "所屬職業 ID。", "type": "string"},
+					"branch": {"description": "所屬天賦分支 ID。", "type": "string"},
+					"skill": {"description": "作用的普攻技能 ID。", "type": "string"},
+					"effect": {"description": "效果種類：cleave = 橫掃旁邊的敵人；pierce = 普攻穿透。", "type": "string", "enum": ["cleave", "pierce"]},
+					"max_level": {"description": "最高等級。", "type": "integer", "minimum": 1},
+					"values": {"description": "各等級的數值（cleave 是橫掃的傷害比例，pierce 是加上的穿透機率）。", "type": "array", "items": {"type": "number", "minimum": 0}},
+					"arc_deg": {"description": "橫掃的扇形角度（cleave 用）。", "x-unit": "度", "type": "number", "minimum": 0, "maximum": 360}
+				}
+			}
+		}
+	}
+}
