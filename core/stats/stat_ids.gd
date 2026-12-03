@@ -70,6 +70,8 @@ const SKILL_DAMAGE_PREFIX: String = "skill_damage:"
 const KILL_HEAL: StringName = &"kill_heal"
 ## 對某種怪的傷害加成：數值 ID 是 DAMAGE_VS_PREFIX + 目標（data/cards/ 的種族或階級），用 damage_vs() 取得。
 const DAMAGE_VS_PREFIX: String = "damage_vs:"
+## 對某種屬性的怪的傷害加成（SX-38，裝備詞條）：DAMAGE_VS_ELEMENT_PREFIX + 屬性 ID，用 damage_vs_element() 取得。
+const DAMAGE_VS_ELEMENT_PREFIX: String = "damage_vs_element:"
 
 # 魔法師天賦（07-talents.md 7.6 的 M5）。
 ## 對「目前處於某種狀態」的怪的直接命中傷害加成：數值 ID 是 DAMAGE_VS_STATUS_PREFIX + 狀態（TARGET_STATUSES）。
@@ -92,6 +94,11 @@ static func skill_damage(skill_id: String) -> StringName:
 ## 對某種怪（種族或階級）的傷害加成的數值 ID（魔物卡片）。
 static func damage_vs(target: String) -> StringName:
 	return StringName(DAMAGE_VS_PREFIX + target)
+
+
+## 對某種屬性的怪的傷害加成的數值 ID。
+static func damage_vs_element(element: String) -> StringName:
+	return StringName(DAMAGE_VS_ELEMENT_PREFIX + element)
 
 
 ## 對處於某種狀態的怪的傷害加成的數值 ID（M5）。

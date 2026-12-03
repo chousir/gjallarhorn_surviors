@@ -377,3 +377,17 @@ func _collect_ids(value: Variant, ids: Dictionary) -> void:
 	elif value is Array:
 		for child: Variant in value:
 			_collect_ids(child, ids)
+
+
+## 相剋表（SX-38）：屬性正好是 ElementIds 的七個（同順序），相剋表的攻擊方與防守方都是這七個，
+## 每格只有 0.5、1、1.5（schema 也擋）。
+func test_element_chart() -> void:
+	var elements: Dictionary = GameData.balance.get("elements", {})
+	assert_eq(PackedStringArray(elements.keys()), ElementIds.IDS, "屬性與 ElementIds 一致")
+	var chart: Dictionary = GameData.balance.get("element_chart", {})
+	assert_eq(PackedStringArray(chart.keys()), ElementIds.IDS, "相剋表的攻擊方")
+	for attacker: String in chart:
+		var row: Dictionary = chart[attacker]
+		assert_eq(PackedStringArray(row.keys()), ElementIds.IDS, "%s 的防守方" % attacker)
+		for defender: String in row:
+			assert_has([0.5, 1.0, 1.5], float(row[defender]), "%s → %s" % [attacker, defender])

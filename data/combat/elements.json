@@ -9,6 +9,15 @@
 			"holy": {"color": "fff0a0"},
 			"dark": {"color": "a060ff"}
 		},
+		"element_chart": {
+			"neutral": {"neutral": 1, "water": 1, "earth": 1, "fire": 1, "wind": 1, "holy": 1, "dark": 1},
+			"water": {"neutral": 1, "water": 1, "earth": 1, "fire": 1.5, "wind": 0.5, "holy": 1, "dark": 1},
+			"earth": {"neutral": 1, "water": 1, "earth": 1, "fire": 0.5, "wind": 1.5, "holy": 1, "dark": 1},
+			"fire": {"neutral": 1, "water": 0.5, "earth": 1.5, "fire": 1, "wind": 1, "holy": 1, "dark": 1},
+			"wind": {"neutral": 1, "water": 1.5, "earth": 0.5, "fire": 1, "wind": 1, "holy": 1, "dark": 1},
+			"holy": {"neutral": 1, "water": 1, "earth": 1, "fire": 1, "wind": 1, "holy": 1, "dark": 1.5},
+			"dark": {"neutral": 1, "water": 1, "earth": 1, "fire": 1, "wind": 1, "holy": 1.5, "dark": 1}
+		},
 		"races": ["formless", "animal", "plant", "insect", "demon", "human", "divine", "dragon"]
 	}
 }

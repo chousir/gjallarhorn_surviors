@@ -106,6 +106,8 @@ section("素質的有效點數", () => {
 });
 
 section("卡片機率（發現率加成與上限）", () => {
+	if (!G.element_damage || G.element_damage.length === 0) fail("wb_golden.js 沒有 element_damage");
+	for (const c of G.element_damage || []) close(F.elementDamageMultiplier(...c.args), c.value, 1e-12, `element_damage ${JSON.stringify(c.args)}`);
 	if (!G.card_drop || G.card_drop.length === 0) fail("wb_golden.js 沒有 card_drop");
 	for (const c of G.card_drop || []) close(F.cardDropChance(...c.args), c.value, 1e-12, `card_drop ${JSON.stringify(c.args)}`);
 });

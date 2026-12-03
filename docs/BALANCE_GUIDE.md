@@ -70,6 +70,11 @@ data/engine/appearance.json：玩家角色的灰盒外觀選項（建立角色�
 | `skin_color` | 字串 | 膚色（固定）。 |  |  |  |  |
 | `default_hair_color` | 整數 | 建立角色時預設的髮色（hair_colors 的索引）。 |  | ≥ 0 |  |  |
 | `default_outfit_color` | 整數 | 建立角色時預設的服裝顏色（outfit_colors 的索引）。 |  | ≥ 0 |  |  |
+| `damage_number_affinity` | 物件 | 屬性相剋的傷害數字（SX-38，03-formulas.md 第 26 節）：打到弱點與被剋的顏色與大小（倍數；一般數字是 1）。爆擊優先：爆擊的一下照爆擊的樣子。 |  |  |  | SX-38 |
+| `damage_number_affinity.weak_color` | 字串 | 打到弱點（相剋 > 1）。 |  |  |  |  |
+| `damage_number_affinity.weak_scale` | 數字 | 打到弱點的大小倍數。 |  | ≥ 0.1 |  |  |
+| `damage_number_affinity.resisted_color` | 字串 | 被剋（相剋 < 1）。 |  |  |  |  |
+| `damage_number_affinity.resisted_scale` | 數字 | 被剋的大小倍數。 |  | ≥ 0.1 |  |  |
 | `enemy_outline` | 物件 | 怪物的外框（第二道材質，只畫在輪廓外圍）。沒列出的階級沒有外框。 |  |  |  |  |
 | `enemy_outline.ranks` | 物件 | 依階級（EnemyManager.RANK_IDS）的外框。 |  |  |  |  |
 | `enemy_outline.ranks.elite` | 物件 | 菁英。 |  |  |  |  |
@@ -375,6 +380,63 @@ data/combat/elements.json：七屬性與八種族（SX-38）。怪物、怪物�
 | `balance.elements.holy.color` | 字串 | 顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。 |  |  |  |  |
 | `balance.elements.dark` | 物件 | 暗屬性（名稱鍵 ELEMENT_DARK）。 |  |  |  |  |
 | `balance.elements.dark.color` | 字串 | 顏色（16 進位 RGB）：預警範圍沒有命中狀態時的色調、介面上的屬性色。 |  |  |  |  |
+| `balance.element_chart` | 物件 | 相剋表（03-formulas.md 第 26 節）：攻擊方的屬性 → 防守方的屬性 → 傷害倍率。只用在玩家打怪（玩家沒有屬性）。7 × 7 都要寫。 |  |  |  | SX-38 |
+| `balance.element_chart.neutral` | 物件 | neutral屬性的攻擊。 |  |  |  |  |
+| `balance.element_chart.neutral.neutral` | 選項 | 打neutral屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.neutral.water` | 選項 | 打water屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.neutral.earth` | 選項 | 打earth屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.neutral.fire` | 選項 | 打fire屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.neutral.wind` | 選項 | 打wind屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.neutral.holy` | 選項 | 打holy屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.neutral.dark` | 選項 | 打dark屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.water` | 物件 | water屬性的攻擊。 |  |  |  |  |
+| `balance.element_chart.water.neutral` | 選項 | 打neutral屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.water.water` | 選項 | 打water屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.water.earth` | 選項 | 打earth屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.water.fire` | 選項 | 打fire屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.water.wind` | 選項 | 打wind屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.water.holy` | 選項 | 打holy屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.water.dark` | 選項 | 打dark屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.earth` | 物件 | earth屬性的攻擊。 |  |  |  |  |
+| `balance.element_chart.earth.neutral` | 選項 | 打neutral屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.earth.water` | 選項 | 打water屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.earth.earth` | 選項 | 打earth屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.earth.fire` | 選項 | 打fire屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.earth.wind` | 選項 | 打wind屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.earth.holy` | 選項 | 打holy屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.earth.dark` | 選項 | 打dark屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.fire` | 物件 | fire屬性的攻擊。 |  |  |  |  |
+| `balance.element_chart.fire.neutral` | 選項 | 打neutral屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.fire.water` | 選項 | 打water屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.fire.earth` | 選項 | 打earth屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.fire.fire` | 選項 | 打fire屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.fire.wind` | 選項 | 打wind屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.fire.holy` | 選項 | 打holy屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.fire.dark` | 選項 | 打dark屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.wind` | 物件 | wind屬性的攻擊。 |  |  |  |  |
+| `balance.element_chart.wind.neutral` | 選項 | 打neutral屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.wind.water` | 選項 | 打water屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.wind.earth` | 選項 | 打earth屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.wind.fire` | 選項 | 打fire屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.wind.wind` | 選項 | 打wind屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.wind.holy` | 選項 | 打holy屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.wind.dark` | 選項 | 打dark屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.holy` | 物件 | holy屬性的攻擊。 |  |  |  |  |
+| `balance.element_chart.holy.neutral` | 選項 | 打neutral屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.holy.water` | 選項 | 打water屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.holy.earth` | 選項 | 打earth屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.holy.fire` | 選項 | 打fire屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.holy.wind` | 選項 | 打wind屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.holy.holy` | 選項 | 打holy屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.holy.dark` | 選項 | 打dark屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.dark` | 物件 | dark屬性的攻擊。 |  |  |  |  |
+| `balance.element_chart.dark.neutral` | 選項 | 打neutral屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.dark.water` | 選項 | 打water屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.dark.earth` | 選項 | 打earth屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.dark.fire` | 選項 | 打fire屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.dark.wind` | 選項 | 打wind屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.dark.holy` | 選項 | 打holy屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
+| `balance.element_chart.dark.dark` | 選項 | 打dark屬性的倍率（1.5 剋、0.5 被剋、1 無關）。 |  | `0.5`、`1`、`1.5` |  |  |
 | `balance.races` | 陣列 | 種族 ID（怪物的 race；魔物卡片「對某種族的傷害」的目標）。 |  | 8 筆 |  |  |
 
 ### 神祇
@@ -1124,7 +1186,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/classes/mage.json` | `order`、`class`、`passives` | — | classes.schema.json |
 | `data/classes/player.json` | — | `player` | — |
 | `data/classes/swordsman.json` | `order`、`class`、`passives` | — | classes.schema.json |
-| `data/combat/elements.json` | — | `elements`、`races` | elements.schema.json |
+| `data/combat/elements.json` | — | `elements`、`element_chart`、`races` | elements.schema.json |
 | `data/draft/gods.json` | `gods` | `gods` | gods.schema.json |
 | `data/draft/level_up.json` | `tags`、`behaviors`、`affixes` | `draft` | level_up.schema.json |
 | `data/draft/privileges.json` | — | `privileges` | privileges.schema.json |
@@ -1133,7 +1195,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/economy/potions.json` | `_doc`、`potions` | `potion_drops` | potions.schema.json |
 | `data/economy/refine.json` | `ores` | `refine` | refine.schema.json |
 | `data/economy/trader.json` | — | `trader` | trader.schema.json |
-| `data/engine/appearance.json` | `genders`、`hair_colors`、`outfit_colors`、`enemy_outline`、`skin_color`、`default_hair_color`、`default_outfit_color` | — | appearance.schema.json |
+| `data/engine/appearance.json` | `genders`、`hair_colors`、`outfit_colors`、`damage_number_affinity`、`enemy_outline`、`skin_color`、`default_hair_color`、`default_outfit_color` | — | appearance.schema.json |
 | `data/engine/camera.json` | `_doc` | `camera` | camera.schema.json |
 | `data/engine/crowd.json` | — | `navigation`、`enemies` | — |
 | `data/engine/effects.json` | — | `projectiles`、`damage_numbers` | — |

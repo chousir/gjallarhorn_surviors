@@ -51,7 +51,8 @@ static func strike(battle: Battle, skill: SkillInstance, index: int) -> bool:
 		amount,
 		skill.id,
 		battle.calculator.last_crit,
-		battle.calculator.last_type
+		battle.calculator.last_type,
+		skill.element
 	)
 
 

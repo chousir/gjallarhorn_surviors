@@ -33,7 +33,8 @@ func step(battle: Battle, delta: float) -> void:
 			skill.area(),
 			skill.scaling(),
 			skill.multiplier() * value("damage_ratio"),
-			skill.id
+			skill.id,
+			skill.element
 		)
 		for h: int in range(start, battle.hits.size()):
 			if battle.hits.killed[h] == 0:

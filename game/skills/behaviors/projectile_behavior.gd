@@ -40,7 +40,8 @@ func fire(battle: Battle, skill: SkillInstance, target: int, at: Vector2) -> voi
 			skill.reach(),
 			skill.id,
 			battle.calculator.last_crit,
-			battle.calculator.last_type
+			battle.calculator.last_type,
+			skill.element
 		)
 		if fired and (pierce > 0.0 or sure > 0):
 			battle.projectiles.set_last_pierce(pierce, 0.0, sure)

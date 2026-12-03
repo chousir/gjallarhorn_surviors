@@ -292,6 +292,15 @@ static func target_damage_multiplier(race_bonus: float, rank_bonus: float) -> fl
 	return 1.0 + race_bonus + rank_bonus
 
 
+## 第 26 節【使用者 ±50%，細節提案】：屬性相剋與「對某種怪」的倍率
+## = 相剋倍率 × (1 + 對種族 + 對階級 + 對屬性)。相剋倍率查 element_chart（攻擊方 → 防守方）；
+## 三種「對某種怪」的加成相加。沒有相剋（×1）又沒有加成時正好是 1.0。
+static func element_damage_multiplier(
+	chart: float, race_bonus: float, rank_bonus: float, element_bonus: float
+) -> float:
+	return chart * (target_damage_multiplier(race_bonus, rank_bonus) + element_bonus)
+
+
 ## 第 16.2 節【提案】：裝備賣給行商的碎銀 = round(每點戰備值的碎銀 × 單件戰備值)（含精煉與欄位倍率）。
 static func gear_sell_silver(gear_score: float, silver_per_gear_score: float) -> int:
 	return roundi(silver_per_gear_score * gear_score)

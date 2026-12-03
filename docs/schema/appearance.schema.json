@@ -5,7 +5,7 @@
 	"x-data": ["data/engine/appearance.json"],
 	"type": "object",
 	"additionalProperties": false,
-	"required": ["genders", "hair_colors", "outfit_colors", "skin_color", "default_hair_color", "default_outfit_color", "enemy_outline"],
+	"required": ["genders", "hair_colors", "outfit_colors", "skin_color", "default_hair_color", "default_outfit_color", "damage_number_affinity", "enemy_outline"],
 	"definitions": {
 		"color": {"description": "六位十六進位色碼（不含 #）。", "type": "string"},
 		"vector": {
@@ -96,6 +96,19 @@
 		"skin_color": {"$ref": "#/definitions/color", "description": "膚色（固定）。"},
 		"default_hair_color": {"description": "建立角色時預設的髮色（hair_colors 的索引）。", "type": "integer", "minimum": 0},
 		"default_outfit_color": {"description": "建立角色時預設的服裝顏色（outfit_colors 的索引）。", "type": "integer", "minimum": 0},
+		"damage_number_affinity": {
+			"description": "屬性相剋的傷害數字（SX-38，03-formulas.md 第 26 節）：打到弱點與被剋的顏色與大小（倍數；一般數字是 1）。爆擊優先：爆擊的一下照爆擊的樣子。",
+			"x-spec": "SX-38",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["weak_color", "weak_scale", "resisted_color", "resisted_scale"],
+			"properties": {
+				"weak_color": {"$ref": "#/definitions/color", "description": "打到弱點（相剋 > 1）。"},
+				"weak_scale": {"description": "打到弱點的大小倍數。", "type": "number", "minimum": 0.1},
+				"resisted_color": {"$ref": "#/definitions/color", "description": "被剋（相剋 < 1）。"},
+				"resisted_scale": {"description": "被剋的大小倍數。", "type": "number", "minimum": 0.1}
+			}
+		},
 		"enemy_outline": {
 			"description": "怪物的外框（第二道材質，只畫在輪廓外圍）。沒列出的階級沒有外框。",
 			"type": "object",

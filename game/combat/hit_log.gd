@@ -13,6 +13,10 @@ const TYPE_MAGIC: int = 1
 const TYPE_DOT: int = 2
 ## 地圖危險（礦車、落石）打中怪：固定扣牠最大 HP 的比例，不乘易傷與卡片、不吸血、不記在技能的累計傷害。
 const TYPE_HAZARD: int = 3
+## 這一下的屬性相剋（傷害數字的顏色）：一般、打到弱點（倍率 > 1）、被剋（倍率 < 1）。
+const AFFINITY_NORMAL: int = 0
+const AFFINITY_WEAK: int = 1
+const AFFINITY_RESISTED: int = 2
 
 var positions: PackedVector2Array = []
 ## 被打的怪物索引（只在這一步內有效：下一次 EnemyManager.step 之後索引會變）。
@@ -36,9 +40,15 @@ var damage_types: PackedByteArray = []
 ## 是否為「波及」（1 = 普攻被動橫掃打到的其他怪）：傷害照算、照樣掉落，
 ## 但不觸發神祇的命中掛點（SkillCaster.apply_gods）。
 var splash: PackedByteArray = []
-## 怪物種類索引 → 魔物卡片的「對某種怪的傷害」倍率（Formulas.target_damage_multiplier）。
-## 由 Battle.refresh_stats 填；空的或種類超出範圍時當作 1.0。
+## 這一下的屬性相剋（AFFINITY_*）。
+var affinities: PackedByteArray = []
+## 攻擊屬性 × 怪物種類 → 倍率（Formulas.element_damage_multiplier：相剋 × 魔物卡片的「對某種怪」）。
+## 索引 = 屬性索引（ElementIds）× type_count + 種類索引。由 Battle.refresh_stats 填；
+## 空的時當作 1.0（沒有相剋表，也沒有任何「對某種怪」的加成）。
 var type_multipliers: PackedFloat32Array = []
+var type_count: int = 0
+## 和 type_multipliers 同索引：相剋的結果（AFFINITY_*）。
+var type_affinities: PackedByteArray = []
 ## 天賦 M5：對緩速或凍結中、凍結中、燃燒中的怪的直接命中傷害加成（0 = 沒有；持續傷害不算）。
 ## 和魔物卡片的倍率一樣乘在 base_amounts 之後（由這一下衍生的傷害不重複吃）。由 Battle.refresh_stats 填。
 var bonus_vs_chilled: float = 0.0
@@ -65,19 +75,22 @@ func clear() -> void:
 	crits.clear()
 	damage_types.clear()
 	splash.clear()
+	affinities.clear()
 
 
 ## 對怪物 index 造成 amount 點傷害並記錄；怪物已經死了就不算，回傳 false。
-## 目標的易傷在這裡乘上（03-formulas.md 第 3 節的 × (1 + 目標易傷%)），魔物卡片的「對某種怪的傷害」
-## 也在這裡乘上（第 16.1 節），怪物的堅甲（受到的傷害倍率 type_damage_taken）也是；記錄的是實際
-## 造成的傷害。
+## 目標的易傷在這裡乘上（03-formulas.md 第 3 節的 × (1 + 目標易傷%)），屬性相剋與魔物卡片的
+## 「對某種怪的傷害」也在這裡乘上（第 26 節、第 16.1 節），怪物的堅甲（受到的傷害倍率
+## type_damage_taken）也是；記錄的是實際造成的傷害。element：攻擊的屬性索引（ElementIds；
+## 技能的屬性，持續傷害用施加它的技能的）。
 func strike(
 	enemies: EnemyManager,
 	index: int,
 	amount: float,
 	source_id: String,
 	is_crit: bool = false,
-	damage_type: int = TYPE_PHYSICAL
+	damage_type: int = TYPE_PHYSICAL,
+	element: int = ElementIds.NEUTRAL
 ) -> bool:
 	if not enemies.is_alive(index):
 		return false
@@ -90,8 +103,11 @@ func strike(
 	base_amounts.append(amount)
 	amount *= 1.0 + statuses.vulnerability(index)
 	var type_index: int = enemies.types[index]
-	if type_index < type_multipliers.size():
-		amount *= type_multipliers[type_index]
+	var affinity: int = AFFINITY_NORMAL
+	var slot: int = element * type_count + type_index
+	if slot < type_multipliers.size():
+		amount *= type_multipliers[slot]
+		affinity = type_affinities[slot]
 	amount *= enemies.type_damage_taken[type_index]
 	if direct and (bonus_vs_chilled != 0.0 or bonus_vs_frozen != 0.0 or bonus_vs_burning != 0.0):
 		amount *= 1.0 + status_bonus(statuses, index)
@@ -103,6 +119,7 @@ func strike(
 	crits.append(1 if is_crit else 0)
 	damage_types.append(damage_type)
 	splash.append(0)
+	affinities.append(affinity)
 	dealt.append(minf(amount, enemies.hp[index]))
 	killed.append(1 if enemies.damage(index, amount) else 0)
 	return true
@@ -121,6 +138,7 @@ func strike_flat(enemies: EnemyManager, index: int, amount: float, source_id: St
 	crits.append(0)
 	damage_types.append(TYPE_HAZARD)
 	splash.append(0)
+	affinities.append(AFFINITY_NORMAL)
 	dealt.append(minf(amount, enemies.hp[index]))
 	killed.append(1 if enemies.damage(index, amount) else 0)
 	return true

@@ -26,5 +26,6 @@ func on_hit(battle: Battle, k: int) -> void:
 		battle.attack.scaling,
 		battle.attack.multiplier * value("damage_ratio"),
 		battle.attack.id,
+		battle.attack.element,
 		battle.hits.indices[k]
 	)

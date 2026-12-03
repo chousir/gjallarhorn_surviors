@@ -141,7 +141,7 @@ func step(_battle: Battle, _delta: float) -> void:
 
 
 ## 以 center 為圓心、radius 內看得到的怪（exclude 以外）各打一下：傷害 = roll(scaling, multiplier)，
-## 記在 source 名下。回傳打到的怪物索引。
+## 記在 source 名下，屬性是 element（被轉化的技能的屬性，ElementIds）。回傳打到的怪物索引。
 static func strike_circle(
 	battle: Battle,
 	center: Vector2,
@@ -149,6 +149,7 @@ static func strike_circle(
 	scaling: String,
 	multiplier: float,
 	source: String,
+	element: int,
 	exclude: int = -1
 ) -> PackedInt32Array:
 	var struck: PackedInt32Array = []
@@ -163,7 +164,8 @@ static func strike_circle(
 			amount,
 			source,
 			battle.calculator.last_crit,
-			battle.calculator.last_type
+			battle.calculator.last_type,
+			element
 		):
 			struck.append(index)
 	return struck

@@ -20,14 +20,25 @@ const MISS_TEXT_KEY: String = "UI_COMBAT_MISS"
 const OUTLINE_COLOR: Color = Color(0.1, 0.05, 0.0)
 ## 剩下這個比例的時間才開始淡出。
 const FADE_PORTION: float = 0.4
+## 外觀設定（data/engine/appearance.json）裡屬性相剋的數字樣式。
+const AFFINITY_KEY: String = "damage_number_affinity"
 
 var _manager: DamageNumberManager
 var _labels: Array[Label3D] = []
 var _shown_serials: PackedInt32Array = []
+var _weak_color: Color = COLOR
+var _weak_scale: float = 1.0
+var _resisted_color: Color = COLOR
+var _resisted_scale: float = 1.0
 
 
 func setup(manager: DamageNumberManager) -> void:
 	_manager = manager
+	var affinity: Dictionary = GameData.appearance.get(AFFINITY_KEY, {})
+	_weak_color = Color(str(affinity.get("weak_color", COLOR.to_html(false))))
+	_weak_scale = float(affinity.get("weak_scale", 1.0))
+	_resisted_color = Color(str(affinity.get("resisted_color", COLOR.to_html(false))))
+	_resisted_scale = float(affinity.get("resisted_scale", 1.0))
 	_shown_serials.resize(manager.capacity)
 	_shown_serials.fill(-1)
 	for slot: int in manager.capacity:
@@ -94,6 +105,14 @@ func _style(label: Label3D, kind: int, value: float) -> void:
 			label.text = str(roundi(value))
 			label.modulate = DOT_COLOR
 			label.scale = Vector3.ONE * DOT_SCALE
+		DamageNumberManager.KIND_WEAK:
+			label.text = str(roundi(value))
+			label.modulate = _weak_color
+			label.scale = Vector3.ONE * _weak_scale
+		DamageNumberManager.KIND_RESISTED:
+			label.text = str(roundi(value))
+			label.modulate = _resisted_color
+			label.scale = Vector3.ONE * _resisted_scale
 		DamageNumberManager.KIND_PLAYER_HIT:
 			label.text = str(roundi(value))
 			label.modulate = PLAYER_HIT_COLOR

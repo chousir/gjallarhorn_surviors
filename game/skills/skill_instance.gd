@@ -43,6 +43,8 @@ const CAST_THRESHOLD_AREA: String = "area"
 
 var id: String = ""
 var data: Dictionary = {}
+## 技能的屬性索引（ElementIds；傷害管線用）。
+var element: int = ElementIds.NEUTRAL
 var behavior: SkillBehavior
 ## 技能等級（每拿到一張強化卡 +1）。
 var level: int = 1
@@ -95,6 +97,7 @@ var _params: Dictionary = {}
 func _init(skill_data: Dictionary, skill_behavior: SkillBehavior) -> void:
 	data = skill_data
 	id = str(data.get("id", ""))
+	element = ElementIds.of_skill(data)
 	behavior = skill_behavior
 	var params: Variant = data.get("params", {})
 	_params = params if params is Dictionary else {}

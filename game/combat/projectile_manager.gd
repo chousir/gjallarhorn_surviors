@@ -26,6 +26,8 @@ var damages: PackedFloat32Array = []
 ## 剩餘的飛行時間（秒）。
 var lifetimes: PackedFloat32Array = []
 var sources: PackedStringArray = []
+## 攻擊的屬性索引（ElementIds）。
+var elements: PackedInt32Array = []
 ## 發射時是否判定為爆擊（1 = 爆擊；傷害在發射當下就決定）。
 var crits: PackedByteArray = []
 ## 傷害類型（HitLog.TYPE_*）。
@@ -74,6 +76,7 @@ func _init(map: ArenaMap, config: Dictionary) -> void:
 	damages.resize(capacity)
 	lifetimes.resize(capacity)
 	sources.resize(capacity)
+	elements.resize(capacity)
 	crits.resize(capacity)
 	damage_types.resize(capacity)
 	homing_uids.resize(capacity)
@@ -99,7 +102,8 @@ func fire(
 	reach: float,
 	source_id: String,
 	is_crit: bool = false,
-	damage_type: int = HitLog.TYPE_PHYSICAL
+	damage_type: int = HitLog.TYPE_PHYSICAL,
+	element: int = ElementIds.NEUTRAL
 ) -> bool:
 	if count >= capacity or speed <= 0.0:
 		total_dropped += 1
@@ -110,6 +114,7 @@ func fire(
 	damages[count] = damage
 	lifetimes[count] = reach / speed * _lifetime_slack
 	sources[count] = source_id
+	elements[count] = element
 	crits[count] = 1 if is_crit else 0
 	damage_types[count] = damage_type
 	homing_uids[count] = 0
@@ -177,7 +182,9 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 		if target != EnemyManager.NONE:
 			var uid: int = enemies.uids[target]
 			var damage: float = damages[i] * (1.0 + pierce_ramps[i] * float(pierced_counts[i]))
-			hit_log.strike(enemies, target, damage, sources[i], crits[i] != 0, damage_types[i])
+			hit_log.strike(
+				enemies, target, damage, sources[i], crits[i] != 0, damage_types[i], elements[i]
+			)
 			total_hits += 1
 			gone = not _passes_through(i, chance)
 			if not gone:
@@ -254,6 +261,7 @@ func _remove(index: int) -> void:
 		damages[index] = damages[last]
 		lifetimes[index] = lifetimes[last]
 		sources[index] = sources[last]
+		elements[index] = elements[last]
 		crits[index] = crits[last]
 		damage_types[index] = damage_types[last]
 		homing_uids[index] = homing_uids[last]

@@ -171,7 +171,8 @@ func after_hits(battle: Battle) -> void:
 				EnemyStatuses.Dot.BURN,
 				statuses.dot_damage[slot],
 				remaining,
-				statuses.dot_source[slot]
+				statuses.dot_source[slot],
+				statuses.dot_element[slot]
 			)
 			wildfire_spreads += 1
 

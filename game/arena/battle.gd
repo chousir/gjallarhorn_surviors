@@ -210,6 +210,9 @@ var periodic_heal_timer: float = 0.0
 var _type_xp: PackedFloat32Array = []
 ## 種類索引 → 種族（data/monsters/ 的 race；魔物卡片的「對某種怪的傷害」）。
 var _type_races: PackedStringArray = []
+## 種類索引 → 怪物的屬性；相剋表（TypeMultipliers.chart_from，空的 = 全部 ×1）。
+var _type_elements: PackedStringArray = []
+var _element_chart: PackedFloat32Array = []
 var _weapon_intervals: Dictionary[String, float] = {}
 ## 施法時是否產生動態光源（data/classes/ 的 cast_light，魔法師，S1.2-06）。
 var _cast_light: bool = false
@@ -270,6 +273,7 @@ func _init(
 	player_statuses = PlayerStatuses.new(_section(balance, "player_statuses"))
 	element_table = _section(balance, "elements")
 	status_table = _section(balance, "hit_statuses")
+	_element_chart = TypeMultipliers.chart_from(_section(balance, "element_chart"))
 	hostile = HostileProjectiles.new(
 		map, int(_section(balance, "projectiles").get("hostile_capacity", 0))
 	)
@@ -328,8 +332,11 @@ func _init(
 		type_rank_ids.append(str(monster.get("rank", EliteRoster.RANK_NORMAL)))
 		type_card_monsters.append(str(monster.get(EliteRoster.KEY_BASE, monster.get("id", ""))))
 		_type_races.append(str(monster.get("race", "")))
+		_type_elements.append(str(monster.get("element", "")))
 		type_levels.append(int(monster.get("level", 1)))
 	timings.resize(TIMING_COUNT)
+	# 相剋表在開局就生效（refresh_stats 要等裝備、道具改變才會呼叫）。
+	_refresh_type_multipliers()
 
 
 ## 死亡、通關（擊殺災主）或放棄遠征。
@@ -640,11 +647,17 @@ func _resolve_hits() -> void:
 		run.heal(kill_heal * float(kills_this_step))
 
 
+## 傷害數字的種類：爆擊優先，其次持續傷害，再來是屬性相剋（03-formulas.md 第 26 節）。
 func _number_kind(hit: int) -> int:
 	if hits.crits[hit] != 0:
 		return DamageNumberManager.KIND_CRIT
 	if hits.damage_types[hit] == HitLog.TYPE_DOT:
 		return DamageNumberManager.KIND_DOT
+	match hits.affinities[hit]:
+		HitLog.AFFINITY_WEAK:
+			return DamageNumberManager.KIND_WEAK
+		HitLog.AFFINITY_RESISTED:
+			return DamageNumberManager.KIND_RESISTED
 	return DamageNumberManager.KIND_NORMAL
 
 
@@ -938,20 +951,9 @@ func _apply_starter_gear(class_data: Dictionary) -> void:
 	)
 
 
-## 魔物卡片的「對某種怪的傷害」（03-formulas.md 第 16.1 節）：每種怪一個倍率給 HitLog。
-## 沒有任何這類加成時清空（HitLog 當作 1.0，不多乘）。
+## 屬性相剋與魔物卡片的「對某種怪的傷害」（03-formulas.md 第 26 節、第 16.1 節）：TypeMultipliers。
 func _refresh_type_multipliers() -> void:
-	var multipliers: PackedFloat32Array = []
-	multipliers.resize(_type_races.size())
-	var any: bool = false
-	for k: int in _type_races.size():
-		var value: float = Formulas.target_damage_multiplier(
-			stats.bonus(StatIds.damage_vs(_type_races[k])),
-			stats.bonus(StatIds.damage_vs(type_rank_ids[k]))
-		)
-		multipliers[k] = value
-		any = any or value != 1.0
-	hits.type_multipliers = multipliers if any else PackedFloat32Array()
+	TypeMultipliers.fill(hits, stats, _type_races, type_rank_ids, _type_elements, _element_chart)
 	# 天賦 M5 與碎冰：依目標狀態的加成、對凍結中的怪必定爆擊。
 	hits.bonus_vs_chilled = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_CHILLED))
 	hits.bonus_vs_frozen = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_FROZEN))

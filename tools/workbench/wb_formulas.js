@@ -5,6 +5,7 @@
 // - qualityWeights、withoutBelow、upgradeFactor、integerUpgrade → core/stats/quality_model.gd、formulas.gd 第 13 節
 // - effectiveAttribute          → core/stats/effective_attributes.gd
 // - cardDropChance              → core/formulas.gd 第 15 節（卡片機率的發現率加成）
+// - elementDamageMultiplier     → core/formulas.gd 第 26 節（屬性相剋 × 對某種怪的加成）
 // - evaluateFormula             → core/stats/formula_set.gd（Godot Expression 的子集：整數與小數分開、
 //                                 整數字面值相除是整數除法、min／max／clamp 回傳勝出的那個參數）
 // - characterSheet              → core/stats/character_stats.gd（素質與跨職模擬器用）
@@ -516,6 +517,11 @@
 		return maxf(0.0, base) * (1.0 + maxf(0.0, lootBonus)) * (1.0 + counted);
 	}
 
+	// 屬性相剋與「對某種怪」的倍率 = 相剋 × (1 + 對種族 + 對階級 + 對屬性)。
+	function elementDamageMultiplier(chart, raceBonus, rankBonus, elementBonus) {
+		return chart * (1.0 + raceBonus + rankBonus + elementBonus);
+	}
+
 	function capLimit(caps, id) {
 		const v = caps[id];
 		return typeof v === "number" ? v : 0.0;
@@ -608,6 +614,7 @@
 		characterSheet,
 		capClamp,
 		cardDropChance,
+		elementDamageMultiplier,
 		roundAway,
 	};
 	if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -37,7 +37,8 @@ func step(battle: Battle, delta: float) -> void:
 				radii[k],
 				skill.scaling(),
 				skill.multiplier() * value("damage_ratio"),
-				skill.id
+				skill.id,
+				skill.element
 			)
 		if remaining[k] <= TIME_EPSILON:
 			centers.remove_at(k)

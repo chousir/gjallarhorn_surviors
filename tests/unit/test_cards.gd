@@ -351,7 +351,11 @@ func test_damage_vs_target_in_battle() -> void:
 		Modifier.flat(StatIds.damage_vs("normal"), 0.1, source, Modifier.SourceKind.CARD)
 	)
 	battle.refresh_stats()
-	assert_eq(battle.hits.type_multipliers.size(), battle.roster.size(), "每種怪一個倍率")
+	assert_eq(
+		battle.hits.type_multipliers.size(),
+		battle.roster.size() * ElementIds.COUNT,
+		"每個屬性 × 每種怪一個倍率"
+	)
 	var index: int = battle.enemies.spawn(0, Vector2(3.0, 3.0))
 	assert_true(battle.hits.strike(battle.enemies, index, 10.0, "mg_basic"), "命中")
 	assert_eq(str(battle.roster[0].get("race", "")), "human", "前提：測試怪是人類型")

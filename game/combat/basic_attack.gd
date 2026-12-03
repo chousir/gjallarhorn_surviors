@@ -32,6 +32,8 @@ const MIN_DISTANCE: float = 0.0001
 ## 技能 ID（傷害來源），例如 sw_basic、mg_basic。
 var id: String = ""
 var kind: String = ""
+## 普攻技能的屬性索引（ElementIds；from_skill 讀技能的 element，沒寫是無屬性）。
+var element: int = ElementIds.NEUTRAL
 ## 兩次出手的間隔（秒）。use_weapon_interval 為 true 時由 Battle 每一步依 03-formulas.md 第 5 節更新。
 var interval: float = 0.0
 var use_weapon_interval: bool = false
@@ -105,6 +107,7 @@ static func from_skill(skill: Dictionary) -> BasicAttack:
 	config["range"] = skill.get("range", 0.0)
 	var attack: BasicAttack = BasicAttack.new(config)
 	attack.use_weapon_interval = bool(skill.get("use_weapon_interval", false))
+	attack.element = ElementIds.of_skill(skill)
 	return attack
 
 
@@ -298,7 +301,9 @@ func step(
 		for index: int in struck:
 			last_targets.append(enemies.positions[index])
 			var hit: float = calculator.roll(scaling, multiplier)
-			hit_log.strike(enemies, index, hit, id, calculator.last_crit, calculator.last_type)
+			hit_log.strike(
+				enemies, index, hit, id, calculator.last_crit, calculator.last_type, element
+			)
 		if cleave_ratio > 0.0:
 			_cleave(player_position, player_radius, calculator, enemies, hit_log, struck)
 	elif kind == KIND_PROJECTILE:
@@ -319,7 +324,8 @@ func step(
 				reach,
 				id,
 				calculator.last_crit,
-				calculator.last_type
+				calculator.last_type,
+				element
 			)
 			if fired and pierce > 0.0:
 				projectiles.set_last_pierce(pierce, pierce_ramp)
@@ -348,7 +354,9 @@ func _cleave(
 		if struck.has(index):
 			continue
 		var hit: float = calculator.roll(scaling, multiplier * cleave_ratio)
-		if hit_log.strike(enemies, index, hit, id, calculator.last_crit, calculator.last_type):
+		if hit_log.strike(
+			enemies, index, hit, id, calculator.last_crit, calculator.last_type, element
+		):
 			hit_log.mark_splash()
 			last_cleave_hits += 1
 

@@ -43,6 +43,8 @@ var dot_remaining: PackedFloat32Array = []
 var dot_damage: PackedFloat32Array = []
 var dot_tick: PackedFloat32Array = []
 var dot_source: PackedStringArray = []
+## 持續傷害的屬性索引（施加它的技能的，ElementIds）。
+var dot_element: PackedInt32Array = []
 var slow_remaining: PackedFloat32Array = []
 var slow_factor: PackedFloat32Array = []
 var freeze_remaining: PackedFloat32Array = []
@@ -82,6 +84,7 @@ func _init(size: int, monsters: Array[Dictionary], config: Dictionary, cell_size
 	dot_damage.resize(capacity * DOT_KINDS)
 	dot_tick.resize(capacity * DOT_KINDS)
 	dot_source.resize(capacity * DOT_KINDS)
+	dot_element.resize(capacity * DOT_KINDS)
 	slow_remaining.resize(capacity)
 	slow_factor.resize(capacity)
 	freeze_remaining.resize(capacity)
@@ -124,6 +127,7 @@ func move(from: int, to: int) -> void:
 		dot_damage[target] = dot_damage[source]
 		dot_tick[target] = dot_tick[source]
 		dot_source[target] = dot_source[source]
+		dot_element[target] = dot_element[source]
 	slow_remaining[to] = slow_remaining[from]
 	slow_factor[to] = slow_factor[from]
 	freeze_remaining[to] = freeze_remaining[from]
@@ -140,9 +144,14 @@ func move(from: int, to: int) -> void:
 # ---- 施加 ----
 
 
-## 持續傷害：每跳 tick_damage，持續 duration 秒，記在 source_id 底下。
+## 持續傷害：每跳 tick_damage，持續 duration 秒，記在 source_id 底下；element：屬性索引（ElementIds）。
 func apply_dot(
-	index: int, kind: int, tick_damage: float, duration: float, source_id: String
+	index: int,
+	kind: int,
+	tick_damage: float,
+	duration: float,
+	source_id: String,
+	element: int = ElementIds.NEUTRAL
 ) -> void:
 	if _tick_interval <= 0.0 or duration <= 0.0:
 		return
@@ -151,9 +160,11 @@ func apply_dot(
 		dot_tick[slot] = _tick_interval
 		dot_damage[slot] = tick_damage
 		dot_source[slot] = source_id
+		dot_element[slot] = element
 	elif tick_damage > dot_damage[slot]:
 		dot_damage[slot] = tick_damage
 		dot_source[slot] = source_id
+		dot_element[slot] = element
 	dot_remaining[slot] = maxf(dot_remaining[slot], duration)
 	flags[index] |= DOT_FLAGS[kind]
 
@@ -262,7 +273,13 @@ func tick(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 				dot_tick[slot] += _tick_interval
 				total_dot_ticks += 1
 				hit_log.strike(
-					enemies, index, dot_damage[slot], dot_source[slot], false, HitLog.TYPE_DOT
+					enemies,
+					index,
+					dot_damage[slot],
+					dot_source[slot],
+					false,
+					HitLog.TYPE_DOT,
+					dot_element[slot]
 				)
 			if dot_remaining[slot] > 0.0:
 				active |= DOT_FLAGS[kind]

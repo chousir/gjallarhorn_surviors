@@ -249,11 +249,11 @@ func apply_statuses(battle: Battle, skill: SkillInstance, index: int, hit_amount
 		)
 		match str(spec.get("status", "")):
 			STATUS_BURN:
-				_apply_dot(statuses, index, EnemyStatuses.Dot.BURN, dot_hit, spec, skill.id)
+				_apply_dot(statuses, index, EnemyStatuses.Dot.BURN, dot_hit, spec, skill)
 			STATUS_BLEED:
-				_apply_dot(statuses, index, EnemyStatuses.Dot.BLEED, dot_hit, spec, skill.id)
+				_apply_dot(statuses, index, EnemyStatuses.Dot.BLEED, dot_hit, spec, skill)
 			STATUS_POISON:
-				_apply_dot(statuses, index, EnemyStatuses.Dot.POISON, dot_hit, spec, skill.id)
+				_apply_dot(statuses, index, EnemyStatuses.Dot.POISON, dot_hit, spec, skill)
 			"slow":
 				statuses.apply_slow(index, type_index, float(spec.get("factor", 1.0)), duration)
 			"freeze":
@@ -298,7 +298,8 @@ func _explode(
 					hit_amount * float(spec.get("multiplier", 0.0)),
 					skill.id,
 					false,
-					HitLog.TYPE_MAGIC
+					HitLog.TYPE_MAGIC,
+					skill.element
 				)
 
 
@@ -308,12 +309,13 @@ static func _apply_dot(
 	kind: int,
 	hit_amount: float,
 	spec: Dictionary,
-	source: String
+	skill: SkillInstance
 ) -> void:
 	statuses.apply_dot(
 		index,
 		kind,
 		hit_amount * float(spec.get("multiplier", 0.0)),
 		float(spec.get("duration", 0.0)),
-		source
+		skill.id,
+		skill.element
 	)

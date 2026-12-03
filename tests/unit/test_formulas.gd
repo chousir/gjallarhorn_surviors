@@ -115,3 +115,22 @@ func test_run_level_xp_curve() -> void:
 	for level: int in range(1, 10):
 		total += Formulas.run_level_xp_to_next(level, 5.0, 4.0, 0.6)
 	assert_almost_eq(total, 396.0, TOLERANCE, "Lv.1 → Lv.10 共需 396 經驗")
+
+
+## 03-formulas.md 第 26 節：相剋 × (1 + 對種族 + 對階級 + 對屬性)。
+func test_element_damage_multiplier() -> void:
+	assert_almost_eq(Formulas.element_damage_multiplier(1.0, 0.0, 0.0, 0.0), 1.0, TOLERANCE, "無相剋")
+	assert_almost_eq(Formulas.element_damage_multiplier(1.5, 0.0, 0.0, 0.0), 1.5, TOLERANCE, "弱點")
+	assert_almost_eq(Formulas.element_damage_multiplier(0.5, 0.0, 0.0, 0.0), 0.5, TOLERANCE, "被剋")
+	assert_almost_eq(
+		Formulas.element_damage_multiplier(1.5, 0.15, 0.1, 0.0), 1.875, TOLERANCE, "1.5 × 1.25"
+	)
+	assert_almost_eq(
+		Formulas.element_damage_multiplier(0.5, 0.15, 0.0, 0.2), 0.675, TOLERANCE, "0.5 × 1.35"
+	)
+	# 命中 10、燃燒倍率 0.2：火打地，那一下 15，燃燒每跳 2 × 1.5 = 3（不是 2 × 1.5²）。
+	var hit: float = 10.0 * Formulas.element_damage_multiplier(1.5, 0.0, 0.0, 0.0)
+	assert_almost_eq(hit, 15.0, TOLERANCE, "命中")
+	assert_almost_eq(
+		10.0 * 0.2 * Formulas.element_damage_multiplier(1.5, 0.0, 0.0, 0.0), 3.0, TOLERANCE, "每跳"
+	)

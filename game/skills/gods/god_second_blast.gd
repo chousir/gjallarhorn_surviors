@@ -33,7 +33,8 @@ func step(battle: Battle, delta: float) -> void:
 				radius,
 				skill.scaling(),
 				skill.multiplier() * value("damage_ratio"),
-				skill.id
+				skill.id,
+				skill.element
 			)
 			blasts += 1
 		centers.remove_at(k)

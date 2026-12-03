@@ -10,6 +10,9 @@ const KIND_CRIT: int = 1
 const KIND_MISS: int = 2
 const KIND_DOT: int = 3
 const KIND_PLAYER_HIT: int = 4
+## 屬性相剋：打到弱點、被剋（SX-38）。
+const KIND_WEAK: int = 5
+const KIND_RESISTED: int = 6
 
 var capacity: int = 0
 ## 每個數字顯示多久（秒）。

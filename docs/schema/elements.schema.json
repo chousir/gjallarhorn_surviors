@@ -18,6 +18,7 @@
 			"additionalProperties": false,
 			"required": [
 				"elements",
+				"element_chart",
 				"races"
 			],
 			"properties": {
@@ -135,6 +136,51 @@
 						}
 					}
 				},
+				"element_chart": {
+					"description": "相剋表（03-formulas.md 第 26 節）：攻擊方的屬性 → 防守方的屬性 → 傷害倍率。只用在玩家打怪（玩家沒有屬性）。7 × 7 都要寫。",
+					"x-spec": "SX-38",
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"neutral",
+						"water",
+						"earth",
+						"fire",
+						"wind",
+						"holy",
+						"dark"
+					],
+					"properties": {
+						"neutral": {
+							"description": "neutral屬性的攻擊。",
+							"$ref": "#/definitions/chart_row"
+						},
+						"water": {
+							"description": "water屬性的攻擊。",
+							"$ref": "#/definitions/chart_row"
+						},
+						"earth": {
+							"description": "earth屬性的攻擊。",
+							"$ref": "#/definitions/chart_row"
+						},
+						"fire": {
+							"description": "fire屬性的攻擊。",
+							"$ref": "#/definitions/chart_row"
+						},
+						"wind": {
+							"description": "wind屬性的攻擊。",
+							"$ref": "#/definitions/chart_row"
+						},
+						"holy": {
+							"description": "holy屬性的攻擊。",
+							"$ref": "#/definitions/chart_row"
+						},
+						"dark": {
+							"description": "dark屬性的攻擊。",
+							"$ref": "#/definitions/chart_row"
+						}
+					}
+				},
 				"races": {
 					"description": "種族 ID（怪物的 race；魔物卡片「對某種族的傷害」的目標）。",
 					"type": "array",
@@ -152,6 +198,80 @@
 							"dragon"
 						]
 					}
+				}
+			}
+		}
+	},
+	"definitions": {
+		"chart_row": {
+			"description": "攻擊方這個屬性打各屬性防守方的倍率。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"neutral",
+				"water",
+				"earth",
+				"fire",
+				"wind",
+				"holy",
+				"dark"
+			],
+			"properties": {
+				"neutral": {
+					"description": "打neutral屬性的倍率（1.5 剋、0.5 被剋、1 無關）。",
+					"enum": [
+						0.5,
+						1,
+						1.5
+					]
+				},
+				"water": {
+					"description": "打water屬性的倍率（1.5 剋、0.5 被剋、1 無關）。",
+					"enum": [
+						0.5,
+						1,
+						1.5
+					]
+				},
+				"earth": {
+					"description": "打earth屬性的倍率（1.5 剋、0.5 被剋、1 無關）。",
+					"enum": [
+						0.5,
+						1,
+						1.5
+					]
+				},
+				"fire": {
+					"description": "打fire屬性的倍率（1.5 剋、0.5 被剋、1 無關）。",
+					"enum": [
+						0.5,
+						1,
+						1.5
+					]
+				},
+				"wind": {
+					"description": "打wind屬性的倍率（1.5 剋、0.5 被剋、1 無關）。",
+					"enum": [
+						0.5,
+						1,
+						1.5
+					]
+				},
+				"holy": {
+					"description": "打holy屬性的倍率（1.5 剋、0.5 被剋、1 無關）。",
+					"enum": [
+						0.5,
+						1,
+						1.5
+					]
+				},
+				"dark": {
+					"description": "打dark屬性的倍率（1.5 剋、0.5 被剋、1 無關）。",
+					"enum": [
+						0.5,
+						1,
+						1.5
+					]
 				}
 			}
 		}

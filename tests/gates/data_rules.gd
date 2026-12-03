@@ -16,7 +16,9 @@ const PET_DAMAGE_STATS: PackedStringArray = [
 	"equipment_atk",
 	"equipment_matk",
 ]
-const PET_DAMAGE_PREFIXES: PackedStringArray = ["skill_damage:", "damage_vs:", "damage_vs_status:"]
+const PET_DAMAGE_PREFIXES: PackedStringArray = [
+	"skill_damage:", "damage_vs:", "damage_vs_element:", "damage_vs_status:"
+]
 
 
 ## 寶箱道具的組別（S1.6-02 的同性質道具）：每件都有合法的 group；加同一個 stat 的道具必須同組。

@@ -163,6 +163,7 @@ static func golden_text() -> String:
 		"effective_attributes": _golden_attributes(),
 		"formulas": _golden_formulas(),
 		"card_drop": _golden_card_drop(),
+		"element_damage": _golden_element_damage(),
 		"anchors": anchors,
 	}
 	return _module("WB_GOLDEN", JSON.stringify(golden, "\t", true, true))
@@ -312,6 +313,20 @@ static func _golden_attributes() -> Array:
 				result.append(
 					{"curve": curve, "allocated": allocated, "bonus": bonus, "value": value}
 				)
+	return result
+
+
+static func _golden_element_damage() -> Array:
+	var result: Array = []
+	for chart: float in [0.5, 1.0, 1.5]:
+		for race: float in [0.0, 0.15]:
+			for rank: float in [0.0, 0.1]:
+				for element: float in [0.0, 0.2, -0.1]:
+					var args: Array = [chart, race, rank, element]
+					var value: float = Formulas.element_damage_multiplier(
+						chart, race, rank, element
+					)
+					result.append({"args": args, "value": value})
 	return result
 
 
