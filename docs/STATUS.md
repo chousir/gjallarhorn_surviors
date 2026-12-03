@@ -6,9 +6,9 @@
 
 ## 目前位置
 
-- **階段**：1～6、3A、3B、6A～6E 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；回歸 `phase-06d-balance.md`、`phase-06e-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的工作包。
-- **下一個工作包**：**WP6F.5** 回歸（矩陣、重凍快照、報告；`phase-06f-elements-races.md`）。順序 6F（剩 1）→ 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
-- 屬性與種族（SX-38）：`combat/elements.json`；狀態 `monsters/statuses.json`（招式寫 `status`）；相剋 `TypeMultipliers`（新的傷害路徑要給 `HitLog.strike` 技能的 `element`）；抗性 `PlayerResists`（承傷每下帶攻擊方種類與屬性）；快照到 6F.5 才有相剋。
+- **階段**：1～6、3A、3B、6A～6F 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；回歸 `phase-06d/06e/06f-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的工作包。
+- **下一個工作包**：**WP6G.1** 資料與閘門（`phase-06g-gear-affixes.md`）。順序 6G（6）→ 6H（7）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- 屬性與種族（SX-38）：`combat/elements.json`；狀態 `monsters/statuses.json`（招式寫 `status`）；相剋 `TypeMultipliers`（新的傷害路徑要給 `HitLog.strike` 技能的 `element`）；抗性 `PlayerResists`（承傷每下帶攻擊方種類與屬性）。
 - 3D 地形與鏡頭的評估 `docs/reports/3d-terrain-evaluation.md`。
 - 鏡頭：`CameraMath`、`ViewFrame`（yaw 0 回傳原值）；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。生怪全收 `ViewFrame`，遊戲內來自 `Arena.view_frame()`（跟著鏡頭的 yaw）。`FollowCamera` 遠征與主城都能操作，WASD 相對鏡頭；鏡頭設定在帳號檔的 `settings`。
 - 閃避（SX-37）：職業檔 `dodge`、`DodgeRules`、`PlayerMotor.try_dodge`、`Battle.move_player` 的 `dodge`（拒絕數 `dodge_denials`）；`Arena` 讀事件（別改查 `Input`）。無敵 `PlayerMotor.is_invulnerable()`，承傷只有 `Battle._take_hits`、`_take_status_ticks`、`MapHazards.apply_player_hits` 三處（新的扣血路徑要接上）。bot 的閃避門檻在 `tools/balance_profiles.json` 的 `bot_dodge`（不閃避的對照見 `dev-notes.md`）。
@@ -28,7 +28,7 @@
 - 地圖危險：`MapHazards`（礦車 `GhostCarts`、落石 `Rockfall`、軌道 `RailNetwork`、局部濃霧 `FogPatches`、水坑 `Puddles`），地圖檔 `hazards`、`rules`；情境 `deeps_hazards`、`ash_storm`（內容是濃霧）、`ash_puddles`。
 - 平衡數字 `docs/reports/phase-06a-balance.md`（災主戰 `CalamityPhase`）；試煉場 `ProvingGrounds`（`-- --map=map_proving_grounds`）。
 - 資料檔（怪物技能庫、素質算式、新增方式）看 `data/README.md`；改了 `name`／`desc` 要跑 `tools/sync_strings.gd`。
-- 測試分兩種資料（WP6A.4）：機制與平衡測試在凍結快照 `tests/fixtures/data_baseline/` 上跑（2026-12-03 重凍），資料閘門讀現行資料（`docs/dev-notes.md` 第 2 節）。平衡變化看 `docs/reports/balance-latest.md`、`balance-matrix.md`。
+- 測試分兩種資料（WP6A.4）：機制與平衡測試在凍結快照 `tests/fixtures/data_baseline/` 上跑（2026-12-04 重凍），資料閘門讀現行資料（`docs/dev-notes.md` 第 2 節）。平衡變化看 `docs/reports/balance-latest.md`、`balance-matrix.md`。
 - 難題用 Agent 指定 `model: "fable"`。
 
 ## 待使用者審稿
@@ -38,9 +38,11 @@
 
 ## 未決事項
 
-**平衡的觀察項**（等試玩回饋）：WP6E.8 加無敵後矩陣通關 57 → 59（劍士 27 → 34、魔法師 30 → 25，推測魔法師是亂數錯開的雜訊）；WP6E.7 bot 閃避後魔法師 24 → 30、劍士 31 → 27（未練的劍士存活 10:48 → 7:19，原因未逐局驗證；backlog「近戰 bot 少閃避」）；預設難度 35／36（礦坑狂怒種子 3 陣亡）；高滑桿守護 6／12 最多、武器 1／12 最少；挑釁佔守護傷害約 46%；20／108 局沒拿到神祇。
+**平衡的觀察項**（等試玩回饋）：6F 相剋後矩陣通關 59 → 62，火系變強、雷系變弱（地屬性怪多），霜鬃（水）讓火系災主戰慢約 15%（6G 後再看）；WP6E.8 無敵後 57 → 59；WP6E.7 bot 閃避後未練的劍士存活 10:48 → 7:19（backlog「近戰 bot 少閃避」）；高滑桿守護最多、武器最少；挑釁佔守護傷害約 46%；20／108 局沒拿到神祇。
 
 **情境**：48 個（不含 `stress_600`），2026-11-29 重定基準後全跑通過（`phase-06b-balance.md`）；之後只重跑改到的（WP6E.7 重跑了鏡頭與閃避相關的 13 次）。
+
+**屬性（試玩）**：弱點黃字、被剋灰字的辨識度；頭目血條旁的屬性標籤。
 
 **閃避（試玩）**：4 公尺／冷卻 4 秒／無敵 0.25 秒的手感；無敵中身體泛淡藍光好不好認；空白鍵、左 Shift 只有情境送過事件；殘影與光柱的辨識度（情境是放慢截圖）。
 

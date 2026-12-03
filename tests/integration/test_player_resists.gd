@@ -1,7 +1,7 @@
 extends GutTest
 ## 玩家的種族與屬性抗性（SX-38，03-formulas.md 第 9 節）：在扣固定護甲之前乘、各自夾上限
 ## （caps.resist_race、caps.resist_element）；接觸傷害用怪物本身的屬性，敵方投射物與預警範圍用招式的
-## 屬性，一般怪的射擊是無屬性；攻擊方的種族一律是那隻怪的種族。讀現行資料（凍結快照沒有抗性上限）。
+## 屬性，一般怪的射擊是無屬性；攻擊方的種族一律是那隻怪的種族。讀現行資料（抗性上限照現行的）。
 
 const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
 
