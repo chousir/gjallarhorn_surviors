@@ -27,7 +27,9 @@
 			"card_projectiles": 3,
 			"card_targets": 4,
 			"card_pulses": 4,
-			"card_discovery": 1.0
+			"card_discovery": 1.0,
+			"resist_race": 0.5,
+			"resist_element": 0.5
 		}
 	}
 }

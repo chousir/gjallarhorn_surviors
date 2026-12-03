@@ -35,6 +35,8 @@ class Hazard:
 	## 屬性（elements 平衡區段的 ID；空字串 = 沒寫）與命中玩家時給的異常狀態（hit_statuses 的 ID；空 = 不給）。
 	var element: String = ""
 	var status: String = ""
+	## 攻擊方的怪物種類索引（玩家的種族抗性用；PlayerResists.NO_ATTACKER = 沒有）。
+	var attacker: int = PlayerResists.NO_ATTACKER
 	## 貼身範圍：玩家中心離 guard_center 不超過 guard_reach 時也算命中（0 = 沒有）。
 	var guard_center: Vector2 = Vector2.ZERO
 	var guard_reach: float = 0.0
@@ -93,10 +95,12 @@ class Hazard:
 
 ## 目前的範圍（含結算後還在閃的）。
 var hazards: Array[Hazard] = []
-## 這一步結算時打中玩家的每一下（原始傷害）、來源 ID 與異常狀態；每次 step 開頭清空。
+## 這一步結算時打中玩家的每一下（原始傷害）、來源 ID、異常狀態、攻擊方與屬性索引；每次 step 開頭清空。
 var step_hits: PackedFloat32Array = []
 var step_hit_sources: PackedInt32Array = []
 var step_hit_statuses: PackedStringArray = []
+var step_hit_attackers: PackedInt32Array = []
+var step_hit_elements: PackedByteArray = []
 ## 累計結算數、打中玩家的次數。
 var total_resolved: int = 0
 var total_hits: int = 0
@@ -134,6 +138,8 @@ func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 	step_hits.clear()
 	step_hit_sources.clear()
 	step_hit_statuses.clear()
+	step_hit_attackers.clear()
+	step_hit_elements.clear()
 	if delta <= 0.0:
 		return
 	var kept: Array[Hazard] = []
@@ -171,6 +177,8 @@ func _hit(hazard: Hazard, amount: float) -> void:
 	step_hits.append(amount)
 	step_hit_sources.append(hazard.source)
 	step_hit_statuses.append(hazard.status)
+	step_hit_attackers.append(hazard.attacker)
+	step_hit_elements.append(ElementIds.index_of(hazard.element))
 	total_hits += 1
 
 

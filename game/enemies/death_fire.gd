@@ -51,4 +51,5 @@ func drop(battle: Battle, type_index: int, position: Vector2, damage_scale: floa
 	hazard.source = sources[type_index]
 	hazard.element = str(pool.get("element", ""))
 	hazard.status = str(pool.get("status", ""))
+	hazard.attacker = type_index
 	total_dropped += 1

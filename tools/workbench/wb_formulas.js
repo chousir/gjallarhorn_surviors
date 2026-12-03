@@ -132,9 +132,11 @@
 
 	// ==== 承傷（core/formulas.gd 第 9 節）====
 
-	function damageTaken(raw, armor, reduction, defPct, reductionCap, minimum, rounding) {
+	// 種族與屬性抗性在扣固定護甲之前（呼叫端已夾過各自的上限；沒給 = 0）。
+	function damageTaken(raw, armor, reduction, defPct, reductionCap, minimum, rounding, raceResist = 0.0, elementResist = 0.0) {
 		const capped = clampf(reduction, 0.0, reductionCap);
-		let value = (raw - armor) * (1.0 - capped) * (1.0 - clampf(defPct, 0.0, 1.0));
+		const resisted = raw * (1.0 - clampf(raceResist, 0.0, 1.0)) * (1.0 - clampf(elementResist, 0.0, 1.0));
+		let value = (resisted - armor) * (1.0 - capped) * (1.0 - clampf(defPct, 0.0, 1.0));
 		if (rounding === "round") value = Math.floor(value + 0.5);
 		return maxf(minimum, value);
 	}

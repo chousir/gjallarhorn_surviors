@@ -106,9 +106,10 @@ static func def_percent(total_def: float, constant: float) -> float:
 	return total_def / (total_def + constant)
 
 
-## 未迴避時的最終傷害 = max(最低, 取整((怪物傷害 − 固定護甲) × (1 − 百分比減傷) × (1 − 裝備 DEF%)))，
-## 百分比減傷以 reduction_cap 為上限。上限 0.6、最低 1、取整方式在平衡區段 caps
-## （damage_reduction、min_damage_taken、damage_rounding：none 不取整、round 四捨五入，0.5 進位）。
+## 未迴避時的最終傷害 = max(最低, 取整((怪物傷害 × (1 − 種族抗性) × (1 − 屬性抗性) − 固定護甲)
+## × (1 − 百分比減傷) × (1 − 裝備 DEF%)))，百分比減傷以 reduction_cap 為上限。上限 0.6、最低 1、
+## 取整方式在平衡區段 caps（damage_reduction、min_damage_taken、damage_rounding：none 不取整、
+## round 四捨五入，0.5 進位）。兩種抗性由呼叫端夾過各自的上限，這裡再夾在 0～1。
 ## 迴避在呼叫端先判定（成功就是 Miss、傷害 0）。
 static func damage_taken(
 	raw_damage: float,
@@ -117,10 +118,17 @@ static func damage_taken(
 	def_pct: float,
 	reduction_cap: float,
 	minimum: float,
-	rounding: String = StatCaps.ROUNDING_NONE
+	rounding: String = StatCaps.ROUNDING_NONE,
+	race_resist: float = 0.0,
+	element_resist: float = 0.0
 ) -> float:
 	var capped: float = clampf(reduction, 0.0, reduction_cap)
-	var value: float = (raw_damage - armor) * (1.0 - capped) * (1.0 - clampf(def_pct, 0.0, 1.0))
+	var resisted: float = (
+		raw_damage
+		* (1.0 - clampf(race_resist, 0.0, 1.0))
+		* (1.0 - clampf(element_resist, 0.0, 1.0))
+	)
+	var value: float = (resisted - armor) * (1.0 - capped) * (1.0 - clampf(def_pct, 0.0, 1.0))
 	if rounding == StatCaps.ROUNDING_ROUND:
 		value = floorf(value + 0.5)
 	return maxf(minimum, value)

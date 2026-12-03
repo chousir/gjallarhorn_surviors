@@ -75,7 +75,7 @@
 					"description": "硬上限。數字 0 = 不設上限。",
 					"type": "object",
 					"additionalProperties": false,
-					"required": ["damage_reduction", "min_damage_taken", "damage_rounding", "evasion", "crit_rate", "double_cast_rate", "lifesteal_per_second", "chest_discount", "pierce_chance", "pierce_targets", "card_projectiles", "card_targets", "card_pulses", "card_discovery"],
+					"required": ["damage_reduction", "min_damage_taken", "damage_rounding", "evasion", "crit_rate", "double_cast_rate", "lifesteal_per_second", "chest_discount", "pierce_chance", "pierce_targets", "card_projectiles", "card_targets", "card_pulses", "card_discovery", "resist_race", "resist_element"],
 					"properties": {
 						"damage_reduction": {
 							"description": "百分比減傷的上限（比例）。",
@@ -130,6 +130,18 @@
 							"x-spec": "S1.8-04",
 							"x-impact": "調低 → 堆發現率對卡片的幫助變小（例如 0.5 → 最多 1.5 倍）；不影響裝備品質。",
 							"type": "number", "minimum": 0
+						},
+						"resist_race": {
+							"description": "種族抗性的上限（比例；對某種族的怪的承傷 × (1 − 抗性)，在扣固定護甲之前；03-formulas.md 第 9 節）。和百分比減傷的上限分開算。0 = 不設上限。",
+							"x-spec": "SX-38",
+							"x-impact": "調高 → 專門堆某種族抗性的打法對那種怪更硬（例如 0.5 → 那種怪的傷害最多減半，再扣護甲與減傷）。",
+							"type": "number", "minimum": 0, "maximum": 1
+						},
+						"resist_element": {
+							"description": "屬性抗性的上限（比例；某屬性的攻擊的承傷 × (1 − 抗性)，和種族抗性相乘）。0 = 不設上限。",
+							"x-spec": "SX-38",
+							"x-impact": "調高 → 堆某屬性抗性對那種屬性的頭目招式更有效；兩種抗性都到上限時剩 25%。",
+							"type": "number", "minimum": 0, "maximum": 1
 						}
 					}
 				}

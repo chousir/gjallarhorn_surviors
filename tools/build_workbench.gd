@@ -204,6 +204,17 @@ static func _golden_damage() -> Array:
 								raw, armor, reduction, def_pct, 0.6, minimum, rounding
 							)
 							result.append({"args": args, "hit": hit})
+	# 種族與屬性抗性（在扣護甲之前；含負值與超過 1 的夾取）。
+	for race: float in [-0.2, 0.25, 0.5, 1.5]:
+		for element: float in [0.0, 0.3]:
+			for raw: float in [10.0, 50.0]:
+				var args: Array = [
+					raw, 10.0, 0.1, 0.2, 0.6, 1.0, StatCaps.ROUNDING_ROUND, race, element
+				]
+				var hit: float = Formulas.damage_taken(
+					raw, 10.0, 0.1, 0.2, 0.6, 1.0, StatCaps.ROUNDING_ROUND, race, element
+				)
+				result.append({"args": args, "hit": hit})
 	for evasion: float in [-0.2, 0.0, 0.05, 0.5, 1.2]:
 		var average: float = Formulas.average_damage_taken(55.0, evasion)
 		result.append({"average_args": [55.0, evasion], "average": average})

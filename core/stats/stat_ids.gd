@@ -72,6 +72,10 @@ const KILL_HEAL: StringName = &"kill_heal"
 const DAMAGE_VS_PREFIX: String = "damage_vs:"
 ## 對某種屬性的怪的傷害加成（SX-38，裝備詞條）：DAMAGE_VS_ELEMENT_PREFIX + 屬性 ID，用 damage_vs_element() 取得。
 const DAMAGE_VS_ELEMENT_PREFIX: String = "damage_vs_element:"
+## 種族與屬性抗性（SX-38，03-formulas.md 第 9 節）：RESIST_RACE_PREFIX + 攻擊方的種族、
+## RESIST_ELEMENT_PREFIX + 攻擊的屬性，用 resist_race()／resist_element() 取得。
+const RESIST_RACE_PREFIX: String = "resist_race:"
+const RESIST_ELEMENT_PREFIX: String = "resist_element:"
 
 # 魔法師天賦（07-talents.md 7.6 的 M5）。
 ## 對「目前處於某種狀態」的怪的直接命中傷害加成：數值 ID 是 DAMAGE_VS_STATUS_PREFIX + 狀態（TARGET_STATUSES）。
@@ -99,6 +103,14 @@ static func damage_vs(target: String) -> StringName:
 ## 對某種屬性的怪的傷害加成的數值 ID。
 static func damage_vs_element(element: String) -> StringName:
 	return StringName(DAMAGE_VS_ELEMENT_PREFIX + element)
+
+
+static func resist_race(race: String) -> StringName:
+	return StringName(RESIST_RACE_PREFIX + race)
+
+
+static func resist_element(element: String) -> StringName:
+	return StringName(RESIST_ELEMENT_PREFIX + element)
 
 
 ## 對處於某種狀態的怪的傷害加成的數值 ID（M5）。

@@ -27,9 +27,6 @@ const TIMING_COUNT: int = 7
 const TIMING_LABELS: PackedStringArray = [
 	"生成", "怪物（EnemyManager）", "普攻", "投射物", "傷害結算與傷害數字", "魂晶與經驗", "技能"
 ]
-
-## 遠程怪的箭飛行的距離 = 攻擊距離 × 這個倍數。
-const HOSTILE_RANGE_SLACK: float = 1.5
 ## 戰鬥亂數的種子 = 世界亂數的種子 + 這個值。
 const COMBAT_SEED_OFFSET: int = 7919
 ## 升級三選一的亂數由 rng 的種子加上這個偏移衍生（與戰鬥亂數分開，選卡不影響戰鬥判定）。
@@ -117,6 +114,8 @@ var basic_attack_enabled: bool = true
 var xp_enabled: bool = true
 ## 玩家受到的傷害，依怪物與招式分開（傷害統計面板的「受到的傷害」頁）。
 var damage_taken: DamageTakenLog
+## 玩家的種族與屬性抗性（依怪物種類、攻擊屬性查）。
+var resists: PlayerResists
 ## 這一步玩家被打了幾下（不含迴避）、迴避了幾下、升了幾級（顯示端用）。
 var step_hits_taken: int = 0
 var step_misses: int = 0
@@ -335,7 +334,8 @@ func _init(
 		_type_elements.append(str(monster.get("element", "")))
 		type_levels.append(int(monster.get("level", 1)))
 	timings.resize(TIMING_COUNT)
-	# 相剋表在開局就生效（refresh_stats 要等裝備、道具改變才會呼叫）。
+	resists = PlayerResists.new(_type_races, _type_elements)
+	# 相剋表與抗性在開局就生效（refresh_stats 要等裝備、道具改變才會呼叫）。
 	_refresh_type_multipliers()
 
 
@@ -413,9 +413,22 @@ func step(delta: float, view: ViewFrame) -> void:
 		for enemy: int in enemies.step_hit_indices:
 			god.on_player_hit(self, enemy)
 	if player_damage_enabled:
-		_take_hits(enemies.step_hits, damage_taken.contact_sources(enemies.step_hit_types))
-		_take_hits(hostile.step_hits, hostile.step_hit_sources, hostile.step_hit_statuses)
-		_take_hits(hazards.step_hits, hazards.step_hit_sources, hazards.step_hit_statuses)
+		var contact: PackedInt32Array = enemies.step_hit_types
+		_take_hits(enemies.step_hits, damage_taken.contact_sources(contact), contact)
+		_take_hits(
+			hostile.step_hits,
+			hostile.step_hit_sources,
+			hostile.step_hit_attackers,
+			hostile.step_hit_elements,
+			hostile.step_hit_statuses
+		)
+		_take_hits(
+			hazards.step_hits,
+			hazards.step_hit_sources,
+			hazards.step_hit_attackers,
+			hazards.step_hit_elements,
+			hazards.step_hit_statuses
+		)
 		if map_hazards != null:
 			map_hazards.apply_player_hits(self)
 	_take_status_ticks(delta)
@@ -493,23 +506,7 @@ func _lap(stage: int, since: int) -> int:
 ## 遠程怪射出的箭、頭目與一般怪的預警招式、敵方投射物與預警範圍。打中玩家的傷害在 step_hits，
 ## 和接觸傷害一起由 _take_hits 套用承傷。頭目、災主死亡由導演處理（災主 = 通關）。
 func _step_hostile(delta: float) -> void:
-	for k: int in enemies.step_shots.size():
-		var type_index: int = enemies.step_shot_types[k]
-		var from: Vector2 = enemies.step_shots[k]
-		var speed: float = enemies.abilities.shot_param(type_index, EnemyAbilities.SHOT_SPEED)
-		if speed <= 0.0 or from == motor.position:
-			continue
-		var reach: float = (
-			enemies.type_attack_range[type_index] + enemies.type_radius[type_index] + motor.radius
-		)
-		hostile.fire(
-			from,
-			(motor.position - from).normalized() * speed,
-			enemies.abilities.shot_param(type_index, EnemyAbilities.SHOT_RADIUS),
-			enemies.step_shot_damage[k],
-			reach * HOSTILE_RANGE_SLACK / speed,
-			damage_taken.shot_source(type_index)
-		)
+	hostile.fire_shots(enemies, motor.position, motor.radius, damage_taken)
 	if director != null:
 		director.step_bosses(self, delta)
 	enemies.abilities.step_casts(self, delta)
@@ -521,15 +518,17 @@ func _step_hostile(delta: float) -> void:
 
 
 ## 玩家承受這一步的傷害（接觸、敵方投射物、頭目範圍；03-formulas.md 第 9 節，S1.7-09～10）：
-## 每一下先擲迴避（成功 = Miss，傷害 0，在玩家頭上顯示 Miss），否則扣固定護甲、乘百分比減傷與
-## 裝備 DEF%、依 caps.damage_rounding 取整，最低 1。
-## 持續傷害與地圖危險不走這裡、不取整。sources：與 raw_hits 同索引的來源 ID（DamageTakenLog；空 = 不記）。
-## statuses：與 raw_hits 同索引的異常狀態 ID（status_table；沒被迴避的那一下給玩家，PlayerStatuses）。
+## 每一下先擲迴避（成功 = Miss，傷害 0，在玩家頭上顯示 Miss），否則乘種族與屬性抗性、扣固定護甲、
+## 乘百分比減傷與裝備 DEF%、依 caps.damage_rounding 取整，最低 1；持續傷害與地圖危險不走這裡。
+## 其餘參數與 raw_hits 同索引：來源 ID（DamageTakenLog；空 = 不記）、怪物種類與攻擊屬性（PlayerResists；
+## 沒給屬性 = 接觸傷害，用怪物本身的屬性）、異常狀態 ID（status_table；沒被迴避的那一下給玩家）。
 ## 閃避的無敵時間（SX-37）：迴避照擲；沒被迴避的那一下不扣護盾與 HP、不記統計、不顯示、不算被打中，
 ## 只給定身、緩速（那一下沒有受到傷害，所以不給持續傷害）。優先於試煉場的測試無敵。
 func _take_hits(
 	raw_hits: PackedFloat32Array,
 	sources: PackedInt32Array = PackedInt32Array(),
+	attackers: PackedInt32Array = PackedInt32Array(),
+	elements: PackedByteArray = PackedByteArray(),
 	statuses: PackedStringArray = PackedStringArray()
 ) -> void:
 	if raw_hits.is_empty() or is_over():
@@ -549,6 +548,7 @@ func _take_hits(
 			if k < statuses.size():
 				_apply_control(statuses[k], sources[k] if k < sources.size() else -1)
 			continue
+		var attacker: int = attackers[k] if k < attackers.size() else PlayerResists.NO_ATTACKER
 		var mitigated: float = Formulas.damage_taken(
 			raw,
 			armor,
@@ -556,7 +556,11 @@ func _take_hits(
 			def_pct,
 			stats.damage_reduction_cap,
 			stats.min_damage_taken,
-			stats.damage_rounding
+			stats.damage_rounding,
+			resists.race_resist(attacker),
+			resists.element_resist(
+				elements[k] if k < elements.size() else resists.contact_element(attacker)
+			)
 		)
 		if k < sources.size():
 			damage_taken.record(sources[k], mitigated)
@@ -954,6 +958,7 @@ func _apply_starter_gear(class_data: Dictionary) -> void:
 ## 屬性相剋與魔物卡片的「對某種怪的傷害」（03-formulas.md 第 26 節、第 16.1 節）：TypeMultipliers。
 func _refresh_type_multipliers() -> void:
 	TypeMultipliers.fill(hits, stats, _type_races, type_rank_ids, _type_elements, _element_chart)
+	resists.refresh(stats)
 	# 天賦 M5 與碎冰：依目標狀態的加成、對凍結中的怪必定爆擊。
 	hits.bonus_vs_chilled = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_CHILLED))
 	hits.bonus_vs_frozen = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_FROZEN))

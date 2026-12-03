@@ -44,6 +44,8 @@ var skill: Dictionary = {}
 var damage_scale: float = 1.0
 ## 這一招的來源 ID（DamageTakenLog）。
 var source: int = DamageTakenLog.NONE
+## 施放者的怪物種類索引（玩家的種族抗性用）。
+var attacker: int = PlayerResists.NO_ATTACKER
 
 ## 已經過的時間、預備時間、從預備開始到收招的時間（重擊有補圓時較長）、
 ## 補上的圓還剩幾個、下一個補圓的時間、是否已起跳。
@@ -104,6 +106,7 @@ func begin(
 	_waves_fired = 0
 	_aim = (player - position).normalized() if player != position else Vector2.RIGHT
 	_target = player
+	attacker = enemies.types[index]
 	source = battle.damage_taken.source_id(
 		enemies.type_ids[enemies.types[index]], str(skill.get("id", ""))
 	)
@@ -256,6 +259,7 @@ func _scatter_hazards(
 			hazard.source = source
 			hazard.element = str(skill.get("element", ""))
 			hazard.status = str(skill.get("status", ""))
+			hazard.attacker = attacker
 	return first
 
 
@@ -276,6 +280,7 @@ func _mark_damaging(hazard: HazardField.Hazard, caster: Vector2) -> void:
 	hazard.source = source
 	hazard.element = str(skill.get("element", ""))
 	hazard.status = str(skill.get("status", ""))
+	hazard.attacker = attacker
 	if hazard.damage <= 0.0 or hazard.shape == HazardField.SHAPE_RING:
 		return
 	hazard.guard_center = caster
@@ -402,5 +407,7 @@ func _fire(battle: Battle, from: Vector2, direction: Vector2) -> void:
 		float(skill.get("damage", 0.0)) * damage_scale,
 		PROJECTILE_RANGE / speed,
 		source,
-		str(skill.get("status", ""))
+		str(skill.get("status", "")),
+		attacker,
+		ElementIds.index_of(str(skill.get("element", "")))
 	)

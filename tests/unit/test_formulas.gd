@@ -134,3 +134,43 @@ func test_element_damage_multiplier() -> void:
 	assert_almost_eq(
 		10.0 * 0.2 * Formulas.element_damage_multiplier(1.5, 0.0, 0.0, 0.0), 3.0, TOLERANCE, "每跳"
 	)
+
+
+## 03-formulas.md 第 9 節：種族與屬性抗性在扣固定護甲之前乘；抗性 0 時和舊公式相同。
+func test_damage_taken_resists() -> void:
+	var none: String = StatCaps.ROUNDING_NONE
+	assert_eq(
+		Formulas.damage_taken(80.0, 4.0, 0.1, 0.2, 0.6, 1.0, none, 0.0, 0.0),
+		Formulas.damage_taken(80.0, 4.0, 0.1, 0.2, 0.6, 1.0, none),
+		"抗性 0 = 舊公式"
+	)
+	assert_almost_eq(
+		Formulas.damage_taken(50.0, 10.0, 0.0, 0.0, 0.6, 1.0, none, 0.5, 0.0),
+		15.0,
+		TOLERANCE,
+		"50 × 0.5 − 10（不是 (50 − 10) × 0.5 = 20）"
+	)
+	assert_almost_eq(
+		Formulas.damage_taken(100.0, 5.0, 0.0, 0.0, 0.6, 1.0, none, 0.5, 0.5),
+		20.0,
+		TOLERANCE,
+		"兩種抗性相乘"
+	)
+	assert_almost_eq(
+		Formulas.damage_taken(80.0, 4.0, 0.1, 0.2, 0.6, 1.0, none, 0.25, 0.0),
+		40.32,
+		TOLERANCE,
+		"(60 − 4) × 0.9 × 0.8"
+	)
+	assert_almost_eq(
+		Formulas.damage_taken(50.0, 10.0, 0.0, 0.0, 0.6, 1.0, none, -0.2, 0.0),
+		40.0,
+		TOLERANCE,
+		"負的抗性當 0"
+	)
+	assert_almost_eq(
+		Formulas.damage_taken(50.0, 10.0, 0.0, 0.0, 0.6, 1.0, none, 1.5, 0.0),
+		1.0,
+		TOLERANCE,
+		"超過 1 當 1：剩最低 1"
+	)
