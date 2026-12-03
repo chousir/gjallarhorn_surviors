@@ -28,12 +28,18 @@ import retarget_anim as ra  # noqa: E402
 import secondary_bones as sb  # noqa: E402
 
 P = pp.P
-FINGER_CURL_DEG = (68.0, 82.0, 54.0)
-# 右手大拇指三軸對掌包握角（度，XYZ 局部歐拉角）；左手自動鏡像為 (rx, -ry, -rz)
+# 依掌骨弧度分指捲曲（MCP、PIP、DIP 度），貼合細木杖圓柱握把
+FINGER_CURL_BY_NAME: dict[str, tuple[float, float, float]] = {
+    "Index": (26.0, 66.0, 70.0),
+    "Middle": (30.0, 68.0, 70.0),
+    "Ring": (18.0, 56.0, 56.0),
+    "Pinky": (8.0, 46.0, 46.0),
+}
+# 右手大拇指對掌跨壓食指／中指中節背面（度，XYZ 局部歐拉角）；左手自動鏡像為 (rx, -ry, -rz)
 THUMB_WRAP_EULER_DEG = (
-    (46.0, -15.0, 0.0),
-    (-50.0, 0.0, 6.0),
-    (-48.0, 0.0, 6.0),
+    (26.0, -18.0, 14.0),
+    (-20.0, 0.0, 12.0),
+    (-28.0, 0.0, 10.0),
 )
 STAFF_POSE_R = {
     "upper": (-0.18, -0.97, 0.10),
@@ -152,7 +158,7 @@ def _apply_side_hold_pose(
         )
         pose.set(f"{side}Hand", hand)
     for f in pp.FINGERS:
-        for i, deg in enumerate(FINGER_CURL_DEG, start=1):
+        for i, deg in enumerate(FINGER_CURL_BY_NAME[f], start=1):
             n = f"{side}Hand{f}{i}"
             if n in pose.m:
                 rot = Matrix.Rotation(math.radians(deg) * signs[f], 4, "X")

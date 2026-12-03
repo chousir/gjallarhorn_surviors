@@ -144,6 +144,8 @@ func _props_grip_shots() -> void:
 	await _close_shot("cast_windup_close", -PI / 8.0)
 	await _pose("cast", 0.46)
 	await _close_shot("cast_apex_side", -PI / 3.0)
+	if _avatar.socket_hand_r != null:
+		await _socket_closeup("cast_hand_close", _avatar.socket_hand_r, -PI / 5.0, 0.78)
 	await _pose("cast", 0.85)
 	await _close_shot("cast_recover_close")
 
