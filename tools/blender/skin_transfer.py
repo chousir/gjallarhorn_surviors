@@ -5,6 +5,7 @@
         <part_recipe.json> [--rig <body_head_mixamo.fbx>] [--art-source <dir>]
 """
 
+import hashlib
 import json
 import pathlib
 import sys
@@ -263,16 +264,25 @@ def ensure_rig_template(
     shared_dir: pathlib.Path,
     rig_source: pathlib.Path,
     skirt_cfg: dict[str, Any] | None = None,
+    hair_cfg: dict[str, Any] | None = None,
     force_rebuild: bool = False,
 ) -> pathlib.Path:
-    """建立共用標準靜止骨架模板（Mixamo 65 骨 + 裙片 3 骨 = 68 骨）與參考 Mixamo 身體網格。"""
+    """建立共用標準靜止骨架模板（Mixamo 65 骨 + 裙片 3～5 骨 + 選配長髮 2 骨）與參考 Mixamo 身體網格。"""
     tpl_path = shared_dir / "rig_template.blend"
     meta_path = shared_dir / "rig_template.json"
     src_str = rig_source.resolve().as_posix()
+    extra_sig = {
+        "side_guard": bool((skirt_cfg or {}).get("side_guard", False)),
+        "hair_long": bool((hair_cfg or {}).get("enabled", False)),
+        "hair_bones": list((hair_cfg or {}).get("bones", list(sb.DEFAULT_HAIR_BONES)))
+        if (hair_cfg or {}).get("enabled", False)
+        else [],
+        "sb_hash": hashlib.sha256(pathlib.Path(sb.__file__).read_bytes()).hexdigest()[:12],
+    }
     if tpl_path.is_file() and meta_path.is_file() and not force_rebuild:
         try:
             saved = json.loads(meta_path.read_text(encoding="utf-8"))
-            if saved.get("rig_source") == src_str:
+            if saved.get("rig_source") == src_str and saved.get("extra_sig") == extra_sig:
                 return tpl_path
         except (OSError, ValueError):
             pass
@@ -291,6 +301,7 @@ def ensure_rig_template(
         pb.matrix_basis.identity()
     bpy.context.view_layer.update()
     skirt_pivot = sb.ensure_skirt_bones(arm, skirt_cfg)
+    hair_bones = sb.ensure_hair_bones(arm, hair_cfg)
     for o in list(bpy.data.objects):
         if o not in (arm, mbody):
             bpy.data.objects.remove(o, do_unlink=True)
@@ -302,6 +313,8 @@ def ensure_rig_template(
                 "rig_source": src_str,
                 "bone_count": len(arm.data.bones),
                 "skirt_pivot_cm": skirt_pivot,
+                "hair_bones": hair_bones,
+                "extra_sig": extra_sig,
             },
             ensure_ascii=False,
             indent=2,
@@ -318,10 +331,15 @@ def main() -> int:
     recipe_path = pathlib.Path(argv[0]).resolve()
     art_override = None
     rig_override = None
+    extra_bones: dict[str, Any] = {}
     if "--art-source" in argv:
         art_override = argv[argv.index("--art-source") + 1]
     if "--rig" in argv:
         rig_override = argv[argv.index("--rig") + 1]
+    if "--extra-bones" in argv:
+        raw_eb = argv[argv.index("--extra-bones") + 1]
+        if raw_eb:
+            extra_bones = json.loads(raw_eb)
 
     loaded = pr.load_recipe(recipe_path, art_source_override=art_override)
     rec = loaded["recipe"]
@@ -335,6 +353,16 @@ def main() -> int:
     mode = skin_cfg.get("mode", "hybrid_skin_region")
     max_inf = int(skin_cfg.get("max_influences", 4))
 
+    skirt_extra = extra_bones.get("skirt") if isinstance(extra_bones.get("skirt"), dict) else {}
+    hair_extra = extra_bones.get("hair_long") if isinstance(extra_bones.get("hair_long"), dict) else {}
+    # 若單獨執行 hair_long 部件，自動開啟骨架模板的 hair_long 次級骨
+    if mode == "hair_long" and not hair_extra.get("enabled"):
+        hair_extra = {
+            "enabled": True,
+            "bones": skin_cfg.get("secondary_bones", list(sb.DEFAULT_HAIR_BONES)),
+            "below_neck_offset_cm": float(skin_cfg.get("long_start_below_neck_m", 0.02)) * 100.0,
+        }
+
     rig_source = pathlib.Path(rig_override) if rig_override else (art_source / DEFAULT_RIG_REL)
     if not rig_source.is_file():
         raise FileNotFoundError(f"找不到 Mixamo 骨架來源：{rig_source}")
@@ -346,7 +374,7 @@ def main() -> int:
 
     if slot == "body":
         # body 已併入 head 的 body_head_lod0，先確保骨架模板存在並寫入中繼完成檔
-        tpl = ensure_rig_template(shared_dir, rig_source)
+        tpl = ensure_rig_template(shared_dir, rig_source, skirt_cfg=skirt_extra, hair_cfg=hair_extra)
         bpy.ops.wm.open_mainfile(filepath=str(tpl))
         bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))
         report_path.write_text(
@@ -356,7 +384,7 @@ def main() -> int:
         log(f"{rid}（併入 body_head）骨架模板已就緒")
         return 0
 
-    tpl = ensure_rig_template(shared_dir, rig_source)
+    tpl = ensure_rig_template(shared_dir, rig_source, skirt_cfg=skirt_extra, hair_cfg=hair_extra)
     bpy.ops.wm.open_mainfile(filepath=str(tpl))
     arm = bpy.data.objects["rig"]
     mbody = bpy.data.objects["mixamo_body_ref"]
@@ -396,6 +424,17 @@ def main() -> int:
         bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))
         log(f"{rid} 剛體綁定 {rigid_bone} 完成：{st}")
 
+    elif mode == "hair_long":
+        mesh_obj = nm.append_object(work / "lod" / f"{rid}_lod0.blend", f"{rid}_lod0", rid)
+        mesh_obj.data.name = rid
+        st = sb.weight_long_hair(arm, mesh_obj, skin_cfg, max_inf=max_inf)
+        attach_to_rig(mesh_obj, arm)
+        report["weights"] = st
+        bpy.data.objects.remove(mbody, do_unlink=True)
+        nm.pack_all_images()
+        bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))
+        log(f"{rid} 長髮次級骨綁定完成：{st}")
+
     else:
         mesh_obj = nm.append_object(work / "lod" / f"{rid}_lod0.blend", f"{rid}_lod0", rid)
         mesh_obj.data.name = rid
@@ -415,8 +454,9 @@ def main() -> int:
         # 依配方決定是否參與裙片骨（褲類／鞋子設為 false，嚴格不吃裙片骨權重）
         if skin_cfg.get("skirt_participate"):
             body_ref = nm.append_object(shared_dir / "body_head_lod0.blend", "body_head_lod0", "body_tmp")
-            part_skirt_cfg = skin_cfg.get("skirt") if isinstance(skin_cfg.get("skirt"), dict) else None
-            skirt_info, _ = sb.weight_skirt(arm, mesh_obj, body_ref, apply=True, skirt_cfg=part_skirt_cfg)
+            part_skirt_cfg = skin_cfg.get("skirt") if isinstance(skin_cfg.get("skirt"), dict) else {}
+            merged_skirt_cfg = {**skirt_extra, **part_skirt_cfg} if (skirt_extra or part_skirt_cfg) else None
+            skirt_info, _ = sb.weight_skirt(arm, mesh_obj, body_ref, apply=True, skirt_cfg=merged_skirt_cfg)
             bpy.data.objects.remove(body_ref, do_unlink=True)
             st.update(limit_existing_weights(mesh_obj, bones, max_inf))
             report["skirt"] = skirt_info

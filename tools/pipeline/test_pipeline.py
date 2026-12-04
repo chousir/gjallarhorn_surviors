@@ -217,6 +217,53 @@ def test_pilot_character_zero_pending_scripts() -> None:
         assert any(p.name == "bottom_robe_f_skinned.blend" for p in export_step["inputs"])
 
 
+def test_a3_review_sheet_and_extra_bones_cache() -> None:
+    """驗證 A-3：部件 review_raw 輸出 _sheet_4plus1.png 並傳 --ref-sheet；skin 快取追蹤 --extra-bones。"""
+    proj = pr.detect_project_root()
+    with tempfile.TemporaryDirectory() as td:
+        tmp = pathlib.Path(td)
+        ref_png = tmp / "hair_ref.png"
+        ref_png.write_bytes(b"PNG-dummy")
+        raw = tmp / "raw_model.glb"
+        raw.write_bytes(b"glTF-dummy")
+        doc = {
+            "schema_version": "2.0",
+            "kind": "part",
+            "id": "hair_f_long_black",
+            "slot": "hair",
+            "gender": "f",
+            "source": {
+                "type": "tripo_multiview",
+                "ref_sheet": ref_png.as_posix(),
+                "raw_glb": raw.as_posix(),
+                "front_axis": "+x",
+            },
+            "lod0": {"tris_budget": [4000, 8000], "tris_target": 7000, "tex_px": 1024},
+        }
+        p = tmp / "hair_f_long_black.json"
+        p.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
+        loaded = pr.load_recipe(p, project_root=proj, art_source_override=str(tmp / "art"))
+
+        plan_a, _ = prun.build_plan(
+            loaded,
+            art_source_override=str(tmp / "art"),
+            extra_bones_override={"hair_long": {"enabled": True}},
+        )
+        rev = next(s for s in plan_a if s["step"] == "review_raw")
+        assert any(o.name == "_sheet_4plus1.png" for o in rev["outputs"]), rev["outputs"]
+        assert "--ref-sheet" in rev["cmd"], rev["cmd"]
+        skin_a = next(s for s in plan_a if s["step"] == "skin")
+        assert "--extra-bones" in skin_a["cmd"], skin_a["cmd"]
+
+        plan_b, _ = prun.build_plan(
+            loaded,
+            art_source_override=str(tmp / "art"),
+            extra_bones_override={"hair_long": {"enabled": False}},
+        )
+        skin_b = next(s for s in plan_b if s["step"] == "skin")
+        assert skin_a["params"]["_extra_bones"] != skin_b["params"]["_extra_bones"]
+
+
 def main() -> int:
     tests = [
         test_recipe_validation,
@@ -226,6 +273,7 @@ def main() -> int:
         test_dry_run_and_manual_acquire_guard,
         test_character_recipe_dry_run_and_step_selection,
         test_pilot_character_zero_pending_scripts,
+        test_a3_review_sheet_and_extra_bones_cache,
     ]
     for fn in tests:
         fn()

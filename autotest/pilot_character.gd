@@ -11,8 +11,9 @@ extends AutoTestScenario
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const MAP_ID: String = "map_ashen_marches"
 const CLIPS: Array[String] = ["idle", "run", "cast"]
-## Mixamo 的 65 根 + 裙片骨 3 根。
-const BONE_COUNT: int = 68
+## 骨架最少骨數（Mixamo 65 + 裙片 3；啟用側護骨與長髮骨為 70～72 根）。
+const MIN_BONE_COUNT: int = 68
+const MAX_BONE_COUNT: int = 74
 ## 身體網格高度（公尺）。
 const MODEL_HEIGHT: float = 1.70
 const HEIGHT_TOLERANCE: float = 0.05
@@ -96,8 +97,14 @@ func _default_shots() -> void:
 		await _close_shot("%s_close" % clip)
 	await _pose("idle", 0.3)
 	_avatar.set_blink(0.0)
+	_avatar.set_gaze(Vector2.ZERO)
 	await _close_shot("face_close", 0.0, FACE_DISTANCE, FACE_HEIGHT, FACE_HEIGHT)
 	await _close_shot("face_close_side", PI / 4.0, FACE_DISTANCE, FACE_HEIGHT, FACE_HEIGHT)
+	_avatar.set_gaze(Vector2(0.045, -0.015))
+	await _close_shot("face_gaze_l", 0.0, FACE_DISTANCE, FACE_HEIGHT, FACE_HEIGHT)
+	_avatar.set_gaze(Vector2(-0.045, 0.015))
+	await _close_shot("face_gaze_r", 0.0, FACE_DISTANCE, FACE_HEIGHT, FACE_HEIGHT)
+	_avatar.set_gaze(Vector2.ZERO)
 	_avatar.set_blink(0.5)
 	await _close_shot("face_blink_half", 0.0, FACE_DISTANCE, FACE_HEIGHT, FACE_HEIGHT)
 	_avatar.set_blink(1.0)
@@ -120,7 +127,30 @@ func _default_shots() -> void:
 	await _pose("cast", 0.5)
 	await _close_shot("cast_close_noao")
 	_avatar.set_ao(true)
+	await _hair_headgear_shots()
 	await _props_grip_shots()
+
+
+## 驗證髮色染色＋頭皮同步（#1c1b20 曜石黑），以及有頭飾／長髮時之最厚組合戴帽與脫帽特寫。
+func _hair_headgear_shots() -> void:
+	await _pose("idle", 0.3)
+	_avatar.set_blink(0.0)
+	_avatar.set_gaze(Vector2.ZERO)
+	_avatar.wear(["top", "bottom", "shoes"])
+	if _avatar.is_split:
+		_avatar.set_part_tint("hair", Color.html("#1c1b20"), 1.0)
+		await _close_shot("hair_tint_obsidian", 0.0, FACE_DISTANCE * 1.15, FACE_HEIGHT, FACE_HEIGHT)
+		_avatar.set_part_tint("hair", Color(1.0, 1.0, 1.0), 0.0)
+	if _avatar.parts.has("headgear"):
+		_avatar.set_headgear_visible(true)
+		_avatar.pose_with_shield("idle", 0.3, true)
+		await wait_frames(2)
+		await _close_shot("combo_hat_front", 0.0, 2.8, 1.55, 1.15)
+		await _close_shot("combo_hat_side", PI / 2.0, 2.8, 1.55, 1.15)
+		await _close_shot("combo_hat_back", PI, 2.8, 1.55, 1.15)
+		_avatar.set_headgear_visible(false)
+		await _close_shot("combo_nohat_back", PI, 2.8, 1.55, 1.15)
+		_avatar.set_shield_visible(false)
 
 
 ## 拍攝右手法杖與左手圓盾的全身與手掌握點特寫。
@@ -257,7 +287,11 @@ func _attach_model() -> bool:
 		)
 	)
 	check(absf(head_y - MODEL_HEIGHT) <= HEIGHT_TOLERANCE, "頭頂高度在 %.2f m 誤差內" % MODEL_HEIGHT)
-	check(skeleton.get_bone_count() == BONE_COUNT, "骨架 %d 根（Mixamo 65 + 裙片 3）" % BONE_COUNT)
+	var bcount: int = skeleton.get_bone_count()
+	check(
+		bcount >= MIN_BONE_COUNT and bcount <= MAX_BONE_COUNT,
+		"骨架骨數 %d 位於 %d～%d 範圍" % [bcount, MIN_BONE_COUNT, MAX_BONE_COUNT]
+	)
 	if _avatar.is_split:
 		check(_avatar.socket_hand_r != null, "右手掛點 socket_hand_r 存在")
 		check(_avatar.socket_hand_l != null, "左手掛點 socket_hand_l 存在")

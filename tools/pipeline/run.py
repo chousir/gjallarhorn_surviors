@@ -115,6 +115,7 @@ def _build_part_plan(
     blender_version: str,
     art_source_override: str | None = None,
     rig_source_override: str | None = None,
+    extra_bones_override: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     rec = loaded["recipe"]
     meta = loaded["meta"]
@@ -138,6 +139,12 @@ def _build_part_plan(
     pipeline_json = _resolve_pipeline_json(rec, proj)
     art_args = ["--art-source", art_source_override] if art_source_override else []
     rig_args = ["--rig", rig_source_override] if rig_source_override else []
+    extra_bones_args = (
+        ["--extra-bones", json.dumps(extra_bones_override, ensure_ascii=False)]
+        if extra_bones_override
+        else []
+    )
+    ref_sheet_args = ["--ref-sheet", str(ref_sheet)] if (ref_sheet and ref_sheet.is_file()) else []
 
     specs: list[dict[str, Any]] = [
         {
@@ -166,13 +173,13 @@ def _build_part_plan(
         {
             "step": "review_raw",
             "scripts": [proj / "tools/blender/review_render.py"],
-            "inputs": [raw_glb] if raw_glb else [],
+            "inputs": [p for p in (raw_glb, ref_sheet) if p is not None and p.exists()],
             "outputs": (
                 [review_dir / "full_front_clay.png", review_dir / "full_front_tex.png"]
                 if rec["slot"] == "body"
-                else [review_dir / "front_clay.png", review_dir / "front_tex.png"]
+                else [review_dir / "front_clay.png", review_dir / "front_tex.png", review_dir / "_sheet_4plus1.png"]
             ),
-            "params": {"front_axis": src.get("front_axis", "+x"), "slot": rec["slot"]},
+            "params": {"front_axis": src.get("front_axis", "+x"), "slot": rec["slot"], "ref_sheet": str(ref_sheet or "")},
             "cmd": (
                 [
                     bl,
@@ -189,6 +196,7 @@ def _build_part_plan(
                     src.get("front_axis", "+x"),
                     "--kind",
                     "body" if rec["slot"] == "body" else "part",
+                    *ref_sheet_args,
                 ]
                 if raw_glb
                 else None
@@ -260,7 +268,7 @@ def _build_part_plan(
             "scripts": [proj / "tools/blender/skin_transfer.py"],
             "inputs": [lod_blend],
             "outputs": [skin_blend],
-            "params": rec.get("skin", {}),
+            "params": {**rec.get("skin", {}), "_extra_bones": extra_bones_override or {}},
             "cmd": [
                 bl,
                 "--background",
@@ -272,6 +280,7 @@ def _build_part_plan(
                 "--",
                 str(meta["recipe_path"]),
                 *rig_args,
+                *extra_bones_args,
                 *art_args,
             ],
             "needs_blender": True,
@@ -521,7 +530,7 @@ def _build_character_plan(
             "params": {
                 "animations": rec.get("animations", {}),
                 "sockets": rec.get("skeleton", {}).get("sockets", []),
-                "skirt": rec.get("skeleton", {}).get("extra_bones", {}).get("skirt", {}),
+                "extra_bones": rec.get("skeleton", {}).get("extra_bones", {}),
             },
             "cmd": [
                 bl,
@@ -624,6 +633,7 @@ def build_plan(
     blender_override: str | None = None,
     art_source_override: str | None = None,
     rig_source_override: str | None = None,
+    extra_bones_override: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], str]:
     blender_bin = pc.resolve_blender_bin(blender_override)
     blender_version = pc.detect_blender_version(blender_bin)
@@ -636,6 +646,7 @@ def build_plan(
                 blender_version,
                 art_source_override=art_source_override,
                 rig_source_override=rig_source_override,
+                extra_bones_override=extra_bones_override,
             ),
             blender_version,
         )
@@ -654,6 +665,7 @@ def run_pipeline(
     art_source_override: str | None = None,
     blender_override: str | None = None,
     rig_source_override: str | None = None,
+    extra_bones_override: dict[str, Any] | None = None,
 ) -> int:
     loaded = pr.load_recipe(recipe_path, art_source_override=art_source_override)
     rec = loaded["recipe"]
@@ -665,6 +677,7 @@ def run_pipeline(
         blender_override,
         art_source_override,
         rig_source_override=rig_source_override,
+        extra_bones_override=extra_bones_override,
     )
 
     log(
@@ -734,6 +747,7 @@ def run_pipeline(
 
         if spec.get("delegate_parts"):
             skel_src_str = rec.get("skeleton", {}).get("source") if step == "skin" else None
+            eb_override = rec.get("skeleton", {}).get("extra_bones") if step == "skin" else None
             for part_path in _collect_character_part_paths(rec):
                 if not part_path.exists():
                     log(f"  !! 找不到部件配方：{part_path}")
@@ -746,6 +760,7 @@ def run_pipeline(
                     art_source_override=art_source_override,
                     blender_override=blender_override,
                     rig_source_override=skel_src_str,
+                    extra_bones_override=eb_override,
                 )
                 if code != 0:
                     return code

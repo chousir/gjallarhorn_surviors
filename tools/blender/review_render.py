@@ -110,7 +110,7 @@ def render_wireframe(scene, objs: list, center: Vector, direction: Vector, ortho
     wire_mat.diffuse_color = (0.08, 0.08, 0.10, 1.0)
 
     clones = []
-    thickness = max(ortho_size * 0.0018, 0.0005)
+    thickness = max(ortho_size * 0.00055, 0.00018)
     for o in objs:
         dup = o.copy()
         dup.data = o.data.copy()
@@ -168,7 +168,7 @@ def _save_rgba(arr: np.ndarray, dest: pathlib.Path) -> None:
 
 
 def stitch_4plus1(out_dir: pathlib.Path, tile_paths: list[pathlib.Path], ref_sheet: pathlib.Path | None) -> pathlib.Path:
-    """拼出 3×2 四+一視角驗收總覽圖（正面／左側／背面／3/4 貼圖／線框／素模或右上角原稿）。"""
+    """拼出 3×2 四+一視角驗收總覽圖（有 ref_sheet 時置於右上角專屬格，零遮擋全部 5 視角）。"""
     tiles = [_load_rgba(p) for p in tile_paths if p.is_file()]
     if not tiles:
         return out_dir / "_sheet_4plus1.png"
@@ -180,27 +180,29 @@ def stitch_4plus1(out_dir: pathlib.Path, tile_paths: list[pathlib.Path], ref_she
     canvas = np.ones((canvas_h, canvas_w, 4), dtype=np.float32)
     canvas[:, :, :3] = 0.14
 
-    for idx, t in enumerate(tiles[: cols * rows]):
+    if ref_sheet is not None and ref_sheet.is_file() and len(tiles) >= 5:
+        # 上排：正面、左側、右上角參考原稿；下排：背面、3/4 貼圖、3/4 線框（全部零遮擋）
+        ref_tile = np.ones((th, tw, 4), dtype=np.float32)
+        ref_tile[:, :, :3] = 0.88
+        ref = _load_rgba(ref_sheet)
+        rh, rw = ref.shape[:2]
+        scale = min((tw - 24) / max(rw, 1), (th - 24) / max(rh, 1))
+        nw, nh = max(1, int(rw * scale)), max(1, int(rh * scale))
+        thumb = _resize_nn(ref, nh, nw)
+        ry0 = (th - nh) // 2
+        rx0 = (tw - nw) // 2
+        ref_tile[ry0 : ry0 + nh, rx0 : rx0 + nw] = thumb
+        grid_tiles = [tiles[0], tiles[1], ref_tile, tiles[2], tiles[3], tiles[4]]
+    else:
+        grid_tiles = tiles[: cols * rows]
+
+    for idx, t in enumerate(grid_tiles):
         r, c = divmod(idx, cols)
         y0 = pad + r * (th + pad)
         x0 = pad + c * (tw + pad)
         if t.shape[0] != th or t.shape[1] != tw:
             t = _resize_nn(t, th, tw)
         canvas[y0 : y0 + th, x0 : x0 + tw] = t
-
-    # B 層原稿對照：右上角嵌入 ref_sheet 縮圖（若提供）
-    if ref_sheet is not None and ref_sheet.is_file():
-        ref = _load_rgba(ref_sheet)
-        rh, rw = ref.shape[:2]
-        max_w = int(tw * 0.85)
-        max_h = int(th * 0.45)
-        scale = min(max_w / max(rw, 1), max_h / max(rh, 1))
-        nw, nh = max(1, int(rw * scale)), max(1, int(rh * scale))
-        thumb = _resize_nn(ref, nh, nw)
-        y0 = pad + 8
-        x0 = canvas_w - pad - 8 - nw
-        canvas[y0 - 4 : y0 + nh + 4, x0 - 4 : x0 + nw + 4, :3] = 0.95
-        canvas[y0 : y0 + nh, x0 : x0 + nw] = thumb
 
     dest = out_dir / "_sheet_4plus1.png"
     _save_rgba(canvas, dest)
@@ -302,6 +304,26 @@ def main() -> int:
         for name, c, d, size in shots:
             make_camera(scene, c, d, size)
             render(scene, out_dir / f"{name}_{mode}.png")
+    if kind == "part":
+        # 補拍 3/4 貼圖與線框並合成四+一視角總覽圖（右上角自動嵌入原始參考圖）
+        set_engine(scene, "tex")
+        make_camera(scene, center, q3, span)
+        render(scene, out_dir / "q3_tex.png")
+        render_wireframe(scene, objs, center, q3, span, out_dir / "q3_wire.png")
+        sheet = stitch_4plus1(
+            out_dir,
+            [
+                out_dir / "front_tex.png",
+                out_dir / "left_tex.png",
+                out_dir / "back_tex.png",
+                out_dir / "q3_tex.png",
+                out_dir / "q3_wire.png",
+                out_dir / "front_clay.png",
+            ],
+            ref_path,
+        )
+        print(f"review_render: {len(shots) * 2 + 2} 張 + 拼圖 → {sheet}")
+        return 0
     print(f"review_render: {len(shots) * 2} 張 → {out_dir}")
     return 0
 

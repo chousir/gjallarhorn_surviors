@@ -295,6 +295,131 @@ def repose_legs(obj: bpy.types.Object, vb: np.ndarray, height: float) -> dict[st
     return out
 
 
+def fit_headgear_crown(
+    hat: bpy.types.Object,
+    head_v: np.ndarray,
+    head_top_z: float,
+    fit_cfg: dict[str, Any],
+) -> dict[str, Any]:
+    """以「光頭 + 固定頭髮淨空包絡」定位頭飾（自動量測帽口內徑避開寬帽簷干擾）。"""
+    clearance = float(fit_cfg.get("head_clearance_m", 0.018))
+    seat_below = float(fit_cfg.get("seat_below_head_top_m", 0.085))
+    pitch_deg = float(fit_cfg.get("pitch_deg", -6.0))
+    scale_lo, scale_hi = fit_cfg.get("scale_range", [0.95, 1.25])
+
+    # 先套用配戴仰角（負值 = 略向後仰露臉；正面 -Y 時繞 +X 負轉為後仰）
+    if abs(pitch_deg) > 1e-4:
+        v0 = nm.verts(hat)
+        c0 = (v0.min(0) + v0.max(0)) * 0.5
+        rot_x = Matrix.Rotation(math.radians(pitch_deg), 4, "X")
+        tf = Matrix.Translation(c0.tolist()) @ rot_x @ Matrix.Translation((-c0).tolist())
+        hat.data.transform(tf)
+
+    # 計算光頭於帽線高度與頭冠區的外廓（加上固定頭髮包絡淨空）
+    seat_z = head_top_z - seat_below
+    crown_band = head_v[(head_v[:, 2] >= seat_z - 0.015) & (head_v[:, 2] <= seat_z + 0.025)]
+    if len(crown_band) < 30:
+        crown_band = head_v[head_v[:, 2] >= head_top_z - 0.14]
+    hx_mid = float((crown_band[:, 0].min() + crown_band[:, 0].max()) * 0.5)
+    hy_mid = float((crown_band[:, 1].min() + crown_band[:, 1].max()) * 0.5)
+    target_rx = float(np.ptp(crown_band[:, 0])) * 0.5 + clearance
+    target_ry = float(np.ptp(crown_band[:, 1])) * 0.5 + clearance
+
+    # 頭冠防穿模檢查點：高於帽線 1 cm 以上的頭頂包絡
+    upper_head = head_v[head_v[:, 2] > seat_z + 0.01]
+    hc = np.array([hx_mid, hy_mid, seat_z])
+    rad_dir = upper_head - hc
+    rad_dir = rad_dir / np.maximum(np.linalg.norm(rad_dir, axis=1, keepdims=True), 1e-6)
+    envelope_pts = upper_head + rad_dir * clearance
+    if len(envelope_pts) > 1200:
+        step = max(1, len(envelope_pts) // 1200)
+        envelope_pts = envelope_pts[::step]
+
+    # 量測帽子下段（帽口區）的內開口半徑，避免被寬帽簷誤導縮放
+    vh = nm.verts(hat)
+    z_min, z_max = float(vh[:, 2].min()), float(vh[:, 2].max())
+    h_hat = max(z_max - z_min, 1e-4)
+    cx_h = float((vh[:, 0].min() + vh[:, 0].max()) * 0.5)
+    cy_h = float((vh[:, 1].min() + vh[:, 1].max()) * 0.5)
+    lower = vh[vh[:, 2] <= z_min + h_hat * 0.35]
+    rel_xy = lower[:, :2] - np.array([cx_h, cy_h])
+    radii = np.hypot(rel_xy[:, 0], rel_xy[:, 1])
+    ang = np.arctan2(rel_xy[:, 1], rel_xy[:, 0])
+    inner_pts = []
+    for k in range(24):
+        a0 = -math.pi + (2.0 * math.pi * k) / 24.0
+        a1 = -math.pi + (2.0 * math.pi * (k + 1)) / 24.0
+        sel = (ang >= a0) & (ang < a1)
+        if sel.any():
+            j = int(np.argmin(radii[sel]))
+            inner_pts.append(lower[sel][j])
+    inner_arr = np.array(inner_pts) if len(inner_pts) >= 8 else lower
+    inner_rx = float(np.ptp(inner_arr[:, 0])) * 0.5
+    inner_ry = float(np.ptp(inner_arr[:, 1])) * 0.5
+    # 若為實心封底（內環半徑過小），改採帽身中段寬度估算
+    total_rx = max(float(np.ptp(vh[:, 0])) * 0.5, 1e-4)
+    if inner_rx < total_rx * 0.15:
+        mid = vh[(vh[:, 2] >= z_min + h_hat * 0.25) & (vh[:, 2] <= z_min + h_hat * 0.55)]
+        inner_rx = max(float(np.ptp(mid[:, 0])) * 0.5, 1e-4)
+        inner_ry = max(float(np.ptp(mid[:, 1])) * 0.5, 1e-4)
+        rim_z = float(np.percentile(lower[:, 2], 20))
+    else:
+        rim_z = float(np.median(inner_arr[:, 2]))
+
+    init_s = 0.5 * (target_rx / max(inner_rx, 1e-4) + target_ry / max(inner_ry, 1e-4))
+    best: dict[str, Any] | None = None
+    for mul in np.linspace(float(scale_lo), float(scale_hi), 9):
+        s = init_s * float(mul)
+        for dz in (-0.012, -0.006, 0.0, 0.006, 0.012):
+            tz = (seat_z + dz) - rim_z * s
+            tx = hx_mid - cx_h * s
+            ty = hy_mid - cy_h * s
+            cur = vh * s + np.array([tx, ty, tz])
+            # 頭冠包絡點不可穿出帽體外圍或超過帽頂
+            cur_rel = cur[:, :2] - np.array([hx_mid, hy_mid])
+            cur_r = np.hypot(cur_rel[:, 0], cur_rel[:, 1])
+            poke = 0
+            for p in envelope_pts:
+                if p[2] > float(cur[:, 2].max()) - 0.005:
+                    poke += 1
+                    continue
+                band = np.abs(cur[:, 2] - p[2]) < 0.025
+                if not band.any():
+                    poke += 1
+                    continue
+                pr = math.hypot(float(p[0] - hx_mid), float(p[1] - hy_mid))
+                if pr > float(np.percentile(cur_r[band], 85)) - 0.002:
+                    poke += 1
+            poke_pct = 100.0 * poke / max(len(envelope_pts), 1)
+            # 同時懲罰過度放大與帽線偏移
+            score = poke_pct * 10.0 + abs(float(mul) - 1.0) * 6.0 + abs(dz) * 40.0
+            if best is None or score < best["score"]:
+                best = {
+                    "score": score,
+                    "s": s,
+                    "mul": float(mul),
+                    "t": np.array([tx, ty, tz]),
+                    "dz": dz,
+                    "poke_pct": poke_pct,
+                }
+
+    assert best is not None
+    new_v = vh * best["s"] + best["t"]
+    hat.data.vertices.foreach_set("co", new_v.astype(np.float32).ravel())
+    hat.data.update()
+    return {
+        "init_scale": round(float(init_s), 5),
+        "scale": round(float(best["s"]), 5),
+        "scale_mul": round(float(best["mul"]), 3),
+        "pitch_deg": round(pitch_deg, 2),
+        "seat_z_m": round(seat_z + best["dz"], 4),
+        "target_radius_mm": [round(target_rx * 1000.0, 1), round(target_ry * 1000.0, 1)],
+        "inner_radius_mm": [round(inner_rx * best["s"] * 1000.0, 1), round(inner_ry * best["s"] * 1000.0, 1)],
+        "head_envelope_poke_pct": round(float(best["poke_pct"]), 2),
+        "translation_m": [round(float(x), 4) for x in best["t"]],
+    }
+
+
 def _load_shared_landmarks(shared_dir: pathlib.Path) -> dict[str, Any]:
     lm_path = shared_dir / "body_landmarks.json"
     if not lm_path.is_file():
@@ -434,6 +559,19 @@ def main() -> int:
             muls=muls,
             fix_scale=True,
         )
+        bpy.data.objects.remove(head, do_unlink=True)
+        nm.pack_all_images()
+        bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))
+
+    elif slot == "headgear" or method == "headgear_crown_fit":
+        lm_doc = _load_shared_landmarks(shared_dir)
+        lm = lm_doc["landmarks"]
+        head = nm.append_object(shared_dir / "head_ref.blend", "head", "head_ref")
+        vh = nm.verts(head)
+
+        hat = nm.import_one(raw_glb, rid)
+        nm.to_front_minus_y(hat, front)
+        report["fit"] = fit_headgear_crown(hat, vh, float(lm["top"]), fit_cfg)
         bpy.data.objects.remove(head, do_unlink=True)
         nm.pack_all_images()
         bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))

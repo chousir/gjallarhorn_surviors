@@ -122,6 +122,58 @@ def row_range(mask: list, segs: list) -> tuple:
     return y0, y1
 
 
+def connected_components(mask: list, min_pixels: int) -> list:
+    """以 4-連通找出各主體連通元件，回傳 [{pixels, box:(x0,y0,x1,y1), cx}]（供橫向投影微重疊時切分）。"""
+    h = len(mask)
+    w = len(mask[0])
+    visited = [[False] * w for _ in range(h)]
+    comps = []
+    for sy in range(h):
+        row = mask[sy]
+        vrow = visited[sy]
+        for sx in range(w):
+            if not row[sx] or vrow[sx]:
+                continue
+            stack = [(sx, sy)]
+            vrow[sx] = True
+            pixels = []
+            x0 = x1 = sx
+            y0 = y1 = sy
+            sum_x = 0
+            while stack:
+                x, y = stack.pop()
+                pixels.append((x, y))
+                sum_x += x
+                if x < x0:
+                    x0 = x
+                if x > x1:
+                    x1 = x
+                if y < y0:
+                    y0 = y
+                if y > y1:
+                    y1 = y
+                for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                    if 0 <= nx < w and 0 <= ny < h and mask[ny][nx] and not visited[ny][nx]:
+                        visited[ny][nx] = True
+                        stack.append((nx, ny))
+            if len(pixels) >= min_pixels:
+                comps.append({"pixels": pixels, "box": (x0, y0, x1, y1), "cx": sum_x / len(pixels)})
+    comps.sort(key=lambda c: c["cx"])
+    return comps
+
+
+def _group_components(comps: list, n: int) -> list:
+    """依元件中心 X 間距最大的 n-1 個空隙，將連通元件分成 n 組。"""
+    gaps = sorted(range(len(comps) - 1), key=lambda i: comps[i + 1]["cx"] - comps[i]["cx"], reverse=True)
+    cuts = sorted(gaps[: n - 1])
+    groups = []
+    start = 0
+    for c in cuts + [len(comps) - 1]:
+        groups.append(comps[start : c + 1])
+        start = c + 1
+    return groups
+
+
 def split(sheet: pathlib.Path, out_dir: pathlib.Path, views: list) -> dict:
     img = Image.open(sheet).convert("RGB")
     w, h = img.size
@@ -131,23 +183,72 @@ def split(sheet: pathlib.Path, out_dir: pathlib.Path, views: list) -> dict:
     col_counts = [sum(mask[y][x] for y in range(h)) for x in range(w)]
     segs = runs([c >= MIN_COLUMN_PIXELS for c in col_counts], int(w * MERGE_GAP_RATIO))
     segs = [s for s in segs if s[1] - s[0] + 1 >= w * MIN_SEG_RATIO]
-    if len(segs) < len(views):
-        raise SystemExit(f"找到 {len(segs)} 塊主體，預期至少 {len(views)} 塊：{sheet}")
-    segs = group_by_gaps(segs, len(views))
     out_dir.mkdir(parents=True, exist_ok=True)
     result = {"sheet": str(sheet), "background": bg, "views": {}}
-    # 所有視角用同一個上下範圍與同一個正方形尺寸，保留視角之間的相對比例與地面高度
-    y0, y1 = row_range(mask, segs)
+
+    if len(segs) >= len(views):
+        segs = group_by_gaps(segs, len(views))
+        # 所有視角用同一個上下範圍與同一個正方形尺寸，保留視角之間的相對比例與地面高度
+        y0, y1 = row_range(mask, segs)
+        bh = y1 - y0 + 1
+        side = int(max([bh] + [x1 - x0 + 1 for x0, x1 in segs]) * (1 + 2 * MARGIN_RATIO))
+        for name, (x0, x1) in zip(views, segs):
+            bw = x1 - x0 + 1
+            crop = img.crop((x0, y0, x1 + 1, y1 + 1))
+            canvas = Image.new("RGB", (side, side), bg)
+            canvas.paste(crop, ((side - bw) // 2, (side - bh) // 2))
+            path = out_dir / f"{name}.png"
+            canvas.save(path)
+            result["views"][name] = {"box": [x0, y0, x1, y1], "size": side, "file": path.name}
+        return result
+
+    # 寬物件（例如寬簷帽）在 X 軸投影微重疊但 2D 未相連時，改以 2D 連通元件切分並清除鄰近視角侵入像素
+    min_area = max(64, int(w * h * 0.0005))
+    comps = connected_components(mask, min_area)
+    if len(comps) < len(views):
+        raise SystemExit(f"找到 {len(segs)} 塊欄位主體與 {len(comps)} 塊連通元件，預期至少 {len(views)} 塊：{sheet}")
+    groups = _group_components(comps, len(views))
+    boxes = [
+        (
+            min(c["box"][0] for c in grp),
+            min(c["box"][1] for c in grp),
+            max(c["box"][2] for c in grp),
+            max(c["box"][3] for c in grp),
+        )
+        for grp in groups
+    ]
+    y0 = min(b[1] for b in boxes)
+    y1 = max(b[3] for b in boxes)
     bh = y1 - y0 + 1
-    side = int(max([bh] + [x1 - x0 + 1 for x0, x1 in segs]) * (1 + 2 * MARGIN_RATIO))
-    for name, (x0, x1) in zip(views, segs):
+    side = int(max([bh] + [b[2] - b[0] + 1 for b in boxes]) * (1 + 2 * MARGIN_RATIO))
+    src_px = img.load()
+    for name, grp, (x0, _, x1, _) in zip(views, groups, boxes):
         bw = x1 - x0 + 1
-        crop = img.crop((x0, y0, x1 + 1, y1 + 1))
+        # 建立本組遮罩（向外膨脹 2px 保留抗鋸齒邊緣），清除落在本視角框內卻屬於其他視角的尖端
+        keep = [[False] * bw for _ in range(bh)]
+        for c in grp:
+            for px_x, px_y in c["pixels"]:
+                for dy in range(-2, 3):
+                    ry = px_y - y0 + dy
+                    if 0 <= ry < bh:
+                        krow = keep[ry]
+                        for dx in range(-2, 3):
+                            rx = px_x - x0 + dx
+                            if 0 <= rx < bw:
+                                krow[rx] = True
+        crop = Image.new("RGB", (bw, bh), bg)
+        dst_px = crop.load()
+        for ry in range(bh):
+            krow = keep[ry]
+            sy = y0 + ry
+            for rx in range(bw):
+                if krow[rx]:
+                    dst_px[rx, ry] = src_px[x0 + rx, sy]
         canvas = Image.new("RGB", (side, side), bg)
         canvas.paste(crop, ((side - bw) // 2, (side - bh) // 2))
         path = out_dir / f"{name}.png"
         canvas.save(path)
-        result["views"][name] = {"box": [x0, y0, x1, y1], "size": side, "file": path.name}
+        result["views"][name] = {"box": [x0, y0, x1, y1], "size": side, "file": path.name, "mode": "cc2d"}
     return result
 
 

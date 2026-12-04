@@ -6,7 +6,7 @@
   "gender": "f",
   "source": {
     "type": "tripo_multiview",
-    "ref_sheet": "${ART_SOURCE}/ref3d/player/hair_f_long_black_sheet_v1.png",
+    "ref_sheet": "${ART_SOURCE}/ref3d/player/hair_f_long_black_sheet_v1.jpg",
     "raw_glb": "${ART_SOURCE}/tripo_raw/hair_f_long_black/v1_multiview/model.glb",
     "front_axis": "+x",
     "tripo_params": {

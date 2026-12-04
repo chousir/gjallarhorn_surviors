@@ -54,10 +54,10 @@ def log(msg: str) -> None:
     print(f"[pose_fix] {msg}", flush=True)
 
 
-def _part_recipe_paths(char_rec: dict[str, Any]) -> list[pathlib.Path]:
+def _part_recipe_paths(char_rec: dict[str, Any], slots: tuple[str, ...] = ("top", "bottom", "shoes")) -> list[pathlib.Path]:
     parts_cfg = char_rec.get("parts", {})
     out: list[pathlib.Path] = []
-    for key in ("top", "bottom", "shoes"):
+    for key in slots:
         val = parts_cfg.get(key)
         if isinstance(val, str) and val:
             out.append(pathlib.Path(val))
@@ -501,12 +501,15 @@ def main() -> int:
 
     garments: list[bpy.types.Object] = []
     panels: list[tuple[bpy.types.Object, Any]] = []
-    skirt_cfg = rec.get("skeleton", {}).get("extra_bones", {}).get("skirt", {})
+    extra_bones = rec.get("skeleton", {}).get("extra_bones", {})
+    skirt_cfg = extra_bones.get("skirt", {}) if isinstance(extra_bones, dict) else {}
+    hair_long_cfg = extra_bones.get("hair_long", {}) if isinstance(extra_bones, dict) else {}
     skirt_on = bool(skirt_cfg.get("enabled", True))
+    hair_long_on = bool(hair_long_cfg.get("enabled", False)) and bool(sb.has_hair_bones(rig, hair_long_cfg))
     if skirt_on:
         sb.apply_skirt_overrides(skirt_cfg)
 
-    for pp_path in _part_recipe_paths(rec):
+    for pp_path in _part_recipe_paths(rec, ("top", "bottom", "shoes")):
         if not pp_path.is_file():
             continue
         p_loaded = pr.load_recipe(pp_path, project_root=proj, art_source_override=art_override)
@@ -530,6 +533,34 @@ def main() -> int:
             _, verts = sb.weight_skirt(rig, g_obj, body, apply=False, skirt_cfg=merged_skirt)
             panels.append((g_obj, verts))
 
+    # 附加已綁骨的長髮與頭飾供動作穿模量測（hair_in_body_pct / hair_cap_poke_pct）
+    hair_checks: list[tuple[bpy.types.Object, pathlib.Path | None]] = []
+    headgear_objs: list[bpy.types.Object] = []
+    extra_objs: list[bpy.types.Object] = []
+    for pp_path in _part_recipe_paths(rec, ("hair", "headgear")):
+        if not pp_path.is_file():
+            continue
+        p_loaded = pr.load_recipe(pp_path, project_root=proj, art_source_override=art_override)
+        p_rec = p_loaded["recipe"]
+        p_work = pathlib.Path(p_loaded["meta"]["work_dir"])
+        p_id = p_rec["id"]
+        skin_blend = p_work / "skin" / f"{p_id}_skinned.blend"
+        if not skin_blend.is_file():
+            continue
+        obj = nm.append_object(skin_blend, p_id, p_id)
+        mw_o = obj.matrix_world.copy()
+        obj.parent = rig
+        obj.matrix_world = mw_o
+        for mod in obj.modifiers:
+            if mod.type == "ARMATURE":
+                mod.object = rig
+        extra_objs.append(obj)
+        if p_rec["slot"] == "headgear":
+            headgear_objs.append(obj)
+        elif p_rec["slot"] == "hair" and p_rec.get("skin", {}).get("mode") == "hair_long":
+            cap_p = p_work / "masks" / f"{p_id}_mask_cap.png"
+            hair_checks.append((obj, cap_p if cap_p.is_file() else None))
+
     if rig.animation_data is None:
         rig.animation_data_create()
 
@@ -540,8 +571,26 @@ def main() -> int:
     staff_sock_r = sockets.get("socket_hand_r")
     staff_sock_l = sockets.get("socket_hand_l") or sockets.get("staff_socket")
 
-    report: dict[str, Any] = {"clips": {}, "hand_layers": []}
+    report: dict[str, Any] = {"bone_count": len(rig.data.bones), "clips": {}, "hand_layers": []}
     baked_clips: dict[str, tuple[bpy.types.Action, Any]] = {}
+    primary_hat = headgear_objs[0] if headgear_objs else None
+
+    def _run_hair_bake_and_check(act_obj: bpy.types.Action, entry_dict: dict[str, Any], chk_dict: dict[str, Any]) -> None:
+        if hair_long_on:
+            entry_dict["hair_peak_deg"] = sb.bake_hair_bones(rig, act_obj, hair_long_cfg)
+        if hair_checks:
+            worst_body = 0.0
+            worst_cap: float | None = None
+            for h_obj, cap_p in hair_checks:
+                hp = sb.measure_hair_poke(
+                    rig, act_obj, h_obj, body, garments, headgear_obj=primary_hat, cap_mask_path=cap_p
+                )
+                worst_body = max(worst_body, float(hp.get("hair_in_body_pct", 0.0)))
+                if "hair_cap_poke_pct" in hp:
+                    worst_cap = max(worst_cap or 0.0, float(hp["hair_cap_poke_pct"]))
+            chk_dict["hair_in_body_pct"] = round(worst_body, 2)
+            if worst_cap is not None:
+                chk_dict["hair_cap_poke_pct"] = round(worst_cap, 2)
 
     for clip_name, clip_spec in clips_cfg.items():
         src_type = str(clip_spec.get("source_type", "mixamo_fbx"))
@@ -560,6 +609,7 @@ def main() -> int:
                 if panels:
                     entry["leg_poke"] = sb.measure_leg_poke(rig, act, body, panels)
             chk = pp.check_clip(rig, act, body, garments)
+            _run_hair_bake_and_check(act, entry, chk)
             if staff_sock_r is not None and float(staff_cfg.get("length_m", 0.0)) > 0.0:
                 chk["staff_hit_frames"] = check_staff_hits(
                     act,
@@ -619,6 +669,7 @@ def main() -> int:
 
         if isinstance(fix, dict):
             chk = pp.check_clip(rig, act, body, garments)
+            _run_hair_bake_and_check(act, entry, chk)
             # 依右手或左手掛點以新標準軸向（Blender +Z = col 2）量測杖穿模
             use_sock = staff_sock_r if fix.get("staff_right") else (staff_sock_l if fix.get("staff_left") else None)
             if use_sock is not None and float(staff_cfg.get("length_m", 0.0)) > 0.0:
@@ -632,6 +683,11 @@ def main() -> int:
                     axis_col=2,
                 )
             entry["check_after"] = chk
+        else:
+            chk_extra: dict[str, Any] = {}
+            _run_hair_bake_and_check(act, entry, chk_extra)
+            if chk_extra:
+                entry["check_after"] = chk_extra
 
         entry["anatomy"] = ra.check_anatomy(rig, act)
         report["clips"][clip_name] = entry
@@ -663,7 +719,7 @@ def main() -> int:
     bpy.context.scene.frame_set(0)
 
     # 移除暫時附加的網格，只保留骨架 + 掛點 + NLA 動作
-    for obj in [body, *garments]:
+    for obj in [body, *garments, *extra_objs]:
         bpy.data.objects.remove(obj, do_unlink=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

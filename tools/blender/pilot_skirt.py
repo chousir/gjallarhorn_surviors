@@ -30,19 +30,29 @@ from mathutils.bvhtree import BVHTree
 
 P = "mixamorig:"
 BONES = {"front": P + "SkirtFront", "back": P + "SkirtBack"}
+SIDE_BONES = {"side_l": P + "SkirtSideL", "side_r": P + "SkirtSideR"}
 # 前片在膝蓋的高度再分一節：上節跟著大腿轉，下節往回轉 HANG 倍，從膝蓋垂下來（整片硬轉時跑步抬腿會把圍裙掀到水平，像旗子）。
 FRONT_LOW = P + "SkirtFrontLow"
-HANG = 0.8
-KNEE_BLEND_CM = 6.0
+HANG = 0.76
+KNEE_BLEND_CM = 8.0
 FAR_CM = (2.5, 6.0)
 HEIGHT_CM = (10.0, -4.0)
 REGION_COS = (-0.1, 0.6)
-# 交界帶要寬、要平滑：4 次時長袍前襬的交界被撕出深色三角，待機的拉伸（邊長 1.5 倍以上）11.6%；12 次 + 上面兩個範圍放寬後 7.5%（2026-11-29）
+# 交界帶要寬、要平滑，並於混合後對裙片交界做完整權重矩陣平滑與低權重裁除，避免跨步撕裂出暗色三角。
 SMOOTH_ITER = 12
 SMOOTH_FACTOR = 0.5
+WEIGHT_SMOOTH_ITER = 10
+WEIGHT_SMOOTH_MIN_DIST_CM = 1.8
+PRUNE_MIN = 0.02
 MAX_INFLUENCES = 4
 GAIN = {"front": 1.0, "back": 0.8}
 CLEAR_DEG = {"front": 0.0, "back": 10.0}
+SIDE_FWD_GAIN = 1.0
+SIDE_BWD_GAIN = 0.65
+SIDE_FLARE_BASE = 0.0
+SIDE_FLARE_START_DEG = 25.0
+SIDE_FLARE_GAIN = 0.12
+SIDE_FLARE_MAX_DEG = 6.5
 LEG_POINTS = ("Leg", "Foot")  # 膝蓋、腳踝
 ARM_KEYS = ("Arm", "Hand", "Shoulder")
 POKE_CM = 1.0
@@ -66,8 +76,8 @@ def _knee_y(rig) -> float:
     return (B[P + "LeftLeg"].head_local.y + B[P + "RightLeg"].head_local.y) / 2.0
 
 
-def add_bones(rig) -> list:
-    """加裙片骨（骨架空間，公分）；回傳支點。"""
+def add_bones(rig, side_guard: bool = False) -> list:
+    """加裙片骨（骨架空間，公分）；可選加入左右側護骨 SkirtSideL／SkirtSideR；回傳支點。"""
     piv = pivot(rig)
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)
@@ -75,22 +85,40 @@ def add_bones(rig) -> list:
     bpy.ops.object.mode_set(mode="EDIT")
     eb = rig.data.edit_bones
     knee = Vector((0.0, _knee_y(rig), piv.z))
+    added: list[str] = []
     for name in BONES.values():
-        b = eb.new(name)
-        b.head = piv
-        b.tail = knee
-        b.roll = 0.0
-        b.parent = eb[P + "Hips"]
-        b.use_deform = True
-    low = eb.new(FRONT_LOW)
-    low.head = knee
-    low.tail = knee + Vector((0.0, -20.0, 0.0))
-    low.roll = 0.0
-    low.parent = eb[BONES["front"]]
-    low.use_deform = True
+        if name not in eb:
+            b = eb.new(name)
+            b.head = piv
+            b.tail = knee
+            b.roll = 0.0
+            b.parent = eb[P + "Hips"]
+            b.use_deform = True
+            added.append(name)
+    if FRONT_LOW not in eb:
+        low = eb.new(FRONT_LOW)
+        low.head = knee
+        low.tail = knee + Vector((0.0, -20.0, 0.0))
+        low.roll = 0.0
+        low.parent = eb[BONES["front"]]
+        low.use_deform = True
+        added.append(FRONT_LOW)
+    if side_guard:
+        for key, side in (("side_l", "Left"), ("side_r", "Right")):
+            name = SIDE_BONES[key]
+            if name not in eb:
+                up_h = eb[f"{P}{side}UpLeg"].head.copy()
+                b = eb.new(name)
+                b.head = Vector((up_h.x, piv.y, piv.z))
+                b.tail = Vector((up_h.x, knee.y, piv.z))
+                b.roll = 0.0
+                b.parent = eb[P + "Hips"]
+                b.use_deform = True
+                added.append(name)
     bpy.ops.object.mode_set(mode="OBJECT")
-    for name in (*BONES.values(), FRONT_LOW):
-        rig.pose.bones[name].rotation_mode = "QUATERNION"
+    for name in (*BONES.values(), FRONT_LOW, *SIDE_BONES.values()):
+        if name in rig.pose.bones:
+            rig.pose.bones[name].rotation_mode = "QUATERNION"
     return [round(x, 1) for x in piv]
 
 
@@ -110,9 +138,14 @@ def _smooth(a: np.ndarray, nbr: list) -> np.ndarray:
     return a
 
 
-def weight_skirt(rig, mesh, body, apply: bool = True) -> tuple:
+def _has_side_bones(rig) -> bool:
+    return all(n in rig.data.bones for n in SIDE_BONES.values())
+
+
+def weight_skirt(rig, mesh, body, apply: bool = True, side_guard: bool | None = None) -> tuple:
     """依靜止姿勢的位置把衣服的下襬交給裙片骨。回傳（各片的頂點數，裙片頂點的集合）；
     apply = False 只算不寫（量舊權重的穿模當對照）。"""
+    use_side = _has_side_bones(rig) if side_guard is None else (bool(side_guard) and _has_side_bones(rig))
     inv = rig.matrix_world.inverted()
     piv = pivot(rig)
     bw = body.matrix_world
@@ -123,9 +156,11 @@ def weight_skirt(rig, mesh, body, apply: bool = True) -> tuple:
     n = len(me.vertices)
     dist = np.zeros(n)
     loc = np.zeros((n, 3))
+    rest_co = np.zeros((n, 3))
     arm = np.zeros(n, dtype=bool)
     for v in me.vertices:
         w = mw @ v.co
+        rest_co[v.index] = tuple(w)
         hit = tree.find_nearest(w)
         dist[v.index] = (hit[3] if hit[0] is not None else 1.0) * 100.0  # 公尺 → 公分
         loc[v.index] = tuple(inv @ w)
@@ -136,81 +171,178 @@ def weight_skirt(rig, mesh, body, apply: bool = True) -> tuple:
     height = smoothstep(HEIGHT_CM[0], HEIGHT_CM[1], loc[:, 1] - piv.y)
     off_x = loc[:, 0] - piv.x
     off_z = loc[:, 2] - piv.z
-    cos = off_z / np.maximum(np.hypot(off_x, off_z), 1e-6)
+    rad = np.maximum(np.hypot(off_x, off_z), 1e-6)
+    cos_f = off_z / rad
+    cos_l = off_x / rad
     nbr = _neighbors(me)
     base = far * height * ~arm
-    parts = {
-        "front": _smooth(base * smoothstep(REGION_COS[0], REGION_COS[1], cos), nbr),
-        "back": _smooth(base * smoothstep(REGION_COS[0], REGION_COS[1], -cos), nbr),
-    }
-    info = {k: int((parts[k] > 0.5).sum()) for k in BONES}
-    skirt = {i for i in range(n) if parts["front"][i] + parts["back"][i] > 0.5}
+    if use_side:
+        wf = smoothstep(REGION_COS[0], min(REGION_COS[1], 0.50), cos_f)
+        wb = smoothstep(0.15, 0.70, -cos_f)
+        rem = np.clip(1.0 - wf - wb, 0.0, 1.0)
+        wl = rem * smoothstep(-0.15, 0.25, cos_l)
+        wr = rem * smoothstep(-0.15, 0.25, -cos_l)
+        dsum = np.maximum(wf + wb + wl + wr, 1e-6)
+        wf, wb, wl, wr = wf / dsum, wb / dsum, wl / dsum, wr / dsum
+        parts = {
+            "front": _smooth(base * wf, nbr),
+            "back": _smooth(base * wb, nbr),
+            "side_l": _smooth(base * wl, nbr),
+            "side_r": _smooth(base * wr, nbr),
+        }
+    else:
+        parts = {
+            "front": _smooth(base * smoothstep(REGION_COS[0], REGION_COS[1], cos_f), nbr),
+            "back": _smooth(base * smoothstep(REGION_COS[0], REGION_COS[1], -cos_f), nbr),
+        }
+    tot_arr = sum(parts.values())
+    info = {k: int((arr > 0.5).sum()) for k, arr in parts.items()}
+    skirt = {i for i in range(n) if tot_arr[i] > 0.5}
     if not apply:
         return info, skirt
+
     low_t = smoothstep(KNEE_BLEND_CM, -KNEE_BLEND_CM, loc[:, 1] - _knee_y(rig))
     targets = {
         BONES["front"]: parts["front"] * (1.0 - low_t),
         FRONT_LOW: parts["front"] * low_t,
         BONES["back"]: parts["back"],
     }
+    if use_side:
+        targets[SIDE_BONES["side_l"]] = parts["side_l"]
+        targets[SIDE_BONES["side_r"]] = parts["side_r"]
+
     for name in targets:
         if mesh.vertex_groups.get(name) is None:
             mesh.vertex_groups.new(name=name)
-    idx = {g.name: g.index for g in mesh.vertex_groups}
+    all_names = [g.name for g in mesh.vertex_groups]
+    b_idx = {name: i for i, name in enumerate(all_names)}
+    W = np.zeros((n, len(all_names)), dtype=np.float32)
+    for v in me.vertices:
+        for g in v.groups:
+            W[v.index, g.group] = g.weight
+
+    total = np.clip(tot_arr, 0.0, 1.0)
+    scale = np.where(tot_arr > 1e-6, total / np.maximum(tot_arr, 1e-6), 0.0)
+    W *= (1.0 - total)[:, None]
+    for name, arr in targets.items():
+        W[:, b_idx[name]] += arr * scale
+
+    # 僅對中下段裙片（膝蓋上方 20 cm 以下）與側交界做距離加權完整權重平滑，
+    # 保護腰帶下方到大腿根部的圍裙上緣不被 Hips 權重稀釋，同時不影響上衣腰襬
+    if WEIGHT_SMOOTH_ITER > 0:
+        knee_y = _knee_y(rig)
+        smooth_top_y = knee_y + 20.0
+        zone = (tot_arr > 0.05) & (dist > WEIGHT_SMOOTH_MIN_DIST_CM) & (loc[:, 1] < smooth_top_y)
+        for _ in range(2):
+            grown = zone.copy()
+            for vi in np.flatnonzero(zone):
+                for nb in nbr[vi]:
+                    if dist[nb] > WEIGHT_SMOOTH_MIN_DIST_CM and loc[nb, 1] < (smooth_top_y + 2.0):
+                        grown[nb] = True
+            zone = grown
+        zone_ids = np.flatnonzero(zone)
+        for _ in range(WEIGHT_SMOOTH_ITER):
+            W_new = W.copy()
+            for vi in zone_ids:
+                nbs = nbr[vi]
+                if not nbs:
+                    continue
+                d_nb = np.linalg.norm(rest_co[nbs] - rest_co[vi], axis=1)
+                inv_d = 1.0 / np.maximum(d_nb, 0.004)
+                avg_w = (W[nbs] * inv_d[:, None]).sum(axis=0) / inv_d.sum()
+                W_new[vi] = (1.0 - SMOOTH_FACTOR) * W[vi] + SMOOTH_FACTOR * avg_w
+            W = W_new
+
+    # 低權重裁除（< PRUNE_MIN）+ 嚴格每頂點最多 4 骨正規化
+    if PRUNE_MIN > 0.0:
+        max_w = W.max(axis=1, keepdims=True)
+        W = np.where((W >= PRUNE_MIN) | (W >= max_w - 1e-7), W, 0.0)
+
+    top_idx = np.argsort(-W, axis=1)[:, :MAX_INFLUENCES]
+    kept = np.take_along_axis(W, top_idx, axis=1)
+    s = kept.sum(axis=1, keepdims=True)
+    kept = np.where(s > 1e-8, kept / np.maximum(s, 1e-8), 0.0)
     for v in me.vertices:
         i = v.index
-        total = min(1.0, parts["front"][i] + parts["back"][i])
-        if total < 1e-3:
-            continue
-        w = {names_i: g.weight * (1.0 - total) for g in v.groups for names_i in [mesh.vertex_groups[g.group].name]}
-        scale = total / max(parts["front"][i] + parts["back"][i], 1e-6)
-        for name, arr in targets.items():
-            w[name] = w.get(name, 0.0) + arr[i] * scale
-        top = sorted(w.items(), key=lambda kv: -kv[1])[:MAX_INFLUENCES]
-        s = sum(x for _, x in top) or 1.0
         for g in list(v.groups):
             mesh.vertex_groups[g.group].remove([i])
-        for name, x in top:
-            if x > 1e-4:
-                mesh.vertex_groups[idx[name]].add([i], x / s, "REPLACE")
+        for k in range(MAX_INFLUENCES):
+            val = float(kept[i, k])
+            if val > 1e-4:
+                mesh.vertex_groups[int(top_idx[i, k])].add([i], val, "REPLACE")
     return info, skirt
 
 
-def _leg_angles(rig) -> list:
-    """兩腿的膝蓋與腳踝相對髖關節往前擺的角度（度，在骨盆靜止時的座標裡；正 = 往前）。"""
+def _leg_angles_by_side(rig) -> dict[str, list[float]]:
+    """左右兩腿各自膝蓋與腳踝相對髖關節往前擺的角度（度，骨盆靜止座標；正 = 往前）。"""
     hips = rig.pose.bones[P + "Hips"]
     rot = hips.matrix.to_3x3() @ rig.data.bones[P + "Hips"].matrix_local.to_3x3().inverted()
     inv = rot.inverted()
-    out = []
+    out: dict[str, list[float]] = {}
     for side in ("Left", "Right"):
         hip = rig.pose.bones[P + side + "UpLeg"].head
+        angs = []
         for pt in LEG_POINTS:
             d = inv @ (rig.pose.bones[P + side + pt].head - hip)
-            out.append(math.degrees(math.atan2(d.z, -d.y)))
+            angs.append(math.degrees(math.atan2(d.z, -d.y)))
+        out[side] = angs
     return out
 
 
+def _leg_angles(rig) -> list:
+    by_side = _leg_angles_by_side(rig)
+    return by_side["Left"] + by_side["Right"]
+
+
 def bake(rig, act) -> dict:
-    """逐格寫裙片骨的旋轉。回傳各片的最大角度。"""
+    """逐格寫裙片骨（含選配左右側護骨）的旋轉。回傳各片的最大角度。"""
+    use_side = _has_side_bones(rig)
     names = {**BONES, "low": FRONT_LOW}
-    axis = {k: (rig.data.bones[n].matrix_local.to_3x3().inverted() @ Vector((1.0, 0.0, 0.0))).normalized() for k, n in names.items()}
+    if use_side:
+        names.update(SIDE_BONES)
+    x_axis = {
+        k: (rig.data.bones[n].matrix_local.to_3x3().inverted() @ Vector((1.0, 0.0, 0.0))).normalized()
+        for k, n in names.items()
+    }
+    z_axis = {
+        k: (rig.data.bones[n].matrix_local.to_3x3().inverted() @ Vector((0.0, 0.0, 1.0))).normalized()
+        for k, n in names.items()
+    }
     f0, f1 = (int(x) for x in act.frame_range)
     peak = {"front": 0.0, "back": 0.0}
+    if use_side:
+        peak["side_l"] = 0.0
+        peak["side_r"] = 0.0
     for f in range(f0, f1 + 1):
         bpy.context.scene.frame_set(f)
-        ang = _leg_angles(rig)
-        amount = {
-            "front": max(0.0, max(ang) - CLEAR_DEG["front"]) * GAIN["front"],
-            "back": max(0.0, -min(ang) - CLEAR_DEG["back"]) * GAIN["back"],
-        }
-        amount["low"] = -amount["front"] * HANG
-        for k, name in names.items():
-            pbone = rig.pose.bones[name]
-            sign = 1.0 if k == "back" else -1.0  # 繞左邊的軸正轉會把往下的骨頭轉向後
-            pbone.rotation_quaternion = Quaternion(axis[k], sign * math.radians(amount[k]))
-            pbone.keyframe_insert("rotation_quaternion", frame=f, group=name)
-            if k in peak:
-                peak[k] = max(peak[k], amount[k])
+        by_side = _leg_angles_by_side(rig)
+        ang = by_side["Left"] + by_side["Right"]
+        front_a = max(0.0, max(ang) - CLEAR_DEG["front"]) * GAIN["front"]
+        back_a = max(0.0, -min(ang) - CLEAR_DEG["back"]) * GAIN["back"]
+        low_a = -front_a * HANG
+        for k, deg in (("front", -front_a), ("low", -low_a), ("back", back_a)):
+            pbone = rig.pose.bones[names[k]]
+            pbone.rotation_quaternion = Quaternion(x_axis[k], math.radians(deg))
+            pbone.keyframe_insert("rotation_quaternion", frame=f, group=names[k])
+        peak["front"] = max(peak["front"], front_a)
+        peak["back"] = max(peak["back"], back_a)
+        if use_side:
+            for k, side, sign in (("side_l", "Left", 1.0), ("side_r", "Right", -1.0)):
+                fwd, bwd = max(by_side[side]), min(by_side[side])
+                if fwd > 0.0:
+                    pitch = max(fwd * SIDE_FWD_GAIN, front_a * 0.35)
+                else:
+                    pitch = bwd * SIDE_BWD_GAIN
+                # 僅在大跨步（超過起始門檻）時才微張，避免待機／施法時側襬外撐撞到手與法杖
+                stride_drive = max(0.0, max(front_a, -bwd) - SIDE_FLARE_START_DEG)
+                flare_mag = min(SIDE_FLARE_MAX_DEG, SIDE_FLARE_BASE + stride_drive * SIDE_FLARE_GAIN)
+                flare = sign * flare_mag
+                pbone = rig.pose.bones[names[k]]
+                pbone.rotation_quaternion = Quaternion(z_axis[k], math.radians(flare)) @ Quaternion(
+                    x_axis[k], math.radians(-pitch)
+                )
+                pbone.keyframe_insert("rotation_quaternion", frame=f, group=names[k])
+                peak[k] = max(peak[k], abs(pitch))
     return {k: round(v, 1) for k, v in peak.items()}
 
 

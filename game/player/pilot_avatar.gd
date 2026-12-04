@@ -9,6 +9,7 @@ extends Node3D
 ## 給情境 pilot_character 與試玩用（arena 的命令列 --pilot_model）；模型檔不進版控，找不到時 available() 為 false。
 
 const MODEL_DIR: String = "res://assets/models/review/pilot_f/"
+const MANIFEST_PATH: String = MODEL_DIR + "character_manifest.json"
 const RIG_PATH: String = MODEL_DIR + "rig_f.glb"
 const BODY_PATH: String = MODEL_DIR + "body_head_f.glb"
 const PARTS_DIR: String = MODEL_DIR + "parts/"
@@ -21,9 +22,11 @@ const BODY_SHADER: String = "res://game/player/character_body.gdshader"
 const PART_SHADER: String = "res://game/player/character_part.gdshader"
 const PARTS: Array[String] = ["body_head", "hair", "top", "bottom", "shoes"]
 const GARMENTS: Array[String] = ["top", "bottom", "shoes"]
-const WEARABLE_SLOTS: Array[String] = ["hair", "top", "bottom", "shoes"]
+const WEARABLE_SLOTS: Array[String] = ["hair", "headgear", "top", "bottom", "shoes"]
+const OPTIONAL_SLOTS: Array[String] = ["headgear"]
 const DEFAULT_PART_IDS: Dictionary[String, String] = {
 	"hair": "hair_f_01",
+	"headgear": "",
 	"top": "top_robe_f",
 	"bottom": "bottom_robe_f",
 	"shoes": "shoes_robe_f",
@@ -50,11 +53,17 @@ const LOCOMOTION_BLEND: float = 0.18
 const CAST_FADE_IN: float = 0.12
 const CAST_FADE_OUT: float = 0.25
 const CAST_MIN_TIME: float = 0.6
-## 眨眼：間隔（秒，隨機）、閉上與張開各花的時間、閉著停留的時間。
-const BLINK_INTERVAL: Vector2 = Vector2(2.5, 5.5)
-const BLINK_CLOSE: float = 0.06
-const BLINK_HOLD: float = 0.04
-const BLINK_OPEN: float = 0.09
+## 眨眼：間隔（秒，隨機）、快閉、停留、慢張、雙眨機率與間隔。
+const BLINK_INTERVAL: Vector2 = Vector2(2.4, 5.4)
+const BLINK_CLOSE: float = 0.055
+const BLINK_HOLD: float = 0.032
+const BLINK_OPEN: float = 0.125
+const DOUBLE_BLINK_CHANCE: float = 0.22
+const DOUBLE_BLINK_GAP: float = 0.13
+## 待機微眼動（Micro-Saccade）：換焦間隔、最大水平／垂直偏移、追蹤速率。
+const GAZE_INTERVAL: Vector2 = Vector2(0.85, 2.35)
+const GAZE_RANGE: Vector2 = Vector2(0.045, 0.025)
+const GAZE_SMOOTH: float = 14.0
 ## 施法與左手持盾單臂層的起始骨頭（名稱結尾）。
 const UPPER_BODY_ROOT: String = "Spine1"
 const LEFT_ARM_ROOT: String = "LeftArm"
@@ -73,8 +82,9 @@ var socket_hand_l: Node3D
 var socket_head: Node3D
 var staff: Node3D
 var shield: Node3D
-## 眨眼（情境要固定畫面時用 set_blink，會把它關掉）。
+## 眨眼與微眼動（情境固定畫面時用 set_blink / set_gaze 會暫停自動更新）。
 var blink_enabled: bool = true
+var gaze_enabled: bool = true
 var _cast_clip: String = "cast"
 var _run_blend: float = 0.0
 var _moving: bool = false
@@ -82,11 +92,22 @@ var _shield_visible: bool = false
 var _pose_tree_mode: bool = false
 var _blink_wait: float = 1.0
 var _blink_time: float = -1.0
+var _double_blink_queued: bool = false
+var _gaze_wait: float = 0.6
+var _gaze_current: Vector2 = Vector2.ZERO
+var _gaze_target: Vector2 = Vector2.ZERO
 var _blink_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _hide_masks: Dictionary[String, Texture2D] = {}
 var _scalp_mask: Texture2D
 var _eyes_mask_path: String = ""
 var _eyes_json_path: String = ""
+var _available_parts: Dictionary[String, Array] = {}
+var _active_part_ids: Dictionary[String, String] = {}
+var _part_meta: Dictionary[String, Dictionary] = {}
+var _hair_requested_visible: bool = true
+var _headgear_visible: bool = false
+var _hair_tint_override: Color = Color(1.0, 1.0, 1.0)
+var _hair_tint_strength: float = 0.0
 
 
 static func split_available() -> bool:
@@ -132,27 +153,16 @@ func _setup_split(missing: Array[String]) -> bool:
 	else:
 		parts["body_head"] = body_mesh
 
+	_load_manifest()
 	for slot: String in WEARABLE_SLOTS:
-		var part_id: String = DEFAULT_PART_IDS[slot]
-		var glb_path: String = PARTS_DIR + "%s.glb" % part_id
-		if not ResourceLoader.exists(glb_path):
-			missing.append(part_id)
+		var part_id: String = _pick_initial_part_id(slot)
+		if part_id.is_empty():
+			if not OPTIONAL_SLOTS.has(slot):
+				missing.append(DEFAULT_PART_IDS.get(slot, slot))
 			continue
-		var mesh_inst: MeshInstance3D = _attach_split_mesh(glb_path, part_id)
-		if mesh_inst == null:
-			missing.append(part_id)
-			continue
-		parts[slot] = mesh_inst
-		var pmat: ShaderMaterial = _make_part_material(mesh_inst, part_id)
-		mesh_inst.material_override = pmat
-		part_materials[slot] = pmat
-		var hide_path: String = PARTS_DIR + "%s_mask_hide.png" % part_id
-		if ResourceLoader.exists(hide_path):
-			_hide_masks[slot] = load(hide_path) as Texture2D
-		if slot == "hair":
-			var scalp_path: String = PARTS_DIR + "%s_mask_scalp.png" % part_id
-			if ResourceLoader.exists(scalp_path):
-				_scalp_mask = load(scalp_path) as Texture2D
+		if not _mount_part(slot, part_id):
+			if not OPTIONAL_SLOTS.has(slot):
+				missing.append(part_id)
 
 	if not missing.is_empty():
 		return false
@@ -202,11 +212,116 @@ func _finalize_setup() -> bool:
 			anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	body_material = _make_body_material()
 	parts["body_head"].material_override = body_material
+	_sync_hair_color_to_body()
 	set_hair_visible(true)
+	set_headgear_visible(parts.has("headgear"))
 	wear(GARMENTS)
 	_attach_staff()
 	_attach_shield()
 	set_shield_visible(false)
+	return true
+
+
+func _load_manifest() -> void:
+	_available_parts.clear()
+	if not FileAccess.file_exists(MANIFEST_PATH):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST_PATH))
+	if not (parsed is Dictionary):
+		return
+	var parts_map: Variant = (parsed as Dictionary).get("parts", {})
+	if not (parts_map is Dictionary):
+		return
+	for slot_key: Variant in (parts_map as Dictionary).keys():
+		var arr: Variant = (parts_map as Dictionary)[slot_key]
+		if arr is Array:
+			_available_parts[str(slot_key)] = (arr as Array).duplicate()
+
+
+func _pick_initial_part_id(slot: String) -> String:
+	var avail: Array = _available_parts.get(slot, [])
+	if not avail.is_empty():
+		return str(avail[avail.size() - 1])
+	return DEFAULT_PART_IDS.get(slot, "")
+
+
+func _load_part_meta(part_id: String) -> Dictionary:
+	var meta_path: String = PARTS_DIR + "%s.meta.json" % part_id
+	if not FileAccess.file_exists(meta_path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(meta_path))
+	if parsed is Dictionary:
+		return parsed as Dictionary
+	return {}
+
+
+func _mount_part(slot: String, part_id: String) -> bool:
+	var glb_path: String = PARTS_DIR + "%s.glb" % part_id
+	if not ResourceLoader.exists(glb_path):
+		return false
+	var mesh_inst: MeshInstance3D = _attach_split_mesh(glb_path, part_id)
+	if mesh_inst == null:
+		return false
+	if parts.has(slot) and is_instance_valid(parts[slot]):
+		parts[slot].queue_free()
+	parts[slot] = mesh_inst
+	_active_part_ids[slot] = part_id
+	var meta_doc: Dictionary = _load_part_meta(part_id)
+	_part_meta[slot] = meta_doc
+	var pmat: ShaderMaterial = _make_part_material(mesh_inst, part_id, meta_doc)
+	mesh_inst.material_override = pmat
+	part_materials[slot] = pmat
+	var hide_path: String = PARTS_DIR + "%s_mask_hide.png" % part_id
+	if ResourceLoader.exists(hide_path):
+		_hide_masks[slot] = load(hide_path) as Texture2D
+	else:
+		_hide_masks.erase(slot)
+	if slot == "hair":
+		var scalp_path: String = PARTS_DIR + "%s_mask_scalp.png" % part_id
+		_scalp_mask = load(scalp_path) as Texture2D if ResourceLoader.exists(scalp_path) else null
+		var def_tint: Variant = meta_doc.get("default_tint", null)
+		if def_tint is String and not (def_tint as String).is_empty():
+			_hair_tint_override = Color.html(def_tint as String)
+			_hair_tint_strength = 1.0
+		else:
+			_hair_tint_override = Color(1.0, 1.0, 1.0)
+			_hair_tint_strength = 0.0
+	return true
+
+
+## 查詢某槽位在 manifest 中可用的分檔部件 ID 清單。
+func available_parts(slot: String) -> Array[String]:
+	var out: Array[String] = []
+	for item: Variant in _available_parts.get(slot, []):
+		out.append(str(item))
+	return out
+
+
+## 切換單一槽位的分檔部件（空字串則卸除該槽位顯示）。
+func equip_part(slot: String, part_id: String) -> bool:
+	if not is_split:
+		return false
+	if part_id.is_empty():
+		if parts.has(slot):
+			parts[slot].visible = false
+		if slot == "headgear":
+			_headgear_visible = false
+			_sync_headgear_hair_mode()
+		elif slot == "hair":
+			set_hair_visible(false)
+		return true
+	if not _mount_part(slot, part_id):
+		return false
+	if slot == "hair":
+		_sync_hair_color_to_body()
+		set_hair_visible(_hair_requested_visible)
+		_sync_headgear_hair_mode()
+	elif slot == "headgear":
+		_headgear_visible = true
+		parts["headgear"].visible = true
+		_sync_headgear_hair_mode()
+	elif GARMENTS.has(slot) and body_material != null:
+		body_material.set_shader_parameter("hide_%s" % slot, _hide_masks.get(slot, null))
 	return true
 
 
@@ -244,16 +359,54 @@ func wear(worn: Array[String]) -> void:
 
 ## 切換髮型顯示，同時開關頭皮染色遮罩（光頭時不染頭皮）。
 func set_hair_visible(on: bool) -> void:
-	if parts.has("hair"):
-		parts["hair"].visible = on
+	_hair_requested_visible = on
 	if body_material != null:
 		body_material.set_shader_parameter("scalp_mask", _scalp_mask if on else null)
+	_sync_headgear_hair_mode()
+
+
+## 切換頭飾顯示，並依 .meta.json 的 hair_mode（keep／cap／full）自動連動髮型裁切或隱藏。
+func set_headgear_visible(on: bool) -> void:
+	_headgear_visible = on and parts.has("headgear")
+	if parts.has("headgear"):
+		parts["headgear"].visible = _headgear_visible
+	_sync_headgear_hair_mode()
+
+
+func _sync_headgear_hair_mode() -> void:
+	var mode: String = "keep"
+	if _headgear_visible and _part_meta.has("headgear"):
+		mode = str(_part_meta["headgear"].get("hair_mode", "cap"))
+	var show_hair: bool = _hair_requested_visible and mode != "full"
+	if parts.has("hair"):
+		parts["hair"].visible = show_hair
+	set_hide_crown(_headgear_visible and mode == "cap")
 
 
 ## 切換髮型的帽線裁切（cap 模式頭飾用）。
 func set_hide_crown(on: bool) -> void:
 	if part_materials.has("hair"):
 		part_materials["hair"].set_shader_parameter("hide_crown", 1.0 if on else 0.0)
+
+
+## 替指定可穿戴部件染色（染髮時同步更新基底身體的頭皮色）。
+func set_part_tint(slot: String, color: Color, strength: float = 1.0) -> void:
+	if not part_materials.has(slot):
+		return
+	part_materials[slot].set_shader_parameter("tint", color)
+	part_materials[slot].set_shader_parameter("tint_strength", clampf(strength, 0.0, 1.0))
+	if slot == "hair":
+		_hair_tint_override = color
+		_hair_tint_strength = clampf(strength, 0.0, 1.0)
+		_sync_hair_color_to_body()
+
+
+func _sync_hair_color_to_body() -> void:
+	if body_material == null or not parts.has("hair"):
+		return
+	var base_col: Color = _mean_color(parts["hair"])
+	var final_col: Color = base_col.lerp(_hair_tint_override, _hair_tint_strength)
+	body_material.set_shader_parameter("hair_color", final_col)
 
 
 ## 切換左手圓盾顯示，並於 AnimationTree 同步開關左手持盾單臂層。
@@ -532,8 +685,10 @@ func _attach_shield() -> void:
 	shield.add_child(inst)
 
 
-## 可穿戴部件材質：共用 character_part.gdshader，讀取 glTF PBR 貼圖與可選 cap／dye 遮罩。
-func _make_part_material(mesh_inst: MeshInstance3D, part_id: String) -> ShaderMaterial:
+## 可穿戴部件材質：共用 character_part.gdshader，讀取 glTF PBR 貼圖、cap／dye 遮罩與預設染色。
+func _make_part_material(
+	mesh_inst: MeshInstance3D, part_id: String, meta_doc: Dictionary = {}
+) -> ShaderMaterial:
 	var source: BaseMaterial3D = mesh_inst.mesh.surface_get_material(0) as BaseMaterial3D
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = load(PART_SHADER) as Shader
@@ -550,6 +705,10 @@ func _make_part_material(mesh_inst: MeshInstance3D, part_id: String) -> ShaderMa
 	var dye_path: String = PARTS_DIR + "%s_mask_dye.png" % part_id
 	if ResourceLoader.exists(dye_path):
 		material.set_shader_parameter("dye_mask", load(dye_path) as Texture2D)
+	var def_tint: Variant = meta_doc.get("default_tint", null)
+	if def_tint is String and not (def_tint as String).is_empty():
+		material.set_shader_parameter("tint", Color.html(def_tint as String))
+		material.set_shader_parameter("tint_strength", 1.0)
 	return material
 
 
@@ -580,15 +739,30 @@ func _apply_eyes(material: ShaderMaterial) -> void:
 		return
 	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string(_eyes_json_path))
 	if info is Dictionary:
-		var lid: Array = (info as Dictionary).get("eyelid_color", [])
+		var dict: Dictionary = info as Dictionary
+		var lid: Array = dict.get("eyelid_color", [])
 		if lid.size() == 3:
 			material.set_shader_parameter("eyelid_color", Color(lid[0], lid[1], lid[2]))
-		material.set_shader_parameter("eye_aspect", float((info as Dictionary).get("aspect", 2.6)))
+		material.set_shader_parameter("eye_aspect", float(dict.get("aspect", 2.6)))
+		var iris_c: Array = dict.get("iris_center_local", [])
+		if iris_c.size() == 2:
+			material.set_shader_parameter(
+				"iris_center", Vector2(float(iris_c[0]), float(iris_c[1]))
+			)
+		if dict.has("iris_radius"):
+			material.set_shader_parameter("iris_radius", float(dict["iris_radius"]))
 
 
 func _process(delta: float) -> void:
-	if body_material == null or not blink_enabled:
+	if body_material == null:
 		return
+	if blink_enabled:
+		_update_blink(delta)
+	if gaze_enabled:
+		_update_gaze(delta)
+
+
+func _update_blink(delta: float) -> void:
 	if _blink_time < 0.0:
 		_blink_wait -= delta
 		if _blink_wait <= 0.0:
@@ -597,21 +771,57 @@ func _process(delta: float) -> void:
 	_blink_time += delta
 	var amount: float = 0.0
 	if _blink_time < BLINK_CLOSE:
-		amount = _blink_time / BLINK_CLOSE
+		var t_close: float = _blink_time / BLINK_CLOSE
+		# 快閉曲線（ease-in）
+		amount = t_close * t_close
 	elif _blink_time < BLINK_CLOSE + BLINK_HOLD:
 		amount = 1.0
 	elif _blink_time < BLINK_CLOSE + BLINK_HOLD + BLINK_OPEN:
-		amount = 1.0 - (_blink_time - BLINK_CLOSE - BLINK_HOLD) / BLINK_OPEN
+		var t_open: float = (_blink_time - BLINK_CLOSE - BLINK_HOLD) / BLINK_OPEN
+		# 慢張曲線（ease-out 回彈）
+		var inv: float = 1.0 - t_open
+		amount = inv * inv * inv
 	else:
 		_blink_time = -1.0
-		_blink_wait = _blink_rng.randf_range(BLINK_INTERVAL.x, BLINK_INTERVAL.y)
+		if _double_blink_queued:
+			_double_blink_queued = false
+			_blink_wait = _blink_rng.randf_range(BLINK_INTERVAL.x, BLINK_INTERVAL.y)
+		elif _blink_rng.randf() < DOUBLE_BLINK_CHANCE:
+			_double_blink_queued = true
+			_blink_wait = DOUBLE_BLINK_GAP
+		else:
+			_blink_wait = _blink_rng.randf_range(BLINK_INTERVAL.x, BLINK_INTERVAL.y)
 	body_material.set_shader_parameter("blink", amount)
+
+
+func _update_gaze(delta: float) -> void:
+	_gaze_wait -= delta
+	if _gaze_wait <= 0.0:
+		_gaze_wait = _blink_rng.randf_range(GAZE_INTERVAL.x, GAZE_INTERVAL.y)
+		if _blink_rng.randf() < 0.35:
+			_gaze_target = Vector2.ZERO
+		else:
+			_gaze_target = Vector2(
+				_blink_rng.randf_range(-GAZE_RANGE.x, GAZE_RANGE.x),
+				_blink_rng.randf_range(-GAZE_RANGE.y, GAZE_RANGE.y)
+			)
+	var blend: float = minf(1.0, delta * GAZE_SMOOTH)
+	_gaze_current = _gaze_current.lerp(_gaze_target, blend)
+	body_material.set_shader_parameter("eye_gaze_offset", _gaze_current)
 
 
 ## 直接設定眨眼的程度（0 = 張開，1 = 閉上；情境用）。
 func set_blink(amount: float) -> void:
 	blink_enabled = false
 	body_material.set_shader_parameter("blink", amount)
+
+
+## 直接設定微眼動偏移（情境特寫對照用）。
+func set_gaze(offset: Vector2) -> void:
+	gaze_enabled = false
+	_gaze_current = offset
+	_gaze_target = offset
+	body_material.set_shader_parameter("eye_gaze_offset", offset)
 
 
 ## 髮色：頭髮 BaseColor 貼圖的平均（縮成 1×1）。

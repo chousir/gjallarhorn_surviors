@@ -19,6 +19,8 @@ BAND_BELOW_TOP_M = (0.07, 0.14)
 FRONT_Y_MAX = -0.03
 SCLERA_V_MIN = 0.70
 SCLERA_S_MAX = 0.22
+IRIS_RADIUS_MIN_M = 0.0040
+IRIS_RADIUS_MAX_M = 0.0070
 GROW = 1.15
 EDGE = 0.25
 DILATE_PX = 4
@@ -121,6 +123,12 @@ def generate_eyes_mask(
 
     mask = np.zeros((res, res, 3), dtype=np.float32)
     report: dict[str, Any] = {"band_z": [round(z_lo, 3), round(z_hi, 3)], "eyes": {}}
+    lum_all = color @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    sclera_v_med = float(np.median(val[eye_px])) if eye_px.any() else SCLERA_V_MIN
+    sclera_s_med = float(np.median(sat[eye_px])) if eye_px.any() else SCLERA_S_MAX
+
+    iris_centers_local: list[list[float]] = []
+    iris_radii_norm: list[float] = []
     for side, sel in (("right", pos[:, 0] < 0), ("left", pos[:, 0] > 0)):
         cand = pos[eye_px & sel]
         if len(cand) < 50:
@@ -129,12 +137,51 @@ def generate_eyes_mask(
         z0, z1 = np.percentile(cand[:, 2], [3, 97])
         cx, cz = (x0 + x1) / 2.0, (z0 + z1) / 2.0
         rx, rz = (x1 - x0) / 2.0 * GROW, (z1 - z0) / 2.0 * GROW
+
+        d = np.sqrt(((pos[:, 0] - cx) / rx) ** 2 + ((pos[:, 2] - cz) / rz) ** 2)
+        # 在眼裂中央區域量測虹膜中心與半徑（避開上睫毛與內外眼角）
+        inside = sel & (d < 0.88)
+        p_in = pos[inside]
+        gx_in = (p_in[:, 0] - (cx - rx)) / (2.0 * rx)
+        gy_in = (cz + rz - p_in[:, 2]) / (2.0 * rz)
+        val_in = val[inside]
+        sat_in = sat[inside]
+        lum_in = lum_all[inside]
+        iris_sel = (
+            (gx_in > 0.20)
+            & (gx_in < 0.80)
+            & (gy_in > 0.16)
+            & (gy_in < 0.90)
+            & ((val_in < sclera_v_med - 0.12) | (sat_in > sclera_s_med + 0.12))
+        )
+        if int(iris_sel.sum()) >= 16:
+            p_iris = p_in[iris_sel]
+            l_iris = lum_in[iris_sel]
+            pupil_sel = l_iris <= np.percentile(l_iris, 25)
+            ix = float(np.median(p_iris[pupil_sel, 0]))
+            iz = float(np.median(p_iris[pupil_sel, 2]))
+            ir_dist = np.hypot(p_iris[:, 0] - ix, p_iris[:, 2] - iz)
+            ir_r = float(np.clip(np.percentile(ir_dist, 88), IRIS_RADIUS_MIN_M, IRIS_RADIUS_MAX_M))
+        else:
+            ix, iz = float(cx), float(cz)
+            ir_r = float(np.clip(rz * 1.15, IRIS_RADIUS_MIN_M, IRIS_RADIUS_MAX_M))
+        iris_local = [
+            round(float((ix - (cx - rx)) / (2.0 * rx)), 4),
+            round(float((cz + rz - iz) / (2.0 * rz)), 4),
+        ]
+        iris_r_norm = round(float(ir_r / (2.0 * rz)), 4)
+        iris_centers_local.append(iris_local)
+        iris_radii_norm.append(iris_r_norm)
+
         report["eyes"][side] = {
             "center_m": [round(float(cx), 4), round(float(cz), 4)],
             "radius_m": [round(float(rx), 4), round(float(rz), 4)],
+            "iris_center_m": [round(ix, 4), round(iz, 4)],
+            "iris_radius_m": round(ir_r, 4),
+            "iris_local": iris_local,
+            "iris_radius_norm": iris_r_norm,
             "pixels": int(len(cand)),
         }
-        d = np.sqrt(((pos[:, 0] - cx) / rx) ** 2 + ((pos[:, 2] - cz) / rz) ** 2)
         w = np.clip((1.0 + EDGE - d) / EDGE, 0.0, 1.0) * sel
         hit = w > 0
         r, c = rows[hit], cols[hit]
@@ -163,6 +210,11 @@ def generate_eyes_mask(
     )
     radii = [e["radius_m"] for e in report["eyes"].values()]
     report["aspect"] = round(float(np.mean([r[0] / r[1] for r in radii])), 3)
+    report["iris_center_local"] = [
+        round(float(np.mean([c[0] for c in iris_centers_local])), 4),
+        round(float(np.mean([c[1] for c in iris_centers_local])), 4),
+    ]
+    report["iris_radius"] = round(float(np.mean(iris_radii_norm)), 4)
     json_dest = out_json or out_png.with_suffix(".json")
     json_dest.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     log("完成 " + json.dumps(report, ensure_ascii=False))

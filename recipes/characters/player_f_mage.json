@@ -19,10 +19,14 @@
         "enabled": true,
         "front_segments": 2,
         "back_segments": 1,
-        "side_guard": true,
+        "side_guard": false,
         "far_cm": [2.5, 6.0],
         "height_cm": [10.0, -4.0],
-        "smooth_iter": 12
+        "knee_blend_cm": 8.0,
+        "hang": 0.76,
+        "smooth_iter": 14,
+        "weight_smooth_iter": 10,
+        "prune_min": 0.02
       },
       "hair_long": {
         "enabled": true,
