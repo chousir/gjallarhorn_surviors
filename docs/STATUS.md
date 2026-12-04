@@ -85,7 +85,7 @@
 **環境**：
 - `_reference/` 不進 git（211MB 影片）；要納入就刪 `.gitignore` 那一行。
 - godot-mcp、blender-mcp 依使用者決定不啟用；都走命令列。
-- `check.ps1` 的 gdformat 會掃到 `.claude/worktrees/`：2026-12-04 因 `phase07-pilot` 的 `pilot_avatar.gd`（試作中）沒排版而失敗，main 的檔都通過。
+- `check.ps1` 的 gdformat 也會掃 `.claude/worktrees/`（worktree 的檔沒排版時會失敗）。
 
 ## 已知問題
 

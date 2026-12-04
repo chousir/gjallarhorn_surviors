@@ -151,6 +151,8 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 - 出現時間不變；頭目進場的預告照舊。
 - 數值：過公平性閘門；擊殺時間落在目標內；會閃的 bot 避開 ≥ 85%。
 
+> 【待查】（2026-12-04，WP6H.2 讀程式發現，未實測）：衝撞的連招（`combo`）下一段開始預備時 `MonsterCast.begin` 會下「原地不動」的指令，蓋掉上一段還沒衝完的衝刺；間隔 × tempo 小於 `dash_time` 時衝不到預警的終點（野豬王第二階段 0.4 × 0.85 = 0.34 < 0.5）。連續技的步間已經等衝完；做「衝撞 ×2」時用連續技或把間隔拉長，或改連招也等衝完。
+
 ### WP6H.6 廢棄礦坑：四隻頭目＋法夫尼爾之影
 
 | 頭目 | 第一階段 | 第二階段 |
@@ -169,6 +171,8 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 2. 全部頭目相關情境（`boss_ai`、`boss_fight`、`deeps_boss`、`calamity_phase`）。
 3. `stress_600` 兩張地圖 ×2（連續技多了預警網格）。
 4. 報告 `docs/reports/phase-06h-balance.md`：各頭目擊殺時間（中位數、範圍）、預警命中率、通關率變化。
+
+> 【備註】（2026-12-04，WP6H.2）：凍結快照沒有 `boss_ai.sequence_tell`、`phase_transition`，快照上的測試（含 `test_bot_run`）跑的是「沒有起手預告、沒有換階段站定」；重凍快照時才會把 1.5 秒的站定算進 bot 與平衡數字。
 
 ## 4. 規格修訂
 
