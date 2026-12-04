@@ -1,6 +1,7 @@
 extends "res://tests/fixtures/baseline_test.gd"
 ## EnemyView 的外框：依階級掛外框材質（appearance.json 的 enemy_outline），
-## 出招預備中的頭目與菁英在 custom.y 多一個 FLAG_WINDUP。
+## 出招預備中的頭目與菁英在 custom.y 多一個 FLAG_WINDUP；頭目預備時身體縮放脈動（其他實例維持 1）、
+## 換階段演出時多一個 FLAG_TRANSITION；連續技的起手預告在頭頂顯示符文（BossTellView）。
 
 const MAP_ID: String = "map_ashen_marches"
 const BODY: String = "mini_boar_king"
@@ -150,3 +151,67 @@ func test_elite_cast_sets_flag() -> void:
 	_view.sync()
 	assert_ne(_view.instance_flags(elite, 0) & EnemyView.FLAG_WINDUP, 0, "菁英預備時有預備的位元")
 	assert_eq(_view.instance_flags(normal, 0) & EnemyView.FLAG_WINDUP, 0, "一般怪沒有外框，不寫預備的位元")
+
+
+func test_boss_windup_pulses_and_transition_flag() -> void:
+	var config: Dictionary = GameData.appearance[EnemyView.OUTLINE_KEY]
+	var top: float = float(config["windup_scale"])
+	var period: float = float(config["windup_pulse_period"])
+	assert_almost_eq(_view.windup_scale_at(0.0), 1.0, 0.0001, "預備剛開始：1")
+	assert_almost_eq(_view.windup_scale_at(period * 0.5), top, 0.0001, "半個週期：最大")
+	assert_eq(EnemyView.FLAG_TRANSITION & EnemyView.FLAG_WINDUP, 0, "兩個位元不重疊")
+	_battle.boss_ai = {"phase_transition": 1.5}
+	var boss: BossController = _battle.director.place_boss(_battle, BODY, Vector2(4.0, 0.0))
+	var type: int = _battle.enemies.type_index_of(BODY)
+	var largest: float = 1.0
+	for k: int in roundi(10.0 / DELTA):
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
+		_view.sync()
+		largest = maxf(largest, _view.instance_scale(type, 0))
+		if boss.state != BossController.STATE_WINDUP and largest > 1.0:
+			break
+	assert_almost_eq(largest, top, 0.01, "預備時身體脹到 windup_scale")
+	assert_almost_eq(_view.instance_scale(type, 0), 1.0, 0.0001, "出招後回到 1")
+	var index: int = boss.index_in(_battle.enemies)
+	_battle.enemies.hp[index] = boss.max_hp * 0.4
+	for k: int in roundi(5.0 / DELTA):
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
+		if boss.is_transitioning():
+			break
+	assert_true(boss.is_transitioning(), "換階段演出")
+	_view.sync()
+	assert_ne(_view.instance_flags(type, 0) & EnemyView.FLAG_TRANSITION, 0, "演出時有換階段的位元")
+	var outline: ShaderMaterial = _view.outline_material(type)
+	assert_gt(float(outline.get_shader_parameter(&"transition_period")), 0.0, "閃爍週期給了 shader")
+
+
+func test_tell_rune_shows_during_sequence_tell() -> void:
+	var tells: BossTellView = autofree(BossTellView.new())
+	tells.setup(_battle)
+	assert_almost_eq(tells.brightness(0.0), 0.0, 0.0001, "開始時暗")
+	assert_almost_eq(tells.brightness(1.0), 0.0, 0.0001, "結束時暗")
+	var flashes: int = int(GameData.appearance[BossTellView.CONFIG_KEY]["flashes"])
+	assert_almost_eq(tells.brightness(0.5 / flashes), 1.0, 0.0001, "第一下最亮")
+	_battle.boss_ai = {"sequence_tell": 0.4}
+	# 借野豬王的身體，加一串（已展開的寫法：步直接寫招式表的位置）。
+	var type: int = _battle.enemies.type_index_of(BODY)
+	var data: Dictionary = (_battle.roster[type] as Dictionary).duplicate(true)
+	data[MonsterAbilities.SEQUENCES] = [
+		{"id": "t", "weight": 10.0, "steps": [{"index": 1}, {"index": 2, "delay": 0.3}]}
+	]
+	_battle.roster[type] = data
+	var boss: BossController = _battle.director.place_boss(_battle, BODY, Vector2(4.0, 0.0))
+	tells.sync()
+	assert_eq(tells.visible_count(), 0, "追擊時沒有符文")
+	var shown: bool = false
+	for k: int in roundi(20.0 / DELTA):
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
+		tells.sync()
+		if boss.state == BossController.STATE_TELL:
+			shown = tells.visible_count() == 1
+			break
+	assert_true(shown, "起手預告時頭上一個符文")
+	for k: int in roundi(1.0 / DELTA):
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
+	tells.sync()
+	assert_eq(tells.visible_count(), 0, "預告結束就收起來")

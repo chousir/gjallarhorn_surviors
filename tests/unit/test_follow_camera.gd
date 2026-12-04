@@ -187,3 +187,20 @@ func _config() -> Dictionary:
 
 func _margin() -> float:
 	return float(GameData.get_balance_section("spawner")["view_margin"])
+
+
+## 頭目換階段的震動：只移動鏡頭本身，焦點不動；shake_time 秒後回到原位。
+func test_shake_moves_the_camera_but_not_the_focus() -> void:
+	var config: Dictionary = _config()
+	assert_gt(float(config.get("shake_strength", 0.0)), 0.0, "資料有震動幅度")
+	var rest: Vector3 = _camera.transform.origin
+	_camera.shake()
+	_camera.follow(Vector2.ZERO, 0.05)
+	assert_eq(_camera.focus, Vector2.ZERO, "焦點不動（邏輯視野跟著焦點）")
+	var moved: float = _camera.transform.origin.distance_to(rest)
+	assert_gt(moved, 0.0, "鏡頭在震")
+	assert_lte(moved, float(config["shake_strength"]) * 1.5 + EPSILON, "不超過幅度")
+	for k: int in 20:
+		_camera.follow(Vector2.ZERO, 0.05)
+	assert_almost_eq(_camera.transform.origin.distance_to(rest), 0.0, EPSILON, "震完回到原位")
+	assert_eq(_camera.shake_offset(), Vector3.ZERO, "沒在震")

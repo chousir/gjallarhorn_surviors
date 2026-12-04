@@ -141,6 +141,75 @@ func test_combo_rules() -> void:
 	assert_eq(int(row["class"]), BossFairness.CLASS_UNFAIR, "補圓每個都要衝刺")
 
 
+## 一招的落下時間與出完的時間（連續技的步間用）。
+func test_cast_timeline() -> void:
+	var cases: Array = [
+		[{"id": "slam", "windup": 1.0}, 0.5, [0.5], 0.5],
+		[{"id": "slam", "windup": 1.0, "count": 3, "spacing": 0.6}, 1.0, [1.0, 1.6, 2.2], 2.2],
+		[
+			{"id": "line_charge", "windup": 0.8, "combo": {"repeat": 2.0, "interval": 0.4}},
+			0.5,
+			[0.4, 1.0],
+			1.0
+		],
+		[{"id": "barrage", "windup": 1.0, "waves": 3, "wave_interval": 0.5}, 1.0, [1.0], 2.0],
+	]
+	for case: Array in cases:
+		var timeline: Array = BossFairness.cast_timeline(case[0], case[1])
+		var landings: PackedFloat32Array = timeline[0]
+		assert_eq(landings.size(), (case[2] as Array).size(), "%s 落下次數" % [case[0]])
+		for k: int in landings.size():
+			assert_almost_eq(landings[k], float(case[2][k]), TOLERANCE, "%s 第 %d 次" % [case[0], k])
+		assert_almost_eq(float(timeline[1]), float(case[3]), TOLERANCE, "%s 出完" % [case[0]])
+	assert_almost_eq(
+		BossFairness.settle_time({"id": "line_charge", "dash_time": 0.5}), 0.5, TOLERANCE, "衝撞衝完"
+	)
+	assert_almost_eq(BossFairness.settle_time({"id": "slam"}), 0.0, TOLERANCE, "重擊不移動")
+	assert_almost_eq(
+		BossFairness.sequence_delay({"delay": 0.8}, 0.85), 0.68, TOLERANCE, "delay × 節奏"
+	)
+
+
+## 連續技的步間：空檔不少於 min_gap（衝撞的衝刺時間算在空檔裡）；整串裡相鄰兩次要衝刺的落下
+## （不一定是相鄰的步）間隔不少於衝刺冷卻 + 餘裕（4.5 秒）。
+func test_sequence_rules() -> void:
+	var config: Dictionary = _config()
+	var big: Dictionary = {"id": "slam", "target": "self", "radius": 4.5, "windup": 1.0}
+	var small: Dictionary = {"id": "slam", "target": "player", "radius": 1.5, "windup": 1.0}
+	var charge: Dictionary = {"id": "line_charge", "width": 2.0, "windup": 0.8, "dash_time": 0.5}
+	var skills: Array = [big, small, charge]
+	var classes: PackedInt32Array = []
+	for skill: Dictionary in skills:
+		classes.append(int(BossFairness.evaluate(skill, 1.0, 1.0, config)["class"]))
+	assert_eq(
+		classes,
+		PackedInt32Array(
+			[BossFairness.CLASS_DASH, BossFairness.CLASS_WALK, BossFairness.CLASS_WALK]
+		),
+		"大圓要衝刺、小圓與衝撞走得掉"
+	)
+	# [[步的招式索引, delay]…], 問題數
+	var cases: Array = [
+		[[[0, 0.0], [1, 0.2]], 1],  # 空檔 0.2 秒
+		[[[0, 0.0], [0, 1.0]], 1],  # 兩次衝刺隔 2 秒
+		[[[0, 0.0], [1, 0.5], [0, 0.5]], 1],  # 中間夾一步，兩次衝刺隔 3 秒
+		[[[0, 0.0], [1, 0.5], [1, 0.5], [1, 0.5], [0, 0.5]], 0],  # 隔 6 秒
+		[[[2, 0.0], [1, 0.0]], 0],  # 衝撞衝完 0.5 秒就是空檔
+	]
+	for case: Array in cases:
+		var steps: Array = []
+		for pair: Array in case[0]:
+			steps.append({"index": pair[0], "delay": pair[1]})
+		var problems: PackedStringArray = BossFairness.sequence_problems(
+			{"steps": steps}, skills, classes, 1.0, config
+		)
+		assert_eq(problems.size(), int(case[1]), "%s：%s" % [case[0], problems])
+	var slow: PackedStringArray = BossFairness.sequence_problems(
+		{"steps": [{"index": 0}, {"index": 1, "delay": 0.3}]}, skills, classes, 0.5, config
+	)
+	assert_eq(slow.size(), 1, "delay 0.3 × 節奏 0.5 = 0.15 秒太短")
+
+
 func test_barrage() -> void:
 	var config: Dictionary = _config()
 	var barrage: Dictionary = {

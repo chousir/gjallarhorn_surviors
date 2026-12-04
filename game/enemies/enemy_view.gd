@@ -9,7 +9,9 @@ extends Node3D
 ## 鑽地的怪在地下時往下沉，只露出頂端（像土堆）；會隱形的怪用隱形版 shader，隱形中只畫一部分像素。
 ## 有局部濃霧（fog）時，藏在霧裡的一般怪與菁英不畫（FogPatches.conceals；頭目與災主照畫）。
 ## 菁英、頭目、災主多一道外框材質（顏色、寬度、脈動依階級，data/engine/appearance.json 的 enemy_outline）；
-## 正在出招預備時，狀態旗標多一個 FLAG_WINDUP，外框變亮變粗。
+## 正在出招預備時，狀態旗標多一個 FLAG_WINDUP，外框變亮變粗；頭目與災主預備時身體另外縮放脈動
+## （1 ～ windup_scale，週期 windup_pulse_period 秒，從 1 開始）。頭目換階段站定演出時旗標多一個
+## FLAG_TRANSITION，外框往 transition_color 強烈閃爍、更粗。
 
 const SHADER: Shader = preload("res://game/enemies/enemy_greybox.gdshader")
 ## 外框（05-art-direction.md 的灰盒色碼）：第二道材質，把模型沿法線放大一點、只畫背面。
@@ -25,6 +27,8 @@ const OFFSET_FLASH: int = 12
 const OFFSET_STATUS: int = 13
 ## 寫進 custom.y 的額外位元：正在出招預備（外框 shader 讀）。不和 EnemyStatuses.FLAG_* 重疊。
 const FLAG_WINDUP: int = 512
+## 頭目換階段的站定演出（外框 shader 讀）。
+const FLAG_TRANSITION: int = 1024
 ## appearance.json 裡外框設定的鍵。
 const OUTLINE_KEY: String = "enemy_outline"
 ## custom.z：隱形中（隱形版 shader 讀）。
@@ -56,6 +60,14 @@ var _outlined: PackedByteArray = []
 var _outlines: Array[ShaderMaterial] = []
 ## 這一幀正在出招預備的頭目與災主（EnemyManager 的索引）。
 var _windup_bosses: PackedInt32Array = []
+## 這一幀頭目與災主的額外旗標與身體縮放（EnemyManager 的索引 → 值；沒有的是 0 與 1）。
+var _boss_flags: Dictionary[int, int] = {}
+var _boss_scales: Dictionary[int, float] = {}
+## 預備時身體縮放的上限與週期（appearance.json 的 enemy_outline）。
+var _windup_scale: float = 1.0
+var _windup_pulse_period: float = 0.0
+## 每種怪的高度（縮放時讓腳維持在地面）。
+var _heights: PackedFloat32Array = []
 
 
 ## monsters：data/monsters/ 的怪物清單（順序須與 EnemyManager 相同）；bounds：地圖範圍。
@@ -67,6 +79,8 @@ func setup(
 	outline_config: Dictionary = GameData.appearance.get(OUTLINE_KEY, {})
 ) -> void:
 	_manager = manager
+	_windup_scale = float(outline_config.get("windup_scale", 1.0))
+	_windup_pulse_period = float(outline_config.get("windup_pulse_period", 0.0))
 	_inv_flash_time = 1.0 / manager.hit_flash_time if manager.hit_flash_time > 0.0 else 0.0
 	_cursors.resize(monsters.size())
 	var max_height: float = 0.0
@@ -106,14 +120,22 @@ func sync() -> void:
 		buffer[base + OFFSET_Z] = position.y
 		buffer[base + OFFSET_FLASH] = flash_timers[index] * _inv_flash_time
 		var flags: int = status_flags[index]
+		var scale: float = 1.0
 		if _outlined[type_index] != 0:
 			var cast: MonsterCast = casts[index]
 			if (cast != null and cast.active) or _windup_bosses.has(index):
 				flags |= FLAG_WINDUP
+			flags |= _boss_flags.get(index, 0)
+			scale = _boss_scales.get(index, 1.0)
+			# 實例每幀依序重新排，有外框的種類每個實例都要寫縮放（不然會沿用上一隻的）。
+			for offset: int in DIAGONAL_OFFSETS:
+				buffer[base + offset] = scale
 		buffer[base + OFFSET_STATUS] = float(flags)
 		var concealed: bool = hidden[index] != 0
 		buffer[base + OFFSET_Y] = (
-			_sunk_heights[type_index] if concealed else _center_heights[type_index]
+			_sunk_heights[type_index]
+			if concealed
+			else _center_heights[type_index] + (scale - 1.0) * _heights[type_index] * 0.5
 		)
 		buffer[base + OFFSET_CONCEAL] = 1.0 if concealed and _stealthy[type_index] != 0 else 0.0
 	for type_index: int in _multimeshes.size():
@@ -133,6 +155,19 @@ func instance_flags(type_index: int, slot: int) -> int:
 	return int(_buffers[type_index][slot * STRIDE + OFFSET_STATUS])
 
 
+## 某一種怪第 slot 個畫出的實例的縮放（測試與情境用）。
+func instance_scale(type_index: int, slot: int) -> float:
+	return _buffers[type_index][slot * STRIDE]
+
+
+## 預備了 elapsed 秒的身體縮放。
+func windup_scale_at(elapsed: float) -> float:
+	if _windup_pulse_period <= 0.0:
+		return 1.0
+	var wave: float = 0.5 - 0.5 * cos(TAU * elapsed / _windup_pulse_period)
+	return 1.0 + (_windup_scale - 1.0) * wave
+
+
 ## 某一種怪的外框材質（沒有外框時 null；測試與情境用）。
 func outline_material(type_index: int) -> ShaderMaterial:
 	return _outlines[type_index]
@@ -140,13 +175,19 @@ func outline_material(type_index: int) -> ShaderMaterial:
 
 func _collect_windup_bosses() -> void:
 	_windup_bosses.clear()
+	_boss_flags.clear()
+	_boss_scales.clear()
 	if director == null:
 		return
 	for boss: BossController in director.bosses:
+		var index: int = boss.index_in(_manager)
+		if index == EnemyManager.NONE:
+			continue
 		if boss.state == BossController.STATE_WINDUP:
-			var index: int = boss.index_in(_manager)
-			if index != EnemyManager.NONE:
-				_windup_bosses.append(index)
+			_windup_bosses.append(index)
+			_boss_scales[index] = windup_scale_at(boss.windup_elapsed())
+		elif boss.is_transitioning():
+			_boss_flags[index] = FLAG_TRANSITION
 
 
 func _add_type(monster: Dictionary, aabb: AABB, outline_config: Dictionary) -> void:
@@ -158,6 +199,7 @@ func _add_type(monster: Dictionary, aabb: AABB, outline_config: Dictionary) -> v
 	var burrows: bool = str((monster.get("move", {}) as Dictionary).get("id", "")) == "burrow"
 	var stealthy: bool = float(monster.get(MonsterAbilities.KEY_STEALTH_REVEAL, 0.0)) > 0.0
 	_center_heights.append(height * 0.5)
+	_heights.append(height)
 	_sunk_heights.append(radius * BURROW_SHOW - height * 0.5 if burrows else height * 0.5)
 	_stealthy.append(1 if stealthy else 0)
 	var material: ShaderMaterial = ShaderMaterial.new()
@@ -207,5 +249,14 @@ static func _outline_for(rank: String, config: Dictionary) -> ShaderMaterial:
 	outline.set_shader_parameter(&"windup_mix", float(config.get("windup_mix", 0.0)))
 	outline.set_shader_parameter(
 		&"windup_width_scale", float(config.get("windup_width_scale", 1.0))
+	)
+	outline.set_shader_parameter(
+		&"transition_color", Color(str(config.get("transition_color", "ffffff")))
+	)
+	outline.set_shader_parameter(
+		&"transition_period", float(config.get("transition_flash_period", 0.0))
+	)
+	outline.set_shader_parameter(
+		&"transition_width_scale", float(config.get("transition_width_scale", 1.0))
 	)
 	return outline

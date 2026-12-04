@@ -88,6 +88,8 @@ var element_table: Dictionary = {}
 var status_table: Dictionary = {}
 ## 頭目的貼身範圍（身體半徑之外再加的距離；平衡區段 boss_ai.close_reach，沒有時 0 = 不啟用）。
 var boss_close_reach: float = 0.0
+## 平衡區段 boss_ai（BossController 讀連續技的 sequence_tell、換階段的 phase_transition）。
+var boss_ai: Dictionary = {}
 ## 這一場的怪物種類表：傳進來的清單 + 各種一般怪的菁英版（EliteRoster）。索引 = EnemyManager 的種類索引。
 var roster: Array[Dictionary] = []
 var projectiles: ProjectileManager
@@ -269,6 +271,7 @@ func _init(
 	projectiles = ProjectileManager.new(map, _section(balance, "projectiles"))
 	projectiles.pierce_limit = int(stats.caps.limit(StatCaps.PIERCE_TARGETS))
 	boss_close_reach = float(_section(balance, "boss_ai").get("close_reach", 0.0))
+	boss_ai = _section(balance, "boss_ai")
 	player_statuses = PlayerStatuses.new(_section(balance, "player_statuses"))
 	element_table = _section(balance, "elements")
 	status_table = _section(balance, "hit_statuses")

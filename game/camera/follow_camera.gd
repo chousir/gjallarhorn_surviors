@@ -23,6 +23,9 @@ const ACTION_ROTATE_LEFT: StringName = &"camera_rotate_left"
 const ACTION_ROTATE_RIGHT: StringName = &"camera_rotate_right"
 ## 距離上限的基準長寬比（平衡與測試一律 16:9）。
 const REFERENCE_ASPECT: float = 16.0 / 9.0
+## 震動的左右、上下頻率（弧度／秒；兩個不同的值讓軌跡不重複）。
+const SHAKE_RATE_X: float = 71.0
+const SHAKE_RATE_Y: float = 53.0
 ## 帳號檔 settings 的鍵（預設值在平衡區段 save.default_settings）。
 const SETTING_WHEEL_ZOOM: String = "camera_wheel_zoom"
 const SETTING_SENSITIVITY: String = "camera_sensitivity"
@@ -65,6 +68,11 @@ var _invert_pitch: bool = false
 var _logic_half: Vector2 = Vector2.ZERO
 var _view_margin: float = 0.0
 var _dragging: bool = false
+## 震動（camera.json 的 shake_strength、shake_time）：剩下的秒數與經過的時間。只移動鏡頭本身。
+var _shake_strength: float = 0.0
+var _shake_time: float = 0.0
+var _shake_left: float = 0.0
+var _shake_clock: float = 0.0
 ## 開始拖曳時的游標位置（放開時還原）。
 var _drag_restore: Vector2 = Vector2.ZERO
 
@@ -81,6 +89,8 @@ func configure(camera: Dictionary, map_bounds: Rect2, view_margin: float) -> voi
 	_zoom_step = float(camera.get("zoom_step", _zoom_step))
 	_rotate_speed = float(camera.get("rotate_speed", _rotate_speed))
 	follow_rate = float(camera.get("follow_rate", follow_rate))
+	_shake_strength = float(camera.get("shake_strength", 0.0))
+	_shake_time = float(camera.get("shake_time", 0.0))
 	fov = float(camera.get("fov_deg", fov))
 	_logic_half = ViewFrame.half_from(camera)
 	_view_margin = view_margin
@@ -104,8 +114,29 @@ func snap_to(target: Vector2) -> void:
 	_apply_focus()
 
 
+## 震一下（頭目換階段）：幅度 shake_strength、shake_time 秒內線性減到 0。焦點不動。
+func shake() -> void:
+	_shake_left = _shake_time
+	_shake_clock = 0.0
+
+
+## 這一刻震動造成的鏡頭位移（沒在震時是 0）。
+func shake_offset() -> Vector3:
+	if _shake_left <= 0.0 or _shake_time <= 0.0:
+		return Vector3.ZERO
+	var amount: float = _shake_strength * _shake_left / _shake_time
+	var right: Vector3 = transform.basis.x
+	var up: Vector3 = transform.basis.y
+	return (
+		(right * sin(_shake_clock * SHAKE_RATE_X) + up * cos(_shake_clock * SHAKE_RATE_Y)) * amount
+	)
+
+
 ## 每幀呼叫：平滑跟隨目標；接受操作時另外讀 Q／E 旋轉。
 func follow(target: Vector2, delta: float) -> void:
+	if _shake_left > 0.0:
+		_shake_left = maxf(0.0, _shake_left - delta)
+		_shake_clock += delta
 	if controls_enabled:
 		var axis: float = Input.get_axis(ACTION_ROTATE_LEFT, ACTION_ROTATE_RIGHT)
 		if axis != 0.0:
@@ -288,3 +319,4 @@ func _place_at(point: Vector2) -> void:
 	var target: Vector3 = Vector3(point.x, GROUND_HEIGHT, point.y)
 	var eye: Vector3 = target + eye_offset(yaw, pitch_deg, distance)
 	transform = Transform3D(Basis.looking_at(target - eye, Vector3.UP), eye)
+	transform.origin += shake_offset()

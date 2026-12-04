@@ -16,6 +16,11 @@ extends RefCounted
 ## 頭目與災主：沒有自己寫 range、cooldown 的招不套技能庫的預設值（那是給一般怪的），
 ## 展開後沒有這兩個欄位 = 不限距離、沒有自己的冷卻（BossController）。
 ## phases 的每一段的 skills 照同樣規則展開。
+## 連續技（sequences，頭目與災主；寫在怪物上 = 登場時的招式表，寫在 phases 的一段裡 = 那一段）：
+## {"id", "weight"（預設 1）, "cooldown"（預設 0）, "range"（[最小, 最大]，沒寫照第一步的招）, "steps"}，
+## steps 至少兩步，每步 {"skill": 同一張招式表裡招式的 tag 或 id, "at": SEQUENCE_AT 之一（可省略）,
+## "delay": 秒（第一步不寫）}。展開後每步多一個 index（那一招在招式表的位置）；同一張表有兩個同 id
+## 的招時要用 tag 指定。at 只能寫在 AT_SKILLS 的招上，end 不能寫在第一步。
 
 const KIND_MOVE: String = "move"
 const KIND_SKILL: String = "skill"
@@ -51,6 +56,7 @@ const SLAM: String = "slam"
 const SLAM_TARGETS: PackedStringArray = ["self", "player"]
 ## 預警招式可以寫、技能庫裡沒有的參數與型別。
 const CAST_EXTRA_PARAMS: Dictionary = {
+	"tag": TYPE_STRING,
 	"element": TYPE_STRING,
 	"status": TYPE_STRING,
 	"track": TYPE_FLOAT,
@@ -62,6 +68,18 @@ const MIN_RANGE: String = "min_range"
 ## 頭目沒寫時不套技能庫預設值的參數。
 const BOSS_OWN_PARAMS: PackedStringArray = ["range", "cooldown"]
 const RANKS_BIG: PackedStringArray = ["miniboss", "boss"]
+const SEQUENCES: String = "sequences"
+## 連續技一步的施放位置：self 頭目當下的位置、end 上一步的終點、player 玩家（BossController）。
+const AT_SELF: String = "self"
+const AT_END: String = "end"
+const AT_PLAYER: String = "player"
+const SEQUENCE_AT: PackedStringArray = ["self", "end", "player"]
+## 可以寫 at 的招（有一個能放在別處的圓心）。
+const AT_SKILLS: PackedStringArray = ["slam", "pounce", "rockfall", "pool"]
+const SEQUENCE_KEYS: PackedStringArray = ["id", "weight", "cooldown", "range", "steps"]
+const STEP_KEYS: PackedStringArray = ["skill", "at", "delay"]
+## 一個連續技至少幾步。
+const MIN_STEPS: int = 2
 ## 改版前的欄位：寫在怪物上代表資料沒跟著改（現在寫在 move、skills、traits）。
 const LEGACY_KEYS: PackedStringArray = [
 	"behavior",
@@ -132,6 +150,8 @@ func resolve(monster: Dictionary, monster_ids: Dictionary) -> Dictionary:
 	result["traits"] = _entries(monster.get("traits", []), KIND_TRAIT, where)
 	_apply_traits(result)
 	_check_skills(result, result["skills"], monster_ids, where)
+	if monster.has(SEQUENCES):
+		result[SEQUENCES] = _sequences(monster[SEQUENCES], result["skills"], where, big)
 	if monster.has("phases"):
 		result["phases"] = _phases(monster, monster_ids, where, big)
 	return result
@@ -167,11 +187,104 @@ func _phases(
 			problems.append("%s: phase tempo must be positive" % where)
 		phase["skills"] = _entries(phase.get("skills", []), KIND_SKILL, where, big)
 		_check_skills(monster, phase["skills"], monster_ids, where)
+		if phase.has(SEQUENCES):
+			phase[SEQUENCES] = _sequences(phase[SEQUENCES], phase["skills"], where, big)
 		result.append(phase)
 	result.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool: return a["hp_below"] > b["hp_below"]
 	)
 	return result
+
+
+## 一張招式表的連續技：檢查欄位，每步加上招式在 skills 的位置（index）；有問題的連續技不收。
+func _sequences(raw: Variant, skills: Array, where: String, big: bool) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not big or not raw is Array:
+		problems.append("%s: sequences must be a list on a boss" % where)
+		return result
+	var seen: Dictionary[String, bool] = {}
+	for value: Variant in raw:
+		var entry: Dictionary = (value as Dictionary).duplicate(true) if value is Dictionary else {}
+		var name: String = "%s sequence %s" % [where, entry.get("id", "?")]
+		var count: int = problems.size()
+		var sequence_id: String = str(entry.get("id", ""))
+		if sequence_id.is_empty() or seen.has(sequence_id):
+			problems.append("%s: sequence id is required and unique" % name)
+		seen[sequence_id] = true
+		for key: Variant in entry:
+			if not SEQUENCE_KEYS.has(str(key)):
+				problems.append("%s: unknown field %s" % [name, key])
+		if float(entry.get("weight", 1.0)) <= 0.0 or float(entry.get("cooldown", 0.0)) < 0.0:
+			problems.append("%s: weight must be positive, cooldown not negative" % name)
+		var steps: Array = entry.get("steps", []) if entry.get("steps", []) is Array else []
+		if steps.size() < MIN_STEPS:
+			problems.append("%s: needs at least %d steps" % [name, MIN_STEPS])
+		for k: int in steps.size():
+			_resolve_step(steps[k], k, skills, name)
+		if problems.size() > count:
+			continue
+		var first: Dictionary = skills[int(steps[0]["index"])]
+		if entry.has(RANGE):
+			var band: Array = entry[RANGE] if entry[RANGE] is Array else []
+			if band.size() != 2 or float(band[0]) < 0.0 or float(band[1]) < float(band[0]):
+				problems.append("%s: range must be [min, max]" % name)
+				continue
+			entry[MIN_RANGE] = float(band[0])
+			entry[RANGE] = float(band[1])
+		else:
+			entry[MIN_RANGE] = float(first.get(MIN_RANGE, 0.0))
+			if first.has(RANGE):
+				entry[RANGE] = float(first[RANGE])
+		result.append(entry)
+	return result
+
+
+## 連續技的一步：找招式（tag 優先，再找 id；id 重複時要用 tag）、檢查 at 與 delay，寫入 index。
+func _resolve_step(value: Variant, k: int, skills: Array, name: String) -> void:
+	if not value is Dictionary:
+		problems.append("%s: step %d must be an object" % [name, k])
+		return
+	var step: Dictionary = value
+	for key: Variant in step:
+		if not STEP_KEYS.has(str(key)):
+			problems.append("%s: step %d unknown field %s" % [name, k, key])
+	var wanted: String = str(step.get("skill", ""))
+	var by_tag: PackedInt32Array = []
+	var by_id: PackedInt32Array = []
+	for i: int in skills.size():
+		var skill: Dictionary = skills[i]
+		if str(skill.get("tag", "")) == wanted:
+			by_tag.append(i)
+		if str(skill.get("id", "")) == wanted:
+			by_id.append(i)
+	var found: PackedInt32Array = by_tag if not by_tag.is_empty() else by_id
+	if found.size() != 1:
+		problems.append(
+			(
+				"%s: step %d skill %s %s"
+				% [
+					name,
+					k,
+					wanted,
+					"not in this table" if found.is_empty() else "is ambiguous (use tag)"
+				]
+			)
+		)
+		return
+	step["index"] = found[0]
+	var kind: String = str((skills[found[0]] as Dictionary).get("id", ""))
+	var at: String = str(step.get("at", ""))
+	if step.has("at") and not SEQUENCE_AT.has(at):
+		problems.append("%s: step %d at must be one of %s" % [name, k, ", ".join(SEQUENCE_AT)])
+	elif step.has("at") and not AT_SKILLS.has(kind):
+		problems.append("%s: step %d at only works on %s" % [name, k, ", ".join(AT_SKILLS)])
+	elif k == 0 and at == AT_END:
+		problems.append("%s: the first step has no previous end" % name)
+	var delay: Variant = step.get("delay", 0.0)
+	if not (delay is float or delay is int) or float(delay) < 0.0:
+		problems.append("%s: step %d delay must be a number >= 0" % [name, k])
+	elif k == 0 and float(delay) > 0.0:
+		problems.append("%s: the first step has no delay" % name)
 
 
 ## big：頭目（BOSS_OWN_PARAMS 沒寫就不套預設值）。

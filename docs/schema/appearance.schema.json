@@ -113,7 +113,10 @@
 			"description": "怪物的外框（第二道材質，只畫在輪廓外圍）。沒列出的階級沒有外框。",
 			"type": "object",
 			"additionalProperties": false,
-			"required": ["ranks", "windup_color", "windup_mix", "windup_width_scale"],
+			"required": [
+				"ranks", "windup_color", "windup_mix", "windup_width_scale", "windup_scale", "windup_pulse_period",
+				"transition_color", "transition_flash_period", "transition_width_scale"
+			],
 			"properties": {
 				"ranks": {
 					"description": "依階級（EnemyManager.RANK_IDS）的外框。",
@@ -135,6 +138,55 @@
 					"description": "出招預備時外框寬度的倍數。",
 					"x-impact": "調高 → 出招前外框更粗。",
 					"type": "number", "minimum": 1
+				},
+				"windup_scale": {
+					"description": "頭目與災主出招預備時身體縮放脈動的上限（從 1 開始，在 1～這個值之間來回；SX-20 預讀）。",
+					"x-spec": "SX-20",
+					"x-impact": "調高 → 預備時身體脹得更明顯；太大會蓋住預警範圍的邊。",
+					"type": "number", "minimum": 1, "maximum": 1.5
+				},
+				"windup_pulse_period": {
+					"description": "預備時身體縮放脈動的週期；0 = 不脈動。",
+					"x-unit": "秒",
+					"x-impact": "調低 → 脈動更急促。",
+					"type": "number", "minimum": 0
+				},
+				"transition_color": {"$ref": "#/definitions/color", "description": "頭目換階段站定演出時外框閃爍到的顏色（SX-20）。"},
+				"transition_flash_period": {
+					"description": "換階段演出時外框閃爍的週期；0 = 不閃。",
+					"x-unit": "秒",
+					"x-impact": "調低 → 閃得更快、更顯眼。",
+					"type": "number", "minimum": 0
+				},
+				"transition_width_scale": {
+					"description": "換階段演出時外框寬度的倍數。",
+					"x-impact": "調高 → 換階段時外框更粗。",
+					"type": "number", "minimum": 1
+				}
+			}
+		},
+		"boss_tell": {
+			"description": "頭目連續技的起手預告（SX-20 預讀）：起手預告期間頭頂的符文閃光（灰盒是一片面向鏡頭的方形）。",
+			"x-spec": "SX-20",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["color", "size", "height", "flashes"],
+			"properties": {
+				"color": {"$ref": "#/definitions/color", "description": "符文的顏色。"},
+				"size": {
+					"description": "符文的邊長。",
+					"x-unit": "公尺",
+					"x-impact": "調高 → 起手預告更顯眼。",
+					"type": "number", "minimum": 0.1, "maximum": 5
+				},
+				"height": {
+					"description": "符文離頭頂的高度。",
+					"x-unit": "公尺",
+					"type": "number", "minimum": 0, "maximum": 5
+				},
+				"flashes": {
+					"description": "起手預告期間閃幾下（亮度從 0 到 1 再回 0 算一下）。",
+					"type": "integer", "minimum": 1, "maximum": 6
 				}
 			}
 		}

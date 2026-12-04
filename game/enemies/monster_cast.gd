@@ -24,6 +24,8 @@ extends RefCounted
 ## 多波彈幕只有第一個有貼身範圍（貼身時剛好一下）；環沒有（內圈本來就是安全區）。
 ## track（秒）> 0 的招：預備期間扇形與衝撞的方向、撲擊與「打玩家位置」的重擊位置一直跟著玩家，
 ## 到出招前 track 秒才鎖定（撲擊至少在起跳時鎖定）。衝撞與撲擊照鎖定時的方向與位置出招。
+## 連續技的一步可以指定施放位置（anchor，BossController 依 at 給）：ANCHOR_POINT = 圓心固定在 point
+## （重擊、撲擊的落點、落石與毒池的中心；不追蹤），ANCHOR_PLAYER = 重擊打玩家的位置（照 track 追蹤）。
 ## battle 只當參數傳進來，不保存。同一個物件可以重複使用（召喚物的紀錄跨招保留）。
 
 ## 收招後恢復追擊前的停頓（秒）。
@@ -36,6 +38,12 @@ const SUMMON_MARK_RADIUS: float = 0.6
 const PROJECTILE_RANGE: float = 18.0
 ## 閃離被擋住時依序試的方向（離開玩家的方向轉幾度）。
 const BLINK_TURNS_DEG: PackedFloat32Array = [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0]
+## 施放位置：照招式自己的寫法、固定在一點、玩家。
+const ANCHOR_DEFAULT: int = 0
+const ANCHOR_POINT: int = 1
+const ANCHOR_PLAYER: int = 2
+## 出完後以頭目當下的位置當終點的招（會移動自己）。
+const MOVING_SKILLS: PackedStringArray = ["line_charge", "pounce", "blink"]
 
 ## 正在預備（begin 之後、出招之前）。
 var active: bool = false
@@ -63,6 +71,8 @@ var _main: HazardField.Hazard = null
 var _damaging: Array[HazardField.Hazard] = []
 ## 追蹤到這個時間點（預備開始起算）；不追蹤時是 0。
 var _lock_at: float = 0.0
+## 重擊與撲擊的位置是否跟著玩家（施放位置固定時不跟）。
+var _follows_player: bool = false
 var _guard_reach: float = 0.0
 ## 多波彈幕：總波數、波與波的間隔、已經射出的波數。
 var _waves: int = 1
@@ -73,14 +83,17 @@ var _summons: Dictionary[String, PackedInt32Array] = {}
 
 
 ## 開始預備：放預警範圍、讓怪原地停住。index：施放者在 EnemyManager 的索引。
-## tempo：預備時間的倍數；guard：貼身範圍（身體半徑之外再加的距離，0 = 沒有）。
+## tempo：預備時間的倍數；guard：貼身範圍（身體半徑之外再加的距離，0 = 沒有）；
+## anchor、point：施放位置（ANCHOR_*）。
 func begin(
 	battle: Battle,
 	index: int,
 	data: Dictionary,
 	scale: float,
 	tempo: float = 1.0,
-	guard: float = 0.0
+	guard: float = 0.0,
+	anchor: int = ANCHOR_DEFAULT,
+	point: Vector2 = Vector2.ZERO
 ) -> void:
 	skill = data
 	damage_scale = scale
@@ -105,7 +118,15 @@ func begin(
 	_wave_spacing = 0.0
 	_waves_fired = 0
 	_aim = (player - position).normalized() if player != position else Vector2.RIGHT
-	_target = player
+	_target = point if anchor == ANCHOR_POINT else player
+	var kind: String = str(skill.get("id", ""))
+	_follows_player = (
+		anchor == ANCHOR_PLAYER
+		or (
+			anchor == ANCHOR_DEFAULT
+			and (kind == "pounce" or str(skill.get("target", "")) == "player")
+		)
+	)
 	attacker = enemies.types[index]
 	source = battle.damage_taken.source_id(
 		enemies.type_ids[enemies.types[index]], str(skill.get("id", ""))
@@ -116,6 +137,8 @@ func begin(
 	match str(skill.get("id", "")):
 		"slam":
 			var center: Vector2 = position if str(skill.get("target", "self")) == "self" else player
+			if anchor != ANCHOR_DEFAULT:
+				center = _target
 			hazard = _slam_at(battle, center, damage)
 			_followups = maxi(0, int(skill.get("count", 1)) - 1)
 			_next_followup = float(skill.get("spacing", 0.0))
@@ -139,7 +162,7 @@ func begin(
 				damage
 			)
 		"pounce":
-			hazard = hazards.add_circle(player, float(skill.get("radius", 1.0)), _windup, damage)
+			hazard = hazards.add_circle(_target, float(skill.get("radius", 1.0)), _windup, damage)
 		"summon":
 			var amount: int = int(skill.get("count", 1))
 			var ring: float = float(skill.get("radius", 2.0))
@@ -156,7 +179,7 @@ func begin(
 				_wave_spacing = float(skill.get("wave_interval", 0.0)) * tempo
 				_duration = _windup + _wave_spacing * (_waves - 1)
 		"rockfall", "pool":
-			hazard = _scatter_hazards(battle, player, position, damage)
+			hazard = _scatter_hazards(battle, _target, position, damage)
 		"blink":
 			hazard = hazards.add_circle(position, float(skill.get("radius", 1.0)), _windup, damage)
 	if hazard != null:
@@ -164,6 +187,20 @@ func begin(
 		_mark_damaging(hazard, position)
 	# 預備期間原地不動（撲擊與衝鋒到時候另外下指令）。
 	enemies.command(index, Vector2.ZERO, _duration)
+
+
+## 預備經過的秒數（預讀的身體脈動用）。
+func elapsed() -> float:
+	return _elapsed
+
+
+## 這一招的終點（連續技下一步的 at = end）：會移動自己的招（衝撞、撲擊、閃離）是施放者當下的位置，
+## 其他有圓心的招是第一個範圍的圓心，再其次是施放者當下的位置。出完（而且移動停下）後呼叫。
+func end_point(enemies: EnemyManager, index: int) -> Vector2:
+	if not MOVING_SKILLS.has(str(skill.get("id", ""))) and _main != null:
+		if _main.shape == HazardField.SHAPE_CIRCLE or _main.shape == HazardField.SHAPE_RING:
+			return _main.origin
+	return enemies.positions[index]
 
 
 ## 前進一步（預備中）。回傳這一步是否出招（出招後 active 變回 false）。
@@ -208,11 +245,8 @@ func _track(battle: Battle, kind: String) -> void:
 		"cone", "line_charge":
 			_aim = (player - _main.origin).normalized()
 			_main.direction = _aim
-		"pounce":
-			_target = player
-			_main.origin = player
-		"slam":
-			if str(skill.get("target", "self")) == "player":
+		"pounce", "slam":
+			if _follows_player:
 				_target = player
 				_main.origin = player
 

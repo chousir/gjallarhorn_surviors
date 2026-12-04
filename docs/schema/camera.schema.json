@@ -95,6 +95,18 @@
 							"x-impact": "調大 → 怪生得更遠、走更久才到，節奏變慢（凍結基準與平衡矩陣都用它）；調小 → 剛生的怪可能入鏡。",
 							"type": "array", "minItems": 2, "maxItems": 2,
 							"items": {"type": "number", "minimum": 1}
+						},
+						"shake_strength": {
+							"description": "頭目換階段時鏡頭震動的幅度（SX-20；只移動鏡頭本身，不動焦點與邏輯視野）。沒寫或 0 = 不震。",
+							"x-spec": "SX-20",
+							"x-unit": "公尺",
+							"x-impact": "調大 → 換階段更有衝擊感，但太大會看不清預警。",
+							"type": "number", "minimum": 0, "maximum": 2
+						},
+						"shake_time": {
+							"description": "鏡頭震動的長度（幅度線性減到 0）。",
+							"x-unit": "秒",
+							"type": "number", "minimum": 0, "maximum": 2
 						}
 					}
 				}

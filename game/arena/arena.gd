@@ -87,6 +87,8 @@ var loot_view: LootView
 var pet_view: PetView = null
 ## 敵方投射物、頭目的預警範圍、定點防守的烽火圈。
 var threat_view: ThreatView
+## 頭目連續技的起手預告（頭頂符文）。
+var tell_view: BossTellView
 ## 靈異礦車（地圖有 hazards.ghost_carts 時；否則 null）。
 var cart_view: GhostCartView = null
 ## 局部濃霧的畫面（地圖有 hazards.fog_patches 時；否則 null）。
@@ -254,6 +256,10 @@ func _ready() -> void:
 	threat_view.name = "Threats"
 	add_child(threat_view)
 	threat_view.setup(battle, map.bounds)
+	tell_view = BossTellView.new()
+	tell_view.name = "BossTells"
+	add_child(tell_view)
+	tell_view.setup(battle)
 	if battle.map_hazards != null and battle.map_hazards.carts != null:
 		cart_view = GhostCartView.new()
 		cart_view.name = "GhostCarts"
@@ -518,6 +524,7 @@ func _process(frame_delta: float) -> void:
 			dodge_view.trigger(motor)
 		camera.follow(motor.position, delta)
 		battle.step(delta, view_frame())
+		_shake_on_phase_change()
 	_dodge_requested = false
 	var clock: int = Time.get_ticks_usec()
 	_enemy_view.sync()
@@ -529,6 +536,7 @@ func _process(frame_delta: float) -> void:
 	if pet_view != null:
 		pet_view.sync(delta)
 	threat_view.sync()
+	tell_view.sync()
 	if cart_view != null:
 		cart_view.sync(delta)
 	if fog_view != null:
@@ -550,6 +558,16 @@ func _process(frame_delta: float) -> void:
 		# 試煉場不結算（顯示重新開始按鈕）；有登入角色時另外給「返回號角堡」。
 		if proving and Session.has_character():
 			hud.result_panel.hub_button.visible = true
+
+
+## 頭目換階段的那一步鏡頭震一下（只移動鏡頭本身，不動焦點與邏輯視野）。
+func _shake_on_phase_change() -> void:
+	if battle.director == null:
+		return
+	for announcement: Dictionary in battle.director.announcements:
+		if str(announcement.get("kind", "")) == BossController.ANNOUNCE_PHASE:
+			camera.shake()
+			return
 
 
 ## 設定選單關閉時重新套用鏡頭設定（滾輪縮放、靈敏度、上下反轉）。

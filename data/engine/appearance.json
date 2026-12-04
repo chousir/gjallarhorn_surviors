@@ -78,8 +78,14 @@
 		},
 		"windup_color": "fff0f0",
 		"windup_mix": 0.55,
-		"windup_width_scale": 1.35
+		"windup_width_scale": 1.35,
+		"windup_scale": 1.08,
+		"windup_pulse_period": 0.6,
+		"transition_color": "ffffff",
+		"transition_flash_period": 0.2,
+		"transition_width_scale": 2.0
 	},
+	"boss_tell": {"color": "ffd36b", "size": 1.2, "height": 0.8, "flashes": 2},
 	"skin_color": "e0b896",
 	"default_hair_color": 1,
 	"default_outfit_color": 0

@@ -1,7 +1,10 @@
 extends AutoTestScenario
 ## boss_ai：頭目的狀態色預警、換階段的橫幅、玩家異常狀態的 HUD。
 ## 借用災主霜鬃的身體當一般頭目，招式換成測試用的：第一段水屬性、冰寒狀態的扇形（命中 → 緩速），
-## HP 降到一半後第二段火屬性、燃燒狀態的自身重擊（命中 → 燃燒）。各截一張預警與一張命中後的增益列。
+## HP 降到一半後第二段火屬性、燃燒狀態的自身重擊（命中 → 燃燒）。各截一張預警與一張命中後的增益列；
+## 換階段時截一張站定演出（外框閃爍）。
+## 最後換一隻只有連續技「衝撞 → 終點重擊」的頭目（SX-20 預讀）：截起手預告（頭上符文）、衝撞的預警、
+## 衝到底後在終點的重擊預警三個時刻。衝撞鎖定方向後把玩家往旁邊搬，讓它衝到底。
 ## 玩家測試無敵（照常挨打、HP 不掉）、迴避壓到 0、不攻擊；一般生成全部停止。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -28,6 +31,38 @@ const TEST_SKILLS: Dictionary = {
 	],
 }
 
+## 連續技：衝撞（不追蹤）→ 終點的自身重擊。
+const SEQUENCE_SKILLS: Dictionary = {
+	"id": BODY,
+	"rank": "miniboss",
+	"skills":
+	[
+		{
+			"id": "line_charge",
+			"element": "fire",
+			"status": "burn",
+			"windup": 1.2,
+			"length": 10.0,
+			"width": 2.4,
+			"dash_time": 0.5,
+		},
+		{"id": "slam", "target": "self", "radius": 4.0, "windup": 1.2, "element": "fire"},
+	],
+	"sequences":
+	[
+		{
+			"id": "charge_slam",
+			"weight": 10.0,
+			"steps": [{"skill": "line_charge"}, {"skill": "slam", "at": "end", "delay": 0.3}],
+		}
+	],
+}
+const SEQUENCE_OFFSET: Vector2 = Vector2(8.0, 0.0)
+## 起手預告截圖的進度（符文最亮的時候）。
+const TELL_SHOT: float = 0.25
+## 衝撞鎖定後玩家往旁邊搬的距離。
+const SIDESTEP: Vector2 = Vector2(0.0, 6.0)
+
 var _arena: Arena
 var _battle: Battle
 
@@ -53,7 +88,7 @@ func run() -> void:
 	_battle.stats.block.add_modifier(Modifier.flat(StatIds.EVASION_BONUS, -10.0, "boss_ai"))
 	if not check(not _battle.status_table.is_empty(), "有命中狀態表"):
 		return
-	var boss: BossController = _place_boss()
+	var boss: BossController = _place_boss(TEST_SKILLS, _battle.motor.position + BOSS_OFFSET)
 	if not check(boss != null, "頭目登場"):
 		return
 	await _wait_hazard("chill")
@@ -70,6 +105,9 @@ func run() -> void:
 		await wait_frames(1)
 		waited += get_process_delta_time()
 	check_equal(boss.phase, 1, "HP 40%：進入第二段")
+	check(boss.is_transitioning(), "換階段：站定演出")
+	await wait_frames(6)
+	await screenshot("02b_phase_transition")
 	var phase_text: String = tr("UI_BOSS_PHASE") % tr(EventHud.monster_name_key(BODY))
 	check_equal(_arena.hud.event_hud.banner_text, phase_text, "換階段的橫幅")
 	await _wait_hazard("burn")
@@ -79,21 +117,81 @@ func run() -> void:
 	check(_battle.player_statuses.active.has("burn"), "火元素命中：燃燒")
 	check(_debuff_shown("PLAYER_STATUS_BURN"), "增益列顯示「燃燒」")
 	await screenshot("04_burn_on_hud")
+	await _sequence()
 
 
-## 用測試的招式表放一隻頭目在玩家右邊（災主的身體、一般頭目的身分，打不死也不通關）。
-func _place_boss() -> BossController:
+## 連續技的三個時刻：起手預告、衝撞預警、終點的重擊預警。
+func _sequence() -> void:
+	_battle.enemies.clear()
+	_battle.player_statuses.active.clear()
+	_battle.hazards.clear()
+	var boss: BossController = _place_boss(
+		SEQUENCE_SKILLS, _battle.motor.position + SEQUENCE_OFFSET
+	)
+	if not check(boss != null, "連續技的頭目登場"):
+		return
+	await _wait_until(func() -> bool: return boss.state == BossController.STATE_TELL)
+	check_equal(boss.sequence_index, 0, "挑到連續技")
+	await _wait_until(func() -> bool: return boss.state_progress() >= TELL_SHOT)
+	check_equal(_arena.tell_view.visible_count(), 1, "頭上的符文")
+	await screenshot("05_sequence_tell")
+	await _wait_until(func() -> bool: return _main_hazard(HazardField.SHAPE_LINE) != null)
+	var start: Vector2 = _battle.enemies.positions[boss.index_in(_battle.enemies)]
+	await _wait_until(
+		func() -> bool: return _main_hazard(HazardField.SHAPE_LINE).progress() >= SHOT_PROGRESS
+	)
+	await screenshot("06_sequence_charge")
+	_battle.motor.position += SIDESTEP
+	await _wait_until(
+		func() -> bool:
+			return (
+				boss.state == BossController.STATE_WINDUP
+				and str(boss.current_attack().get("id", "")) == "slam"
+			)
+	)
+	var slam: HazardField.Hazard = _main_hazard(HazardField.SHAPE_CIRCLE)
+	if not check(slam != null, "終點的重擊預警"):
+		return
+	var stop: Vector2 = _battle.enemies.positions[boss.index_in(_battle.enemies)]
+	check(slam.origin.distance_to(stop) < 0.01, "重擊在頭目停下的位置")
+	check(slam.origin.distance_to(start) > 6.0, "衝到底（%.1f 公尺）" % slam.origin.distance_to(start))
+	await _wait_until(func() -> bool: return slam.progress() >= SHOT_PROGRESS)
+	await screenshot("07_sequence_end_slam")
+	await _wait_until(func() -> bool: return boss.sequences_done >= 1)
+	check_equal(boss.attacks_done, 1, "整串算一招")
+
+
+## 還沒結算、有傷害的這種形狀的預警（最新的那個）。
+func _main_hazard(shape: int) -> HazardField.Hazard:
+	var found: HazardField.Hazard = null
+	for hazard: HazardField.Hazard in _battle.hazards.hazards:
+		if hazard.shape == shape and hazard.damage > 0.0 and not hazard.resolved:
+			found = hazard
+	return found
+
+
+func _wait_until(done: Callable) -> void:
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT and not done.call():
+		await wait_frames(1)
+		waited += get_process_delta_time()
+	check(done.call(), "等到條件成立")
+
+
+## 用測試的招式表放一隻頭目在 at（災主的身體、一般頭目的身分，打不死也不通關）。
+func _place_boss(table: Dictionary, at: Vector2) -> BossController:
 	var type_index: int = _battle.enemies.type_index_of(BODY)
 	var resolver: MonsterAbilities = MonsterAbilities.new(GameData.monster_abilities)
-	var resolved: Dictionary = resolver.resolve(TEST_SKILLS.duplicate(true), {})
+	var resolved: Dictionary = resolver.resolve(table.duplicate(true), {})
 	if not check(resolver.problems.is_empty(), "測試招式沒有問題：%s" % [resolver.problems]):
 		return null
 	var data: Dictionary = (_battle.roster[type_index] as Dictionary).duplicate(true)
 	data["rank"] = "miniboss"
 	data["skills"] = resolved["skills"]
-	data["phases"] = resolved["phases"]
+	data["phases"] = resolved.get("phases", [])
+	data[MonsterAbilities.SEQUENCES] = resolved.get(MonsterAbilities.SEQUENCES, [])
 	_battle.roster[type_index] = data
-	return _battle.director.place_boss(_battle, BODY, _battle.motor.position + BOSS_OFFSET)
+	return _battle.director.place_boss(_battle, BODY, at)
 
 
 ## 等到帶這個命中狀態的預警、進度過半。

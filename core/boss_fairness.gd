@@ -18,6 +18,10 @@ extends RefCounted
 ## 其餘不公平。
 ## 連招（combo）、重擊的 count、彈幕的波：段與段之間的空檔不少於 min_gap；要衝刺的招連續落下時，
 ## 間隔不少於衝刺冷卻 + dash_margin（否則算不公平）。不同招之間的輪替不在這裡檢查。
+## 連續技（sequences）：每一步的招本來就在招式表裡、照上面評估；另外檢查步與步之間：上一步落下
+## （最後一段結算）到下一步的預警出現 = 收尾的移動（settle_time）+ delay × tempo，不少於 min_gap；
+## 整串裡相鄰兩次「要衝刺」的落下（跨步）間隔不少於衝刺冷卻 + dash_margin。
+## settle_time 與 sequence_delay 也是 BossController 排程用的規則（同一份）。
 
 const CLASS_WALK: int = 0
 const CLASS_DASH: int = 1
@@ -146,6 +150,97 @@ static func volley_escape(
 	return best
 
 
+## 一招出完後頭目還在移動的時間（衝撞沿長條衝到底）；連續技的下一步等它停下來才開始算 delay。
+static func settle_time(skill: Dictionary) -> float:
+	if str(skill.get("id", "")) == "line_charge":
+		return float(skill.get("dash_time", 0.0))
+	return 0.0
+
+
+## 連續技一步的 delay（秒）：跟連招間隔一樣乘上階段的節奏倍數。
+static func sequence_delay(step: Dictionary, tempo: float) -> float:
+	return float(step.get("delay", 0.0)) * tempo
+
+
+## 一招（含連招的每一段、重擊補圓）從預警出現起算的各次落下時間，與出完的時間（最後一段結算）。
+## 回傳 [落下時間（PackedFloat32Array）, 出完的時間]；彈幕的後幾波不算落下（另外檢查）。
+static func cast_timeline(skill: Dictionary, tempo: float) -> Array:
+	var windup: float = float(skill.get("windup", 0.0)) * tempo
+	var segment: float = windup
+	var landings: PackedFloat32Array = [windup]
+	if str(skill.get("id", "")) == "slam" and int(skill.get("count", 1)) > 1:
+		var spacing: float = float(skill.get("spacing", 0.0))
+		for j: int in range(1, int(skill.get("count", 1))):
+			landings.append(windup + spacing * j)
+		segment = windup + spacing * (int(skill.get("count", 1)) - 1)
+	elif str(skill.get("id", "")) == "barrage":
+		segment = (
+			windup
+			+ (
+				float(skill.get("wave_interval", 0.0))
+				* tempo
+				* (maxi(1, int(skill.get("waves", 1))) - 1)
+			)
+		)
+	var combo: Dictionary = skill.get("combo", {})
+	var repeat: int = maxi(1, int(combo.get("repeat", 1)))
+	var interval: float = float(combo.get("interval", 0.0)) * tempo
+	var one: PackedFloat32Array = landings.duplicate()
+	var finish: float = segment
+	for r: int in range(1, repeat):
+		var start: float = (segment + interval) * r
+		for t: float in one:
+			landings.append(start + t)
+		finish = start + segment
+	return [landings, finish]
+
+
+## 一個連續技的步間問題。skills：同一張招式表（展開後）；classes：每一招的分類（-1 = 沒有傷害範圍）。
+static func sequence_problems(
+	sequence: Dictionary, skills: Array, classes: PackedInt32Array, tempo: float, config: Dictionary
+) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var min_gap: float = float(config[KEY_MIN_GAP])
+	var dash_gap: float = float(config[KEY_DASH_COOLDOWN]) + float(config[KEY_DASH_MARGIN])
+	var steps: Array = sequence.get("steps", [])
+	var clock: float = 0.0
+	var last_dash: float = -INF
+	var last_dash_step: int = -1
+	for k: int in steps.size():
+		var step: Dictionary = steps[k]
+		var index: int = int(step.get("index", -1))
+		if index < 0 or index >= skills.size():
+			continue
+		var skill: Dictionary = skills[index]
+		if k > 0:
+			var previous: Dictionary = skills[int((steps[k - 1] as Dictionary).get("index", 0))]
+			var gap: float = settle_time(previous) + sequence_delay(step, tempo)
+			if gap < min_gap - EPSILON:
+				problems.append(
+					"step %d: %.2f s after the previous step lands, too short" % [k, gap]
+				)
+			clock += gap
+		var timeline: Array = cast_timeline(skill, tempo)
+		if classes[index] == CLASS_DASH:
+			for landing: float in timeline[0]:
+				var at: float = clock + landing
+				if (
+					last_dash_step >= 0
+					and last_dash_step != k
+					and at - last_dash < dash_gap - EPSILON
+				):
+					problems.append(
+						(
+							"step %d: needs a dash %.2f s after step %d's dash"
+							% [k, at - last_dash, last_dash_step]
+						)
+					)
+				last_dash = at
+				last_dash_step = k
+		clock += float(timeline[1])
+	return problems
+
+
 ## 走得掉、要衝刺、不公平（CLASS_*）。
 static func classify(distance: float, available: float, config: Dictionary) -> int:
 	var speed: float = float(config[KEY_SPEED])
@@ -220,18 +315,29 @@ static func evaluate(
 
 ## 一隻頭目的全部招式（登場時的招式表與各階段）：[{monster, phase, index, skill, class, distance,
 ## available, problems}]；phase 0 是登場時的招式表。沒有傷害範圍的招不列。
+## 連續技一串一列：{monster, phase, index, skill = "sequence <id>", class = CLASS_UNFAIR 或 CLASS_WALK,
+## problems}（只看步間；每一步的招在自己那一列）。
 static func monster_rows(monster: Dictionary, config: Dictionary) -> Array[Dictionary]:
-	var tables: Array[Array] = [[1.0, monster.get("skills", [])]]
+	var tables: Array[Array] = [
+		[1.0, monster.get("skills", []), monster.get(MonsterAbilities.SEQUENCES, [])]
+	]
 	for phase: Variant in monster.get("phases", []):
+		var entry: Dictionary = phase
 		tables.append(
-			[float((phase as Dictionary).get("tempo", 1.0)), (phase as Dictionary)["skills"]]
+			[
+				float(entry.get("tempo", 1.0)),
+				entry["skills"],
+				entry.get(MonsterAbilities.SEQUENCES, [])
+			]
 		)
 	var rows: Array[Dictionary] = []
 	var radius: float = float(monster.get("radius", 0.0))
 	for p: int in tables.size():
 		var skills: Array = tables[p][1]
+		var classes: PackedInt32Array = []
 		for i: int in skills.size():
 			var row: Dictionary = evaluate(skills[i], float(tables[p][0]), radius, config)
+			classes.append(-1 if row.is_empty() else int(row["class"]))
 			if row.is_empty():
 				continue
 			row["monster"] = str(monster.get("id", ""))
@@ -252,6 +358,27 @@ static func monster_rows(monster: Dictionary, config: Dictionary) -> Array[Dicti
 				)
 				row["problems"] = problems
 			rows.append(row)
+		var sequences: Array = tables[p][2]
+		for i: int in sequences.size():
+			var sequence: Dictionary = sequences[i]
+			var found: PackedStringArray = sequence_problems(
+				sequence, skills, classes, float(tables[p][0]), config
+			)
+			(
+				rows
+				. append(
+					{
+						"monster": str(monster.get("id", "")),
+						"phase": p,
+						"index": i,
+						"skill": "sequence %s" % sequence.get("id", ""),
+						"class": CLASS_UNFAIR if not found.is_empty() else CLASS_WALK,
+						"distance": 0.0,
+						"available": 0.0,
+						"problems": found,
+					}
+				)
+			)
 	return rows
 
 

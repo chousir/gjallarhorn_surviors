@@ -2,16 +2,16 @@
 
 > 唯一的交接檔，每個工作包結束時更新。只寫還沒解決的事；已回覆、已修正的刪掉（完成紀錄看 git log）。
 > 大小上限 12 KB，由閘門 `test_gate_status` 檢查。
-> worktree branch phase07-pilot 在試作 3D 模型，所以有些東西 main 不用管
+> worktree branch phase07-pilot 在階段 7試作 3D 模型(由agy執行)，所以有些東西 main 不用管，後續該 worktree 會合併回去 main，main 做到階段 6 結束就停。
 
 ## 目前位置
 
 - **階段**：1～6、3A、3B、6A～6G 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；回歸 `phase-06d/06e/06f/06g-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的工作包。
-- **下一個工作包**：**WP6H.2** 連續技與預讀（`phase-06h-boss-challenge.md`）。頭目招式要過閘門 `test_gate_boss_fairness`。順序 6H（剩 6）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- **下一個工作包**：**WP6H.3** 防秒殺與擊殺時間（`phase-06h-boss-challenge.md`）。頭目招式要過閘門 `test_gate_boss_fairness`。順序 6H（剩 5）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- 頭目連續技（SX-40）：`sequences`（`data/README.md`）；換階段演出 `BossController.is_transitioning()`（6H.3 的傷害作廢接這裡）。現行頭目還沒有連續技。測試共用 `tests/fixtures/boss_test.gd`。
 - 屬性與種族（SX-38）：`combat/elements.json`；狀態 `monsters/statuses.json`（招式寫 `status`）；相剋 `TypeMultipliers`（新的傷害路徑要給 `HitLog.strike` 技能的 `element`）；抗性 `PlayerResists`（承傷每下帶攻擊方種類與屬性）。
-- 3D 地形與鏡頭的評估 `docs/reports/3d-terrain-evaluation.md`。
-- 鏡頭：`CameraMath`、`ViewFrame`（yaw 0 回傳原值）；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。生怪全收 `ViewFrame`，遊戲內來自 `Arena.view_frame()`（跟著鏡頭的 yaw）。`FollowCamera` 遠征與主城都能操作，WASD 相對鏡頭；鏡頭設定在帳號檔的 `settings`。
-- 閃避（SX-37）：職業檔 `dodge`、`DodgeRules`、`PlayerMotor.try_dodge`、`Battle.move_player` 的 `dodge`（拒絕數 `dodge_denials`）；`Arena` 讀事件（別改查 `Input`）。無敵 `PlayerMotor.is_invulnerable()`，承傷只有 `Battle._take_hits`、`_take_status_ticks`、`MapHazards.apply_player_hits` 三處（新的扣血路徑要接上）。bot 的閃避門檻在 `tools/balance_profiles.json` 的 `bot_dodge`（不閃避的對照見 `dev-notes.md`）。
+- 鏡頭：`CameraMath`、`ViewFrame`；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。生怪全收 `ViewFrame`，遊戲內來自 `Arena.view_frame()`（跟著鏡頭的 yaw）。`FollowCamera` 遠征與主城都能操作，WASD 相對鏡頭。
+- 閃避（SX-37）：職業檔 `dodge`、`DodgeRules`、`PlayerMotor.try_dodge`、`Battle.move_player` 的 `dodge`；`Arena` 讀事件（別改查 `Input`）。無敵 `PlayerMotor.is_invulnerable()`，承傷只有 `Battle._take_hits`、`_take_status_ticks`、`MapHazards.apply_player_hits` 三處（新的扣血路徑要接上）。bot 的閃避門檻在 `tools/balance_profiles.json` 的 `bot_dodge`。
 - 調參指南 `docs/BALANCE_GUIDE.md` 由 `tools/gen_balance_guide.gd` 從 `docs/schema/` 產生（不要手改）。凍結快照是 WP6B.11 之後的新規則；測舊行為要明確帶舊參數。
 - 調參工作台 `tools/balance_workbench.html`：資料改了重跑 `tools/build_workbench.gd`；改了公式程式要同步改 `tools/workbench/wb_formulas.js`（`check.ps1` 會擋）。
 - 掉落（WP6D.3）：卡片另乘發現率（上限 `caps.card_discovery`）；「？？？」看 `PetKeeper.source_known`。
@@ -40,7 +40,9 @@
 
 **平衡的觀察項**（等試玩回饋）：6G 新詞條後通關 62 → 78（防具 HP 讓存活提高；照預設不改，選項在 `phase-06g-balance.md`）；6F 相剋後 59 → 62，火系變強、雷系變弱（地屬性怪多），霜鬃（水）讓火系災主戰慢約 15%；WP6E.8 無敵後 57 → 59；WP6E.7 bot 閃避後未練的劍士存活 10:48 → 7:19（backlog）；高滑桿守護最多、武器最少；挑釁佔守護傷害約 46%；20／108 局沒拿到神祇。
 
-**情境**：48 個（不含 `stress_600`），2026-11-29 重定基準後全跑通過（`phase-06b-balance.md`）；之後只重跑改到的（WP6E.7 重跑了鏡頭與閃避相關的 13 次）。
+**情境**：48 個（不含 `stress_600`），2026-11-29 重定基準後全跑通過（`phase-06b-balance.md`）；之後只重跑改到的。
+
+**頭目預讀（試玩）**：身體脈動、起手預告的方形、換階段閃爍與鏡頭震動的辨識度（只看過截圖）。
 
 **屬性（試玩）**：弱點黃字、被剋灰字的辨識度；頭目血條旁的屬性標籤。
 
@@ -55,7 +57,7 @@
 - WP6D.2：災主戰不清場（12:00 時場上約 180 隻原本的怪 + 災主）的難度（6D 試玩清單第 2 項）。
 - WP6C.1：災主戰 10 隻的難度（列入 6C 試玩清單第 3 項）；重置一次 100 碎銀在實際遊玩的花費感。
 - 劍士四個金框與魔法師四個金框的演出（破陣、迴旋刃舞、燎原、碎冰沒有專屬特效）。
-- WP6D.3：新掉率的掉落感（期望預設 2.0 件、0.40 張，滿難度 3.9 件、2.8 張）；蛋 10% 的節奏；真的打倒來源怪後「？？？」才顯示、頭目真的掉蛋（情境直接寫紀錄、機率換成 1）。
+- WP6D.3：新掉率的掉落感；蛋 10% 的節奏；真的打倒來源怪後「？？？」才顯示、頭目真的掉蛋。
 - 幼渡鴉的拾取範圍、松鼠的碎銀與發現率、幼狼的爆擊（WP6D.4）只有單元測試。
 - 狂戰怒吼冷卻 30 秒（WP6D.5）的節奏。
 - WP6D.6 外框辨識度、災主脈動（試玩第 4 項）。
@@ -66,8 +68,8 @@
 - 從主城出發進礦坑完整一局（解鎖：戰備值 150 + 通關灰燼原野）；鑽地、隱形、餘燼的手感；礦坑施法光源在暗處的效果；魔法師在礦坑的視線判定。
 - WP6B.6：數量卡到上限的節奏、投射物技能「目標」（必定穿透）的手感；數量卡不再附帶傷害。
 - WP6B.8：雙效神祇、藥水只在情境 `fortune_potions` 看過；完整一局的藥水頻率、三色好不好分、結算的「等級差」實際數字。
-- 未練角色的 bot 存活：劍士 9:09 → 5:20（WP6B.7～6B.8）→ 9:23（6C 之後）、魔法師約 5 分鐘，原因都未逐局驗證（`phase-06b-balance.md`）；技能欄提早滿的節奏。
-- WP6C.2 濃霧：出現頻率、霧的濃淡（每層 0.4）、霧裡突然冒出怪的感覺；水坑會不會太煩、灰盒好不好認。霧裡藏住的怪**仍會洩漏位置**：打中牠的傷害數字、技能特效、牠射出的投射物照常顯示（規劃書只要求藏怪物本體，沒有處理）。
+- 未練角色的 bot 存活（劍士 9:23、魔法師約 5 分鐘）原因未逐局驗證（`phase-06b-balance.md`）；技能欄提早滿的節奏。
+- WP6C.2 濃霧：出現頻率、霧的濃淡（每層 0.4）、霧裡突然冒出怪的感覺；水坑會不會太煩、灰盒好不好認。霧裡藏住的怪**仍會洩漏位置**：打中牠的傷害數字、技能特效、牠射出的投射物照常顯示。
 - 礦坑：溜怪難度、礦車與落石的預警與扣 20%；壓力測試出現過一幀 638 ms（原因未驗證）。
 
 **效能量測的雜訊**：`stress_600` 看各段耗時（`battle_avg_ms`），最低 FPS 每種模式至少跑兩次、每次都記（`phase-06a-data.md`）。

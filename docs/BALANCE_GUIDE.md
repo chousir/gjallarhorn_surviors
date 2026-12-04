@@ -110,6 +110,16 @@ data/engine/appearance.json：玩家角色的灰盒外觀選項（建立角色�
 | `enemy_outline.windup_color` | 字串 | 出招預備時外框往這個顏色混。 |  |  |  |  |
 | `enemy_outline.windup_mix` | 數字 | 出招預備時往 windup_color 混的比例（0 = 不變、1 = 完全變成 windup_color）。 |  | 0～1 | 調高 → 出招前的外框變化更明顯。 |  |
 | `enemy_outline.windup_width_scale` | 數字 | 出招預備時外框寬度的倍數。 |  | ≥ 1 | 調高 → 出招前外框更粗。 |  |
+| `enemy_outline.windup_scale` | 數字 | 頭目與災主出招預備時身體縮放脈動的上限（從 1 開始，在 1～這個值之間來回；SX-20 預讀）。 |  | 1～1.5 | 調高 → 預備時身體脹得更明顯；太大會蓋住預警範圍的邊。 | SX-20 |
+| `enemy_outline.windup_pulse_period` | 數字 | 預備時身體縮放脈動的週期；0 = 不脈動。 | 秒 | ≥ 0 | 調低 → 脈動更急促。 |  |
+| `enemy_outline.transition_color` | 字串 | 頭目換階段站定演出時外框閃爍到的顏色（SX-20）。 |  |  |  |  |
+| `enemy_outline.transition_flash_period` | 數字 | 換階段演出時外框閃爍的週期；0 = 不閃。 | 秒 | ≥ 0 | 調低 → 閃得更快、更顯眼。 |  |
+| `enemy_outline.transition_width_scale` | 數字 | 換階段演出時外框寬度的倍數。 |  | ≥ 1 | 調高 → 換階段時外框更粗。 |  |
+| `boss_tell` | 物件 | 頭目連續技的起手預告（SX-20 預讀）：起手預告期間頭頂的符文閃光（灰盒是一片面向鏡頭的方形）。 |  |  |  | SX-20 |
+| `boss_tell.color` | 字串 | 符文的顏色。 |  |  |  |  |
+| `boss_tell.size` | 數字 | 符文的邊長。 | 公尺 | 0.1～5 | 調高 → 起手預告更顯眼。 |  |
+| `boss_tell.height` | 數字 | 符文離頭頂的高度。 | 公尺 | 0～5 |  |  |
+| `boss_tell.flashes` | 整數 | 起手預告期間閃幾下（亮度從 0 到 1 再回 0 算一下）。 |  | 1～6 |  |  |
 
 ### 素質與衍生數值
 
@@ -167,6 +177,8 @@ data/engine/camera.json：戰鬥與主城的環繞鏡頭（主城可用 world/hu
 | `balance.camera.rotate_speed` | 數字 | 按住 Q／E 時鏡頭水平旋轉的速度。 | 度／秒 | ≥ 0.01 | 調大 → 鍵盤旋轉比較快。 |  |
 | `balance.camera.follow_rate` | 數字 | 跟隨速率：每幀靠近 1 − e^(−速率 × 幀時間) 的比例，與幀率無關。 | 每秒 | ≥ 0.1 | 調大 → 鏡頭跟得更緊；調小 → 更平滑但玩家會偏離畫面中心。 |  |
 | `balance.camera.logic_view_half` | 陣列 | 邏輯視野的 [半寬, 半高]（以鏡頭焦點為中心、跟著 yaw 旋轉的矩形；無頭模式以玩家為中心）。生怪、回收、事件與頭目的「畫面外」都以它為準。唯一的來源：程式與測試都由 ViewFrame.half_from 讀。 | 公尺 | 2 筆 | 調大 → 怪生得更遠、走更久才到，節奏變慢（凍結基準與平衡矩陣都用它）；調小 → 剛生的怪可能入鏡。 |  |
+| `balance.camera.shake_strength` | 數字 | 頭目換階段時鏡頭震動的幅度（SX-20；只移動鏡頭本身，不動焦點與邏輯視野）。沒寫或 0 = 不震。 | 公尺 | 0～2 | 調大 → 換階段更有衝擊感，但太大會看不清預警。 | SX-20 |
+| `balance.camera.shake_time` | 數字 | 鏡頭震動的長度（幅度線性減到 0）。 | 秒 | 0～2 |  |  |
 
 ### 職業
 
@@ -1076,6 +1088,8 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `fairness_reaction` | 數字 |
 | `fairness_min_gap` | 數字 |
 | `fairness_dash_margin` | 數字 |
+| `sequence_tell` | 數字 |
+| `phase_transition` | 數字 |
 
 ### `data/world/director.json` → `balance.spawner`
 
@@ -1216,7 +1230,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/economy/potions.json` | `_doc`、`potions` | `potion_drops` | potions.schema.json |
 | `data/economy/refine.json` | `ores` | `refine` | refine.schema.json |
 | `data/economy/trader.json` | — | `trader` | trader.schema.json |
-| `data/engine/appearance.json` | `genders`、`hair_colors`、`outfit_colors`、`damage_number_affinity`、`enemy_outline`、`skin_color`、`default_hair_color`、`default_outfit_color` | — | appearance.schema.json |
+| `data/engine/appearance.json` | `genders`、`hair_colors`、`outfit_colors`、`damage_number_affinity`、`enemy_outline`、`boss_tell`、`skin_color`、`default_hair_color`、`default_outfit_color` | — | appearance.schema.json |
 | `data/engine/camera.json` | `_doc` | `camera` | camera.schema.json |
 | `data/engine/crowd.json` | — | `navigation`、`enemies` | — |
 | `data/engine/effects.json` | — | `projectiles`、`damage_numbers` | — |

@@ -202,8 +202,20 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
   - `element`：這一招的屬性（`combat/elements.json`；沒寫就是無屬性，不繼承怪物的屬性）。`status`：命中玩家時給的異常狀態（`monsters/statuses.json` 的 `hit_statuses`；沒寫就不給）。預警用狀態的顏色，沒有狀態時用屬性的顏色。
   - `phases: [{"hp_below": 0.5, "skills": [...], "tempo": 0.85, "banner": "翻譯鍵"}]`：HP 低於一半換成這張招式表（整張換掉：要保留的第一段的招也要寫進去），冷卻與預警 × 0.85；`banner` 沒寫用通用的橫幅。
   - 召喚的上限依召喚的怪物種類分開算（第一段的屍鬼還活著時，第二段照樣能召喚弓手）。
+  - **連續技** `sequences`（寫在頭目上 = 登場時的招式表用，寫在 `phases` 的一段裡 = 那一段用；所以不寫 `phase`）：
+    ```json
+    "sequences": [
+      {"id": "charge_slam", "weight": 2.0, "cooldown": 8.0, "range": [4.0, 14.0],
+       "steps": [{"skill": "line_charge"}, {"skill": "slam", "at": "end", "delay": 0.3}]}
+    ]
+    ```
+    - `steps` 至少兩步；`skill` 是**同一張招式表**裡的招（寫 `id`；表裡有兩個同 `id` 的招時，在那招加 `"tag": "名字"`，步寫 tag）。步會照那一招的參數放（有 `combo` 就連完）；那一招本身也照常單獨出現在輪替裡。
+    - `at`：施放位置，只能寫在 `slam`、`pounce`、`rockfall`、`pool`——`self` 頭目當下的位置、`end` 上一步的終點（第一步不能寫）、`player` 玩家。
+    - `delay`：上一步落下（衝撞是衝完）後站定幾秒才放下一步，乘上階段的節奏；第一步不寫。
+    - `weight`、`cooldown`（整串一起算）、`range`（沒寫照第一步的招）同單招。第一步是召喚、召喚物還滿著時不挑；中間的召喚步召喚物滿了就跳過。
+    - 挑到後先「起手預告」`boss_ai.sequence_tell` 秒（頭上符文閃光），整串算一招。公式與時間軸在 `docs/design/03-formulas.md` 第 28 節；步間的空檔與衝刺間隔由閘門 `test_gate_boss_fairness` 檢查（第 27 節）。
   - 資料閘門：每張招式表（含每一段）都要有一招從距離 0 開始、範圍蓋到「身體半徑 + `boss_ai.close_reach`」。玩家貼在頭目身邊時，每招有傷害的範圍一律命中。
-- `monsters/abilities.json` 的平衡區段 `boss_ai.close_reach`：貼身一律命中的距離（加在身體半徑上）。`fairness_reaction`、`fairness_min_gap`、`fairness_dash_margin`：頭目招式公平性的反應餘裕、連招空檔下限、衝刺間隔餘裕（秒；`core/boss_fairness.gd`、閘門 `test_gate_boss_fairness`，改了頭目招式要讓閘門過）。
+- `monsters/abilities.json` 的平衡區段 `boss_ai.close_reach`：貼身一律命中的距離（加在身體半徑上）。`fairness_reaction`、`fairness_min_gap`、`fairness_dash_margin`：頭目招式公平性的反應餘裕、連招空檔下限、衝刺間隔餘裕（秒；`core/boss_fairness.gd`、閘門 `test_gate_boss_fairness`，改了頭目招式要讓閘門過）。`sequence_tell`：連續技的起手預告秒數；`phase_transition`：換階段站定演出的秒數。預讀的畫面（身體脈動、換階段外框、符文）在 `engine/appearance.json` 的 `enemy_outline`、`boss_tell`，鏡頭震動在 `engine/camera.json`。
 - `monsters/statuses.json`：只有平衡區段——`hit_statuses`（狀態 ID → 預警顏色 `color` 與給玩家的 `effect`）、`player_statuses`（持續傷害的間隔 `tick`、定身上限 `root_max`）。新增一種持續傷害時也要在 `strings/zh_TW.csv` 加狀態名 `PLAYER_STATUS_<kind>`。
 - 每隻怪都要寫 `race`（種族）與 `element`（怪物本身的屬性）。
 - 想改某種技能的預設值（所有用它、又沒覆寫的怪都會變），改 `monsters/abilities.json`；只改一隻怪就在那隻怪的 `skills` 裡覆寫。
