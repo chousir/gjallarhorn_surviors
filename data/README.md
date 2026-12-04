@@ -203,7 +203,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
   - `phases: [{"hp_below": 0.5, "skills": [...], "tempo": 0.85, "banner": "翻譯鍵"}]`：HP 低於一半換成這張招式表（整張換掉：要保留的第一段的招也要寫進去），冷卻與預警 × 0.85；`banner` 沒寫用通用的橫幅。
   - 召喚的上限依召喚的怪物種類分開算（第一段的屍鬼還活著時，第二段照樣能召喚弓手）。
   - 資料閘門：每張招式表（含每一段）都要有一招從距離 0 開始、範圍蓋到「身體半徑 + `boss_ai.close_reach`」。玩家貼在頭目身邊時，每招有傷害的範圍一律命中。
-- `monsters/abilities.json` 的平衡區段 `boss_ai.close_reach`：貼身一律命中的距離（加在身體半徑上）。
+- `monsters/abilities.json` 的平衡區段 `boss_ai.close_reach`：貼身一律命中的距離（加在身體半徑上）。`fairness_reaction`、`fairness_min_gap`、`fairness_dash_margin`：頭目招式公平性的反應餘裕、連招空檔下限、衝刺間隔餘裕（秒；`core/boss_fairness.gd`、閘門 `test_gate_boss_fairness`，改了頭目招式要讓閘門過）。
 - `monsters/statuses.json`：只有平衡區段——`hit_statuses`（狀態 ID → 預警顏色 `color` 與給玩家的 `effect`）、`player_statuses`（持續傷害的間隔 `tick`、定身上限 `root_max`）。新增一種持續傷害時也要在 `strings/zh_TW.csv` 加狀態名 `PLAYER_STATUS_<kind>`。
 - 每隻怪都要寫 `race`（種族）與 `element`（怪物本身的屬性）。
 - 想改某種技能的預設值（所有用它、又沒覆寫的怪都會變），改 `monsters/abilities.json`；只改一隻怪就在那隻怪的 `skills` 裡覆寫。

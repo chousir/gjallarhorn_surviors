@@ -244,7 +244,7 @@
 							"cooldown": 7.0,
 							"combo": {
 								"repeat": 3.0,
-								"interval": 0.35
+								"interval": 0.4
 							}
 						},
 						{
@@ -470,7 +470,7 @@
 							"status": "poison",
 							"range": [0.0, 12.0],
 							"target": "player",
-							"windup": 0.9,
+							"windup": 1.2,
 							"radius": 3.2,
 							"damage": 60.0,
 							"pool_duration": 4.0,
@@ -719,7 +719,7 @@
 							"element": "water",
 							"status": "chill",
 							"range": [4.0, 16.0],
-							"windup": 0.8,
+							"windup": 1.25,
 							"radius": 3.5,
 							"damage": 82.0,
 							"cooldown": 8.0,

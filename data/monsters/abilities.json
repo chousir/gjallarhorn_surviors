@@ -211,6 +211,6 @@
 		}
 	],
 	"balance": {
-		"boss_ai": {"close_reach": 1.2}
+		"boss_ai": {"close_reach": 1.2, "fairness_reaction": 0.25, "fairness_min_gap": 0.3, "fairness_dash_margin": 0.5}
 	}
 }

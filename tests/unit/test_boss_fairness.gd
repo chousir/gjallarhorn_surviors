@@ -1,0 +1,195 @@
+extends GutTest
+## 頭目招式的公平性模型（BossFairness，SX-20）：各形狀最壞位置的逃離距離（向量；落石與扇形的參考值
+## 由另一套逐方向步進的算法算出）、分類、連招與補圓的間隔規則；現行資料上逃不掉要衝刺的重擊
+## 和規劃書（phase-06h-boss-challenge.md 第 2 節）的表一致。全部頭目沒有不公平的招在閘門
+## test_gate_boss_fairness 檢查。
+
+const TOLERANCE: float = 0.0001
+## 扇形沿中軸取樣的步長造成的誤差上限。
+const CONE_TOLERANCE: float = 0.01
+## 參考值（逐方向步進 0.005 公尺）的誤差上限。
+const MARCH_TOLERANCE: float = 0.006
+const PAD: float = 0.45
+
+
+func _config() -> Dictionary:
+	return {
+		BossFairness.KEY_SPEED: 5.0,
+		BossFairness.KEY_PAD: PAD,
+		BossFairness.KEY_DASH_DISTANCE: 4.0,
+		BossFairness.KEY_DASH_TIME: 0.15,
+		BossFairness.KEY_DASH_COOLDOWN: 4.0,
+		BossFairness.KEY_REACTION: 0.25,
+		BossFairness.KEY_MIN_GAP: 0.3,
+		BossFairness.KEY_DASH_MARGIN: 0.5,
+		BossFairness.KEY_CLOSE_REACH: 1.2,
+	}
+
+
+func _live_config() -> Dictionary:
+	return BossFairness.config_from(
+		GameData.balance, GameData.get_class_data("swordsman").get("dodge", {})
+	)
+
+
+func test_config_reads_data() -> void:
+	var config: Dictionary = _live_config()
+	for key: String in _config():
+		assert_true(config.has(key), "config 有 %s" % key)
+	assert_gt(float(config[BossFairness.KEY_SPEED]), 0.0, "移速")
+	assert_gt(float(config[BossFairness.KEY_DASH_DISTANCE]), 0.0, "劍士衝刺距離")
+	assert_gt(float(config[BossFairness.KEY_REACTION]), 0.0, "反應餘裕在資料裡")
+
+
+func test_circle_and_ring() -> void:
+	assert_almost_eq(BossFairness.circle_escape(3.0, 0.0, PAD), 3.45, TOLERANCE, "圓：半徑 + 身體")
+	assert_almost_eq(BossFairness.circle_escape(8.0, 3.0, PAD), 2.95, TOLERANCE, "環：中線")
+
+
+func test_cone() -> void:
+	# 沒有貼身範圍：最壞在中軸 d = R ÷ (1 + sin θ)，距離 = R sin θ ÷ (1 + sin θ) + 身體半徑。
+	var plain: float = BossFairness.cone_escape(4.0, 60.0, PAD, 0.0)
+	assert_almost_eq(plain, 4.0 * 0.5 / 1.5 + PAD, CONE_TOLERANCE, "60° 扇形")
+	# 貼身範圍比扇形還大：側邊出不去，只能往外，最壞在頭目身上。
+	assert_almost_eq(BossFairness.cone_escape(4.0, 60.0, PAD, 10.0), 4.45, CONE_TOLERANCE, "只能往外")
+	# 參考值：霜鬃的扇形（8 公尺、70°、身體 1.6）、野豬王的扇形（3.5 公尺、120°、身體 1.2）。
+	assert_almost_eq(BossFairness.cone_escape(8.0, 70.0, PAD, 2.8), 3.3638, CONE_TOLERANCE, "霜鬃的扇形")
+	assert_almost_eq(
+		BossFairness.cone_escape(3.5, 120.0, PAD, 2.4), 2.4025, CONE_TOLERANCE, "野豬王的扇形"
+	)
+
+
+func test_nearest_free() -> void:
+	var one: Array[Vector3] = [Vector3(0.0, 0.0, 2.0)]
+	assert_almost_eq(BossFairness.nearest_free(one), 2.0, TOLERANCE, "一個圓")
+	var two: Array[Vector3] = [Vector3(0.0, 0.0, 1.0), Vector3(1.5, 0.0, 1.0)]
+	assert_almost_eq(BossFairness.nearest_free(two), 1.0, TOLERANCE, "往另一個圓的反方向")
+	var away: Array[Vector3] = [Vector3(3.0, 0.0, 1.0)]
+	assert_almost_eq(BossFairness.nearest_free(away), 0.0, TOLERANCE, "原點不在圓裡")
+	# 四個圓把原點附近蓋滿：要走到交點。
+	var cross: Array[Vector3] = [
+		Vector3(0.0, 0.0, 1.0),
+		Vector3(1.0, 0.0, 1.0),
+		Vector3(-1.0, 0.0, 1.0),
+		Vector3(0.0, 1.0, 1.0),
+		Vector3(0.0, -1.0, 1.0),
+	]
+	assert_almost_eq(BossFairness.nearest_free(cross), sqrt(2.0), TOLERANCE, "交點")
+
+
+func test_scatter() -> void:
+	assert_almost_eq(BossFairness.scatter_escape(2.0, 1, 0.0, PAD), 2.45, TOLERANCE, "一個圓")
+	# 參考值：霜鬃第二階段的落石、野豬王的落石、熔爐守衛第二階段的毒池（含身體半徑）。
+	assert_almost_eq(BossFairness.scatter_escape(1.6, 8, 4.0, PAD), 2.055, MARCH_TOLERANCE, "8 顆")
+	assert_almost_eq(BossFairness.scatter_escape(1.8, 5, 3.0, PAD), 2.875, MARCH_TOLERANCE, "5 顆")
+	assert_almost_eq(BossFairness.scatter_escape(2.2, 6, 3.5, PAD), 4.505, MARCH_TOLERANCE, "6 個池")
+
+
+func test_volley() -> void:
+	# 3 發、25°、投射物 0.4：鑽不進空隙，要走出扇形。
+	assert_almost_eq(BossFairness.volley_escape(4.0, 3, 25.0, 0.4, PAD), 1.757, 0.002, "走出扇形")
+	# 兩發、中間的空隙夠寬：原地就安全。
+	assert_almost_eq(BossFairness.volley_escape(10.0, 2, 40.0, 0.3, PAD), 0.0, TOLERANCE, "站在空隙")
+
+
+func test_classify() -> void:
+	var config: Dictionary = _config()
+	assert_eq(BossFairness.classify(2.5, 0.5, config), BossFairness.CLASS_WALK, "2.5 公尺 0.5 秒走得掉")
+	assert_eq(BossFairness.classify(3.0, 0.5, config), BossFairness.CLASS_DASH, "要衝刺")
+	assert_eq(BossFairness.classify(5.0, 0.35, config), BossFairness.CLASS_DASH, "衝刺 4 + 走 1，剛好")
+	assert_eq(BossFairness.classify(6.0, 0.5, config), BossFairness.CLASS_UNFAIR, "衝刺也不夠")
+
+
+func test_available_time() -> void:
+	var config: Dictionary = _config()
+	var slam: Dictionary = {"id": "slam", "radius": 2.0, "windup": 1.0, "target": "player"}
+	var row: Dictionary = BossFairness.evaluate(slam, 0.8, 1.0, config)
+	assert_almost_eq(float(row["available"]), 0.55, TOLERANCE, "預備 × tempo − 反應")
+	var tracked: Dictionary = {"id": "pounce", "radius": 2.0, "windup": 1.0, "track": 0.1}
+	tracked["leap_time"] = 0.2
+	assert_almost_eq(
+		float(BossFairness.evaluate(tracked, 1.0, 1.0, config)["available"]),
+		0.55,
+		TOLERANCE,
+		"撲擊的追蹤至少 leap_time"
+	)
+	var summon: Dictionary = {"id": "summon", "windup": 1.0}
+	assert_true(BossFairness.evaluate(summon, 1.0, 1.0, config).is_empty(), "召喚不評估")
+
+
+func test_combo_rules() -> void:
+	var config: Dictionary = _config()
+	var combo: Dictionary = {
+		"id": "slam",
+		"target": "player",
+		"radius": 3.2,
+		"windup": 0.9,
+		"combo": {"repeat": 3.0, "interval": 0.5},
+	}
+	var row: Dictionary = BossFairness.evaluate(combo, 0.85, 1.4, config)
+	assert_eq(int(row["class"]), BossFairness.CLASS_UNFAIR, "每段都要衝刺的連招不公平")
+	combo["windup"] = 1.2
+	row = BossFairness.evaluate(combo, 0.85, 1.4, config)
+	assert_eq(int(row["class"]), BossFairness.CLASS_WALK, "每段走得掉就可以連")
+	combo["combo"] = {"repeat": 3.0, "interval": 0.3}
+	row = BossFairness.evaluate(combo, 0.85, 1.4, config)
+	assert_false((row["problems"] as PackedStringArray).is_empty(), "連招間隔 0.255 秒太短")
+	var spaced: Dictionary = {
+		"id": "slam", "target": "player", "radius": 3.0, "windup": 1.0, "count": 3, "spacing": 0.6
+	}
+	row = BossFairness.evaluate(spaced, 0.85, 1.5, config)
+	assert_eq(int(row["class"]), BossFairness.CLASS_UNFAIR, "補圓每個都要衝刺")
+
+
+func test_barrage() -> void:
+	var config: Dictionary = _config()
+	var barrage: Dictionary = {
+		"id": "barrage", "windup": 0.8, "count": 12, "projectile_radius": 0.35, "waves": 1
+	}
+	var row: Dictionary = BossFairness.evaluate(barrage, 1.0, 1.1, config)
+	# 從 1.55 公尺走 0.55 秒到 4.3 公尺：半個空隙 4.3 × sin 15° ≈ 1.11 ≥ 0.8。
+	assert_eq(int(row["class"]), BossFairness.CLASS_WALK, "12 發放得下")
+	barrage["count"] = 40
+	row = BossFairness.evaluate(barrage, 1.0, 1.1, config)
+	assert_eq(int(row["class"]), BossFairness.CLASS_UNFAIR, "40 發太密")
+	barrage["count"] = 12
+	barrage["waves"] = 3
+	barrage["wave_interval"] = 0.1
+	barrage["rotate_deg"] = 15.0
+	row = BossFairness.evaluate(barrage, 1.0, 1.1, config)
+	assert_eq(int(row["class"]), BossFairness.CLASS_UNFAIR, "換空隙來不及")
+
+
+## 規劃書第 2 節的表：這六招重擊走不掉、要衝刺（不是不公平）。
+func test_live_slams_need_dash() -> void:
+	var config: Dictionary = _live_config()
+	for monster_id: String in [
+		"boss_fafnir_shade",
+		"boss_frostmane",
+		"mini_great_worm",
+		"mini_rune_golem",
+		"mini_twin_troll",
+		"mini_boar_king",
+	]:
+		var found: bool = false
+		for row: Dictionary in BossFairness.monster_rows(GameData.get_monster(monster_id), config):
+			var skill: Dictionary = _skill_of(monster_id, int(row["phase"]), int(row["index"]))
+			if row["skill"] != "slam" or str(skill.get("target", "")) != "self":
+				continue
+			if float(skill.get("inner_radius", 0.0)) > 0.0:
+				continue
+			found = true
+			assert_eq(
+				int(row["class"]),
+				BossFairness.CLASS_DASH,
+				"%s 第 %d 段的自身重擊要衝刺" % [monster_id, row["phase"]]
+			)
+		assert_true(found, "%s 有自身重擊" % monster_id)
+
+
+func _skill_of(monster_id: String, phase: int, index: int) -> Dictionary:
+	var monster: Dictionary = GameData.get_monster(monster_id)
+	var skills: Array = (
+		monster["skills"] if phase == 0 else (monster["phases"][phase - 1] as Dictionary)["skills"]
+	)
+	return skills[index]

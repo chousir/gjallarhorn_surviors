@@ -1073,6 +1073,9 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | 欄位 | 型別 |
 | --- | --- |
 | `close_reach` | 數字 |
+| `fairness_reaction` | 數字 |
+| `fairness_min_gap` | 數字 |
+| `fairness_dash_margin` | 數字 |
 
 ### `data/world/director.json` → `balance.spawner`
 

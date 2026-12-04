@@ -936,3 +936,14 @@ WP6B.1 時資料是舊語意（行為不變）：`attribute`、`area`、`attack_
 | 0.5 | 0.15 | 0 | 0.2 | 0.675 |
 
   命中 10、燃燒倍率 0.2、火打地：那一下 15，燃燒每跳 2 × 1.5 = 3（不是 2 × 1.5² = 4.5）。各條傷害路徑（投射物、火球術、持續傷害、火牆、連鎖、二次爆炸、普攻）在 `tests/integration/test_element_damage.gd`。
+
+## 27. 頭目招式的公平性（SX-20，WP6H.1）【提案】
+
+`BossFairness`（`core/boss_fairness.gd`）；參數：玩家移速與身體半徑（`classes/player.json`）、劍士衝刺（`classes/swordsman.json` 的 `dodge`）、`boss_ai.fairness_reaction`、`fairness_min_gap`、`fairness_dash_margin`、`close_reach`。
+
+- `可用時間 = 預備 × tempo − 追蹤（track；撲擊至少 leap_time）− 反應餘裕`；扇形齊射是 `最近施放距離 ÷ 投射物速度 − 反應餘裕`。
+- 走得掉：`逃離距離 ÷ 移速 ≤ 可用時間`；要衝刺：`衝刺時間 + max(0, 逃離距離 − 衝刺距離) ÷ 移速 ≤ 可用時間`；其餘不公平（容忍 0.0001）。
+- 逃離距離（含身體半徑 p）：圓 `R + p`；環 `(R − r) ÷ 2 + p`；長條 `寬 ÷ 2 + p`；扇形沿中軸取 `max_d min(R + p − d, 側邊)`，側邊落點離頭目中心 ≥ 身體半徑 + close_reach；落石與毒池是到所有圓（半徑 + p）聯集之外的最近距離；環狀彈幕要求 `r × sin(π ÷ 發數) ≥ 投射物半徑 + p`，r = 頭目半徑 + p + 移速 × 可用時間。
+- 連招間隔 × tempo、重擊補圓間隔、彈幕波間隔 × tempo ≥ min_gap；要衝刺的招：連招的 `(間隔 + 預備) × tempo`、補圓的間隔 ≥ 衝刺冷卻 + dash_margin。
+
+向量：60° 扇形、半徑 4、沒有貼身範圍 → `4 × 0.5 ÷ 1.5 + 0.45 = 1.783`；落石 8 顆（半徑 1.6、距離 4）→ 2.055；3 發 25° 齊射在 4 公尺（投射物 0.4）→ 1.757；距離 5、可用 0.35 秒 → 要衝刺（0.15 + 1 ÷ 5 = 0.35）。完整的分類表在 `docs/reports/phase-06h-boss-balance.md`。
