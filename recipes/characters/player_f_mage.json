@@ -30,7 +30,7 @@
       },
       "hair_long": {
         "enabled": true,
-        "bones": ["HairBackUpper", "HairBackLower"],
+        "bones": ["HairBackUpper", "HairBackLower", "HairFrontL", "HairFrontR"],
         "below_neck_offset_cm": 2.0
       }
     },

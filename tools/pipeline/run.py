@@ -265,7 +265,7 @@ def _build_part_plan(
         },
         {
             "step": "skin",
-            "scripts": [proj / "tools/blender/skin_transfer.py"],
+            "scripts": [proj / "tools/blender/skin_transfer.py", proj / "tools/blender/secondary_bones.py"],
             "inputs": [lod_blend],
             "outputs": [skin_blend],
             "params": {**rec.get("skin", {}), "_extra_bones": extra_bones_override or {}},
@@ -498,7 +498,7 @@ def _build_character_plan(
         },
         {
             "step": "skin",
-            "scripts": [proj / "tools/blender/skin_transfer.py"],
+            "scripts": [proj / "tools/blender/skin_transfer.py", proj / "tools/blender/secondary_bones.py"],
             "inputs": [skel_source, *part_paths, *part_lod_blends],
             "outputs": [work / "parts_skin.done.json"],
             "params": rec["skeleton"],

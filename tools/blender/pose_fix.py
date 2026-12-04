@@ -577,7 +577,14 @@ def main() -> int:
 
     def _run_hair_bake_and_check(act_obj: bpy.types.Action, entry_dict: dict[str, Any], chk_dict: dict[str, Any]) -> None:
         if hair_long_on:
-            entry_dict["hair_peak_deg"] = sb.bake_hair_bones(rig, act_obj, hair_long_cfg)
+            entry_dict["hair_peak_deg"] = sb.bake_hair_bones(
+                rig,
+                act_obj,
+                hair_long_cfg,
+                hair_objs=[h_obj for h_obj, _ in hair_checks],
+                body_obj=body,
+                garments=garments,
+            )
         if hair_checks:
             worst_body = 0.0
             worst_cap: float | None = None

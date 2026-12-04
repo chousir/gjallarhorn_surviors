@@ -28,7 +28,7 @@
       },
       "hair_long": {
         "enabled": true,
-        "bones": ["HairBackUpper", "HairBackLower"],
+        "bones": ["HairBackUpper", "HairBackLower", "HairFrontL", "HairFrontR"],
         "below_neck_offset_cm": 2.0
       }
     },
@@ -42,7 +42,11 @@
     "body": "${PROJECT}/recipes/parts/body_f.json",
     "head": "${PROJECT}/recipes/parts/head_f.json",
     "hair": [
-      "${PROJECT}/recipes/parts/hair_f_01.json"
+      "${PROJECT}/recipes/parts/hair_f_01.json",
+      "${PROJECT}/recipes/parts/hair_f_long_black.json"
+    ],
+    "headgear": [
+      "${PROJECT}/recipes/parts/headgear_mage_hat_f.json"
     ],
     "top": [
       "${PROJECT}/recipes/parts/top_robe_f.json"
@@ -206,6 +210,8 @@
   },
   "qa": {
     "combo_matrix": [
+      { "name": "mage_hat_longhair_full", "hair": "hair_f_long_black", "headgear": "headgear_mage_hat_f", "top": "top_robe_f", "bottom": "bottom_robe_f", "shoes": "shoes_robe_f", "hand_r": "weapon_oak_staff", "hand_l": "shield_round_01" },
+      { "name": "mage_nohat_longhair", "hair": "hair_f_long_black", "headgear": null, "top": "top_robe_f", "bottom": "bottom_robe_f", "shoes": "shoes_robe_f", "hand_r": "weapon_oak_staff", "hand_l": null },
       { "name": "braid_full", "hair": "hair_f_01", "top": "top_robe_f", "bottom": "bottom_robe_f", "shoes": "shoes_robe_f" },
       { "name": "bare_empty", "hair": null, "top": null, "bottom": null, "shoes": null }
     ],

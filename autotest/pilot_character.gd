@@ -141,6 +141,10 @@ func _hair_headgear_shots() -> void:
 		_avatar.set_part_tint("hair", Color.html("#1c1b20"), 1.0)
 		await _close_shot("hair_tint_obsidian", 0.0, FACE_DISTANCE * 1.15, FACE_HEIGHT, FACE_HEIGHT)
 		_avatar.set_part_tint("hair", Color(1.0, 1.0, 1.0), 0.0)
+	var hairs: Array[String] = _avatar.available_parts("hair")
+	var has_long_hair: bool = hairs.has("hair_f_long_black")
+	if has_long_hair:
+		_avatar.equip_part("hair", "hair_f_long_black")
 	if _avatar.parts.has("headgear"):
 		_avatar.set_headgear_visible(true)
 		_avatar.pose_with_shield("idle", 0.3, true)
@@ -148,9 +152,23 @@ func _hair_headgear_shots() -> void:
 		await _close_shot("combo_hat_front", 0.0, 2.8, 1.55, 1.15)
 		await _close_shot("combo_hat_side", PI / 2.0, 2.8, 1.55, 1.15)
 		await _close_shot("combo_hat_back", PI, 2.8, 1.55, 1.15)
+		await _close_shot("combo_hat_head_close", PI / 6.0, 1.45, 1.68, 1.58)
+		_avatar.pose_with_shield("run", 0.5, true)
+		await wait_frames(2)
+		await _close_shot("combo_hat_run_front", 0.0, 2.8, 1.55, 1.15)
+		await _close_shot("combo_hat_run_side", PI / 2.0, 2.8, 1.55, 1.15)
+		await _close_shot("combo_hat_run_back", PI, 2.8, 1.55, 1.15)
 		_avatar.set_headgear_visible(false)
-		await _close_shot("combo_nohat_back", PI, 2.8, 1.55, 1.15)
 		_avatar.set_shield_visible(false)
+		await _pose("idle", 0.3)
+		await _close_shot("combo_nohat_front", 0.0, 2.5, 1.55, 1.25)
+		await _close_shot("combo_nohat_side", PI / 2.0, 2.5, 1.55, 1.25)
+		await _close_shot("combo_nohat_back", PI, 2.5, 1.55, 1.25)
+		await _pose("run", 0.5)
+		await _close_shot("combo_nohat_run_side", PI / 2.0, 2.6, 1.55, 1.25)
+		await _close_shot("combo_nohat_run_back", PI, 2.6, 1.55, 1.25)
+	if has_long_hair and hairs.has("hair_f_01"):
+		_avatar.equip_part("hair", "hair_f_01")
 
 
 ## 拍攝右手法杖與左手圓盾的全身與手掌握點特寫。
