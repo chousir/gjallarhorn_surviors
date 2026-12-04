@@ -7,27 +7,26 @@
 ## 目前位置
 
 - **階段**：1～6、3A、3B、6A～6G 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；回歸 `phase-06d/06e/06f/06g-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的工作包。
-- **下一個工作包**：**WP6H.4** 頭目對戰 bot（`phase-06h-boss-challenge.md`），**含 6H.3 移過來的「依擊殺時間目標重訂 HP」**（`boss_ai.kill_time_*`，`03-formulas.md` 第 29 節）。頭目招式要過閘門 `test_gate_boss_fairness`。順序 6H（剩 4）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- **下一個工作包**：**WP6H.5** 灰燼原野五隻頭目的連續技（`phase-06h-boss-challenge.md`）。驗收要清空 `test_boss_duel` 的 `KNOWN_GAPS`（灰燼原野的項目）並用 `tools/boss_duel.gd` 重量；頭目招式要過閘門 `test_gate_boss_fairness`。順序 6H（剩 3）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- 頭目對戰（WP6H.4）：`BossDuel`、`DuelBot`、報告 `docs/reports/boss-duel.md`（含建議 HP）。HP 已依擊殺時間重訂（頭目約 10 倍）；**災主 HP 是暫定值**（一半對戰 bot 死掉，中位數偏快），6H.5／6H.6 改完招式後重量。發現：會閃的 bot 被打中幾乎都在衝刺冷卻中（「要衝刺」的招接得比冷卻快）；災主戰約 7 成承傷是身體接觸。
 - 頭目連續技（SX-40）：`sequences`（`data/README.md`）；換階段演出 `BossController.is_transitioning()`。現行頭目還沒有連續技。測試共用 `tests/fixtures/boss_test.gd`。
 - 階段門檻（WP6H.3）：`EnemyManager.hp_floors`（只由 `BossController` 設），扣怪物 HP 一律走 `EnemyManager.damage`；被擋的量 `HitLog.voided`。
-- 屬性與種族（SX-38）：`combat/elements.json`；狀態 `monsters/statuses.json`（招式寫 `status`）；相剋 `TypeMultipliers`（新的傷害路徑要給 `HitLog.strike` 技能的 `element`）；抗性 `PlayerResists`（承傷每下帶攻擊方種類與屬性）。
-- 鏡頭：`CameraMath`、`ViewFrame`；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。生怪全收 `ViewFrame`，遊戲內來自 `Arena.view_frame()`（跟著鏡頭的 yaw）。`FollowCamera` 遠征與主城都能操作，WASD 相對鏡頭。
-- 閃避（SX-37）：職業檔 `dodge`、`DodgeRules`、`PlayerMotor.try_dodge`、`Battle.move_player` 的 `dodge`；`Arena` 讀事件（別改查 `Input`）。無敵 `PlayerMotor.is_invulnerable()`，承傷只有 `Battle._take_hits`、`_take_status_ticks`、`MapHazards.apply_player_hits` 三處（新的扣血路徑要接上）。bot 的閃避門檻在 `tools/balance_profiles.json` 的 `bot_dodge`。
+- 屬性與種族（SX-38）：`combat/elements.json`；相剋 `TypeMultipliers`（新的傷害路徑要給 `HitLog.strike` 屬性）；抗性 `PlayerResists`。
+- 鏡頭：`CameraMath`、`ViewFrame`（半寬只經 `ViewFrame.half_from`，閘門 `test_gate_single_source`）；生怪收 `Arena.view_frame()`。
+- 閃避（SX-37）：`DodgeRules`、`PlayerMotor.try_dodge`；無敵 `is_invulnerable()`，承傷只有 `Battle._take_hits`、`_take_status_ticks`、`MapHazards.apply_player_hits`（新的扣血路徑要接上）。bot 門檻 `bot_dodge`。
 - 調參指南 `docs/BALANCE_GUIDE.md` 由 `tools/gen_balance_guide.gd` 從 `docs/schema/` 產生（不要手改）。凍結快照是 WP6B.11 之後的新規則；測舊行為要明確帶舊參數。
-- 調參工作台 `tools/balance_workbench.html`：資料改了重跑 `tools/build_workbench.gd`；改了公式程式要同步改 `tools/workbench/wb_formulas.js`（`check.ps1` 會擋）。
+- 調參工作台：資料改了重跑 `tools/build_workbench.gd`；公式程式改了同步改 `wb_formulas.js`（`check.ps1` 會擋）。
 - 掉落（WP6D.3）：卡片另乘發現率（上限 `caps.card_discovery`）；「？？？」看 `PetKeeper.source_known`。
 - 寵物只做輔助（WP6D.4，閘門 `pet_effect_problems`）；角色面板狀態頁含出戰寵物。
 - 寶箱卡池（WP6D.1）：道具的 `group`（同組互斥）、神祇卡合計權重 `gods.chest_weight_total` 與每箱上限 `max_per_chest`；資料的跨欄位閘門放 `tests/gates/data_rules.gd`。
-- 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
+- 曲線與上限 `data/stats/curves.json`；新增資料欄位先補 `docs/schema/`（閘門 `test_gate_schema`）。
 - 階段 7（`phase-07-art-3d.md`，D-19）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產。Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
-- `test_bot_run` 用範本角色 `sw_weapon`／`mg_fire` 種子 2（`tests/fixtures/balance_profiles.json`，含 `bot_dodge`）。
 - 卡片部位 `slots`（存檔 v2 遷移退回鑲錯的卡；之後改 `slots` 不會自動退）、`AttributeReset`、`TalentConditions`。
 - 礦坑的怪物特性（SX-24）：`EnemyAbilities.hidden`（鑽地、隱形）、`type_damage_taken`（堅甲）、`DeathFire`（餘燼）；情境 `deeps_boss`。
-- 地圖危險：`MapHazards`（礦車 `GhostCarts`、落石 `Rockfall`、軌道 `RailNetwork`、局部濃霧 `FogPatches`、水坑 `Puddles`），地圖檔 `hazards`、`rules`；情境 `deeps_hazards`、`ash_storm`（內容是濃霧）、`ash_puddles`。
+- 地圖危險：`MapHazards`（礦車、落石、軌道、濃霧、水坑），地圖檔 `hazards`、`rules`。
 - 平衡數字 `docs/reports/phase-06a-balance.md`（災主戰 `CalamityPhase`）；試煉場 `ProvingGrounds`（`-- --map=map_proving_grounds`）。
 - 資料檔（怪物技能庫、素質算式、新增方式）看 `data/README.md`；改了 `name`／`desc` 要跑 `tools/sync_strings.gd`。
-- 測試分兩種資料（WP6A.4）：機制與平衡測試在凍結快照 `tests/fixtures/data_baseline/` 上跑（2026-12-04 重凍），資料閘門讀現行資料（`docs/dev-notes.md` 第 2 節）。平衡變化看 `docs/reports/balance-latest.md`、`balance-matrix.md`。
-- 難題用 Agent 指定 `model: "fable"`。
+- 測試分兩種資料：機制與平衡測試用凍結快照 `tests/fixtures/data_baseline/`（2026-12-04 重凍，沒有新的頭目 HP），資料閘門與 `test_boss_duel` 讀現行資料（`docs/dev-notes.md` 第 2 節）。
 
 ## 待使用者審稿
 
@@ -36,7 +35,7 @@
 
 ## 未決事項
 
-**平衡的觀察項**（等試玩回饋）：6G 新詞條後通關 62 → 78（防具 HP 讓存活提高；照預設不改，選項在 `phase-06g-balance.md`）；6F 相剋後 59 → 62，火系變強、雷系變弱（地屬性怪多），霜鬃（水）讓火系災主戰慢約 15%；WP6E.8 無敵後 57 → 59；WP6E.7 bot 閃避後未練的劍士存活 10:48 → 7:19（backlog）；高滑桿守護最多、武器最少；挑釁佔守護傷害約 46%；20／108 局沒拿到神祇。
+**平衡的觀察項**（等試玩回饋）：**頭目 HP 約 10 倍後（WP6H.4），未練角色（Lv.1）兩個職業都在 2:50～7:56 死亡**，多半死在 2:30 的野豬王之後（之前 5～9 分鐘；`balance-latest.md`）；擊殺時間目標是對練過的範本角色定的，第一局打不倒第一隻頭目，要不要給新角色另一條曲線請你看（6H.7 的矩陣會量通關率）。6G 新詞條後通關 62 → 78（防具 HP 讓存活提高；照預設不改，選項在 `phase-06g-balance.md`）；6F 相剋後 59 → 62，火系變強、雷系變弱（地屬性怪多），霜鬃（水）讓火系災主戰慢約 15%；WP6E.8 無敵後 57 → 59；WP6E.7 bot 閃避後未練的劍士存活 10:48 → 7:19（backlog）；高滑桿守護最多、武器最少；挑釁佔守護傷害約 46%；20／108 局沒拿到神祇。
 
 **情境**：48 個（不含 `stress_600`），2026-11-29 重定基準後全跑通過（`phase-06b-balance.md`）；之後只重跑改到的。
 

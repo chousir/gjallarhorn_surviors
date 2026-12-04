@@ -320,7 +320,7 @@
 					"cc_resistance": 0.8
 				}
 			],
-			"max_hp": 4500.0,
+			"max_hp": 34500.0,
 			"move_speed": 2.4,
 			"radius": 1.2,
 			"height": 2.6,
@@ -459,7 +459,7 @@
 					"cc_resistance": 0.8
 				}
 			],
-			"max_hp": 9000.0,
+			"max_hp": 55900.0,
 			"move_speed": 2.6,
 			"radius": 1.4,
 			"height": 2.0,
@@ -601,7 +601,7 @@
 					"cc_resistance": 0.8
 				}
 			],
-			"max_hp": 15000.0,
+			"max_hp": 61400.0,
 			"move_speed": 1.9,
 			"radius": 1.5,
 			"height": 3.0,
@@ -730,7 +730,7 @@
 					"cc_resistance": 0.8
 				}
 			],
-			"max_hp": 20000.0,
+			"max_hp": 107500.0,
 			"move_speed": 2.6,
 			"radius": 1.2,
 			"height": 2.6,
@@ -892,7 +892,7 @@
 					"cc_resistance": 0.8
 				}
 			],
-			"max_hp": 75000.0,
+			"max_hp": 526100.0,
 			"move_speed": 3.0,
 			"radius": 2.0,
 			"height": 3.2,

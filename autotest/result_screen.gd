@@ -13,6 +13,8 @@ const SW_SKILLS: PackedStringArray = ["sw_bash", "sw_flame_burst", "sw_whirlwind
 const MG_SKILLS: PackedStringArray = ["mg_fire_bolt", "mg_frost_nova"]
 const FIGHT_SECONDS: float = 5.0
 const SETTLE_FRAMES: int = 3
+## 打倒災主最多花幾秒（換階段演出 1.5 秒中打不進去）。
+const KILL_SECONDS: float = 6.0
 
 var _arena: Arena
 var _battle: Battle
@@ -154,7 +156,11 @@ func _cleared() -> void:
 	if not check(boss != null and boss.calamity, "災主登場"):
 		return
 	await wait_frames(5)
-	_battle.enemies.damage(boss.index_in(_battle.enemies), 1.0e9)
+	# 階段門檻：一下打不穿下一段，換階段演出中也打不進去，所以每幀打到倒下為止。
+	var deadline: float = _battle.run.elapsed + KILL_SECONDS
+	while boss.index_in(_battle.enemies) != EnemyManager.NONE and _battle.run.elapsed < deadline:
+		_battle.enemies.damage(boss.index_in(_battle.enemies), 1.0e9)
+		await wait_frames(1)
 	await wait_frames(3)
 	var hud: BattleHud = _arena.hud
 	check(_battle.run.cleared, "擊殺災主 = 通關")
