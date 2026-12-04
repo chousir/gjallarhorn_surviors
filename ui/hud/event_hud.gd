@@ -3,8 +3,8 @@ extends Control
 ## 生成導演與事件的畫面提示：
 ## - 公告橫幅：頭目登場、災主降臨、圍攻潮預告、菁英小隊、定點防守的開始與結果（畫面上方三分之一）。
 ## - 圍攻潮預告期間畫面邊緣閃紅（EventDirector.warning_active）。音效掛點：AudioManager（目前是空殼）。
-## - 頭目血條：場上有頭目或災主時，在上方計時下面顯示名稱與 HP（災主優先）；血條右邊是屬性與種族
-##   （屬性色的方塊是圖示的佔位）。
+## - 頭目血條：場上有頭目或災主時，在上方計時下面顯示名稱與 HP（災主優先）。不寫屬性與種族
+##   （2026-12-04 使用者：保留神秘感；在卡片正面揭露，CardFace）。
 ## - 定點防守進度：已守住的秒數與剩餘時間。
 
 const BANNER_FONT_SIZE: int = 44
@@ -14,9 +14,6 @@ const WARNING_COLOR: Color = Color(1.0, 0.35, 0.3)
 const BOSS_BAR_SIZE: Vector2 = Vector2(640.0, 18.0)
 const BOSS_BAR_COLOR: Color = Color(0.75, 0.15, 0.2)
 const BOSS_TOP: float = 160.0
-const BOSS_TAG_FONT_SIZE: int = 20
-const BOSS_TAG_ICON: Vector2 = Vector2(18.0, 18.0)
-const BOSS_TAG_GAP: float = 12.0
 const BANNER_TOP: float = 250.0
 ## 邊緣閃紅：閃爍的頻率（每秒幾次）與最深的不透明度。
 const FLASH_RATE: float = 3.0
@@ -45,10 +42,6 @@ void fragment() {
 var banner_label: Label
 var boss_name: Label
 var boss_bar: ProgressBar
-## 頭目的屬性與種族（血條右邊）：屬性色的方塊與文字。
-var boss_tags: HBoxContainer
-var boss_tag_icon: ColorRect
-var boss_tag_label: Label
 var defense_label: Label
 var edge_flash: ColorRect
 ## 目前橫幅的文字（測試與情境用）。
@@ -97,7 +90,6 @@ func setup(battle: Battle) -> void:
 	fill.bg_color = BOSS_BAR_COLOR
 	boss_bar.add_theme_stylebox_override("fill", fill)
 	add_child(boss_bar)
-	_build_boss_tags()
 	defense_label = _label(BOSS_FONT_SIZE, BANNER_COLOR)
 	defense_label.offset_top = BANNER_TOP + BANNER_FONT_SIZE + 24.0
 	add_child(defense_label)
@@ -180,60 +172,11 @@ func _sync_boss(director: SpawnDirector) -> void:
 	var index: int = shown.index_in(_battle.enemies) if shown != null else EnemyManager.NONE
 	boss_name.visible = index != EnemyManager.NONE
 	boss_bar.visible = index != EnemyManager.NONE
-	boss_tags.visible = index != EnemyManager.NONE
 	if index == EnemyManager.NONE:
 		return
 	boss_name.text = tr(monster_name_key(shown.monster_id))
-	var monster: Dictionary = _battle.roster[_battle.enemies.types[index]]
-	boss_tag_label.text = boss_tags_text(monster)
-	boss_tag_icon.color = element_color(_battle.element_table, str(monster.get("element", "")))
 	boss_bar.max_value = shown.max_hp
 	boss_bar.value = _battle.enemies.hp[index]
-
-
-## 「火屬性・動物型」（沒寫的屬性是無屬性）。
-static func boss_tags_text(monster: Dictionary) -> String:
-	var element: String = str(monster.get("element", ""))
-	if element.is_empty():
-		element = ElementIds.IDS[ElementIds.NEUTRAL]
-	return (
-		TranslationServer.translate("UI_BOSS_TAGS")
-		% [
-			TranslationServer.translate(GearText.element_name_key(element)),
-			TranslationServer.translate(GearText.target_name_key(str(monster.get("race", ""))))
-		]
-	)
-
-
-## 屬性的顏色（elements 平衡區段；沒有時白色）。
-static func element_color(elements: Dictionary, element: String) -> Color:
-	var entry: Variant = elements.get(element, {})
-	if entry is Dictionary and (entry as Dictionary).has("color"):
-		return Color(str((entry as Dictionary)["color"]))
-	return Color.WHITE
-
-
-func _build_boss_tags() -> void:
-	boss_tags = HBoxContainer.new()
-	boss_tags.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	boss_tags.offset_left = BOSS_BAR_SIZE.x * 0.5 + BOSS_TAG_GAP
-	boss_tags.offset_top = (
-		BOSS_TOP + BOSS_FONT_SIZE + 12.0 + (BOSS_BAR_SIZE.y - BOSS_TAG_FONT_SIZE) * 0.5
-	)
-	boss_tags.add_theme_constant_override("separation", 8)
-	boss_tags.alignment = BoxContainer.ALIGNMENT_BEGIN
-	boss_tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	boss_tag_icon = ColorRect.new()
-	boss_tag_icon.custom_minimum_size = BOSS_TAG_ICON
-	boss_tag_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	boss_tag_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	boss_tags.add_child(boss_tag_icon)
-	boss_tag_label = _label(BOSS_TAG_FONT_SIZE, Color.WHITE)
-	boss_tag_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	boss_tag_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	boss_tags.add_child(boss_tag_label)
-	boss_tags.visible = false
-	add_child(boss_tags)
 
 
 static func _label(font_size: int, color: Color) -> Label:

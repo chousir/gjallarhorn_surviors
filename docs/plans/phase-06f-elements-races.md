@@ -148,6 +148,7 @@
 1. 卡片的「對某種族」改用新種族：`damage_vs:beast` → `damage_vs:animal`、`undead` → `demon`、`humanoid` → `human`、`construct` → `formless`。現有 5 張（`data/cards/ashen_marches.json` 2 張、`nidavellir_deeps.json` 3 張；`damage_vs:miniboss`／`boss` 是階級，不改），說明文字逐張核對。巨型岩蟲卡現在是「對 beast」；岩蟲改成昆蟲型後，【提案】這張改成「對昆蟲型」，保留它在礦坑的效果範圍（礦坑的動物型只剩蝙蝠）。
 2. 技能說明的屬性名改成七屬性（`skill_labels.gd`）。
 3. 頭目血條旁顯示屬性與種族（圖示佔位＋文字）。
+   > 【使用者】（2026-12-04 修訂）：頭目與災主出來時不寫屬性與種族，保留神秘感；改成卡片正面顯示圖示、屬性、種族，背面是卡片加的能力。已改：血條旁的標籤拿掉，卡片頁右欄是可翻面的卡（`ui/character/card_face.gd`）。
 4. 角色面板：列出「對某屬性／種族的傷害加成」與「抗性」（只列非零的）。
 5. 字串、`sync_strings.gd`。
 

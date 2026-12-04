@@ -4,14 +4,17 @@ extends VBoxContainer
 ## - 上方：收藏的種類與總張數、規則說明；部位分頁（全部、武器、頭部……飾品），每頁附張數。
 ## - 左欄：這個分頁的卡（CardSockets.owned_ids 裡能鑲進這個部位的；能進多個部位的卡每頁都列）。
 ##   每列是名稱、收藏中與鑲嵌中的張數、效果。點一下選取。
-## - 右欄：選取的卡的詳細資料：效果、可插部位、收藏與鑲嵌中的張數、鑲在哪些裝備上
-##   （這個角色穿著的寫欄位，別的角色穿著的寫角色名，其他寫倉庫）。
+## - 右欄：選取的卡（CardFace：正面圖示、屬性、種族，點一下翻到背面看效果與可插部位），
+##   旁邊是收藏與鑲嵌中的張數、鑲在哪些裝備上（這個角色穿著的寫欄位，別的角色穿著的寫角色名，
+##   其他寫倉庫）。
 
 ## 「全部」分頁。
 const FILTER_ALL: String = ""
 ## 左欄的寬度（高度撐滿面板剩下的空間）。
 const LIST_WIDTH: float = 860.0
 const DETAIL_WIDTH: float = 800.0
+## 右欄卡片旁邊的文字寬度。
+const DETAIL_TEXT_WIDTH: float = 440.0
 const CARD_ROW_SIZE: Vector2 = Vector2(830.0, 76.0)
 const FILTER_SIZE: Vector2 = Vector2(150.0, 50.0)
 const ROW_FONT_SIZE: int = 22
@@ -32,7 +35,8 @@ var filter_slot: String = FILTER_ALL
 
 var summary_label: Label
 var card_box: VBoxContainer
-var detail_title: Label
+var card_face: CardFace
+var flip_hint: Label
 var detail_label: Label
 ## 部位（FILTER_ALL 是全部）→ 分頁按鈕；卡片 ID → 列的按鈕（情境點選用）。
 var filter_buttons: Dictionary[String, Button] = {}
@@ -60,15 +64,22 @@ func _init() -> void:
 	card_box.add_theme_constant_override("separation", 10)
 	card_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(card_box)
-	var detail: VBoxContainer = VBoxContainer.new()
-	detail.add_theme_constant_override("separation", 10)
+	var detail: HBoxContainer = HBoxContainer.new()
+	detail.add_theme_constant_override("separation", 30)
 	detail.custom_minimum_size = Vector2(DETAIL_WIDTH, 0.0)
 	body.add_child(detail)
-	detail_title = _label(detail, HEADER_FONT_SIZE)
-	detail_title.add_theme_color_override("font_color", LootText.CARD_COLOR)
+	var face_column: VBoxContainer = VBoxContainer.new()
+	face_column.add_theme_constant_override("separation", 8)
+	detail.add_child(face_column)
+	card_face = CardFace.new()
+	face_column.add_child(card_face)
+	flip_hint = _label(face_column, NOTE_FONT_SIZE)
+	flip_hint.text = tr("UI_CARD_FACE_FLIP_HINT")
+	flip_hint.add_theme_color_override("font_color", NOTE_COLOR)
 	detail_label = _label(detail, DETAIL_FONT_SIZE)
 	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detail_label.custom_minimum_size = Vector2(DETAIL_WIDTH, 0.0)
+	detail_label.custom_minimum_size = Vector2(DETAIL_TEXT_WIDTH, 0.0)
+	detail_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 
 func cards() -> CardCatalog:
@@ -127,16 +138,20 @@ func refresh() -> void:
 	_refresh_detail()
 
 
-## 右欄的文字（沒選卡時是提示）。
+## 卡片的來源怪物（找不到時空字典，不報錯：舊存檔可能留著已刪除的怪物的卡）。
+static func source_monster(card_id: String) -> Dictionary:
+	var monster_id: String = GearDrops.card_monster(card_id)
+	for monster: Dictionary in GameData.monsters:
+		if str(monster.get("id", "")) == monster_id:
+			return monster
+	return {}
+
+
+## 右欄卡片旁的文字（沒選卡時是提示）；效果與可插部位在卡片背面。
 func detail_text(card_id: String) -> String:
 	if card_id.is_empty():
 		return tr("UI_CARD_PAGE_PICK")
-	var slot_names: PackedStringArray = []
-	for slot_type: String in cards().slots_of(card_id):
-		slot_names.append(GearText.slot_name(slot_type))
 	var lines: PackedStringArray = [
-		tr("UI_CARD_PAGE_EFFECTS") % CardText.effect_summary(card_id, cards()),
-		tr("UI_CARD_PAGE_SLOTS") % "、".join(slot_names),
 		(
 			tr("UI_CARD_PAGE_COUNTS")
 			% [CardSockets.count(account, card_id), CardSockets.socketed_count(account, card_id)]
@@ -164,8 +179,18 @@ func _where(item: Dictionary) -> String:
 
 
 func _refresh_detail() -> void:
-	detail_title.text = "" if selected_card.is_empty() else CardText.name_of(selected_card)
-	detail_title.visible = not selected_card.is_empty()
+	var shown: bool = not selected_card.is_empty()
+	card_face.visible = shown
+	flip_hint.visible = shown
+	if shown and card_face.card_id != selected_card:
+		card_face.show_card(
+			selected_card,
+			cards(),
+			source_monster(selected_card),
+			GameData.balance.get("elements", {})
+		)
+	if not shown:
+		card_face.card_id = ""
 	detail_label.text = detail_text(selected_card)
 	detail_label.add_theme_color_override(
 		"font_color", NOTE_COLOR if selected_card.is_empty() else FrontTheme.FONT_COLOR

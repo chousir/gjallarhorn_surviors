@@ -1,6 +1,6 @@
 extends GutTest
 ## 種族與屬性的顯示（SX-38）：角色面板的「種族與屬性」列（CharacterSheet.affinity_rows：只列非零、
-## 抗性夾上限、順序）、數值的名稱與百分比（GearText）、頭目血條旁的屬性與種族（EventHud）。
+## 抗性夾上限、順序）、數值的名稱與百分比（GearText）、卡片正面的屬性與種族（CardFace；頭目血條不寫）。
 ## 讀現行資料（抗性上限 0.5）。
 
 const EPSILON: float = 0.0001
@@ -61,24 +61,24 @@ func test_stat_names_and_values() -> void:
 	assert_eq(GearText.stat_value("damage_vs_element:fire", 0.1), "10.0%", "百分比")
 
 
-func test_boss_tags() -> void:
-	assert_eq(EventHud.boss_tags_text({"element": "fire", "race": "animal"}), "火屬性・動物型", "屬性・種族")
-	assert_eq(EventHud.boss_tags_text({"race": "demon"}), "無屬性・邪惡型", "沒寫屬性是無屬性")
+func test_card_face_tags() -> void:
+	assert_eq(CardFace.element_of({"element": "fire", "race": "animal"}), "fire", "屬性")
+	assert_eq(CardFace.element_of({"race": "demon"}), "neutral", "沒寫屬性是無屬性")
 	var elements: Dictionary = GameData.balance.get("elements", {})
-	assert_eq(EventHud.element_color(elements, "fire"), Color("ff7a2a"), "屬性色")
-	assert_eq(EventHud.element_color(elements, "nope"), Color.WHITE, "沒有的屬性是白色")
+	assert_eq(CardFace.element_color(elements, "fire"), Color("ff7a2a"), "屬性色")
+	assert_eq(CardFace.element_color(elements, "nope"), Color.WHITE, "沒有的屬性是白色")
 
 
-## 每一隻頭目與災主都有合法的屬性與種族，顯示得出名稱。
-func test_every_boss_has_tags() -> void:
-	var bosses: int = 0
-	for monster: Dictionary in GameData.monsters:
-		var rank: String = str(monster.get("rank", ""))
-		if rank != "miniboss" and rank != "boss":
-			continue
-		bosses += 1
-		var text: String = EventHud.boss_tags_text(monster)
+## 每一張卡都找得到來源怪物，屬性與種族顯示得出名稱（卡片正面）。
+func test_every_card_has_tags() -> void:
+	var catalog: CardCatalog = CardCatalog.from_game_data()
+	for card_id: String in catalog.ids():
+		var monster: Dictionary = CardsPage.source_monster(card_id)
+		assert_false(monster.is_empty(), "%s 的來源怪物" % card_id)
+		var element: String = tr(GearText.element_name_key(CardFace.element_of(monster)))
+		var race: String = tr(GearText.target_name_key(str(monster.get("race", ""))))
 		assert_false(
-			text.contains("ELEMENT_") or text.contains("RACE_"), "%s：%s" % [monster["id"], text]
+			element.contains("ELEMENT_") or race.contains("RACE_") or race.contains("CARD_TARGET_"),
+			"%s：%s・%s" % [card_id, element, race]
 		)
-	assert_gt(bosses, 3, "讀到頭目與災主")
+	assert_gt(catalog.ids().size(), 10, "讀到卡片")

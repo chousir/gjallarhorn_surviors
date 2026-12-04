@@ -305,7 +305,6 @@ GOD_GOD_NORNS_NAME,諾倫（命運三女神）
 UI_RESULT_CLEARED,遠征成功
 UI_BOSS_ARRIVES,頭目登場：%s
 UI_BOSS_PHASE,%s 進入下一階段！
-UI_BOSS_TAGS,%s・%s
 UI_CALAMITY_ARRIVES,災主降臨：%s
 UI_SIEGE_WARNING,圍攻潮即將來襲！
 UI_EVENT_ELITE_SQUAD,菁英小隊出現（%s 隻）
@@ -778,7 +777,6 @@ UI_CARD_PAGE_ROW,%s　收藏 ×%d　鑲嵌中 ×%d
 UI_CARD_PAGE_EMPTY,還沒有任何卡片。遠征中擊敗怪物有機會掉落。
 UI_CARD_PAGE_EMPTY_SLOT,這個部位還沒有可以鑲的卡片。
 UI_CARD_PAGE_TAB,%s (%d)
-UI_CARD_PAGE_EFFECTS,效果：%s
 UI_CARD_PAGE_SLOTS,可插部位：%s
 UI_CARD_PAGE_COUNTS,收藏 ×%d　鑲嵌中 ×%d
 UI_CARD_PAGE_HOLDERS,鑲在：
@@ -788,6 +786,8 @@ UI_CARD_PAGE_WORN_BY,%s 穿著中
 UI_CARD_PAGE_IN_STORAGE,倉庫
 UI_CARD_PAGE_WORN,穿著中・%s
 UI_CARD_PAGE_PICK,點左邊的卡片看詳細資料。
+UI_CARD_FACE_BACK,卡片能力
+UI_CARD_FACE_FLIP_HINT,點卡片翻面
 UI_CARD_DENY_NONE_LEFT,%s 已經全部鑲在裝備上了。
 UI_CARD_DENY_UNKNOWN,這張卡片已經沒有效果，不能鑲嵌。
 UI_CARD_DENY_NO_SLOT,這件裝備沒有這個插槽。

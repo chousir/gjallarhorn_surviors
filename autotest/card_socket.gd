@@ -5,7 +5,8 @@ extends AutoTestScenario
 ##    （2 插槽，在背包）。收藏：荒原野豬 ×1、食腐渡鴉 ×1、屍鬼弓手 ×2、巨牙野豬王 ×1，再加一張資料裡沒有
 ##    的卡（不列出）。
 ## 2. C → 卡片頁（只看）：收藏 4 種 5 張、部位分頁附張數；「頭部」分頁只有弓手卡；選弓手卡看詳細資料
-##    （可插部位、張數、沒有鑲）。
+##    （卡片正面：屬性、種族、不寫效果；張數、沒有鑲）→ 點卡片翻到背面（效果、可插部位）→
+##    換野豬王卡回到正面（頭目卡的正面截圖）→ 選回弓手卡。
 ## 3. 裝備頁 → 頭部 → 點空插槽：挑卡清單只列頭部的卡（弓手），野豬與渡鴉不列 → 鑲上：收藏 2 → 1、
 ##    DEX +3。穿上護符 → 飾品 1 → 第 1 格只列渡鴉 → 鑲上；第 2 格沒有可以鑲的（寫出部位）。
 ## 4. 卡片頁：弓手卡的詳細資料列出「鐵盔（穿著中・頭部）」。背包選護符：詳細資料列出鑲著的渡鴉卡。
@@ -130,11 +131,36 @@ func _cards_page() -> void:
 	await _click(page.card_buttons[ARCHER])
 	check_equal(page.selected_card, ARCHER, "選取弓手卡")
 	var detail: String = page.detail_label.text
-	check(detail.contains(tr("UI_CARD_PAGE_SLOTS") % GearText.slot_name(GearSlots.HEAD)), "可插部位：頭部")
 	check(detail.contains(tr("UI_CARD_PAGE_COUNTS") % [2, 0]), "收藏 2、鑲嵌中 0")
 	check(detail.contains(tr("UI_CARD_PAGE_NOT_SOCKETED")), "沒有鑲")
+	var face: CardFace = page.card_face
+	var archer: Dictionary = CardsPage.source_monster(ARCHER)
+	check(face.visible and not face.showing_back, "選卡：顯示正面")
+	check(face.front.visible and not face.back.visible, "正面的內容")
+	check_equal(
+		face.element_label.text,
+		tr(GearText.element_name_key(CardFace.element_of(archer))),
+		"正面：弓手的屬性"
+	)
+	check_equal(face.race_label.text, tr(GearText.target_name_key(str(archer["race"]))), "正面：弓手的種族")
+	check(not face.front.visible or not _visible_text(face.front).contains("DEX"), "正面不寫效果")
 	await wait_seconds(0.2)
 	await screenshot("01_cards_page")
+	await _click(face)
+	await wait_seconds(CardFace.FLIP_SECONDS + 0.1)
+	check(face.showing_back and face.back.visible and not face.front.visible, "點卡片：翻到背面")
+	check(face.effects_label.text.contains("DEX +3"), "背面：弓手卡的效果")
+	check_equal(
+		face.slots_label.text,
+		tr("UI_CARD_PAGE_SLOTS") % GearText.slot_name(GearSlots.HEAD),
+		"背面：可插部位"
+	)
+	await screenshot("01b_card_back")
+	await _click(page.card_buttons[BOAR_KING])
+	check(not face.showing_back, "換一張卡：回到正面")
+	await wait_seconds(0.2)
+	await screenshot("01c_boss_card_front")
+	await _click(page.card_buttons[ARCHER])
 	await _click(page.filter_buttons[GearSlots.HEAD])
 	check_equal(page.card_buttons.keys(), [ARCHER], "頭部分頁只有弓手卡")
 	check_equal(page.selected_card, ARCHER, "選取的卡在這一頁，保留")
@@ -325,6 +351,14 @@ func _dex() -> float:
 
 
 ## 先把控制項捲進每一層 ScrollContainer 的可見範圍（像玩家用滾輪），再點它的中心。
+## 一個容器底下所有 Label 的文字。
+static func _visible_text(root: Node) -> String:
+	var parts: PackedStringArray = []
+	for node: Node in root.find_children("*", "Label", true, false):
+		parts.append((node as Label).text)
+	return " ".join(parts)
+
+
 func _click(control: Control) -> void:
 	var node: Node = control.get_parent()
 	while node != null:
