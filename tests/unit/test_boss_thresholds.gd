@@ -37,6 +37,22 @@ func test_one_hit_stops_at_the_threshold() -> void:
 	assert_almost_eq(enemies.hp[index], threshold, threshold * 1.0e-6, "HP 不變")
 
 
+## 03-formulas.md 第 29 節的向量：HP 1,000、門檻 0.5、打 800 → 打進去 500、作廢 300；再打 100 → 整下作廢。
+func test_formula_vector() -> void:
+	var enemies: EnemyManager = _battle.enemies
+	enemies.type_max_hp[enemies.type_index_of(BODY)] = 1000.0
+	var boss: BossController = _phased_boss()
+	assert_eq(boss.max_hp, 1000.0, "HP 1,000")
+	var first: int = _hit(boss, 800.0)
+	assert_almost_eq(_battle.hits.landed(first), 500.0, EPSILON, "打進去 500")
+	assert_almost_eq(_battle.hits.voided[first], 300.0, EPSILON, "作廢 300")
+	assert_almost_eq(enemies.hp[boss.index_in(enemies)], 500.0, EPSILON, "HP 500")
+	var second: int = _hit(boss, 100.0)
+	assert_true(_battle.hits.fully_voided(second), "再打 100：整下作廢")
+	assert_eq(_battle.hits.number_kind(second), DamageNumberManager.KIND_VOIDED, "灰色數字")
+	assert_almost_eq(_battle.hits.shown_value(second), 100.0, EPSILON, "照原數值顯示")
+
+
 func test_transition_voids_everything_then_last_phase_has_no_floor() -> void:
 	var boss: BossController = _phased_boss()
 	var enemies: EnemyManager = _battle.enemies
