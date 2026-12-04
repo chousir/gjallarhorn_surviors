@@ -616,10 +616,11 @@ func _resolve_hits() -> void:
 	var kills_this_step: int = 0
 	for k: int in hits.size():
 		var position: Vector2 = hits.positions[k]
-		var amount: float = hits.amounts[k]
-		damage_numbers.spawn(position, amount, _number_kind(k))
+		# 數字與技能累計傷害只算打進去的（頭目的 HP 下限擋掉的不算；整下擋掉時數字照原數值、灰色）。
+		var amount: float = hits.landed(k)
+		damage_numbers.spawn(position, hits.shown_value(k), hits.number_kind(k))
 		# 地圖危險打的不算技能傷害、不吸血（持續傷害也不吸血）。
-		if hits.damage_types[k] != HitLog.TYPE_HAZARD:
+		if hits.damage_types[k] != HitLog.TYPE_HAZARD and amount > 0.0:
 			run.record_damage(hits.sources[k], amount)
 		if hits.damage_types[k] != HitLog.TYPE_DOT and hits.damage_types[k] != HitLog.TYPE_HAZARD:
 			direct_damage += hits.dealt[k]
@@ -652,20 +653,6 @@ func _resolve_hits() -> void:
 	var kill_heal: float = stats.bonus(StatIds.KILL_HEAL)
 	if kill_heal > 0.0 and kills_this_step > 0:
 		run.heal(kill_heal * float(kills_this_step))
-
-
-## 傷害數字的種類：爆擊優先，其次持續傷害，再來是屬性相剋（03-formulas.md 第 26 節）。
-func _number_kind(hit: int) -> int:
-	if hits.crits[hit] != 0:
-		return DamageNumberManager.KIND_CRIT
-	if hits.damage_types[hit] == HitLog.TYPE_DOT:
-		return DamageNumberManager.KIND_DOT
-	match hits.affinities[hit]:
-		HitLog.AFFINITY_WEAK:
-			return DamageNumberManager.KIND_WEAK
-		HitLog.AFFINITY_RESISTED:
-			return DamageNumberManager.KIND_RESISTED
-	return DamageNumberManager.KIND_NORMAL
 
 
 ## 普攻間隔（03-formulas.md 第 5 節，資料的算式 attack_interval）：冷卻點數併入急速（haste_pool）時加在

@@ -211,6 +211,6 @@
 		}
 	],
 	"balance": {
-		"boss_ai": {"close_reach": 1.2, "fairness_reaction": 0.25, "fairness_min_gap": 0.3, "fairness_dash_margin": 0.5, "sequence_tell": 0.4, "phase_transition": 1.5}
+		"boss_ai": {"close_reach": 1.2, "fairness_reaction": 0.25, "fairness_min_gap": 0.3, "fairness_dash_margin": 0.5, "sequence_tell": 0.4, "phase_transition": 1.5, "kill_time_miniboss_min": 30.0, "kill_time_miniboss_max": 45.0, "kill_time_boss_min": 90.0, "kill_time_boss_max": 150.0}
 	}
 }

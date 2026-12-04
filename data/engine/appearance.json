@@ -70,6 +70,7 @@
 	"hair_colors": ["2b2420", "5a3a22", "8c5a2b", "c8a165", "e3d3b0", "a8331f", "9aa0a6", "3b4a6b"],
 	"outfit_colors": ["6b6f76", "336bd9", "8a4fc4", "7a2a2a", "3f6b3a", "b08a3c", "2d2f36", "c9c2b0"],
 	"damage_number_affinity": {"weak_color": "ffe23a", "weak_scale": 1.2, "resisted_color": "9a9a96", "resisted_scale": 0.85},
+	"damage_number_voided": {"color": "5c5c5a", "scale": 0.8},
 	"enemy_outline": {
 		"ranks": {
 			"elite": {"color": "ffd11a", "width": 0.12},

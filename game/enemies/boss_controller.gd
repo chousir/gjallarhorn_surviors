@@ -28,6 +28,9 @@ extends RefCounted
 ## 換階段：HP 越過門檻時（追擊或收招中）換招式表與節奏、發公告，然後站定 boss_ai.phase_transition 秒
 ## （STATE_TRANSITION，外框強烈閃爍、鏡頭震一下由畫面端讀狀態與公告），結束後立刻可以出招。
 ## 起手預告與換階段的秒數讀 Battle.boss_ai（沒寫時 0 = 沒有這段）。
+## 階段門檻：還有下一段時，HP 下限（EnemyManager.hp_floors）= 下一段的門檻，一下打不穿，
+## 溢出的作廢；HP 停在門檻上就換段（追擊或收招中，所以出招或連續技中會停在門檻上一陣子）。
+## 換階段演出中下限 = 當下的 HP（傷害全部作廢），演出結束改成再下一段的門檻（最後一段沒有下限）。
 
 const STATE_CHASE: int = 0
 const STATE_WINDUP: int = 1
@@ -100,6 +103,7 @@ func _init(enemies: EnemyManager, index: int, data: Dictionary, is_calamity: boo
 			_phases.append(entry)
 	_use_skills(data.get("skills", []), data.get(MonsterAbilities.SEQUENCES, []))
 	_timer = _cooldown * FIRST_ATTACK_RATIO
+	_guard_threshold(enemies)
 
 
 ## 目前的索引；已經死亡時回傳 EnemyManager.NONE。
@@ -159,6 +163,7 @@ func step(battle: Battle, delta: float) -> bool:
 			if _timer <= 0.0:
 				state = STATE_CHASE
 				_timer = 0.0
+				_guard_threshold(enemies)
 	return true
 
 
@@ -348,12 +353,28 @@ func _use_skills(skills: Array, sequences_data: Array) -> void:
 	sequence_index = -1
 
 
-## HP 比例低於下一段的門檻時換招式表與節奏，並發公告。
+## 下一段的門檻 HP（max_hp × hp_below）；沒有下一段時 0。HP 下限與換段判定共用這個值。
+func threshold_hp() -> float:
+	if phase >= _phases.size():
+		return 0.0
+	return max_hp * float(_phases[phase].get("hp_below", 0.0))
+
+
+## HP 下限設成下一段的門檻（沒有下一段時拿掉）。
+func _guard_threshold(enemies: EnemyManager) -> void:
+	var floor_hp: float = threshold_hp()
+	if floor_hp > 0.0:
+		enemies.hp_floors[uid] = floor_hp
+	else:
+		enemies.hp_floors.erase(uid)
+
+
+## HP 到了下一段的門檻（含被下限擋在門檻上）時換招式表與節奏，並發公告。
 func _check_phase(battle: Battle, enemies: EnemyManager, index: int) -> void:
 	if phase >= _phases.size() or max_hp <= 0.0:
 		return
 	var next: Dictionary = _phases[phase]
-	if enemies.hp[index] / max_hp >= float(next.get("hp_below", 0.0)):
+	if enemies.hp[index] > threshold_hp() * (1.0 + EnemyManager.FLOOR_TOLERANCE):
 		return
 	phase += 1
 	tempo = float(next.get("tempo", 1.0))
@@ -365,3 +386,6 @@ func _check_phase(battle: Battle, enemies: EnemyManager, index: int) -> void:
 		_timer = _seconds(battle, "phase_transition")
 		_state_length = _timer
 		enemies.command(index, Vector2.ZERO, _timer)
+		enemies.hp_floors[uid] = enemies.hp[index]
+	else:
+		_guard_threshold(enemies)

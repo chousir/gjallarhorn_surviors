@@ -2,7 +2,7 @@ extends AutoTestScenario
 ## boss_ai：頭目的狀態色預警、換階段的橫幅、玩家異常狀態的 HUD。
 ## 借用災主霜鬃的身體當一般頭目，招式換成測試用的：第一段水屬性、冰寒狀態的扇形（命中 → 緩速），
 ## HP 降到一半後第二段火屬性、燃燒狀態的自身重擊（命中 → 燃燒）。各截一張預警與一張命中後的增益列；
-## 換階段時截一張站定演出（外框閃爍）。
+## 換階段時截一張站定演出（外框閃爍；演出中打三下，傷害作廢、數字灰色）。
 ## 最後換一隻只有連續技「衝撞 → 終點重擊」的頭目（SX-20 預讀）：截起手預告（頭上符文）、衝撞的預警、
 ## 衝到底後在終點的重擊預警三個時刻。衝撞鎖定方向後把玩家往旁邊搬，讓它衝到底。
 ## 玩家測試無敵（照常挨打、HP 不掉）、迴避壓到 0、不攻擊；一般生成全部停止。
@@ -15,6 +15,8 @@ const BOSS_OFFSET: Vector2 = Vector2(2.5, 0.0)
 const SHOT_PROGRESS: float = 0.55
 const WAIT_LIMIT: float = 15.0
 const PHASE_HP: float = 0.4
+## 換階段演出中打頭目幾下（傷害作廢、數字灰色）。
+const VOIDED_HITS: int = 3
 const TEST_SKILLS: Dictionary = {
 	"id": BODY,
 	"rank": "miniboss",
@@ -106,7 +108,14 @@ func run() -> void:
 		waited += get_process_delta_time()
 	check_equal(boss.phase, 1, "HP 40%：進入第二段")
 	check(boss.is_transitioning(), "換階段：站定演出")
+	var held: float = _battle.enemies.hp[index]
+	for k: int in VOIDED_HITS:
+		_battle.hits.strike(_battle.enemies, index, 120.0 + 40.0 * k, "sw_basic")
+	_battle._resolve_hits()
+	check_equal(_battle.enemies.hp[index], held, "演出中的傷害作廢：HP 不變")
 	await wait_frames(6)
+	var numbers: DamageNumberView = _arena.get_node("%DamageNumbers")
+	check_equal(numbers.visible_count_of(DamageNumberManager.KIND_VOIDED), VOIDED_HITS, "作廢的數字是灰色")
 	await screenshot("02b_phase_transition")
 	var phase_text: String = tr("UI_BOSS_PHASE") % tr(EventHud.monster_name_key(BODY))
 	check_equal(_arena.hud.event_hud.banner_text, phase_text, "換階段的橫幅")

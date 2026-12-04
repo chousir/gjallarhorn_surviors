@@ -22,8 +22,10 @@ var positions: PackedVector2Array = []
 ## 被打的怪物索引（只在這一步內有效：下一次 EnemyManager.step 之後索引會變）。
 var indices: PackedInt32Array = []
 var amounts: PackedFloat32Array = []
-## 這一下實際打掉的 HP = min(amounts, 怪物被打之前的 HP)。吸血只算這個（溢出的傷害不算）。
+## 這一下實際打掉的 HP = min(amounts − voided, 怪物被打之前的 HP)。吸血只算這個（溢出的傷害不算）。
 var dealt: PackedFloat32Array = []
+## 這一下被頭目的 HP 下限擋掉的傷害（EnemyManager.hp_floors；階段門檻、換階段演出），沒擋時 0。
+var voided: PackedFloat32Array = []
 ## 乘上目標易傷與魔物卡片「對某種怪的傷害」倍率之前的傷害。由這一下衍生的傷害（持續傷害的每跳、
 ## 擊殺爆炸、神祇的脈衝）要從這個值算：它們之後也經過 strike，倍率在那裡乘一次，不會重複。
 var base_amounts: PackedFloat32Array = []
@@ -68,6 +70,7 @@ func clear() -> void:
 	indices.clear()
 	amounts.clear()
 	dealt.clear()
+	voided.clear()
 	base_amounts.clear()
 	killed.clear()
 	types.clear()
@@ -120,8 +123,7 @@ func strike(
 	damage_types.append(damage_type)
 	splash.append(0)
 	affinities.append(affinity)
-	dealt.append(minf(amount, enemies.hp[index]))
-	killed.append(1 if enemies.damage(index, amount) else 0)
+	_apply(enemies, index, amount)
 	return true
 
 
@@ -139,9 +141,50 @@ func strike_flat(enemies: EnemyManager, index: int, amount: float, source_id: St
 	damage_types.append(TYPE_HAZARD)
 	splash.append(0)
 	affinities.append(AFFINITY_NORMAL)
-	dealt.append(minf(amount, enemies.hp[index]))
-	killed.append(1 if enemies.damage(index, amount) else 0)
+	_apply(enemies, index, amount)
 	return true
+
+
+## 扣怪物的 HP（頭目的 HP 下限在 EnemyManager.damage 裡夾），記下實際打掉的、被擋掉的、有沒有打死。
+func _apply(enemies: EnemyManager, index: int, amount: float) -> void:
+	var before: float = enemies.hp[index]
+	var died: bool = enemies.damage(index, amount)
+	var lost: float = enemies.last_voided
+	voided.append(lost)
+	dealt.append(minf(amount - lost, before))
+	killed.append(1 if died else 0)
+
+
+## 這一下的傷害整個被擋掉（打在頭目的階段門檻或換階段演出上）。
+func fully_voided(hit: int) -> bool:
+	return voided[hit] > 0.0 and voided[hit] >= amounts[hit]
+
+
+## 這一下打進去的傷害（扣掉被頭目的 HP 下限擋掉的）。
+func landed(hit: int) -> float:
+	return amounts[hit] - voided[hit]
+
+
+## 傷害數字顯示的數值：打進去的；整下被擋掉時是原本的數值。
+func shown_value(hit: int) -> float:
+	return amounts[hit] if fully_voided(hit) else landed(hit)
+
+
+## 傷害數字的種類（DamageNumberManager.KIND_*）：整下被擋掉優先（灰色），再來爆擊、持續傷害、
+## 屬性相剋（03-formulas.md 第 26、29 節）。
+func number_kind(hit: int) -> int:
+	if fully_voided(hit):
+		return DamageNumberManager.KIND_VOIDED
+	if crits[hit] != 0:
+		return DamageNumberManager.KIND_CRIT
+	if damage_types[hit] == TYPE_DOT:
+		return DamageNumberManager.KIND_DOT
+	match affinities[hit]:
+		AFFINITY_WEAK:
+			return DamageNumberManager.KIND_WEAK
+		AFFINITY_RESISTED:
+			return DamageNumberManager.KIND_RESISTED
+	return DamageNumberManager.KIND_NORMAL
 
 
 ## 把剛記下的那一下標成波及（strike 回傳 true 之後呼叫）。

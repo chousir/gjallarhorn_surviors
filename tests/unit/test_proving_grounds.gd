@@ -141,9 +141,16 @@ func test_calamity_kill_does_not_clear() -> void:
 	assert_eq(ProvingGrounds.spawn(battle, "boss_frostmane", 1, 6.0, false), 1, "災主登場")
 	assert_eq(battle.director.bosses.size(), 1, "有招式控制器")
 	assert_false(battle.director.bosses[0].calamity, "試煉場的災主不算通關")
-	var index: int = battle.director.bosses[0].index_in(battle.enemies)
-	battle.enemies.damage(index, 1.0e9)
+	# 有階段門檻：一下打不死，每一步都打到它倒下（經過換階段演出）。
+	var boss: BossController = battle.director.bosses[0]
+	for k: int in roundi(5.0 / DELTA):
+		var index: int = boss.index_in(battle.enemies)
+		if index == EnemyManager.NONE:
+			break
+		battle.enemies.damage(index, 1.0e6)
+		_run(battle, DELTA)
 	_run(battle, 0.5)
+	assert_eq(boss.index_in(battle.enemies), EnemyManager.NONE, "災主倒下")
 	assert_false(battle.run.cleared, "沒有通關")
 	assert_false(battle.is_over(), "還在試煉場")
 	assert_true(battle.director.bosses.is_empty(), "控制器已移除")

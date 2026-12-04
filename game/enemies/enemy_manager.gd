@@ -23,6 +23,9 @@ extends RefCounted
 ## 移動方式（追擊以外）與技能在 abilities（EnemyAbilities）。
 ## 顯示由 EnemyView 讀取本物件；本物件不依賴場景樹，可在 headless 測試中直接使用。
 
+## HP 是 32 位元浮點數，夾在下限上的值可能比下限多一點點：HP ≤ 下限 × (1 + 這個比例) 都算停在下限上
+## （BossController 換段也用這個判定，否則會卡在門檻上打不下去）。
+const FLOOR_TOLERANCE: float = 1.0e-5
 ## timings 的索引：上一次 step 各段的耗時（微秒）。
 const TIMING_FLOW: int = 0
 const TIMING_PAIRS: int = 1
@@ -104,6 +107,11 @@ var speed_scale: float = 1.0
 ## 頭目與災主對障礙物的碰撞半徑上限（地圖的縫最窄 3.0，大隻的頭目也要走得過；
 ## balance 的 enemies.boss_wall_radius）。
 var boss_wall_radius: float = 0.0
+## 頭目的 HP 下限（唯一識別碼 → HP；BossController 設定）：damage 不會把 HP 打到這個值以下，
+## 多出來的傷害作廢（階段門檻、換階段演出，03-formulas.md 第 29 節）。只在 HP 高於下限時夾，不會補血。
+var hp_floors: Dictionary = {}
+## 上一次 damage 被下限擋掉的傷害（沒擋時 0）。
+var last_voided: float = 0.0
 
 ## 這一步對玩家造成的每一次接觸傷害（未經護甲與減傷的原始值）；每次 step 開頭清空。
 var step_hits: PackedFloat32Array = []
@@ -307,6 +315,7 @@ func clear() -> void:
 	count = 0
 	max_radius = _base_radius
 	_dead.clear()
+	hp_floors.clear()
 	grid.rebuild(positions, 0)
 
 
@@ -332,13 +341,23 @@ func is_alive(index: int) -> bool:
 	return index >= 0 and index < count and hp[index] > 0.0
 
 
-## 對一隻怪造成傷害並觸發受擊閃白；回傳這一下是否把它打死。
+## 對一隻怪造成傷害並觸發受擊閃白；回傳這一下是否把它打死。被 hp_floors 擋掉的部分記在 last_voided。
 ## 死掉的怪在下一次 step 才真正移除，在那之前索引不變。
 func damage(index: int, amount: float) -> bool:
+	last_voided = 0.0
 	if not is_alive(index):
 		return false
-	hp[index] -= amount
 	flash_timers[index] = hit_flash_time
+	if not hp_floors.is_empty():
+		var floor_hp: float = float(hp_floors.get(uids[index], 0.0))
+		if floor_hp > 0.0 and hp[index] - amount < floor_hp:
+			var room: float = hp[index] - floor_hp
+			if room <= floor_hp * FLOOR_TOLERANCE:
+				room = 0.0
+			last_voided = amount - room
+			hp[index] = minf(hp[index], floor_hp)
+			return false
+	hp[index] -= amount
 	if hp[index] > 0.0:
 		return false
 	_dead.append(index)
@@ -697,6 +716,8 @@ func _flush_removals() -> void:
 	for k: int in range(_dead.size() - 1, -1, -1):
 		var index: int = _dead[k]
 		var last: int = count - 1
+		if not hp_floors.is_empty():
+			hp_floors.erase(uids[index])
 		if index != last:
 			positions[index] = positions[last]
 			velocities[index] = velocities[last]

@@ -13,6 +13,8 @@ const KIND_PLAYER_HIT: int = 4
 ## 屬性相剋：打到弱點、被剋（SX-38）。
 const KIND_WEAK: int = 5
 const KIND_RESISTED: int = 6
+## 整下被頭目的階段門檻或換階段演出擋掉（SX-40）：照樣顯示原本的數值，灰色。
+const KIND_VOIDED: int = 7
 
 var capacity: int = 0
 ## 每個數字顯示多久（秒）。

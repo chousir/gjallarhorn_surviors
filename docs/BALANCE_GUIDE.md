@@ -90,6 +90,9 @@ data/engine/appearance.json：玩家角色的灰盒外觀選項（建立角色�
 | `damage_number_affinity.weak_scale` | 數字 | 打到弱點的大小倍數。 |  | ≥ 0.1 |  |  |
 | `damage_number_affinity.resisted_color` | 字串 | 被剋（相剋 < 1）。 |  |  |  |  |
 | `damage_number_affinity.resisted_scale` | 數字 | 被剋的大小倍數。 |  | ≥ 0.1 |  |  |
+| `damage_number_voided` | 物件 | 被頭目的階段門檻或換階段演出整下擋掉的傷害數字（SX-40，03-formulas.md 第 29 節）：照原數值顯示，顏色與大小（倍數）。比被剋的灰更暗，兩者分得開。 |  |  |  | SX-40 |
+| `damage_number_voided.color` | 字串 | 數字顏色。 |  |  |  |  |
+| `damage_number_voided.scale` | 數字 | 大小倍數（一般數字是 1）。 |  | ≥ 0.1 |  |  |
 | `enemy_outline` | 物件 | 怪物的外框（第二道材質，只畫在輪廓外圍）。沒列出的階級沒有外框。 |  |  |  |  |
 | `enemy_outline.ranks` | 物件 | 依階級（EnemyManager.RANK_IDS）的外框。 |  |  |  |  |
 | `enemy_outline.ranks.elite` | 物件 | 菁英。 |  |  |  |  |
@@ -1090,6 +1093,10 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `fairness_dash_margin` | 數字 |
 | `sequence_tell` | 數字 |
 | `phase_transition` | 數字 |
+| `kill_time_miniboss_min` | 數字 |
+| `kill_time_miniboss_max` | 數字 |
+| `kill_time_boss_min` | 數字 |
+| `kill_time_boss_max` | 數字 |
 
 ### `data/world/director.json` → `balance.spawner`
 
@@ -1230,7 +1237,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/economy/potions.json` | `_doc`、`potions` | `potion_drops` | potions.schema.json |
 | `data/economy/refine.json` | `ores` | `refine` | refine.schema.json |
 | `data/economy/trader.json` | — | `trader` | trader.schema.json |
-| `data/engine/appearance.json` | `genders`、`hair_colors`、`outfit_colors`、`damage_number_affinity`、`enemy_outline`、`boss_tell`、`skin_color`、`default_hair_color`、`default_outfit_color` | — | appearance.schema.json |
+| `data/engine/appearance.json` | `genders`、`hair_colors`、`outfit_colors`、`damage_number_affinity`、`damage_number_voided`、`enemy_outline`、`boss_tell`、`skin_color`、`default_hair_color`、`default_outfit_color` | — | appearance.schema.json |
 | `data/engine/camera.json` | `_doc` | `camera` | camera.schema.json |
 | `data/engine/crowd.json` | — | `navigation`、`enemies` | — |
 | `data/engine/effects.json` | — | `projectiles`、`damage_numbers` | — |

@@ -22,6 +22,8 @@ const OUTLINE_COLOR: Color = Color(0.1, 0.05, 0.0)
 const FADE_PORTION: float = 0.4
 ## 外觀設定（data/engine/appearance.json）裡屬性相剋的數字樣式。
 const AFFINITY_KEY: String = "damage_number_affinity"
+## 外觀設定裡被頭目的階段門檻擋掉的數字樣式。
+const VOIDED_KEY: String = "damage_number_voided"
 
 var _manager: DamageNumberManager
 var _labels: Array[Label3D] = []
@@ -30,6 +32,8 @@ var _weak_color: Color = COLOR
 var _weak_scale: float = 1.0
 var _resisted_color: Color = COLOR
 var _resisted_scale: float = 1.0
+var _voided_color: Color = COLOR
+var _voided_scale: float = 1.0
 
 
 func setup(manager: DamageNumberManager) -> void:
@@ -39,6 +43,9 @@ func setup(manager: DamageNumberManager) -> void:
 	_weak_scale = float(affinity.get("weak_scale", 1.0))
 	_resisted_color = Color(str(affinity.get("resisted_color", COLOR.to_html(false))))
 	_resisted_scale = float(affinity.get("resisted_scale", 1.0))
+	var voided: Dictionary = GameData.appearance.get(VOIDED_KEY, {})
+	_voided_color = Color(str(voided.get("color", COLOR.to_html(false))))
+	_voided_scale = float(voided.get("scale", 1.0))
 	_shown_serials.resize(manager.capacity)
 	_shown_serials.fill(-1)
 	for slot: int in manager.capacity:
@@ -113,6 +120,10 @@ func _style(label: Label3D, kind: int, value: float) -> void:
 			label.text = str(roundi(value))
 			label.modulate = _resisted_color
 			label.scale = Vector3.ONE * _resisted_scale
+		DamageNumberManager.KIND_VOIDED:
+			label.text = str(roundi(value))
+			label.modulate = _voided_color
+			label.scale = Vector3.ONE * _voided_scale
 		DamageNumberManager.KIND_PLAYER_HIT:
 			label.text = str(roundi(value))
 			label.modulate = PLAYER_HIT_COLOR

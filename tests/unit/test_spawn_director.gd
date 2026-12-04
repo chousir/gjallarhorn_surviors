@@ -42,6 +42,18 @@ func _run(battle: Battle, seconds: float) -> void:
 		battle.step(DELTA, _view(battle))
 
 
+## 每一步都重擊頭目到它倒下（有階段門檻，一下打不死，要經過換階段演出）；玩家這段期間不會死。
+func _slay(battle: Battle, boss: BossController, index: int) -> void:
+	battle.test_invincible = true
+	for k: int in roundi(10.0 / DELTA):
+		if index == EnemyManager.NONE:
+			return
+		battle.enemies.damage(index, 1.0e6)
+		_run(battle, DELTA)
+		index = boss.index_in(battle.enemies)
+	assert_eq(index, EnemyManager.NONE, "頭目倒下")
+
+
 func _difficulty() -> DifficultySettings:
 	return DifficultySettings.new(GameData.get_balance_section("difficulty"))
 
@@ -224,8 +236,7 @@ func test_calamity_kill_clears_the_run() -> void:
 	var index: int = director.spawn_boss(battle, 4, _view(battle))
 	assert_true(director.bosses[0].calamity, "第 5 個是災主")
 	assert_eq(director.announcements[0]["kind"], SpawnDirector.ANNOUNCE_CALAMITY, "災主降臨的公告")
-	battle.enemies.damage(index, 1.0e9)
-	_run(battle, DELTA)
+	_slay(battle, director.bosses[0], index)
 	assert_true(battle.run.cleared, "擊殺災主 = 通關")
 	assert_true(battle.is_over(), "戰鬥結束")
 	var elapsed: float = battle.run.elapsed
@@ -236,8 +247,7 @@ func test_calamity_kill_clears_the_run() -> void:
 func test_killing_a_miniboss_does_not_clear() -> void:
 	var battle: Battle = _make()
 	var index: int = battle.director.spawn_boss(battle, 0, _view(battle))
-	battle.enemies.damage(index, 1.0e9)
-	_run(battle, DELTA)
+	_slay(battle, battle.director.bosses[0], index)
 	assert_false(battle.run.cleared, "頭目死亡不算通關")
 	assert_eq(battle.director.bosses.size(), 0, "控制器移除")
 

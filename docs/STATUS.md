@@ -7,8 +7,9 @@
 ## 目前位置
 
 - **階段**：1～6、3A、3B、6A～6G 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；回歸 `phase-06d/06e/06f/06g-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的工作包。
-- **下一個工作包**：**WP6H.3** 防秒殺與擊殺時間（`phase-06h-boss-challenge.md`）。頭目招式要過閘門 `test_gate_boss_fairness`。順序 6H（剩 5）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
-- 頭目連續技（SX-40）：`sequences`（`data/README.md`）；換階段演出 `BossController.is_transitioning()`（6H.3 的傷害作廢接這裡）。現行頭目還沒有連續技。測試共用 `tests/fixtures/boss_test.gd`。
+- **下一個工作包**：**WP6H.4** 頭目對戰 bot（`phase-06h-boss-challenge.md`），**含 6H.3 移過來的「依擊殺時間目標重訂 HP」**（`boss_ai.kill_time_*`，`03-formulas.md` 第 29 節）。頭目招式要過閘門 `test_gate_boss_fairness`。順序 6H（剩 4）→ 6I（21）→ WP7.0；玩法凍結點延到 6I 結束（D-18 修訂）。
+- 頭目連續技（SX-40）：`sequences`（`data/README.md`）；換階段演出 `BossController.is_transitioning()`。現行頭目還沒有連續技。測試共用 `tests/fixtures/boss_test.gd`。
+- 階段門檻（WP6H.3）：`EnemyManager.hp_floors`（只由 `BossController` 設），扣怪物 HP 一律走 `EnemyManager.damage`；被擋的量 `HitLog.voided`。
 - 屬性與種族（SX-38）：`combat/elements.json`；狀態 `monsters/statuses.json`（招式寫 `status`）；相剋 `TypeMultipliers`（新的傷害路徑要給 `HitLog.strike` 技能的 `element`）；抗性 `PlayerResists`（承傷每下帶攻擊方種類與屬性）。
 - 鏡頭：`CameraMath`、`ViewFrame`；邏輯視野半寬只經 `ViewFrame.half_from` 讀 `logic_view_half`（閘門 `test_gate_single_source`）。生怪全收 `ViewFrame`，遊戲內來自 `Arena.view_frame()`（跟著鏡頭的 yaw）。`FollowCamera` 遠征與主城都能操作，WASD 相對鏡頭。
 - 閃避（SX-37）：職業檔 `dodge`、`DodgeRules`、`PlayerMotor.try_dodge`、`Battle.move_player` 的 `dodge`；`Arena` 讀事件（別改查 `Input`）。無敵 `PlayerMotor.is_invulnerable()`，承傷只有 `Battle._take_hits`、`_take_status_ticks`、`MapHazards.apply_player_hits` 三處（新的扣血路徑要接上）。bot 的閃避門檻在 `tools/balance_profiles.json` 的 `bot_dodge`。
@@ -16,9 +17,6 @@
 - 調參工作台 `tools/balance_workbench.html`：資料改了重跑 `tools/build_workbench.gd`；改了公式程式要同步改 `tools/workbench/wb_formulas.js`（`check.ps1` 會擋）。
 - 掉落（WP6D.3）：卡片另乘發現率（上限 `caps.card_discovery`）；「？？？」看 `PetKeeper.source_known`。
 - 寵物只做輔助（WP6D.4，閘門 `pet_effect_problems`）；角色面板狀態頁含出戰寵物。
-- 怪物外框：`appearance.json` 的 `enemy_outline`；預備旗標 `EnemyView.FLAG_WINDUP`。
-- 不可逆操作的確認用 `ConfirmDialog`（`ui/common/`，WP6D.5），不用「再按一次」（翻譯表由閘門擋）。
-- 閘門盤點 `docs/reports/gate-inventory.md`：註解不得有階段編號與預測寫法。
 - 寶箱卡池（WP6D.1）：道具的 `group`（同組互斥）、神祇卡合計權重 `gods.chest_weight_total` 與每箱上限 `max_per_chest`；資料的跨欄位閘門放 `tests/gates/data_rules.gd`。
 - 曲線與上限：`data/stats/curves.json`（`Curves`、`StatCaps`）；資料 schema 在 `docs/schema/`，閘門 `test_gate_schema` 不准有 schema 沒記載的欄位（新增欄位先補 schema）。
 - 階段 7（`phase-07-art-3d.md`，D-19）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產。Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
@@ -42,7 +40,7 @@
 
 **情境**：48 個（不含 `stress_600`），2026-11-29 重定基準後全跑通過（`phase-06b-balance.md`）；之後只重跑改到的。
 
-**頭目預讀（試玩）**：身體脈動、起手預告的方形、換階段閃爍與鏡頭震動的辨識度（只看過截圖）。
+**頭目預讀（試玩）**：身體脈動、起手預告的方形、換階段閃爍與鏡頭震動的辨識度（只看過截圖）。階段門檻：深灰的作廢數字（同一位置的會疊在一起）好不好認；出招中停在門檻上會不會覺得卡。
 
 **屬性（試玩）**：弱點黃字、被剋灰字的辨識度；頭目血條旁的屬性標籤。
 

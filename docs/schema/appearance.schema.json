@@ -5,7 +5,7 @@
 	"x-data": ["data/engine/appearance.json"],
 	"type": "object",
 	"additionalProperties": false,
-	"required": ["genders", "hair_colors", "outfit_colors", "skin_color", "default_hair_color", "default_outfit_color", "damage_number_affinity", "enemy_outline"],
+	"required": ["genders", "hair_colors", "outfit_colors", "skin_color", "default_hair_color", "default_outfit_color", "damage_number_affinity", "damage_number_voided", "enemy_outline"],
 	"definitions": {
 		"color": {"description": "六位十六進位色碼（不含 #）。", "type": "string"},
 		"vector": {
@@ -107,6 +107,17 @@
 				"weak_scale": {"description": "打到弱點的大小倍數。", "type": "number", "minimum": 0.1},
 				"resisted_color": {"$ref": "#/definitions/color", "description": "被剋（相剋 < 1）。"},
 				"resisted_scale": {"description": "被剋的大小倍數。", "type": "number", "minimum": 0.1}
+			}
+		},
+		"damage_number_voided": {
+			"description": "被頭目的階段門檻或換階段演出整下擋掉的傷害數字（SX-40，03-formulas.md 第 29 節）：照原數值顯示，顏色與大小（倍數）。比被剋的灰更暗，兩者分得開。",
+			"x-spec": "SX-40",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["color", "scale"],
+			"properties": {
+				"color": {"$ref": "#/definitions/color", "description": "數字顏色。"},
+				"scale": {"description": "大小倍數（一般數字是 1）。", "type": "number", "minimum": 0.1}
 			}
 		},
 		"enemy_outline": {

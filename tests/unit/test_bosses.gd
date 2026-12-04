@@ -13,7 +13,7 @@ func before_all() -> void:
 	_map_data = GameData.get_map(MAP_ID)
 
 
-func _open_battle() -> Battle:
+func _open_battle(obstacles: Array = []) -> Battle:
 	var map: ArenaMap = (
 		ArenaMap
 		. from_layout(
@@ -21,7 +21,7 @@ func _open_battle() -> Battle:
 				"bounds": {"min": [-60.0, -60.0], "max": [60.0, 60.0]},
 				"cell_size": 1.0,
 				"spawn": [0.0, 0.0],
-				"obstacles": [],
+				"obstacles": obstacles,
 			}
 		)
 	)
@@ -200,6 +200,43 @@ func test_boss_pushes_small_monsters_out() -> void:
 	for index: int in range(1, enemies.count):
 		var reach: float = (enemies.radii[0] + enemies.radii[index]) * 0.75
 		assert_gte(enemies.positions[index].distance_to(boss_at), reach - 0.05, "小怪被推到頭目的核心外")
+
+
+## 衝撞與撲擊不會把玩家撞進牆：玩家縮在牆角、一直往牆裡走並衝刺，頭目從正面衝撞或撲上來。
+## 只有 PlayerMotor 會移動玩家（每一段都經過 ArenaMap.resolve_circle）；怪是被推離玩家，不會推玩家。
+func test_charges_never_push_the_player_into_walls() -> void:
+	var walls: Array = [
+		{"shape": "box", "center": [-1.75, 0.0], "size": [2.5, 30.0]},
+		{"shape": "box", "center": [0.0, -1.75], "size": [30.0, 2.5]},
+	]
+	for monster_id: String in ["mini_boar_king", "boss_frostmane"]:
+		var battle: Battle = _open_battle(walls)
+		battle.test_invincible = true
+		var map: ArenaMap = battle.map
+		var boss: BossController = _place_boss(battle, monster_id, Vector2(9.0, 0.6))
+		var into_corner: Vector2 = Vector2(-1.0, -1.0).normalized()
+		var worst_player: float = 0.0
+		var worst_boss: float = 0.0
+		var closest: float = INF
+		for k: int in roundi(10.0 / DELTA):
+			battle.move_player(into_corner, DELTA, k % 30 == 0)
+			battle.step(DELTA, ViewFrame.from_rect(VIEW))
+			var player: Vector2 = battle.motor.position
+			worst_player = maxf(
+				worst_player, map.resolve_circle(player, battle.motor.radius).distance_to(player)
+			)
+			var index: int = boss.index_in(battle.enemies)
+			var body: Vector2 = battle.enemies.positions[index]
+			var wall_radius: float = minf(
+				battle.enemies.radii[index], battle.enemies.boss_wall_radius
+			)
+			worst_boss = maxf(worst_boss, map.resolve_circle(body, wall_radius).distance_to(body))
+			closest = minf(closest, body.distance_to(player))
+		gut.p("%s：出了 %d 招，最近 %.2f 公尺" % [monster_id, boss.attacks_done, closest])
+		assert_gt(boss.attacks_done, 1, "%s 出了好幾招" % monster_id)
+		assert_lt(closest, 3.0, "%s 衝到玩家身邊" % monster_id)
+		assert_almost_eq(worst_player, 0.0, 0.001, "%s：玩家從來沒有在牆裡" % monster_id)
+		assert_almost_eq(worst_boss, 0.0, 0.001, "%s：頭目的碰撞圓沒有在牆裡" % monster_id)
 
 
 func test_every_boss_attack_runs() -> void:

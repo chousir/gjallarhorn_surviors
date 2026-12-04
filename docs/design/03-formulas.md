@@ -955,8 +955,19 @@ WP6B.1 時資料是舊語意（行為不變）：`attribute`、`area`、`attack_
 - 時間軸：挑到 → 起手預告 `sequence_tell`（0.4 秒，站定）→ 第一步預備 → 落下（連招連完）→ 收尾移動（衝撞衝完）→ 站定 `delay × tempo` → 下一步預備 → … → 最後一步落下後收招 0.5 秒。逐幀累計，收尾多走的那一幀算進 delay。
 - 施放位置 `at`：`self` 頭目當下的位置、`end` 上一步的終點（衝撞、撲擊、閃離是頭目停下的位置；重擊、落石、毒池是第一個圓的圓心）、`player` 玩家的位置（照 `track` 追蹤）；`self`、`end` 固定不追蹤。
 - 預讀：預備中外框往 `windup_color` 混 `windup_mix`、寬 × `windup_width_scale`；頭目與災主身體縮放 `1 + (windup_scale − 1) × (0.5 − 0.5 cos(2π × 預備秒數 ÷ windup_pulse_period))`（1.08、0.6 秒）。起手預告的符文亮度 `|sin(π × flashes × 進度)|`（2 下）。
-- 換階段：HP 越過門檻（追擊或收招中）→ 換招式表、公告 → 站定 `phase_transition`（1.5 秒）不出招，外框在原色與 `transition_color` 間以 `transition_flash_period`（0.2 秒）閃、寬 × `transition_width_scale`（2）；鏡頭震 `shake_strength`（0.35 公尺）`shake_time`（0.4 秒）線性減弱，只移動鏡頭本身。演出結束立刻可以出招。演出中玩家的傷害照扣頭目的血（作廢在 WP6H.3）。
+- 換階段：HP 越過門檻（追擊或收招中）→ 換招式表、公告 → 站定 `phase_transition`（1.5 秒）不出招，外框在原色與 `transition_color` 間以 `transition_flash_period`（0.2 秒）閃、寬 × `transition_width_scale`（2）；鏡頭震 `shake_strength`（0.35 公尺）`shake_time`（0.4 秒）線性減弱，只移動鏡頭本身。演出結束立刻可以出招。演出中玩家的傷害作廢（第 29 節）。
 
 向量：delay 0.8、tempo 0.5 → 站定 0.4 秒；衝撞 `dash_time` 0.4 + delay 0.3 → 衝完到下一步預警 0.7 秒；`cast_timeline`（連招 2 段、預備 0.8、間隔 0.4、tempo 0.5）→ 落下 0.4、1.0。
 
 向量：60° 扇形、半徑 4、沒有貼身範圍 → `4 × 0.5 ÷ 1.5 + 0.45 = 1.783`；落石 8 顆（半徑 1.6、距離 4）→ 2.055；3 發 25° 齊射在 4 公尺（投射物 0.4）→ 1.757；距離 5、可用 0.35 秒 → 要衝刺（0.15 + 1 ÷ 5 = 0.35）。完整的分類表在 `docs/reports/phase-06h-boss-balance.md`。
+
+## 29. 頭目的階段門檻與擊殺時間目標（SX-40，WP6H.3）【提案】
+
+`BossController`（設定）、`EnemyManager.damage`（夾 HP）、`HitLog`（記錄）、`Battle._resolve_hits`（數字與累計）。
+
+- 門檻 HP `T = 登場時的 HP × hp_below`（下一段的；沒有下一段時沒有下限）。還沒進下一段時 HP 下限 = T：`HP − 傷害 < T` 時 `打進去 = max(HP − T, 0)`、`作廢 = 傷害 − 打進去`、HP = min(HP, T)（不會補血）。HP 以 32 位元存，`HP ≤ T × (1 + 10⁻⁵)` 都算停在門檻上（換段判定同一條，否則會卡住）。
+- 換段：追擊或收招中 HP ≤ T 時換（第 28 節）。換階段演出中下限 = 當下的 HP（全部作廢）；演出結束換成再下一段的 T。沒有演出（`phase_transition` 0）時直接換成再下一段的 T。
+- 數字：整下作廢 → 原數值、`damage_number_voided` 的顏色與大小（`5c5c5a`、0.8）；作廢一部分 → 照原本的種類顯示「打進去」的數值。技能累計傷害記「打進去」的、吸血用「打進去」與牠剩下 HP 的較小值（`HitLog.dealt`）。爆擊、屬性的判定照常（打中仍觸發命中效果）。
+- 擊殺時間目標（`boss_ai.kill_time_miniboss_min／max` 30～45 秒、`kill_time_boss_min／max` 90～150 秒）：範本角色（`tools/balance_profiles.json`）、預設難度、期望裝備單挑時，各流派擊殺時間的中位數落在範圍內。HP 重訂：`新 HP = 舊 HP × 目標中值 ÷ 量到的中位數`（演出 1.5 秒與門檻上停住的時間不隨 HP 縮放，重訂後再量一次確認）；量法是 WP6H.4 的對戰 bot。
+
+向量：HP 1,000、門檻 0.5、打 800 → 打進去 500、作廢 300、HP 500；再打 100 → 整下作廢（灰 100）；HP 12,345.678 × 0.37 這種 32 位元表示不了的門檻也照常換段。
