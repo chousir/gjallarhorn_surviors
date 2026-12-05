@@ -2,6 +2,7 @@ class_name FogPatchView
 extends Node3D
 ## 局部濃霧的畫面（灰燼原野；FogPatches）：每個霧區一組疊起來的半透明水平圓片（LAYER_HEIGHTS 層，
 ## fog_patch.gdshader），跟著 FogPatches.strength 淡入淡出，玩家身邊 reveal_radius 以內挖空。
+## 暫停中（頭目對戰）地圖自己的霧區不畫（FogPatches.counts）。
 ## 霧的材質排在其他半透明物件之前（RENDER_PRIORITY），地面的紅色預警畫在霧上面、看得清楚。
 ## 數值在地圖檔 hazards.fog_patches：color（霧色）、opacity（每一層的不透明度）。只有顯示。
 ## 節點數量少（同時通常 1～2 個霧區），用完的留著重複用。
@@ -53,7 +54,7 @@ func sync() -> void:
 		var radius: float = fog.radii[k]
 		node.position = Vector3(center.x, 0.0, center.y)
 		node.scale = Vector3(radius * MESH_SCALE, 1.0, radius * MESH_SCALE)
-		var strength: float = fog.strength(k, now)
+		var strength: float = fog.strength(k, now) if fog.counts(k) else 0.0
 		for layer: int in LAYER_HEIGHTS.size():
 			var material: ShaderMaterial = _materials[k * LAYER_HEIGHTS.size() + layer]
 			material.set_shader_parameter(&"center", center)

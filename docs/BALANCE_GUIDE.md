@@ -9,6 +9,80 @@
 
 ## 1. 數值核心
 
+### 怪物技能庫
+
+data/monsters/abilities.json：怪物的移動方式、技能（含頭目的預警招式）與被動特性的參數與預設值（MonsterAbilities 展開，怪物檔可以覆寫），以及頭目出招與公平性的秒數（balance.boss_ai）。這份 schema 列出所有技能的參數（聯集）：寫錯參數名在載入時就是錯誤（MonsterAbilities），範圍在這裡與 tests/unit/test_data_schema.gd 檢查。
+
+- 資料檔：`data/monsters/abilities.json`；schema：`docs/schema/abilities.schema.json`
+- 規格：SX-20、SX-24、SX-40、SX-41
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `abilities` | 陣列 | 技能清單。 |  |  |  |  |
+| `abilities[].id` | 字串 | 技能 ID（怪物檔的 move、skills、traits 引用它）。fog、carts 只有頭目與災主能用（SX-41）。 |  |  |  |  |
+| `abilities[].name` | 字串 | 中文名稱（sync_strings 同步成翻譯鍵 MOB_ABILITY_<ID>_NAME）。 |  |  |  |  |
+| `abilities[].kind` | 選項 | 種類：move 移動方式、skill 技能（預警招式等）、trait 被動特性。 |  | `move`、`skill`、`trait` |  |  |
+| `abilities[].params` | 物件 | 參數與預設值（各技能用到哪些見各欄說明；不同技能的同名參數意思可能不同）。 |  |  |  |  |
+| `abilities[].params.windup` | 數字 | 預警招式的預備秒數（地上顯示預警範圍、原地不動；頭目 × 階段的 tempo）。charge 是衝撞前的蓄力；burning_remains 是死後的火從預警到燒起來的秒數。 | 秒 | ≥ 0 | 越短越難躲；頭目的招式要過公平性閘門（03-formulas.md 第 27 節）。 |  |
+| `abilities[].params.cooldown` | 數字 | 招式自己的冷卻（頭目 × tempo）。 | 秒 | ≥ 0 | 越短出得越頻繁。 |  |
+| `abilities[].params.range` | 數字 | 玩家在這個距離內才出這招（頭目選招、一般怪開始預備）。 | 公尺 | ≥ 0 |  |  |
+| `abilities[].params.damage` | 數字 | 命中玩家的傷害（× 難度的敵人傷害倍率）。pool 是每秒傷害；burning_remains 是每秒傷害。 |  | ≥ 0 |  |  |
+| `abilities[].params.radius` | 數字 | 圓的半徑：slam、pounce、blink、rockfall、pool 的範圍；cone 的扇形半徑；summon 召喚位置那一圈的半徑；fog 每個霧區的半徑；carts 追擊礦車的車身半徑（撞到玩家的判定）；burning_remains 死後的火。 | 公尺 | ≥ 0 |  |  |
+| `abilities[].params.count` | 整數 | 個數：slam 的圓數（> 1 時每隔 spacing 秒再補一個）、summon 同時存活上限、barrage 每波發數、volley 發數、rockfall／pool 的圓數、fog 的霧區數、carts 一次加開的台數。 |  | ≥ 1 |  |  |
+| `abilities[].params.spread` | 數字 | rockfall、pool、fog：玩家腳下一個，其餘排在玩家周圍這個距離上。 | 公尺 | ≥ 0 |  |  |
+| `abilities[].params.duration` | 數字 | 持續秒數：pool 的毒池、fog 的霧區（再加地圖霧的淡入淡出）、burning_remains 的火。 | 秒 | ≥ 0 |  |  |
+| `abilities[].params.angle_deg` | 數字 | cone 的扇形總角度；flank 包抄時偏離正面的角度。 | 度 | 0～360 |  |  |
+| `abilities[].params.spread_deg` | 數字 | volley 扇形齊射的總角度。 | 度 | 0～360 |  |  |
+| `abilities[].params.rotate_deg` | 數字 | barrage 每一波比上一波多轉的角度。 | 度 | -360～360 |  |  |
+| `abilities[].params.waves` | 整數 | barrage 的波數。 |  | ≥ 1 |  |  |
+| `abilities[].params.wave_interval` | 數字 | barrage 波與波的間隔（× tempo）。 | 秒 | ≥ 0 |  |  |
+| `abilities[].params.projectile_speed` | 數字 | shoot、barrage、volley 的投射物速度。 | 公尺／秒 | ≥ 0 |  |  |
+| `abilities[].params.projectile_radius` | 數字 | shoot、barrage、volley 的投射物半徑。 | 公尺 | ≥ 0 |  |  |
+| `abilities[].params.length` | 數字 | line_charge 長條的長度（也是衝到底的距離）。 | 公尺 | ≥ 0 |  |  |
+| `abilities[].params.width` | 數字 | line_charge 長條的寬度。 | 公尺 | ≥ 0 |  |  |
+| `abilities[].params.dash_time` | 數字 | charge、line_charge 衝出去的秒數。 | 秒 | ≥ 0 |  |  |
+| `abilities[].params.pool_duration` | 數字 | slam、line_charge 結算後留下的毒池或火痕持續幾秒；0 = 不留（SX-41）。 | 秒 | ≥ 0 | 火痕：衝鋒結算後整條預警長條變成持續的池。 |  |
+| `abilities[].params.pool_damage` | 數字 | 留下的毒池或火痕的每秒傷害（每 player_statuses.tick 秒扣一下）。 | 每秒 | ≥ 0 |  |  |
+| `abilities[].params.target` | 選項 | slam 的圓心：self 以自己為中心、player 打玩家當下的位置。 |  | `self`、`player` |  |  |
+| `abilities[].params.spacing` | 數字 | slam 補圓的間隔（count > 1 時）。 | 秒 | ≥ 0 |  |  |
+| `abilities[].params.inner_radius` | 數字 | slam 的內半徑；> 0 時是環（內圈安全）。 | 公尺 | ≥ 0 |  |  |
+| `abilities[].params.leap_time` | 數字 | pounce 落地前幾秒起跳（起跳時鎖定落點）。 | 秒 | ≥ 0 |  |  |
+| `abilities[].params.distance` | 數字 | blink 瞬移離開玩家的距離；flank 開始包抄的距離。 | 公尺 | ≥ 0 |  |  |
+| `abilities[].params.monster` | 字串 | summon 召喚的怪物 ID（技能庫裡是空的，怪物檔指定）。 |  |  |  |  |
+| `abilities[].params.keep_distance` | 數字 | shoot：身體表面離玩家在這個距離內就站著射。 | 公尺 | ≥ 0 |  |  |
+| `abilities[].params.retreat_distance` | 數字 | shoot：身體表面離玩家比這個近就後退。 | 公尺 | ≥ 0 |  |  |
+| `abilities[].params.hop_time` | 數字 | hop：每次跳的秒數。 | 秒 | ≥ 0 |  |  |
+| `abilities[].params.pause` | 數字 | hop：兩次跳之間停的秒數。 | 秒 | ≥ 0 |  |  |
+| `abilities[].params.speed_multiplier` | 數字 | 移速倍率：hop 跳的時候、burrow 在地下、charge 衝出去；puddle_haste 在水坑裡、fog_veil 在霧裡追擊的速度（SX-41；只乘追擊，招式的移動不乘）。 |  | ≥ 0 | 水坑提速、霧隱：越大在水坑或霧裡追得越快。 |  |
+| `abilities[].params.surface_distance` | 數字 | burrow：離玩家這個距離內鑽出地面。 | 公尺 | ≥ 0 |  |  |
+| `abilities[].params.surface_time` | 數字 | burrow：鑽出來之後至少在地面待幾秒。 | 秒 | ≥ 0 |  |  |
+| `abilities[].params.min_distance` | 數字 | carts：加開的礦車放在離玩家至少這麼遠的軌道格（公平性的可用時間 = min_distance ÷ speed − 反應餘裕）。 | 公尺 | ≥ 0 | 越近越難躲。 |  |
+| `abilities[].params.speed` | 數字 | carts：追擊礦車的速度。 | 公尺／秒 | ≥ 0 | 越快越難躲（同上）。 |  |
+| `abilities[].params.lifetime` | 數字 | carts：追擊礦車幾秒後消失。 | 秒 | ≥ 0 |  |  |
+| `abilities[].params.max_extra` | 整數 | carts：全場追擊礦車最多幾台；滿了頭目不選這招。 |  | ≥ 1 |  |  |
+| `abilities[].params.hit_ratio` | 數字 | carts：撞到玩家扣最大 HP 的比例（不扣護甲、不擲迴避，同地圖礦車；記在施放者的招式名下）。 |  | 0～1 |  |  |
+| `abilities[].params.hit_cooldown` | 數字 | carts：同一台撞到玩家之後幾秒內不再判定。 | 秒 | ≥ 0 |  |  |
+| `abilities[].params.group_size` | 整數 | swarm：一次生成幾隻一群。 |  | ≥ 1 |  |  |
+| `abilities[].params.group_spread` | 數字 | swarm：一群散開的半徑。 | 公尺 | ≥ 0 |  |  |
+| `abilities[].params.cc_resistance` | 數字 | heavy：控制效果的抗性（0～1；擊退免疫另外判定）。 |  | 0～1 |  |  |
+| `abilities[].params.reduction` | 數字 | armored：受到玩家傷害的減免比例（受到的傷害 × (1 − reduction)）。 |  | 0～1 |  |  |
+| `abilities[].params.reveal_distance` | 數字 | stealth：玩家在這個距離內就現身。 | 公尺 | ≥ 0 |  |  |
+| `abilities[].params.max_time` | 數字 | stealth：最多連續隱形幾秒。 | 秒 | ≥ 0 |  |  |
+| `abilities[].params.element` | 字串 | burning_remains：火的屬性 ID（combat/elements.json）。 |  |  |  |  |
+| `abilities[].params.status` | 字串 | burning_remains：燒到玩家時給的命中狀態 ID（monsters/statuses.json）。 |  |  |  |  |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.boss_ai` | 物件 | 頭目的出招與公平性（03-formulas.md 第 27～29 節）。 |  |  |  |  |
+| `balance.boss_ai.close_reach` | 數字 | 貼身範圍：有傷害的範圍結算時，玩家中心離頭目在「身體半徑 + close_reach」以內也算命中。 | 公尺 | ≥ 0 | 越大越不能貼著頭目打。 |  |
+| `balance.boss_ai.fairness_reaction` | 數字 | 公平性的反應餘裕：可用時間扣掉這麼多。 | 秒 | ≥ 0 | 越大閘門越嚴。 |  |
+| `balance.boss_ai.fairness_min_gap` | 數字 | 連招、補圓、彈幕波、連續技步與步之間的空檔下限。 | 秒 | ≥ 0 |  |  |
+| `balance.boss_ai.fairness_dash_margin` | 數字 | 兩次要衝刺的落下至少隔「衝刺冷卻 + 這個」。 | 秒 | ≥ 0 |  |  |
+| `balance.boss_ai.sequence_tell` | 數字 | 連續技的起手預告（站定、頭上符文閃）。 | 秒 | ≥ 0 |  |  |
+| `balance.boss_ai.phase_transition` | 數字 | 換階段的站定演出（不出招、玩家傷害作廢）。 | 秒 | ≥ 0 |  |  |
+| `balance.boss_ai.kill_time_miniboss_min` | 數字 | 頭目擊殺時間目標的下限（範本角色單挑的中位數；頭目對戰 bot 量）。 | 秒 | ≥ 0 |  |  |
+| `balance.boss_ai.kill_time_miniboss_max` | 數字 | 頭目擊殺時間目標的上限（對戰 bot 的逾時 = 上限 × 3）。 | 秒 | ≥ 0 |  |  |
+| `balance.boss_ai.kill_time_boss_min` | 數字 | 災主擊殺時間目標的下限。 | 秒 | ≥ 0 |  |  |
+| `balance.boss_ai.kill_time_boss_max` | 數字 | 災主擊殺時間目標的上限。 | 秒 | ≥ 0 |  |  |
+
 ### 裝備詞綴與裝備數值
 
 data/equipment/affixes.json：附加能力的行數與詞條池、舊的詞綴結構、裝備的階級與戰備值（03-formulas.md 第 16 節）。
@@ -1083,21 +1157,6 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `camera_sensitivity_max` | 數字 |
 | `camera_sensitivity_step` | 數字 |
 
-### `data/monsters/abilities.json` → `balance.boss_ai`
-
-| 欄位 | 型別 |
-| --- | --- |
-| `close_reach` | 數字 |
-| `fairness_reaction` | 數字 |
-| `fairness_min_gap` | 數字 |
-| `fairness_dash_margin` | 數字 |
-| `sequence_tell` | 數字 |
-| `phase_transition` | 數字 |
-| `kill_time_miniboss_min` | 數字 |
-| `kill_time_miniboss_max` | 數字 |
-| `kill_time_boss_min` | 數字 |
-| `kill_time_boss_max` | 數字 |
-
 ### `data/world/director.json` → `balance.spawner`
 
 | 欄位 | 型別 |
@@ -1246,7 +1305,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/equipment/affixes.json` | `lines_by_quality`、`slot_groups`、`pools`、`legendary_pool`、`legacy` | `gear` | affixes.schema.json |
 | `data/equipment/armor.json` | `bases` | — | — |
 | `data/equipment/weapons.json` | `bases` | `weapon_classes` | weapons.schema.json |
-| `data/monsters/abilities.json` | `abilities` | `boss_ai` | — |
+| `data/monsters/abilities.json` | `abilities` | `boss_ai` | abilities.schema.json |
 | `data/monsters/ashen_marches.json` | `mobs`、`minibosses`、`bosses` | — | — |
 | `data/monsters/nidavellir_deeps.json` | `mobs`、`minibosses`、`bosses` | — | — |
 | `data/monsters/statuses.json` | — | `hit_statuses`、`player_statuses` | statuses.schema.json |

@@ -369,7 +369,7 @@ func _hazard_escape(battle: Battle, position: Vector2, pad: float) -> Vector2:
 	var carts: GhostCarts = _carts(battle)
 	if carts != null:
 		for cart: int in carts.count():
-			if _in_cart_lane(carts, cart, position, pad):
+			if _cart_live(battle, cart) and _in_cart_lane(carts, cart, position, pad):
 				var side: Vector2 = carts.heading_vector(cart).orthogonal()
 				escape += side if (position - carts.positions[cart]).dot(side) >= 0.0 else -side
 	return escape.normalized()
@@ -383,7 +383,7 @@ func hazard_at(battle: Battle, point: Vector2, pad: float) -> bool:
 	var carts: GhostCarts = _carts(battle)
 	if carts != null:
 		for cart: int in carts.count():
-			if _in_cart_lane(carts, cart, point, pad):
+			if _cart_live(battle, cart) and _in_cart_lane(carts, cart, point, pad):
 				return true
 	return false
 
@@ -397,13 +397,18 @@ static func _carts(battle: Battle) -> GhostCarts:
 	return battle.map_hazards.carts if battle.map_hazards != null else null
 
 
+## 第 cart 台礦車會不會撞人（地圖危險暫停時，地圖自己的礦車不算）。
+static func _cart_live(battle: Battle, cart: int) -> bool:
+	return battle.map_hazards.carts.live(cart, battle.map_hazards.paused)
+
+
 ## 點 point 是否在第 cart 台礦車的車身到預警光終點之間（寬度 = 車身半徑 + pad）。
 static func _in_cart_lane(carts: GhostCarts, cart: int, point: Vector2, pad: float) -> bool:
 	var start: Vector2 = carts.positions[cart]
 	var closest: Vector2 = Geometry2D.get_closest_point_to_segment(
 		point, start, carts.warn_end(cart)
 	)
-	var reach: float = carts.radius + pad
+	var reach: float = carts.cart_radius(cart) + pad
 	return closest.distance_squared_to(point) < reach * reach
 
 

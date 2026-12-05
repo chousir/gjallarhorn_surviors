@@ -177,7 +177,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 | | `shoot`（遠程射擊） | 攻擊改成射箭（傷害 = `contact_damage`，間隔 = `attack_interval`）；太近就後退 | `range`（射程）、`keep_distance`、`retreat_distance`、`projectile_speed`、`projectile_radius` |
 | | `slam`（重擊） | 地上的圓形預警，`windup` 秒後結算。`target`：`self`（自己腳下）或 `player`（玩家的位置）；`count` > 1 時每隔 `spacing` 秒在玩家位置補一個。`inner_radius` > 0 是環（內圈安全）；`pool_duration` > 0 時每個圓結算後留下毒池（每秒 `pool_damage`） | `windup`、`radius`、`damage`、`target`、`count`、`spacing`、`inner_radius`、`pool_duration`、`pool_damage`、`range`、`cooldown` |
 | | `cone`（扇形） | 朝玩家的扇形預警 | `windup`、`radius`、`angle_deg`、`damage`、`range`、`cooldown` |
-| | `line_charge`（衝鋒） | 朝玩家的長條預警，結束時沿長條衝到底 | `windup`、`length`、`width`、`damage`、`dash_time`、`range`、`cooldown` |
+| | `line_charge`（衝鋒） | 朝玩家的長條預警，結束時沿長條衝到底；`pool_duration` > 0 時整條長條結算後留下火痕（每秒 `pool_damage`，和重擊留池一樣；撞牆提早停下時仍是整條） | `windup`、`length`、`width`、`damage`、`dash_time`、`pool_duration`、`pool_damage`、`range`、`cooldown` |
 | | `pounce`（撲擊） | 玩家位置的圓形預警，落地前 `leap_time` 秒跳過去 | `windup`、`radius`、`damage`、`leap_time`、`range`、`cooldown` |
 | | `summon`（召喚） | 在身邊預告 `count` 個位置，時間到在那裡生成 `monster`（同時存活最多 `count` 隻） | `windup`、`monster`、`count`、`radius`、`range`、`cooldown` |
 | | `barrage`（環狀彈幕） | 蓄力後向四周射出 `count` 發；`waves` > 1 時每隔 `wave_interval` 秒再一波，每波轉 `rotate_deg` 度 | `windup`、`count`、`damage`、`projectile_speed`、`projectile_radius`、`waves`、`wave_interval`、`rotate_deg`、`range`、`cooldown` |
@@ -185,13 +185,17 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 | | `rockfall`（落石） | 玩家腳下一個圓，其餘 `count` − 1 個平均排在玩家周圍 `spread` 的距離上 | `windup`、`radius`、`damage`、`count`、`spread`、`range`、`cooldown` |
 | | `pool`（毒池） | 同樣的排法放 `count` 個毒池，結算後持續 `duration` 秒、每秒 `damage`（間隔照玩家異常狀態的 `tick`） | `windup`、`radius`、`damage`、`count`、`spread`、`duration`、`range`、`cooldown` |
 | | `blink`（閃離） | 自己腳下的圓形預警，結算時瞬移到離玩家更遠 `distance` 的地方（被擋住就換方向） | `windup`、`radius`、`damage`、`distance`、`range`、`cooldown` |
+| | `fog`（放霧，只有頭目） | 同落石的排法在玩家周圍標 `count` 個無傷害記號（紫色，霧區大小 `radius`），結算時放局部濃霧 `duration` 秒（藏住霧裡的一般怪；地圖的霧停了也照放）。地圖沒有霧（`hazards.fog_patches`）時頭目不選 | `windup`、`count`、`radius`、`spread`、`duration`、`range`、`cooldown` |
+| | `carts`（加開礦車，只有頭目） | 腳下蓄力圈，結算時在離玩家至少 `min_distance` 的軌道格加開 `count` 台追玩家的礦車（2 台從兩側來），速度 `speed`、車身 `radius`，撞到玩家扣最大 HP 的 `hit_ratio`（同一台 `hit_cooldown` 秒內不再撞，記在這隻頭目的招式名下），`lifetime` 秒後消失；全場最多 `max_extra` 台。地圖沒有軌道、加開的滿了、找不到夠遠的軌道格時頭目不選 | `windup`、`count`、`min_distance`、`speed`、`radius`、`lifetime`、`max_extra`、`hit_ratio`、`hit_cooldown`、`range`、`cooldown` |
 | 特性 | `swarm`（成群） | 一次生 `group_size` 隻，散在 `group_spread` 半徑內 | `group_size`、`group_spread` |
 | | `heavy`（沉重） | 不被擊退，控制（緩速、凍結、暈眩）的時間縮短 `cc_resistance` | `cc_resistance`（0～1） |
 | | `armored`（堅甲） | 受到玩家的傷害 × (1 − `reduction`) | `reduction`（0～1） |
 | | `stealth`（隱形） | 生成後隱形（打不到、不攻擊），離玩家 `reveal_distance` 以內或過了 `max_time` 秒現身，之後不再隱形 | `reveal_distance`、`max_time` |
 | | `burning_remains`（餘燼） | 被打死時在原地預警 `windup` 秒，之後留下半徑 `radius` 的火 `duration` 秒，玩家在裡面每秒 `damage`（乘這隻怪的傷害倍率），命中給 `element` 的狀態 | `radius`、`windup`、`duration`、`damage`、`element` |
+| | `puddle_haste`（水坑提速） | 站在水坑裡（地圖的 `hazards.puddles`）時追擊的速度 × `speed_multiplier`（招式的移動不乘） | `speed_multiplier` |
+| | `fog_veil`（霧隱） | 在霧裡（地圖的霧或頭目放的霧，濃度過半的範圍）時追擊的速度 × `speed_multiplier`，模型半透明；照樣打得到、照樣放招 | `speed_multiplier` |
 
-- 重擊到召喚、彈幕、齊射是**預警招式**：一般怪在冷卻好了、玩家在 `range` 內、沒被控制時放，預備期間原地不動。傷害乘上難度的敵人傷害倍率（菁英的傷害倍率只乘接觸傷害，不乘招式）。
+- 重擊到加開礦車是**預警招式**（`fog`、`carts` 只有頭目與災主能用，一般怪寫了載入時報錯）：一般怪在冷卻好了、玩家在 `range` 內、沒被控制時放，預備期間原地不動。傷害乘上難度的敵人傷害倍率（菁英的傷害倍率只乘接觸傷害，不乘招式）。
 - 全場同時預備中的一般怪招式最多 `engine/crowd.json` 的 `enemies.cast_limit` 個；超過時那一招這次不放，冷卻照算。
 - **頭目與災主**只能用預警招式，至少要一招（不限 4 招）。每隔 `attack_cooldown` 秒挑一招（詳細算法見 `docs/design/03-formulas.md` 第 19 節）：
   - 頭目自己沒寫 `range`、`cooldown` 的招，不套技能庫給一般怪的預設：不限距離、沒有自己的冷卻。

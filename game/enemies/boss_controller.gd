@@ -6,7 +6,8 @@ extends RefCounted
 ## 狀態：追擊（照移動方式走向玩家、接觸攻擊照常）→ 冷卻 attack_cooldown 秒到了就挑一招 →
 ## 預備與出招（MonsterCast，招式說明在那裡）→ 連招的下一段 → 收招 MonsterCast.RECOVER_TIME 秒 → 追擊。
 ##
-## 選招：只從「玩家距離在 [min_range, range] 內、這一招自己的 cooldown 好了、這種召喚物沒滿」的招裡挑；
+## 選招：只從「玩家距離在 [min_range, range] 內、這一招自己的 cooldown 好了、放得了（_blocked：這種
+## 召喚物沒滿；fog、carts 照 MonsterCast.available）」的招裡挑；
 ## 一招都不符合時繼續追玩家，不空放。挑法是平滑加權輪替（每招累加自己的 weight，挑累計最高的，
 ## 再扣掉這一輪全部的權重；同分取前面的）：出現次數照權重比例、不用亂數，權重相同又都符合時就是依序輪流。
 ## 沒寫 range、cooldown、weight 的招 = 不限距離、沒有自己的冷卻、權重 1（MonsterAbilities）。
@@ -20,9 +21,10 @@ extends RefCounted
 ##
 ## 連續技（sequences，MonsterAbilities 展開；每張招式表自己的一組）：和單招一起進平滑加權輪替
 ## （權重 weight、整串的冷卻 cooldown × tempo、距離照 range 或第一步的招、第一步是召喚時召喚物滿了
-## 不挑）。挑到後先「起手預告」boss_ai.sequence_tell 秒（站定，頭上符文閃光），再依序放每一步：
+## 不挑，fog、carts 放不了也不挑）。挑到後先「起手預告」boss_ai.sequence_tell 秒（站定，頭上符文閃光），再依序放每一步：
 ## 每一步是招式表裡的一招（有 combo 就連完），落下後等收尾的移動停下（BossFairness.settle_time），
-## 再站定 delay × tempo 秒（BossFairness.sequence_delay），然後放下一步；召喚物滿了的召喚步跳過。
+## 再站定 delay × tempo 秒（BossFairness.sequence_delay），然後放下一步；放不了的步（召喚物滿了、
+## fog、carts 放不了）直接算出完。
 ## at（施放位置）：self = 頭目當下的位置、end = 上一步的終點（MonsterCast.end_point）、player = 玩家。
 ## 整串算一招（attacks_done 加 1），出完照常收招。
 ## 換階段：HP 越過門檻時（追擊或收招中）換招式表與節奏、發公告，然後站定 boss_ai.phase_transition 秒
@@ -199,8 +201,8 @@ func current_attack() -> Dictionary:
 	return _attacks[attack_index] if attack_index < _attacks.size() else {}
 
 
-## 這一招（k < 招數）或連續技（k − 招數）現在能不能放：距離、自己的冷卻、召喚物沒滿
-## （連續技看第一步的招）。
+## 這一招（k < 招數）或連續技（k − 招數）現在能不能放：距離、自己的冷卻、放得了（_blocked；
+## 連續技看第一步的招）。
 func can_use(battle: Battle, enemies: EnemyManager, index: int, k: int) -> bool:
 	if _skill_cooldowns[k] > 0.0:
 		return false
@@ -212,13 +214,17 @@ func can_use(battle: Battle, enemies: EnemyManager, index: int, k: int) -> bool:
 		return false
 	if k >= _attacks.size():
 		attack = _attacks[int(((attack["steps"] as Array)[0] as Dictionary)["index"])]
-	return not _summons_full(enemies, attack)
+	return not _blocked(battle, attack)
 
 
-func _summons_full(enemies: EnemyManager, attack: Dictionary) -> bool:
-	if str(attack.get("id", "")) != MonsterAbilities.SUMMON:
-		return false
-	return alive_summons(enemies, str(attack.get("monster", ""))) >= int(attack.get("count", 1))
+## 這一招現在放不了：召喚物滿了，或 fog、carts 在這張地圖、這個時候放不了（MonsterCast.available）。
+func _blocked(battle: Battle, attack: Dictionary) -> bool:
+	if str(attack.get("id", "")) == MonsterAbilities.SUMMON:
+		return (
+			alive_summons(battle.enemies, str(attack.get("monster", "")))
+			>= int(attack.get("count", 1))
+		)
+	return not MonsterCast.available(battle, attack)
 
 
 ## 開始放 attack_index 這一招（有 combo 就連完）。anchor、point：施放位置（MonsterCast.ANCHOR_*）。
@@ -276,11 +282,11 @@ func _start_sequence(battle: Battle, index: int, pick: int) -> void:
 		_start_step(battle, index)
 
 
-## 放連續技的第 step_index 步；召喚物滿了的召喚步直接算出完。
+## 放連續技的第 step_index 步；放不了的步（_blocked）直接算出完。
 func _start_step(battle: Battle, index: int) -> void:
 	var step: Dictionary = _steps()[step_index]
 	attack_index = int(step["index"])
-	if _summons_full(battle.enemies, current_attack()):
+	if _blocked(battle, current_attack()):
 		_finish_attack(battle, index)
 		return
 	var anchor: int = MonsterCast.ANCHOR_DEFAULT

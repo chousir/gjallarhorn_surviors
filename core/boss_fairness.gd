@@ -13,7 +13,11 @@ extends RefCounted
 ## - 環狀彈幕（方向固定）：玩家從貼身開始、在可用時間內往外走到的距離上，兩發之間要放得下身體；
 ##   多波轉角時，換到下一個空隙要在波間隔內走得到。只分公平、不公平（不靠衝刺）。
 ## - 扇形齊射（出招時才瞄準玩家）：只有飛行時間能躲，在最近的施放距離算；離開扇形或鑽進空隙取近的。
-## 可用時間 = 預備時間 × tempo − 追蹤時間（track；撲擊至少 leap_time）− 反應餘裕；齊射是飛行時間 − 反應餘裕。
+## - 加開礦車（carts）：出招時才在離玩家至少 min_distance 的軌道格出現，側移離開軌道 = 車身半徑 + 身體半徑。
+## - 放霧（fog）沒有傷害，和召喚一樣不評；火痕（line_charge 的 pool_duration）就是剛逃出的長條，
+##   和重擊留池一樣不另外評。
+## 可用時間 = 預備時間 × tempo − 追蹤時間（track；撲擊至少 leap_time）− 反應餘裕；齊射是飛行時間 − 反應餘裕，
+## 加開礦車是 min_distance ÷ 車速 − 反應餘裕（開過來的時間，預備不算）。
 ## 走得掉：距離 ÷ 移速 ≤ 可用時間；要衝刺：一次衝刺（比較弱的劍士衝刺）＋其餘步行 ≤ 可用時間；
 ## 其餘不公平。
 ## 連招（combo）、重擊的 count、彈幕的波：段與段之間的空檔不少於 min_gap；要衝刺的招連續落下時，
@@ -164,10 +168,13 @@ static func sequence_delay(step: Dictionary, tempo: float) -> float:
 
 ## 一招（含連招的每一段、重擊補圓）從預警出現起算的各次落下時間，與出完的時間（最後一段結算）。
 ## 回傳 [落下時間（PackedFloat32Array）, 出完的時間]；彈幕的後幾波不算落下（另外檢查）。
+## 加開礦車的落下 = 預備 × tempo + min_distance ÷ 車速（最早開到的時間）；出完的時間照預備。
 static func cast_timeline(skill: Dictionary, tempo: float) -> Array:
 	var windup: float = float(skill.get("windup", 0.0)) * tempo
 	var segment: float = windup
 	var landings: PackedFloat32Array = [windup]
+	if str(skill.get("id", "")) == "carts":
+		landings[0] = windup + cart_travel(skill)
 	if str(skill.get("id", "")) == "slam" and int(skill.get("count", 1)) > 1:
 		var spacing: float = float(skill.get("spacing", 0.0))
 		for j: int in range(1, int(skill.get("count", 1))):
@@ -241,6 +248,12 @@ static func sequence_problems(
 	return problems
 
 
+## 加開礦車從出現到開到玩家最少要幾秒：min_distance ÷ 車速（車速 0 時 INF）。
+static func cart_travel(skill: Dictionary) -> float:
+	var speed: float = float(skill.get("speed", 0.0))
+	return float(skill.get("min_distance", 0.0)) / speed if speed > 0.0 else INF
+
+
 ## 走得掉、要衝刺、不公平（CLASS_*）。
 static func classify(distance: float, available: float, config: Dictionary) -> int:
 	var speed: float = float(config[KEY_SPEED])
@@ -253,7 +266,7 @@ static func classify(distance: float, available: float, config: Dictionary) -> i
 	return CLASS_DASH if dash <= available + EPSILON else CLASS_UNFAIR
 
 
-## 一招的評估：{class, distance, available, problems}；召喚這類沒有傷害範圍的招回傳空字典。
+## 一招的評估：{class, distance, available, problems}；召喚、放霧這類沒有傷害範圍的招回傳空字典。
 ## tempo：階段的節奏倍數；boss_radius：頭目的身體半徑。
 static func evaluate(
 	skill: Dictionary, tempo: float, boss_radius: float, config: Dictionary
@@ -301,6 +314,9 @@ static func evaluate(
 				float(skill.get("projectile_radius", 0.0)),
 				pad
 			)
+		"carts":
+			available = cart_travel(skill) - float(config[KEY_REACTION])
+			distance = float(skill.get("radius", 0.0)) + pad
 		_:
 			return {}
 	var result: Dictionary = {

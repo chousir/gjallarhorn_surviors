@@ -2,7 +2,7 @@
 // INSTANCE_CUSTOM.x = 閃白程度（0 = 原色，1 = 全白；由 EnemyView 寫入，這裡再夾到 0～1）。
 // INSTANCE_CUSTOM.y = 異常狀態旗標（EnemyStatuses.FLAG_*）。同時有多種狀態時依下列優先順序取一種顏色：
 //   凍結（冰藍）> 暈眩（黃，閃爍）> 燃燒（橘）> 毒（綠）> 流血（暗紅）> 緩速（淡藍）> 易傷（紫）。
-// INSTANCE_CUSTOM.z = 隱形中（1；只有定義 CONCEAL 的隱形版 shader 會讀）。
+// INSTANCE_CUSTOM.z = 隱形中（1）、在霧裡半透明（0.5，特性 fog_veil）；只有定義 CONCEAL 的隱形版 shader 會讀。
 // 階段 7 換成頂點動畫貼圖時，動畫時間會放在 INSTANCE_CUSTOM 的其他分量。
 
 uniform vec3 base_color : source_color = vec3(0.6, 0.6, 0.6);
@@ -23,6 +23,7 @@ varying float flash;
 varying flat int status;
 #ifdef CONCEAL
 uniform float conceal_visible = 0.2;
+uniform float veil_visible = 0.5;
 varying float concealed;
 #endif
 
@@ -48,12 +49,14 @@ vec4 status_tint(int flags) {
 
 void fragment() {
 #ifdef CONCEAL
-	// 隱形中（INSTANCE_CUSTOM.z = 1）：用螢幕上的 4×4 抖動圖案挖掉大部分像素，只剩淡淡的輪廓。
-	if (concealed > 0.5) {
+	// 隱形中（INSTANCE_CUSTOM.z = 1）：用螢幕上的 4×4 抖動圖案挖掉大部分像素，只剩淡淡的輪廓；
+	// 在霧裡（0.5）挖掉約一半，看起來半透明。
+	if (concealed > 0.25) {
+		float visible = concealed > 0.75 ? conceal_visible : veil_visible;
 		int x = int(FRAGCOORD.x) % 4;
 		int y = int(FRAGCOORD.y) % 4;
 		float threshold = float((x * 4 + y * 7) % 16) / 16.0;
-		if (threshold > conceal_visible) {
+		if (threshold > visible) {
 			discard;
 		}
 	}

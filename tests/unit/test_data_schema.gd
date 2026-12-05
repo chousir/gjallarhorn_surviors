@@ -675,6 +675,47 @@ func test_monster_ability_library() -> void:
 		assert_eq(str(library.find(skill_id).get("kind", "")), "skill", "%s 是技能" % skill_id)
 	for move_id: String in EnemyAbilities.MOVE_IDS:
 		assert_eq(str(library.find(move_id).get("kind", "")), "move", "%s 是移動方式" % move_id)
+	var entries: Array[Dictionary] = []
+	for ability: Dictionary in GameData.monster_abilities:
+		var params: Dictionary = (ability.get("params", {}) as Dictionary).duplicate()
+		params["id"] = str(ability.get("id", ""))
+		entries.append(params)
+	for monster: Dictionary in GameData.monsters:
+		for key: String in ["skills", "traits"]:
+			for entry: Variant in monster.get(key, []):
+				entries.append(entry)
+		for phase: Variant in monster.get("phases", []):
+			for entry: Variant in (phase as Dictionary).get("skills", []):
+				entries.append(entry)
+	for entry: Dictionary in entries:
+		_check_mechanic_ranges(entry)
+
+
+## 怪物輕量機制（SX-41）的參數範圍：火痕要嘛不留、要嘛有傷害；加開礦車撞人的比例 0～1、上限不少於一次
+## 加開的台數、最近的距離大於車身；兩個被動特性是提速（倍率 ≥ 1）。
+func _check_mechanic_ranges(entry: Dictionary) -> void:
+	var skill_id: String = str(entry.get("id", ""))
+	match skill_id:
+		"slam", "line_charge":
+			if float(entry.get("pool_duration", 0.0)) > 0.0:
+				assert_gt(float(entry.get("pool_damage", 0.0)), 0.0, "%s 留池就要有傷害" % skill_id)
+		"carts":
+			var ratio: float = float(entry.get("hit_ratio", 0.0))
+			assert_true(ratio > 0.0 and ratio <= 1.0, "carts.hit_ratio 在 (0, 1]：%s" % ratio)
+			assert_gte(
+				float(entry.get("max_extra", 0.0)),
+				float(entry.get("count", 0.0)),
+				"carts.max_extra 不少於 count"
+			)
+			assert_gt(
+				float(entry.get("min_distance", 0.0)),
+				float(entry.get("radius", 0.0)),
+				"carts.min_distance 大於車身"
+			)
+		"fog":
+			assert_gte(float(entry.get("count", 0.0)), 1.0, "fog.count 至少 1")
+		"puddle_haste", "fog_veil":
+			assert_gte(float(entry.get("speed_multiplier", 0.0)), 1.0, "%s 是提速" % skill_id)
 
 
 func test_maps_have_ids_matching_file_names() -> void:

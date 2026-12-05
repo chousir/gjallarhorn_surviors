@@ -945,6 +945,7 @@ WP6B.1 時資料是舊語意（行為不變）：`attribute`、`area`、`attack_
 - 走得掉：`逃離距離 ÷ 移速 ≤ 可用時間`；要衝刺：`衝刺時間 + max(0, 逃離距離 − 衝刺距離) ÷ 移速 ≤ 可用時間`；其餘不公平（容忍 0.0001）。
 - 逃離距離（含身體半徑 p）：圓 `R + p`；環 `(R − r) ÷ 2 + p`；長條 `寬 ÷ 2 + p`；扇形沿中軸取 `max_d min(R + p − d, 側邊)`，側邊落點離頭目中心 ≥ 身體半徑 + close_reach；落石與毒池是到所有圓（半徑 + p）聯集之外的最近距離；環狀彈幕要求 `r × sin(π ÷ 發數) ≥ 投射物半徑 + p`，r = 頭目半徑 + p + 移速 × 可用時間。
 - 連招間隔 × tempo、重擊補圓間隔、彈幕波間隔 × tempo ≥ min_gap；要衝刺的招：連招的 `(間隔 + 預備) × tempo`、補圓的間隔 ≥ 衝刺冷卻 + dash_margin。
+- 加開礦車（`carts`，WP6J.1、SX-41）：`可用時間 = min_distance ÷ 車速 − 反應餘裕`（出招後礦車才從至少 min_distance 遠的格子開過來，預備不算）；逃離距離 `車身半徑 + p`（側移離開軌道）。落下時間 `預備 × tempo + min_distance ÷ 車速`。放霧（`fog`）沒有傷害，和召喚一樣不評；火痕（衝撞的 `pool_duration`）就是剛逃出的長條，和留池的重擊一樣不另外評。
 - 連續技（WP6H.2）的步間：`收尾移動 + delay × tempo ≥ min_gap`（收尾移動 = 衝撞的 `dash_time`，其他招 0）；整串裡相鄰兩次「要衝刺」的落下（可以隔著幾步）間隔 ≥ 衝刺冷卻 + dash_margin。落下時間（`BossFairness.cast_timeline`）：預備 × tempo；重擊補圓再加 `spacing × j`；連招第 r 段再加 `r × (一段的長度 + 間隔 × tempo)`，一段的長度 = 預備 × tempo（重擊補圓加 `spacing × (count − 1)`、彈幕加 `wave_interval × tempo × (waves − 1)`）。
 
 ## 28. 頭目的連續技、預讀與換階段（SX-40，WP6H.2）【提案】
@@ -961,6 +962,8 @@ WP6B.1 時資料是舊語意（行為不變）：`attribute`、`area`、`attack_
 
 向量：60° 扇形、半徑 4、沒有貼身範圍 → `4 × 0.5 ÷ 1.5 + 0.45 = 1.783`；落石 8 顆（半徑 1.6、距離 4）→ 2.055；3 發 25° 齊射在 4 公尺（投射物 0.4）→ 1.757；距離 5、可用 0.35 秒 → 要衝刺（0.15 + 1 ÷ 5 = 0.35）。完整的分類表在 `docs/reports/phase-06h-boss-balance.md`。
 
+向量（加開礦車，`test_boss_fairness`）：min_distance 10、車速 7、車身 0.9 → 可用 `10 ÷ 7 − 0.25 = 1.179` 秒、逃離 1.35 → 走得掉（1.35 ÷ 5 = 0.27 秒）；車身 2.5、min_distance 4、車速 8 → 可用 0.25 秒、逃離 2.95 → 要衝刺；min_distance 2、車速 10 → 不公平；預備 1、tempo 0.5 → 落下 `0.5 + 10 ÷ 7 = 1.929`。
+
 ## 29. 頭目的階段門檻與擊殺時間目標（SX-40，WP6H.3）【提案】
 
 `BossController`（設定）、`EnemyManager.damage`（夾 HP）、`HitLog`（記錄）、`Battle._resolve_hits`（數字與累計）。
@@ -971,3 +974,16 @@ WP6B.1 時資料是舊語意（行為不變）：`attribute`、`area`、`attack_
 - 擊殺時間目標（`boss_ai.kill_time_miniboss_min／max` 30～45 秒、`kill_time_boss_min／max` 90～150 秒）：範本角色（`tools/balance_profiles.json`）、預設難度、期望裝備單挑時，各流派擊殺時間的中位數落在範圍內。HP 重訂：`新 HP = 舊 HP ×（目標中值 − 演出）÷（量到的中位數 − 演出）`，演出 = 換階段站定的秒數（量到的中位數，1.5 秒；不隨 HP 縮放）；門檻上停住的時間與技能冷卻的前段爆發也不是線性，所以重訂後再量一次確認。量法是 WP6H.4 的對戰 bot（`tools/boss_duel.gd`，報告 `docs/reports/boss-duel.md` 的「建議 HP」）。
 
 向量：HP 1,000、門檻 0.5、打 800 → 打進去 500、作廢 300、HP 500；再打 100 → 整下作廢（灰 100）；HP 12,345.678 × 0.37 這種 32 位元表示不了的門檻也照常換段。
+
+## 30. 怪物的輕量機制（SX-41，WP6J.1）【提案】
+
+`MonsterCast`（火痕、放霧、加開礦車）、`GhostCarts`（追擊礦車）、`FogPatches`（招式放的霧區）、`EnemyManager`（兩個被動特性）；參數在 `monsters/abilities.json`（寫法在 `data/README.md`）。
+
+- 火痕：衝撞的長條結算後留 `pool_duration` 秒，每 `player_statuses.tick` 秒判定一次，碰到扣 `pool_damage × tick`（乘頭目的傷害倍率，帶招式的屬性）；`pool_duration` 0 = 不留。撞牆提早停下時，池仍是整條預警長條。
+- 放霧：預備開始時記下玩家的位置 P，標 `count` 個半徑 `radius` 的無傷害記號：第一個在 P，其餘從 P 往施放者的方向起算、平均分佈在半徑 `spread` 的圓上（夾在地圖內，留 `radius`）。出招時在記號的位置放霧區，從現在起持續 `duration` 秒；淡入淡出與藏怪照地圖的 `fog_patches`（`fade`、`reveal_radius`，第 9.3 節的濃霧）。時鐘是生成導演的時間。
+- 加開礦車：出招時從離玩家 ≥ `min_distance`、有出口的軌道格裡依序選 `count` 格：由近到遠（同樣近取格子座標小的），每一格要和已選的每一格在玩家的不同側（從玩家看的方向內積 ≤ 0），沒有這種格子時取剩下最近的。每台從格子中心朝「下一格離玩家最近」的出口出發，車速 `speed`、車身 `radius`，每到一格選下一格離玩家最近的方向（同樣近取右、下、左、上的順序；不回頭，死路才回頭），`lifetime` 秒後消失。撞到玩家扣最大 HP 的 `hit_ratio`（同第 9.3 節的地圖礦車：不擲迴避、不扣護甲與減傷），同一台 `hit_cooldown` 秒內不再判定；撞到一般怪照地圖礦車的 `mob_hit_ratio`。全場的追擊礦車最多 `max_extra` 台：加開 `min(count, max_extra − 場上的)` 台。
+- 放不了就不選：`fog` 要地圖有濃霧；`carts` 要地圖有軌道、場上還沒滿、而且有離玩家 ≥ `min_distance` 的格子。頭目挑招時跳過；連續技走到這一步時直接算出完（不預備、不出招），接著下一步。
+- 被動特性（只乘在追擊的期望速度上，不影響招式的移動）：`puddle_haste` 在水坑裡 × `speed_multiplier`（1.6）；`fog_veil` 在藏怪的霧區裡（中心、半徑、淡入過半，不扣玩家身邊的看清圈）× `speed_multiplier`（1.3），模型半透明（隱形的 shader，`veil_visible` 0.5）。
+- 頭目對戰的暫停（`MapHazards.set_paused`）：地圖自己的礦車停住不撞人、不落石、不出霧也不藏怪、水坑不減速；招式放的霧與追擊礦車照常。暫停中不抽亂數，恢復後照原本的序列。
+
+向量（`test_monster_mechanics`）：火痕 `pool_duration` 3、`pool_damage` 6、tick 0.5 → 每下 3，站 1.05 秒 2 下；放霧 2 個、玩家 (0, 0)、施放者 (8, 0)、spread 7 → 記號 (0, 0)、(7, 0)；東西向軌道（格寬 2、x = −39～39）、玩家 (0, 0)、min_distance 10 → 出發 (−11, 0) 與 (11, 0)；霧隱的怪追擊移速 3 → 霧裡 3.9。

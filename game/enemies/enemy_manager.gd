@@ -21,6 +21,9 @@ extends RefCounted
 ## 因此在兩次 step 之間，索引是穩定的，空間雜湊格也與位置一致，可供技能查詢。
 ## 新生成的怪在第一次 step 決定方向、進入空間雜湊格，第二次 step 才開始移動。
 ## 移動方式（追擊以外）與技能在 abilities（EnemyAbilities）。
+## 地形特性（MapHazards.attach 給 puddles、fog；沒有時 null）：puddle_haste 的怪在水坑裡、fog_veil 的怪
+## 在霧裡（FogPatches.covers）時，追擊的速度乘上各自的 speed_multiplier（只乘追擊，招式的移動指令不乘），
+## fog_veil 在霧裡另外記在 veiled（EnemyView 畫成半透明）。只查有這兩個特性的種類。
 ## 顯示由 EnemyView 讀取本物件；本物件不依賴場景樹，可在 headless 測試中直接使用。
 
 ## HP 是 32 位元浮點數，夾在下限上的值可能比下限多一點點：HP ≤ 下限 × (1 + 這個比例) 都算停在下限上
@@ -42,6 +45,9 @@ const RANK_ELITE: int = 1
 const RANK_MINIBOSS: int = 2
 const RANK_BOSS: int = 3
 const RANK_IDS: PackedStringArray = ["normal", "elite", "miniboss", "boss"]
+## 地形特性（type_terrain 的位元）。
+const TERRAIN_PUDDLE: int = 1
+const TERRAIN_FOG: int = 2
 ## 兩隻怪幾乎疊在同一點時，距離小於這個值就改用固定的方向推開。
 const MIN_SEPARATION_DISTANCE: float = 0.0001
 ## 讓路時判定「仍然朝第一個擋路者前進」的速度門檻（單位／秒）。
@@ -92,6 +98,10 @@ var type_rank: PackedInt32Array = []
 var type_damage_taken: PackedFloat32Array = []
 ## 推擠時的重量（半徑平方）：大隻的比較推不動。
 var type_mass: PackedFloat32Array = []
+## 地形特性（TERRAIN_* 的組合；沒有時 0）與各自的移速倍率（沒有時 1）。
+var type_terrain: PackedByteArray = []
+var type_puddle_haste: PackedFloat32Array = []
+var type_fog_veil: PackedFloat32Array = []
 ## 各種怪的菁英版的種類索引（EliteRoster；沒有菁英版時為 NONE）。
 var type_elite: PackedInt32Array = []
 ## 目前出現過的最大怪物半徑（範圍查詢與成對處理的粗篩用）。一開始是一般怪的最大半徑；
@@ -130,6 +140,11 @@ var total_kills: int = 0
 var timings: PackedInt32Array = []
 
 var map: ArenaMap
+## 地形特性用的水坑與霧（MapHazards.attach；頭目對戰暫停時水坑是 null）。
+var puddles: Puddles = null
+var fog: FogPatches = null
+## 每隻：fog_veil 的怪這一步在霧裡（1）。
+var veiled: PackedByteArray = []
 ## 異常狀態、移動方式與技能（同索引、同容量）。
 var statuses: EnemyStatuses
 var abilities: EnemyAbilities
@@ -151,6 +166,8 @@ var _contact_interval: float = 0.0
 ## 一般怪的最大半徑：流場的障礙物外擴、障礙物索引的餘裕都以它為準（和有沒有菁英無關）。
 ## 菁英對障礙物的碰撞半徑不超過它，所以流場走得過的縫，再大隻的菁英也走得過。
 var _base_radius: float = 0.0
+## 有沒有任何種類有地形特性（沒有時熱迴圈不看 type_terrain）。
+var _any_terrain: bool = false
 ## 不必檢查攻擊視線的最大距離的平方：怪物所在的格子附近沒有障礙物（障礙物索引的餘裕是
 ## 最大半徑 + 一格）時，這個距離內的線段不可能穿過障礙物。
 var _sight_free_sq: float = 0.0
@@ -181,6 +198,15 @@ func _init(
 		type_rank.append(maxi(0, RANK_IDS.find(str(monster.get("rank", "normal")))))
 		type_damage_taken.append(float(monster.get(MonsterAbilities.KEY_DAMAGE_TAKEN, 1.0)))
 		type_mass.append(radius * radius)
+		var terrain: int = 0
+		if monster.has(MonsterAbilities.KEY_PUDDLE_HASTE):
+			terrain |= TERRAIN_PUDDLE
+		if monster.has(MonsterAbilities.KEY_FOG_VEIL):
+			terrain |= TERRAIN_FOG
+		type_terrain.append(terrain)
+		type_puddle_haste.append(float(monster.get(MonsterAbilities.KEY_PUDDLE_HASTE, 1.0)))
+		type_fog_veil.append(float(monster.get(MonsterAbilities.KEY_FOG_VEIL, 1.0)))
+		_any_terrain = _any_terrain or terrain != 0
 		type_elite.append(NONE)
 		# 流場外擴與障礙物索引以「一般怪」的最大半徑為準；菁英、頭目比較大，另外處理。
 		if not EliteRoster.is_elite(monster) and type_rank[type_rank.size() - 1] == RANK_NORMAL:
@@ -225,6 +251,7 @@ func _init(
 	best_path.resize(capacity)
 	progress_at.resize(capacity)
 	uids.resize(capacity)
+	veiled.resize(capacity)
 	timings.resize(TIMING_COUNT)
 	statuses = EnemyStatuses.new(capacity, monsters, status_config, map.cell_size)
 	# 障礙物索引多留一格的餘裕：移動前所在的格子若不必檢查，移動後也一定碰不到障礙物。
@@ -261,6 +288,7 @@ func spawn(type_index: int, position: Vector2) -> int:
 	max_radius = maxf(max_radius, radius)
 	flash_timers[index] = 0.0
 	attack_timers[index] = 0.0
+	veiled[index] = 0
 	_next_uid += 1
 	uids[index] = _next_uid
 	statuses.reset(index)
@@ -569,6 +597,7 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 	var shooters: PackedInt32Array = abilities.type_shot_slot
 	var walls: PackedByteArray = abilities.type_wall
 	var chase_scale: float = speed_scale
+	var terrain_on: bool = _any_terrain and (puddles != null or fog != null)
 	for i: int in count:
 		var velocity: Vector2 = _desired[i]
 		var knock: Vector2 = Vector2.ZERO
@@ -592,6 +621,9 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 			int((position.y - origin.y) * inv_cell) * flow_width
 			+ int((position.x - origin.x) * inv_cell)
 		)
+		var chase_speed: float = type_speed[type_index] * chase_scale
+		if terrain_on and type_terrain[type_index] != 0:
+			chase_speed *= _terrain_factor(i, type_index, position)
 		if distance_sq > stop * stop:
 			var code: int = codes[cell]
 			var direction: Vector2 = (
@@ -599,7 +631,7 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 				if code >= first_direction
 				else to_player / sqrt(distance_sq)
 			)
-			_desired[i] = direction * (type_speed[type_index] * chase_scale)
+			_desired[i] = direction * chase_speed
 		else:
 			# 貼到玩家：停下來。
 			_desired[i] = Vector2.ZERO
@@ -658,6 +690,19 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 		var flash_timer: float = flash_timers[i]
 		if flash_timer > 0.0:
 			flash_timers[i] = flash_timer - delta
+
+
+## 有地形特性的怪站在 position 時追擊速度的倍率，順便記下 veiled[i]（fog_veil 在霧裡）。
+func _terrain_factor(i: int, type_index: int, position: Vector2) -> float:
+	var terrain: int = type_terrain[type_index]
+	var factor: float = 1.0
+	if (terrain & TERRAIN_PUDDLE) != 0 and puddles != null and puddles.contains(position):
+		factor *= type_puddle_haste[type_index]
+	var in_fog: bool = (terrain & TERRAIN_FOG) != 0 and fog != null and fog.covers(position)
+	if in_fog:
+		factor *= type_fog_veil[type_index]
+	veiled[i] = 1 if in_fog else 0
+	return factor
 
 
 ## 頭目與災主的身體比空間雜湊格的一格還大，成對處理會漏掉，所以另外把重疊的一般怪推到核心距離外
@@ -733,6 +778,7 @@ func _flush_removals() -> void:
 			best_path[index] = best_path[last]
 			progress_at[index] = progress_at[last]
 			uids[index] = uids[last]
+			veiled[index] = veiled[last]
 			statuses.move(last, index)
 			abilities.move(last, index)
 		count = last

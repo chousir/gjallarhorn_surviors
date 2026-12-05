@@ -55,6 +55,8 @@
 - **主城**：站到 NPC 前 `_hub.motor.position = _hub.layout.npc_front(索引, 1.4)` 再 `tap_action(&"interact")`。
 - 暫停是 `Arena` 不推進戰鬥（不是 `get_tree().paused`），`wait_seconds` 照樣會等。時段與天氣每局隨機，要固定就 `arena.set_ambience("noon", "clear")`。
 - 效能比較：同一時段交替跑改動前後（另一個 worktree 或 `git stash`），不要只拿舊報告比；垂直同步要關；HUD 加每幀邏輯時用 `stress_600` 前後對照。
+- 跑過 `tools/sync_strings.gd` 之後，情境要先 `--import`（或 `check.ps1`）才讀得到新的翻譯鍵；否則 `tr()` 回傳鍵本身。
+- 要給測試怪加特性（`fog_veil` 這類在 `EnemyManager`、`EnemyView` 建立時讀的）：載入場景**之前**改 `GameData.monsters` 裡那一筆（見 `boss_mechanics._add_fog_veil`）；載入後才改 `battle.roster` 只換得到招式表。
 
 ## 4. Godot 的坑
 
@@ -108,4 +110,6 @@
 - **試煉場**：地圖檔標 `proving_grounds`，`ProvingGrounds.setup` 關掉掉落、經驗與自動生成，`Arena.settle` 不結算。靜止木樁是 `EnemyStatuses.anchor`（要在 `spawn` 之後呼叫）。
 - **容量**：投射物 256（滿了放棄）、魂晶 800（滿了合併）、傷害數字 96 個（覆蓋最舊的）。
 - **bot 的閃避**：門檻在 `tools/balance_profiles.json` 的 `bot_dodge`，經 `RunBot.configure_dodge` 設定（`balance_profile.create_run`、`balance_report_run`、`bot_sweep`、`bot_run` 情境都有設；新的 bot 入口沒設就不閃避）。2026-12-03 重凍後快照的職業有 `dodge`、凍結的 `tests/fixtures/balance_profiles.json` 也有這一節，所以 `test_bot_run` 的 bot 會閃避；要比較閃避與不閃避，平衡矩陣用 `--config=` 指向拿掉 `bot_dodge` 的設定檔（路徑要是 `res://`，放 `.artifacts/` 底下，`--out=` 另給一個資料夾）。`--merge=1` 不管 `--config`／`--out` 都寫到 `docs/reports/balance-matrix.md`：先合併對照的那份、複製出去，最後再合併正式的那份。規則在 `BotDodge`，閃避不能用時 `RunBot.decide` 的結果和沒有這套規則時相同（`test_bot_dodge`）。
+- **地圖危險的暫停**（`MapHazards.set_paused`，頭目對戰用）：地圖自己的礦車、落石、霧、水坑當作不存在，招式放的霧（`FogPatches.by_monster`）與追擊礦車照常；暫停中不抽亂數。新的地圖危險要照這個規則接上暫停，`test_boss_duel` 的結果才會不變。追擊礦車排在地圖礦車後面（`GhostCarts.chasers`），不抽 `MapHazards.rng`；招式放的霧和地圖的霧共用 `FogPatches`，用 `counts(k)` 判斷暫停中算不算。`BossDuel._clear_field` 會拿掉招式放的霧與追擊礦車（對戰結束時鐘倒回去）。
+- **頭目放不了的招**（`BossController._blocked`）：召喚滿了、`MonsterCast.available` 為假（沒有霧、沒有軌道、追擊礦車滿了、沒有夠遠的格子）；挑招跳過、連續技的那一步算出完。新的「看地圖」的招要加在 `available`。
 - **音效**：還沒有音效資產；呼叫點用 `AudioManager.cue(ID)`（只記次數，情境可以檢查），目前有 `dodge_dash`、`dodge_blink`。

@@ -8,6 +8,12 @@ extends RefCounted
 ##   算「被打中」（受擊回饋、神祇的受傷效果照常觸發）、記在受傷統計的「地圖危險」名下。
 ## - 一般怪與菁英：扣牠最大 HP 的比例（mob_hit_ratio；0 = 不扣，連怪物的判定都略過），算玩家的擊殺（給經驗、掉落、擊殺數），但不吸血、
 ##   不觸發技能與神祇的命中效果、不記在技能的累計傷害（HitLog.TYPE_HAZARD）。頭目與災主不受地圖傷害。
+## 頭目的招式 carts 加開的追擊礦車（GhostCarts.add_chaser）也在這裡判定：撞到玩家扣那一台自己的比例、
+## 記在施放者的招式名下；撞到怪照地圖礦車的 mob_hit_ratio。
+## 暫停（set_paused；頭目對戰用，可以恢復）：地圖自己的危險當作不存在——礦車停住不撞人、不落石、
+## 不出霧也不藏怪、水坑不減速（怪的水坑提速也不算）；招式放的霧與追擊礦車照常。暫停中不動亂數，
+## 恢復後照原本的序列繼續。
+## 水坑與霧也交給 EnemyManager（特性 puddle_haste、fog_veil）。
 ## 亂數用自己的 Rng（不動戰鬥與生成的亂數序列）。不依賴場景樹。
 
 const KEY_GHOST_CARTS: String = "ghost_carts"
@@ -36,9 +42,12 @@ var rock_mob_ratio: float = 0.0
 ## 這一步玩家受到的地圖傷害：每一下的比例與受傷統計的來源 ID。
 var step_player_ratios: PackedFloat32Array = []
 var step_player_sources: PackedInt32Array = []
-## 累計：打中玩家幾下、打中怪幾下（情境與報告用）。
+## 累計：打中玩家幾下（含追擊礦車）、其中追擊礦車幾下、打中怪幾下（情境與報告用）。
 var total_player_hits: int = 0
+var total_chaser_hits: int = 0
 var total_mob_hits: int = 0
+## 暫停中（set_paused）。
+var paused: bool = false
 
 
 ## 依地圖檔建立；沒有 hazards（或有礦車卻沒有軌道、一種都沒有）時回傳 null。
@@ -76,11 +85,31 @@ static func from_map(
 	return hazards
 
 
-## 依地圖檔的 hazards 給 battle 建立礦車與落石（沒有時維持 null）。在玩家就位之後呼叫（礦車避開玩家出發）。
+## 依地圖檔的 hazards 給 battle 建立礦車與落石（沒有時維持 null），水坑與霧交給 EnemyManager。
+## 在玩家就位之後呼叫（礦車避開玩家出發）。
 static func attach(battle: Battle, map_data: Dictionary) -> void:
-	battle.map_hazards = from_map(
+	var hazards: MapHazards = from_map(
 		battle.map, map_data, battle.rng.seed + Battle.HAZARD_SEED_OFFSET, battle.motor.position
 	)
+	battle.map_hazards = hazards
+	battle.enemies.puddles = hazards.puddles if hazards != null else null
+	battle.enemies.fog = hazards.fog if hazards != null else null
+
+
+## 暫停或恢復（見檔頭）。暫停時 EnemyManager 看不到水坑；霧的藏怪立刻照暫停重算。
+func set_paused(battle: Battle, on: bool) -> void:
+	paused = on
+	battle.enemies.puddles = null if on else puddles
+	if fog != null:
+		fog.refresh(FogPatches.clock(battle), battle.motor.position, on)
+
+
+## 拿掉招式放的霧與追擊礦車（頭目對戰的前後：對戰的時鐘會倒回去）。
+func clear_monster_effects() -> void:
+	if carts != null:
+		carts.clear_chasers()
+	if fog != null:
+		fog.clear_monster_patches()
 
 
 ## 地圖危險會不會打到這隻怪：活著、而且不是頭目或災主。
@@ -107,13 +136,18 @@ func step(battle: Battle, delta: float) -> void:
 	var player: Vector2 = battle.motor.position
 	var player_radius: float = battle.motor.radius
 	if carts != null:
-		carts.step(delta, player, player_radius, _mob_targets(battle, cart_mob_ratio))
+		carts.step(delta, player, player_radius, _mob_targets(battle, cart_mob_ratio), paused)
 		var cart_source: int = battle.damage_taken.source_id(SOURCE_MONSTER, ABILITY_CART)
-		for k: int in carts.step_player_hits:
-			step_player_ratios.append(cart_ratio)
-			step_player_sources.append(cart_source)
+		for cart: int in carts.step_player_carts:
+			if carts.chasers[cart] != 0:
+				step_player_ratios.append(carts.hit_ratios[cart])
+				step_player_sources.append(carts.sources[cart])
+				total_chaser_hits += 1
+			else:
+				step_player_ratios.append(cart_ratio)
+				step_player_sources.append(cart_source)
 		_hit_mobs(battle, carts.step_mob_hits, cart_mob_ratio)
-	if rockfall != null:
+	if rockfall != null and not paused:
 		rockfall.step(
 			delta,
 			battle.hazards,
@@ -129,12 +163,12 @@ func step(battle: Battle, delta: float) -> void:
 		_hit_mobs(battle, rockfall.step_mob_hits, rock_mob_ratio)
 	total_player_hits += step_player_ratios.size()
 	if fog != null:
-		fog.step(battle)
+		fog.step(battle, paused)
 
 
-## 站在這個點的玩家移速倍率（水坑裡變慢；沒有水坑時 1）。
+## 站在這個點的玩家移速倍率（水坑裡變慢；沒有水坑或暫停時 1）。
 func speed_multiplier(player: Vector2) -> float:
-	return puddles.speed_multiplier(player) if puddles != null else 1.0
+	return puddles.speed_multiplier(player) if puddles != null and not paused else 1.0
 
 
 ## 把這一步打中玩家的地圖傷害套用到玩家（Battle 在 player_damage_enabled 時呼叫）。

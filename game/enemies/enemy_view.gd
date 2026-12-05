@@ -7,6 +7,7 @@ extends Node3D
 ## 前 12 個是 3×4 的變換矩陣，逐列排列，所以位移在第 3、7、11 個；後 4 個是 custom data），
 ## 再整塊交給 MultiMesh。旋轉與縮放固定不變，所以每隻怪每幀只需要改寫位置與閃白三個數字。
 ## 鑽地的怪在地下時往下沉，只露出頂端（像土堆）；會隱形的怪用隱形版 shader，隱形中只畫一部分像素。
+## 特性 fog_veil 的怪也用隱形版 shader：在霧裡時（EnemyManager.veiled）畫成半透明（畫的像素比隱形多）。
 ## 有局部濃霧（fog）時，藏在霧裡的一般怪與菁英不畫（FogPatches.conceals；頭目與災主照畫）。
 ## 菁英、頭目、災主多一道外框材質（顏色、寬度、脈動依階級，data/engine/appearance.json 的 enemy_outline）；
 ## 正在出招預備時，狀態旗標多一個 FLAG_WINDUP，外框變亮變粗；頭目與災主預備時身體另外縮放脈動
@@ -31,8 +32,10 @@ const FLAG_WINDUP: int = 512
 const FLAG_TRANSITION: int = 1024
 ## appearance.json 裡外框設定的鍵。
 const OUTLINE_KEY: String = "enemy_outline"
-## custom.z：隱形中（隱形版 shader 讀）。
+## custom.z：隱形中 CONCEAL_STEALTH、在霧裡半透明 CONCEAL_VEIL、平常 0（隱形版 shader 讀）。
 const OFFSET_CONCEAL: int = 14
+const CONCEAL_STEALTH: float = 1.0
+const CONCEAL_VEIL: float = 0.5
 ## 鑽在地下時露出地面的高度（身體半徑的倍數）。
 const BURROW_SHOW: float = 0.6
 ## 變換矩陣對角線（縮放為 1）的位置。
@@ -48,10 +51,12 @@ var _multimeshes: Array[MultiMesh] = []
 var _buffers: Array[PackedFloat32Array] = []
 var _cursors: PackedInt32Array = []
 var _inv_flash_time: float = 0.0
-## 每種怪：平常的膠囊中心高度、鑽在地下時的中心高度（不會鑽地的同平常）、是否會隱形。
+## 每種怪：平常的膠囊中心高度、鑽在地下時的中心高度（不會鑽地的同平常）、是否會隱形、
+## 是否有 fog_veil。
 var _center_heights: PackedFloat32Array = []
 var _sunk_heights: PackedFloat32Array = []
 var _stealthy: PackedByteArray = []
+var _veils: PackedByteArray = []
 ## 每種怪：會不會被濃霧藏住（一般怪與菁英 1，頭目與災主 0）。
 var _concealable: PackedByteArray = []
 ## 每種怪：有沒有外框（有才檢查出招預備）。
@@ -105,6 +110,7 @@ func sync() -> void:
 	var flash_timers: PackedFloat32Array = _manager.flash_timers
 	var status_flags: PackedInt32Array = _manager.statuses.flags
 	var hidden: PackedByteArray = _manager.abilities.hidden
+	var veiled: PackedByteArray = _manager.veiled
 	var fogged: bool = fog != null and fog.hiding()
 	var casts: Array[MonsterCast] = _manager.abilities.casts
 	_collect_windup_bosses()
@@ -137,7 +143,12 @@ func sync() -> void:
 			if concealed
 			else _center_heights[type_index] + (scale - 1.0) * _heights[type_index] * 0.5
 		)
-		buffer[base + OFFSET_CONCEAL] = 1.0 if concealed and _stealthy[type_index] != 0 else 0.0
+		var conceal: float = 0.0
+		if concealed and _stealthy[type_index] != 0:
+			conceal = CONCEAL_STEALTH
+		elif _veils[type_index] != 0 and veiled[index] != 0:
+			conceal = CONCEAL_VEIL
+		buffer[base + OFFSET_CONCEAL] = conceal
 	for type_index: int in _multimeshes.size():
 		var multimesh: MultiMesh = _multimeshes[type_index]
 		if _cursors[type_index] > 0:
@@ -153,6 +164,11 @@ func visible_count(type_index: int) -> int:
 ## 某一種怪第 slot 個畫出的實例寫進 custom.y 的旗標（測試與情境用）。
 func instance_flags(type_index: int, slot: int) -> int:
 	return int(_buffers[type_index][slot * STRIDE + OFFSET_STATUS])
+
+
+## 某一種怪第 slot 個畫出的實例寫進 custom.z 的值（CONCEAL_*；測試與情境用）。
+func instance_conceal(type_index: int, slot: int) -> float:
+	return _buffers[type_index][slot * STRIDE + OFFSET_CONCEAL]
 
 
 ## 某一種怪第 slot 個畫出的實例的縮放（測試與情境用）。
@@ -198,12 +214,14 @@ func _add_type(monster: Dictionary, aabb: AABB, outline_config: Dictionary) -> v
 	mesh.height = height
 	var burrows: bool = str((monster.get("move", {}) as Dictionary).get("id", "")) == "burrow"
 	var stealthy: bool = float(monster.get(MonsterAbilities.KEY_STEALTH_REVEAL, 0.0)) > 0.0
+	var veils: bool = monster.has(MonsterAbilities.KEY_FOG_VEIL)
 	_center_heights.append(height * 0.5)
 	_heights.append(height)
 	_sunk_heights.append(radius * BURROW_SHOW - height * 0.5 if burrows else height * 0.5)
 	_stealthy.append(1 if stealthy else 0)
+	_veils.append(1 if veils else 0)
 	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = STEALTH_SHADER if stealthy else SHADER
+	material.shader = STEALTH_SHADER if stealthy or veils else SHADER
 	material.set_shader_parameter(&"base_color", Color(str(monster.get("greybox_color", ""))))
 	var outline: ShaderMaterial = _outline_for(str(monster.get("rank", "")), outline_config)
 	material.next_pass = outline

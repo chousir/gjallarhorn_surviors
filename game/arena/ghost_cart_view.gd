@@ -2,6 +2,7 @@ class_name GhostCartView
 extends Node3D
 ## 靈異礦車的灰盒顯示：每台一個發光的車身（顏色是地圖檔 hazards.ghost_carts.color）、一盞跟著車的光，
 ## 以及前方 warn_length 的預警光帶（貼地、半透明、會閃）。只有顯示，位置每幀照 GhostCarts 更新。
+## 台數會變（頭目的招式 carts 加開、到期消失）：節點不夠就加，多的藏起來留著重複用。
 
 const BODY_SIZE: Vector3 = Vector3(1.3, 0.9, 1.6)
 const BODY_HEIGHT: float = 0.6
@@ -25,6 +26,8 @@ var lights: Array[OmniLight3D] = []
 
 var _warn_material: StandardMaterial3D
 var _warn_color: Color
+var _body_mesh: BoxMesh
+var _warn_mesh: BoxMesh
 var _time: float = 0.0
 
 
@@ -37,38 +40,27 @@ func setup(ghost_carts: GhostCarts, color_hex: String) -> void:
 	body_material.emission_enabled = true
 	body_material.emission = color
 	body_material.emission_energy_multiplier = BODY_GLOW
-	var body_mesh: BoxMesh = BoxMesh.new()
-	body_mesh.size = BODY_SIZE
-	body_mesh.material = body_material
+	_body_mesh = BoxMesh.new()
+	_body_mesh.size = BODY_SIZE
+	_body_mesh.material = body_material
 	_warn_color = color
 	_warn_material = StandardMaterial3D.new()
 	_warn_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_warn_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_warn_material.albedo_color = Color(color, WARN_ALPHA_MAX)
-	var warn_mesh: BoxMesh = BoxMesh.new()
-	warn_mesh.size = Vector3(WARN_WIDTH, 0.02, maxf(0.01, carts.warn_length))
-	warn_mesh.material = _warn_material
-	for k: int in carts.count():
-		var body: MeshInstance3D = MeshInstance3D.new()
-		body.name = "Cart%d" % k
-		body.mesh = body_mesh
-		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(body)
-		bodies.append(body)
-		var light: OmniLight3D = OmniLight3D.new()
-		light.light_color = color
-		light.light_energy = LIGHT_ENERGY
-		light.omni_range = LIGHT_RANGE
-		light.shadow_enabled = false
-		add_child(light)
-		lights.append(light)
-		var warning: MeshInstance3D = MeshInstance3D.new()
-		warning.name = "CartWarning%d" % k
-		warning.mesh = warn_mesh
-		warning.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(warning)
-		warnings.append(warning)
+	_warn_mesh = BoxMesh.new()
+	_warn_mesh.size = Vector3(WARN_WIDTH, 0.02, maxf(0.01, carts.warn_length))
+	_warn_mesh.material = _warn_material
 	sync(0.0)
+
+
+## 目前畫出幾台（情境用）。
+func shown_count() -> int:
+	var shown: int = 0
+	for body: MeshInstance3D in bodies:
+		if body.visible:
+			shown += 1
+	return shown
 
 
 func sync(delta: float) -> void:
@@ -77,7 +69,15 @@ func sync(delta: float) -> void:
 	_time += delta
 	var pulse: float = 0.5 + 0.5 * sin(_time * WARN_PULSE)
 	_warn_material.albedo_color = Color(_warn_color, lerpf(WARN_ALPHA_MIN, WARN_ALPHA_MAX, pulse))
-	for k: int in mini(carts.count(), bodies.size()):
+	while bodies.size() < carts.count():
+		_add_cart()
+	for k: int in bodies.size():
+		var shown: bool = k < carts.count()
+		bodies[k].visible = shown
+		lights[k].visible = shown
+		warnings[k].visible = shown
+		if not shown:
+			continue
 		var at: Vector2 = carts.positions[k]
 		var heading: Vector2 = carts.heading_vector(k)
 		var forward: Vector3 = Vector3(heading.x, 0.0, heading.y)
@@ -86,3 +86,26 @@ func sync(delta: float) -> void:
 		lights[k].position = Vector3(at.x, LIGHT_HEIGHT, at.y)
 		var middle: Vector2 = at + heading * carts.warn_length * 0.5
 		warnings[k].transform = Transform3D(basis, Vector3(middle.x, WARN_HEIGHT, middle.y))
+
+
+func _add_cart() -> void:
+	var k: int = bodies.size()
+	var body: MeshInstance3D = MeshInstance3D.new()
+	body.name = "Cart%d" % k
+	body.mesh = _body_mesh
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(body)
+	bodies.append(body)
+	var light: OmniLight3D = OmniLight3D.new()
+	light.light_color = _warn_color
+	light.light_energy = LIGHT_ENERGY
+	light.omni_range = LIGHT_RANGE
+	light.shadow_enabled = false
+	add_child(light)
+	lights.append(light)
+	var warning: MeshInstance3D = MeshInstance3D.new()
+	warning.name = "CartWarning%d" % k
+	warning.mesh = _warn_mesh
+	warning.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(warning)
+	warnings.append(warning)

@@ -1,0 +1,428 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "怪物技能庫",
+	"description": "data/monsters/abilities.json：怪物的移動方式、技能（含頭目的預警招式）與被動特性的參數與預設值（MonsterAbilities 展開，怪物檔可以覆寫），以及頭目出招與公平性的秒數（balance.boss_ai）。這份 schema 列出所有技能的參數（聯集）：寫錯參數名在載入時就是錯誤（MonsterAbilities），範圍在這裡與 tests/unit/test_data_schema.gd 檢查。",
+	"x-spec": "SX-20、SX-24、SX-40、SX-41",
+	"x-data": [
+		"data/monsters/abilities.json"
+	],
+	"type": "object",
+	"additionalProperties": false,
+	"required": [
+		"abilities",
+		"balance"
+	],
+	"properties": {
+		"abilities": {
+			"description": "技能清單。",
+			"type": "array",
+			"items": {
+				"description": "一種技能（移動方式、技能、特性）。怪物檔用 id 引用，同名參數可覆寫；params 寫的就是預設值（MonsterAbilities 會擋技能庫沒寫的參數名）。",
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"id",
+					"name",
+					"kind",
+					"params"
+				],
+				"properties": {
+					"id": {
+						"description": "技能 ID（怪物檔的 move、skills、traits 引用它）。fog、carts 只有頭目與災主能用（SX-41）。",
+						"type": "string"
+					},
+					"name": {
+						"description": "中文名稱（sync_strings 同步成翻譯鍵 MOB_ABILITY_<ID>_NAME）。",
+						"type": "string"
+					},
+					"kind": {
+						"description": "種類：move 移動方式、skill 技能（預警招式等）、trait 被動特性。",
+						"enum": [
+							"move",
+							"skill",
+							"trait"
+						]
+					},
+					"params": {
+						"description": "參數與預設值（各技能用到哪些見各欄說明；不同技能的同名參數意思可能不同）。",
+						"type": "object",
+						"additionalProperties": false,
+						"properties": {
+							"windup": {
+								"description": "預警招式的預備秒數（地上顯示預警範圍、原地不動；頭目 × 階段的 tempo）。charge 是衝撞前的蓄力；burning_remains 是死後的火從預警到燒起來的秒數。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒",
+								"x-impact": "越短越難躲；頭目的招式要過公平性閘門（03-formulas.md 第 27 節）。"
+							},
+							"cooldown": {
+								"description": "招式自己的冷卻（頭目 × tempo）。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒",
+								"x-impact": "越短出得越頻繁。"
+							},
+							"range": {
+								"description": "玩家在這個距離內才出這招（頭目選招、一般怪開始預備）。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺"
+							},
+							"damage": {
+								"description": "命中玩家的傷害（× 難度的敵人傷害倍率）。pool 是每秒傷害；burning_remains 是每秒傷害。",
+								"type": "number",
+								"minimum": 0
+							},
+							"radius": {
+								"description": "圓的半徑：slam、pounce、blink、rockfall、pool 的範圍；cone 的扇形半徑；summon 召喚位置那一圈的半徑；fog 每個霧區的半徑；carts 追擊礦車的車身半徑（撞到玩家的判定）；burning_remains 死後的火。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺"
+							},
+							"count": {
+								"description": "個數：slam 的圓數（> 1 時每隔 spacing 秒再補一個）、summon 同時存活上限、barrage 每波發數、volley 發數、rockfall／pool 的圓數、fog 的霧區數、carts 一次加開的台數。",
+								"type": "integer",
+								"minimum": 1
+							},
+							"spread": {
+								"description": "rockfall、pool、fog：玩家腳下一個，其餘排在玩家周圍這個距離上。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺"
+							},
+							"duration": {
+								"description": "持續秒數：pool 的毒池、fog 的霧區（再加地圖霧的淡入淡出）、burning_remains 的火。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒"
+							},
+							"angle_deg": {
+								"description": "cone 的扇形總角度；flank 包抄時偏離正面的角度。",
+								"type": "number",
+								"minimum": 0,
+								"maximum": 360,
+								"x-unit": "度"
+							},
+							"spread_deg": {
+								"description": "volley 扇形齊射的總角度。",
+								"type": "number",
+								"minimum": 0,
+								"maximum": 360,
+								"x-unit": "度"
+							},
+							"rotate_deg": {
+								"description": "barrage 每一波比上一波多轉的角度。",
+								"type": "number",
+								"minimum": -360,
+								"maximum": 360,
+								"x-unit": "度"
+							},
+							"waves": {
+								"description": "barrage 的波數。",
+								"type": "integer",
+								"minimum": 1
+							},
+							"wave_interval": {
+								"description": "barrage 波與波的間隔（× tempo）。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒"
+							},
+							"projectile_speed": {
+								"description": "shoot、barrage、volley 的投射物速度。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺／秒"
+							},
+							"projectile_radius": {
+								"description": "shoot、barrage、volley 的投射物半徑。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺"
+							},
+							"length": {
+								"description": "line_charge 長條的長度（也是衝到底的距離）。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺"
+							},
+							"width": {
+								"description": "line_charge 長條的寬度。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺"
+							},
+							"dash_time": {
+								"description": "charge、line_charge 衝出去的秒數。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒"
+							},
+							"pool_duration": {
+								"description": "slam、line_charge 結算後留下的毒池或火痕持續幾秒；0 = 不留（SX-41）。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒",
+								"x-impact": "火痕：衝鋒結算後整條預警長條變成持續的池。"
+							},
+							"pool_damage": {
+								"description": "留下的毒池或火痕的每秒傷害（每 player_statuses.tick 秒扣一下）。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "每秒"
+							},
+							"target": {
+								"description": "slam 的圓心：self 以自己為中心、player 打玩家當下的位置。",
+								"enum": [
+									"self",
+									"player"
+								]
+							},
+							"spacing": {
+								"description": "slam 補圓的間隔（count > 1 時）。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒"
+							},
+							"inner_radius": {
+								"description": "slam 的內半徑；> 0 時是環（內圈安全）。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺"
+							},
+							"leap_time": {
+								"description": "pounce 落地前幾秒起跳（起跳時鎖定落點）。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒"
+							},
+							"distance": {
+								"description": "blink 瞬移離開玩家的距離；flank 開始包抄的距離。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺"
+							},
+							"monster": {
+								"description": "summon 召喚的怪物 ID（技能庫裡是空的，怪物檔指定）。",
+								"type": "string"
+							},
+							"keep_distance": {
+								"description": "shoot：身體表面離玩家在這個距離內就站著射。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺"
+							},
+							"retreat_distance": {
+								"description": "shoot：身體表面離玩家比這個近就後退。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺"
+							},
+							"hop_time": {
+								"description": "hop：每次跳的秒數。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒"
+							},
+							"pause": {
+								"description": "hop：兩次跳之間停的秒數。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒"
+							},
+							"speed_multiplier": {
+								"description": "移速倍率：hop 跳的時候、burrow 在地下、charge 衝出去；puddle_haste 在水坑裡、fog_veil 在霧裡追擊的速度（SX-41；只乘追擊，招式的移動不乘）。",
+								"type": "number",
+								"minimum": 0,
+								"x-impact": "水坑提速、霧隱：越大在水坑或霧裡追得越快。"
+							},
+							"surface_distance": {
+								"description": "burrow：離玩家這個距離內鑽出地面。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺"
+							},
+							"surface_time": {
+								"description": "burrow：鑽出來之後至少在地面待幾秒。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒"
+							},
+							"min_distance": {
+								"description": "carts：加開的礦車放在離玩家至少這麼遠的軌道格（公平性的可用時間 = min_distance ÷ speed − 反應餘裕）。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺",
+								"x-impact": "越近越難躲。"
+							},
+							"speed": {
+								"description": "carts：追擊礦車的速度。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺／秒",
+								"x-impact": "越快越難躲（同上）。"
+							},
+							"lifetime": {
+								"description": "carts：追擊礦車幾秒後消失。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒"
+							},
+							"max_extra": {
+								"description": "carts：全場追擊礦車最多幾台；滿了頭目不選這招。",
+								"type": "integer",
+								"minimum": 1
+							},
+							"hit_ratio": {
+								"description": "carts：撞到玩家扣最大 HP 的比例（不扣護甲、不擲迴避，同地圖礦車；記在施放者的招式名下）。",
+								"type": "number",
+								"minimum": 0,
+								"maximum": 1
+							},
+							"hit_cooldown": {
+								"description": "carts：同一台撞到玩家之後幾秒內不再判定。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒"
+							},
+							"group_size": {
+								"description": "swarm：一次生成幾隻一群。",
+								"type": "integer",
+								"minimum": 1
+							},
+							"group_spread": {
+								"description": "swarm：一群散開的半徑。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺"
+							},
+							"cc_resistance": {
+								"description": "heavy：控制效果的抗性（0～1；擊退免疫另外判定）。",
+								"type": "number",
+								"minimum": 0,
+								"maximum": 1
+							},
+							"reduction": {
+								"description": "armored：受到玩家傷害的減免比例（受到的傷害 × (1 − reduction)）。",
+								"type": "number",
+								"minimum": 0,
+								"maximum": 1
+							},
+							"reveal_distance": {
+								"description": "stealth：玩家在這個距離內就現身。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "公尺"
+							},
+							"max_time": {
+								"description": "stealth：最多連續隱形幾秒。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒"
+							},
+							"element": {
+								"description": "burning_remains：火的屬性 ID（combat/elements.json）。",
+								"type": "string"
+							},
+							"status": {
+								"description": "burning_remains：燒到玩家時給的命中狀態 ID（monsters/statuses.json）。",
+								"type": "string"
+							}
+						}
+					}
+				}
+			}
+		},
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"boss_ai"
+			],
+			"properties": {
+				"boss_ai": {
+					"description": "頭目的出招與公平性（03-formulas.md 第 27～29 節）。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"close_reach",
+						"fairness_reaction",
+						"fairness_min_gap",
+						"fairness_dash_margin",
+						"sequence_tell",
+						"phase_transition",
+						"kill_time_miniboss_min",
+						"kill_time_miniboss_max",
+						"kill_time_boss_min",
+						"kill_time_boss_max"
+					],
+					"properties": {
+						"close_reach": {
+							"description": "貼身範圍：有傷害的範圍結算時，玩家中心離頭目在「身體半徑 + close_reach」以內也算命中。",
+							"type": "number",
+							"minimum": 0,
+							"x-unit": "公尺",
+							"x-impact": "越大越不能貼著頭目打。"
+						},
+						"fairness_reaction": {
+							"description": "公平性的反應餘裕：可用時間扣掉這麼多。",
+							"type": "number",
+							"minimum": 0,
+							"x-unit": "秒",
+							"x-impact": "越大閘門越嚴。"
+						},
+						"fairness_min_gap": {
+							"description": "連招、補圓、彈幕波、連續技步與步之間的空檔下限。",
+							"type": "number",
+							"minimum": 0,
+							"x-unit": "秒"
+						},
+						"fairness_dash_margin": {
+							"description": "兩次要衝刺的落下至少隔「衝刺冷卻 + 這個」。",
+							"type": "number",
+							"minimum": 0,
+							"x-unit": "秒"
+						},
+						"sequence_tell": {
+							"description": "連續技的起手預告（站定、頭上符文閃）。",
+							"type": "number",
+							"minimum": 0,
+							"x-unit": "秒"
+						},
+						"phase_transition": {
+							"description": "換階段的站定演出（不出招、玩家傷害作廢）。",
+							"type": "number",
+							"minimum": 0,
+							"x-unit": "秒"
+						},
+						"kill_time_miniboss_min": {
+							"description": "頭目擊殺時間目標的下限（範本角色單挑的中位數；頭目對戰 bot 量）。",
+							"type": "number",
+							"minimum": 0,
+							"x-unit": "秒"
+						},
+						"kill_time_miniboss_max": {
+							"description": "頭目擊殺時間目標的上限（對戰 bot 的逾時 = 上限 × 3）。",
+							"type": "number",
+							"minimum": 0,
+							"x-unit": "秒"
+						},
+						"kill_time_boss_min": {
+							"description": "災主擊殺時間目標的下限。",
+							"type": "number",
+							"minimum": 0,
+							"x-unit": "秒"
+						},
+						"kill_time_boss_max": {
+							"description": "災主擊殺時間目標的上限。",
+							"type": "number",
+							"minimum": 0,
+							"x-unit": "秒"
+						}
+					}
+				}
+			}
+		}
+	}
+}

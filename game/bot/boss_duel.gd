@@ -4,12 +4,14 @@ extends RefCounted
 ## 都是那時候真的有的），然後單挑那一隻：
 ## 1. 一局的導演不生頭目（_boss_spawned 全部標成已生）；時間到時進入對戰。
 ## 2. 對戰：停止一般生成、菁英與事件，一般怪與前一隻頭目直接消失（不算擊殺、不掉落），清掉預警與
-##    敵方投射物，地圖危險（礦車、落石、霧、水坑）暫停；玩家補滿 HP；頭目放在玩家旁 DUEL_DISTANCE 公尺
+##    敵方投射物，地圖危險（礦車、落石、霧、水坑）暫停（MapHazards.set_paused：當作不存在，頭目的
+##    招式放的霧與追擊礦車照常）；玩家補滿 HP；頭目放在玩家旁 DUEL_DISTANCE 公尺
 ##    （SpawnDirector.place_boss：不吃隨時間成長的倍率、災主也不開災主戰的生怪）。召喚照常。
 ## 3. 打到頭目死亡、玩家死亡或逾時（擊殺時間目標上限 × TIMEOUT_FACTOR）；一局被放棄（選卡失敗）也停。
-## 4. 收尾：剩下的頭目與召喚物消失、恢復生成與地圖危險、導演的時間退回對戰前（對戰不吃掉波次表），
-##    死亡的話補滿 HP 繼續（之後的頭目照樣量，紀錄裡標出來）。
-## 承受的原始傷害分四類：頭目身體接觸、召喚物接觸、敵方投射物、預警範圍（raw_taken）。
+## 4. 收尾：剩下的頭目與召喚物、招式放的霧與追擊礦車消失，恢復生成與地圖危險、導演的時間退回對戰前
+##    （對戰不吃掉波次表），死亡的話補滿 HP 繼續（之後的頭目照樣量，紀錄裡標出來）。
+## 承受的原始傷害分四類：頭目身體接觸、召喚物接觸、敵方投射物、預警範圍（raw_taken）；追擊礦車撞到
+## 幾下另外記（cart_hits；扣最大 HP 的比例，算在 hp_lost 裡）。
 ## 對戰以外的時間 bot 照 RunBot 玩（DuelBot.Mode.OFF），死亡同樣補滿 HP 繼續並記次數。
 ##
 ## 預警的紀錄（只算有傷害的範圍：damage > 0；地圖危險暫停，所以都是頭目與召喚物的）：
@@ -93,10 +95,10 @@ func duel(monster_id: String, is_calamity: bool) -> Dictionary:
 	var battle: Battle = run.battle
 	var director: SpawnDirector = battle.director
 	var saved_elapsed: float = director.elapsed
-	var saved_hazards: MapHazards = battle.map_hazards
 	_clear_field(battle)
 	director.spawning_enabled = false
-	battle.map_hazards = null
+	if battle.map_hazards != null:
+		battle.map_hazards.set_paused(battle, true)
 	battle.run.hp = battle.run.max_hp
 	var boss: BossController = director.place_boss(battle, monster_id, _place_point(battle))
 	var record: Dictionary = {
@@ -110,7 +112,7 @@ func duel(monster_id: String, is_calamity: bool) -> Dictionary:
 	}
 	if boss == null:
 		record["problem"] = "no_place"
-		_restore(battle, saved_elapsed, saved_hazards)
+		_restore(battle, saved_elapsed)
 		return record
 	record["boss_hp"] = roundi(boss.max_hp)
 	bot.mode = duel_mode
@@ -122,7 +124,7 @@ func duel(monster_id: String, is_calamity: bool) -> Dictionary:
 	var meter: Dictionary = _measure(boss, limit)
 	record.merge(meter)
 	_clear_field(battle)
-	_restore(battle, saved_elapsed, saved_hazards)
+	_restore(battle, saved_elapsed)
 	return record
 
 
@@ -186,6 +188,9 @@ func _measure(boss: BossController, limit: float) -> Dictionary:
 	var lost: float = 0.0
 	var transition_time: float = 0.0
 	var outcome: String = "timeout"
+	var chaser_hits_before: int = (
+		battle.map_hazards.total_chaser_hits if battle.map_hazards != null else 0
+	)
 	while true:
 		if boss.index_in(battle.enemies) == EnemyManager.NONE:
 			outcome = "killed"
@@ -247,10 +252,15 @@ func _measure(boss: BossController, limit: float) -> Dictionary:
 		"hp_lost": snappedf(lost / maxf(battle.run.max_hp, 1.0), 0.01),
 		"lowest_hp": snappedf(maxf(lowest, 0.0), 0.01),
 		"dodges": motor.dodge_count - dodges_before,
+		"cart_hits":
+		(
+			(battle.map_hazards.total_chaser_hits if battle.map_hazards != null else 0)
+			- chaser_hits_before
+		),
 	}
 
 
-## 一般怪、頭目、召喚物直接消失（不算擊殺、不掉落），預警與敵方投射物清掉。
+## 一般怪、頭目、召喚物直接消失（不算擊殺、不掉落），預警、敵方投射物、招式放的霧與追擊礦車清掉。
 func _clear_field(battle: Battle) -> void:
 	var enemies: EnemyManager = battle.enemies
 	for index: int in enemies.count:
@@ -258,14 +268,17 @@ func _clear_field(battle: Battle) -> void:
 	battle.director.bosses.clear()
 	battle.hazards.clear()
 	battle.hostile.clear()
+	if battle.map_hazards != null:
+		battle.map_hazards.clear_monster_effects()
 
 
-func _restore(battle: Battle, saved_elapsed: float, saved_hazards: MapHazards) -> void:
+func _restore(battle: Battle, saved_elapsed: float) -> void:
 	bot.mode = DuelBot.Mode.OFF
 	bot.target_uid = 0
 	battle.director.spawning_enabled = true
 	battle.director.elapsed = saved_elapsed
-	battle.map_hazards = saved_hazards
+	if battle.map_hazards != null:
+		battle.map_hazards.set_paused(battle, false)
 	battle.run.cleared = false
 	if not battle.run.is_alive():
 		battle.run.hp = battle.run.max_hp

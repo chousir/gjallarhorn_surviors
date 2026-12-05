@@ -183,10 +183,13 @@ func run() -> void:
 			fog.add_patch(center, patch.z, now - fog.fade, INF)
 	if not puddles_on and _battle.map_hazards != null:
 		_battle.map_hazards.puddles = null
+		_battle.enemies.puddles = null
 		if _arena.puddle_view != null:
 			_arena.puddle_view.visible = false
 	if not _hazards_on:
 		_battle.map_hazards = null
+		_battle.enemies.puddles = null
+		_battle.enemies.fog = null
 		if _arena.cart_view != null:
 			_arena.cart_view.visible = false
 	if _battle.director != null:

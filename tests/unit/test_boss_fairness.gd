@@ -141,6 +141,36 @@ func test_combo_rules() -> void:
 	assert_eq(int(row["class"]), BossFairness.CLASS_UNFAIR, "補圓每個都要衝刺")
 
 
+## 加開礦車：可用時間 = min_distance ÷ 車速 − 反應（預備不算），逃離 = 車身半徑 + 身體半徑；
+## 落下 = 預備 × tempo + 開過來的時間。放霧沒有傷害，不評。
+func test_carts_and_fog() -> void:
+	var config: Dictionary = _config()
+	var carts: Dictionary = {
+		"id": "carts", "windup": 1.0, "min_distance": 10.0, "speed": 7.0, "radius": 0.9
+	}
+	var row: Dictionary = BossFairness.evaluate(carts, 0.5, 1.4, config)
+	assert_almost_eq(float(row["available"]), 10.0 / 7.0 - 0.25, TOLERANCE, "開過來的時間 − 反應")
+	assert_almost_eq(float(row["distance"]), 1.35, TOLERANCE, "車身 0.9 + 身體 0.45")
+	assert_eq(int(row["class"]), BossFairness.CLASS_WALK, "側移離開軌道走得掉")
+	var close: Dictionary = carts.duplicate()
+	close["min_distance"] = 4.0
+	close["speed"] = 8.0
+	close["radius"] = 2.5
+	row = BossFairness.evaluate(close, 1.0, 1.4, config)
+	assert_eq(int(row["class"]), BossFairness.CLASS_DASH, "2.95 公尺、0.25 秒：要衝刺")
+	close["min_distance"] = 2.0
+	close["speed"] = 10.0
+	row = BossFairness.evaluate(close, 1.0, 1.4, config)
+	assert_eq(int(row["class"]), BossFairness.CLASS_UNFAIR, "太近太快")
+	var timeline: Array = BossFairness.cast_timeline(carts, 0.5)
+	assert_almost_eq(
+		(timeline[0] as PackedFloat32Array)[0], 0.5 + 10.0 / 7.0, TOLERANCE, "落下 = 預備 + 開過來"
+	)
+	assert_almost_eq(float(timeline[1]), 0.5, TOLERANCE, "出完照預備")
+	var fog: Dictionary = {"id": "fog", "windup": 1.0, "radius": 6.0}
+	assert_true(BossFairness.evaluate(fog, 1.0, 1.4, config).is_empty(), "放霧不評")
+
+
 ## 一招的落下時間與出完的時間（連續技的步間用）。
 func test_cast_timeline() -> void:
 	var cases: Array = [
