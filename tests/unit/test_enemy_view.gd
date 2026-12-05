@@ -4,7 +4,7 @@ extends "res://tests/fixtures/baseline_test.gd"
 ## 換階段演出時多一個 FLAG_TRANSITION；連續技的起手預告在頭頂顯示符文（BossTellView）。
 
 const MAP_ID: String = "map_ashen_marches"
-const BODY: String = "mini_boar_king"
+const BODY: String = "mini_pyre_ravager"
 const DELTA: float = 1.0 / 60.0
 const VIEW: Rect2 = Rect2(-24.0, -14.0, 48.0, 28.0)
 const BOUNDS: Rect2 = Rect2(-60.0, -60.0, 120.0, 120.0)
@@ -193,7 +193,7 @@ func test_tell_rune_shows_during_sequence_tell() -> void:
 	var flashes: int = int(GameData.appearance[BossTellView.CONFIG_KEY]["flashes"])
 	assert_almost_eq(tells.brightness(0.5 / flashes), 1.0, 0.0001, "第一下最亮")
 	_battle.boss_ai = {"sequence_tell": 0.4}
-	# 借野豬王的身體，加一串（已展開的寫法：步直接寫招式表的位置）。
+	# 借焚村戰鬼的身體，加一串（已展開的寫法：步直接寫招式表的位置）。
 	var type: int = _battle.enemies.type_index_of(BODY)
 	var data: Dictionary = (_battle.roster[type] as Dictionary).duplicate(true)
 	data[MonsterAbilities.SEQUENCES] = [

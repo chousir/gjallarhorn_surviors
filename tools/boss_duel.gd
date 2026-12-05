@@ -3,7 +3,7 @@ extends SceneTree
 ## 用法（專案根目錄）：
 ##   跑：Godot --headless --path . --script res://tools/boss_duel.gd
 ##         -- --profiles=sw_weapon,mg_fire --maps=map_ashen_marches --seeds=1,2,3
-##         --boss=boss_frostmane
+##         --boss=boss_esk
 ##         --stand_profiles=sw_weapon,mg_fire --shard=0/5 --out=.artifacts/boss_duel
 ##   合併：同上加 --merge=1（讀 --out 底下所有 .jsonl，寫 docs/reports/boss-duel.md）
 ## 會閃的 bot 跑全部流派；不閃的 bot 只跑 --stand_profiles（預設每個職業一個）。

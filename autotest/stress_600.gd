@@ -17,9 +17,9 @@ extends AutoTestScenario
 ##   施法光源（S1.2-06 的動態點光源）的成本。預設關閉。
 ## - --homing=on：補發的每顆投射物都追蹤一隻隨機的怪（魔力彈的追蹤設定：先直飛、越近轉得越快），
 ##   量測追蹤彈每幀轉向的成本上限。預設關閉。
-## - --map=ashen：改用灰燼原野與它的 8 種正式怪（衝撞、跳躍、飛行、遠程、包抄等行為），
+## - --map=ashen：改用灰燼原野與它的正式一般怪（成群、包抄、飛行、遠程、水坑提速等行為），
 ##   補怪時各種平均抽；生成導演的生成、菁英、頭目、事件都停掉。預設是灰盒測試地圖與三種測試怪。
-##   --map=deeps：同上，改用廢棄礦坑與它的 8 種一般怪（室內地圖）。大部分格子都「附近有牆」，
+##   --map=deeps：同上，改用廢棄礦坑與它的一般怪（室內地圖）。大部分格子都「附近有牆」，
 ##   視線與碰撞的捷徑幾乎都失效，量的是室內地圖的成本。
 ##   礦坑裡畫面外走得到的生成點有限，一口氣死很多隻時補不回 600，所以這個模式的
 ##   負載檢查改看平均（≥ 目標的 95%），最少與平均都寫進 perf.json。
@@ -119,7 +119,7 @@ var _ashen: bool = false
 var _formal_map: String = ASHEN_MAP
 var _loot_on: bool = false
 var _talents_on: bool = false
-## --map=ashen／deeps 時補怪用的種類（那張地圖的 8 種一般怪）。
+## --map=ashen／deeps 時補怪用的種類（那張地圖檔 monsters 的一般怪）。
 var _ashen_types: PackedInt32Array = []
 var _max_silver: int = 0
 var _mob_skills_on: bool = false
@@ -202,7 +202,11 @@ func run() -> void:
 				and _battle.enemies.type_rank[type_index] == EnemyManager.RANK_NORMAL
 			):
 				_ashen_types.append(type_index)
-		check(_ashen_types.size() == 8, "%s 有 8 種一般怪（%d）" % [_formal_map, _ashen_types.size()])
+		var expected: int = (GameData.get_map(_formal_map).get("monsters", []) as Array).size()
+		check(
+			expected > 0 and _ashen_types.size() == expected,
+			"%s 的一般怪都載入了（%d／%d）" % [_formal_map, _ashen_types.size(), expected]
+		)
 	if _talents_on:
 		var tree: TalentTree = TalentTree.from_game_data("mage")
 		_battle.apply_talents(

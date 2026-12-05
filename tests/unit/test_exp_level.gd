@@ -122,19 +122,19 @@ func test_live_kill_discount() -> void:
 	var battle: Battle = _battle()
 	assert_true(bool(battle.exp_level["enabled"]), "現行資料開啟")
 	battle.base_level = 6
-	_kill(battle, "mob_boar")
-	_kill(battle, "mob_toad")
-	_kill(battle, "mini_boar_king")
-	var boar: float = float(GameData.get_monster("mob_boar")["xp"])
-	var toad: float = float(GameData.get_monster("mob_toad")["xp"])
-	var king: float = float(GameData.get_monster("mini_boar_king")["xp"])
+	_kill(battle, "mob_draugr")
+	_kill(battle, "mob_mud_crawler")
+	_kill(battle, "mini_pyre_ravager")
+	var draugr: float = float(GameData.get_monster("mob_draugr")["xp"])
+	var crawler: float = float(GameData.get_monster("mob_mud_crawler")["xp"])
+	var ravager: float = float(GameData.get_monster("mini_pyre_ravager")["xp"])
 	battle.pickups.step(0.1, battle.motor.position)
 	BattleLoot.collect_xp(battle)
-	assert_almost_eq(battle.run.total_xp, boar + toad + king, EPSILON, "局內經驗不打折")
-	# 野豬 Lv.3：差 3 級 → 12.5%；蟾蜍 Lv.6：同級 → 100%；野豬王 Lv.8：怪物較高 → 100%。
-	var expected: float = boar * 0.125 + toad + king
+	assert_almost_eq(battle.run.total_xp, draugr + crawler + ravager, EPSILON, "局內經驗不打折")
+	# 灰燼屍鬼 Lv.3：差 3 級 → 12.5%；灰泥爬行者 Lv.6：同級 → 100%；焚村戰鬼 Lv.8：怪物較高 → 100%。
+	var expected: float = draugr * 0.125 + crawler + ravager
 	assert_almost_eq(battle.run.settlement_xp, expected, EPSILON, "結算經驗依怪物等級打折")
-	assert_almost_eq(battle.run.settlement_full_xp, boar + toad + king, EPSILON, "未打折")
+	assert_almost_eq(battle.run.settlement_full_xp, draugr + crawler + ravager, EPSILON, "未打折")
 
 
 func test_result_line_text() -> void:

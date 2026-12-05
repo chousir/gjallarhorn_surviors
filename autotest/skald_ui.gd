@@ -1,13 +1,13 @@
 extends AutoTestScenario
 ## skald_ui（S1.10-06、S1.6-08 的局外升級）：吟遊史官的兩個分頁、領取、升級特權、成就通知、
 ## 升級後進遠征的次數。
-## 1. 測試角色（魔法師、Job Lv.12）；帳號已通關灰燼原野、擊殺 12000、首殺巨牙野豬王、傳頌點數 0。
+## 1. 測試角色（魔法師、Job Lv.12）；帳號已通關灰燼原野、擊殺 12000、首殺焚村戰鬼、傳頌點數 0。
 ## 2. 主城 → 史官：強化分頁（五種特權的圓點、每局次數、升級按鈕因點數不夠停用）。
 ## 3. 成就分頁：可領取 5 個（通關 5、豬王 1、千殺 1、萬殺 2、Job 10 的 2）→ 領一個 → 全部領取 = 11 點。
 ## 4. 強化：專注升兩級（3 + 6）、重抽卡片升一級（1）→ 剩 1 點；帳號檔已存。
 ## 5. 精煉成功第 10 次 → 畫面上方通知「爐火初燃」。
 ## 6. 出發 → 遠征：專注 2 次、重抽卡片 3 次、重抽全部 1 次（初始）。
-## 7. 陣亡（這一局擊敗了雙頭沼巨魔、渡鴉女巫、災主）→ 結算畫面「成就達成 3 項」與一塊通知列出三個名稱。
+## 7. 陣亡（這一局擊敗了火山灰巨像、餘燼縱火祭司、災主）→ 結算畫面「成就達成 3 項」與一塊通知列出三個名稱。
 ## 存檔放在 user://autotest_save/skald_ui，每次先清空。
 
 const SAVE_ROOT: String = "user://autotest_save/skald_ui"
@@ -66,7 +66,7 @@ func _setup_save() -> bool:
 	var account: Dictionary = SaveManager.account()
 	account["cleared_maps"] = [ASHEN]
 	Achievements.add_record(account, Achievements.RECORD_KILLS, 12000)
-	Achievements.add_record(account, Achievements.SLAIN_PREFIX + "mini_boar_king", 1)
+	Achievements.add_record(account, Achievements.SLAIN_PREFIX + "mini_pyre_ravager", 1)
 	Achievements.add_record(account, Achievements.RECORD_REFINES, 9)
 	account[PrivilegeShop.KEY_SAGA] = 0
 	# select_character 會補登 Job 等級（Achievements.sync）。
@@ -113,7 +113,7 @@ func _claim() -> void:
 			"ach_job_10",
 			"ach_kills_1000",
 			"ach_kills_10000",
-			"ach_slay_mini_boar_king",
+			"ach_slay_mini_pyre_ravager",
 		],
 		"可領取的 5 個"
 	)
@@ -181,7 +181,7 @@ func _expedition() -> void:
 	check_equal(battle.privileges.uses(DraftPrivileges.FOCUS), 2, "遠征：專注 2 次")
 	check_equal(battle.privileges.uses(DraftPrivileges.REROLL_CARD), 3, "遠征：重抽卡片 3 次")
 	check_equal(battle.privileges.uses(DraftPrivileges.REROLL_ALL), 1, "遠征：重抽全部 1 次")
-	for monster_id: String in ["mini_twin_troll", "mini_raven_witch", "boss_frostmane"]:
+	for monster_id: String in ["mini_ash_colossus", "mini_ember_priest", "boss_esk"]:
 		battle.run.slain.append(monster_id)
 	battle.run.take_hit(battle.run.hp + 1000.0)
 	await wait_frames(10)
@@ -194,7 +194,7 @@ func _expedition() -> void:
 	if toast.plates.size() > 0:
 		var text: String = (toast.plates[0].get_child(0).get_child(0) as Label).text
 		check(
-			text.contains(tr("ACH_SLAY_MINI_TWIN_TROLL_NAME")) and text.contains("+5"),
+			text.contains(tr("ACH_SLAY_MINI_ASH_COLOSSUS_NAME")) and text.contains("+5"),
 			"列出名稱、點數合計 1 + 1 + 3（%s）" % text
 		)
 	await wait_seconds(0.5)

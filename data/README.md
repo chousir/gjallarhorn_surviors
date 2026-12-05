@@ -161,7 +161,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 
 ```json
 {"id": "mob_draugr", "name": "屍鬼遊卒", "skills": ["衝撞"]}
-{"id": "mob_boar", "name": "荒原野豬", "skills": [{"id": "charge", "cooldown": 3.0}]}
+{"id": "mob_cinder_hound", "name": "焦骨獵犬", "skills": [{"id": "charge", "cooldown": 3.0}]}
 ```
 
 沒寫 `move` 就是追擊；沒寫 `skills`、`traits` 就是沒有。技能名、參數名寫錯，或召喚的怪不存在，載入時就報錯（`check.ps1` 會變紅）。

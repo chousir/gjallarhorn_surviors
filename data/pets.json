@@ -25,7 +25,7 @@
 			"color": "3d4250",
 			"evolved_color": "4a6fa5",
 			"shape": "sphere",
-			"egg_sources": {"mini_raven_witch": 0.1},
+			"egg_sources": {"mini_ember_priest": 0.1},
 			"effect": {"kind": "stat", "stat": "pickup_radius", "values": [0.1, 0.15, 0.2, 0.25]},
 			"accessory_effect": {"kind": "sweep", "interval": 45.0, "evolved_interval": 30.0}
 		},
@@ -37,7 +37,7 @@
 			"color": "8a8f96",
 			"evolved_color": "bfe3f2",
 			"shape": "box",
-			"egg_sources": {"boss_frostmane": 0.1},
+			"egg_sources": {"boss_esk": 0.1},
 			"effect": {"kind": "stat", "stat": "crit_bonus", "values": [0.02, 0.03, 0.04, 0.05]},
 			"accessory_effect": {"kind": "stat", "stat": "crit_damage_bonus", "value": 0.05, "evolved_value": 0.1}
 		},

@@ -4,7 +4,7 @@ extends AutoTestScenario
 ##    技能傷害排行（依總傷害排序、比例條）、戰利品欄留空（截圖）；Esc 不再打開暫停選單。
 ## 2. 放棄遠征：按「以魔法師重新開始」，打幾秒後 Esc → 放棄遠征（跳確認視窗；Esc、取消都不放棄，確定才放棄）→
 ##    標題「放棄遠征」（截圖）。
-## 3. 遠征成功：以劍士重新開始，直接放出災主並打死 → 標題「遠征成功」、「災主 霜鬃・巨狼之裔 已討伐」（截圖）。
+## 3. 遠征成功：以劍士重新開始，直接放出災主並打死 → 標題「遠征成功」、「災主 焦土領主・厄斯克 已討伐」（截圖）。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const MAP_ID: String = "map_ashen_marches"
@@ -151,7 +151,7 @@ func _cleared() -> void:
 	_battle.combat_enabled = false
 	_arena.debug_panel.set_invincible(true)
 	var boss: BossController = _battle.director.place_boss(
-		_battle, "boss_frostmane", _battle.motor.position + Vector2(8.0, 0.0)
+		_battle, "boss_esk", _battle.motor.position + Vector2(8.0, 0.0)
 	)
 	if not check(boss != null and boss.calamity, "災主登場"):
 		return
@@ -166,7 +166,7 @@ func _cleared() -> void:
 	check(_battle.run.cleared, "擊殺災主 = 通關")
 	check_equal(hud.result_title.text, tr("UI_RESULT_CLEARED"), "標題「遠征成功」")
 	check(
-		hud.result_label.text.contains(tr("MONSTER_BOSS_FROSTMANE_NAME")),
+		hud.result_label.text.contains(tr("MONSTER_BOSS_ESK_NAME")),
 		"統計寫出討伐的災主（%s）" % hud.result_label.text.replace("\n", "／")
 	)
 	await screenshot("04_cleared")

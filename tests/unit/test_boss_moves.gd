@@ -5,7 +5,7 @@ extends "res://tests/fixtures/baseline_test.gd"
 ## 新招式在現行的技能庫裡（快照沒有），所以每個測試改讀現行資料；招式的數值都寫在測試裡。
 
 const MAP_ID: String = "map_ashen_marches"
-const BODY: String = "mini_boar_king"
+const BODY: String = "mini_pyre_ravager"
 const DELTA: float = 1.0 / 60.0
 const VIEW: Rect2 = Rect2(-24.0, -14.0, 48.0, 28.0)
 const EPSILON: float = 0.001

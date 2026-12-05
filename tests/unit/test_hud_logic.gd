@@ -112,7 +112,9 @@ func test_boss_marker() -> void:
 		battle, GameData.get_map("map_ashen_marches"), GameData.balance
 	)
 	var minimap: MinimapHud = _minimap(battle)
-	battle.director.place_boss(battle, "mini_boar_king", battle.motor.position + Vector2(10.0, 0.0))
+	battle.director.place_boss(
+		battle, "mini_pyre_ravager", battle.motor.position + Vector2(10.0, 0.0)
+	)
 	minimap.collect_markers()
 	assert_eq(minimap.boss_points.size(), 1, "頭目標出來")
 

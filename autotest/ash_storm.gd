@@ -19,7 +19,7 @@ const GRID_MIN: Vector2 = Vector2(-10.0, -6.0)
 const GRID_MAX: Vector2 = Vector2(15.0, 6.0)
 const GRID_STEP: float = 2.5
 const NORMAL_ID: String = "mob_draugr"
-const BOSS_ID: String = "mini_boar_king"
+const BOSS_ID: String = "mini_pyre_ravager"
 ## 菁英與頭目的位置（相對玩家；都在霧區裡）。
 const ELITE_SPOTS: Array[Vector2] = [Vector2(6.0, -3.0), Vector2(9.0, 3.0), Vector2(-8.0, 3.0)]
 const BOSS_SPOT: Vector2 = Vector2(10.0, -1.0)

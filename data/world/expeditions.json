@@ -3,7 +3,7 @@
 		{
 			"id": "map_ashen_marches",
 			"level_range": [1, 15],
-			"calamity": "boss_frostmane",
+			"calamity": "boss_esk",
 			"unlock_gs": 0,
 			"requires": "",
 			"gear_tiers": [1, 2]

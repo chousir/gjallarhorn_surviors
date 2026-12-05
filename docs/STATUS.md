@@ -6,9 +6,10 @@
 
 ## 目前位置
 
-- **階段**：1～6、3A、3B、6A～6G、WP6H.1～6H.4、WP6J.1 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；回歸 `phase-06d/06e/06f/06g-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的，6J 是 2026-12-05 追加的（D-25）。
-- **下一個工作包**：**WP6J.2** 灰燼邊疆換血（`phase-06j-roster-lore.md`）。順序 6J（剩 6）→ 6H（剩 3）→ 6I（22）→ WP7.0；玩法凍結點仍是 6I 結束。
-- 輕量怪物機制（SX-41，`03-formulas.md` 第 30 節）：`fog`、`carts` 只給頭目；放不了的招 `BossController._blocked`；頭目對戰用 `MapHazards.set_paused`（新的地圖危險要接上，`docs/dev-notes.md`）。新機制的測試讀即時資料（`test_monster_mechanics`）。
+- **階段**：1～6、3A、3B、6A～6G、WP6H.1～6H.4、WP6J.1～6J.2 完成（階段 6 只剩追溯表要試玩才能標已驗證，`phase-06-regression.md`；回歸 `phase-06d/06e/06f/06g-balance.md`）；6D～6I 是 2026-11-30 審稿回覆追加的，6J 是 2026-12-05 追加的（D-25）。
+- **下一個工作包**：**WP6J.3** 尼達維勒深淵換血（`phase-06j-roster-lore.md`）。順序 6J（剩 5）→ 6H（剩 3）→ 6I（22）→ WP7.0；玩法凍結點仍是 6I 結束。
+- 輕量怪物機制（SX-41，`03-formulas.md` 第 30 節）：`fog`、`carts` 只給頭目；放不了的招 `BossController._blocked`；頭目對戰用 `MapHazards.set_paused`（新的地圖危險要接上）。
+- 灰燼換血（WP6J.2，報告 `phase-06j-roster.md`）：讀即時資料的測試借新頭目當身體（`boss_test.gd` 的 `_body()`）；快照測試與舊字串留到 6J.4。灰燼屍鬼改成成群、HP 30（照隻數換算權重，理由在報告）。
 - 頭目對戰（WP6H.4）：`BossDuel`、`DuelBot`、報告 `docs/reports/boss-duel.md`。HP 已依擊殺時間重訂（頭目約 10 倍）；**災主 HP 是暫定值**（一半對戰 bot 死掉），6J 的新頭目從前身接 HP，6H.5／6H.6 重量。
 - 頭目連續技（SX-40）：`sequences`（`data/README.md`）；換階段演出 `BossController.is_transitioning()`。現行頭目還沒有連續技。測試共用 `tests/fixtures/boss_test.gd`。
 - 階段門檻（WP6H.3）：`EnemyManager.hp_floors`（只由 `BossController` 設），扣怪物 HP 一律走 `EnemyManager.damage`；被擋的量 `HitLog.voided`。
@@ -36,7 +37,9 @@
 
 ## 未決事項
 
-**平衡的觀察項**（等試玩回饋）：**頭目 HP 約 10 倍後（WP6H.4），未練角色（Lv.1）兩個職業都在 2:50～7:56 死亡**，多半死在 2:30 的野豬王之後（之前 5～9 分鐘；`balance-latest.md`）；擊殺時間目標是對練過的範本角色定的，第一局打不倒第一隻頭目，要不要給新角色另一條曲線請你看（6H.7 的矩陣會量通關率）。6G 新詞條後通關 62 → 78（防具 HP 讓存活提高；照預設不改，選項在 `phase-06g-balance.md`）；6F 相剋後 59 → 62，火系變強、雷系變弱（地屬性怪多；6J 換血後由 6H.7 重量）；WP6E.7 bot 閃避後未練的劍士存活 10:48 → 7:19（backlog）；高滑桿守護最多、武器最少；挑釁佔守護傷害約 46%；20／108 局沒拿到神祇。
+**平衡的觀察項**（等試玩回饋）：**頭目 HP 約 10 倍後（WP6H.4），未練角色（Lv.1）6J.2 換血後 6 局有 5 局在 2:57～8:08 死亡**，多半死在 2:30 的頭目之後（`balance-latest.md`）；擊殺時間目標是對練過的範本角色定的，第一局打不倒第一隻頭目，要不要給新角色另一條曲線請你看（6H.7 的矩陣會量通關率）。6G、6F 後的矩陣變化在 `phase-06g-balance.md`、`phase-06f-balance.md`（6J 換血後由 6H.7 重量）。
+
+**效能量測的雜訊**：`stress_600` 看各段耗時（`battle_avg_ms`），最低 FPS 每種模式至少跑兩次、每次都記（`phase-06a-data.md`）；比較前後要同一天在同一台機器上跑（6J.2 的換血前 109 FPS，SX-41 當天 120）。
 
 **情境**：49 個（不含 `stress_600`），2026-11-29 重定基準後全跑通過（`phase-06b-balance.md`）；之後只重跑改到的。
 
@@ -69,8 +72,6 @@
 - 未練角色的 bot 存活（劍士 9:23、魔法師約 5 分鐘）原因未逐局驗證（`phase-06b-balance.md`）；技能欄提早滿的節奏。
 - WP6C.2 濃霧：出現頻率、霧的濃淡（每層 0.4）、霧裡突然冒出怪的感覺；水坑會不會太煩、灰盒好不好認。霧裡藏住的怪**仍會洩漏位置**：打中牠的傷害數字、技能特效、牠射出的投射物照常顯示。
 - 礦坑：溜怪難度、礦車與落石的預警與扣 20%；壓力測試出現過一幀 638 ms（原因未驗證）。
-
-**效能量測的雜訊**：`stress_600` 看各段耗時（`battle_avg_ms`），最低 FPS 每種模式至少跑兩次、每次都記（`phase-06a-data.md`）。
 
 **介面細節**：
 - 調參工作台只在 Edge headless 截圖看過各分頁；拖滑桿的手感、「讀取 data 資料夾」、下載、「寫回 data 資料夾」沒有驗證（列入試玩）。

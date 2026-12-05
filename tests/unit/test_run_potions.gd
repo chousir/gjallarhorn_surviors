@@ -132,7 +132,7 @@ func test_live_battle_wiring() -> void:
 	battle.potions.setup(GameData.potions)
 	battle.loot_enabled = true
 	assert_eq(battle.potions.table.size(), 3, "三種藥水")
-	var boss: int = battle.enemies.type_index_of("mini_boar_king")
+	var boss: int = battle.enemies.type_index_of("mini_pyre_ravager")
 	for n: int in 6:
 		var index: int = battle.enemies.spawn(boss, Vector2(1.5, 0.0))
 		battle.hits.strike(battle.enemies, index, 1.0e9, "mg_basic")

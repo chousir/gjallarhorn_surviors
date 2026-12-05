@@ -4,8 +4,8 @@ extends AutoTestScenario
 ## 1. 測試角色（魔法師）；帳號：盟約印記 200、幼狼親密度 450（熟悉）。
 ## 2. 主城 → 馴獸師：選到幼狼，配件「未解鎖」、購買配件停用（截圖 01）。
 ## 3. 餵食一次 → 550（親密）→ 購買配件（20）→ 穿著中（截圖 02）。
-## 4. 選幼渡鴉（未取得）：沒打倒過渡鴉女巫時來源寫「？？？」與說明（截圖 03）；帳號加上
-##    slain:mini_raven_witch 的紀錄後重新整理，寫出渡鴉女巫與灰燼原野（截圖 03b）；沒有按鈕。
+## 4. 選幼渡鴉（未取得）：沒打倒過餘燼縱火祭司時來源寫「？？？」與說明（截圖 03）；帳號加上
+##    slain:mini_ember_priest 的紀錄後重新整理，寫出餘燼縱火祭司與灰燼原野（截圖 03b）；沒有按鈕。
 ## 5. 回到幼狼：餵食 4 次 → 950（摯愛）→ 進化跳確認視窗（截圖 04a；取消、Esc 都不進化）
 ##    → 確定進化成霜牙狼（截圖 04）；印記 200 − 4 − 20 − 16 − 60 = 100。
 ## 6. Esc 關閉；帳號檔已存。C 角色面板 → 寵物頁 → 點霜牙狼出戰（截圖 05）；角色檔 pet = pet_wolf；
@@ -112,16 +112,16 @@ func _not_owned() -> void:
 	await _click(panel.pet_buttons[RAVEN])
 	check_equal(panel.selected, RAVEN, "選幼渡鴉")
 	check(panel.source_label.visible, "寫蛋的來源")
-	var witch: String = tr(EventHud.monster_name_key("mini_raven_witch"))
+	var priest: String = tr(EventHud.monster_name_key("mini_ember_priest"))
 	check(panel.source_label.text.contains(tr("UI_PET_EGG_SOURCE_UNKNOWN")), "沒打倒過：？？？")
-	check(not panel.source_label.text.contains(witch), "沒打倒過：不寫渡鴉女巫")
+	check(not panel.source_label.text.contains(priest), "沒打倒過：不寫餘燼縱火祭司")
 	check(not panel.feed_button.visible and not panel.evolve_button.visible, "未取得：沒有按鈕")
 	await wait_seconds(0.2)
 	await screenshot("03_not_owned")
-	Achievements.add_record(panel.account, Achievements.SLAIN_PREFIX + "mini_raven_witch", 1)
+	Achievements.add_record(panel.account, Achievements.SLAIN_PREFIX + "mini_ember_priest", 1)
 	panel.refresh()
 	await wait_frames(SETTLE_FRAMES)
-	check(panel.source_label.text.contains(witch), "打倒過：來源寫渡鴉女巫")
+	check(panel.source_label.text.contains(priest), "打倒過：來源寫餘燼縱火祭司")
 	check(panel.source_label.text.contains(tr(ExpeditionPanel.map_name_key(ASHEN))), "打倒過：寫灰燼原野")
 	check(not panel.source_label.text.contains(tr("UI_PET_EGG_SOURCE_UNKNOWN")), "打倒過：沒有問號")
 	await wait_seconds(0.2)

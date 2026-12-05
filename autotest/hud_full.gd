@@ -86,9 +86,9 @@ func _setup_scene() -> void:
 	run.shield = 20.0
 	panel.spawn("mob_draugr", 10)
 	var player: Vector2 = _battle.motor.position
-	var grunt: int = _battle.enemies.type_ids.find("mob_boar")
+	var grunt: int = _battle.enemies.type_ids.find("mob_cinder_hound")
 	_battle.enemies.spawn(_battle.enemies.type_elite[grunt], player + Vector2(-9.0, 4.0))
-	_battle.director.place_boss(_battle, "mini_boar_king", player + Vector2(26.0, -14.0))
+	_battle.director.place_boss(_battle, "mini_pyre_ravager", player + Vector2(26.0, -14.0))
 	_battle.chests.clear()
 	_battle.chests.drop_at(player + Vector2(6.0, 5.0), _battle.map)
 	_battle.chests.drop_at(player + Vector2(-30.0, -18.0), _battle.map)

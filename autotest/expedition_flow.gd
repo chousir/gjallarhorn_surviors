@@ -87,7 +87,7 @@ func _map_select() -> void:
 	check(not panel.depart_button.disabled, "灰燼原野可以出發")
 	check(panel.detail_title.text.contains(tr("MAP_MAP_ASHEN_MARCHES_REGION")), "右側標題有地區名")
 	check_equal(panel.boss_row.get_child_count(), 5, "頭目 4 隻 + 災主")
-	check_equal(panel.monster_flow.get_child_count(), 8, "怪物 8 種")
+	check_equal(panel.monster_flow.get_child_count(), 6, "怪物 6 種")
 	check(panel.loot_label.text.contains("Tier 1"), "掉落預覽：Tier 1～2")
 	check(panel.unlock_label.text.contains("✓"), "灰燼原野的條件都打勾")
 	await wait_seconds(0.2)

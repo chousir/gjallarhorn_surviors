@@ -2,16 +2,16 @@ extends AutoTestScenario
 ## card_socket（SV-13 的卡片頁與裝備頁的插槽、S1.9-05）：卡片收藏、依部位鑲嵌與卸除，
 ## 只有穿著中的裝備上的卡片生效。
 ## 1. 測試角色（劍士）進入 → 補發初始裝備。倉庫放兩件掉落：T1 優良鐵盔（1 插槽，先穿上）、T1 史詩護符
-##    （2 插槽，在背包）。收藏：荒原野豬 ×1、食腐渡鴉 ×1、屍鬼弓手 ×2、巨牙野豬王 ×1，再加一張資料裡沒有
+##    （2 插槽，在背包）。收藏：灰霧獵殺者 ×1、焦翅渡鴉 ×1、餘燼投擲者 ×2、焚村戰鬼 ×1，再加一張資料裡沒有
 ##    的卡（不列出）。
-## 2. C → 卡片頁（只看）：收藏 4 種 5 張、部位分頁附張數；「頭部」分頁只有弓手卡；選弓手卡看詳細資料
+## 2. C → 卡片頁（只看）：收藏 4 種 5 張、部位分頁附張數；「頭部」分頁只有投擲者卡；選投擲者卡看詳細資料
 ##    （卡片正面：屬性、種族、不寫效果；張數、沒有鑲）→ 點卡片翻到背面（效果、可插部位）→
-##    換野豬王卡回到正面（頭目卡的正面截圖）→ 選回弓手卡。
-## 3. 裝備頁 → 頭部 → 點空插槽：挑卡清單只列頭部的卡（弓手），野豬與渡鴉不列 → 鑲上：收藏 2 → 1、
+##    換焚村戰鬼卡回到正面（頭目卡的正面截圖）→ 選回投擲者卡。
+## 3. 裝備頁 → 頭部 → 點空插槽：挑卡清單只列頭部的卡（投擲者），灰霧獵殺者與渡鴉不列 → 鑲上：收藏 2 → 1、
 ##    DEX +3。穿上護符 → 飾品 1 → 第 1 格只列渡鴉 → 鑲上；第 2 格沒有可以鑲的（寫出部位）。
-## 4. 卡片頁：弓手卡的詳細資料列出「鐵盔（穿著中・頭部）」。背包選護符：詳細資料列出鑲著的渡鴉卡。
-## 5. 裝備頁卸下鐵盔上的弓手卡（免費）→ 回到收藏、DEX 回到原值 → 再鑲回去。
-## 5b. 狀態頁的「種族與屬性」（SX-38）：暫時把霜鬃卡（對頭目、對災主）鑲進護符第 2 格 → 列出兩行 → 卸下、
+## 4. 卡片頁：投擲者卡的詳細資料列出「鐵盔（穿著中・頭部）」。背包選護符：詳細資料列出鑲著的渡鴉卡。
+## 5. 裝備頁卸下鐵盔上的投擲者卡（免費）→ 回到收藏、DEX 回到原值 → 再鑲回去。
+## 5b. 狀態頁的「種族與屬性」（SX-38）：暫時把厄斯克卡（對頭目、對災主）鑲進護符第 2 格 → 列出兩行 → 卸下、
 ##     從收藏移除（之後的存檔檢查不受影響）。
 ## 6. 關閉 → 帳號檔已存（收藏張數、裝備上的卡）→ 出發：遠征的 DEX +3、LUK +2。
 ## 存檔放在 user://autotest_save/card_socket，每次先清空。
@@ -20,11 +20,11 @@ const SAVE_ROOT: String = "user://autotest_save/card_socket"
 const SETTLE_FRAMES: int = 3
 const ASHEN: String = "map_ashen_marches"
 const NAME: String = "芙蕾雅鑲卡"
-const BOAR: String = "card_mob_boar"
+const STALKER: String = "card_mini_fog_stalker"
 const RAVEN: String = "card_mob_raven"
-const ARCHER: String = "card_mob_draugr_archer"
-const BOAR_KING: String = "card_mini_boar_king"
-const FROSTMANE: String = "card_boss_frostmane"
+const THROWER: String = "card_mob_ember_thrower"
+const RAVAGER: String = "card_mini_pyre_ravager"
+const ESK: String = "card_boss_esk"
 const UNKNOWN: String = "card_mob_deleted"
 const EPSILON: float = 0.01
 
@@ -88,7 +88,7 @@ func _setup_save() -> bool:
 		),
 		_gear(generator.generate("eq_amulet", 1, GearItem.QUALITY_EPIC, "swordsman", Rng.new(22))),
 	]
-	for card: String in [BOAR, RAVEN, ARCHER, ARCHER, BOAR_KING]:
+	for card: String in [STALKER, RAVEN, THROWER, THROWER, RAVAGER]:
 		drop_list.append({GearDrops.KEY_KIND: GearDrops.KIND_CARD, GearDrops.KEY_CARD: card})
 	var stored: Array = GearDrops.deposit(account, drop_list)[GearDrops.KEY_GEAR_LIST]
 	_helm = int((stored[0] as Dictionary)[GearItem.KEY_UID])
@@ -120,50 +120,54 @@ func _cards_page() -> void:
 	await _click(panel.tab_buttons[CharacterPanel.TAB_CARDS])
 	var page: CardsPage = panel.cards_page
 	check(page.visible and not panel.placeholder_page.visible, "卡片頁已開放")
-	check_equal(page.card_buttons.keys(), [BOAR, RAVEN, ARCHER, BOAR_KING], "收藏 4 種（依資料順序；沒有的卡不列）")
+	check_equal(
+		page.card_buttons.keys(), [THROWER, RAVEN, RAVAGER, STALKER], "收藏 4 種（依資料順序；沒有的卡不列）"
+	)
 	check_equal(page.summary_label.text, tr("UI_CARD_PAGE_SUMMARY") % [4, 5], "收藏 4 種 5 張")
-	check(page.card_buttons[BOAR].text.contains("STR +3"), "野豬卡的效果")
-	check(page.card_buttons[BOAR_KING].text.contains(tr("RACE_ANIMAL")), "野豬王卡：對動物型")
+	check(page.card_buttons[STALKER].text.contains(tr("RACE_DEMON")), "灰霧獵殺者卡：對惡魔")
+	check(page.card_buttons[RAVAGER].text.contains(tr("RACE_ANIMAL")), "焚村戰鬼卡：對動物")
 	var head_text: String = tr("UI_CARD_PAGE_TAB") % [GearText.slot_name(GearSlots.HEAD), 2]
-	check_equal(page.filter_buttons[GearSlots.HEAD].text, head_text, "頭部分頁：弓手 2 張")
+	check_equal(page.filter_buttons[GearSlots.HEAD].text, head_text, "頭部分頁：投擲者 2 張")
 	var weapon_text: String = tr("UI_CARD_PAGE_TAB") % [GearText.slot_name(GearSlots.WEAPON), 2]
-	check_equal(page.filter_buttons[GearSlots.WEAPON].text, weapon_text, "武器分頁：野豬 + 野豬王")
-	await _click(page.card_buttons[ARCHER])
-	check_equal(page.selected_card, ARCHER, "選取弓手卡")
+	check_equal(page.filter_buttons[GearSlots.WEAPON].text, weapon_text, "武器分頁：灰霧獵殺者 + 焚村戰鬼")
+	await _click(page.card_buttons[THROWER])
+	check_equal(page.selected_card, THROWER, "選取投擲者卡")
 	var detail: String = page.detail_label.text
 	check(detail.contains(tr("UI_CARD_PAGE_COUNTS") % [2, 0]), "收藏 2、鑲嵌中 0")
 	check(detail.contains(tr("UI_CARD_PAGE_NOT_SOCKETED")), "沒有鑲")
 	var face: CardFace = page.card_face
-	var archer: Dictionary = CardsPage.source_monster(ARCHER)
+	var thrower: Dictionary = CardsPage.source_monster(THROWER)
 	check(face.visible and not face.showing_back, "選卡：顯示正面")
 	check(face.front.visible and not face.back.visible, "正面的內容")
 	check_equal(
 		face.element_label.text,
-		tr(GearText.element_name_key(CardFace.element_of(archer))),
-		"正面：弓手的屬性"
+		tr(GearText.element_name_key(CardFace.element_of(thrower))),
+		"正面：投擲者的屬性"
 	)
-	check_equal(face.race_label.text, tr(GearText.target_name_key(str(archer["race"]))), "正面：弓手的種族")
+	check_equal(
+		face.race_label.text, tr(GearText.target_name_key(str(thrower["race"]))), "正面：投擲者的種族"
+	)
 	check(not face.front.visible or not _visible_text(face.front).contains("DEX"), "正面不寫效果")
 	await wait_seconds(0.2)
 	await screenshot("01_cards_page")
 	await _click(face)
 	await wait_seconds(CardFace.FLIP_SECONDS + 0.1)
 	check(face.showing_back and face.back.visible and not face.front.visible, "點卡片：翻到背面")
-	check(face.effects_label.text.contains("DEX +3"), "背面：弓手卡的效果")
+	check(face.effects_label.text.contains("DEX +3"), "背面：投擲者卡的效果")
 	check_equal(
 		face.slots_label.text,
 		tr("UI_CARD_PAGE_SLOTS") % GearText.slot_name(GearSlots.HEAD),
 		"背面：可插部位"
 	)
 	await screenshot("01b_card_back")
-	await _click(page.card_buttons[BOAR_KING])
+	await _click(page.card_buttons[RAVAGER])
 	check(not face.showing_back, "換一張卡：回到正面")
 	await wait_seconds(0.2)
 	await screenshot("01c_boss_card_front")
-	await _click(page.card_buttons[ARCHER])
+	await _click(page.card_buttons[THROWER])
 	await _click(page.filter_buttons[GearSlots.HEAD])
-	check_equal(page.card_buttons.keys(), [ARCHER], "頭部分頁只有弓手卡")
-	check_equal(page.selected_card, ARCHER, "選取的卡在這一頁，保留")
+	check_equal(page.card_buttons.keys(), [THROWER], "頭部分頁只有投擲者卡")
+	check_equal(page.selected_card, THROWER, "選取的卡在這一頁，保留")
 	await wait_seconds(0.2)
 	await screenshot("02_cards_head_tab")
 
@@ -178,14 +182,14 @@ func _socket_helm() -> void:
 	var before: float = _dex()
 	await _click(page.sockets.socket_buttons[0])
 	check(page.sockets.picker.visible, "點空格：挑卡清單")
-	check_equal(page.sockets.card_buttons.keys(), [ARCHER], "只列頭部的卡（野豬、渡鴉、野豬王不列）")
+	check_equal(page.sockets.card_buttons.keys(), [THROWER], "只列頭部的卡（灰霧獵殺者、渡鴉、焚村戰鬼不列）")
 	await wait_seconds(0.2)
 	await screenshot("03_helm_picker")
-	await _click(page.sockets.card_buttons[ARCHER])
+	await _click(page.sockets.card_buttons[THROWER])
 	var account: Dictionary = SaveManager.account()
-	check_equal(CardSockets.count(account, ARCHER), 1, "收藏 2 → 1")
-	check_equal(CardSockets.socketed_count(account, ARCHER), 1, "鑲嵌中 1")
-	check(page.sockets.socket_buttons[0].text.contains(CardText.name_of(ARCHER)), "插槽顯示卡名")
+	check_equal(CardSockets.count(account, THROWER), 1, "收藏 2 → 1")
+	check_equal(CardSockets.socketed_count(account, THROWER), 1, "鑲嵌中 1")
+	check(page.sockets.socket_buttons[0].text.contains(CardText.name_of(THROWER)), "插槽顯示卡名")
 	check(absf(_dex() - before - 3.0) < EPSILON, "穿著中：DEX +3")
 
 
@@ -221,7 +225,7 @@ func _card_detail_and_bag() -> void:
 	var page: CardsPage = panel.cards_page
 	check_equal(page.filter_slot, GearSlots.HEAD, "切回卡片頁：分頁照舊")
 	await _click(page.filter_buttons[CardsPage.FILTER_ALL])
-	check_equal(page.selected_card, ARCHER, "弓手卡仍是選取的")
+	check_equal(page.selected_card, THROWER, "投擲者卡仍是選取的")
 	var helm_name: String = GearText.name_of(GearLoadout.find(SaveManager.account(), _helm))
 	var where: String = tr("UI_CARD_PAGE_WORN") % GearText.equip_slot_name(GearSlots.HEAD)
 	check(
@@ -255,12 +259,12 @@ func _remove_and_reinsert() -> void:
 	var with_card: float = _dex()
 	await _click(page.sockets.socket_buttons[0])
 	var account: Dictionary = SaveManager.account()
-	check_equal(CardSockets.count(account, ARCHER), 2, "卸下免費，回到收藏")
+	check_equal(CardSockets.count(account, THROWER), 2, "卸下免費，回到收藏")
 	check(absf(_dex() - (with_card - 3.0)) < EPSILON, "卸下後 DEX 回到原值")
 	await _click(page.sockets.socket_buttons[0])
-	await _click(page.sockets.card_buttons[ARCHER])
+	await _click(page.sockets.card_buttons[THROWER])
 	check_equal(
-		CardSockets.slots(GearLoadout.find(account, _helm)), PackedStringArray([ARCHER]), "鑲回去"
+		CardSockets.slots(GearLoadout.find(account, _helm)), PackedStringArray([THROWER]), "鑲回去"
 	)
 	await wait_seconds(0.2)
 	await screenshot("07_helm_socketed")
@@ -271,10 +275,8 @@ func _status_affinity() -> void:
 	var account: Dictionary = SaveManager.account()
 	check(panel.affinity_label != null, "狀態頁有「種族與屬性」")
 	var amulet: Dictionary = GearLoadout.find(account, _amulet)
-	CardSockets.collection(account)[FROSTMANE] = 1
-	check_equal(
-		CardSockets.insert(account, amulet, 1, FROSTMANE, _catalog), CardSockets.OK, "鑲上霜鬃卡"
-	)
+	CardSockets.collection(account)[ESK] = 1
+	check_equal(CardSockets.insert(account, amulet, 1, ESK, _catalog), CardSockets.OK, "鑲上厄斯克卡")
 	panel.refresh()
 	await _click(panel.tab_buttons[CharacterPanel.TAB_STATUS])
 	await wait_frames(SETTLE_FRAMES)
@@ -289,8 +291,8 @@ func _status_affinity() -> void:
 	)
 	check_equal(panel.affinity_label.text, expected, "列出對頭目、對災主的傷害")
 	await screenshot("07b_status_affinity")
-	check_equal(CardSockets.remove(account, amulet, 1), FROSTMANE, "卸下霜鬃卡")
-	CardSockets.collection(account).erase(FROSTMANE)
+	check_equal(CardSockets.remove(account, amulet, 1), ESK, "卸下厄斯克卡")
+	CardSockets.collection(account).erase(ESK)
 	panel.refresh()
 	check_equal(panel.affinity_label.text, tr("UI_CHARPANEL_AFFINITY_NONE"), "卸下後沒有")
 
@@ -303,11 +305,13 @@ func _saved_and_expedition() -> void:
 	var repo: SaveRepository = SaveRepository.new(SAVE_ROOT, GameData.get_balance_section("save"))
 	var account: Dictionary = repo.load_account()
 	check_equal(int(account["version"]), SaveSchema.ACCOUNT_VERSION, "帳號檔是目前版本")
-	check_equal(int(account["cards"].get(ARCHER, 0)), 1, "帳號檔：弓手卡收藏 1")
+	check_equal(int(account["cards"].get(THROWER, 0)), 1, "帳號檔：投擲者卡收藏 1")
 	check(not account["cards"].has(RAVEN), "帳號檔：渡鴉卡鑲上了")
 	check_equal(int(account["cards"].get(UNKNOWN, 0)), 1, "帳號檔：沒有的卡保留")
 	check_equal(
-		CardSockets.slots(GearLoadout.find(account, _helm)), PackedStringArray([ARCHER]), "帳號檔：鐵盔的卡"
+		CardSockets.slots(GearLoadout.find(account, _helm)),
+		PackedStringArray([THROWER]),
+		"帳號檔：鐵盔的卡"
 	)
 	check_equal(
 		CardSockets.slots(GearLoadout.find(account, _amulet)),
@@ -331,7 +335,7 @@ func _saved_and_expedition() -> void:
 	)
 	check(
 		absf(battle.stats.attribute(StatIds.DEX) - bare.attribute(StatIds.DEX) - 3.0) < EPSILON,
-		"遠征的 DEX +3（弓手卡）"
+		"遠征的 DEX +3（投擲者卡）"
 	)
 	check(
 		absf(battle.stats.attribute(StatIds.LUK) - bare.attribute(StatIds.LUK) - 2.0) < EPSILON,

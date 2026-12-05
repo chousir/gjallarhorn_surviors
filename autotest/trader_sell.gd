@@ -2,7 +2,7 @@ extends AutoTestScenario
 ## trader_sell（S1.10-02～04、SX-11）：侏儒行商的販賣與購買。
 ## 1. 兩個測試角色：劍士「芙蕾雅行商」（進入時補發初始裝備）與魔法師「洛基」（穿著一件臂環）。倉庫放掉落：
 ##    T1 普通鐵盔、T1 優良鐵靴、T2 史詩護符（鑲一張食腐渡鴉卡）、T2 稀有長劍、洛基穿著的 T1 優良臂環。
-##    收藏：食腐渡鴉 ×3、巨牙野豬王 ×1。帳號碎銀 30、盟約印記 0。
+##    收藏：食腐渡鴉 ×3、焚村戰鬼 ×1。帳號碎銀 30、盟約印記 0。
 ## 2. 站到行商前 Space → 販賣頁：8 類 + 全部；初始裝備（穿著中）與洛基的臂環鎖定。
 ## 3. 標記：點鐵盔、點渡鴉卡三下（3 張）再右鍵一下（2 張）、點鎖定的初始長劍（不會標記）→ 截圖。
 ## 4. 一鍵標記低於稀有（鐵靴），再點護符 → 販賣 → 確認視窗列出會卸下放回收藏的渡鴉卡 → 截圖。
@@ -16,7 +16,7 @@ const SETTLE_FRAMES: int = 3
 const NAME: String = "芙蕾雅行商"
 const OTHER_NAME: String = "洛基"
 const RAVEN: String = "card_mob_raven"
-const BOAR_KING: String = "card_mini_boar_king"
+const RAVAGER: String = "card_mini_pyre_ravager"
 const START_SILVER: int = 30
 
 var _hub: Hub
@@ -83,7 +83,7 @@ func _setup_save() -> bool:
 		)
 		drop_list.append({GearDrops.KEY_KIND: GearDrops.KIND_GEAR, GearDrops.KEY_ITEM: item})
 		names.append(str(spec[0]))
-	for card: String in [RAVEN, RAVEN, RAVEN, RAVEN, BOAR_KING]:
+	for card: String in [RAVEN, RAVEN, RAVEN, RAVEN, RAVAGER]:
 		drop_list.append({GearDrops.KEY_KIND: GearDrops.KIND_CARD, GearDrops.KEY_CARD: card})
 	var stored: Array = GearDrops.deposit(account, drop_list)[GearDrops.KEY_GEAR_LIST]
 	for i: int in names.size():
@@ -207,7 +207,7 @@ func _sold() -> void:
 		check(GearLoadout.find(account, _uids[key]).is_empty(), "%s 從倉庫移除" % key)
 	check(not GearLoadout.find(account, _uids["sword"]).is_empty(), "長劍還在")
 	check_equal(CardSockets.count(account, RAVEN), 2, "渡鴉卡：3 − 2 + 卸下的 1 = 2")
-	check_equal(CardSockets.count(account, BOAR_KING), 1, "野豬王卡沒賣")
+	check_equal(CardSockets.count(account, RAVAGER), 1, "焚村戰鬼卡沒賣")
 	check(_hub.hud.currency_label.text.contains(str(_expected_silver)), "左上的碎銀更新")
 	check(panel.selection.is_empty(), "成交後清空標記")
 	await wait_seconds(0.2)

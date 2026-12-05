@@ -2,7 +2,7 @@ extends AutoTestScenario
 ## loot_drops（S1.8-04～05、S1.1-03）：遠征中的永久裝備與卡片掉落、拾取、結算帶回。
 ## 1. 地上放五種品質的裝備與一張卡片：品質色的光柱、小地圖的菱形。
 ## 2. 磁鐵把它們全部吸過來撿起：畫面中央「取得：…」提示。
-## 3. 實際打死一隻菁英（強制必掉）：裝備與「荒原野豬卡片」掉在腳邊、撿起。
+## 3. 實際打死一隻菁英（強制必掉）：裝備與「焦骨獵犬卡片」掉在腳邊、撿起。
 ## 4. 地上留兩件 → 通關：剩下的自動撿起，結算列出全部、寫進倉庫（發 uid、卡片張數）。
 ## 5. 再次遠征：撿一件、地上留一件 → 陣亡：結算只列撿到的那件，倉庫只多那一件（死亡也保留）。
 ## 存檔放在 user://autotest_save/loot_drops，每次先清空。戰鬥用灰燼原野，生成先關掉。
@@ -124,9 +124,9 @@ func _elite_kill() -> void:
 	battle.gear_drops = GearDrops.new(
 		config, _generator, battle.class_id, Vector2i(1, 2), 0.0, battle.gear_rng
 	)
-	var boar: int = battle.enemies.type_ids.find("mob_boar")
+	var hound: int = battle.enemies.type_ids.find("mob_cinder_hound")
 	var index: int = battle.enemies.spawn(
-		battle.enemies.type_elite[boar], battle.motor.position + Vector2(1.6, 0.0)
+		battle.enemies.type_elite[hound], battle.motor.position + Vector2(1.6, 0.0)
 	)
 	battle.enemies.hp[index] = 1.0
 	var kills: int = battle.run.kills
@@ -134,7 +134,7 @@ func _elite_kill() -> void:
 		await wait_frames(1)
 		if battle.run.kills > kills:
 			break
-	check_equal(battle.run.kills, kills + 1, "打死菁英野豬")
+	check_equal(battle.run.kills, kills + 1, "打死菁英焦骨獵犬")
 	for k: int in STEP_LIMIT:
 		await wait_frames(1)
 		if battle.drop_field.collected.size() >= 8:
@@ -145,13 +145,13 @@ func _elite_kill() -> void:
 	for drop: Dictionary in collected:
 		if drop[GearDrops.KEY_KIND] == GearDrops.KIND_CARD:
 			cards.append(drop[GearDrops.KEY_CARD])
-	check(cards.has("card_mob_boar"), "菁英野豬掉「荒原野豬」的卡")
+	check(cards.has("card_mob_cinder_hound"), "菁英焦骨獵犬掉「焦骨獵犬」的卡")
 
 
 func _clear_and_settle() -> void:
 	var battle: Battle = _arena.battle
 	_drop_near(FAR, _gear(GearItem.QUALITY_EPIC))
-	_drop_near(-FAR, _card("mob_toad"))
+	_drop_near(-FAR, _card("mob_mud_crawler"))
 	await wait_frames(SETTLE_FRAMES)
 	check_equal(battle.drop_field.count(), 2, "地上留兩件")
 	var gear_total: int = 1
@@ -198,7 +198,7 @@ func _clear_and_settle() -> void:
 	for card: String in cards:
 		counted += int(cards[card])
 	check_equal(counted, card_total, "卡片 %d 張" % card_total)
-	check_equal(int(cards.get("card_mob_boar", 0)), 1, "荒原野豬卡片 1 張")
+	check_equal(int(cards.get("card_mob_cinder_hound", 0)), 1, "焦骨獵犬卡片 1 張")
 	var shown: int = 0
 	for label: Label in panel.loot_labels:
 		shown += 1 if label.visible else 0
@@ -250,7 +250,7 @@ func _worst_case_layout(panel: ResultPanel) -> void:
 	var loot: Array[Dictionary] = []
 	for k: int in 9:
 		loot.append(_gear(k % 5))
-	for monster: String in ["mob_boar", "mob_toad", "mob_raven"]:
+	for monster: String in ["mob_cinder_hound", "mob_mud_crawler", "mob_raven"]:
 		loot.append(_card(monster))
 	var settlement: Dictionary = {
 		CharacterProgress.KEY_BASE_XP: 2247,
@@ -265,7 +265,7 @@ func _worst_case_layout(panel: ResultPanel) -> void:
 		ResultPanel.KEY_LOOT_BONUS: 1.0,
 	}
 	_arena.battle.run.cleared = true
-	panel.present(_arena.battle.run, "swordsman", "boss_frostmane", settlement, loot)
+	panel.present(_arena.battle.run, "swordsman", "boss_esk", settlement, loot)
 	await wait_frames(SETTLE_FRAMES)
 	var rect: Rect2 = panel.get_global_rect()
 	check(rect.position.y >= 0.0 and rect.end.y <= 1080.0, "最擠的結算仍在畫面內（%s）" % rect)

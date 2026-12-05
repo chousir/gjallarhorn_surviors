@@ -110,10 +110,10 @@ func test_test_invincible_never_ends_the_run() -> void:
 	assert_eq(battle.run.hp, battle.run.max_hp, "每一下後補滿")
 	assert_eq(battle.step_hits_taken, 2, "照常算受擊")
 	assert_gt(battle.damage_taken.total(), 1.0e5, "記的是 HP 不夠扣之前的量")
-	for monster_id: String in ["boss_frostmane", "mini_twin_troll", "mini_raven_witch"]:
+	for monster_id: String in ["boss_esk", "mini_ash_colossus", "mini_ember_priest"]:
 		ProvingGrounds.spawn(battle, monster_id, 1, 4.0, false)
 	ProvingGrounds.spawn(battle, "mob_draugr", 20, 3.0, false)
-	ProvingGrounds.spawn(battle, "mob_draugr_archer", 6, 7.0, false)
+	ProvingGrounds.spawn(battle, "mob_ember_thrower", 6, 7.0, false)
 	var lowest: float = INF
 	for k: int in roundi(60.0 / DELTA):
 		battle.move_player(Vector2.ZERO, DELTA)
@@ -138,7 +138,7 @@ func test_without_test_invincible_player_can_die() -> void:
 
 func test_calamity_kill_does_not_clear() -> void:
 	var battle: Battle = _open_battle()
-	assert_eq(ProvingGrounds.spawn(battle, "boss_frostmane", 1, 6.0, false), 1, "災主登場")
+	assert_eq(ProvingGrounds.spawn(battle, "boss_esk", 1, 6.0, false), 1, "災主登場")
 	assert_eq(battle.director.bosses.size(), 1, "有招式控制器")
 	assert_false(battle.director.bosses[0].calamity, "試煉場的災主不算通關")
 	# 有階段門檻：一下打不死，每一步都打到它倒下（經過換階段演出）。
@@ -160,8 +160,8 @@ func test_kills_give_no_xp_or_loot() -> void:
 	var battle: Battle = _open_battle()
 	battle.stats.block.add_modifier(Modifier.flat(StatIds.STR, 200.0, "test"))
 	battle.refresh_stats()
-	ProvingGrounds.spawn(battle, "mob_boar", 10, 2.0, true)
-	ProvingGrounds.spawn(battle, "mob_boar_elite", 2, 2.0, true)
+	ProvingGrounds.spawn(battle, "mob_cinder_hound", 10, 2.0, true)
+	ProvingGrounds.spawn(battle, "mob_cinder_hound_elite", 2, 2.0, true)
 	_run(battle, 20.0)
 	assert_gt(battle.run.kills, 0, "有打死怪")
 	assert_eq(battle.pickups.count, 0, "地上沒有魂晶")
@@ -176,7 +176,7 @@ func test_anchored_dummies_do_not_move_or_attack() -> void:
 	var battle: Battle = _open_battle()
 	battle.combat_enabled = false
 	ProvingGrounds.spawn(battle, "mob_draugr", 4, 2.0, true)
-	ProvingGrounds.spawn(battle, "mini_boar_king", 1, 5.0, true)
+	ProvingGrounds.spawn(battle, "mini_pyre_ravager", 1, 5.0, true)
 	var before: PackedVector2Array = battle.enemies.positions.slice(0, battle.enemies.count)
 	_run(battle, 10.0)
 	for k: int in battle.enemies.count:
@@ -193,7 +193,7 @@ func test_anchored_dummies_do_not_move_or_attack() -> void:
 
 func test_clear_removes_everything() -> void:
 	var battle: Battle = _open_battle()
-	ProvingGrounds.spawn(battle, "mini_raven_witch", 1, 4.0, false)
+	ProvingGrounds.spawn(battle, "mini_ember_priest", 1, 4.0, false)
 	ProvingGrounds.spawn(battle, "mob_raven", 8, 6.0, false)
 	_run(battle, 3.0)
 	var poison: Dictionary = battle.status_table["poison"]["effect"]
@@ -218,7 +218,7 @@ func test_single_skill_and_basic_attack_toggle() -> void:
 	assert_false(ProvingGrounds.set_single_skill(battle, "", 1), "空字串 = 不帶技能")
 	assert_true(battle.skills.skills.is_empty(), "技能列清空")
 	battle.basic_attack_enabled = false
-	ProvingGrounds.spawn(battle, "mob_boar", 3, 1.5, true)
+	ProvingGrounds.spawn(battle, "mob_cinder_hound", 3, 1.5, true)
 	_run(battle, 3.0)
 	assert_eq(battle.attack.attack_count, 0, "普攻關掉後不出手")
 	assert_eq(battle.run.kills, 0, "沒有傷害來源")
@@ -305,7 +305,7 @@ func test_settle_does_not_touch_save() -> void:
 	assert_true(arena.hud.stats_panel.visible, "傷害統計預設打開")
 	arena.proving_panel.spawn_selected()
 	arena.battle.run.kills = 7
-	arena.battle.run.slain.append("boss_frostmane")
+	arena.battle.run.slain.append("boss_esk")
 	arena.battle.run.total_xp = 5000.0
 	assert_eq(arena.settle(), {}, "不結算")
 	var reload: SaveRepository = SaveRepository.new(SAVE_ROOT, GameData.get_balance_section("save"))

@@ -1,6 +1,6 @@
 extends AutoTestScenario
 ## element_numbers：屬性相剋的傷害數字（SX-38，03-formulas.md 第 26 節）。灰燼原野、魔法師只帶冰霜新星
-## （水屬性），身邊放暈眩的灰燼狼（火：弱點 ×1.5）、食腐渡鴉（風：被剋 ×0.5）、荒原野豬（地：×1），
+## （水屬性），身邊放暈眩的焦骨獵犬（火：弱點 ×1.5）、焦翅渡鴉（風：被剋 ×0.5）、灰泥爬行者（地：×1），
 ## 等三種數字（弱點、被剋、一般）同時在畫面上就截圖，並檢查各自受到的傷害的大小順序。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -8,11 +8,11 @@ const SEED: int = 20261204
 const SKILL: String = "mg_frost_nova"
 ## [怪物 ID, 相對玩家的位置]
 const TARGETS: Array[Array] = [
-	["mob_ash_wolf", Vector2(1.6, 0.0)],
-	["mob_ash_wolf", Vector2(1.2, 1.2)],
+	["mob_cinder_hound", Vector2(1.6, 0.0)],
+	["mob_cinder_hound", Vector2(1.2, 1.2)],
 	["mob_raven", Vector2(-1.6, 0.0)],
 	["mob_raven", Vector2(-1.2, -1.2)],
-	["mob_boar", Vector2(0.0, 1.7)],
+	["mob_mud_crawler", Vector2(0.0, 1.7)],
 ]
 const WAIT_LIMIT: float = 8.0
 const TARGET_HP: float = 1.0e7
@@ -83,5 +83,5 @@ func _check_ratios(indices: Dictionary[String, Array]) -> void:
 			lost += TARGET_HP - _battle.enemies.hp[index]
 		average[id] = lost / float(indices[id].size())
 	print("[element_numbers] 平均受傷 %s" % average)
-	check(average["mob_ash_wolf"] > average["mob_boar"], "灰燼狼（火）受的傷比野豬（地）多")
-	check(average["mob_raven"] < average["mob_boar"], "渡鴉（風）受的傷比野豬（地）少")
+	check(average["mob_cinder_hound"] > average["mob_mud_crawler"], "焦骨獵犬（火）受的傷比灰泥爬行者（地）多")
+	check(average["mob_raven"] < average["mob_mud_crawler"], "渡鴉（風）受的傷比灰泥爬行者（地）少")

@@ -1,6 +1,6 @@
 extends AutoTestScenario
 ## boss_ai：頭目的狀態色預警、換階段的橫幅、玩家異常狀態的 HUD。
-## 借用災主霜鬃的身體當一般頭目，招式換成測試用的：第一段水屬性、冰寒狀態的扇形（命中 → 緩速），
+## 借用災主厄斯克的身體當一般頭目，招式換成測試用的：第一段水屬性、冰寒狀態的扇形（命中 → 緩速），
 ## HP 降到一半後第二段火屬性、燃燒狀態的自身重擊（命中 → 燃燒）。各截一張預警與一張命中後的增益列；
 ## 換階段時截一張站定演出（外框閃爍；演出中打三下，傷害作廢、數字灰色）。
 ## 最後換一隻只有連續技「衝撞 → 終點重擊」的頭目（SX-20 預讀）：截起手預告（頭上符文）、衝撞的預警、
@@ -9,7 +9,7 @@ extends AutoTestScenario
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const MAP_ID: String = "map_ashen_marches"
-const BODY: String = "boss_frostmane"
+const BODY: String = "boss_esk"
 const SEED: int = 20261126
 const BOSS_OFFSET: Vector2 = Vector2(2.5, 0.0)
 const SHOT_PROGRESS: float = 0.55

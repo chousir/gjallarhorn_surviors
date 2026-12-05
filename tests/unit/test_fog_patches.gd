@@ -249,3 +249,26 @@ func test_leaving_a_puddle_restores_speed() -> void:
 	assert_almost_eq(
 		battle.motor.speed_scale, battle.player_statuses.speed_multiplier(), EPSILON, "走出水坑恢復"
 	)
+
+
+## 格子索引和逐一比對的結果一樣（水坑跨格、在邊上、在外接矩形外）。
+func test_puddle_grid_matches_brute_force() -> void:
+	var circles: Array = [[0.0, 0.0, 3.0], [7.9, 0.5, 4.0], [-20.0, 15.0, 2.5], [8.0, 8.0, 0.5]]
+	var puddles: Puddles = Puddles.new({"move_multiplier": 0.5, "circles": circles})
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 7
+	var inside: int = 0
+	for n: int in 4000:
+		var point: Vector2 = Vector2(rng.randf_range(-30.0, 20.0), rng.randf_range(-10.0, 25.0))
+		var expected: bool = false
+		for circle: Array in circles:
+			var center: Vector2 = Vector2(float(circle[0]), float(circle[1]))
+			if point.distance_squared_to(center) <= float(circle[2]) * float(circle[2]):
+				expected = true
+		inside += 1 if expected else 0
+		if puddles.contains(point) != expected:
+			assert_eq(puddles.contains(point), expected, "點 %s" % point)
+			return
+	assert_gt(inside, 50, "有抽到水坑裡的點")
+	assert_true(puddles.contains(Vector2(10.9, 0.5)), "右緣上")
+	assert_false(Puddles.new({"circles": []}).contains(Vector2.ZERO), "沒有水坑")

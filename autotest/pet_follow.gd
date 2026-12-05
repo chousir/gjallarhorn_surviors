@@ -4,8 +4,8 @@ extends AutoTestScenario
 ##    玩家旁邊。
 ## 2. 玩家往右走 3 秒：寵物跟在後面（距離約 follow_distance）（截圖 01）。
 ## 3. 身邊放三隻怪、等 3 秒：寵物不造成傷害（傷害排行沒有幼狼）（截圖 02）。
-## 4. 寵物蛋：把蛋的機率換成 100%（真正的擲蛋與掉落路徑），擊殺巨牙野豬王 → 地上一顆「小山羊之蛋」
-##    （這張表把小山羊的來源換成豬王）→ 走過去撿起、中央提示（截圖 03）。
+## 4. 寵物蛋：把蛋的機率換成 100%（真正的擲蛋與掉落路徑），擊殺焚村戰鬼 → 地上一顆「小山羊之蛋」
+##    （這張表把小山羊的來源換成焚村戰鬼）→ 走過去撿起、中央提示（截圖 03）。
 ## 5. 陣亡 → 結算：孵化小山羊、幼狼親密度 +25（截圖 04）。
 ## 存檔放在 user://autotest_save/pet_follow，每次先清空。
 
@@ -90,9 +90,9 @@ func _follow() -> void:
 
 func _no_damage() -> void:
 	var battle: Battle = _arena.battle
-	var whelp: int = battle.enemies.type_index_of("mob_troll_whelp")
+	var walker: int = battle.enemies.type_index_of("mob_charwood_walker")
 	for offset: Vector2 in [Vector2(1.0, 1.0), Vector2(-1.2, 0.8), Vector2(0.5, -1.5)]:
-		var index: int = battle.enemies.spawn(whelp, battle.pet.position + offset)
+		var index: int = battle.enemies.spawn(walker, battle.pet.position + offset)
 		battle.enemies.hp[index] = 1.0e7
 	await wait_seconds(3.0)
 	check(not battle.run.damage_by_source.has(WOLF), "寵物不造成傷害")
@@ -102,14 +102,14 @@ func _no_damage() -> void:
 
 func _egg() -> void:
 	var battle: Battle = _arena.battle
-	# 只看寵物蛋：關掉裝備與卡片的掉落（豬王 50% 掉裝備，撿起的順序會蓋掉提示）。
+	# 只看寵物蛋：關掉裝備與卡片的掉落（頭目 50% 掉裝備，撿起的順序會蓋掉提示）。
 	battle.gear_drops = null
 	battle.pet_eggs = PetEggs.new(
-		PetKeeper.new({"pets": [{"id": GOAT, "egg_sources": {"mini_boar_king": 1.0}}]}),
+		PetKeeper.new({"pets": [{"id": GOAT, "egg_sources": {"mini_pyre_ravager": 1.0}}]}),
 		PetKeeper.owned_ids(SaveManager.account()),
 		Rng.new(11)
 	)
-	var king: int = battle.enemies.type_index_of("mini_boar_king")
+	var king: int = battle.enemies.type_index_of("mini_pyre_ravager")
 	var index: int = battle.enemies.spawn(king, battle.motor.position + Vector2(4.0, 0.0))
 	battle.enemies.hp[index] = 1.0
 	var kills: int = battle.run.kills
@@ -117,7 +117,7 @@ func _egg() -> void:
 		await wait_frames(1)
 		if battle.run.kills > kills:
 			break
-	check(battle.run.kills > kills, "打死巨牙野豬王")
+	check(battle.run.kills > kills, "打死焚村戰鬼")
 	var on_ground: bool = false
 	for drop: Dictionary in battle.drop_field.drop_list:
 		on_ground = on_ground or LootText.is_egg(drop)

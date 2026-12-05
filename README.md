@@ -45,7 +45,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.t
 
 三個例子：
 
-- **某隻怪的血量**：`data/monsters/ashen_marches.json`，找到那隻怪（例如 `"name": "荒原野豬"`），改 `max_hp`。
+- **某隻怪的血量**：`data/monsters/ashen_marches.json`，找到那隻怪（例如 `"name": "灰燼屍鬼"`），改 `max_hp`。
 - **某張卡加 STR**：`data/cards/ashen_marches.json`，找到 `card_<怪物 ID>`，改 `effects` 裡 `"stat": "str"` 那筆的 `value`。
 - **某個素質的加成**（1 點 STR 加多少 ATK 這類）：`data/stats/attributes.json` 的 `attribute_formulas`（算式字串，寫法見 `data/README.md`「算式」）。
 

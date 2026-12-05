@@ -112,14 +112,19 @@ func test_source_text_groups_by_map() -> void:
 	var keeper: PetKeeper = PetKeeper.new(
 		{
 			"pets":
-			[{"id": "pet_goat", "egg_sources": {"mini_fallen_smith": 0.1, "mini_boar_king": 0.1}}]
+			[
+				{
+					"id": "pet_goat",
+					"egg_sources": {"mini_fallen_smith": 0.1, "mini_pyre_ravager": 0.1}
+				}
+			]
 		}
 	)
 	var account: Dictionary = {}
-	for monster_id: String in ["mini_fallen_smith", "mini_boar_king"]:
+	for monster_id: String in ["mini_fallen_smith", "mini_pyre_ravager"]:
 		Achievements.add_record(account, Achievements.SLAIN_PREFIX + monster_id, 1)
 	var text: String = PetText.source_text(keeper, "pet_goat", account)
-	assert_string_contains(text, tr("MONSTER_MINI_BOAR_KING_NAME"))
+	assert_string_contains(text, tr("MONSTER_MINI_PYRE_RAVAGER_NAME"))
 	assert_lt(
 		text.find(tr("MAP_MAP_ASHEN_MARCHES_NAME")),
 		text.find(tr("MAP_MAP_NIDAVELLIR_DEEPS_NAME")),

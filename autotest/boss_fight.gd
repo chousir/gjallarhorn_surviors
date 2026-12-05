@@ -24,7 +24,7 @@ const TIME_SCALE: float = 2.0
 const DEFAULT_DISTANCE: float = 6.0
 const PHASE_HP: float = 0.45
 ## 沒有傷害範圍的招（截第一段時跳過）、第一段優先截的招。
-const NO_AREA_SKILLS: PackedStringArray = ["summon", "barrage", "volley"]
+const NO_AREA_SKILLS: PackedStringArray = ["summon", "barrage", "volley", "fog", "carts"]
 const FEATURED_SKILLS: PackedStringArray = ["pool", "blink"]
 ## 毒池落地後再等這麼久才截（閃完、變回元素的顏色）。
 const POOL_SHOT_DELAY: float = 0.6

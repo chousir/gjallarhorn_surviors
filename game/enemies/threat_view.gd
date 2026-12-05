@@ -4,7 +4,8 @@ extends Node3D
 ## 定點防守的烽火圈。預警範圍的外框是整個範圍（淡紅），裡面的填色隨預警進度長大（圓與扇形由中心
 ## 往外、長條由起點往前；環整片隨進度變濃），結算的那一刻變亮閃一下；傷害為 0 的預告（召喚位置、
 ## 彈幕蓄力）是紫色。結算後持續的毒池閃完以後維持填滿的顏色，直到消失。
-## 範圍的節點放在一個物件池裡重複使用，同時十幾個以內。
+## 範圍的節點放在一個物件池裡重複使用；一般怪也會放毒池與扇形，600 隻時同時可能上百個，
+## 所以材質依顏色共用，這一幀和上一幀畫的一樣（持續中的毒池）就不重設節點。
 
 const STRIDE: int = 12
 const OFFSET_X: int = 3
@@ -24,15 +25,25 @@ const MARK_COLOR: Color = Color(0.7, 0.4, 1.0, 0.3)
 const DEFENSE_COLOR: Color = Color(1.0, 0.85, 0.3, 0.22)
 const DEFENSE_FILL_COLOR: Color = Color(1.0, 0.85, 0.3, 0.45)
 const CIRCLE_SEGMENTS: int = 40
+## 環的填色透明度隨進度變化：量化成這麼多階，材質才能依顏色共用。
+const RING_ALPHA_STEPS: float = 32.0
 
 var _battle: Battle
 var _shots: MultiMeshInstance3D
 var _shot_buffer: PackedFloat32Array = []
-## 物件池：每個範圍一組（外框、填色），以及各自的材質。
+## 物件池：每個範圍一組（外框、填色）。
 var _areas: Array[MeshInstance3D] = []
 var _fills: Array[MeshInstance3D] = []
-var _area_materials: Array[StandardMaterial3D] = []
-var _fill_materials: Array[StandardMaterial3D] = []
+## 每組上一次畫的範圍、進度、是否閃光；三者與位置方向都沒變就跳過。
+var _placed: Array[HazardField.Hazard] = []
+var _placed_progress: PackedFloat32Array = []
+var _placed_flash: PackedByteArray = []
+var _placed_origin: PackedVector2Array = []
+var _placed_direction: PackedVector2Array = []
+## 依顏色共用的材質；狀態、屬性的染色（解析過的 color）。
+var _materials: Dictionary[Color, StandardMaterial3D] = {}
+var _status_tints: Dictionary[String, Color] = {}
+var _element_tints: Dictionary[String, Color] = {}
 var _disc: ArrayMesh
 var _strip: ArrayMesh
 ## 扇形的網格依半角快取（同一招的半角固定）；環的網格依內外半徑的比例快取。
@@ -96,45 +107,58 @@ func _sync_shots() -> void:
 func _sync_hazards() -> void:
 	var hazards: Array[HazardField.Hazard] = _battle.hazards.hazards
 	while _areas.size() < hazards.size():
-		var area_material: StandardMaterial3D = _material(AREA_COLOR)
-		var fill_material: StandardMaterial3D = _material(FILL_COLOR)
-		_area_materials.append(area_material)
-		_fill_materials.append(fill_material)
-		_areas.append(_make_instance(_disc, area_material))
-		_fills.append(_make_instance(_disc, fill_material))
+		_areas.append(_make_instance(_disc, _shared(AREA_COLOR)))
+		_fills.append(_make_instance(_disc, _shared(FILL_COLOR)))
+		_placed.append(null)
+		_placed_progress.append(-1.0)
+		_placed_flash.append(0)
+		_placed_origin.append(Vector2.ZERO)
+		_placed_direction.append(Vector2.ZERO)
 	for k: int in _areas.size():
-		var shown: bool = k < hazards.size()
-		_areas[k].visible = shown
-		_fills[k].visible = shown
-		if shown:
-			_place(k, hazards[k])
+		if k >= hazards.size():
+			if _placed[k] != null:
+				_placed[k] = null
+				_areas[k].visible = false
+				_fills[k].visible = false
+			continue
+		var hazard: HazardField.Hazard = hazards[k]
+		var progress: float = hazard.progress()
+		var flashing: bool = hazard.resolved and hazard.elapsed < hazard.windup + HazardField.LINGER
+		if (
+			_placed[k] == hazard
+			and _placed_progress[k] == progress
+			and (_placed_flash[k] != 0) == flashing
+			and _placed_origin[k] == hazard.origin
+			and _placed_direction[k] == hazard.direction
+		):
+			continue
+		_placed[k] = hazard
+		_placed_progress[k] = progress
+		_placed_flash[k] = 1 if flashing else 0
+		_placed_origin[k] = hazard.origin
+		_placed_direction[k] = hazard.direction
+		_areas[k].visible = true
+		_place(k, hazard, progress, flashing)
 
 
 ## 第 k 組節點畫成 hazard：外框是整個範圍，填色依進度長大。
-func _place(k: int, hazard: HazardField.Hazard) -> void:
+func _place(k: int, hazard: HazardField.Hazard, progress: float, flashing: bool) -> void:
 	var area: MeshInstance3D = _areas[k]
 	var fill: MeshInstance3D = _fills[k]
-	var progress: float = hazard.progress()
 	var yaw: float = -atan2(hazard.direction.y, hazard.direction.x)
 	var mark: bool = hazard.damage <= 0.0 and hazard.tick_damage <= 0.0 and hazard.percent <= 0.0
 	# 有命中狀態的招用狀態的顏色（hit_statuses 的 color），否則用屬性的顏色（elements 的 color）；
 	# 透明度照預設的外框與填色。
 	var area_color: Color = AREA_COLOR
 	var fill_color: Color = FILL_COLOR
-	var tinted: Dictionary = _battle.status_table.get(hazard.status, {})
-	if not tinted.has("color"):
-		tinted = _battle.element_table.get(hazard.element, {})
-	if tinted.has("color"):
-		var tint: Color = Color.html(str(tinted["color"]))
+	var tint: Color = _tint(hazard.status, hazard.element)
+	if tint.a > 0.0:
 		area_color = Color(tint, AREA_COLOR.a)
 		fill_color = Color(tint, FILL_COLOR.a)
-	_area_materials[k].albedo_color = MARK_COLOR if mark else area_color
-	var flashing: bool = hazard.resolved and hazard.elapsed < hazard.windup + HazardField.LINGER
 	if hazard.shape == HazardField.SHAPE_RING and not hazard.resolved:
-		fill_color.a *= progress
-	_fill_materials[k].albedo_color = (
-		FLASH_COLOR if flashing else (MARK_COLOR if mark else fill_color)
-	)
+		fill_color.a *= roundf(progress * RING_ALPHA_STEPS) / RING_ALPHA_STEPS
+	_assign(area, MARK_COLOR if mark else area_color)
+	_assign(fill, FLASH_COLOR if flashing else (MARK_COLOR if mark else fill_color))
 	area.position = Vector3(hazard.origin.x, AREA_HEIGHT, hazard.origin.y)
 	fill.position = Vector3(hazard.origin.x, FILL_HEIGHT, hazard.origin.y)
 	area.rotation.y = yaw
@@ -180,6 +204,34 @@ func _sync_defense() -> void:
 	_defense_ring.scale = Vector3(radius, 1.0, radius)
 	_defense_fill.scale = Vector3(radius * ratio, 1.0, radius * ratio)
 	_defense_fill.visible = ratio > 0.0
+
+
+## 狀態的顏色優先（hit_statuses 的 color），否則屬性的顏色；都沒有時透明度 0（用預設色）。
+func _tint(status: String, element: String) -> Color:
+	if not _status_tints.has(status):
+		_status_tints[status] = _parse_tint(_battle.status_table.get(status, {}))
+	var tint: Color = _status_tints[status]
+	if tint.a > 0.0:
+		return tint
+	if not _element_tints.has(element):
+		_element_tints[element] = _parse_tint(_battle.element_table.get(element, {}))
+	return _element_tints[element]
+
+
+static func _parse_tint(entry: Dictionary) -> Color:
+	return Color.html(str(entry["color"])) if entry.has("color") else Color(0.0, 0.0, 0.0, 0.0)
+
+
+func _assign(instance: MeshInstance3D, color: Color) -> void:
+	var material: StandardMaterial3D = _shared(color)
+	if instance.material_override != material:
+		instance.material_override = material
+
+
+func _shared(color: Color) -> StandardMaterial3D:
+	if not _materials.has(color):
+		_materials[color] = _material(color)
+	return _materials[color]
 
 
 func _sector(half_angle: float) -> ArrayMesh:

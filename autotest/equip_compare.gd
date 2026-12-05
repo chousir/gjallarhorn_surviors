@@ -18,8 +18,8 @@ const NAME: String = "芙蕾雅裝備"
 const OTHER_NAME: String = "洛基借用"
 const EPSILON: float = 0.01
 ## 頭部的卡（鐵盔能鑲）與武器的卡（鐵盔不能鑲，挑卡清單不列）。
-const CARD: String = "card_mob_draugr_archer"
-const WEAPON_CARD: String = "card_mob_boar"
+const CARD: String = "card_mob_ember_thrower"
+const WEAPON_CARD: String = "card_mini_pyre_ravager"
 
 var _hub: Hub
 var _character_id: String = ""

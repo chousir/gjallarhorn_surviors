@@ -1,5 +1,5 @@
 extends AutoTestScenario
-## proving_grounds：試煉場（SX-18）。用左側面板只帶狂擊 Lv.5、選提爾精煉 3、叫出雙頭沼巨魔（頭目）
+## proving_grounds：試煉場（SX-18）。用左側面板只帶狂擊 Lv.5、選提爾精煉 3、叫出火山灰巨像（頭目）
 ## 與 8 隻屍鬼，在頭目第一招的預警填到一半時截圖（面板、頭目招式、玩家頭上的受傷數字、HP 是滿的）；
 ## 再等幾秒、切到傷害統計的「受到的傷害」頁截圖（有數字）。最後換成靜止木樁、收起面板截圖。
 ## 測試無敵全程開著：要看到受傷數字，但 HP 一直是滿的，遠征不會結束。
@@ -7,7 +7,7 @@ extends AutoTestScenario
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const MAP_ID: String = "map_proving_grounds"
 const SEED: int = 20261125
-const BOSS_ID: String = "mini_twin_troll"
+const BOSS_ID: String = "mini_ash_colossus"
 const SKILL_ID: String = "sw_bash"
 const GOD_ID: String = "god_tyr"
 const SHOT_PROGRESS: float = 0.55
@@ -116,7 +116,7 @@ func _dummies() -> void:
 	_panel.clear_all()
 	check_equal(_battle.enemies.count, 0, "清除全部")
 	_arena.hud.stats_panel.reset_taken()
-	ProvingPanel.pick(_panel.monster_picker, _panel.monster_ids, "mob_boar_elite")
+	ProvingPanel.pick(_panel.monster_picker, _panel.monster_ids, "mob_cinder_hound_elite")
 	_panel.count_box.value = 6
 	_panel.distance_box.value = 4
 	_panel.anchored_box.button_pressed = true

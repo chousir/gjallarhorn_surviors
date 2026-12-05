@@ -112,19 +112,19 @@ func test_upgrade_cost_formula() -> void:
 func test_records_and_progress() -> void:
 	var account: Dictionary = {}
 	var kills: int = _index("ach_kills_1000")
-	var boar: int = _index("ach_slay_mini_boar_king")
+	var ravager: int = _index("ach_slay_mini_pyre_ravager")
 	var job: int = _index("ach_job_10")
 	var cards: int = _index("ach_cards_5")
 	assert_eq(_table.progress(account, kills), 0)
 	assert_eq(_table.state_of(account, kills), Achievements.STATE_LOCKED)
 	Achievements.record_expedition(
-		account, 600, ["mini_boar_king"], 4, ["card_mob_a", "card_mob_b"]
+		account, 600, ["mini_pyre_ravager"], 4, ["card_mob_a", "card_mob_b"]
 	)
 	Achievements.record_expedition(account, 700, [], 3, ["card_mob_a"])
 	assert_eq(Achievements.record_of(account, Achievements.RECORD_KILLS), 1300, "擊殺累加")
 	assert_eq(_table.progress(account, kills), 1000, "進度夾到目標")
 	assert_eq(_table.state_of(account, kills), Achievements.STATE_CLAIMABLE)
-	assert_eq(_table.progress(account, boar), 1, "首殺")
+	assert_eq(_table.progress(account, ravager), 1, "首殺")
 	assert_eq(_table.progress(account, job), 4, "Job 記最高的，不會被 3 蓋掉")
 	assert_eq(_table.progress(account, cards), 2, "兩種卡片（重複的不算）")
 	account["cards"] = {}
@@ -192,7 +192,7 @@ func test_save_fields() -> void:
 						. stringify(
 							{
 								"version": 1,
-								"records": {"kills": 5, "slain:mini_boar_king": 1},
+								"records": {"kills": 5, "slain:mini_pyre_ravager": 1},
 								"achievements": {"ach_kills_1000": 1},
 							}
 						)
@@ -203,7 +203,7 @@ func test_save_fields() -> void:
 		)
 	)
 	assert_typeof(loaded["records"]["kills"], TYPE_INT, "JSON 的浮點數轉回整數")
-	assert_eq(loaded["records"]["slain:mini_boar_king"], 1)
+	assert_eq(loaded["records"]["slain:mini_pyre_ravager"], 1)
 	assert_true(_table.is_claimed(loaded, _index("ach_kills_1000")))
 
 
@@ -255,14 +255,14 @@ func test_apply_to_battle() -> void:
 ## 戰鬥：擊敗頭目與災主時記在 RunState.slain（一般怪不記）。
 func test_battle_records_slain() -> void:
 	var battle: Battle = _battle("swordsman", ASHEN)
-	for monster_id: String in ["mini_boar_king", "boss_frostmane", "mob_boar"]:
+	for monster_id: String in ["mini_pyre_ravager", "boss_esk", "mob_draugr"]:
 		var type_index: int = battle.enemies.type_index_of(monster_id)
 		if type_index < 0:
 			continue
 		var index: int = battle.enemies.spawn(type_index, Vector2(3.0, 3.0))
 		battle.hits.strike(battle.enemies, index, 1.0e9, "sw_basic")
 	battle._resolve_hits()
-	assert_eq(Array(battle.run.slain), ["mini_boar_king", "boss_frostmane"])
+	assert_eq(Array(battle.run.slain), ["mini_pyre_ravager", "boss_esk"])
 
 
 ## 結算：記下擊殺、首殺、Job 等級、拿到的卡片，回傳剛達成的成就；存進帳號檔。
@@ -271,23 +271,23 @@ func test_settlement_records() -> void:
 	var repo: SaveRepository = SaveManager.open(ROOT)
 	var created: Dictionary = repo.create_character({"name": "史官測試", "class_id": "mage"})
 	Session.character = created
-	var drop_list: Array[Dictionary] = [{"kind": "card", "card": "card_mob_boar"}]
-	var slain: PackedStringArray = ["mini_boar_king", "boss_frostmane"]
+	var drop_list: Array[Dictionary] = [{"kind": "card", "card": "card_mob_draugr"}]
+	var slain: PackedStringArray = ["mini_pyre_ravager", "boss_esk"]
 	var summary: Dictionary = Session.settle_expedition(5136.0, true, ASHEN, drop_list, 1200, slain)
 	var reached: PackedStringArray = summary[Session.KEY_ACHIEVEMENTS]
 	for id: String in [
 		"ach_clear_ashen_marches",
-		"ach_slay_mini_boar_king",
-		"ach_slay_boss_frostmane",
+		"ach_slay_mini_pyre_ravager",
+		"ach_slay_boss_esk",
 		"ach_kills_1000",
 	]:
 		assert_has(Array(reached), id, "剛達成：%s" % id)
-	assert_false(Array(reached).has("ach_slay_mini_raven_witch"), "沒打的不算")
+	assert_false(Array(reached).has("ach_slay_mini_ember_priest"), "沒打的不算")
 	var account: Dictionary = (
 		SaveRepository.new(ROOT, GameData.get_balance_section("save")).load_account()
 	)
 	assert_eq(int(account["records"]["kills"]), 1200, "存進帳號檔")
-	assert_eq(int(account["records"]["card:card_mob_boar"]), 1)
+	assert_eq(int(account["records"]["card:card_mob_draugr"]), 1)
 	assert_eq(
 		int(account["records"][Achievements.RECORD_JOB_LEVEL]),
 		int(summary[CharacterProgress.KEY_JOB_TO])

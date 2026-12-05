@@ -263,7 +263,7 @@ func test_deposit_round_trips_through_save() -> void:
 	SaveStore.remove_tree(SAVE_ROOT)
 	var repo: SaveRepository = SaveRepository.new(SAVE_ROOT, GameData.get_balance_section("save"))
 	repo.load_account()
-	GearDrops.deposit(repo.account, _drops(1.0, true).roll_kill("boss", "boss_frostmane"))
+	GearDrops.deposit(repo.account, _drops(1.0, true).roll_kill("boss", "boss_esk"))
 	assert_true(repo.save_account())
 	var again: SaveRepository = SaveRepository.new(SAVE_ROOT, GameData.get_balance_section("save"))
 	var account: Dictionary = again.load_account()
@@ -274,7 +274,7 @@ func test_deposit_round_trips_through_save() -> void:
 	assert_gte(GearItem.quality(item), GearItem.QUALITY_RARE)
 	assert_eq(int(item["uid"]), 1)
 	assert_true(bool(item[GearItem.KEY_NEW]), "新取得標記")
-	assert_eq(account["cards"], {"card_boss_frostmane": 1}, "卡片張數讀回來是整數")
+	assert_eq(account["cards"], {"card_boss_esk": 1}, "卡片張數讀回來是整數")
 
 
 # ---- 在 Battle 裡 ----
@@ -362,10 +362,10 @@ func test_calamity_killed_in_combat_drops_one_extra_top_tier_item() -> void:
 		_config(), _generator, battle.class_id, ASHEN_TIERS, 0.0, battle.gear_rng
 	)
 	var offset: Vector2 = Vector2(
-		float(battle.roster[battle.enemies.type_index_of("boss_frostmane")]["radius"]) + 0.8, 0.0
+		float(battle.roster[battle.enemies.type_index_of("boss_esk")]["radius"]) + 0.8, 0.0
 	)
 	var boss: BossController = battle.director.place_boss(
-		battle, "boss_frostmane", battle.motor.position + offset
+		battle, "boss_esk", battle.motor.position + offset
 	)
 	assert_not_null(boss, "放下災主")
 	battle.enemies.hp[boss.index_in(battle.enemies)] = 1.0

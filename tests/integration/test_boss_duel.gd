@@ -23,16 +23,16 @@ const DELTA: float = 1.0 / 30.0
 const AVOID_MIN: float = 0.85
 const HEAVY_HP: float = 0.4
 const KILL_SLACK: float = 2.0
-const STAND_STOP_AFTER: String = "mini_draugr_captain"
+const STAND_STOP_AFTER: String = "mini_fog_stalker"
 ## 「頭目 ID/檢查」→ 負責的工作包（原因見 docs/reports/boss-duel.md 與 phase-06h-boss-challenge.md）。
+## 換血後的新頭目（招式尺寸與 HP 沿用前身）在種子 2 的對戰結果。
 const KNOWN_GAPS: Dictionary[String, String] = {
 	# 「要衝刺」的招接得比衝刺冷卻（4 秒）快，打中的都在衝刺冷卻中。
-	"mini_boar_king/avoid": "WP6H.5",
-	"mini_draugr_captain/avoid": "WP6H.5",
-	"mini_twin_troll/avoid": "WP6H.5",
-	"boss_frostmane/avoid": "WP6H.5",
-	# 災主戰的承傷大半是災主的身體接觸。
-	"boss_frostmane/survive": "WP6H.5",
+	"mini_pyre_ravager/avoid": "WP6H.5",
+	"mini_fog_stalker/avoid": "WP6H.5",
+	"boss_esk/avoid": "WP6H.5",
+	# 災主戰的承傷大半是災主的身體接觸（前身霜鬃就是這樣）。
+	"boss_esk/survive": "WP6H.5",
 }
 
 
