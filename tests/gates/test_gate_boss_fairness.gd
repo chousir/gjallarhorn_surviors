@@ -90,6 +90,29 @@ func test_self_check_flags_unfair_and_combo() -> void:
 	assert_eq(found.size(), 2, "連續技空檔太短、兩次衝刺太近：%s" % "\n".join(found))
 
 
+## 加開礦車照可用時間與逃離距離評（太近太快 = 衝刺也逃不出）；放霧沒有傷害，不評。
+func test_self_check_carts_and_fog() -> void:
+	var config: Dictionary = _config()
+	var carts: Dictionary = {
+		"id": "mini_sample",
+		"radius": 1.0,
+		"skills":
+		[
+			{"id": "carts", "windup": 1.0, "min_distance": 10.0, "speed": 7.0, "radius": 0.9},
+			{"id": "fog", "windup": 1.0, "radius": 6.0},
+		],
+	}
+	assert_eq(_problems(carts, config).size(), 0, "夠遠的加開礦車、放霧都沒有問題")
+	var rows: Array[Dictionary] = BossFairness.monster_rows(carts, config)
+	assert_eq(rows.size(), 1, "只評加開礦車，放霧不評")
+	var close: Dictionary = carts.duplicate(true)
+	var skill: Dictionary = close["skills"][0]
+	skill["min_distance"] = 2.0
+	skill["speed"] = 10.0
+	skill["radius"] = 2.5
+	assert_eq(_problems(close, config).size(), 1, "太近太快的加開礦車：衝刺也逃不出")
+
+
 # --- 現行資料 ---
 
 

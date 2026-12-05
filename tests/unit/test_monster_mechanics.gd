@@ -317,6 +317,31 @@ func test_sequence_step_that_cannot_cast_is_skipped() -> void:
 	assert_eq(boss.casts_done, 3, "連續技裡放了兩次重擊（霧那一步算出完）")
 
 
+## 放霧、加開礦車不移動頭目，連續技下一步的 at end 是頭目當下的位置（和召喚一樣）。
+func test_end_anchor_after_fog_is_the_boss() -> void:
+	_with_fog()
+	var sequence: Dictionary = {
+		"id": "fog_slam",
+		"weight": 10.0,
+		"steps": [{"skill": "fog"}, {"skill": "slam", "at": "end", "delay": 0.3}],
+	}
+	var at: Vector2 = Vector2(6.0, 0.0)
+	var boss: BossController = _boss(
+		[_fog_cast(), _slam_self(2.0, {"target": "player"})], at, {"sequences": [sequence]}
+	)
+	_battle.motor.position = Vector2.ZERO
+	var slam: HazardField.Hazard = null
+	for k: int in roundi(10.0 / DELTA):
+		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
+		if boss.state == BossController.STATE_WINDUP and boss.step_index == 1:
+			slam = _battle.hazards.hazards[_battle.hazards.hazards.size() - 1]
+			break
+	assert_not_null(slam, "放完霧接著重擊")
+	assert_eq(_battle.map_hazards.fog.centers.size(), 2, "霧放出來了")
+	assert_almost_eq(slam.origin.distance_to(at), 0.0, EPSILON, "重擊在頭目的位置")
+	assert_gt(slam.origin.length(), 5.0, "不是玩家的位置（target 寫的是 player）")
+
+
 # --- 加開礦車 ---
 
 
