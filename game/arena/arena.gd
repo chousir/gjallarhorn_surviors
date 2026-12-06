@@ -32,6 +32,9 @@ const MAP_ARG_PREFIX: String = "--map="
 const START_SKILL_ARG_PREFIX: String = "--start-skill="
 ## 角色試作的外觀（PilotAvatar）取代灰盒膠囊；只在模型檔存在時有效（試作分支）。
 const PILOT_MODEL_ARG: String = "--pilot_model"
+## 怪物試作的 UV2 VAT 外觀（EnemyView）與陰影模式（試作分支）。
+const MOB_VAT_ARG: String = "--mob_vat"
+const MOB_SHADOW_ARG_PREFIX: String = "--mob_shadow="
 ## 測試地圖（長牆、窄縫、測試怪；情境預設用它，見 AutoTestScenario）。
 const TEST_MAP_ID: String = "map_test_arena"
 ## 橫掃扇形的顏色（半透明）。
@@ -221,6 +224,7 @@ func _ready() -> void:
 	_build_swing()
 	camera.configure(GameData.get_balance_section("camera"), map.bounds)
 	camera.snap_to(motor.position)
+	_apply_mob_view_args()
 	_enemy_view.setup(enemies, battle.roster, map.bounds)
 	_projectile_view.setup(battle.projectiles, map.bounds)
 	_pickup_view.setup(battle.pickups, map.bounds)
@@ -488,7 +492,7 @@ func _process(frame_delta: float) -> void:
 		camera.follow(motor.position, delta)
 		battle.step(delta, camera.view_bounds())
 	var clock: int = Time.get_ticks_usec()
-	_enemy_view.sync()
+	_enemy_view.sync(delta, motor.position)
 	clock = _view_lap(VIEW_TIMING_ENEMIES, clock)
 	_projectile_view.sync()
 	clock = _view_lap(VIEW_TIMING_PROJECTILES, clock)
@@ -625,6 +629,15 @@ func _update_swing(delta: float) -> void:
 	_swing.visible = _swing_timer > 0.0 and _swing_show_time > 0.0
 	if _swing.visible:
 		_swing.transparency = 1.0 - _swing_timer / _swing_show_time
+
+
+## 套用命令列的怪物 VAT 與陰影模式開關（情境可另外直接寫 EnemyView 靜態屬性）。
+static func _apply_mob_view_args() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg == MOB_VAT_ARG:
+			EnemyView.vat_enabled = true
+		elif arg.begins_with(MOB_SHADOW_ARG_PREFIX):
+			EnemyView.shadow_mode = arg.substr(MOB_SHADOW_ARG_PREFIX.length())
 
 
 ## 角色試作的外觀取代膠囊與灰盒武器（模型不在時照舊用膠囊）。

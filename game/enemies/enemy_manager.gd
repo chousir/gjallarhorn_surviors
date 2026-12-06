@@ -114,6 +114,10 @@ var step_hit_indices: PackedInt32Array = []
 var step_shots: PackedVector2Array = []
 var step_shot_types: PackedInt32Array = []
 var step_shot_damage: PackedFloat32Array = []
+## 這一步被擊殺的怪物紀錄（不含 despawn 回收）：位置、種類、上一步移動速度（供 EnemyView 播放死亡動畫）。
+var step_deaths_pos: PackedVector2Array = []
+var step_deaths_types: PackedInt32Array = []
+var step_deaths_vel: PackedVector2Array = []
 ## 累計的接觸次數、接觸傷害、擊殺數。
 var total_hits: int = 0
 var total_contact_damage: float = 0.0
@@ -149,6 +153,7 @@ var _sight_free_sq: float = 0.0
 ## 每格是否可能碰到障礙物或地圖邊界；格陣列與 FlowField 相同（外圍多一圈，一律為 1）。
 var _near_obstacle: PackedByteArray = []
 var _dead: PackedInt32Array = []
+var _dead_killed: PackedByteArray = []
 var _next_uid: int = 0
 ## 場上可能有頭目或災主（生成時設定；推開小怪時掃一遍，找不到就清掉）。
 var _has_big: bool = false
@@ -307,6 +312,7 @@ func clear() -> void:
 	count = 0
 	max_radius = _base_radius
 	_dead.clear()
+	_dead_killed.clear()
 	grid.rebuild(positions, 0)
 
 
@@ -316,6 +322,7 @@ func despawn(index: int) -> void:
 		return
 	hp[index] = 0.0
 	_dead.append(index)
+	_dead_killed.append(0)
 
 
 ## 唯一識別碼 → 目前的索引；已死亡或已移除時回傳 NONE。
@@ -342,6 +349,7 @@ func damage(index: int, amount: float) -> bool:
 	if hp[index] > 0.0:
 		return false
 	_dead.append(index)
+	_dead_killed.append(1)
 	total_kills += 1
 	return true
 
@@ -411,6 +419,9 @@ func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 	step_shots.clear()
 	step_shot_types.clear()
 	step_shot_damage.clear()
+	step_deaths_pos.clear()
+	step_deaths_types.clear()
+	step_deaths_vel.clear()
 	if delta <= 0.0:
 		return
 	var started: int = Time.get_ticks_usec()
@@ -689,13 +700,21 @@ static func _push_out_of_player(
 	return player_position + offset / distance * touch
 
 
-## 移除死掉的怪：由後往前，把最後一隻搬到空位上。
+## 移除死掉的怪：由後往前，把最後一隻搬到空位上，同時把真正被擊殺的怪記進 step_deaths_*。
 func _flush_removals() -> void:
 	if _dead.is_empty():
 		return
-	_dead.sort()
-	for k: int in range(_dead.size() - 1, -1, -1):
-		var index: int = _dead[k]
+	var pairs: Array[Vector2i] = []
+	pairs.resize(_dead.size())
+	for k: int in _dead.size():
+		pairs[k] = Vector2i(_dead[k], _dead_killed[k])
+	pairs.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x)
+	for k: int in range(pairs.size() - 1, -1, -1):
+		var index: int = pairs[k].x
+		if pairs[k].y != 0:
+			step_deaths_pos.append(positions[index])
+			step_deaths_types.append(types[index])
+			step_deaths_vel.append(velocities[index])
 		var last: int = count - 1
 		if index != last:
 			positions[index] = positions[last]
@@ -716,3 +735,4 @@ func _flush_removals() -> void:
 			abilities.move(last, index)
 		count = last
 	_dead.clear()
+	_dead_killed.clear()

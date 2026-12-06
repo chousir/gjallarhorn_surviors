@@ -121,6 +121,9 @@ var _hazards_on: bool = true
 var _max_hazards: int = 0
 var _extra_count: int = 0
 var _max_projectiles: int = 0
+var _mob_vat_mode: String = "off"
+var _mob_shadow_mode: String = EnemyView.SHADOW_CSM
+var _max_corpses: int = 0
 
 
 func run() -> void:
@@ -141,6 +144,11 @@ func run() -> void:
 	_mob_skills_on = get_arg("mob-skills", "off") == "on"
 	_hazards_on = get_arg("hazards", "on") == "on"
 	var storm_on: bool = get_arg("storm", "off") == "on"
+	_mob_vat_mode = get_arg("mob-vat", "off")
+	_mob_shadow_mode = get_arg("mob-shadow", EnemyView.SHADOW_CSM)
+	EnemyView.vat_enabled = _mob_vat_mode == "on" or _mob_vat_mode == "all"
+	EnemyView.vat_fallback_id = "mob_draugr" if _mob_vat_mode == "all" else ""
+	EnemyView.shadow_mode = _mob_shadow_mode
 	if _mob_skills_on:
 		_give_mob_skills()
 	DisplayServer.window_set_vsync_mode(
@@ -370,6 +378,8 @@ func _sample(frame: float, viewport_rid: RID) -> void:
 	var view: SkillView = _arena.get_node("%SkillView") as SkillView
 	_max_lights = maxi(_max_lights, view.visible_counts()["lights"])
 	_max_hazards = maxi(_max_hazards, _battle.hazards.hazards.size())
+	var enemy_view: EnemyView = _arena.get_node("%Enemies") as EnemyView
+	_max_corpses = maxi(_max_corpses, enemy_view.active_corpse_count())
 	if _statuses_on:
 		var statused: int = 0
 		for index: int in _battle.enemies.count:
@@ -411,6 +421,9 @@ func _report(duration: float, vsync: bool) -> void:
 		"ash_storm": _arena.storm_view != null and _arena.storm_view.shown_intensity > 0.0,
 		"talents": _talents_on,
 		"mob_skills": _mob_skills_on,
+		"mob_vat": _mob_vat_mode,
+		"mob_shadow": _mob_shadow_mode,
+		"max_corpses": _max_corpses,
 		"max_hazards": _max_hazards,
 		"hazards_resolved": _battle.hazards.total_resolved,
 		"max_silver_pickups": _max_silver,

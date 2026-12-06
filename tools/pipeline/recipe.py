@@ -1,4 +1,4 @@
-"""配方檔讀取、驗證與路徑變數展開（本輪支援 part 與 character 兩種 kind）。"""
+"""配方檔讀取、驗證與路徑變數展開（支援 part、character、monster 三種 kind）。"""
 
 import json
 import os
@@ -9,11 +9,15 @@ from typing import Any
 
 sys.dont_write_bytecode = True
 
-ALLOWED_KINDS = ("part", "character")
+ALLOWED_KINDS = ("part", "character", "monster")
 ALLOWED_PART_SLOTS = ("body_head", "body", "head", "hair", "headgear", "top", "bottom", "shoes")
+ALLOWED_MONSTER_ARCHETYPES = ("humanoid", "floating_slime", "quadruped_arachnid", "winged", "boss")
+ALLOWED_MONSTER_RENDER_MODES = ("multimesh_vat", "skeleton_node")
+FORBIDDEN_MOB_CLIPS = ("hit", "hit_react", "hurt")
 ID_PATTERN = re.compile(r"^[a-z][a-z0-9_]+$")
 
 PART_REQUIRED = ("schema_version", "kind", "id", "slot", "gender", "source")
+MONSTER_REQUIRED = ("schema_version", "kind", "id", "profile", "source", "animations", "export")
 CHARACTER_REQUIRED = (
     "schema_version",
     "kind",
@@ -177,6 +181,33 @@ def validate_recipe(doc: Any) -> list[str]:
                 errors.append("animations.clips 必須為非空物件")
         else:
             errors.append("animations 必須為物件")
+
+    elif kind == "monster":
+        for field in MONSTER_REQUIRED:
+            if field not in doc:
+                errors.append(f"monster 配方缺少必要欄位：{field}")
+        prof = doc.get("profile")
+        if isinstance(prof, dict):
+            arch = prof.get("archetype")
+            if arch not in ALLOWED_MONSTER_ARCHETYPES:
+                errors.append(f"monster.profile.archetype 不合法：{arch!r}，允許 {ALLOWED_MONSTER_ARCHETYPES}")
+            rm = prof.get("render_mode")
+            if rm not in ALLOWED_MONSTER_RENDER_MODES:
+                errors.append(f"monster.profile.render_mode 不合法：{rm!r}，允許 {ALLOWED_MONSTER_RENDER_MODES}")
+            h = prof.get("height_m")
+            if not isinstance(h, (int, float)) or not (0.2 <= float(h) <= 12.0):
+                errors.append(f"monster.profile.height_m 超出合理範圍：{h!r}")
+        else:
+            errors.append("monster.profile 必須為物件")
+        anims = doc.get("animations")
+        if isinstance(anims, dict) and isinstance(anims.get("clips"), dict):
+            is_boss = bool(isinstance(prof, dict) and prof.get("is_boss", False))
+            if not is_boss:
+                bad_clips = [c for c in anims["clips"] if str(c).lower() in FORBIDDEN_MOB_CLIPS]
+                if bad_clips:
+                    errors.append(f"一般小怪禁止獨立受擊動畫片段：{bad_clips}")
+        else:
+            errors.append("monster.animations.clips 必須為物件")
     return errors
 
 
