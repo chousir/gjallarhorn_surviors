@@ -365,6 +365,60 @@ def bake_ao(
     }
 
 
+def _inpaint_black_bake_holes(imgs: dict[str, bpy.types.Image], passes: int = 16, thresh: float = 0.015) -> int:
+    """修補 Cycles 烘焙射線漏打中產生的孤立純黑小洞與 UV 接縫黑邊（以有效鄰域均值同步填補 color／orm／normal）。"""
+    col_img = imgs["color"]
+    w, h = col_img.size
+    buf_c = np.empty(w * h * 4, dtype=np.float32)
+    col_img.pixels.foreach_get(buf_c)
+    c_arr = buf_c.reshape(h, w, 4)
+
+    valid = c_arr[:, :, :3].max(axis=2) >= thresh
+    init_invalid = int((~valid).sum())
+    if init_invalid == 0 or not valid.any():
+        return 0
+
+    aux_arrs: dict[str, np.ndarray] = {}
+    for k in ("orm", "normal"):
+        if k in imgs and imgs[k].size[0] == w and imgs[k].size[1] == h:
+            b = np.empty(w * h * 4, dtype=np.float32)
+            imgs[k].pixels.foreach_get(b)
+            aux_arrs[k] = b.reshape(h, w, 4)
+
+    filled_total = 0
+    for _ in range(passes):
+        acc_c = np.zeros((h, w, 3), dtype=np.float32)
+        acc_aux = {k: np.zeros((h, w, 3), dtype=np.float32) for k in aux_arrs}
+        cnt = np.zeros((h, w), dtype=np.float32)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            nb_v = np.roll(valid, (dy, dx), axis=(0, 1))
+            w_dir = 1.0 if (dy == 0 or dx == 0) else 0.5
+            wf = nb_v.astype(np.float32) * w_dir
+            acc_c += np.roll(c_arr[:, :, :3], (dy, dx), axis=(0, 1)) * wf[:, :, None]
+            for k, arr in aux_arrs.items():
+                acc_aux[k] += np.roll(arr[:, :, :3], (dy, dx), axis=(0, 1)) * wf[:, :, None]
+            cnt += wf
+        fill = (~valid) & (cnt > 0.0)
+        n_fill = int(fill.sum())
+        if n_fill == 0:
+            break
+        inv_cnt = 1.0 / np.maximum(cnt[fill], 1e-6)
+        c_arr[fill, :3] = acc_c[fill] * inv_cnt[:, None]
+        c_arr[fill, 3] = 1.0
+        for k, arr in aux_arrs.items():
+            arr[fill, :3] = acc_aux[k][fill] * inv_cnt[:, None]
+            arr[fill, 3] = 1.0
+        valid |= fill
+        filled_total += n_fill
+
+    col_img.pixels.foreach_set(c_arr.ravel())
+    col_img.update()
+    for k, arr in aux_arrs.items():
+        imgs[k].pixels.foreach_set(arr.ravel())
+        imgs[k].update()
+    return filled_total
+
+
 def bake_pbr_set(
     part_name: str,
     low: bpy.types.Object,
@@ -374,6 +428,7 @@ def bake_pbr_set(
     margin_px: int,
     ao_floor: float,
     out_dir: pathlib.Path,
+    inpaint_holes: bool = False,
 ) -> dict[str, Any]:
     imgs = {
         "color": _new_image(f"{part_name}_color", tex_px, True),
@@ -391,12 +446,16 @@ def bake_pbr_set(
         saved = _set_emission_source(src_mats, key)
         bake_pass(low, srcs, mat, key, "EMIT", extrusion, margin_px)
         _restore_sources(saved)
+    inpainted = _inpaint_black_bake_holes(imgs, passes=max(margin_px, 16)) if inpaint_holes else 0
     for key, img in imgs.items():
         _save_png(img, out_dir / f"{part_name}_{key}.png")
     ao_info = bake_ao(part_name, low, srcs, mat, extrusion, margin_px, ao_floor, out_dir)
     for img in imgs.values():
         img.pack()
-    return {"tex_px": tex_px, "margin_px": margin_px, "ao": ao_info}
+    out = {"tex_px": tex_px, "margin_px": margin_px, "ao": ao_info}
+    if inpainted:
+        out["inpainted_px"] = inpainted
+    return out
 
 
 def main() -> int:
@@ -513,6 +572,7 @@ def main() -> int:
             margin_px,
             ao_floor,
             shared_dir,
+            inpaint_holes=True,
         )
         report.update(bake_info)
         for o in (body_hi, head_hi):

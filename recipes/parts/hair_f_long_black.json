@@ -37,7 +37,7 @@
     "secondary_bones": ["HairBackUpper", "HairBackLower", "HairFrontL", "HairFrontR"]
   },
   "masks": {
-    "scalp_mask": { "enabled": true, "out_m": 0.04, "close_rings": 3, "face_trim_m": 0.035 },
+    "scalp_mask": { "enabled": true, "out_m": 0.028, "inset_m": 0.013, "fade_m": 0.004 },
     "cap_line_mask": {
       "enabled": true,
       "hat_line_below_head_top_m": 0.135,
@@ -47,7 +47,7 @@
     }
   },
   "shader": {
-    "default_tint": "#1c1b20",
+    "default_tint": "#23222a",
     "dyeable": true
   }
 }

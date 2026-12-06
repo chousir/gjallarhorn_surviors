@@ -693,6 +693,220 @@ def drape_long_hair_over_body(
     }
 
 
+def declip_hair_face_ears(
+    hair: bpy.types.Object,
+    head_obj: bpy.types.Object,
+    lm: dict[str, float],
+    head_cy: float,
+    clearance_m: float = 0.0045,
+) -> dict[str, Any]:
+    """對長髮的側臉頰與耳周段執行 3D 局部鄰域體積保持解穿，消除鬢角穿臉／穿耳（不動頭頂分線）。"""
+    vh = nm.verts(hair)
+    neck_z = float(lm["neck_mid"])
+    top_z = float(lm["top"])
+    if float(vh[:, 2].min()) >= neck_z - 0.03:
+        return {"skipped": True, "reason": "short_hair"}
+
+    z_lo = neck_z + 0.01
+    z_hi = top_z - 0.058
+    y_hi = head_cy + 0.035
+    active_mask = (vh[:, 2] >= z_lo) & (vh[:, 2] <= z_hi) & (vh[:, 1] <= y_hi)
+    act_idx = np.flatnonzero(active_mask)
+    if len(act_idx) == 0:
+        return {"skipped": True, "reason": "no_face_side_verts"}
+
+    h_vs = [head_obj.matrix_world @ v.co for v in head_obj.data.vertices]
+    h_ps = [p.vertices[:] for p in head_obj.data.polygons]
+    head_tree = BVHTree.FromPolygons(h_vs, h_ps)
+
+    act_pts = vh[act_idx]
+    vox_size = 0.008
+    keys = np.floor(act_pts / vox_size).astype(np.int32)
+    uniq_keys, inv = np.unique(keys, axis=0, return_inverse=True)
+    n_vox = len(uniq_keys)
+    counts = np.bincount(inv, minlength=n_vox).astype(np.float32)
+    centers = np.zeros((n_vox, 3), dtype=np.float32)
+    for ax in range(3):
+        centers[:, ax] = np.bincount(inv, weights=act_pts[:, ax], minlength=n_vox) / np.maximum(counts, 1.0)
+
+    spread_r = 0.024
+    diff_c = centers[:, None, :] - centers[None, :, :]
+    dist2_c = (diff_c * diff_c).sum(axis=2)
+    sigma2 = (spread_r * 0.45) ** 2
+    W_loc = np.where(dist2_c <= spread_r * spread_r, np.exp(-0.5 * dist2_c / sigma2), 0.0).astype(np.float32)
+    W_loc_norm = W_loc / np.maximum(W_loc.sum(axis=1, keepdims=True), 1e-8)
+
+    w_top = _smoothstep((z_hi - centers[:, 2]) / 0.025)
+    w_bot = _smoothstep((centers[:, 2] - z_lo) / 0.025)
+    w_back = _smoothstep((y_hi - centers[:, 1]) / 0.022)
+    zone_w = (w_top * w_bot * w_back).astype(np.float32)
+
+    cur_c = centers.copy()
+    total_disp = np.zeros((n_vox, 3), dtype=np.float32)
+    for _it in range(6):
+        step_push = np.zeros((n_vox, 3), dtype=np.float32)
+        for vi in range(n_vox):
+            if zone_w[vi] <= 1e-4:
+                continue
+            p = Vector(cur_c[vi].tolist())
+            loc, nrm, _, _ = head_tree.find_nearest(p, 0.035)
+            if loc is None:
+                continue
+            sd = float((p - loc).dot(nrm))
+            if sd < clearance_m:
+                need = clearance_m - sd
+                dir_v = np.array([nrm.x, nrm.y, nrm.z], dtype=np.float32)
+                if sd < -0.004:
+                    rad = np.array([cur_c[vi, 0], cur_c[vi, 1] - head_cy, 0.0], dtype=np.float32)
+                    rn = float(np.linalg.norm(rad))
+                    if rn > 1e-4:
+                        rad /= rn
+                        if float(np.dot(dir_v, rad)) < 0.25:
+                            dir_v = rad
+                dir_v[2] = float(np.clip(dir_v[2], -0.15, 0.20))
+                dn = float(np.linalg.norm(dir_v))
+                if dn > 1e-6:
+                    dir_v /= dn
+                step_push[vi] = dir_v * min(need, 0.014) * zone_w[vi]
+
+        if float(np.linalg.norm(step_push, axis=1).max()) < 0.0005:
+            break
+        smooth_push = W_loc_norm @ step_push
+        mag_raw = np.linalg.norm(step_push, axis=1, keepdims=True)
+        mag_sm = np.linalg.norm(smooth_push, axis=1, keepdims=True)
+        neigh_max = np.zeros_like(step_push)
+        for ax in range(3):
+            pos_part = np.maximum(step_push[:, ax], 0.0)
+            neg_part = np.minimum(step_push[:, ax], 0.0)
+            max_p = (W_loc * pos_part[None, :]).max(axis=1)
+            min_n = (W_loc * neg_part[None, :]).min(axis=1)
+            neigh_max[:, ax] = np.where(max_p >= -min_n, max_p, min_n)
+        combined = np.where(
+            mag_raw > 1e-4,
+            np.maximum(mag_raw, mag_sm) * (step_push / np.maximum(mag_raw, 1e-6)),
+            neigh_max * 0.90,
+        )
+        combined = W_loc_norm @ combined
+        combined *= zone_w[:, None]
+        cur_c += combined
+        total_disp += combined
+
+    total_disp = W_loc_norm @ total_disp
+    vh_disp = total_disp[inv]
+    v_w = (
+        _smoothstep((z_hi - act_pts[:, 2]) / 0.025)
+        * _smoothstep((act_pts[:, 2] - z_lo) / 0.025)
+        * _smoothstep((y_hi - act_pts[:, 1]) / 0.022)
+    ).astype(np.float32)
+    vh[act_idx] = act_pts + vh_disp * v_w[:, None]
+    hair.data.vertices.foreach_set("co", vh.astype(np.float32).ravel())
+    hair.data.update()
+
+    disp_mm = np.linalg.norm(total_disp, axis=1) * 1000.0
+    return {
+        "voxels": n_vox,
+        "max_push_mm": round(float(disp_mm.max()) if len(disp_mm) else 0.0, 1),
+        "pushed_voxels": int((disp_mm > 0.8).sum()),
+    }
+
+
+def ensure_hair_crown_clearance(
+    hair: bpy.types.Object,
+    head_obj: bpy.types.Object,
+    lm: dict[str, float],
+    head_cy: float,
+    scalp_recess_m: float = 0.0040,
+    min_clearance_m: float = 0.0020,
+) -> dict[str, Any]:
+    """僅微幅抬起仍低於內縮後頭皮的極局部深度分線凹槽，消除無帽露頭皮同時保持原始渾圓頭頂輪廓。"""
+    vh = nm.verts(hair)
+    top_z = float(lm["top"])
+    active_mask = vh[:, 2] >= top_z - 0.11
+    act_idx = np.flatnonzero(active_mask)
+    if len(act_idx) == 0:
+        return {"skipped": True, "reason": "no_crown_verts"}
+
+    h_co = nm.verts(head_obj)
+    h_nrm = nm.normals(head_obj)
+    t_f = np.clip((h_co[:, 1] - (-0.05)) / 0.05, 0.0, 1.0)
+    t_b = np.clip((h_co[:, 1] - 0.0) / 0.045, 0.0, 1.0)
+    zf_f = (top_z - 0.068) * (1.0 - t_f) + (top_z - 0.088) * t_f
+    zf = np.where(h_co[:, 1] <= 0.0, zf_f, (top_z - 0.088) * (1.0 - t_b) + (top_z - 0.172) * t_b)
+    ear_ex = (np.abs(h_co[:, 0]) > 0.068) & (h_co[:, 2] < top_z - 0.072)
+    in_scalp = (h_co[:, 2] >= zf) & (~ear_ex)
+    recess_w = _smoothstep((h_co[:, 2] - zf) / 0.015) * (~ear_ex).astype(np.float32)
+    h_recessed = h_co - h_nrm * (scalp_recess_m * recess_w[:, None])
+    h_ps = [p.vertices[:] for p in head_obj.data.polygons]
+    head_tree = BVHTree.FromPolygons([Vector(p.tolist()) for p in h_recessed], h_ps)
+
+    act_pts = vh[act_idx]
+    vox_size = 0.007
+    keys = np.floor(act_pts / vox_size).astype(np.int32)
+    uniq_keys, inv = np.unique(keys, axis=0, return_inverse=True)
+    n_vox = len(uniq_keys)
+    counts = np.bincount(inv, minlength=n_vox).astype(np.float32)
+    centers = np.zeros((n_vox, 3), dtype=np.float32)
+    for ax in range(3):
+        centers[:, ax] = np.bincount(inv, weights=act_pts[:, ax], minlength=n_vox) / np.maximum(counts, 1.0)
+
+    spread_r = 0.016
+    diff_c = centers[:, None, :] - centers[None, :, :]
+    dist2_c = (diff_c * diff_c).sum(axis=2)
+    sigma2 = (spread_r * 0.45) ** 2
+    W_loc = np.where(dist2_c <= spread_r * spread_r, np.exp(-0.5 * dist2_c / sigma2), 0.0).astype(np.float32)
+    W_loc_norm = W_loc / np.maximum(W_loc.sum(axis=1, keepdims=True), 1e-8)
+
+    z_w = _smoothstep((centers[:, 2] - (top_z - 0.105)) / 0.020).astype(np.float32)
+    hc = np.array([0.0, head_cy, top_z - 0.115], dtype=np.float32)
+    cur_c = centers.copy()
+    total_disp = np.zeros((n_vox, 3), dtype=np.float32)
+    for _it in range(4):
+        step_push = np.zeros((n_vox, 3), dtype=np.float32)
+        for vi in range(n_vox):
+            if z_w[vi] <= 1e-4:
+                continue
+            p = Vector(cur_c[vi].tolist())
+            loc, nrm, _, _ = head_tree.find_nearest(p, 0.022)
+            if loc is None:
+                continue
+            sd = float((p - loc).dot(nrm))
+            if sd < min_clearance_m:
+                need = min_clearance_m - sd
+                dir_v = np.array([nrm.x, nrm.y, nrm.z], dtype=np.float32)
+                rad = cur_c[vi] - hc
+                rn = float(np.linalg.norm(rad))
+                if rn > 1e-4:
+                    rad /= rn
+                    if float(np.dot(dir_v, rad)) < 0.35:
+                        dir_v = rad
+                step_push[vi] = dir_v * min(need, 0.004) * z_w[vi]
+        if float(np.linalg.norm(step_push, axis=1).max()) < 0.0002:
+            break
+        # 僅溫和局部平滑（不對整個頭頂做全域膨脹），維持原有自然渾圓頭型
+        smooth_push = W_loc_norm @ step_push
+        mag_raw = np.linalg.norm(step_push, axis=1, keepdims=True)
+        combined = np.where(mag_raw > 1e-4, step_push, smooth_push * 0.75)
+        combined = W_loc_norm @ combined
+        combined *= z_w[:, None]
+        cur_c += combined
+        total_disp += combined
+
+    total_disp = W_loc_norm @ total_disp
+    vh_disp = total_disp[inv]
+    v_zw = _smoothstep((act_pts[:, 2] - (top_z - 0.105)) / 0.020).astype(np.float32)
+    vh[act_idx] = act_pts + vh_disp * v_zw[:, None]
+    hair.data.vertices.foreach_set("co", vh.astype(np.float32).ravel())
+    hair.data.update()
+
+    disp_mm = np.linalg.norm(total_disp, axis=1) * 1000.0
+    return {
+        "voxels": n_vox,
+        "scalp_verts_checked": int(in_scalp.sum()),
+        "max_push_mm": round(float(disp_mm.max()) if len(disp_mm) else 0.0, 1),
+        "pushed_voxels": int((disp_mm > 0.4).sum()),
+    }
+
+
 def _load_shared_landmarks(shared_dir: pathlib.Path) -> dict[str, Any]:
     lm_path = shared_dir / "body_landmarks.json"
     if not lm_path.is_file():
@@ -845,7 +1059,19 @@ def main() -> int:
             fit_subset=fit_sub,
         )
         head_cy = float((vh[scalp, 1].min() + vh[scalp, 1].max()) * 0.5)
+        if fit_cfg.get("crown_clearance", True):
+            report["crown_clearance"] = ensure_hair_crown_clearance(
+                hair,
+                head,
+                lm,
+                head_cy,
+                scalp_recess_m=float(fit_cfg.get("scalp_recess_m", 0.0040)),
+                min_clearance_m=float(fit_cfg.get("crown_clearance_m", 0.0020)),
+            )
         if fit_cfg.get("drape_over_body", True):
+            report["face_ear_declip"] = declip_hair_face_ears(
+                hair, head, lm, head_cy, clearance_m=float(fit_cfg.get("face_clearance_m", 0.0045))
+            )
             report["drape"] = drape_long_hair_over_body(
                 hair, shared_dir, work.parent, lm, head_cy, fit_cfg
             )

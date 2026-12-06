@@ -1,0 +1,227 @@
+{
+  "schema_version": "1.0",
+  "domain": "prop",
+  "description": "物件／武器／道具／建築管線條件觸發修復規則庫（v1.0 初版；實戰整理 72 件與新建道具後逐步轉為 active）",
+  "global_policy": {
+    "default_max_retries": 3,
+    "default_rollback_on_regression": true,
+    "require_profile_tag_match": true,
+    "disallow_hardcoded_single_prop_coords": true,
+    "qa_manifest_ref": "${PROJECT}/pipelines/prop/Godot_Prop_QA.json"
+  },
+  "rules": [
+    {
+      "rule_id": "RULE_PROP_ORIGIN_AND_AXIS_NORMALIZE",
+      "stage": "normalize",
+      "status": "active",
+      "required_profile_tags": [],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_PROP_ORIGIN_MISALIGNED",
+          "QA_PROP_BBOX_ERROR_GT_2PCT",
+          "QA_PROP_UNAPPLIED_TRANSFORM"
+        ],
+        "vlm_visual_symptoms": [
+          "物件插入地面或懸浮半空，或武器朝向錯誤（非刀刃朝 +Z／盾面朝 -Y）",
+          "公制尺寸與規格誤差超過 2%"
+        ]
+      },
+      "original_vague_intent": "10-agy-props-addendum.md §4～§5 & 08-asset-pipeline.md §2.2：武器／盾原點在 grip_center、道具建築在 bottom_center、尺寸誤差 <= 2% 且套用變換。",
+      "parameters": {
+        "bbox_tol_pct": { "default": 2.0, "min": 1.0, "max": 3.0, "unit": "pct" },
+        "origin_tol_m": { "default": 0.005, "min": 0.002, "max": 0.010, "unit": "m" },
+        "tripo_front_axis_rot_z_deg": { "default": -90.0, "min": -180.0, "max": 180.0, "unit": "deg" }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": [
+          "tools/blender/normalize.py",
+          "tools/blender/prep_prop.py"
+        ],
+        "summary": "依 prop_profile.origin_rule（grip_center／bottom_center）歸零原點，對齊正面 -Y 或武器軸 +Z，等比縮放至 dimensions_m 並執行 Apply Transforms。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_PROP_STRIP_FORBIDDEN_NODES_AND_COLLIDERS",
+      "stage": "normalize",
+      "status": "active",
+      "required_profile_tags": [],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_PROP_FORBIDDEN_COLLIDER_NODE",
+          "QA_PROP_DIRTY_NODE_NAMING",
+          "QA_PROP_CAMERA_OR_LIGHT_LEAK"
+        ],
+        "vlm_visual_symptoms": [
+          "GLB 殘留 -col／UCX_ 碰撞網格、燈光、攝影機、空物件或 Cube.001 命名"
+        ]
+      },
+      "original_vague_intent": "10-agy-props-addendum.md §8 & 08-asset-pipeline.md §2.2：嚴禁 -col/_col/UCX_、燈光、攝影機與重複雜物，收件直接檢查 .glb 本身。",
+      "parameters": {
+        "forbidden_regex": {
+          "default": ["(?i)(-col(?:only)?$|_col$|^ucx_)", "\\.\\d{3}$", "(?i)^icosphere$"],
+          "type": "string_array"
+        }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": ["tools/blender/normalize.py"],
+        "summary": "刪除全部碰撞體、燈光、攝影機與無用空物件，統一依 prop_id 重命名主網格與材質，杜絕 .001 尾碼。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_PROP_OVERBUDGET_DECIMATE_AND_SINGLE_ORM",
+      "stage": "conform_bake",
+      "status": "draft_v1_unverified",
+      "required_profile_tags": [],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_PROP_POLY_OVER_BUDGET",
+          "QA_PROP_MATERIAL_COUNT_EXCEEDED",
+          "QA_PROP_LEGACY_SKIP_BAKE_NAME"
+        ],
+        "vlm_visual_symptoms": [
+          "源檔超過分級 LOD0 面數預算或包含過多分散材質／舊 __SKIP_BAKE__ 尾碼"
+        ]
+      },
+      "original_vague_intent": "10-agy-props-addendum.md §1 & §6：僅超預算或超過材質上限才降面與烘焙單材質 ORM；舊 __SKIP_BAKE__ 材質對應至 mat_crystal_emissive 或 mat_glass_liquid。",
+      "parameters": {
+        "skip_if_already_within_budget": { "default": true, "type": "boolean" },
+        "bake_margin_px": { "default": 16, "min": 8, "max": 24, "unit": "px" },
+        "ao_floor": { "default": 0.40, "min": 0.35, "max": 0.50 },
+        "allowed_special_materials": {
+          "default": ["mat_crystal_emissive", "mat_glass_liquid"],
+          "type": "string_array"
+        }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": ["tools/blender/conform.py"],
+        "summary": "超標物件先 remove_doubles 再保形減面至分級預算並以 Cycles 烘焙單材質 ORM；保留白名單特殊材質，自動重命名舊 __SKIP_BAKE__ 尾碼。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_PROP_DELIGHT_AND_AO_FLOOR",
+      "stage": "conform_bake",
+      "status": "draft_v1_unverified",
+      "required_profile_tags": [],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_PROP_DELIGHT_BLACK_FRAC_HIGH",
+          "QA_PROP_AO_BELOW_FLOOR",
+          "QA_PROP_NORMAL_NOT_OPENGL"
+        ],
+        "vlm_visual_symptoms": [
+          "物件 BaseColor 烘死厚重陰影，在冷調或動態火光下反差不自然",
+          "法線 Y 軸反轉造成凹凸顛倒"
+        ]
+      },
+      "original_vague_intent": "10-agy-props-addendum.md §6 & p1_player.json pbr_rules：BaseColor 不可烘進光影，OpenGL +Y 法線且 AO >= 0.40。",
+      "parameters": {
+        "delight_black_v_max": { "default": 0.05, "min": 0.03, "max": 0.08 },
+        "delight_black_frac_warn": { "default": 0.03, "min": 0.01, "max": 0.06 },
+        "ao_floor": { "default": 0.40, "min": 0.35, "max": 0.50 },
+        "flip_directx_normal_green": { "default": true, "type": "boolean" }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": ["tools/blender/conform.py"],
+        "summary": "校驗 OpenGL +Y 法線（必要時翻轉 G 通道）、修正 AO 下限 >= 0.40 並檢測去光照純黑過量。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_PROP_SOCKET_GRIP_OFFSET_CALIBRATE",
+      "stage": "qa_godot",
+      "status": "active",
+      "required_profile_tags": ["is_held_weapon"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_PROP_SOCKET_OFFSET_DRIFT",
+          "QA_PROP_HAND_CLIP_DETECTED"
+        ],
+        "vlm_visual_symptoms": [
+          "武器握柄偏離手掌中心、懸浮於掌外或因 Mixamo 0.01 骨架縮放造成尺寸縮小 100 倍"
+        ]
+      },
+      "original_vague_intent": "phase-07-pipeline-replan.md §2.4 & §5.2：透過 origin_offset_m 校準握點（如法杖 [0, 0, 0.18]），並於 BoneAttachment3D 以 1.0 / socket_scale 補償 0.01 骨架縮放。",
+      "parameters": {
+        "max_grip_offset_error_m": { "default": 0.008, "min": 0.003, "max": 0.015, "unit": "m" },
+        "compensate_parent_socket_scale": { "default": true, "type": "boolean" }
+      },
+      "execution_action": {
+        "executor": "blender_python_and_godot",
+        "scripts": [
+          "tools/blender/prep_prop.py",
+          "game/player/pilot_avatar.gd::_attach_prop"
+        ],
+        "summary": "將握把幾何中心歸齊 grip_center 並於 Godot 端補償骨架縮放，確認握拳特寫零穿掌零偏移。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_PROP_LOGIC_FOOTPRINT_FIT",
+      "stage": "normalize",
+      "status": "draft_v1_unverified",
+      "required_profile_tags": ["aligns_logic_footprint"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_PROP_FOOTPRINT_MISMATCH"
+        ],
+        "vlm_visual_symptoms": [
+          "障礙物外觀與 ArenaMap 邏輯碰撞框明顯錯位，導致玩家視覺穿牆或被空氣牆卡住"
+        ]
+      },
+      "original_vague_intent": "10-agy-props-addendum.md §2：模型底面須配合邏輯碰撞 logic_footprint，絕不反向修改遊戲邏輯碰撞。",
+      "parameters": {
+        "footprint_fit_tol_pct": { "default": 5.0, "min": 2.0, "max": 8.0, "unit": "pct" }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": ["tools/blender/normalize.py"],
+        "summary": "依配方 logic_footprint（box size 或 cylinder radius）將底面水平包圍盒對齊至 ±5% 誤差內，不附掛任何物理碰撞節點。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_PROP_MULTIMESH_DROP_LOD_AND_NO_SHADOW",
+      "stage": "conform_bake",
+      "status": "draft_v1_unverified",
+      "required_profile_tags": ["use_multimesh"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_PROP_DROP_TRIS_OVER_MULTIMESH_CAP",
+          "QA_PROP_DROP_SHADOW_ENABLED"
+        ],
+        "vlm_visual_symptoms": [
+          "掉落物總量達 1,200+ 時 MultiMesh 總面數暴增至百萬面或額外產生大量陰影繪製"
+        ]
+      },
+      "original_vague_intent": "05-art-direction.md §5：掉落物（魂晶／碎銀／烤肉）於 MultiMesh 明確使用約 300 面網格並維持不投影。",
+      "parameters": {
+        "multimesh_tris_target": { "default": 300, "min": 180, "max": 450, "unit": "tris" },
+        "cast_shadow": { "default": false, "type": "boolean" },
+        "tex_px": { "default": 512, "min": 256, "max": 512, "unit": "px" }
+      },
+      "execution_action": {
+        "executor": "blender_python_and_godot",
+        "scripts": [
+          "tools/blender/conform.py",
+          "game/pickups/pickup_view.gd"
+        ],
+        "summary": "為掉落物產出 ~300 面專用 MultiMesh 網格與 512 ORM，於 Godot 關閉 cast_shadow 並保留品質色調參數。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    }
+  ]
+}

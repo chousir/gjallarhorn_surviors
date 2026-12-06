@@ -326,6 +326,62 @@ def ensure_rig_template(
     return tpl_path
 
 
+def _attach_hair_hat_shrink(
+    hair_obj: bpy.types.Object,
+    work_parts_root: pathlib.Path,
+    shared_dir: pathlib.Path,
+    skin_cfg: dict[str, Any],
+) -> dict[str, Any] | None:
+    """為髮型網格建立戴帽形變壓縮 Shape Key（hat_shrink），以實際貼合的頭飾與基底身體為參考。"""
+    hs_cfg = skin_cfg.get("hat_shrink", {})
+    if isinstance(hs_cfg, dict) and not hs_cfg.get("enabled", True):
+        return None
+    ref_id = hs_cfg.get("ref_headgear") if isinstance(hs_cfg, dict) else None
+    hat_blend: pathlib.Path | None = None
+    hat_obj_name = ""
+    if ref_id:
+        cand = work_parts_root / str(ref_id) / "lod" / f"{ref_id}_lod0.blend"
+        if cand.is_file():
+            hat_blend = cand
+            hat_obj_name = f"{ref_id}_lod0"
+    if hat_blend is None and work_parts_root.is_dir():
+        for hdir in sorted(work_parts_root.glob("headgear_*")):
+            cand = hdir / "lod" / f"{hdir.name}_lod0.blend"
+            if cand.is_file():
+                hat_blend = cand
+                hat_obj_name = f"{hdir.name}_lod0"
+                break
+    if hat_blend is None:
+        return None
+
+    hat_obj = nm.append_object(hat_blend, hat_obj_name, "_hat_shrink_ref_hat")
+    body_obj = None
+    body_skin = shared_dir / "body_head_skinned.blend"
+    body_lod = shared_dir / "body_head_lod0.blend"
+    if body_skin.is_file():
+        body_obj = nm.append_object(body_skin, "body_head", "_hat_shrink_ref_body")
+    elif body_lod.is_file():
+        body_obj = nm.append_object(body_lod, "body_head_lod0", "_hat_shrink_ref_body")
+
+    margin = float(hs_cfg.get("safety_margin_m", 0.0055)) if isinstance(hs_cfg, dict) else 0.0055
+    info = sb.build_hat_shrink_shape_key(
+        hair_obj,
+        hat_obj,
+        body_obj=body_obj,
+        key_name="hat_shrink",
+        safety_margin_m=margin,
+    )
+    info["ref_headgear"] = hat_blend.parent.parent.name
+
+    for tmp in (hat_obj, body_obj):
+        if tmp is not None:
+            me = tmp.data
+            bpy.data.objects.remove(tmp, do_unlink=True)
+            if me.users == 0:
+                bpy.data.meshes.remove(me, do_unlink=True)
+    return info
+
+
 def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1 :]
     recipe_path = pathlib.Path(argv[0]).resolve()
@@ -401,13 +457,21 @@ def main() -> int:
         w, worst = transfer_barycentric(mesh_obj, body_co, body_w, body_polys)
         st = set_weights(mesh_obj, bones, w, max_inf)
         st["position_match_max_mm"] = round(worst * 1000.0, 3)
+        # 權重精準對齊後，再將髮際線以內頭皮沿反法線內縮 3.5 mm（2～4 mm）並平滑衰減邊界，消除無帽露頭皮
+        recess_cfg = skin_cfg.get("scalp_recess", {})
+        if not isinstance(recess_cfg, dict) or recess_cfg.get("enabled", True):
+            report["scalp_recess"] = sb.recess_scalp_under_hairline(
+                mesh_obj,
+                depth_m=float(recess_cfg.get("depth_m", 0.0040)) if isinstance(recess_cfg, dict) else 0.0040,
+                smooth_rings=int(recess_cfg.get("smooth_rings", 4)) if isinstance(recess_cfg, dict) else 4,
+            )
         attach_to_rig(mesh_obj, arm)
         report["weights"] = st
         bpy.data.objects.remove(mbody, do_unlink=True)
         nm.pack_all_images()
         bpy.ops.wm.save_as_mainfile(filepath=str(shared_dir / "body_head_skinned.blend"))
         bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))
-        log(f"body_head 權重轉移完成：{st}")
+        log(f"body_head 權重轉移完成：{st} scalp_recess={report.get('scalp_recess')}")
 
     elif mode == "rigid":
         mesh_obj = nm.append_object(work / "lod" / f"{rid}_lod0.blend", f"{rid}_lod0", rid)
@@ -417,23 +481,30 @@ def main() -> int:
         w[:, bones.index(rigid_bone)] = 1.0
         st = set_weights(mesh_obj, bones, w, max_inf)
         st["rigid_bone"] = rigid_bone
+        if slot == "hair":
+            hat_info = _attach_hair_hat_shrink(mesh_obj, work.parent, shared_dir, skin_cfg)
+            if hat_info:
+                report["hat_shrink"] = hat_info
         attach_to_rig(mesh_obj, arm)
         report["weights"] = st
         bpy.data.objects.remove(mbody, do_unlink=True)
         nm.pack_all_images()
         bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))
-        log(f"{rid} 剛體綁定 {rigid_bone} 完成：{st}")
+        log(f"{rid} 剛體綁定 {rigid_bone} 完成：{st} hat_shrink={report.get('hat_shrink')}")
 
     elif mode == "hair_long":
         mesh_obj = nm.append_object(work / "lod" / f"{rid}_lod0.blend", f"{rid}_lod0", rid)
         mesh_obj.data.name = rid
         st = sb.weight_long_hair(arm, mesh_obj, skin_cfg, max_inf=max_inf)
+        hat_info = _attach_hair_hat_shrink(mesh_obj, work.parent, shared_dir, skin_cfg)
+        if hat_info:
+            report["hat_shrink"] = hat_info
         attach_to_rig(mesh_obj, arm)
         report["weights"] = st
         bpy.data.objects.remove(mbody, do_unlink=True)
         nm.pack_all_images()
         bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))
-        log(f"{rid} 長髮次級骨綁定完成：{st}")
+        log(f"{rid} 長髮次級骨綁定完成：{st} hat_shrink={report.get('hat_shrink')}")
 
     else:
         mesh_obj = nm.append_object(work / "lod" / f"{rid}_lod0.blend", f"{rid}_lod0", rid)

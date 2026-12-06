@@ -1,0 +1,699 @@
+{
+  "schema_version": "1.0",
+  "domain": "character",
+  "description": "角色管線條件觸發修復規則庫（全數以相對比例、拓撲邊界或安全區間參數化，禁止寫死單一角色絕對座標）",
+  "global_policy": {
+    "default_max_retries": 3,
+    "default_rollback_on_regression": true,
+    "require_profile_tag_match": true,
+    "disallow_hardcoded_character_coords": true,
+    "qa_manifest_ref": "${PROJECT}/pipelines/character/Godot_Character_QA.json"
+  },
+  "rules": [
+    {
+      "rule_id": "RULE_HAIR_HAT_SHRINK_BLENDSHAPE",
+      "stage": "skin",
+      "status": "active",
+      "required_profile_tags": ["has_hair", "has_headgear"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_HAIR_HAT_ISOLATED_CHUNK",
+          "QA_HAIR_HAT_POKE_NONZERO",
+          "QA_HAIR_HAT_CLEARANCE_LOW",
+          "QA_HAIR_HAT_SHRINK_KEY_MISSING"
+        ],
+        "vlm_visual_symptoms": [
+          "戴帽後臉頰兩側鬢角中段消失，形成懸空在臉上的斷髮孤塊",
+          "正面帽簷扣環下方或後帽簷處出現頭髮穿透帽體"
+        ]
+      },
+      "original_vague_intent": "08-asset-pipeline.md §4.4:207 & phase-07-pipeline-replan.md §5.3:655：原本以帽線高度平面輸出 cap_line_mask 並用 shader discard 隱藏帽線以上像素，導致側鬢被攔腰切斷成懸空碎片與帽簷微穿模。",
+      "parameters": {
+        "shape_key_name": {
+          "default": "hat_shrink",
+          "type": "string"
+        },
+        "safety_margin_m": {
+          "default": 0.0055,
+          "min": 0.0030,
+          "max": 0.0080,
+          "unit": "m",
+          "relative_to": "hat_outer_shell"
+        },
+        "side_guard_below_top_ratio": {
+          "default": 0.126,
+          "min": 0.105,
+          "max": 0.145,
+          "unit": "m_per_1.7m_height",
+          "relative_to": "head_top_z - ratio * (height_m / 1.70)"
+        },
+        "side_transition_band_ratio": {
+          "default": 0.050,
+          "min": 0.035,
+          "max": 0.070,
+          "unit": "m_per_1.7m_height",
+          "relative_to": "height_m / 1.70"
+        },
+        "neck_guard_below_top_ratio": {
+          "default": 0.166,
+          "min": 0.145,
+          "max": 0.185,
+          "unit": "m_per_1.7m_height",
+          "relative_to": "head_top_z - ratio * (height_m / 1.70)"
+        },
+        "neck_guard_min_hat_gap_m": {
+          "default": 0.0045,
+          "min": 0.0030,
+          "max": 0.0060,
+          "unit": "m",
+          "relative_to": "hat_outer_shell"
+        },
+        "laplacian_smooth_iters": {
+          "default": 6,
+          "min": 4,
+          "max": 10,
+          "unit": "iterations"
+        },
+        "disable_shader_cap_discard": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "execution_action": {
+        "executor": "blender_python_and_godot",
+        "scripts": [
+          "tools/blender/secondary_bones.py::build_hat_shrink_shape_key",
+          "tools/blender/skin_transfer.py::_attach_hair_hat_shrink",
+          "tools/blender/export_gltf.py (export_morph=True, export_morph_normal=True)",
+          "game/player/pilot_avatar.gd::set_hide_crown (驅動 hat_shrink=1.0 並強制 hide_crown=0.0)"
+        ],
+        "summary": "嚴禁刪除或以 shader discard 隱藏頂點；改為建立 hat_shrink BlendShape 沿多頭心（頭蓋骨中心／中後部／Head 骨）將帽腔內頂點平滑內縮至帽殼內 >= safety_margin_m，並鎖定側鬢低於側保線之位移為 0 以維持單一連通拓撲。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_SCALP_RECESS_AND_SAFE_MASK",
+      "stage": "masks_eyes",
+      "status": "active",
+      "required_profile_tags": ["has_hair"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_SCALP_NOHAT_PENETRATION",
+          "QA_FOREHEAD_MASK_BLEED_TEXELS",
+          "QA_FOREHEAD_MASK_INSET_TOO_SMALL",
+          "QA_FOREHEAD_RGB_DARK_SPIKE"
+        ],
+        "vlm_visual_symptoms": [
+          "無帽正面頭頂分線或左上側露出底層膚色頭皮",
+          "前額髮際線下方（眉毛上方）裸露皮膚出現鋸齒狀黑邊或染黑污塊"
+        ]
+      },
+      "original_vague_intent": "08-asset-pipeline.md §4.2:159 & §4.4:214：「內側貼合頭皮並往外留一點空隙」、「頭髮在髮旋分線沒蓋滿的地方染成髮色就看不出來」；舊版用 Y/Z 硬切線＋整面光柵化＋512 模糊造成前額鋸齒黑塊。",
+      "parameters": {
+        "scalp_recess_depth_m": {
+          "default": 0.0040,
+          "min": 0.0020,
+          "max": 0.0045,
+          "unit": "m",
+          "relative_to": "body_head vertex -normal"
+        },
+        "scalp_recess_smooth_rings": {
+          "default": 4,
+          "min": 3,
+          "max": 6,
+          "unit": "rings"
+        },
+        "crown_hair_min_clearance_m": {
+          "default": 0.0020,
+          "min": 0.0015,
+          "max": 0.0035,
+          "unit": "m",
+          "relative_to": "recessed_scalp_surface"
+        },
+        "scalp_mask_resolution": {
+          "default": 1024,
+          "min": 1024,
+          "max": 2048,
+          "unit": "px"
+        },
+        "occlusion_ray_out_m": {
+          "default": 0.028,
+          "min": 0.020,
+          "max": 0.035,
+          "unit": "m",
+          "relative_to": "body_head_normal"
+        },
+        "hairline_3d_inset_m": {
+          "default": 0.0130,
+          "min": 0.0100,
+          "max": 0.0150,
+          "unit": "m",
+          "relative_to": "exterior_exposed_skin_kdtree"
+        },
+        "hairline_fade_m": {
+          "default": 0.0040,
+          "min": 0.0030,
+          "max": 0.0060,
+          "unit": "m"
+        },
+        "exterior_filter_voxel_m": {
+          "default": 0.0050,
+          "min": 0.0040,
+          "max": 0.0080,
+          "unit": "m"
+        },
+        "exterior_min_texels": {
+          "default": 500,
+          "min": 200,
+          "max": 1200,
+          "unit": "texels"
+        },
+        "uv_island_bleed_px": {
+          "default": 2,
+          "min": 1,
+          "max": 3,
+          "unit": "px"
+        },
+        "shader_scalp_dark_cap_rgb": {
+          "default": [0.055, 0.055, 0.065],
+          "min": [0.030, 0.030, 0.035],
+          "max": [0.090, 0.090, 0.100],
+          "unit": "linear_rgb"
+        }
+      },
+      "execution_action": {
+        "executor": "blender_python_and_godot",
+        "scripts": [
+          "tools/blender/secondary_bones.py::recess_scalp_under_hairline",
+          "tools/blender/fit_part.py::ensure_hair_crown_clearance",
+          "tools/blender/gen_masks.py::build_scalp_mask",
+          "game/player/character_body.gdshader (scalp_dark 壓暗＋smoothstep(0.15, 0.75))"
+        ],
+        "summary": "先於權重轉移後將髮際線以內頭皮沿反法線內縮 2～4 mm（臉與雙耳邊界依相對身高鎖死為 0）並補足極局部髮縫淨空；嚴禁 Y/Z 高度硬切線與頂點色染色，改用 1024² 逐 texel 多視角（65 前斜＋36 後上）完全遮蔽判定＋外部裸露連通分量濾除＋3D KDTree 自實際髮際線向內安全內縮 10～15 mm，以 np.minimum.at 保守聚合杜絕前額滲色。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_CHEST_STRANDS_WEIGHT_AND_TRAIL",
+      "stage": "anim_build",
+      "status": "active",
+      "required_profile_tags": ["has_long_hair", "has_chest_strands"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_HAIR_FORBIDDEN_ARM_WEIGHTS",
+          "QA_HAIR_WEIGHT_HYGIENE_FAIL",
+          "QA_FRONT_BRAID_NEGATIVE_PITCH",
+          "QA_FRONT_BRAID_HORIZONTAL_KICK"
+        ],
+        "vlm_visual_symptoms": [
+          "跑步手臂前擺時，胸前兩側辮子被水平拉向正前方並出現不自然鋸齒波浪扭曲",
+          "前側髮束懸空前翹，違反跑步風阻應自然下垂或微向後飄的物理方向"
+        ]
+      },
+      "original_vague_intent": "本對話 Step 5：先前為避胸而對 HairFrontL/R 烘焙 -27.7° 負 X 前抬，且鎖骨過渡帶僅 6 cm，導致跑步時胸前雙辮被拉成水平鋸齒橋。",
+      "parameters": {
+        "forbidden_bone_substrings": {
+          "default": ["Shoulder", "Clavicle", "Arm", "ForeArm", "Hand"],
+          "type": "string_array"
+        },
+        "allowed_bone_suffixes": {
+          "default": ["Head", "Spine2", "HairBackUpper", "HairBackLower", "HairFrontL", "HairFrontR"],
+          "type": "string_array"
+        },
+        "front_blend_top_above_neck_ratio": {
+          "default": 0.235,
+          "min": 0.160,
+          "max": 0.280,
+          "unit": "ratio_of_head_span",
+          "relative_to": "neck_z + ratio * (head_top_z - neck_z)"
+        },
+        "front_blend_bottom_below_neck_ratio": {
+          "default": 0.162,
+          "min": 0.120,
+          "max": 0.240,
+          "unit": "ratio_of_head_span",
+          "relative_to": "neck_z - ratio * (head_top_z - neck_z)"
+        },
+        "weight_smooth_iters": {
+          "default": 12,
+          "min": 8,
+          "max": 16,
+          "unit": "iterations"
+        },
+        "max_bone_influences": {
+          "default": 4,
+          "min": 1,
+          "max": 4,
+          "unit": "bones"
+        },
+        "weight_clean_min": {
+          "default": 0.01,
+          "min": 0.005,
+          "max": 0.02,
+          "unit": "weight"
+        },
+        "baked_front_pitch_min_deg": {
+          "default": 1.0,
+          "min": 0.0,
+          "max": 4.0,
+          "unit": "deg",
+          "relative_to": "+X backward wind trail (negative X strictly forbidden)"
+        },
+        "baked_front_pitch_run_deg": {
+          "default": 3.0,
+          "min": 1.5,
+          "max": 8.0,
+          "unit": "deg"
+        },
+        "baked_front_yaw_max_deg": {
+          "default": 14.0,
+          "min": 8.0,
+          "max": 16.0,
+          "unit": "deg"
+        },
+        "baked_front_roll_max_deg": {
+          "default": 9.5,
+          "min": 5.0,
+          "max": 11.5,
+          "unit": "deg"
+        },
+        "optional_spring_bone_mode": {
+          "note": "僅當 profile.hair_physics_mode == 'spring_bone' 時啟用（本案預設採離線烘焙次級骨、不使用 SpringBoneSimulator3D）",
+          "stiffness": { "default": 0.75, "min": 0.55, "max": 0.95 },
+          "drag": { "default": 0.65, "min": 0.45, "max": 0.90 },
+          "gravity_scale": { "default": 1.2, "min": 1.0, "max": 2.0 },
+          "chest_collider_radius_scale": { "default": 0.85, "min": 0.70, "max": 0.95 }
+        }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": [
+          "tools/blender/secondary_bones.py::weight_long_hair",
+          "tools/blender/secondary_bones.py::bake_hair_bones"
+        ],
+        "summary": "強制濾除所有手臂／肩膀骨骼群組，僅允許 Head／Spine2／專屬 Hair* 骨骼；對鎖骨段採相對頭高寬過渡帶與 12 輪拓撲平滑，最後嚴格執行 Limit Total (4) → Clean (0.01) → Normalize All (1.0)。烘焙階段嚴禁任何負 X 前抬，僅以正向後飄 pitch (>= +1.0°)、鎖骨收貼 yaw 與外貼胸廓 roll 避讓。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_LONG_HAIR_DAMPED_BACK_BAKE",
+      "stage": "anim_build",
+      "status": "active",
+      "required_profile_tags": ["has_long_hair"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_HAIR_CROWN_WEIGHT_BLEED",
+          "QA_HAIR_LOOP_SEAM_JUMP",
+          "QA_HAIR_JELLY_SWING_EXCESSIVE"
+        ],
+        "vlm_visual_symptoms": [
+          "跑步時整陀長髮呈果凍波浪劇烈甩動或循環接縫硬跳",
+          "待機或施法時長髮無故抖動，耳上與太陽穴髮根被次級骨拉動變形"
+        ]
+      },
+      "original_vague_intent": "08-asset-pipeline.md §4.4:206 & phase-07-pipeline-replan.md §6.4:735：「過肩長髮段平滑過渡至上背避開衣領穿模，保持自然下垂並留出背部淨空」；舊版逐格 is_fast > 20° 硬門檻導致單格暴跳 13.4°/f。",
+      "parameters": {
+        "crown_rigid_lock_above_neck_ratio": {
+          "default": 0.289,
+          "min": 0.240,
+          "max": 0.350,
+          "unit": "ratio_of_head_span",
+          "relative_to": "neck_z + ratio * (head_top_z - neck_z) (100% Head rigid)"
+        },
+        "run_factor_stride_p90_range_deg": {
+          "default": [30.0, 70.0],
+          "min": [20.0, 55.0],
+          "max": [40.0, 85.0],
+          "unit": "deg"
+        },
+        "back_upper_base_lift_run_deg": {
+          "default": 12.5,
+          "min": 8.0,
+          "max": 18.0,
+          "unit": "deg"
+        },
+        "back_upper_osc_amp_deg": {
+          "default": 1.0,
+          "min": 0.4,
+          "max": 2.0,
+          "unit": "deg"
+        },
+        "back_lower_osc_amp_deg": {
+          "default": 1.75,
+          "min": 0.6,
+          "max": 3.0,
+          "unit": "deg"
+        },
+        "envelope_smooth_passes": {
+          "default": 8,
+          "min": 6,
+          "max": 12,
+          "unit": "passes"
+        },
+        "declip_back_weight_min": {
+          "default": 0.45,
+          "min": 0.35,
+          "max": 0.60,
+          "unit": "weight"
+        }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": [
+          "tools/blender/secondary_bones.py::weight_long_hair",
+          "tools/blender/secondary_bones.py::bake_hair_bones"
+        ],
+        "summary": "強制耳上與頭頂全周 100% 鎖死給 mixamorig:Head；以整段動作跨步 90 百分位連續計算 run_factor 取代逐格硬門檻，結合高剛性穩定風阻後掠角、克制延遲尾段擺動與循環平滑包絡，確保循環接縫誤差 <= 0.1°。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_HAIR_FACE_EAR_DECLIP",
+      "stage": "normalize_fit",
+      "status": "active",
+      "required_profile_tags": ["has_long_hair"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_HAIR_IN_CHEEK_EAR_CLIP",
+          "QA_PART_MATERIAL_BACKFACE_BLACK"
+        ],
+        "vlm_visual_symptoms": [
+          "側面臉頰、下顎或耳周出現髮片穿臉糊塊、鋸齒黑斑或背面渲染成死黑"
+        ]
+      },
+      "original_vague_intent": "phase-07-pipeline-replan.md §4.1:562：僅對頭髮做剛體縮放掃描，未處理側面鬢角局部穿入臉頰與耳朵，且單面渲染使內側髮片背面變黑。",
+      "parameters": {
+        "face_ear_clearance_m": {
+          "default": 0.0045,
+          "min": 0.0030,
+          "max": 0.0070,
+          "unit": "m",
+          "relative_to": "head_surface_normal"
+        },
+        "voxel_size_m": {
+          "default": 0.0080,
+          "min": 0.0050,
+          "max": 0.0120,
+          "unit": "m"
+        },
+        "local_smooth_radius_m": {
+          "default": 0.0240,
+          "min": 0.0150,
+          "max": 0.0350,
+          "unit": "m"
+        },
+        "part_shader_cull_disabled": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "execution_action": {
+        "executor": "blender_python_and_godot",
+        "scripts": [
+          "tools/blender/fit_part.py::declip_hair_face_ears",
+          "game/player/character_part.gdshader (render_mode cull_disabled)"
+        ],
+        "summary": "以體素鄰域體積保持演算法將臉頰／耳周侵入頂點平滑外推至頭面外 +4.5 mm，並於部件著色器啟用雙面渲染避免空心髮片內面發黑。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_BAKE_BLACK_HOLE_INPAINT",
+      "stage": "conform_bake",
+      "status": "active",
+      "required_profile_tags": ["has_baked_head"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_HEAD_BAKE_PURE_BLACK_HOLES"
+        ],
+        "vlm_visual_symptoms": [
+          "嘴唇中央、下顎或前頸皮膚出現孤立純黑點或 UV 接縫黑裂點"
+        ]
+      },
+      "original_vague_intent": "phase-07-pipeline-replan.md §4.1:564：Cycles 高模烘焙在嘴唇細縫與脖子接縫偶爾射線未命中，留下純黑像素點。",
+      "parameters": {
+        "dark_luma_thresh": {
+          "default": 0.015,
+          "min": 0.008,
+          "max": 0.025,
+          "unit": "linear_rgb_max"
+        },
+        "inpaint_iters": {
+          "default": 16,
+          "min": 8,
+          "max": 32,
+          "unit": "iterations"
+        },
+        "sync_channels": {
+          "default": ["color", "orm", "normal"],
+          "type": "string_array"
+        }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": [
+          "tools/blender/conform.py::_inpaint_black_bake_holes"
+        ],
+        "summary": "對頭身烘焙貼圖中 max(R,G,B) < dark_luma_thresh 的漏烤純黑點，以 8 鄰域有效像素迭代填補並同步修補 ORM 與法線圖。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_DARK_HAIR_SATIN_SHADING",
+      "stage": "godot_material",
+      "status": "active",
+      "required_profile_tags": ["has_hair", "has_dark_hair"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_HAIR_CRUSHED_BLACK_RATIO",
+          "QA_HAIR_LUMA_SPAN_FLAT"
+        ],
+        "vlm_visual_symptoms": [
+          "深黑長髮背光面或帽簷陰影下糊成一團死黑、看不見編髮紋理",
+          "拉低粗糙度後頭髮出現濕亮塑膠反光"
+        ]
+      },
+      "original_vague_intent": "phase-07-pipeline-replan.md §5.3:654：淺灰頭髮直接以 tint_ref_luma=0.48 乘上 #1c1b20，因線性亮度中位實為 0.25 導致 2× 壓暗與死黑塌陷。",
+      "parameters": {
+        "hair_mode": { "default": 1.0, "min": 1.0, "max": 1.0 },
+        "tint_ref_luma": { "default": 0.25, "min": 0.20, "max": 0.32, "unit": "linear_luma" },
+        "detail_contrast": { "default": 1.55, "min": 1.20, "max": 1.80, "unit": "multiplier" },
+        "hair_albedo_floor": { "default": 0.022, "min": 0.015, "max": 0.035, "unit": "linear_rgb" },
+        "roughness_scale": { "default": 0.76, "min": 0.65, "max": 0.85, "unit": "multiplier" },
+        "roughness_min": { "default": 0.48, "min": 0.42, "max": 0.55, "unit": "roughness" },
+        "roughness_max": { "default": 0.64, "min": 0.58, "max": 0.72, "unit": "roughness" },
+        "specular_level": { "default": 0.50, "min": 0.40, "max": 0.60 },
+        "normal_depth": { "default": 1.20, "min": 1.00, "max": 1.40 },
+        "hair_sheen": { "default": 0.10, "min": 0.05, "max": 0.15 },
+        "hair_sheen_roughness": { "default": 0.54, "min": 0.48, "max": 0.65 },
+        "ao_floor": { "default": 0.42, "min": 0.38, "max": 0.48 },
+        "default_obsidian_tint_hex": { "default": "#23222a", "type": "hex_color" }
+      },
+      "execution_action": {
+        "executor": "godot_shader",
+        "scripts": [
+          "game/player/character_part.gdshader (opt-in hair_mode=1.0)",
+          "game/player/pilot_avatar.gd::_apply_hair_shading_preset"
+        ],
+        "summary": "僅對 slot == 'hair' 啟用柔緞著色預設：以實際線性中位亮度 0.25 校準染色參考，拉開編髮凹凸微對比並以粗糙度 0.48～0.64＋柔和 sheen 取代濕亮清漆反光。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_GARMENT_LIMB_REPOSE",
+      "stage": "normalize_fit",
+      "status": "active",
+      "required_profile_tags": ["has_modular_garments"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_REF_POSE_ANGLE_DIFF_WARN",
+          "QA_GARMENT_SLEEVE_RESIDUAL_HIGH"
+        ],
+        "vlm_visual_symptoms": [
+          "服裝袖子或褲管與基底身體手臂／腿部夾角偏移超過 5°，造成穿模或手腕歪斜"
+        ]
+      },
+      "original_vague_intent": "08-asset-pipeline.md §4.1:150 & §4.6:279：「姿勢差超過 5° 給使用者確認；不重生時組裝腳本繞肩／髖關節把袖子褲管轉過去」。",
+      "parameters": {
+        "pose_diff_warn_deg": { "default": 5.0, "min": 3.0, "max": 8.0, "unit": "deg" },
+        "max_residual_after_repose_deg": { "default": 3.0, "min": 1.5, "max": 5.0, "unit": "deg" },
+        "shoulder_below_top_ratio": {
+          "default": 0.31,
+          "min": 0.28,
+          "max": 0.34,
+          "unit": "m_per_1.7m_height",
+          "relative_to": "height_m / 1.70"
+        },
+        "hip_height_ratio": { "default": 0.53, "min": 0.49, "max": 0.56, "unit": "ratio_of_height_m" }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": [
+          "tools/tripo/check_pose.py",
+          "tools/blender/fit_part.py::repose_sleeves",
+          "tools/blender/fit_part.py::repose_legs"
+        ],
+        "summary": "依基底身體各高度層外側中心線重算袖筒／褲管軸向，繞相對肩／髖樞軸平滑旋轉對齊並線性修正手腕前後 Y 偏移。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_GARMENT_HYBRID_SKIN_WEIGHT",
+      "stage": "skin",
+      "status": "active",
+      "required_profile_tags": ["has_modular_garments"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_GARMENT_CROSS_LIMB_PULL",
+          "QA_SKIN_POKE_THROUGH_GARMENT"
+        ],
+        "vlm_visual_symptoms": [
+          "寬袖口抓到大腿權重被拉扯，或抬手時肋骨側布料跟著手臂拉開露皮膚"
+        ]
+      },
+      "original_vague_intent": "08-asset-pipeline.md §4.6:296：「離皮膚 2 cm 內取最近身體面、4 cm 外用部位規則，中間線性混合、只對遠帶平滑」。",
+      "parameters": {
+        "near_skin_m": { "default": 0.020, "min": 0.015, "max": 0.030, "unit": "m" },
+        "far_skin_m": { "default": 0.040, "min": 0.030, "max": 0.055, "unit": "m" },
+        "max_influences": { "default": 4, "min": 1, "max": 4, "unit": "bones" }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": [
+          "tools/blender/skin_transfer.py (mode='hybrid_skin_region')"
+        ],
+        "summary": "以近皮重心內插＋遠皮骨段分區過濾混合轉移權重，杜絕寬袖抓腿與側胸抓臂，最後強制 Limit Total (4) 與 Normalize All。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_SKIRT_SECONDARY_BONES",
+      "stage": "anim_build",
+      "status": "active",
+      "required_profile_tags": ["has_skirt_panels"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_LEG_POKE_EXCEEDS_BASELINE",
+          "QA_SKIRT_STRETCH_EXCEEDS_BASELINE"
+        ],
+        "vlm_visual_symptoms": [
+          "跑步抬腿時膝蓋或大腿穿出長袍前片／圍裙，或前襬交界處撕裂反折"
+        ]
+      },
+      "original_vague_intent": "phase-07-pipeline-replan.md §6.4:728-735：「長下襬加裙片骨跟隨膝蓋與腳踝、交界帶要寬要平滑、低權重裁除；褲類下衣一律不得分配裙片骨權重」。",
+      "parameters": {
+        "far_cm": { "default": [2.5, 6.0], "min": [2.0, 4.5], "max": [3.5, 8.0], "unit": "cm" },
+        "height_cm": { "default": [10.0, -4.0], "min": [6.0, -6.0], "max": [14.0, -2.0], "unit": "cm", "relative_to": "hip_bone_z" },
+        "knee_blend_cm": { "default": 8.0, "min": 5.0, "max": 12.0, "unit": "cm" },
+        "hang": { "default": 0.76, "min": 0.65, "max": 0.88 },
+        "smooth_iter": { "default": 14, "min": 8, "max": 20, "unit": "iterations" },
+        "weight_smooth_iter": { "default": 10, "min": 6, "max": 16, "unit": "iterations" },
+        "prune_min": { "default": 0.02, "min": 0.01, "max": 0.03, "unit": "weight" }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": [
+          "tools/blender/secondary_bones.py::ensure_skirt_bones",
+          "tools/blender/secondary_bones.py::weight_skirt",
+          "tools/blender/secondary_bones.py::bake_skirt"
+        ],
+        "summary": "僅於 has_skirt_panels 角色之長下襬部件套用裙片骨權重（褲類嚴禁分配），離線逐格依膝／踝最前與最後角度烘焙共用曲線並裁除 < prune_min 雜散權重。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_ANIM_ARM_DECLIP_UNION",
+      "stage": "anim_build",
+      "status": "active",
+      "required_profile_tags": ["has_modular_garments"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_ARM_IN_CLOTH_EXCEEDS_BASELINE",
+          "QA_PROP_HIT_FRAMES_NONZERO"
+        ],
+        "vlm_visual_symptoms": [
+          "揮手或攻擊動作時手臂、手掌、法杖或盾牌穿入法袍或最厚套裝組合"
+        ]
+      },
+      "original_vague_intent": "08-asset-pipeline.md §4.6:306 & phase-07-pipeline-replan.md §6.3:697：「自動解穿模只給揮手幅度大的動作，陷進去 1.5 cm 以上才推，且須以 combo_matrix 全部上下衣幾何聯集作避讓目標」。",
+      "parameters": {
+        "min_penetration_trigger_m": { "default": 0.015, "min": 0.010, "max": 0.022, "unit": "m" },
+        "default_arm_out_deg": { "default": 4.0, "min": 2.0, "max": 9.0, "unit": "deg" },
+        "use_all_garments_union": { "default": true, "type": "boolean" }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": [
+          "tools/blender/pose_fix.py::declip_arms"
+        ],
+        "summary": "僅針對揮動類動作（attack 等）啟用，取配方所有上衣與下衣的幾何聯集為碰撞體，深度超過門檻才外推避免待機被推成稻草人。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_REALISTIC_EYES_SHADER",
+      "stage": "masks_eyes",
+      "status": "active",
+      "required_profile_tags": ["has_realistic_face"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_EYE_MASK_MISSING",
+          "QA_EYE_METADATA_INVALID"
+        ],
+        "vlm_visual_symptoms": [
+          "近拍臉部呈人偶死魚眼（無視角角膜高光、無角膜緣深環、呆滯凝視不眨眼）"
+        ]
+      },
+      "original_vague_intent": "phase-07-pipeline-replan.md §4.1:565 & §5.3:652：「消除人偶死魚眼（Phase 1 寫實活眼著色＋微眼動＋自然眨眼；不足才啟用 Phase 2 獨立雙層眼球）」。",
+      "parameters": {
+        "blink_interval_sec": { "default": [2.4, 5.4], "min": [1.5, 4.0], "max": [3.5, 7.0], "unit": "sec" },
+        "double_blink_chance": { "default": 0.22, "min": 0.10, "max": 0.35 },
+        "gaze_range_uv": { "default": [0.045, 0.025], "min": [0.020, 0.010], "max": [0.065, 0.035], "unit": "uv" },
+        "phase2_separate_eyeballs_fallback": { "default": false, "type": "boolean" }
+      },
+      "execution_action": {
+        "executor": "blender_python_and_godot",
+        "scripts": [
+          "tools/blender/gen_eyes.py",
+          "game/player/character_body.gdshader (角膜視角高光／Limbal Ring／焦散／微眼動／眨眼)",
+          "game/player/pilot_avatar.gd (非線性眨眼與微眼動驅動)"
+        ],
+        "summary": "自動定位雙眼虹膜中心與半徑輸出 eyes.json 與無損眼罩，由身體著色器與 PilotAvatar 驅動寫實角膜反光、微眼動與自然眨眼。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_CAPE_RESERVED_V1_1",
+      "stage": "anim_build",
+      "status": "reserved_v1_1",
+      "required_profile_tags": ["has_cape"],
+      "trigger_condition": {
+        "assertion_fail_codes": ["QA_CAPE_BACK_CLIP"],
+        "vlm_visual_symptoms": ["披風與背部或長髮互相穿模（v1.0 不包含披風，本卡片僅作架構預留）"]
+      },
+      "original_vague_intent": "08-asset-pipeline.md §4.4:208：兜帽與披風延後至 v1.1，未來納入時須以獨立後頸層次與次級骨處理。",
+      "parameters": {
+        "enabled": { "default": false, "type": "boolean" }
+      },
+      "execution_action": {
+        "executor": "none",
+        "scripts": [],
+        "summary": "v1.1 預留鉤子，v1.0 禁止啟用。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    }
+  ]
+}

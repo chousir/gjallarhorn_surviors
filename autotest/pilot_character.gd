@@ -77,6 +77,10 @@ func run() -> void:
 	elif args.has("sheet"):
 		await _sheet()
 	elif args.has("at"):
+		if args.has("hair"):
+			_avatar.equip_part("hair", str(args["hair"]))
+		if args.has("hat"):
+			_avatar.set_headgear_visible(str(args["hat"]) == "1")
 		var spec: PackedStringArray = str(args["at"]).split(":")
 		var clip: String = spec[0]
 		var seconds: float = (float(spec[1]) - 1.0) / CLIP_FPS

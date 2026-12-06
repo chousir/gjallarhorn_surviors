@@ -9,6 +9,11 @@
     "recipe": "${PROJECT}/recipes/characters/player_f_mage.json",
     "review_dir": "${PROJECT}/.artifacts/asset_review/player_f_mage"
   },
+  "modular_docs": {
+    "core": "${PROJECT}/pipelines/character/Core_Character_Pipeline.md",
+    "fix_rules": "${PROJECT}/pipelines/character/Character_Fix_Rules.json",
+    "qa_manifest": "${PROJECT}/pipelines/character/Godot_Character_QA.json"
+  },
   "budget": {
     "character_lod0_tris": [25000, 42000],
     "parts_lod0_tris": {
@@ -60,7 +65,21 @@
     "normal_blue_mean_min": 0.7,
     "bake_margin_px": 16,
     "delight_black_v_max": 0.05,
-    "delight_black_frac_warn": 0.03
+    "delight_black_frac_warn": 0.03,
+    "hair_satin_defaults": {
+      "hair_mode": 1.0,
+      "tint_ref_luma": 0.25,
+      "detail_contrast": 1.55,
+      "hair_albedo_floor": 0.022,
+      "roughness_scale": 0.76,
+      "roughness_min": 0.48,
+      "roughness_max": 0.64,
+      "specular_level": 0.5,
+      "normal_depth": 1.2,
+      "hair_sheen": 0.1,
+      "hair_sheen_roughness": 0.54,
+      "ao_floor": 0.42
+    }
   },
   "rig_rules": {
     "height_m": 1.7,
@@ -134,8 +153,9 @@
       "max_shield_hits_pass": 0,
       "max_shield_hits_fail": 3,
       "max_hair_cap_poke_pct": 0.0,
-      "max_hair_in_body_pct_pass": 1.5,
-      "max_hair_in_body_pct_fail": 3.0,
+      "max_hair_in_body_pct_pass": 2.5,
+      "max_hair_in_body_pct_fail": 4.0,
+      "hair_in_body_note": "前辮取消負 X 懸空前抬後自然貼靠衣面，內側輕觸為 1.5%～2.3%（佔全髮 <0.5%），外露穿模須為 0",
       "posture": {
         "standing_lean_deg": [-6.0, 8.0],
         "loco_lean_deg": [0.0, 14.0],

@@ -268,7 +268,7 @@ func _mount_part(slot: String, part_id: String) -> bool:
 	_active_part_ids[slot] = part_id
 	var meta_doc: Dictionary = _load_part_meta(part_id)
 	_part_meta[slot] = meta_doc
-	var pmat: ShaderMaterial = _make_part_material(mesh_inst, part_id, meta_doc)
+	var pmat: ShaderMaterial = _make_part_material(mesh_inst, part_id, meta_doc, slot)
 	mesh_inst.material_override = pmat
 	part_materials[slot] = pmat
 	var hide_path: String = PARTS_DIR + "%s_mask_hide.png" % part_id
@@ -383,9 +383,15 @@ func _sync_headgear_hair_mode() -> void:
 	set_hide_crown(_headgear_visible and mode == "cap")
 
 
-## 切換髮型的帽線裁切（cap 模式頭飾用）。
+## 切換髮型的戴帽壓縮形變（優先使用 hat_shrink BlendShape 保持拓撲連續；無形變鍵時才退回帽線裁切）。
 func set_hide_crown(on: bool) -> void:
-	if part_materials.has("hair"):
+	var hair_mesh: MeshInstance3D = parts.get("hair", null) as MeshInstance3D
+	var bs_idx: int = hair_mesh.find_blend_shape_by_name("hat_shrink") if hair_mesh != null else -1
+	if bs_idx >= 0:
+		hair_mesh.set_blend_shape_value(bs_idx, 1.0 if on else 0.0)
+		if part_materials.has("hair"):
+			part_materials["hair"].set_shader_parameter("hide_crown", 0.0)
+	elif part_materials.has("hair"):
 		part_materials["hair"].set_shader_parameter("hide_crown", 1.0 if on else 0.0)
 
 
@@ -687,7 +693,7 @@ func _attach_shield() -> void:
 
 ## 可穿戴部件材質：共用 character_part.gdshader，讀取 glTF PBR 貼圖、cap／dye 遮罩與預設染色。
 func _make_part_material(
-	mesh_inst: MeshInstance3D, part_id: String, meta_doc: Dictionary = {}
+	mesh_inst: MeshInstance3D, part_id: String, meta_doc: Dictionary = {}, slot: String = ""
 ) -> ShaderMaterial:
 	var source: BaseMaterial3D = mesh_inst.mesh.surface_get_material(0) as BaseMaterial3D
 	var material: ShaderMaterial = ShaderMaterial.new()
@@ -709,6 +715,19 @@ func _make_part_material(
 	if def_tint is String and not (def_tint as String).is_empty():
 		material.set_shader_parameter("tint", Color.html(def_tint as String))
 		material.set_shader_parameter("tint_strength", 1.0)
+	if slot == "hair":
+		# 烘焙髮貼圖線性亮度中位數為 0.25，對齊染色基準避免暗部塌陷，並以柔緞絲光取代死黑與塑膠反光
+		material.set_shader_parameter("hair_mode", 1.0)
+		material.set_shader_parameter("tint_ref_luma", 0.25)
+		material.set_shader_parameter("detail_contrast", 1.55)
+		material.set_shader_parameter("roughness_scale", 0.76)
+		material.set_shader_parameter("roughness_min", 0.48)
+		material.set_shader_parameter("roughness_max", 0.64)
+		material.set_shader_parameter("specular_level", 0.50)
+		material.set_shader_parameter("normal_depth", 1.20)
+		material.set_shader_parameter("hair_sheen", 0.10)
+		material.set_shader_parameter("hair_sheen_roughness", 0.54)
+		material.set_shader_parameter("hair_albedo_floor", 0.022)
 	return material
 
 

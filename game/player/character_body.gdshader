@@ -67,7 +67,9 @@ void fragment() {
 	}
 
 	vec3 base = texture(albedo_tex, sample_uv).rgb;
-	base = mix(base, hair_color, step(0.5, texture(scalp_mask, UV).r));
+	// 髮際線以內頭皮壓暗並過渡為接近髮根的深黑／深灰，防止極端視角從髮縫透出膚色
+	vec3 scalp_dark = min(hair_color * 0.72, vec3(0.055, 0.055, 0.065));
+	base = mix(base, scalp_dark, smoothstep(0.15, 0.75, texture(scalp_mask, UV).r));
 	vec3 orm = texture(orm_tex, UV).rgb;
 	float roughness = max(orm.g, roughness_min);
 	vec3 normal_map = texture(normal_tex, UV).rgb;
