@@ -77,7 +77,7 @@ def normalize_meshes(meshes: list[bpy.types.Object], front: str, height_m: float
         norm_v.append(nm.verts(obj))
     nv = np.vstack(norm_v)
     nlo, nhi = nv.min(0), nv.max(0)
-    # 估算軀幹／雙腳落地半徑（排除平舉手臂的外展寬度）
+    # 估算落地半徑：四足怪涵蓋前後腳掌跨距，雙足怪排除平舉手臂的外展寬度
     lower = nv[nv[:, 2] <= height_m * 0.45]
     if len(lower) > 10:
         footprint_r = float(np.percentile(np.linalg.norm(lower[:, :2], axis=1), 95))
@@ -192,18 +192,23 @@ def inspect_normal_blue_mean(img: bpy.types.Image) -> float:
     return round(float(arr[:, :, 2][valid].mean()), 3)
 
 
-def inspect_emissive_blue_eyes(img: bpy.types.Image) -> dict[str, Any]:
-    """量測 BaseColor 中明顯冰藍發光眼的像素比例（供 shader 發光門檻參考）。"""
+def inspect_emissive_pixels(img: bpy.types.Image) -> dict[str, Any]:
+    """量測 BaseColor 中冰藍眼與炙橘餘燼裂紋的像素比例（供 shader 發光門檻參考）。"""
     w, h = img.size
     buf = np.empty(w * h * 4, dtype=np.float32)
     img.pixels.foreach_get(buf)
     arr = buf.reshape(h, w, 4)
     r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
-    eye_mask = (b > 0.35) & ((b - r) > 0.15) & ((g - r) > 0.06)
-    cnt = int(eye_mask.sum())
+    blue_mask = (b > 0.35) & ((b - r) > 0.15) & ((g - r) > 0.06)
+    ember_mask = (r > 0.35) & ((r - b) > 0.20) & ((r - g) > 0.08)
+    bcnt = int(blue_mask.sum())
+    ecnt = int(ember_mask.sum())
+    total = max(w * h, 1)
     return {
-        "cyan_blue_px": cnt,
-        "cyan_blue_pct": round(cnt / max(w * h, 1) * 100.0, 4),
+        "cyan_blue_px": bcnt,
+        "cyan_blue_pct": round(bcnt / total * 100.0, 4),
+        "ember_orange_px": ecnt,
+        "ember_orange_pct": round(ecnt / total * 100.0, 4),
     }
 
 
@@ -253,13 +258,14 @@ def render_lod_compare(
 
     v0 = nm.verts(lod0)
     center = Vector(((v0[:, 0].min() + v0[:, 0].max()) * 0.5, (v0[:, 1].min() + v0[:, 1].max()) * 0.5, (v0[:, 2].min() + v0[:, 2].max()) * 0.5))
-    ortho_sz = float(v0[:, 2].max() - v0[:, 2].min()) * 1.18
+    span_xyz = float(max(v0[:, 0].max() - v0[:, 0].min(), v0[:, 1].max() - v0[:, 1].min(), v0[:, 2].max() - v0[:, 2].min()))
+    ortho_sz = span_xyz * 1.18
 
     tiles: list[pathlib.Path] = []
     for tag, obj in (("lod0", lod0), ("horde", horde)):
         obj.hide_render = False
         obj.hide_viewport = False
-        for vname, yaw, pitch in (("front", 0.0, 8.0), ("oblique", 40.0, 12.0), ("back", 180.0, 8.0)):
+        for vname, yaw, pitch in (("front", 0.0, 8.0), ("side", 75.0, 10.0), ("back", 180.0, 8.0)):
             yr, pr_rad = math.radians(yaw), math.radians(pitch)
             direction = Vector((math.sin(yr) * math.cos(pr_rad), -math.cos(yr) * math.cos(pr_rad), math.sin(pr_rad)))
             rr.make_camera(scene, center, direction, ortho_sz)
@@ -347,8 +353,8 @@ def main() -> int:
     )
     mat = lod0.data.materials[0]
     nrm_blue_mean = inspect_normal_blue_mean(mat.node_tree.nodes["normal"].image)
-    eye_info = inspect_emissive_blue_eyes(mat.node_tree.nodes["color"].image)
-    log(f"烘焙完成：AO={bake_info['ao']}，Normal B均值={nrm_blue_mean}，修補黑點={bake_info.get('inpainted_px', 0)}，藍眼像素={eye_info}")
+    eye_info = inspect_emissive_pixels(mat.node_tree.nodes["color"].image)
+    log(f"烘焙完成：AO={bake_info['ao']}，Normal B均值={nrm_blue_mean}，修補黑點={bake_info.get('inpainted_px', 0)}，自發光探測={eye_info}")
 
     # 怪群低模層：由 LOD0 保 UV 減面並共用單一材質貼圖
     horde, horde_steps = decimate_preserving_uv(lod0, f"{mid}_horde", horde_target)

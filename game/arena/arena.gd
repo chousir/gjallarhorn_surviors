@@ -633,9 +633,13 @@ func _update_swing(delta: float) -> void:
 
 ## 套用命令列的怪物 VAT 與陰影模式開關（情境可另外直接寫 EnemyView 靜態屬性）。
 static func _apply_mob_view_args() -> void:
+	var vat_prefix: String = MOB_VAT_ARG + "="
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == MOB_VAT_ARG:
 			EnemyView.vat_enabled = true
+		elif arg.begins_with(vat_prefix):
+			EnemyView.vat_enabled = true
+			EnemyView.vat_fallback_id = arg.substr(vat_prefix.length())
 		elif arg.begins_with(MOB_SHADOW_ARG_PREFIX):
 			EnemyView.shadow_mode = arg.substr(MOB_SHADOW_ARG_PREFIX.length())
 

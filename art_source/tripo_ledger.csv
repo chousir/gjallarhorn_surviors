@@ -12,3 +12,4 @@ date,idempotency_key,tool,task_id,model_id,reference_credits,balance_before,bala
 2026-11-28,shoes_robe_f-gen-mv-v1,tripo_multiview_to_model,01a22153-46a4-7375-88c4-e65ee365488f,01a22155-4469-79d9-8d5f-7a96a99f3d2d,40,,2870,試作第二批；參數同 hair_f_01；參考合計 150、實扣 120（和第一批相同）
 2026-11-29,body_head_f-import-lod0-v1,tripo_import_model,01a22568-1cb8-7ad9-aad7-de090b3fa1dc,01a22568-3877-7dcd-a3a2-b3fe834b2a96,0,2870,,匯入 LOD0 身體（body_head.glb，use_original_uv）
 2026-11-29,body_head_f-rig-mixamo-v1,tripo_rig_model,01a22569-b7a3-7144-a4ce-34d26e9f64bc,01a22569-f851-7933-b791-6cbd75a3c30b,20,2870,2850,biped、spec mixamo；和 Mixamo 自動綁骨比較
+2026-12-06,mob_charred_hound-gen-mv-v1,tripo_multiview_to_model,01a24b3e-7100-749b-a16e-839041bf358c,01a24b3f-f4d8-71ae-b978-408ced2ffa77,40,,,焦骨獵犬（四足）；hd v3.1-20260211、front/left/back、0 綁骨點數

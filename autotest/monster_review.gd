@@ -17,13 +17,12 @@ var _close_camera: Camera3D
 
 func run() -> void:
 	var monster_id: String = get_arg("monster", DEFAULT_MONSTER_ID)
+	var vat_id: String = get_arg("vat-id", monster_id)
 	var shadow_mode: String = get_arg("shadow", EnemyView.SHADOW_CSM)
-	if not check(
-		not EnemyView.vat_asset_dir(monster_id).is_empty(), "找得到怪物 VAT 資產：%s" % monster_id
-	):
+	if not check(not EnemyView.vat_asset_dir(vat_id).is_empty(), "找得到怪物 VAT 資產：%s" % vat_id):
 		return
 	EnemyView.vat_enabled = true
-	EnemyView.vat_fallback_id = ""
+	EnemyView.vat_fallback_id = vat_id if vat_id != monster_id else ""
 	EnemyView.shadow_mode = shadow_mode
 	Arena.map_override = MAP_ID
 	Arena.requested_class_id = "mage"
@@ -68,34 +67,79 @@ func run() -> void:
 
 	_arena.enemies.spawn(type_idx, anchor)
 	_enemy_view.review_yaw_override = 0.0
+	var h: float = maxf(asset.height_m, 0.5)
+	var mid_y: float = h * 0.50
+	var cam_y: float = h * 0.74
+	var dist_c: float = maxf(3.0, h * 2.15)
+	var death_anchor: Vector2 = anchor if h < 1.35 else (anchor + Vector2(0.0, -0.55))
 
 	await _capture_pose(
-		"01_idle_oblique_side", EnemyView.CLIP_IDLE, 0.30, anchor, 42.0, 3.4, 1.25, 0.85
+		"01_idle_oblique_side", EnemyView.CLIP_IDLE, 0.30, anchor, 42.0, dist_c, cam_y, mid_y
 	)
-	await _capture_pose("02_move_loop_00", EnemyView.CLIP_MOVE, 0.00, anchor, 72.0, 3.4, 1.15, 0.82)
-	await _capture_pose("03_move_loop_25", EnemyView.CLIP_MOVE, 0.25, anchor, 72.0, 3.4, 1.15, 0.82)
-	await _capture_pose("04_move_loop_50", EnemyView.CLIP_MOVE, 0.50, anchor, 72.0, 3.4, 1.15, 0.82)
-	await _capture_pose("05_move_loop_75", EnemyView.CLIP_MOVE, 0.75, anchor, 72.0, 3.4, 1.15, 0.82)
+	await _capture_pose(
+		"02_move_loop_00", EnemyView.CLIP_MOVE, 0.00, anchor, 72.0, dist_c, cam_y * 0.92, mid_y
+	)
+	await _capture_pose(
+		"03_move_loop_25", EnemyView.CLIP_MOVE, 0.25, anchor, 72.0, dist_c, cam_y * 0.92, mid_y
+	)
+	await _capture_pose(
+		"04_move_loop_50", EnemyView.CLIP_MOVE, 0.50, anchor, 72.0, dist_c, cam_y * 0.92, mid_y
+	)
+	await _capture_pose(
+		"05_move_loop_75", EnemyView.CLIP_MOVE, 0.75, anchor, 72.0, dist_c, cam_y * 0.92, mid_y
+	)
 	await _capture_pose(
 		"06_attack_peak",
 		EnemyView.CLIP_ATTACK,
 		asset.attack_peak_ratio,
 		anchor,
-		40.0,
-		3.6,
-		1.25,
-		0.85
+		56.0 if h < 1.35 else 40.0,
+		dist_c * 1.08,
+		cam_y,
+		mid_y
 	)
 	await _capture_pose(
 		"07_death_final_ground",
 		EnemyView.CLIP_DEATH,
 		0.999,
-		anchor + Vector2(0.0, -0.55),
-		82.0,
-		3.5,
+		death_anchor,
+		72.0 if h < 1.35 else 82.0,
+		dist_c,
 		0.72,
-		0.22
+		0.20
 	)
+	if get_arg("side-gait", "off") == "on":
+		var side_dist: float = maxf(3.3, h * 2.55)
+		await _capture_pose(
+			"10_gait_side_tuck",
+			EnemyView.CLIP_MOVE,
+			0.00,
+			anchor,
+			88.0,
+			side_dist,
+			mid_y + 0.12,
+			mid_y
+		)
+		await _capture_pose(
+			"11_gait_side_front_reach",
+			EnemyView.CLIP_MOVE,
+			0.167,
+			anchor,
+			88.0,
+			side_dist,
+			mid_y + 0.12,
+			mid_y
+		)
+		await _capture_pose(
+			"12_gait_side_rear_push",
+			EnemyView.CLIP_MOVE,
+			0.50,
+			anchor,
+			88.0,
+			side_dist,
+			mid_y + 0.12,
+			mid_y
+		)
 
 	# 2. 狀態染色（正常／燃燒／凍結／中毒／受擊閃白／菁英 VAT 金框）並排檢查
 	_arena.enemies.clear()

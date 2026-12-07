@@ -372,6 +372,8 @@ def main() -> int:
         f"死亡末幀 min_y={horde_info['death_final_min_y_m']}m"
     )
 
+    has_eyes = "has_emissive_eyes" in prof.get("tags", [])
+    emissive_mode = str(prof.get("emissive_mode", "ice_blue" if has_eyes else "none"))
     meta_doc: dict[str, Any] = {
         "schema_version": "2.0",
         "monster_id": mid,
@@ -381,7 +383,8 @@ def main() -> int:
         "total_rows": row_cursor,
         "height_m": float(prof["height_m"]),
         "logic_radius_m": float(prof["logic_radius_m"]),
-        "has_emissive_eyes": "has_emissive_eyes" in prof.get("tags", []),
+        "has_emissive_eyes": has_eyes,
+        "emissive_mode": emissive_mode,
         "horde_switch_threshold": int(vat_cfg.get("horde_switch_threshold", 120)),
         "corpse_pool_capacity": int(vat_cfg.get("corpse_pool_capacity", 96)),
         "corpse_fade_delay_s": float(vat_cfg.get("corpse_fade_delay_s", 1.2)),

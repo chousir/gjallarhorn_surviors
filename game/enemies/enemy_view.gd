@@ -51,6 +51,11 @@ const VAT_SEARCH_DIRS: PackedStringArray = [
 	"res://assets/models/review/monsters/",
 ]
 
+## 現有地圖資料中的怪物 ID 對應至正式 3D 資產 ID。
+const VAT_ID_ALIASES: Dictionary = {
+	"mob_ash_wolf": "mob_charred_hound",
+}
+
 ## 命令列或情境開關：啟用正式 VAT 怪物、指定未建模型種類的備援 VAT ID、指定陰影策略。
 static var vat_enabled: bool = false
 static var vat_fallback_id: String = ""
@@ -563,7 +568,8 @@ func _add_type(monster: Dictionary, aabb: AABB) -> bool:
 	var asset: VatAsset = null
 	if vat_enabled and (rank_str == "normal" or rank_str == "elite"):
 		var base_id: String = str(monster.get(EliteRoster.KEY_BASE, monster.get("id", "")))
-		asset = _load_vat_asset(base_id)
+		var resolved_id: String = str(VAT_ID_ALIASES.get(base_id, base_id))
+		asset = _load_vat_asset(resolved_id)
 		if asset == null and not vat_fallback_id.is_empty():
 			asset = _load_vat_asset(vat_fallback_id)
 
@@ -732,8 +738,11 @@ func _load_vat_asset(monster_id: String) -> VatAsset:
 	asset.death_dur = float(death_c.get("duration_s", 2.33))
 
 	var has_eyes: bool = bool(meta.get("has_emissive_eyes", false))
-	var lod0_pair: Array = _load_vat_lod(dir, lod0_info, clips, has_eyes)
-	var horde_pair: Array = _load_vat_lod(dir, horde_info, clips, has_eyes)
+	var emissive_mode_str: String = str(
+		meta.get("emissive_mode", "ice_blue" if has_eyes else "none")
+	)
+	var lod0_pair: Array = _load_vat_lod(dir, lod0_info, clips, emissive_mode_str)
+	var horde_pair: Array = _load_vat_lod(dir, horde_info, clips, emissive_mode_str)
 	if lod0_pair.is_empty():
 		return null
 	asset.lod0_mesh = lod0_pair[0] as Mesh
@@ -748,7 +757,9 @@ func _load_vat_asset(monster_id: String) -> VatAsset:
 	return asset
 
 
-func _load_vat_lod(dir: String, info: Dictionary, clips: Dictionary, has_eyes: bool) -> Array:
+func _load_vat_lod(
+	dir: String, info: Dictionary, clips: Dictionary, emissive_mode_str: String
+) -> Array:
 	var glb_name: String = str(info.get("glb", ""))
 	if glb_name.is_empty() or not ResourceLoader.exists(dir + glb_name):
 		return []
@@ -779,7 +790,17 @@ func _load_vat_lod(dir: String, info: Dictionary, clips: Dictionary, has_eyes: b
 			mat.set_shader_parameter(&"normal_tex", std_mat.normal_texture)
 	mat.set_shader_parameter(&"vat_pos_tex", pos_tex)
 	mat.set_shader_parameter(&"vat_nrm_tex", nrm_tex)
-	mat.set_shader_parameter(&"eye_glow_strength", 1.6 if has_eyes else 0.0)
+	if emissive_mode_str == "ember_orange":
+		mat.set_shader_parameter(&"emissive_mode", 2)
+		mat.set_shader_parameter(&"eye_glow_color", Color(1.0, 0.42, 0.08))
+		mat.set_shader_parameter(&"eye_glow_strength", 2.0)
+	elif emissive_mode_str == "ice_blue":
+		mat.set_shader_parameter(&"emissive_mode", 1)
+		mat.set_shader_parameter(&"eye_glow_color", Color(0.32, 0.78, 1.0))
+		mat.set_shader_parameter(&"eye_glow_strength", 1.6)
+	else:
+		mat.set_shader_parameter(&"emissive_mode", 0)
+		mat.set_shader_parameter(&"eye_glow_strength", 0.0)
 	_bind_clip_uniforms(mat, clips)
 	src_mesh.surface_set_material(0, mat)
 	return [src_mesh, mat]

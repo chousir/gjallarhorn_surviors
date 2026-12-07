@@ -1,7 +1,7 @@
 """怪物／頭目確定性靜態與 VAT QA 檢查器（對齊 pipelines/monster/Godot_Monster_QA.json）。
 
 用法：
-    python -B tools/asset_check/check_monster.py <recipes/monsters/mob_xxx.json> [--out <report.json>]
+    python -B tools/asset_check/check_monster.py <recipes/monsters/mob_xxx.json> [--out <report.json>] [--art-source <dir>]
 """
 
 import json
@@ -47,8 +47,9 @@ def main() -> int:
         return 2
     recipe_path = pathlib.Path(argv[0]).resolve()
     out_path = pathlib.Path(argv[argv.index("--out") + 1]).resolve() if "--out" in argv else None
+    art_override = argv[argv.index("--art-source") + 1] if "--art-source" in argv else None
 
-    loaded = pr.load_recipe(recipe_path)
+    loaded = pr.load_recipe(recipe_path, art_source_override=art_override)
     rec = loaded["recipe"]
     work = pathlib.Path(loaded["meta"]["work_dir"])
     proj = pathlib.Path(loaded["meta"]["project_root"])
@@ -80,14 +81,20 @@ def main() -> int:
     )
 
     # 2. 面數、材質數與貼圖預算
+    pb = prof.get("poly_budget", {})
+    lod0_max = int(pb.get("lod0_max", 3500))
+    lod0_min = int(lod0_max * 0.65)
+    horde_target = int(pb.get("horde_lod", 1200))
+    horde_max = max(int(horde_target * 1.25), 1500)
+    horde_min = int(horde_target * 0.65)
     lod0_tris = int(lod_report["lod0"]["tris"])
     horde_tris = int(lod_report["horde"]["tris"])
     mats = int(lod_report["lod0"]["materials"])
     tex_px = int(lod_report["bake"]["tex_px"])
     add(
         "QA_MOB_POLY_AND_MATERIAL_BUDGET",
-        (2500 <= lod0_tris <= 3500) and (900 <= horde_tris <= 1500) and mats <= 1 and tex_px <= 1024,
-        f"lod0={lod0_tris}t, horde={horde_tris}t, mats={mats}, tex={tex_px}px",
+        (lod0_min <= lod0_tris <= lod0_max) and (horde_min <= horde_tris <= horde_max) and mats <= 1 and tex_px <= 1024,
+        f"lod0={lod0_tris}t (budget {lod0_min}..{lod0_max}), horde={horde_tris}t (budget {horde_min}..{horde_max}), mats={mats}, tex={tex_px}px",
     )
 
     # 3. 真非流形邊與孤立頂點為 0
@@ -191,7 +198,10 @@ def main() -> int:
 
     # 10. 授權表登記檢查
     lic_text = (proj / "assets" / "LICENSES.csv").read_text(encoding="utf-8")
-    rel_out = out_dir.relative_to(proj).as_posix()
+    try:
+        rel_out = out_dir.relative_to(proj).as_posix()
+    except ValueError:
+        rel_out = out_dir.as_posix()
     add(
         "QA_MOB_ORIGINALITY_AND_LICENSE",
         rel_out in lic_text,

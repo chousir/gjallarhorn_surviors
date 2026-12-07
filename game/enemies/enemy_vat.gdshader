@@ -10,6 +10,7 @@ uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 
 uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
 uniform float ao_strength : hint_range(0.0, 1.0) = 0.7;
+uniform int emissive_mode = 1;
 uniform float eye_glow_strength : hint_range(0.0, 4.0) = 1.6;
 uniform vec3 eye_glow_color : source_color = vec3(0.32, 0.78, 1.0);
 uniform vec3 rim_color : source_color = vec3(0.76, 0.84, 0.92);
@@ -68,13 +69,20 @@ void fragment() {
 	vec3 color = mix(alb, tint.rgb, amount);
 	ALBEDO = mix(color, flash_color, flash);
 
-	// 冰藍發光眼偵測（不額外佔用貼圖或材質槽）
+	// 自發光色域偵測（0=關閉、1=冰藍眼、2=炙橘餘燼眼與胸骨裂紋，不額外佔用貼圖槽）
 	float eye_mask = 0.0;
 	if (eye_glow_strength > 0.001) {
-		eye_mask =
-			smoothstep(0.06, 0.20, alb.b - alb.r) *
-			smoothstep(0.02, 0.11, alb.g - alb.r) *
-			smoothstep(0.08, 0.24, alb.b);
+		if (emissive_mode == 1) {
+			eye_mask =
+				smoothstep(0.06, 0.20, alb.b - alb.r) *
+				smoothstep(0.02, 0.11, alb.g - alb.r) *
+				smoothstep(0.08, 0.24, alb.b);
+		} else if (emissive_mode == 2) {
+			eye_mask =
+				smoothstep(0.14, 0.36, alb.r - alb.b) *
+				smoothstep(0.05, 0.22, alb.r - alb.g) *
+				smoothstep(0.16, 0.40, alb.r);
+		}
 	}
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), rim_power) * rim_strength;
 	EMISSION =

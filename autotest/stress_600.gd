@@ -146,8 +146,12 @@ func run() -> void:
 	var storm_on: bool = get_arg("storm", "off") == "on"
 	_mob_vat_mode = get_arg("mob-vat", "off")
 	_mob_shadow_mode = get_arg("mob-shadow", EnemyView.SHADOW_CSM)
-	EnemyView.vat_enabled = _mob_vat_mode == "on" or _mob_vat_mode == "all"
-	EnemyView.vat_fallback_id = "mob_draugr" if _mob_vat_mode == "all" else ""
+	var custom_vat: bool = _mob_vat_mode.begins_with("mob_")
+	EnemyView.vat_enabled = _mob_vat_mode == "on" or _mob_vat_mode == "all" or custom_vat
+	if custom_vat:
+		EnemyView.vat_fallback_id = _mob_vat_mode
+	else:
+		EnemyView.vat_fallback_id = "mob_draugr" if _mob_vat_mode == "all" else ""
 	EnemyView.shadow_mode = _mob_shadow_mode
 	if _mob_skills_on:
 		_give_mob_skills()
