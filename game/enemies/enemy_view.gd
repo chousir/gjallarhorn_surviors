@@ -56,6 +56,7 @@ const VAT_ID_ALIASES: Dictionary = {
 	"mob_ash_wolf": "mob_charred_hound",
 	"mob_toad": "mob_ash_crawler",
 	"mob_raven": "mob_scorched_raven",
+	"mob_draugr_archer": "mob_ember_hurler",
 }
 
 ## 命令列或情境開關：啟用正式 VAT 怪物、指定未建模型種類的備援 VAT ID、指定陰影策略。

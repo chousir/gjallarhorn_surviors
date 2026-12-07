@@ -15,3 +15,4 @@ date,idempotency_key,tool,task_id,model_id,reference_credits,balance_before,bala
 2026-12-06,mob_charred_hound-gen-mv-v1,tripo_multiview_to_model,01a24b3e-7100-749b-a16e-839041bf358c,01a24b3f-f4d8-71ae-b978-408ced2ffa77,40,,,焦骨獵犬（四足）；hd v3.1-20260211、front/left/back、0 綁骨點數
 2026-12-07,mob_ash_crawler_v1_multiview_std_20261207,tripo_multiview_to_model,01a24e73-9659-726e-800a-b383195ca702,01a24e75-2708-75fd-9f73-fa55a9ba4639,30,,,灰泥爬行者（軟體）；hd v3.1-20260211 standard、front/left/back、0 綁骨點數
 2026-12-07,mob_scorched_raven_v1_multiview_std_20261207,tripo_multiview_to_model,01a24eaa-9452-7f0e-9c3f-2e15e5677a29,01a24eab-8f0f-735b-9ab1-b3442dbd3407,30,,,焦翅渡鴉（飛禽）；hd v3.1-20260211 standard、front/left/back、0 綁骨點數
+2026-12-07,mob_ember_hurler_v1_multiview_std_20261207,tripo_multiview_to_model,01a24ed1-55f7-7854-a147-305484420493,01a24ed2-986a-7000-a44f-1250a225adf6,30,,,餘燼投擲者（類人形含背簍）；hd v3.1-20260211 standard、front/left/back、0 綁骨點數

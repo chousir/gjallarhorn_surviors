@@ -78,35 +78,44 @@ def _median_band(v: np.ndarray, mask: np.ndarray, fallback: np.ndarray) -> np.nd
     return np.median(pts, axis=0)
 
 
-def _extract_humanoid_landmarks(obj: bpy.types.Object, height_m: float) -> dict[str, np.ndarray]:
+def _extract_humanoid_landmarks(
+    obj: bpy.types.Object, height_m: float, has_backpack: bool = False
+) -> dict[str, np.ndarray]:
     """從正規化後的類人形網格（正面 -Y、Z∈[0, H]）自動量測身體與四肢關節中心點。"""
     v = nm.verts(obj)
     H = height_m
 
-    # 1. 軀幹中心線（|x| < 0.16；Y 取前後包圍盒中點避免厚衣褶讓脊椎偏前）
+    # 1. 軀幹中心線（|x| < 0.16；若背負背簍／背包則避開背後突出體積，以胸前表面＋半胸厚定脊椎 Y）
     torso = np.abs(v[:, 0]) < 0.16
 
-    def _torso_mid_y(z_center: float, half_band: float) -> float:
+    def _torso_mid_y(z_center: float, half_band: float, avoid_back: bool = False) -> float:
         pts = v[torso & (np.abs(v[:, 2] - z_center) < half_band)]
         if len(pts) < 6:
             return 0.0
-        return 0.5 * (float(np.percentile(pts[:, 1], 5)) + float(np.percentile(pts[:, 1], 95)))
+        front_y = float(np.percentile(pts[:, 1], 5))
+        if avoid_back:
+            return front_y + 0.068 * H
+        return 0.5 * (front_y + float(np.percentile(pts[:, 1], 95)))
 
-    hips_y = _torso_mid_y(0.54 * H, 0.04 * H)
-    chest_y = _torso_mid_y(0.76 * H, 0.04 * H)
+    hips_y = _torso_mid_y(0.54 * H, 0.04 * H, avoid_back=has_backpack)
+    chest_y = _torso_mid_y(0.76 * H, 0.04 * H, avoid_back=has_backpack)
+
+    # 若背負背簍，建立排除背後突出體積的前身遮罩，避免雙臂肩點、骨盆與頸部誤抓背簍邊緣
+    body_front = (v[:, 1] < chest_y + 0.095 * H) if has_backpack else np.ones(len(v), dtype=bool)
 
     # 找頸部最窄處（z ∈ [0.80H, 0.87H]）
+    neck_region = torso & body_front
     best_neck = (1e9, 0.84 * H, chest_y)
     for frac in np.linspace(0.80, 0.87, 15):
         z0 = frac * H
-        sl = v[torso & (np.abs(v[:, 2] - z0) < 0.015)]
+        sl = v[neck_region & (np.abs(v[:, 2] - z0) < 0.015)]
         if len(sl) > 8:
             span = float(np.ptp(sl[:, 0]))
             if span < best_neck[0]:
                 best_neck = (span, z0, float(np.median(sl[:, 1])))
     neck_z = best_neck[1]
     neck_y = best_neck[2]
-    head_c = _median_band(v, torso & (v[:, 2] > neck_z + 0.03), np.array([0.0, neck_y, 0.92 * H]))
+    head_c = _median_band(v, neck_region & (v[:, 2] > neck_z + 0.03), np.array([0.0, neck_y, 0.92 * H]))
 
     lm: dict[str, np.ndarray] = {
         "hips": np.array([0.0, hips_y, 0.53 * H]),
@@ -120,7 +129,7 @@ def _extract_humanoid_landmarks(obj: bpy.types.Object, height_m: float) -> dict[
 
     # 2. 雙腿中心線（左 +X、右 -X）
     for side, s in (("Left", 1.0), ("Right", -1.0)):
-        side_m = (s * v[:, 0]) > 0.025
+        side_m = ((s * v[:, 0]) > 0.025) & body_front
         # 限制 |x| < 0.32 避免抓到垂下的雙手
         leg_m = side_m & (np.abs(v[:, 0]) < 0.32)
         ankle_med = _median_band(v, leg_m & (v[:, 2] >= 0.04 * H) & (v[:, 2] <= 0.10 * H), np.array([s * 0.13, 0.02, 0.06 * H]))
@@ -138,12 +147,13 @@ def _extract_humanoid_landmarks(obj: bpy.types.Object, height_m: float) -> dict[
         lm[f"{side}ToeBase"] = np.array([float(ankle_med[0]), toe_y, 0.012])
         lm[f"{side}ToeEnd"] = np.array([float(ankle_med[0]), toe_end_y, 0.008])
 
-    # 3. 雙臂中軸線（精準適配 A-Pose 或 T-Pose）
+    # 3. 雙臂中軸線（精準適配 A-Pose 或 T-Pose；有背簍時套用 body_front 排除背簍兩側邊緣）
     for side, s in (("Left", 1.0), ("Right", -1.0)):
-        # 過濾出該側手臂頂點（排除軀幹與下半身裙襬/雙腿）
+        # 過濾出該側手臂頂點（排除軀幹與下半身裙襬/雙腿與背後背簍）
         ax = s * v[:, 0]
-        arm_mask = ((ax > 0.185) & (v[:, 2] > 0.62 * H) & (v[:, 2] < 0.85 * H)) | (
-            (ax > 0.255) & (v[:, 2] > 0.34 * H) & (v[:, 2] <= 0.62 * H)
+        arm_mask = body_front & (
+            ((ax > 0.185) & (v[:, 2] > 0.62 * H) & (v[:, 2] < 0.85 * H))
+            | ((ax > 0.255) & (v[:, 2] > 0.34 * H) & (v[:, 2] <= 0.62 * H))
         )
         arm_pts = v[arm_mask]
         if len(arm_pts) < 20:
@@ -187,10 +197,10 @@ def _extract_humanoid_landmarks(obj: bpy.types.Object, height_m: float) -> dict[
 
 
 def fit_mixamo_skeleton_to_mesh(
-    arm: bpy.types.Object, mesh_obj: bpy.types.Object, height_m: float
+    arm: bpy.types.Object, mesh_obj: bpy.types.Object, height_m: float, has_backpack: bool = False
 ) -> dict[str, Any]:
     """將 Mixamo 65 骨靜止骨架的 Edit Bones 精準貼合到目標怪物網格中軸線（保留 scale=0.01）。"""
-    lm = _extract_humanoid_landmarks(mesh_obj, height_m)
+    lm = _extract_humanoid_landmarks(mesh_obj, height_m, has_backpack=has_backpack)
     mw = arm.matrix_world.copy()
     mw_inv = mw.inverted()
 
@@ -291,6 +301,7 @@ def _clean_and_enforce_weights(
     max_inf: int = 4,
     min_w: float = 0.01,
     smooth_iter: int = 2,
+    backpack_y_min: float | None = None,
 ) -> dict[str, Any]:
     """對蒙皮權重執行解剖分區防污染、鄰域平滑、Limit Total 4、Clean 0.01 與 Normalize 1.0。"""
     bones = [b.name for b in arm.data.bones]
@@ -320,6 +331,18 @@ def _clean_and_enforce_weights(
         w[np.ix_(below_crotch & (co[:, 0] < -0.025), l_leg_idx)] = 0.0
     if r_leg_idx:
         w[np.ix_(below_crotch & (co[:, 0] > 0.025), r_leg_idx)] = 0.0
+    # 若背負剛性背簍／背包，將背後突出區域剛性鎖定至上胸椎（Spine2），避免揮臂拉扯變形
+    if backpack_y_min is not None and "mixamorig:Spine2" in bones:
+        sp2_idx = bones.index("mixamorig:Spine2")
+        pack_mask = (
+            (co[:, 1] > backpack_y_min)
+            & (co[:, 2] >= 0.50 * height_m)
+            & (co[:, 2] <= 0.92 * height_m)
+            & (np.abs(co[:, 0]) < 0.28 * height_m)
+        )
+        if pack_mask.any():
+            w[pack_mask, :] = 0.0
+            w[pack_mask, sp2_idx] = 1.0
 
     # 2. 檢查並回填熱權重漏綁的頂點（先找最近已綁頂點，最後備援最近骨段）
     sums = w.sum(axis=1)
@@ -385,7 +408,13 @@ def _clean_and_enforce_weights(
 
 
 def skin_lod0_and_horde(
-    arm: bpy.types.Object, lod0: bpy.types.Object, horde: bpy.types.Object, height_m: float, max_inf: int, min_w: float
+    arm: bpy.types.Object,
+    lod0: bpy.types.Object,
+    horde: bpy.types.Object,
+    height_m: float,
+    max_inf: int,
+    min_w: float,
+    backpack_y_min: float | None = None,
 ) -> dict[str, Any]:
     """對 LOD0 執行自動熱權重與清理，再由 LOD0 最近表面重心轉移權重至 Horde 低模。"""
     # 只對真正需要變形的骨頭開啟 use_deform（排除末端 _End 骨）
@@ -401,7 +430,9 @@ def skin_lod0_and_horde(
         psk.attach(lod0, arm)
         heat_ok = False
 
-    lod0_stats = _clean_and_enforce_weights(lod0, arm, height_m, max_inf=max_inf, min_w=min_w, smooth_iter=2)
+    lod0_stats = _clean_and_enforce_weights(
+        lod0, arm, height_m, max_inf=max_inf, min_w=min_w, smooth_iter=2, backpack_y_min=backpack_y_min
+    )
 
     # 轉移至 Horde 低模（最近三角面重心內插，確保與 LOD0 變形完全一致）
     bones = [b.name for b in arm.data.bones]
@@ -421,7 +452,9 @@ def skin_lod0_and_horde(
 
     psk.attach(horde, arm)
     psk.set_weights(horde, bones, dst_w, max_inf)
-    horde_stats = _clean_and_enforce_weights(horde, arm, height_m, max_inf=max_inf, min_w=min_w, smooth_iter=1)
+    horde_stats = _clean_and_enforce_weights(
+        horde, arm, height_m, max_inf=max_inf, min_w=min_w, smooth_iter=1, backpack_y_min=backpack_y_min
+    )
 
     return {"heat_ok": heat_ok, "lod0": lod0_stats, "horde": horde_stats}
 
@@ -842,11 +875,13 @@ def main() -> int:
             bpy.data.objects.remove(o, do_unlink=True)
 
     donor_fbx = pathlib.Path(skel_cfg["donor_fbx"]).resolve()
-    log(f"載入骨架範本：{donor_fbx.name}")
+    has_backpack = bool(skel_cfg.get("has_backpack", False))
+    log(f"載入骨架範本：{donor_fbx.name}（has_backpack={has_backpack}）")
     rig = _import_donor_armature(donor_fbx)
-    lm_report = fit_mixamo_skeleton_to_mesh(rig, lod0, height_m)
+    lm_report = fit_mixamo_skeleton_to_mesh(rig, lod0, height_m, has_backpack=has_backpack)
     log(f"骨架已自動適配至 {mid}（骨數={len(rig.data.bones)}，scale={tuple(round(x, 4) for x in rig.scale)}）")
 
+    backpack_y_min = (float(lm_report["spine2"][1]) + 0.085 * height_m) if has_backpack else None
     skin_report = skin_lod0_and_horde(
         rig,
         lod0,
@@ -854,6 +889,7 @@ def main() -> int:
         height_m,
         max_inf=int(skel_cfg.get("max_influences", 4)),
         min_w=float(skel_cfg.get("clean_min_weight", 0.01)),
+        backpack_y_min=backpack_y_min,
     )
     log(f"蒙皮完成：LOD0={skin_report['lod0']}，Horde={skin_report['horde']}")
 
