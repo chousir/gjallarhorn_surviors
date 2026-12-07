@@ -79,11 +79,11 @@ def _median_band(v: np.ndarray, mask: np.ndarray, fallback: np.ndarray) -> np.nd
 
 
 def _extract_humanoid_landmarks(
-    obj: bpy.types.Object, height_m: float, has_backpack: bool = False
+    obj: bpy.types.Object, height_m: float, has_backpack: bool = False, body_height_ratio: float = 1.0
 ) -> dict[str, np.ndarray]:
     """從正規化後的類人形網格（正面 -Y、Z∈[0, H]）自動量測身體與四肢關節中心點。"""
     v = nm.verts(obj)
-    H = height_m
+    H = height_m * max(0.65, min(1.0, body_height_ratio))
 
     # 1. 軀幹中心線（|x| < 0.16；若背負背簍／背包則避開背後突出體積，以胸前表面＋半胸厚定脊椎 Y）
     torso = np.abs(v[:, 0]) < 0.16
@@ -124,7 +124,7 @@ def _extract_humanoid_landmarks(
         "spine2": np.array([0.0, chest_y, 0.76 * H]),
         "neck": np.array([0.0, neck_y, neck_z]),
         "head": np.array([0.0, float(head_c[1]), neck_z + 0.045 * H]),
-        "head_top": np.array([0.0, float(head_c[1]), H]),
+        "head_top": np.array([0.0, float(head_c[1]), height_m]),
     }
 
     # 2. 雙腿中心線（左 +X、右 -X）
@@ -152,7 +152,7 @@ def _extract_humanoid_landmarks(
         # 過濾出該側手臂頂點（排除軀幹與下半身裙襬/雙腿與背後背簍）
         ax = s * v[:, 0]
         arm_mask = body_front & (
-            ((ax > 0.185) & (v[:, 2] > 0.62 * H) & (v[:, 2] < 0.85 * H))
+            ((ax > 0.185) & (v[:, 2] > 0.62 * H) & (v[:, 2] < 0.80 * H if body_height_ratio < 0.98 else v[:, 2] < 0.85 * H))
             | ((ax > 0.255) & (v[:, 2] > 0.34 * H) & (v[:, 2] <= 0.62 * H))
         )
         arm_pts = v[arm_mask]
@@ -197,10 +197,16 @@ def _extract_humanoid_landmarks(
 
 
 def fit_mixamo_skeleton_to_mesh(
-    arm: bpy.types.Object, mesh_obj: bpy.types.Object, height_m: float, has_backpack: bool = False
+    arm: bpy.types.Object,
+    mesh_obj: bpy.types.Object,
+    height_m: float,
+    has_backpack: bool = False,
+    body_height_ratio: float = 1.0,
 ) -> dict[str, Any]:
     """將 Mixamo 65 骨靜止骨架的 Edit Bones 精準貼合到目標怪物網格中軸線（保留 scale=0.01）。"""
-    lm = _extract_humanoid_landmarks(mesh_obj, height_m, has_backpack=has_backpack)
+    lm = _extract_humanoid_landmarks(
+        mesh_obj, height_m, has_backpack=has_backpack, body_height_ratio=body_height_ratio
+    )
     mw = arm.matrix_world.copy()
     mw_inv = mw.inverted()
 
@@ -876,9 +882,12 @@ def main() -> int:
 
     donor_fbx = pathlib.Path(skel_cfg["donor_fbx"]).resolve()
     has_backpack = bool(skel_cfg.get("has_backpack", False))
-    log(f"載入骨架範本：{donor_fbx.name}（has_backpack={has_backpack}）")
+    body_height_ratio = float(skel_cfg.get("body_height_ratio", 1.0))
+    log(f"載入骨架範本：{donor_fbx.name}（has_backpack={has_backpack}，body_height_ratio={body_height_ratio}）")
     rig = _import_donor_armature(donor_fbx)
-    lm_report = fit_mixamo_skeleton_to_mesh(rig, lod0, height_m, has_backpack=has_backpack)
+    lm_report = fit_mixamo_skeleton_to_mesh(
+        rig, lod0, height_m, has_backpack=has_backpack, body_height_ratio=body_height_ratio
+    )
     log(f"骨架已自動適配至 {mid}（骨數={len(rig.data.bones)}，scale={tuple(round(x, 4) for x in rig.scale)}）")
 
     backpack_y_min = (float(lm_report["spine2"][1]) + 0.085 * height_m) if has_backpack else None
