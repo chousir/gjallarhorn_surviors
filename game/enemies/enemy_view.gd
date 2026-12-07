@@ -54,6 +54,7 @@ const VAT_SEARCH_DIRS: PackedStringArray = [
 ## 現有地圖資料中的怪物 ID 對應至正式 3D 資產 ID。
 const VAT_ID_ALIASES: Dictionary = {
 	"mob_ash_wolf": "mob_charred_hound",
+	"mob_toad": "mob_ash_crawler",
 }
 
 ## 命令列或情境開關：啟用正式 VAT 怪物、指定未建模型種類的備援 VAT ID、指定陰影策略。

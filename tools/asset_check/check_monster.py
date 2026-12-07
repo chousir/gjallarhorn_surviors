@@ -120,10 +120,14 @@ def main() -> int:
     )
     add("QA_MOB_WEIGHT_HYGIENE_STANDARD", w_ok, f"lod0={sl0}, horde={shd}")
 
-    # 5. 法線空間、AO 下限、無多餘相機燈光與碰撞命名
+    # 5. 法線空間、AO 下限、軟體骨數上限（<=3）、無多餘相機燈光與碰撞命名
     nrm_b = float(lod_report["normal_blue_mean"])
     ao_floored_ok = float(lod_report["bake"]["ao"]["ao_mean"]) >= 0.40
     glb_errs: list[str] = []
+    if prof.get("archetype") == "floating_slime":
+        bone_cnt = int(anim_report.get("skeleton", {}).get("bones", 0))
+        if bone_cnt > 3:
+            glb_errs.append(f"floating_slime 骨數 {bone_cnt} 超過上限 3")
     for tag in ("lod0", "horde"):
         g = _read_glb_json(out_dir / f"{mid}_{tag}.glb")
         if g.get("cameras"):

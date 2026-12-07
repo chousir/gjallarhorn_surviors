@@ -13,3 +13,4 @@ date,idempotency_key,tool,task_id,model_id,reference_credits,balance_before,bala
 2026-11-29,body_head_f-import-lod0-v1,tripo_import_model,01a22568-1cb8-7ad9-aad7-de090b3fa1dc,01a22568-3877-7dcd-a3a2-b3fe834b2a96,0,2870,,匯入 LOD0 身體（body_head.glb，use_original_uv）
 2026-11-29,body_head_f-rig-mixamo-v1,tripo_rig_model,01a22569-b7a3-7144-a4ce-34d26e9f64bc,01a22569-f851-7933-b791-6cbd75a3c30b,20,2870,2850,biped、spec mixamo；和 Mixamo 自動綁骨比較
 2026-12-06,mob_charred_hound-gen-mv-v1,tripo_multiview_to_model,01a24b3e-7100-749b-a16e-839041bf358c,01a24b3f-f4d8-71ae-b978-408ced2ffa77,40,,,焦骨獵犬（四足）；hd v3.1-20260211、front/left/back、0 綁骨點數
+2026-12-07,mob_ash_crawler_v1_multiview_std_20261207,tripo_multiview_to_model,01a24e73-9659-726e-800a-b383195ca702,01a24e75-2708-75fd-9f73-fa55a9ba4639,30,,,灰泥爬行者（軟體）；hd v3.1-20260211 standard、front/left/back、0 綁骨點數

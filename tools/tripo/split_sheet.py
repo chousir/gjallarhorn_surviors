@@ -55,23 +55,24 @@ def content_mask(img: Image.Image, bg: tuple) -> list:
 
 
 def remove_thin_lines(mask: list) -> None:
-    """清掉很細、很長的水平線（地平線）：連續主體列的厚度不超過門檻且橫跨畫面一半以上。"""
+    """清掉很細、很長的水平線（地平線）：先清全幅寬細線（貼住寬主體底部也能辨識），再清一般細長水平線。"""
     h = len(mask)
     w = len(mask[0])
-    counts = [sum(row) for row in mask]
-    y = 0
-    while y < h:
-        if counts[y] > w * 0.4:
-            start = y
-            while y < h and counts[y] > w * 0.4:
-                y += 1
-            if y - start <= LINE_MAX_THICKNESS:
-                for yy in range(start, y):
+    for width_ratio in (0.90, 0.40):
+        counts = [sum(row) for row in mask]
+        y = 0
+        while y < h:
+            if counts[y] > w * width_ratio:
+                start = y
+                while y < h and counts[y] > w * width_ratio:
+                    y += 1
+                if y - start <= LINE_MAX_THICKNESS:
                     above = mask[start - 1] if start > 0 else [False] * w
                     below = mask[y] if y < h else [False] * w
-                    mask[yy] = [above[x] and below[x] for x in range(w)]
-        else:
-            y += 1
+                    for yy in range(start, y):
+                        mask[yy] = [above[x] and below[x] for x in range(w)]
+            else:
+                y += 1
 
 
 def runs(flags: list, merge_gap: int) -> list:
