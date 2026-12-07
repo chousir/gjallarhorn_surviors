@@ -32,8 +32,10 @@ const MAP_ARG_PREFIX: String = "--map="
 const START_SKILL_ARG_PREFIX: String = "--start-skill="
 ## 角色試作的外觀（PilotAvatar）取代灰盒膠囊；只在模型檔存在時有效（試作分支）。
 const PILOT_MODEL_ARG: String = "--pilot_model"
-## 怪物試作的 UV2 VAT 外觀（EnemyView）與陰影模式（試作分支）。
+## 怪物試作的 UV2 VAT 外觀（EnemyView）、頭目骨架外觀（BossView）與陰影模式（試作分支）。
 const MOB_VAT_ARG: String = "--mob_vat"
+const BOSS_MODEL_ARG: String = "--boss_model"
+const SPAWN_BOSS_ARG_PREFIX: String = "--spawn_boss="
 const MOB_SHADOW_ARG_PREFIX: String = "--mob_shadow="
 ## 測試地圖（長牆、窄縫、測試怪；情境預設用它，見 AutoTestScenario）。
 const TEST_MAP_ID: String = "map_test_arena"
@@ -86,6 +88,8 @@ var loot_view: LootView
 var pet_view: PetView = null
 ## 敵方投射物、頭目的預警範圍、定點防守的烽火圈。
 var threat_view: ThreatView
+## 頭目與災主的獨立骨架呈現（未啟用正式頭目模型時仍存在但閒置）。
+var boss_view: BossView
 ## 靈異礦車（地圖有 hazards.ghost_carts 時；否則 null）。
 var cart_view: GhostCartView = null
 ## 灰燼風暴的畫面（地圖有 hazards.ash_storm 時；否則 null）。
@@ -226,6 +230,11 @@ func _ready() -> void:
 	camera.snap_to(motor.position)
 	_apply_mob_view_args()
 	_enemy_view.setup(enemies, battle.roster, map.bounds)
+	boss_view = BossView.new()
+	boss_view.name = "Bosses"
+	add_child(boss_view)
+	boss_view.setup(battle, battle.roster)
+	_spawn_requested_boss()
 	_projectile_view.setup(battle.projectiles, map.bounds)
 	_pickup_view.setup(battle.pickups, map.bounds)
 	loot_view = LootView.new()
@@ -493,6 +502,7 @@ func _process(frame_delta: float) -> void:
 		battle.step(delta, camera.view_bounds())
 	var clock: int = Time.get_ticks_usec()
 	_enemy_view.sync(delta, motor.position)
+	boss_view.sync(delta)
 	clock = _view_lap(VIEW_TIMING_ENEMIES, clock)
 	_projectile_view.sync()
 	clock = _view_lap(VIEW_TIMING_PROJECTILES, clock)
@@ -631,17 +641,39 @@ func _update_swing(delta: float) -> void:
 		_swing.transparency = 1.0 - _swing_timer / _swing_show_time
 
 
-## 套用命令列的怪物 VAT 與陰影模式開關（情境可另外直接寫 EnemyView 靜態屬性）。
+## 套用命令列的怪物 VAT、頭目獨立骨架與陰影模式開關（情境可另外直接寫靜態屬性）。
 static func _apply_mob_view_args() -> void:
 	var vat_prefix: String = MOB_VAT_ARG + "="
+	var boss_prefix: String = BOSS_MODEL_ARG + "="
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == MOB_VAT_ARG:
 			EnemyView.vat_enabled = true
+			BossView.boss_model_enabled = true
 		elif arg.begins_with(vat_prefix):
 			EnemyView.vat_enabled = true
 			EnemyView.vat_fallback_id = arg.substr(vat_prefix.length())
+		elif arg == BOSS_MODEL_ARG:
+			BossView.boss_model_enabled = true
+		elif arg.begins_with(boss_prefix):
+			BossView.boss_model_enabled = true
+			BossView.boss_fallback_id = arg.substr(boss_prefix.length())
 		elif arg.begins_with(MOB_SHADOW_ARG_PREFIX):
 			EnemyView.shadow_mode = arg.substr(MOB_SHADOW_ARG_PREFIX.length())
+
+
+## 若命令列指定 --spawn_boss=<ID>，開局立即在玩家前方召喚該頭目方便試玩檢視。
+func _spawn_requested_boss() -> void:
+	if battle.director == null:
+		return
+	for arg: String in OS.get_cmdline_user_args():
+		if not arg.begins_with(SPAWN_BOSS_ARG_PREFIX):
+			continue
+		var boss_id: String = arg.substr(SPAWN_BOSS_ARG_PREFIX.length())
+		if enemies.type_index_of(boss_id) < 0:
+			push_warning("[Arena] unknown boss id for --spawn_boss: %s" % boss_id)
+			continue
+		var spot: Vector2 = map.clamp_to_bounds(motor.position + Vector2(0.0, -7.0), 1.5)
+		battle.director.place_boss(battle, boss_id, spot)
 
 
 ## 角色試作的外觀取代膠囊與灰盒武器（模型不在時照舊用膠囊）。

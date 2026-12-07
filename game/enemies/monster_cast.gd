@@ -341,6 +341,21 @@ func alive_summons(enemies: EnemyManager, monster: String = "") -> int:
 	return total
 
 
+## 目前出招的瞄準方向（唯讀，供 BossView 對齊朝向）。
+func aim_direction() -> Vector2:
+	return _aim
+
+
+## 目前出招的預備秒數（唯讀，供 BossView 對齊紅圈預警）。
+func windup_duration() -> float:
+	return _windup
+
+
+## 目前出招已經過的秒數（唯讀）。
+func windup_elapsed() -> float:
+	return _elapsed
+
+
 ## 彈幕的一波：四周平均 count 發，第 n 波轉 n × rotate_deg 度；貼身補一下只在第一波。
 func _barrage_wave(battle: Battle, from: Vector2) -> void:
 	var amount: int = int(skill.get("count", 1))

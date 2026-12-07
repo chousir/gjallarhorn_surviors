@@ -133,6 +133,21 @@ func current_attack() -> Dictionary:
 	return _attacks[attack_index] if attack_index < _attacks.size() else {}
 
 
+## 目前出招的瞄準方向（唯讀，供 BossView 對齊朝向）。
+func aim_direction() -> Vector2:
+	return _cast.aim_direction()
+
+
+## 目前出招的預備秒數（唯讀，供 BossView 對齊紅圈預警）。
+func windup_duration() -> float:
+	return _cast.windup_duration()
+
+
+## 目前出招已經過的秒數（唯讀）。
+func windup_elapsed() -> float:
+	return _cast.windup_elapsed()
+
+
 ## 這一招現在能不能放：距離、自己的冷卻、召喚物沒滿。
 func can_use(battle: Battle, enemies: EnemyManager, index: int, k: int) -> bool:
 	var attack: Dictionary = _attacks[k]

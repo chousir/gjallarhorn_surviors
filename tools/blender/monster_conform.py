@@ -228,14 +228,15 @@ def _compose_grid(tiles: list[pathlib.Path], dest: pathlib.Path, cols: int) -> N
 def render_lod_compare(
     hi: bpy.types.Object,
     lod0: bpy.types.Object,
-    horde: bpy.types.Object,
+    horde: bpy.types.Object | None,
     out_dir: pathlib.Path,
 ) -> None:
-    """輸出 LOD0 與 Horde 並排三視角檢查圖，驗證輪廓與 UV 無破綻。"""
+    """輸出 LOD0（與可選 Horde）並排三視角檢查圖，驗證輪廓與 UV 無破綻。"""
     out_dir.mkdir(parents=True, exist_ok=True)
     for obj in (hi, lod0, horde):
-        obj.hide_render = True
-        obj.hide_viewport = True
+        if obj is not None:
+            obj.hide_render = True
+            obj.hide_viewport = True
 
     scene = bpy.context.scene
     old_engine = scene.render.engine
@@ -261,8 +262,11 @@ def render_lod_compare(
     span_xyz = float(max(v0[:, 0].max() - v0[:, 0].min(), v0[:, 1].max() - v0[:, 1].min(), v0[:, 2].max() - v0[:, 2].min()))
     ortho_sz = span_xyz * 1.18
 
+    targets: list[tuple[str, bpy.types.Object]] = [("lod0", lod0)]
+    if horde is not None:
+        targets.append(("horde", horde))
     tiles: list[pathlib.Path] = []
-    for tag, obj in (("lod0", lod0), ("horde", horde)):
+    for tag, obj in targets:
         obj.hide_render = False
         obj.hide_viewport = False
         for vname, yaw, pitch in (("front", 0.0, 8.0), ("side", 75.0, 10.0), ("back", 180.0, 8.0)):
@@ -300,9 +304,14 @@ def main() -> int:
 
     height_m = float(prof["height_m"])
     logic_r = float(prof.get("logic_radius_m", 0.5))
-    lod0_target = int(cfg.get("lod0_tris_target", 3000))
-    horde_target = int(cfg.get("horde_tris_target", 1200))
-    tex_px = int(cfg.get("tex_px", 1024))
+    is_boss = bool(prof.get("is_boss", False))
+    render_mode = str(prof.get("render_mode", "multimesh_vat"))
+    default_lod0 = 30000 if (is_boss or render_mode == "skeleton_node") else 3000
+    default_horde = 0 if (is_boss or render_mode == "skeleton_node") else 1200
+    default_tex = 2048 if (is_boss or render_mode == "skeleton_node") else 1024
+    lod0_target = int(cfg.get("lod0_tris_target", default_lod0))
+    horde_target = int(cfg.get("horde_tris_target", default_horde))
+    tex_px = int(cfg.get("tex_px", default_tex))
     margin_px = int(cfg.get("bake_margin_px", 16))
     ao_floor = float(cfg.get("ao_floor", 0.4))
     extrusion = float(cfg.get("extrusion", 0.018))
@@ -356,22 +365,29 @@ def main() -> int:
     eye_info = inspect_emissive_pixels(mat.node_tree.nodes["color"].image)
     log(f"烘焙完成：AO={bake_info['ao']}，Normal B均值={nrm_blue_mean}，修補黑點={bake_info.get('inpainted_px', 0)}，自發光探測={eye_info}")
 
-    # 怪群低模層：由 LOD0 保 UV 減面並共用單一材質貼圖
-    horde, horde_steps = decimate_preserving_uv(lod0, f"{mid}_horde", horde_target)
-    horde_topo = clean_mesh_topology(horde, weld=0.0)
-    log(f"Horde 低模完成：{horde_topo['tris']} 面（步進 {horde_steps}，真非流形={horde_topo['true_non_manifold_edges']}）")
+    # 怪群低模層：一般 VAT 小怪由 LOD0 保 UV 減面共用單圖集；頭目／災主改由 Godot 自動 LOD 略過
+    horde: bpy.types.Object | None = None
+    horde_steps: list[int] = []
+    horde_topo: dict[str, int] | None = None
+    if horde_target > 0:
+        horde, horde_steps = decimate_preserving_uv(lod0, f"{mid}_horde", horde_target)
+        horde_topo = clean_mesh_topology(horde, weld=0.0)
+        log(f"Horde 低模完成：{horde_topo['tris']} 面（步進 {horde_steps}，真非流形={horde_topo['true_non_manifold_edges']}）")
+    else:
+        log("頭目／獨立骨架模式：略過 Horde 低模（由 Godot 自動生成 LOD）")
 
-    # 渲染並排檢視圖（LOD0 vs Horde）
+    # 渲染並排檢視圖（LOD0 vs Horde，或頭目單層三視角）
     render_lod_compare(srcs[0], lod0, horde, lod_dir / "preview")
 
-    # 隱藏高模、顯示 LOD0 與 Horde 後存檔
+    # 隱藏高模、顯示 LOD0（與可選 Horde）後存檔
     for o in srcs:
         o.hide_render = True
         o.hide_viewport = True
     lod0.hide_render = False
     lod0.hide_viewport = False
-    horde.hide_render = False
-    horde.hide_viewport = False
+    if horde is not None:
+        horde.hide_render = False
+        horde.hide_viewport = False
     nm.pack_all_images()
 
     out_blend = lod_dir / f"{mid}_lod.blend"
@@ -379,6 +395,8 @@ def main() -> int:
 
     report: dict[str, Any] = {
         "id": mid,
+        "render_mode": render_mode,
+        "is_boss": is_boss,
         "device": dev,
         "seconds": round(time.time() - t0, 1),
         "src_tris": src_tris,
@@ -391,13 +409,17 @@ def main() -> int:
             **lod0_topo,
             "materials": len(lod0.data.materials),
         },
-        "horde": {
-            "name": horde.name,
-            "decimate_steps": horde_steps,
-            **horde_topo,
-            "materials": len(horde.data.materials),
-            "shared_atlas": True,
-        },
+        "horde": (
+            {
+                "name": horde.name,
+                "decimate_steps": horde_steps,
+                **horde_topo,
+                "materials": len(horde.data.materials),
+                "shared_atlas": True,
+            }
+            if horde is not None and horde_topo is not None
+            else None
+        ),
         "bake": bake_info,
         "normal_blue_mean": nrm_blue_mean,
         "emissive_eye_probe": eye_info,

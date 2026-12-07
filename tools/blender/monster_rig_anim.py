@@ -79,14 +79,20 @@ def _median_band(v: np.ndarray, mask: np.ndarray, fallback: np.ndarray) -> np.nd
 
 
 def _extract_humanoid_landmarks(
-    obj: bpy.types.Object, height_m: float, has_backpack: bool = False, body_height_ratio: float = 1.0
+    obj: bpy.types.Object,
+    height_m: float,
+    has_backpack: bool = False,
+    body_height_ratio: float = 1.0,
+    torso_width_scale: float = 1.0,
 ) -> dict[str, np.ndarray]:
     """從正規化後的類人形網格（正面 -Y、Z∈[0, H]）自動量測身體與四肢關節中心點。"""
     v = nm.verts(obj)
     H = height_m * max(0.65, min(1.0, body_height_ratio))
+    # 體型較高的頭目（>1.95m）或寬肩石像按比例縮放水平遮罩門檻；一般小怪維持 1.0 不變
+    s_w = ((H / 1.7) * torso_width_scale) if (height_m > 1.95 or abs(torso_width_scale - 1.0) > 1e-3) else 1.0
 
-    # 1. 軀幹中心線（|x| < 0.16；若背負背簍／背包則避開背後突出體積，以胸前表面＋半胸厚定脊椎 Y）
-    torso = np.abs(v[:, 0]) < 0.16
+    # 1. 軀幹中心線（|x| < 0.16 * s_w；若背負背簍／背包則避開背後突出體積，以胸前表面＋半胸厚定脊椎 Y）
+    torso = np.abs(v[:, 0]) < (0.16 * s_w)
 
     def _torso_mid_y(z_center: float, half_band: float, avoid_back: bool = False) -> float:
         pts = v[torso & (np.abs(v[:, 2] - z_center) < half_band)]
@@ -108,14 +114,16 @@ def _extract_humanoid_landmarks(
     best_neck = (1e9, 0.84 * H, chest_y)
     for frac in np.linspace(0.80, 0.87, 15):
         z0 = frac * H
-        sl = v[neck_region & (np.abs(v[:, 2] - z0) < 0.015)]
+        sl = v[neck_region & (np.abs(v[:, 2] - z0) < 0.015 * max(s_w, 1.0))]
         if len(sl) > 8:
             span = float(np.ptp(sl[:, 0]))
             if span < best_neck[0]:
                 best_neck = (span, z0, float(np.median(sl[:, 1])))
     neck_z = best_neck[1]
-    neck_y = best_neck[2]
-    head_c = _median_band(v, neck_region & (v[:, 2] > neck_z + 0.03), np.array([0.0, neck_y, 0.92 * H]))
+    head_c = _median_band(v, neck_region & (v[:, 2] > neck_z + 0.03 * max(s_w, 1.0)), np.array([0.0, chest_y, 0.92 * H]))
+    # 排除背部毛披肩／羽領造成頸部中位數嚴重後偏，以胸椎與頭心連線定頸部前後位置
+    head_y = float(np.clip(float(head_c[1]), chest_y - 0.06 * H, chest_y + 0.04 * H))
+    neck_y = 0.5 * (chest_y + head_y)
 
     lm: dict[str, np.ndarray] = {
         "hips": np.array([0.0, hips_y, 0.53 * H]),
@@ -123,60 +131,72 @@ def _extract_humanoid_landmarks(
         "spine1": np.array([0.0, hips_y * 0.35 + chest_y * 0.65, 0.69 * H]),
         "spine2": np.array([0.0, chest_y, 0.76 * H]),
         "neck": np.array([0.0, neck_y, neck_z]),
-        "head": np.array([0.0, float(head_c[1]), neck_z + 0.045 * H]),
-        "head_top": np.array([0.0, float(head_c[1]), height_m]),
+        "head": np.array([0.0, head_y, neck_z + 0.045 * H]),
+        "head_top": np.array([0.0, head_y, height_m]),
     }
 
     # 2. 雙腿中心線（左 +X、右 -X）
     for side, s in (("Left", 1.0), ("Right", -1.0)):
-        side_m = ((s * v[:, 0]) > 0.025) & body_front
-        # 限制 |x| < 0.32 避免抓到垂下的雙手
-        leg_m = side_m & (np.abs(v[:, 0]) < 0.32)
-        ankle_med = _median_band(v, leg_m & (v[:, 2] >= 0.04 * H) & (v[:, 2] <= 0.10 * H), np.array([s * 0.13, 0.02, 0.06 * H]))
-        knee_med = _median_band(v, leg_m & (np.abs(v[:, 2] - 0.28 * H) < 0.035 * H), np.array([s * 0.12, 0.01, 0.28 * H]))
-        hip_med = _median_band(v, leg_m & (np.abs(v[:, 2] - 0.49 * H) < 0.035 * H), np.array([s * 0.105, hips_y, 0.49 * H]))
-        # 股骨頭不超過骨盆寬度 0.13m
-        hip_x = s * min(abs(float(hip_med[0])), 0.125)
+        side_m = ((s * v[:, 0]) > 0.025 * s_w) & body_front
+        # 限制 |x| < 0.32 * s_w 避免抓到垂下的雙手
+        leg_m = side_m & (np.abs(v[:, 0]) < 0.32 * s_w)
+        ankle_med = _median_band(v, leg_m & (v[:, 2] >= 0.04 * H) & (v[:, 2] <= 0.10 * H), np.array([s * 0.13 * s_w, 0.02, 0.06 * H]))
+        knee_med = _median_band(v, leg_m & (np.abs(v[:, 2] - 0.28 * H) < 0.035 * H), np.array([s * 0.12 * s_w, 0.01, 0.28 * H]))
+        hip_med = _median_band(v, leg_m & (np.abs(v[:, 2] - 0.49 * H) < 0.035 * H), np.array([s * 0.105 * s_w, hips_y, 0.49 * H]))
+        # 股骨頭不超過骨盆寬度 0.125 * s_w
+        hip_x = s * min(abs(float(hip_med[0])), 0.125 * s_w)
         foot_pts = v[leg_m & (v[:, 2] <= 0.045 * H)]
-        toe_y = float(np.percentile(foot_pts[:, 1], 12)) if len(foot_pts) > 5 else -0.09
-        toe_end_y = float(foot_pts[:, 1].min()) if len(foot_pts) > 5 else -0.15
+        toe_y = float(np.percentile(foot_pts[:, 1], 12)) if len(foot_pts) > 5 else -0.09 * s_w
+        toe_end_y = float(foot_pts[:, 1].min()) if len(foot_pts) > 5 else -0.15 * s_w
 
         lm[f"{side}UpLeg"] = np.array([hip_x, float(hip_med[1]), 0.51 * H])
         lm[f"{side}Leg"] = np.array([float(knee_med[0]), float(knee_med[1]), 0.285 * H])
-        lm[f"{side}Foot"] = np.array([float(ankle_med[0]), float(ankle_med[1]) + 0.015, 0.055 * H])
-        lm[f"{side}ToeBase"] = np.array([float(ankle_med[0]), toe_y, 0.012])
-        lm[f"{side}ToeEnd"] = np.array([float(ankle_med[0]), toe_end_y, 0.008])
+        lm[f"{side}Foot"] = np.array([float(ankle_med[0]), float(ankle_med[1]) + 0.015 * s_w, 0.055 * H])
+        lm[f"{side}ToeBase"] = np.array([float(ankle_med[0]), toe_y, 0.012 * max(s_w, 1.0)])
+        lm[f"{side}ToeEnd"] = np.array([float(ankle_med[0]), toe_end_y, 0.008 * max(s_w, 1.0)])
 
     # 3. 雙臂中軸線（精準適配 A-Pose 或 T-Pose；有背簍時套用 body_front 排除背簍兩側邊緣）
     for side, s in (("Left", 1.0), ("Right", -1.0)):
         # 過濾出該側手臂頂點（排除軀幹與下半身裙襬/雙腿與背後背簍）
         ax = s * v[:, 0]
         arm_mask = body_front & (
-            ((ax > 0.185) & (v[:, 2] > 0.62 * H) & (v[:, 2] < 0.80 * H if body_height_ratio < 0.98 else v[:, 2] < 0.85 * H))
-            | ((ax > 0.255) & (v[:, 2] > 0.34 * H) & (v[:, 2] <= 0.62 * H))
+            ((ax > 0.185 * s_w) & (v[:, 2] > 0.62 * H) & (v[:, 2] < 0.80 * H if body_height_ratio < 0.98 else v[:, 2] < 0.85 * H))
+            | ((ax > 0.255 * s_w) & (v[:, 2] > 0.34 * H) & (v[:, 2] <= 0.62 * H))
         )
         arm_pts = v[arm_mask]
         if len(arm_pts) < 20:
             raise RuntimeError(f"無法偵測 {side} 手臂頂點（點數={len(arm_pts)}）")
         x_max = float(np.percentile(s * arm_pts[:, 0], 99.2))
-        x_sh = 0.185
+        x_sh = 0.185 * s_w
 
         def _arm_at_frac(f: float, half_w: float = 0.03) -> np.ndarray:
             xt = x_sh + f * (x_max - x_sh)
-            band = arm_pts[np.abs(s * arm_pts[:, 0] - xt) <= half_w]
+            hw = half_w * max(s_w, 1.0)
+            band = arm_pts[np.abs(s * arm_pts[:, 0] - xt) <= hw]
             if len(band) < 4:
                 band = arm_pts[np.argsort(np.abs(s * arm_pts[:, 0] - xt))[:8]]
             return np.median(band, axis=0)
 
         p_sh = _arm_at_frac(0.05, 0.035)
-        # 肩關節球心放在肩甲下方偏內側（避免高估肩甲頂部）
-        p_sh[0] = s * 0.175
-        p_sh[2] = min(float(p_sh[2]), neck_z - 0.045)
-        p_elbow = _arm_at_frac(0.42, 0.035)
+        # 肩關節球心放在肩甲下方偏內側（避免高估肩甲頂部或低於胸上緣）
+        p_sh[0] = s * 0.175 * s_w
+        p_sh[2] = float(np.clip(float(p_sh[2]), 0.74 * H, neck_z - 0.045 * max(s_w, 1.0)))
         p_wrist = _arm_at_frac(0.79, 0.035)
         p_hand_end = _arm_at_frac(0.95, 0.03)
+        p_elbow = _arm_at_frac(0.42, 0.035)
+        # 重型肩甲外擴可能把 42% 截面的中位數 Z 拉高，限制手肘落在肩腕連線 ±0.035H 內
+        z_line = float(p_sh[2]) + 0.45 * (float(p_wrist[2]) - float(p_sh[2]))
+        if p_elbow[2] > z_line + 0.035 * H:
+            xt_e = x_sh + 0.42 * (x_max - x_sh)
+            low_band = arm_pts[
+                (np.abs(s * arm_pts[:, 0] - xt_e) <= 0.04 * max(s_w, 1.0))
+                & (arm_pts[:, 2] <= z_line + 0.06 * H)
+            ]
+            if len(low_band) >= 4:
+                p_elbow = np.median(low_band, axis=0)
+            p_elbow[2] = float(np.clip(float(p_elbow[2]), z_line - 0.035 * H, z_line + 0.035 * H))
 
-        lm[f"{side}Shoulder"] = np.array([s * 0.05, chest_y, neck_z - 0.055])
+        lm[f"{side}Shoulder"] = np.array([s * 0.05 * s_w, chest_y, neck_z - 0.055 * max(s_w, 1.0)])
         lm[f"{side}Arm"] = p_sh
         lm[f"{side}ForeArm"] = p_elbow
         lm[f"{side}Hand"] = p_wrist
@@ -202,10 +222,15 @@ def fit_mixamo_skeleton_to_mesh(
     height_m: float,
     has_backpack: bool = False,
     body_height_ratio: float = 1.0,
+    torso_width_scale: float = 1.0,
 ) -> dict[str, Any]:
     """將 Mixamo 65 骨靜止骨架的 Edit Bones 精準貼合到目標怪物網格中軸線（保留 scale=0.01）。"""
     lm = _extract_humanoid_landmarks(
-        mesh_obj, height_m, has_backpack=has_backpack, body_height_ratio=body_height_ratio
+        mesh_obj,
+        height_m,
+        has_backpack=has_backpack,
+        body_height_ratio=body_height_ratio,
+        torso_width_scale=torso_width_scale,
     )
     mw = arm.matrix_world.copy()
     mw_inv = mw.inverted()
@@ -308,12 +333,15 @@ def _clean_and_enforce_weights(
     min_w: float = 0.01,
     smooth_iter: int = 2,
     backpack_y_min: float | None = None,
+    torso_width_scale: float = 1.0,
+    crotch_split_ratio: float = 0.44,
 ) -> dict[str, Any]:
     """對蒙皮權重執行解剖分區防污染、鄰域平滑、Limit Total 4、Clean 0.01 與 Normalize 1.0。"""
     bones = [b.name for b in arm.data.bones]
     w = psk.weights_matrix(mesh_obj, bones)
     co = psk.world_co(mesh_obj)
     n_verts = len(co)
+    s_w = ((height_m / 1.7) * torso_width_scale) if (height_m > 1.95 or abs(torso_width_scale - 1.0) > 1e-3) else 1.0
 
     # 1. 解剖防跨肢污染：手臂骨禁染下軀幹，左右腿禁跨中線互染
     l_arm_idx = [i for i, b in enumerate(bones) if any(k in b for k in ("LeftArm", "LeftForeArm", "LeftHand"))]
@@ -321,7 +349,7 @@ def _clean_and_enforce_weights(
     l_leg_idx = [i for i, b in enumerate(bones) if any(k in b for k in ("LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToe"))]
     r_leg_idx = [i for i, b in enumerate(bones) if any(k in b for k in ("RightUpLeg", "RightLeg", "RightFoot", "RightToe"))]
 
-    torso_low = (co[:, 2] < 0.62 * height_m) & (np.abs(co[:, 0]) < 0.21)
+    torso_low = (co[:, 2] < 0.62 * height_m) & (np.abs(co[:, 0]) < 0.21 * s_w)
     if l_arm_idx:
         w[np.ix_(torso_low, l_arm_idx)] = 0.0
     if r_arm_idx:
@@ -331,12 +359,23 @@ def _clean_and_enforce_weights(
         w[np.ix_(co[:, 0] < -0.02, l_arm_idx)] = 0.0
     if r_arm_idx:
         w[np.ix_(co[:, 0] > 0.02, r_arm_idx)] = 0.0
-    # 雙腿分開區嚴禁互染
-    below_crotch = co[:, 2] < 0.44 * height_m
+    # 雙腿分開區嚴禁互染（穿戰裙／長袍者將分開高度降至裙襬下緣，並替裙中縫補柔和 Hips 權重防撕扯）
+    below_crotch = co[:, 2] < crotch_split_ratio * height_m
     if l_leg_idx:
         w[np.ix_(below_crotch & (co[:, 0] < -0.025), l_leg_idx)] = 0.0
     if r_leg_idx:
         w[np.ix_(below_crotch & (co[:, 0] > 0.025), r_leg_idx)] = 0.0
+    if crotch_split_ratio < 0.42 and HIPS_BONE in bones:
+        hips_idx = bones.index(HIPS_BONE)
+        skirt_mid = (
+            (co[:, 2] >= crotch_split_ratio * height_m)
+            & (co[:, 2] <= 0.50 * height_m)
+            & (np.abs(co[:, 0]) < 0.14 * s_w)
+        )
+        if skirt_mid.any():
+            # 戰裙中央跨縫改以骨盆主導、微跟雙腿，大幅減少奔跑跨步時的裙擺拉絲
+            w[skirt_mid, :] *= 0.45
+            w[skirt_mid, hips_idx] += 0.55
     # 若背負剛性背簍／背包，將背後突出區域剛性鎖定至上胸椎（Spine2），避免揮臂拉扯變形
     if backpack_y_min is not None and "mixamorig:Spine2" in bones:
         sp2_idx = bones.index("mixamorig:Spine2")
@@ -416,13 +455,15 @@ def _clean_and_enforce_weights(
 def skin_lod0_and_horde(
     arm: bpy.types.Object,
     lod0: bpy.types.Object,
-    horde: bpy.types.Object,
+    horde: bpy.types.Object | None,
     height_m: float,
     max_inf: int,
     min_w: float,
     backpack_y_min: float | None = None,
+    torso_width_scale: float = 1.0,
+    crotch_split_ratio: float = 0.44,
 ) -> dict[str, Any]:
-    """對 LOD0 執行自動熱權重與清理，再由 LOD0 最近表面重心轉移權重至 Horde 低模。"""
+    """對 LOD0 執行自動熱權重與清理；若有 Horde 低模則以最近表面重心轉移權重。"""
     # 只對真正需要變形的骨頭開啟 use_deform（排除末端 _End 骨）
     for b in arm.data.bones:
         b.use_deform = not b.name.endswith("_End")
@@ -437,8 +478,19 @@ def skin_lod0_and_horde(
         heat_ok = False
 
     lod0_stats = _clean_and_enforce_weights(
-        lod0, arm, height_m, max_inf=max_inf, min_w=min_w, smooth_iter=2, backpack_y_min=backpack_y_min
+        lod0,
+        arm,
+        height_m,
+        max_inf=max_inf,
+        min_w=min_w,
+        smooth_iter=2,
+        backpack_y_min=backpack_y_min,
+        torso_width_scale=torso_width_scale,
+        crotch_split_ratio=crotch_split_ratio,
     )
+
+    if horde is None:
+        return {"heat_ok": heat_ok, "lod0": lod0_stats, "horde": None}
 
     # 轉移至 Horde 低模（最近三角面重心內插，確保與 LOD0 變形完全一致）
     bones = [b.name for b in arm.data.bones]
@@ -459,7 +511,15 @@ def skin_lod0_and_horde(
     psk.attach(horde, arm)
     psk.set_weights(horde, bones, dst_w, max_inf)
     horde_stats = _clean_and_enforce_weights(
-        horde, arm, height_m, max_inf=max_inf, min_w=min_w, smooth_iter=1, backpack_y_min=backpack_y_min
+        horde,
+        arm,
+        height_m,
+        max_inf=max_inf,
+        min_w=min_w,
+        smooth_iter=1,
+        backpack_y_min=backpack_y_min,
+        torso_width_scale=torso_width_scale,
+        crotch_split_ratio=crotch_split_ratio,
     )
 
     return {"heat_ok": heat_ok, "lod0": lod0_stats, "horde": horde_stats}
@@ -744,23 +804,108 @@ def _compose_grid(tiles: list[pathlib.Path], dest: pathlib.Path, cols: int) -> N
     rr._save_rgba(canvas, dest)
 
 
+def _telegraph_curve(u: float, ease_power: float = 1.8) -> float:
+    """頭目前搖蓄力停頓單調曲線：快舉蓄力 → 中後段張力停頓讓紅圈填滿 → 末段爆發揮擊。"""
+    u = min(max(u, 0.0), 1.0)
+    # 以分段三次 Hermite 曲線構成嚴格單調映射：(0,0)->(0.35,0.56)->(0.80,0.72)->(1,1)
+    # ease_power 越大，中段蓄力停頓越明顯
+    hold = min(max((ease_power - 1.0) / 1.5, 0.0), 1.0)
+    y1 = 0.35 + 0.21 * hold
+    y2 = 0.80 - 0.08 * hold
+    pts = ((0.0, 0.0), (0.35, y1), (0.80, y2), (1.0, 1.0))
+    for i in range(len(pts) - 1):
+        x0, v0 = pts[i]
+        x1, v1 = pts[i + 1]
+        if u <= x1 or i == len(pts) - 2:
+            t = (u - x0) / max(x1 - x0, 1e-6)
+            s = t * t * (3.0 - 2.0 * t)
+            # 與線性混合確保端點斜率平順不卡頓
+            return v0 + (v1 - v0) * (0.35 * t + 0.65 * s)
+    return 1.0
+
+
+def _remap_boss_telegraph_windup(
+    rig: bpy.types.Object,
+    src_act: bpy.types.Action,
+    src_slot: Any,
+    clip_name: str,
+    peak_frame: int,
+    target_fps: int,
+    target_windup_s: float,
+    ease_power: float = 1.8,
+) -> tuple[bpy.types.Action, Any, int, int]:
+    """RULE_BOSS_TELEGRAPH_CURVE_REMAP：重映射前搖蓄力停頓曲線，使峰值命中幀精準對齊 target_windup_s。"""
+    f0, f1 = int(src_act.frame_range[0]), int(src_act.frame_range[1])
+    peak_src = min(max(peak_frame, f0 + 2), f1 - 2)
+    new_peak = max(3, int(round(target_windup_s * target_fps)))
+    tail_len = max(4, f1 - peak_src)
+    new_total = new_peak + tail_len
+
+    rig.animation_data.action = src_act
+    if src_slot is not None:
+        rig.animation_data.action_slot = src_slot
+
+    bones = [pb.name for pb in rig.pose.bones if pb.name.startswith("mixamorig:")]
+    sampled_rot: dict[str, list[Quaternion]] = {b: [] for b in bones}
+    sampled_hips: list[Vector] = []
+
+    for k in range(new_total + 1):
+        if k <= new_peak:
+            u = k / float(new_peak)
+            src_f = f0 + _telegraph_curve(u, ease_power) * (peak_src - f0)
+        else:
+            u_tail = (k - new_peak) / float(tail_len)
+            src_f = peak_src + u_tail * (f1 - peak_src)
+        f_int = int(math.floor(src_f))
+        sub = src_f - f_int
+        bpy.context.scene.frame_set(f_int, subframe=sub)
+        for b in bones:
+            q = rig.pose.bones[b].rotation_quaternion.copy().normalized()
+            if sampled_rot[b] and q.dot(sampled_rot[b][-1]) < 0.0:
+                q.negate()
+            sampled_rot[b].append(q)
+        sampled_hips.append(rig.pose.bones[HIPS_BONE].location.copy())
+
+    old_name = src_act.name
+    src_act.name = f"{old_name}_pre_remap"
+    new_act = bpy.data.actions.new(name=clip_name)
+    rig.animation_data.action = new_act
+    for k in range(new_total + 1):
+        for b in bones:
+            pb = rig.pose.bones[b]
+            pb.rotation_mode = "QUATERNION"
+            pb.rotation_quaternion = sampled_rot[b][k]
+            pb.keyframe_insert("rotation_quaternion", frame=k, group=b)
+        pb_h = rig.pose.bones[HIPS_BONE]
+        pb_h.location = sampled_hips[k]
+        pb_h.keyframe_insert("location", frame=k, group=HIPS_BONE)
+
+    new_slot = getattr(rig.animation_data, "action_slot", None)
+    rig.animation_data.action = None
+    if src_act.users == 0:
+        bpy.data.actions.remove(src_act, do_unlink=True)
+    return new_act, new_slot, new_total, new_peak
+
+
 def render_anim_contact_sheet(
     rig: bpy.types.Object,
     lod0: bpy.types.Object,
-    horde: bpy.types.Object,
+    horde: bpy.types.Object | None,
     clips_info: dict[str, dict[str, Any]],
     actions: dict[str, tuple[bpy.types.Action, Any]],
     out_dir: pathlib.Path,
+    height_m: float = 1.7,
 ) -> pathlib.Path:
-    """輸出 4 支動作關鍵幀接觸表（含地面參考板檢視貼地與肢體變形）。"""
+    """輸出動作關鍵幀接觸表（支援小怪 4 動作與頭目多招式，含地面參考板檢視貼地與肢體變形）。"""
     out_dir.mkdir(parents=True, exist_ok=True)
-    horde.hide_render = True
-    horde.hide_viewport = True
+    if horde is not None:
+        horde.hide_render = True
+        horde.hide_viewport = True
     lod0.hide_render = False
     lod0.hide_viewport = False
 
     # 加入 Z=0 半灰參考地面以便肉眼檢查腳底與死亡貼地
-    bpy.ops.mesh.primitive_plane_add(size=5.0, location=(0.0, 0.0, 0.0))
+    bpy.ops.mesh.primitive_plane_add(size=max(5.0, height_m * 3.5), location=(0.0, 0.0, 0.0))
     floor = bpy.context.active_object
     floor.name = "_qa_floor"
     fmat = bpy.data.materials.new("_qa_floor_mat")
@@ -786,19 +931,25 @@ def render_anim_contact_sheet(
     sun_o.rotation_euler = (math.radians(48.0), 0.0, math.radians(-35.0))
     scene.collection.objects.link(sun_o)
 
-    shots_spec = [
+    shots_spec: list[tuple[str, float | None, float, float]] = [
         ("idle", 0.30, 35.0, 12.0),
         ("move", 0.00, 65.0, 10.0),
         ("move", 0.25, 65.0, 10.0),
         ("move", 0.50, 65.0, 10.0),
         ("move", 0.75, 65.0, 10.0),
-        ("attack", None, 40.0, 12.0),
+    ]
+    atk_names = [k for k in actions if k == "attack" or k.startswith("attack_")]
+    for aname in atk_names:
+        shots_spec.append((aname, None, 40.0, 12.0))
+    shots_spec.extend([
         ("death", 0.50, 75.0, 12.0),
         ("death", 1.00, 75.0, 14.0),
-    ]
+    ])
 
     tiles: list[pathlib.Path] = []
     for cname, ratio, yaw, pitch in shots_spec:
+        if cname not in actions:
+            continue
         act, slot = actions[cname]
         rig.animation_data.action = act
         if slot is not None:
@@ -814,10 +965,10 @@ def render_anim_contact_sheet(
             co_f = psk.evaluated_co(lod0)
             c_mid = 0.5 * (co_f.min(0) + co_f.max(0))
             center = Vector((float(c_mid[0]), float(c_mid[1]), max(float(c_mid[2]), 0.30)))
-            ortho_sz = 2.6
+            ortho_sz = max(2.6, height_m * 1.48)
         else:
-            center = Vector((0.0, 0.0, 0.85))
-            ortho_sz = 2.2
+            center = Vector((0.0, 0.0, height_m * 0.50))
+            ortho_sz = max(2.2, height_m * 1.30)
         yr, pr_rad = math.radians(yaw), math.radians(pitch)
         direction = Vector((math.sin(yr) * math.cos(pr_rad), -math.cos(yr) * math.cos(pr_rad), math.sin(pr_rad)))
         rr.make_camera(scene, center, direction, ortho_sz)
@@ -837,8 +988,9 @@ def render_anim_contact_sheet(
     rig.animation_data.action = None
     for pb in rig.pose.bones:
         pb.matrix_basis.identity()
-    horde.hide_render = False
-    horde.hide_viewport = False
+    if horde is not None:
+        horde.hide_render = False
+        horde.hide_viewport = False
     return grid_path
 
 
@@ -874,22 +1026,33 @@ def main() -> int:
     t0 = time.time()
     bpy.ops.wm.open_mainfile(filepath=str(lod_blend))
     lod0 = bpy.data.objects[f"{mid}_lod0"]
-    horde = bpy.data.objects[f"{mid}_horde"]
+    horde = bpy.data.objects.get(f"{mid}_horde")
     # 移除高模避免綁骨檔肥大
+    keep_objs = {lod0} | ({horde} if horde is not None else set())
     for o in list(bpy.data.objects):
-        if o not in (lod0, horde):
+        if o not in keep_objs:
             bpy.data.objects.remove(o, do_unlink=True)
 
     donor_fbx = pathlib.Path(skel_cfg["donor_fbx"]).resolve()
     has_backpack = bool(skel_cfg.get("has_backpack", False))
     body_height_ratio = float(skel_cfg.get("body_height_ratio", 1.0))
-    log(f"載入骨架範本：{donor_fbx.name}（has_backpack={has_backpack}，body_height_ratio={body_height_ratio}）")
+    torso_width_scale = float(skel_cfg.get("torso_width_scale", 1.0))
+    log(
+        f"載入骨架範本：{donor_fbx.name}（has_backpack={has_backpack}，"
+        f"body_height_ratio={body_height_ratio}，torso_width_scale={torso_width_scale}）"
+    )
     rig = _import_donor_armature(donor_fbx)
     lm_report = fit_mixamo_skeleton_to_mesh(
-        rig, lod0, height_m, has_backpack=has_backpack, body_height_ratio=body_height_ratio
+        rig,
+        lod0,
+        height_m,
+        has_backpack=has_backpack,
+        body_height_ratio=body_height_ratio,
+        torso_width_scale=torso_width_scale,
     )
     log(f"骨架已自動適配至 {mid}（骨數={len(rig.data.bones)}，scale={tuple(round(x, 4) for x in rig.scale)}）")
 
+    crotch_split_ratio = float(skel_cfg.get("crotch_split_ratio", 0.44))
     backpack_y_min = (float(lm_report["spine2"][1]) + 0.085 * height_m) if has_backpack else None
     skin_report = skin_lod0_and_horde(
         rig,
@@ -899,6 +1062,8 @@ def main() -> int:
         max_inf=int(skel_cfg.get("max_influences", 4)),
         min_w=float(skel_cfg.get("clean_min_weight", 0.01)),
         backpack_y_min=backpack_y_min,
+        torso_width_scale=torso_width_scale,
+        crotch_split_ratio=crotch_split_ratio,
     )
     log(f"蒙皮完成：LOD0={skin_report['lod0']}，Horde={skin_report['horde']}")
 
@@ -948,9 +1113,35 @@ def main() -> int:
         if entry["loop"]:
             entry["loop_seam_deg"] = _blend_loop_seam(rig, act, slot, blend_frames=4)
 
-        if cname == "attack":
-            entry["attack_peak_frame"] = _detect_attack_peak_frame(rig, act, slot)
-            entry["attack_peak_ratio"] = round(entry["attack_peak_frame"] / max(n_steps, 1), 3)
+        is_atk_clip = cname == "attack" or cname.startswith("attack_")
+        if is_atk_clip:
+            peak_f = _detect_attack_peak_frame(rig, act, slot)
+            telegraph_s = cspec.get("telegraph_windup_s")
+            if telegraph_s is not None and float(telegraph_s) > 0.0:
+                ease_p = float(cspec.get("windup_hold_ease_power", 1.8))
+                act, slot, n_steps, peak_f = _remap_boss_telegraph_windup(
+                    rig, act, slot, cname, peak_f, target_fps, float(telegraph_s), ease_power=ease_p
+                )
+                rig.animation_data.action = act
+                if slot is not None:
+                    rig.animation_data.action_slot = slot
+                entry["frames"] = [0, n_steps]
+                entry["target_windup_s"] = round(float(telegraph_s), 4)
+            dur_s = n_steps / float(target_fps)
+            peak_t = peak_f / float(target_fps)
+            entry["attack_peak_frame"] = peak_f
+            entry["attack_peak_ratio"] = round(peak_f / max(n_steps, 1), 3)
+            entry["attack_peak_time_s"] = round(peak_t, 4)
+            entry["duration_s"] = round(dur_s, 4)
+            if is_boss:
+                hitbox_window = float(cspec.get("hitbox_window_s", 0.25))
+                entry["windup_events"] = {
+                    "on_attack_windup": 0.0,
+                    "on_hitbox_enable": round(peak_t, 4),
+                    "on_hitbox_disable": round(min(dur_s, peak_t + hitbox_window), 4),
+                }
+        else:
+            entry["duration_s"] = round(n_steps / float(target_fps), 4)
 
         entry["max_angular_step_deg"] = _max_angular_step_deg(rig, act, slot)
         entry["anatomy"] = ra.check_anatomy(rig, act, stride=2)
@@ -968,8 +1159,10 @@ def main() -> int:
         track.mute = False
         log(f"動作 {cname}: {n_steps + 1}f @{target_fps}fps, stride={entry['stride_m']}m, yaw={entry['travel_yaw_deg']}°, step_max={entry['max_angular_step_deg']}°")
 
-    # 渲染 4 動作接觸表供視覺審核
-    contact_sheet = render_anim_contact_sheet(rig, lod0, horde, clips_report, built_actions, anim_dir / "preview")
+    # 渲染動作接觸表供視覺審核
+    contact_sheet = render_anim_contact_sheet(
+        rig, lod0, horde, clips_report, built_actions, anim_dir / "preview", height_m=height_m
+    )
 
     for pb in rig.pose.bones:
         pb.matrix_basis.identity()

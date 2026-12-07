@@ -85,6 +85,7 @@ var _all_normal_vat: bool = false
 ## VAT 相關平鋪陣列（避免 600 隻熱迴圈解參考 RefCounted 與重複除法）。
 var _is_vat: PackedByteArray = []
 var _is_elite: PackedByteArray = []
+var _handled_by_boss: PackedByteArray = []
 var _using_horde: PackedByteArray = []
 var _vat_scales: PackedFloat32Array = []
 var _vat_radii: PackedFloat32Array = []
@@ -194,6 +195,9 @@ func _sync_greybox_only() -> void:
 		buffer[base + OFFSET_CONCEAL] = 1.0 if concealed and _stealthy[type_index] != 0 else 0.0
 	for type_index: int in _multimeshes.size():
 		var multimesh: MultiMesh = _multimeshes[type_index]
+		if _handled_by_boss[type_index] != 0:
+			multimesh.visible_instance_count = 0
+			continue
 		if _cursors[type_index] > 0:
 			multimesh.buffer = _buffers[type_index]
 		multimesh.visible_instance_count = _cursors[type_index]
@@ -368,6 +372,9 @@ func _sync_vat_fast(delta: float, player_pos: Vector2) -> void:
 
 	for type_index: int in type_count:
 		var multimesh: MultiMesh = _multimeshes[type_index]
+		if _handled_by_boss[type_index] != 0:
+			multimesh.visible_instance_count = 0
+			continue
 		if is_vat[type_index] != 0 and _is_elite[type_index] == 0:
 			var want_horde: int = (
 				1 if total_vat_visible >= _vat_assets[type_index].horde_threshold else 0
@@ -422,6 +429,9 @@ func _sync_review_override(_player_pos: Vector2) -> void:
 		buffer[base + OFFSET_Y] = 0.0
 		buffer[base + OFFSET_VAT] = packed
 	for ti: int in _multimeshes.size():
+		if _handled_by_boss[ti] != 0:
+			_multimeshes[ti].visible_instance_count = 0
+			continue
 		if _cursors[ti] > 0:
 			_multimeshes[ti].buffer = _buffers[ti]
 		_multimeshes[ti].visible_instance_count = _cursors[ti]
@@ -566,6 +576,7 @@ func _add_type(monster: Dictionary, aabb: AABB) -> bool:
 	var rank_str: String = str(monster.get("rank", "normal"))
 	_stealthy.append(1 if stealthy else 0)
 	_is_elite.append(1 if is_elite else 0)
+	_handled_by_boss.append(1 if BossView.handles_monster(monster) else 0)
 	_using_horde.append(0)
 	_vat_radii.append(radius)
 

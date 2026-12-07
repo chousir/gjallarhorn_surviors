@@ -59,7 +59,10 @@ def main() -> int:
 
     lod_report = json.loads((work / "lod" / f"{mid}_lod_report.json").read_text(encoding="utf-8"))
     anim_report = json.loads((work / "anim" / f"{mid}_anim_report.json").read_text(encoding="utf-8"))
-    vat_meta = json.loads((out_dir / f"{mid}_vat.meta.json").read_text(encoding="utf-8"))
+    render_mode = str(prof.get("render_mode", "multimesh_vat"))
+    is_boss = bool(prof.get("is_boss", False)) or render_mode == "skeleton_node"
+    meta_file = f"{mid}_boss.meta.json" if is_boss else f"{mid}_vat.meta.json"
+    meta_doc = json.loads((out_dir / meta_file).read_text(encoding="utf-8"))
 
     checks: list[dict[str, Any]] = []
 
@@ -82,43 +85,66 @@ def main() -> int:
 
     # 2. 面數、材質數與貼圖預算
     pb = prof.get("poly_budget", {})
-    lod0_max = int(pb.get("lod0_max", 3500))
-    lod0_min = int(lod0_max * 0.65)
-    horde_target = int(pb.get("horde_lod", 1200))
-    horde_max = max(int(horde_target * 1.25), 1500)
-    horde_min = int(horde_target * 0.65)
     lod0_tris = int(lod_report["lod0"]["tris"])
-    horde_tris = int(lod_report["horde"]["tris"])
     mats = int(lod_report["lod0"]["materials"])
     tex_px = int(lod_report["bake"]["tex_px"])
-    add(
-        "QA_MOB_POLY_AND_MATERIAL_BUDGET",
-        (lod0_min <= lod0_tris <= lod0_max) and (horde_min <= horde_tris <= horde_max) and mats <= 1 and tex_px <= 1024,
-        f"lod0={lod0_tris}t (budget {lod0_min}..{lod0_max}), horde={horde_tris}t (budget {horde_min}..{horde_max}), mats={mats}, tex={tex_px}px",
-    )
+    if is_boss:
+        lod0_max = int(pb.get("lod0_max", 45000))
+        lod0_min = int(pb.get("lod0_min", 25000))
+        add(
+            "QA_MOB_POLY_AND_MATERIAL_BUDGET",
+            (lod0_min <= lod0_tris <= lod0_max) and mats <= 2 and tex_px <= 2048,
+            f"boss lod0={lod0_tris}t (budget {lod0_min}..{lod0_max}), mats={mats}, tex={tex_px}px",
+        )
+    else:
+        lod0_max = int(pb.get("lod0_max", 3500))
+        lod0_min = int(lod0_max * 0.65)
+        horde_target = int(pb.get("horde_lod", 1200))
+        horde_max = max(int(horde_target * 1.25), 1500)
+        horde_min = int(horde_target * 0.65)
+        horde_tris = int(lod_report["horde"]["tris"])
+        add(
+            "QA_MOB_POLY_AND_MATERIAL_BUDGET",
+            (lod0_min <= lod0_tris <= lod0_max)
+            and (horde_min <= horde_tris <= horde_max)
+            and mats <= 1
+            and tex_px <= 1024,
+            f"lod0={lod0_tris}t (budget {lod0_min}..{lod0_max}), horde={horde_tris}t (budget {horde_min}..{horde_max}), mats={mats}, tex={tex_px}px",
+        )
 
     # 3. 真非流形邊與孤立頂點為 0
     nm_lod0 = int(lod_report["lod0"]["true_non_manifold_edges"])
-    nm_horde = int(lod_report["horde"]["true_non_manifold_edges"])
     iso_lod0 = int(lod_report["lod0"]["isolated_verts"])
-    iso_horde = int(lod_report["horde"]["isolated_verts"])
-    add(
-        "QA_MOB_TRUE_NONMANIFOLD_ZERO",
-        nm_lod0 == 0 and nm_horde == 0 and iso_lod0 == 0 and iso_horde == 0,
-        f"nm=(lod0:{nm_lod0}, horde:{nm_horde}), iso=(lod0:{iso_lod0}, horde:{iso_horde})",
-    )
+    if is_boss:
+        add(
+            "QA_MOB_TRUE_NONMANIFOLD_ZERO",
+            nm_lod0 == 0 and iso_lod0 == 0,
+            f"nm=(lod0:{nm_lod0}), iso=(lod0:{iso_lod0})",
+        )
+    else:
+        nm_horde = int(lod_report["horde"]["true_non_manifold_edges"])
+        iso_horde = int(lod_report["horde"]["isolated_verts"])
+        add(
+            "QA_MOB_TRUE_NONMANIFOLD_ZERO",
+            nm_lod0 == 0 and nm_horde == 0 and iso_lod0 == 0 and iso_horde == 0,
+            f"nm=(lod0:{nm_lod0}, horde:{nm_horde}), iso=(lod0:{iso_lod0}, horde:{iso_horde})",
+        )
 
     # 4. 權重清理標準（0 漏綁、上限 4、最小 >= 0.01、總和 1.0 ±0.005）
     sl0 = anim_report["skin"]["lod0"]
-    shd = anim_report["skin"]["horde"]
+    skin_targets = (sl0,) if is_boss else (sl0, anim_report["skin"]["horde"])
     w_ok = all(
         s["unweighted_after"] == 0
         and s["max_influences_after"] <= 4
         and s["min_nonzero_weight"] >= 0.01
         and s["max_sum_err"] <= 0.005
-        for s in (sl0, shd)
+        for s in skin_targets
     )
-    add("QA_MOB_WEIGHT_HYGIENE_STANDARD", w_ok, f"lod0={sl0}, horde={shd}")
+    add(
+        "QA_MOB_WEIGHT_HYGIENE_STANDARD",
+        w_ok,
+        f"lod0={sl0}" if is_boss else f"lod0={sl0}, horde={anim_report['skin']['horde']}",
+    )
 
     # 5. 法線空間、AO 下限、軟體骨數上限（<=3）、無多餘相機燈光與碰撞命名
     nrm_b = float(lod_report["normal_blue_mean"])
@@ -128,30 +154,66 @@ def main() -> int:
         bone_cnt = int(anim_report.get("skeleton", {}).get("bones", 0))
         if bone_cnt > 3:
             glb_errs.append(f"floating_slime 骨數 {bone_cnt} 超過上限 3")
-    for tag in ("lod0", "horde"):
-        g = _read_glb_json(out_dir / f"{mid}_{tag}.glb")
+    if is_boss:
+        g = _read_glb_json(out_dir / f"{mid}.glb")
         if g.get("cameras"):
-            glb_errs.append(f"{tag} 含 camera")
+            glb_errs.append("boss glb 含 camera")
+        if g.get("extensions", {}).get("KHR_lights_punctual"):
+            glb_errs.append("boss glb 含 light")
+        if not g.get("skins"):
+            glb_errs.append("boss glb 缺少 skin")
+        if not g.get("animations"):
+            glb_errs.append("boss glb 缺少 animations")
         for node in g.get("nodes", []):
             nm_str = str(node.get("name", ""))
             if re.search(r"(-col(?:only)?$|_col$|^ucx_|\.\d{3}$|^icosphere$)", nm_str, re.IGNORECASE):
-                glb_errs.append(f"{tag} 禁用節點名 {nm_str}")
-        prims = g["meshes"][0]["primitives"]
-        if "TEXCOORD_1" not in prims[0]["attributes"]:
-            glb_errs.append(f"{tag} 缺少 TEXCOORD_1 (UV2)")
+                glb_errs.append(f"boss 禁用節點名 {nm_str}")
+    else:
+        for tag in ("lod0", "horde"):
+            g = _read_glb_json(out_dir / f"{mid}_{tag}.glb")
+            if g.get("cameras"):
+                glb_errs.append(f"{tag} 含 camera")
+            for node in g.get("nodes", []):
+                nm_str = str(node.get("name", ""))
+                if re.search(r"(-col(?:only)?$|_col$|^ucx_|\.\d{3}$|^icosphere$)", nm_str, re.IGNORECASE):
+                    glb_errs.append(f"{tag} 禁用節點名 {nm_str}")
+            prims = g["meshes"][0]["primitives"]
+            if "TEXCOORD_1" not in prims[0]["attributes"]:
+                glb_errs.append(f"{tag} 缺少 TEXCOORD_1 (UV2)")
     add(
         "QA_MOB_NO_SPRINGBONE_AND_NO_COLLIDERS",
         nrm_b >= 0.70 and ao_floored_ok and not glb_errs,
         f"normal_b={nrm_b}, ao_mean={lod_report['bake']['ao']['ao_mean']}, glb_errs={glb_errs}",
     )
 
-    # 6. 僅 4 支動作且無受擊動畫
+    # 6. 動作片段與前搖事件檢核（一般小怪僅 4 支；頭目必含 idle/move/death 與 >=1 攻擊事件軌）
     clips = set(anim_report["clips"].keys())
-    add(
-        "QA_MOB_FOUR_CLIPS_ONLY_NO_HIT",
-        clips == {"idle", "move", "attack", "death"},
-        f"clips={sorted(clips)}",
-    )
+    if is_boss:
+        atk_clips = sorted(c for c in clips if c == "attack" or c.startswith("attack_"))
+        base_ok = {"idle", "move", "death"}.issubset(clips) and len(atk_clips) >= 1
+        evt_errs: list[str] = []
+        req_methods = ("on_attack_windup", "on_hitbox_enable", "on_hitbox_disable")
+        for ac in atk_clips:
+            cinfo = meta_doc.get("clips", {}).get(ac, {})
+            evts = cinfo.get("windup_events", {})
+            for mname in req_methods:
+                if mname not in evts:
+                    evt_errs.append(f"{ac} 缺 {mname}")
+            if "target_windup_s" in cinfo and "attack_peak_time_s" in cinfo:
+                err_s = abs(float(cinfo["attack_peak_time_s"]) - float(cinfo["target_windup_s"]))
+                if err_s > 0.05:
+                    evt_errs.append(f"{ac} 前搖誤差 {err_s:.3f}s > 0.05s")
+        add(
+            "QA_BOSS_ATTACK_METHOD_CALL_TRACK_AND_WINDUP",
+            base_ok and not evt_errs,
+            f"clips={sorted(clips)}, attacks={atk_clips}, evt_errs={evt_errs}",
+        )
+    else:
+        add(
+            "QA_MOB_FOUR_CLIPS_ONLY_NO_HIT",
+            clips == {"idle", "move", "attack", "death"},
+            f"clips={sorted(clips)}",
+        )
 
     # 7. 移動偏角與循環接縫
     mv = anim_report["clips"]["move"]
@@ -165,40 +227,56 @@ def main() -> int:
     )
 
     # 8. 死亡末幀貼地（±0.02m）
-    d_lod0 = float(vat_meta["lod0"]["death_final_min_y_m"])
-    d_horde = float(vat_meta["horde"]["death_final_min_y_m"])
-    add(
-        "QA_MOB_DEATH_GROUND_SNAP_CHECK",
-        abs(d_lod0) <= 0.02 and abs(d_horde) <= 0.02,
-        f"death_final_min_y=(lod0:{d_lod0}m, horde:{d_horde}m)",
-    )
-
-    # 9. VAT UV2、無損 .import 與關閉 create_shadow_meshes
-    imp_errs: list[str] = []
-    for tag in ("lod0", "horde"):
-        imp_errs.extend(
-            _check_import_params(
-                out_dir / f"{mid}_{tag}.glb.import",
-                {"meshes/create_shadow_meshes": "false"},
-            )
+    if is_boss:
+        d_boss = float(meta_doc["death_final_min_y_m"])
+        add(
+            "QA_MOB_DEATH_GROUND_SNAP_CHECK",
+            abs(d_boss) <= 0.02,
+            f"death_final_min_y={d_boss}m",
         )
-        for ch in ("pos", "nrm"):
+    else:
+        d_lod0 = float(meta_doc["lod0"]["death_final_min_y_m"])
+        d_horde = float(meta_doc["horde"]["death_final_min_y_m"])
+        add(
+            "QA_MOB_DEATH_GROUND_SNAP_CHECK",
+            abs(d_lod0) <= 0.02 and abs(d_horde) <= 0.02,
+            f"death_final_min_y=(lod0:{d_lod0}m, horde:{d_horde}m)",
+        )
+
+    # 9. VAT UV2、無損 .import 與關閉 create_shadow_meshes（頭目改查獨立 GLB 已完成 Godot 匯入）
+    if is_boss:
+        boss_imp = out_dir / f"{mid}.glb.import"
+        add(
+            "QA_BOSS_GLB_IMPORT_READY",
+            boss_imp.is_file(),
+            f"import_file={boss_imp.name}, exists={boss_imp.is_file()}",
+        )
+    else:
+        imp_errs: list[str] = []
+        for tag in ("lod0", "horde"):
             imp_errs.extend(
                 _check_import_params(
-                    out_dir / f"{mid}_{tag}_vat_{ch}.exr.import",
-                    {
-                        "compress/mode": "0",
-                        "mipmaps/generate": "false",
-                        "detect_3d/compress_to": "0",
-                    },
+                    out_dir / f"{mid}_{tag}.glb.import",
+                    {"meshes/create_shadow_meshes": "false"},
                 )
             )
-    has_peak = "attack_peak_frame" in vat_meta["clips"]["attack"]
-    add(
-        "QA_MOB_VAT_UV2_AND_IMPORT_LOSSLESS",
-        not imp_errs and has_peak,
-        f"attack_peak_frame={vat_meta['clips']['attack'].get('attack_peak_frame')}, import_errs={imp_errs}",
-    )
+            for ch in ("pos", "nrm"):
+                imp_errs.extend(
+                    _check_import_params(
+                        out_dir / f"{mid}_{tag}_vat_{ch}.exr.import",
+                        {
+                            "compress/mode": "0",
+                            "mipmaps/generate": "false",
+                            "detect_3d/compress_to": "0",
+                        },
+                    )
+                )
+        has_peak = "attack_peak_frame" in meta_doc["clips"]["attack"]
+        add(
+            "QA_MOB_VAT_UV2_AND_IMPORT_LOSSLESS",
+            not imp_errs and has_peak,
+            f"attack_peak_frame={meta_doc['clips']['attack'].get('attack_peak_frame')}, import_errs={imp_errs}",
+        )
 
     # 10. 授權表登記檢查
     lic_text = (proj / "assets" / "LICENSES.csv").read_text(encoding="utf-8")

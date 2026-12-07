@@ -54,10 +54,11 @@ def content_mask(img: Image.Image, bg: tuple) -> list:
     return mask
 
 
-def remove_thin_lines(mask: list) -> None:
-    """清掉很細、很長的水平線（地平線）：先清全幅寬細線（貼住寬主體底部也能辨識），再清一般細長水平線。"""
+def remove_thin_lines(mask: list, img: Image.Image | None = None, bg: tuple | None = None) -> None:
+    """清掉很細、很長的水平線（地平線）：同步清除遮罩與原圖 RGB 上的地平線像素，避免 Tripo 生成底板。"""
     h = len(mask)
     w = len(mask[0])
+    px = img.load() if (img is not None and bg is not None) else None
     for width_ratio in (0.90, 0.40):
         counts = [sum(row) for row in mask]
         y = 0
@@ -71,6 +72,17 @@ def remove_thin_lines(mask: list) -> None:
                     below = mask[y] if y < h else [False] * w
                     for yy in range(start, y):
                         mask[yy] = [above[x] and below[x] for x in range(w)]
+                        if px is not None:
+                            for x in range(w):
+                                if not mask[yy][x]:
+                                    px[x, yy] = bg
+                    # 清掉地平線上下 1px 的抗鋸齒淡灰邊，避免殘留細線
+                    if px is not None:
+                        for yy in (start - 1, y):
+                            if 0 <= yy < h:
+                                for x in range(w):
+                                    if not mask[yy][x]:
+                                        px[x, yy] = bg
             else:
                 y += 1
 
@@ -180,7 +192,7 @@ def split(sheet: pathlib.Path, out_dir: pathlib.Path, views: list) -> dict:
     w, h = img.size
     bg = background_color(img)
     mask = content_mask(img, bg)
-    remove_thin_lines(mask)
+    remove_thin_lines(mask, img, bg)
     col_counts = [sum(mask[y][x] for y in range(h)) for x in range(w)]
     segs = runs([c >= MIN_COLUMN_PIXELS for c in col_counts], int(w * MERGE_GAP_RATIO))
     segs = [s for s in segs if s[1] - s[0] + 1 >= w * MIN_SEG_RATIO]

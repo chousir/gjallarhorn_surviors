@@ -1,0 +1,111 @@
+{
+  "schema_version": "2.0",
+  "kind": "monster",
+  "id": "mini_pyre_raider",
+  "profile": {
+    "schema_version": "2.0",
+    "monster_id": "mini_pyre_raider",
+    "map_id": "map_ashen_marches",
+    "archetype": "boss",
+    "poly_budget": {
+      "lod0_min": 25000,
+      "lod0_max": 40000
+    },
+    "is_boss": true,
+    "is_multipart_boss": false,
+    "shared_rig_id": "rig_mob_humanoid_mixamo",
+    "expected_rig_scale": 0.01,
+    "render_mode": "skeleton_node",
+    "motion_source": "mixamo",
+    "video_mode": "none",
+    "height_m": 2.2,
+    "scale_ref_height_m": 2.2,
+    "logic_radius_m": 1.2,
+    "move_speed_m_s": 2.4,
+    "attack_interval_s": 1.5,
+    "emissive_mode": "ember_orange",
+    "tags": [
+      "use_skeleton_node",
+      "has_emissive_eyes"
+    ]
+  },
+  "source": {
+    "glb": "${ART_SOURCE}/tripo_raw/mini_pyre_raider/v1_multiview/model.glb",
+    "ref_sheet": "${ART_SOURCE}/ref3d/boss/mini_pyre_raider.jpg",
+    "front": "+x"
+  },
+  "conform": {
+    "lod0_tris_target": 30000,
+    "horde_tris_target": 0,
+    "tex_px": 2048,
+    "bake_margin_px": 24,
+    "ao_floor": 0.4,
+    "extrusion": 0.022,
+    "weld_dist": 1e-5,
+    "inpaint_holes": true
+  },
+  "skeleton": {
+    "donor_fbx": "${ART_SOURCE}/mixamo/rigged/pro_sword_and_shield_pack/body_head_mixamo.fbx",
+    "bone_prefix": "mixamorig:",
+    "keep_scale": 0.01,
+    "max_influences": 4,
+    "clean_min_weight": 0.01,
+    "body_height_ratio": 0.96,
+    "torso_width_scale": 1.12,
+    "crotch_split_ratio": 0.33
+  },
+  "animations": {
+    "fps": 24,
+    "skill_clip_map": {
+      "line_charge": "attack_charge",
+      "slam": "attack_slam",
+      "cone": "attack_cone",
+      "rockfall": "attack_slam"
+    },
+    "clips": {
+      "idle": {
+        "path": "${ART_SOURCE}/mixamo/packs/single/Idle.fbx",
+        "max_src_frames": 60,
+        "loop": true,
+        "strip_root_xy": true
+      },
+      "move": {
+        "path": "${ART_SOURCE}/mixamo/packs/pro_sword_and_shield_pack/sword and shield run.fbx",
+        "loop": true,
+        "strip_root_xy": true
+      },
+      "attack_cone": {
+        "path": "${ART_SOURCE}/mixamo/packs/pro_sword_and_shield_pack/sword and shield slash.fbx",
+        "loop": false,
+        "strip_root_xy": true,
+        "telegraph_windup_s": 0.6,
+        "windup_hold_ease_power": 1.8
+      },
+      "attack_slam": {
+        "path": "${ART_SOURCE}/mixamo/packs/pro_magic_pack/Standing 2H Magic Area Attack 01.fbx",
+        "loop": false,
+        "strip_root_xy": true,
+        "telegraph_windup_s": 0.7,
+        "windup_hold_ease_power": 1.8
+      },
+      "attack_charge": {
+        "path": "${ART_SOURCE}/mixamo/packs/pro_sword_and_shield_pack/sword and shield slash (3).fbx",
+        "loop": false,
+        "strip_root_xy": true,
+        "telegraph_windup_s": 0.9,
+        "windup_hold_ease_power": 1.8
+      },
+      "death": {
+        "path": "${ART_SOURCE}/mixamo/packs/pro_sword_and_shield_pack/sword and shield death (2).fbx",
+        "loop": false,
+        "strip_root_xy": false,
+        "ground_snap": true
+      }
+    }
+  },
+  "export": {
+    "out_dir": "${PROJECT}/assets/models/review/monsters/mini_pyre_raider",
+    "image_format": "WEBP",
+    "image_quality": 90
+  }
+}
