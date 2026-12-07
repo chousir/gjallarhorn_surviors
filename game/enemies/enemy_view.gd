@@ -55,6 +55,7 @@ const VAT_SEARCH_DIRS: PackedStringArray = [
 const VAT_ID_ALIASES: Dictionary = {
 	"mob_ash_wolf": "mob_charred_hound",
 	"mob_toad": "mob_ash_crawler",
+	"mob_raven": "mob_scorched_raven",
 }
 
 ## 命令列或情境開關：啟用正式 VAT 怪物、指定未建模型種類的備援 VAT ID、指定陰影策略。
@@ -578,7 +579,7 @@ func _add_type(monster: Dictionary, aabb: AABB) -> bool:
 		_center_heights.append(0.0)
 		_sunk_heights.append(-height * 0.72 if burrows else 0.0)
 		_is_vat.append(1)
-		var sc: float = height / maxf(asset.height_m, 0.1)
+		var sc: float = height / maxf(asset.scale_ref_height_m, 0.1)
 		_vat_scales.append(sc)
 		_type_inv_stride.append(1.0 / maxf(asset.move_stride_m, 0.1))
 		_type_inv_idle_dur.append(1.0 / maxf(asset.idle_dur, 0.1))
@@ -724,6 +725,8 @@ func _load_vat_asset(monster_id: String) -> VatAsset:
 	var asset: VatAsset = VatAsset.new()
 	asset.id = monster_id
 	asset.height_m = float(meta.get("height_m", 1.7))
+	asset.scale_ref_height_m = float(meta.get("scale_ref_height_m", asset.height_m))
+	asset.hover_z_m = float(meta.get("hover_z_m", 0.0))
 	asset.horde_threshold = int(meta.get("horde_switch_threshold", 120))
 	asset.corpse_capacity = int(meta.get("corpse_pool_capacity", 96))
 	asset.corpse_fade_delay = float(meta.get("corpse_fade_delay_s", 1.2))
@@ -869,6 +872,8 @@ class VatAsset:
 	var lod0_material: ShaderMaterial
 	var horde_material: ShaderMaterial
 	var height_m: float = 1.7
+	var scale_ref_height_m: float = 1.7
+	var hover_z_m: float = 0.0
 	var idle_dur: float = 2.0
 	var move_stride_m: float = 2.5
 	var attack_dur: float = 1.5

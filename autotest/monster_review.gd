@@ -68,9 +68,10 @@ func run() -> void:
 	_arena.enemies.spawn(type_idx, anchor)
 	_enemy_view.review_yaw_override = 0.0
 	var h: float = maxf(asset.height_m, 0.5)
-	var mid_y: float = h * 0.50
-	var cam_y: float = h * 0.74
-	var dist_c: float = maxf(3.0, h * 2.15)
+	var hover_y: float = asset.hover_z_m
+	var mid_y: float = hover_y * 0.72 + h * 0.50
+	var cam_y: float = hover_y * 0.85 + h * 0.78
+	var dist_c: float = maxf(3.0, (h + hover_y) * 2.15)
 	var death_anchor: Vector2 = anchor if h < 1.35 else (anchor + Vector2(0.0, -0.55))
 
 	await _capture_pose(
@@ -147,7 +148,15 @@ func run() -> void:
 	_enemy_view.review_phase_override = 0.25
 	_enemy_view.review_yaw_override = 0.0
 	var row_center: Vector2 = anchor
-	var offsets: Array[float] = [-3.0, -1.8, -0.6, 0.6, 1.8, 3.0]
+	var row_step: float = 1.8 if hover_y > 0.1 else 1.2
+	var offsets: Array[float] = [
+		-2.5 * row_step,
+		-1.5 * row_step,
+		-0.5 * row_step,
+		0.5 * row_step,
+		1.5 * row_step,
+		2.5 * row_step
+	]
 	var ids_spawned: PackedInt32Array = []
 	for i: int in offsets.size():
 		var ti: int = elite_idx if (i == 5 and elite_idx >= 0) else type_idx
@@ -156,7 +165,9 @@ func run() -> void:
 	_arena.enemies.statuses.flags[ids_spawned[2]] = EnemyStatuses.FLAG_FREEZE
 	_arena.enemies.statuses.flags[ids_spawned[3]] = EnemyStatuses.FLAG_POISON
 	_arena.enemies.flash_timers[ids_spawned[4]] = _arena.enemies.hit_flash_time
-	_aim_close_camera(row_center, 8.0, 8.2, 2.35, 0.92)
+	_aim_close_camera(
+		row_center, 8.0, 8.2 + hover_y * 4.2, 2.35 + hover_y * 0.75, 0.92 + hover_y * 0.65
+	)
 	_enemy_view.sync(0.0, _arena.motor.position)
 	await wait_frames(3)
 	await screenshot("08_status_elite_flash")

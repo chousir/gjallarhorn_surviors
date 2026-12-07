@@ -382,6 +382,8 @@ def main() -> int:
         "fps": fps,
         "total_rows": row_cursor,
         "height_m": float(prof["height_m"]),
+        "scale_ref_height_m": float(prof.get("scale_ref_height_m", prof["height_m"])),
+        "hover_z_m": float(prof.get("hover_z_m", 0.0)),
         "logic_radius_m": float(prof["logic_radius_m"]),
         "has_emissive_eyes": has_eyes,
         "emissive_mode": emissive_mode,
