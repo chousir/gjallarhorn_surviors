@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>加拉爾號角倖存者｜1 轉＆2 轉互動天賦樹模擬器</title>
+<style>
+  :root {
+    --bg: #0f1218;
+    --panel: #171c26;
+    --panel-2: #1e2533;
+    --border: #2e384d;
+    --text: #e6ecf5;
+    --muted: #8b9bb4;
+    --accent: #e5b869;
+    --green: #45d18d;
+    --cyan: #38bdf8;
+    --gold: #f6c453;
+    --red: #ef6461;
+    --blue: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top, #1b2230 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    padding: 14px 24px;
+    background: rgba(15,18,24,0.94);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    backdrop-filter: blur(8px);
+  }
+  .title-block h1 {
+    margin: 0;
+    font-size: 18px;
+    color: var(--accent);
+    letter-spacing: 0.5px;
+  }
+  .title-block .sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    padding: 7px 13px;
+    font-size: 13px;
+    transition: all 0.15s ease;
+  }
+  button:hover { border-color: var(--accent); background: #263042; }
+  button.active {
+    background: linear-gradient(135deg, #3c3220, #2a2419);
+    border-color: var(--accent);
+    color: var(--gold);
+    font-weight: 700;
+  }
+  button.tier-active {
+    background: linear-gradient(135deg, #1b3650, #162638);
+    border-color: var(--blue);
+    color: #9ed0ff;
+    font-weight: 700;
+  }
+  button.tier-locked {
+    border-color: #694c24;
+    color: #d9b87e;
+  }
+  button.quick-btn {
+    border-color: #2f7d57;
+    background: #143225;
+    color: #9cf0c6;
+  }
+  button.quick-btn:hover { background: #1d4935; border-color: var(--green); }
+  button.danger {
+    border-color: #6b2b2d;
+    background: #2b181b;
+    color: #ff9c9a;
+  }
+  button.danger:hover { background: #3f1d21; border-color: var(--red); }
+
+  .toolbar {
+    padding: 10px 24px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .points-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    font-size: 13.5px;
+  }
+  .badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .badge strong { color: var(--gold); }
+  .badge.done strong { color: var(--green); }
+  .hint { font-size: 12px; color: var(--muted); }
+
+  .top-banners {
+    max-width: 1680px;
+    margin: 14px auto 0;
+    padding: 0 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .basic-strip {
+    background: linear-gradient(90deg, rgba(20,44,62,0.75), rgba(23,28,38,0.9));
+    border: 1px solid #2b5d7a;
+    border-radius: 10px;
+    padding: 9px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+  }
+  .basic-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .learned-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(56,189,248,0.16);
+    border: 1px solid var(--cyan);
+    color: #9be0ff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .lock-banner {
+    background: linear-gradient(90deg, rgba(96,38,30,0.55), rgba(45,28,22,0.85));
+    border: 1px solid #b85c48;
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    color: #ffd0c6;
+  }
+  .lock-banner.shake {
+    animation: shake 0.35s ease;
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 315px;
+    gap: 18px;
+    padding: 14px 24px 36px;
+    max-width: 1680px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1180px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+  .branches-wrap {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 920px) {
+    .branches-wrap { grid-template-columns: 1fr; }
+  }
+  .branch-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .branch-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .branch-header h2 {
+    margin: 0;
+    font-size: 15px;
+    color: var(--accent);
+  }
+  .branch-header .bdesc {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .branch-pts {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--gold);
+    white-space: nowrap;
+  }
+
+  .innate-card {
+    background: linear-gradient(135deg, #122a3a, #13222d);
+    border: 1.5px solid #3595c4;
+    border-radius: 9px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: help;
+    box-shadow: 0 0 10px rgba(56,189,248,0.16);
+  }
+  .innate-card:hover { border-color: var(--cyan); box-shadow: 0 0 14px rgba(56,189,248,0.3); }
+  .innate-card .in-title { font-size: 13px; font-weight: 700; color: #d8f3ff; }
+  .innate-card .in-sub { font-size: 11px; color: #8ec5df; margin-top: 2px; }
+
+  .tree-stage {
+    position: relative;
+  }
+  .tree-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .tree-grid {
+    display: grid;
+    grid-template-columns: 26px repeat(4, 1fr);
+    grid-template-rows: repeat(7, 68px);
+    gap: 8px 6px;
+    position: relative;
+    z-index: 2;
+  }
+  .row-gate {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: var(--muted);
+    border-right: 1px dashed #2a3346;
+    padding-right: 4px;
+    user-select: none;
+  }
+  .row-gate.unlocked { color: var(--green); font-weight: 700; }
+
+  .node {
+    position: relative;
+    border-radius: 9px;
+    border: 2px solid #39465f;
+    background: #141923;
+    padding: 5px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .node:hover { transform: translateY(-2px); z-index: 10; }
+  .node.locked { opacity: 0.42; filter: grayscale(0.5); }
+  .node.available { border-color: #5b7299; background: #1a2231; }
+  .node.invested {
+    border-color: var(--blue);
+    background: linear-gradient(180deg, #1e2d44, #152030);
+    box-shadow: 0 0 8px rgba(88,166,255,0.28);
+  }
+  .node.maxed {
+    border-color: var(--accent);
+    background: linear-gradient(180deg, #322a1b, #1d1912);
+    box-shadow: 0 0 10px rgba(229,184,105,0.35);
+  }
+  .node.frame-skill { border-color: #256f4d; }
+  .node.frame-skill.available { border-color: #36a370; }
+  .node.frame-skill.invested, .node.frame-skill.maxed {
+    border-color: var(--green);
+    background: linear-gradient(180deg, #163729, #10241c);
+    box-shadow: 0 0 12px rgba(69,209,141,0.45);
+  }
+  .node.frame-core { border-color: #806323; }
+  .node.frame-core.available { border-color: #c89d3a; }
+  .node.frame-core.invested, .node.frame-core.maxed {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, #433213, #241b0c);
+    box-shadow: 0 0 16px rgba(246,196,83,0.55);
+  }
+  .node-tag { position: absolute; top: 2px; left: 4px; font-size: 9px; opacity: 0.85; }
+  .node-name { font-size: 11.5px; font-weight: 700; line-height: 1.2; color: var(--text); padding: 0 2px; }
+  .node-rank {
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    background: rgba(0,0,0,0.45);
+    padding: 1px 6px;
+    border-radius: 99px;
+  }
+  .node.invested .node-rank { color: #8ec5ff; }
+  .node.maxed .node-rank { color: var(--gold); }
+  .node.frame-skill.maxed .node-rank { color: var(--green); }
+
+  .sidebar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: fit-content;
+    position: sticky;
+    top: 84px;
+  }
+  .sidebar h3 {
+    margin: 0;
+    font-size: 14px;
+    color: var(--accent);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+  .pill-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+  }
+  .pill.innate { border-color: var(--cyan); color: #9be0ff; }
+  .pill.skill { border-color: var(--green); color: #9cf0c6; }
+  .pill.core { border-color: var(--gold); color: var(--gold); font-weight: 700; }
+  .summary-list {
+    max-height: 360px;
+    overflow-y: auto;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-right: 4px;
+  }
+  .summary-item {
+    padding: 6px 8px;
+    background: #121721;
+    border-left: 3px solid var(--blue);
+    border-radius: 4px;
+    line-height: 1.4;
+  }
+  .summary-item.skill { border-left-color: var(--green); }
+  .summary-item.core { border-left-color: var(--gold); }
+  .summary-item .sname { font-weight: 700; color: var(--text); }
+  .summary-item .sdesc { color: var(--muted); font-size: 11.5px; }
+
+  #tooltip {
+    position: fixed;
+    display: none;
+    max-width: 315px;
+    background: rgba(13, 17, 24, 0.97);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 10px 12px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.65);
+    z-index: 100;
+    pointer-events: none;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  #tooltip .tt-title { font-weight: 700; font-size: 14px; color: var(--gold); }
+  #tooltip .tt-id { font-size: 11px; color: var(--muted); font-family: monospace; }
+  #tooltip .tt-req { font-size: 11.5px; color: #ff9c9a; margin-top: 4px; }
+  #tooltip .tt-req.ok { color: var(--green); }
+  #tooltip .tt-desc { margin-top: 6px; color: var(--text); }
+  #toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(185, 58, 52, 0.95);
+    color: #fff;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    display: none;
+    z-index: 200;
+  }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <h1>⚔️ 加拉爾號角倖存者｜1 轉＆2 轉互動天賦樹模擬器</h1>
+    <div class="sub">全 12 分支精準 50 點・每職 3 金框｜初始基礎技直接顯示「✓ 已習得」｜須先點滿 1 轉 50/50 才可配點 2 轉</div>
+  </div>
+  <div class="controls">
+    <button id="btn-sw" class="active" onclick="selectLine('swordsman_line')">⚔️ 劍士 ➔ 盧恩劍士</button>
+    <button id="btn-mg" onclick="selectLine('mage_line')">🔮 魔法師 ➔ 世界樹大賢者</button>
+    <span style="width:1px;height:22px;background:var(--border);margin:0 4px;"></span>
+    <button id="btn-t1" class="tier-active" onclick="selectTier('t1')">1 轉天賦樹 (50點)</button>
+    <button id="btn-t2" onclick="selectTier('t2')">🔒 2 轉天賦樹 (50點)</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="points-bar">
+    <div class="badge">當前頁剩餘：<strong id="pts-rem">50</strong> / 50 點</div>
+    <div id="badge-t1" class="badge">1 轉已投：<strong id="pts-t1">0</strong>/50</div>
+    <div id="badge-t2" class="badge">2 轉已投：<strong id="pts-t2">0</strong>/50</div>
+    <div class="legend">
+      <span><span class="dot" style="background:#38bdf8;"></span>初始已習得(免費)</span>
+      <span><span class="dot" style="background:#58a6ff;"></span>一般被動</span>
+      <span><span class="dot" style="background:#45d18d;"></span>綠框主動技</span>
+      <span><span class="dot" style="background:#f6c453;"></span>金框流派核心</span>
+    </div>
+  </div>
+  <div class="controls">
+    <span class="hint">💡 左鍵 +1｜Shift+左鍵 滿級｜右鍵 -1</span>
+    <button class="quick-btn" onclick="quickFillT1()">⚡ 一鍵點滿 1 轉(測試 2 轉)</button>
+    <button onclick="copySummary()">📋 複製配點摘要</button>
+    <button class="danger" onclick="resetCurrent()">↺ 重置當前頁</button>
+    <button class="danger" onclick="resetLine()">🗑️ 重置 1+2 轉</button>
+  </div>
+</div>
+
+<div class="top-banners">
+  <div id="basic-strip" class="basic-strip"></div>
+  <div id="lock-banner" class="lock-banner" style="display:none;">
+    <div>🔒 <strong>2 轉天賦樹尚未解鎖配點</strong>：必須先將 <strong>1 轉天賦樹點滿 50 / 50 點</strong> 才能投入 2 轉點數（目前可自由預覽 2 轉節點與初始技）。</div>
+    <button class="quick-btn" onclick="quickFillT1()">⚡ 一鍵點滿 1 轉並解鎖 2 轉</button>
+  </div>
+</div>
+
+<div class="workspace">
+  <div id="branches" class="branches-wrap"></div>
+  <aside class="sidebar">
+    <h3>📌 已習得／解鎖主動技與核心</h3>
+    <div id="unlock-pills" class="pill-list"></div>
+    <h3>📜 當前頁已配點明細（<span id="summary-count">0</span>）</h3>
+    <div id="summary-list" class="summary-list"></div>
+  </aside>
+</div>
+
+<div id="tooltip"></div>
+<div id="toast"></div>
+
+<script>
+const DATA = {"swordsman_line": {"label": "劍士 ➔ 盧恩劍士", "t1_label": "1 轉：劍士 (50點)", "t2_label": "2 轉：盧恩劍士 (50點)", "t1": {"branches": [{"id": "sw_weapon", "name": "武器", "desc": "技能爆發與範圍斬擊", "class": "swordsman"}, {"id": "sw_fury", "name": "狂怒", "desc": "普攻連斬、爆擊、殘血狂暴", "class": "swordsman"}, {"id": "sw_guard", "name": "守護", "desc": "重裝、聚怪、回復", "class": "swordsman"}], "nodes": [{"id": "tal_sw_edge", "name": "鋒刃淬鍊", "branch": "sw_weapon", "row": 1, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "武器攻擊力 +4%/級"}, {"id": "tal_sw_bash_study", "name": "狂擊鑽研", "branch": "sw_weapon", "row": 1, "col": 2, "max": 5, "frame": "normal", "req": "", "desc": "狂擊傷害 +10%/級"}, {"id": "tal_sw_sword_wave", "name": "劍氣斬", "branch": "sw_weapon", "row": 1, "col": 3, "max": 1, "frame": "skill", "req": "", "desc": "學會劍氣斬（進入本局的升級卡池）"}, {"id": "tal_sw_light_blade", "name": "輕刃之道", "branch": "sw_weapon", "row": 2, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "物理傷害 +3%/級、急速 +3/級"}, {"id": "tal_sw_bone_shaker", "name": "震骨", "branch": "sw_weapon", "row": 2, "col": 2, "max": 3, "frame": "normal", "req": "tal_sw_bash_study", "desc": "狂擊命中時暈眩 0.3/級 秒"}, {"id": "tal_sw_wave_split", "name": "劍氣分流", "branch": "sw_weapon", "row": 2, "col": 3, "max": 3, "frame": "normal", "req": "tal_sw_sword_wave", "desc": "劍氣斬傷害 +10%/級"}, {"id": "tal_sw_flame_burst", "name": "烈焰爆斬", "branch": "sw_weapon", "row": 2, "col": 4, "max": 1, "frame": "skill", "req": "", "desc": "學會烈焰爆斬（進入本局的升級卡池）"}, {"id": "tal_sw_great_blade", "name": "巨劍之道", "branch": "sw_weapon", "row": 3, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "物理傷害 +5%/級、爆擊傷害 +5%/級"}, {"id": "tal_sw_wide_arc", "name": "斬界", "branch": "sw_weapon", "row": 3, "col": 2, "max": 5, "frame": "normal", "req": "", "desc": "技能範圍 +4%/級"}, {"id": "tal_sw_burst_study", "name": "爆焰鑽研", "branch": "sw_weapon", "row": 3, "col": 4, "max": 3, "frame": "normal", "req": "tal_sw_flame_burst", "desc": "烈焰爆斬傷害 +12%/級"}, {"id": "tal_sw_thousand_edges", "name": "千刃", "branch": "sw_weapon", "row": 4, "col": 3, "max": 1, "frame": "normal", "req": "tal_sw_wave_split", "desc": "劍氣斬數量 +1/級（不佔升級卡的張數）"}, {"id": "tal_sw_ember_spread", "name": "餘燼擴散", "branch": "sw_weapon", "row": 4, "col": 4, "max": 2, "frame": "normal", "req": "tal_sw_burst_study", "desc": "烈焰爆斬範圍 +10%/級"}, {"id": "tal_sw_battle_tempo", "name": "戰技節奏", "branch": "sw_weapon", "row": 5, "col": 3, "max": 5, "frame": "normal", "req": "", "desc": "急速 +3/級"}, {"id": "tal_sw_steel_resonance", "name": "兵刃共鳴", "branch": "sw_weapon", "row": 6, "col": 3, "max": 2, "frame": "normal", "req": "", "desc": "武器攻擊力 +5%/級"}, {"id": "tal_sw_break_formation", "name": "破陣", "branch": "sw_weapon", "row": 7, "col": 2, "max": 1, "frame": "core", "req": "tal_sw_wide_arc", "desc": "每施放 4 次主動技能（不含揮砍），第 5 次必定爆擊、範圍 +50%"}, {"id": "tal_sw_hawk_eye", "name": "鷹眼", "branch": "sw_fury", "row": 1, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "爆擊率 +2%/級"}, {"id": "tal_sw_berserk_roar", "name": "狂戰怒吼", "branch": "sw_fury", "row": 1, "col": 2, "max": 1, "frame": "skill", "req": "", "desc": "學會狂戰怒吼（進入本局的升級卡池）"}, {"id": "tal_sw_swift_cut", "name": "迅斬", "branch": "sw_fury", "row": 1, "col": 4, "max": 5, "frame": "normal", "req": "", "desc": "揮砍冷卻點數 +4/級（併入急速池）"}, {"id": "tal_sw_rend", "name": "裂創", "branch": "sw_fury", "row": 2, "col": 1, "max": 3, "frame": "normal", "req": "tal_sw_hawk_eye", "desc": "爆擊傷害 +10%/級"}, {"id": "tal_sw_roar_echo", "name": "戰吼回響", "branch": "sw_fury", "row": 2, "col": 2, "max": 2, "frame": "normal", "req": "tal_sw_berserk_roar", "desc": "狂戰怒吼持續時間 +15%/級"}, {"id": "tal_sw_heavy_edge", "name": "沉刃", "branch": "sw_fury", "row": 2, "col": 3, "max": 5, "frame": "normal", "req": "", "desc": "揮砍傷害 +6%/級"}, {"id": "tal_sw_cleave", "name": "橫掃", "branch": "sw_fury", "row": 2, "col": 4, "max": 3, "frame": "normal", "req": "tal_sw_swift_cut", "desc": "揮砍時對前方 40° 扇形內其他可見敵人造成普攻傷害 40% / 60% / 80%"}, {"id": "tal_sw_blood_harvest", "name": "嗜殺", "branch": "sw_fury", "row": 3, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "每擊殺一隻怪回復 0.5/級 HP"}, {"id": "tal_sw_blood_flurry", "name": "嗜血連斬", "branch": "sw_fury", "row": 3, "col": 2, "max": 1, "frame": "skill", "req": "", "desc": "學會嗜血連斬（進入本局的升級卡池）"}, {"id": "tal_sw_whirl_study", "name": "旋風鑽研", "branch": "sw_fury", "row": 3, "col": 3, "max": 3, "frame": "normal", "req": "", "desc": "旋風斬傷害 +10%/級"}, {"id": "tal_sw_back_to_wall", "name": "背水", "branch": "sw_fury", "row": 4, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "HP 低於 50% 時：傷害 +5%/級、急速 +6/級"}, {"id": "tal_sw_flurry_study", "name": "連斬鑽研", "branch": "sw_fury", "row": 4, "col": 2, "max": 3, "frame": "normal", "req": "tal_sw_blood_flurry", "desc": "嗜血連斬傷害 +12%/級"}, {"id": "tal_sw_gale", "name": "颶風", "branch": "sw_fury", "row": 4, "col": 3, "max": 2, "frame": "normal", "req": "tal_sw_whirl_study", "desc": "旋風斬持續時間 +10%/級、範圍 +10%/級"}, {"id": "tal_sw_drink_blood", "name": "飲血", "branch": "sw_fury", "row": 5, "col": 1, "max": 3, "frame": "normal", "req": "tal_sw_back_to_wall", "desc": "HP 低於 50% 時：吸血 +1%/級"}, {"id": "tal_sw_fleet_step", "name": "疾風步", "branch": "sw_fury", "row": 5, "col": 2, "max": 2, "frame": "normal", "req": "", "desc": "移動速度 +3%/級"}, {"id": "tal_sw_frenzy", "name": "狂熱", "branch": "sw_fury", "row": 6, "col": 2, "max": 2, "frame": "normal", "req": "", "desc": "爆擊率 +2%/級、爆擊傷害 +5%/級"}, {"id": "tal_sw_blood_rage", "name": "血怒", "branch": "sw_fury", "row": 7, "col": 1, "max": 1, "frame": "core", "req": "tal_sw_drink_blood", "desc": "HP 每少 10%：傷害 +3%、急速 +3（最高 +27%）；開啟狂戰怒吼或英靈疾刃期間自動視同至少損失 50% HP（防自殺修正）"}, {"id": "tal_sw_sturdy", "name": "強健體魄", "branch": "sw_guard", "row": 1, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "最大 HP +3%/級"}, {"id": "tal_sw_endure", "name": "霸體", "branch": "sw_guard", "row": 1, "col": 2, "max": 1, "frame": "skill", "req": "", "desc": "學會霸體（進入本局的升級卡池）"}, {"id": "tal_sw_provoke_call", "name": "挑釁號令", "branch": "sw_guard", "row": 1, "col": 3, "max": 3, "frame": "normal", "req": "", "desc": "挑釁造成的易傷再 +5%/級"}, {"id": "tal_sw_iron_skin", "name": "鐵膚", "branch": "sw_guard", "row": 1, "col": 4, "max": 5, "frame": "normal", "req": "", "desc": "固定護甲 +0.5/級"}, {"id": "tal_sw_mending", "name": "復原", "branch": "sw_guard", "row": 2, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "每秒回復 +0.3/級 HP"}, {"id": "tal_sw_unmoving", "name": "不動如山", "branch": "sw_guard", "row": 2, "col": 2, "max": 3, "frame": "normal", "req": "tal_sw_endure", "desc": "霸體持續時間 +15%/級"}, {"id": "tal_sw_shield_wall", "name": "盾牆", "branch": "sw_guard", "row": 2, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "百分比減傷 +2%/級"}, {"id": "tal_sw_giant_blood", "name": "巨人之血", "branch": "sw_guard", "row": 3, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "最大 HP +10/級"}, {"id": "tal_sw_daunt", "name": "威懾", "branch": "sw_guard", "row": 3, "col": 3, "max": 3, "frame": "normal", "req": "tal_sw_provoke_call", "desc": "挑釁範圍 +15%/級"}, {"id": "tal_sw_shield_slam", "name": "盾牌猛擊", "branch": "sw_guard", "row": 3, "col": 4, "max": 1, "frame": "skill", "req": "tal_sw_shield_wall", "desc": "學會盾牌猛擊（進入本局的升級卡池）"}, {"id": "tal_sw_gathered_wrath", "name": "聚怒", "branch": "sw_guard", "row": 4, "col": 3, "max": 3, "frame": "normal", "req": "tal_sw_daunt", "desc": "挑釁的冷卻縮減點數 +5/級"}, {"id": "tal_sw_slam_study", "name": "盾擊鑽研", "branch": "sw_guard", "row": 4, "col": 4, "max": 3, "frame": "normal", "req": "tal_sw_shield_slam", "desc": "盾牌猛擊傷害 +12%/級"}, {"id": "tal_sw_fortitude", "name": "堅忍", "branch": "sw_guard", "row": 5, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "百分比減傷 +2%/級"}, {"id": "tal_sw_bulwark", "name": "盾衛", "branch": "sw_guard", "row": 5, "col": 4, "max": 2, "frame": "normal", "req": "", "desc": "固定護甲 +1/級"}, {"id": "tal_sw_unbroken", "name": "不屈", "branch": "sw_guard", "row": 6, "col": 1, "max": 2, "frame": "normal", "req": "tal_sw_fortitude", "desc": "最大 HP +5%/級"}, {"id": "tal_sw_stone_wall", "name": "堅壁", "branch": "sw_guard", "row": 6, "col": 2, "max": 2, "frame": "normal", "req": "tal_sw_unmoving", "desc": "霸體期間百分比減傷再 +5%/級"}, {"id": "tal_sw_citadel", "name": "堅城", "branch": "sw_guard", "row": 7, "col": 1, "max": 1, "frame": "core", "req": "tal_sw_unbroken", "desc": "每 1 點固定護甲使傷害 +3.5%，且普攻揮砍命中時額外附加「固定護甲 × 18」重甲衝擊傷（吃爆擊與傷害倍率）"}, {"id": "tal_sw_blade_bleed", "name": "斷刃深創", "branch": "sw_weapon", "row": 4, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "狂擊與劍氣斬造成的流血跳傷 +12%/級（單／雙手劍通用）"}, {"id": "tal_sw_heavy_impact", "name": "斬血重勢", "branch": "sw_weapon", "row": 5, "col": 1, "max": 2, "frame": "normal", "req": "tal_sw_blade_bleed", "desc": "對流血中的敵人傷害 +6%/級"}, {"id": "tal_sw_flame_edge", "name": "熾刃共鳴", "branch": "sw_weapon", "row": 6, "col": 1, "max": 2, "frame": "normal", "req": "tal_sw_heavy_impact", "desc": "烈焰爆斬冷卻點數 +6/級、燃燒跳傷 +10%/級"}, {"id": "tal_sw_bleed_edge", "name": "嗜血撕裂", "branch": "sw_fury", "row": 5, "col": 4, "max": 3, "frame": "normal", "req": "tal_sw_cleave", "desc": "揮砍與旋風斬爆擊時有 35% / 70% / 100% 機率附加 1 層流血"}], "innate": {"basic": {"id": "sw_basic", "name": "揮砍", "tag": "常駐普攻", "meta": "1.0×ATK｜隨武器攻速｜瞬發｜射程 2.8m", "desc": "揮砍射程內最優先敵人（支援二重詠唱；學橫掃後附帶前方 40° 扇形波及）。"}, "branches": {"sw_weapon": {"id": "sw_bash", "name": "狂擊", "tag": "預設起手技", "meta": "無・2.2×ATK｜CD 3.0s｜詠唱 0s｜射程 3.2m", "desc": "對單一敵人造成高額物理重擊，並施加 2 層流血（0.18×, 3s）。"}, "sw_fury": {"id": "sw_whirlwind", "name": "旋風斬", "tag": "1 轉基礎技", "meta": "無・0.5×ATK×6跳(3.0×)｜CD 6.0s｜詠唱 0s｜半徑 2.8m", "desc": "原地旋轉斬擊持續 1.5s，可邊轉邊移動；學嗜血撕裂後爆擊可疊流血。"}, "sw_guard": {"id": "sw_provoke", "name": "挑釁", "tag": "1 轉基礎技", "meta": "無・0.5×ATK｜CD 10.0s｜詠唱 0s｜半徑 6.0m", "desc": "對周圍敵人造成傷害、拉近 2.5m 並附加 +25% 易傷（5s）。"}}}}, "t2": {"branches": [{"id": "rb_rune", "name": "盧恩銘刃", "desc": "18 節點・總容量 50 點"}, {"id": "rb_blade", "name": "極速劍影", "desc": "18 節點・總容量 50 點"}, {"id": "rb_aegis", "name": "聖誓重裝", "desc": "18 節點・總容量 50 點"}], "nodes": [{"id": "tal_rb_hybrid_core", "name": "盧恩同調", "branch": "rb_rune", "row": 1, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "物理與魔法傷害各 `+3% / 級`"}, {"id": "tal_rb_slash_study", "name": "裂空鑽研", "branch": "rb_rune", "row": 1, "col": 2, "max": 5, "frame": "normal", "req": "", "desc": "銘文裂空斬傷害 `+10% / 級`"}, {"id": "tal_rb_rune_chant", "name": "符文蓄能", "branch": "rb_rune", "row": 1, "col": 3, "max": 3, "frame": "normal", "req": "", "desc": "詠唱速度 `+6 / 級`、急速 `+3 / 級`"}, {"id": "tal_rb_rune_status", "name": "銘刃附蝕", "branch": "rb_rune", "row": 2, "col": 1, "max": 3, "frame": "normal", "req": "tal_rb_slash_study", "desc": "銘文裂空斬附加異常（Lv.1 附 1 層流血／Lv.2 再附 1 層凍傷／Lv.3 兩者跳傷 `+15%`）"}, {"id": "tal_rb_earth_quaker", "name": "地脈裂震", "branch": "rb_rune", "row": 2, "col": 2, "max": 1, "frame": "skill", "req": "", "desc": "學會地脈裂震（進入本局升級卡池）"}, {"id": "tal_rb_int_power", "name": "魔劍轉化", "branch": "rb_rune", "row": 2, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "裝備 ATK 的 `15% / 30% / 45%` 同步賦予 MATK；每 1 INT 給 `+0.8 ATK / 級`、每 1 STR 給 `+0.8 MATK / 級`"}, {"id": "tal_rb_slash_array", "name": "風刃齊發", "branch": "rb_rune", "row": 3, "col": 1, "max": 1, "frame": "normal", "req": "tal_rb_rune_status", "desc": "銘文裂空斬基礎道數 `+2`（不佔升級卡上限）"}, {"id": "tal_rb_quake_study", "name": "裂震鑽研", "branch": "rb_rune", "row": 3, "col": 2, "max": 3, "frame": "normal", "req": "tal_rb_earth_quaker", "desc": "地脈裂震傷害 `+12% / 級`"}, {"id": "tal_rb_elem_pierce", "name": "元素穿透", "branch": "rb_rune", "row": 3, "col": 3, "max": 3, "frame": "normal", "req": "", "desc": "所有元素傷害 `+4% / 級`、持續傷害 `+8% / 級`"}, {"id": "tal_rb_quake_vul", "name": "地脈破碎", "branch": "rb_rune", "row": 4, "col": 2, "max": 2, "frame": "normal", "req": "tal_rb_quake_study", "desc": "地脈裂震易傷 `+8% / 級`、暈眩 `+0.2s / 級`"}, {"id": "tal_rb_wyrm_breath", "name": "焚世龍息斬", "branch": "rb_rune", "row": 4, "col": 3, "max": 1, "frame": "skill", "req": "", "desc": "學會焚世龍息斬（進入本局升級卡池）"}, {"id": "tal_rb_wide_rune", "name": "廣域銘文", "branch": "rb_rune", "row": 4, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "技能範圍 `+5% / 級`"}, {"id": "tal_rb_wyrm_study", "name": "龍炎鑽研", "branch": "rb_rune", "row": 5, "col": 3, "max": 3, "frame": "normal", "req": "tal_rb_wyrm_breath", "desc": "焚世龍息斬傷害 `+12% / 級`、MaxHP 轉傷係數 `+3% / 級`"}, {"id": "tal_rb_blaze_burst", "name": "爆燃擴張", "branch": "rb_rune", "row": 5, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "燃燒爆燃半徑 `+0.5m / 級`、燃燒跳傷 `+10% / 級`"}, {"id": "tal_rb_double_rune", "name": "雙重刻紋", "branch": "rb_rune", "row": 6, "col": 1, "max": 4, "frame": "normal", "req": "", "desc": "二重詠唱率 `+3% / 級`"}, {"id": "tal_rb_wyrm_cd", "name": "龍息再燃", "branch": "rb_rune", "row": 6, "col": 3, "max": 3, "frame": "normal", "req": "tal_rb_wyrm_study", "desc": "焚世龍息斬冷卻點數 `+8 / 級`、熔岩餘燼持續 `+1s / 級`"}, {"id": "tal_rb_spellblade", "name": "魔武極致", "branch": "rb_rune", "row": 6, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "ATK% `+3% / 級`、MATK% `+3% / 級`"}, {"id": "tal_rb_rune_overload", "name": "盧恩過載", "branch": "rb_rune", "row": 7, "col": 2, "max": 1, "frame": "core", "req": "tal_rb_wyrm_study", "desc": "普攻與主動技累積盧恩印記，每滿 5 層自動向四周迸發 3 發追蹤符文彈（`hybrid`）"}, {"id": "tal_rb_keen_edge", "name": "劍意淬鋒", "branch": "rb_blade", "row": 1, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "物理傷害 `+4% / 級`"}, {"id": "tal_rb_dance_study", "name": "千影鑽研", "branch": "rb_blade", "row": 1, "col": 2, "max": 5, "frame": "normal", "req": "", "desc": "劍舞千影傷害 `+10% / 級`"}, {"id": "tal_rb_swift_wind", "name": "疾步劍風", "branch": "rb_blade", "row": 1, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "急速 `+5 / 級`、移動速度 `+2% / 級`"}, {"id": "tal_rb_crit_edge", "name": "必殺劍心", "branch": "rb_blade", "row": 2, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "爆擊率 `+3% / 級`、爆擊傷害 `+8% / 級`"}, {"id": "tal_rb_phantom_blitz", "name": "瞬影背刺斬", "branch": "rb_blade", "row": 2, "col": 2, "max": 1, "frame": "skill", "req": "", "desc": "學會瞬影背刺斬（進入本局升級卡池）"}, {"id": "tal_rb_bleed_master", "name": "深淵割裂", "branch": "rb_blade", "row": 2, "col": 3, "max": 3, "frame": "normal", "req": "", "desc": "流血跳傷 `+12% / 級`"}, {"id": "tal_rb_blitz_study", "name": "背刺鑽研", "branch": "rb_blade", "row": 3, "col": 2, "max": 3, "frame": "normal", "req": "tal_rb_phantom_blitz", "desc": "瞬影背刺斬傷害 `+12% / 級`"}, {"id": "tal_rb_dance_pulse", "name": "無盡劍環", "branch": "rb_blade", "row": 3, "col": 3, "max": 2, "frame": "normal", "req": "tal_rb_dance_study", "desc": "劍舞千影脈衝段數 `+1 / 級`（不佔升級卡上限）"}, {"id": "tal_rb_basic_flurry", "name": "連擊直覺", "branch": "rb_blade", "row": 3, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "揮砍傷害 `+8% / 級`、揮砍冷卻點數 `+5 / 級`"}, {"id": "tal_rb_blood_thirst", "name": "飲刃狂舞", "branch": "rb_blade", "row": 4, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "吸血 `+0.4% / 級`、對流血敵人傷害 `+5% / 級`"}, {"id": "tal_rb_blitz_chain", "name": "影襲連切", "branch": "rb_blade", "row": 4, "col": 2, "max": 3, "frame": "normal", "req": "tal_rb_blitz_study", "desc": "瞬影背刺斬連斬段數 `+1 / 級`、收尾影爆半徑 `+0.6m / 級`"}, {"id": "tal_rb_einherjar_haste", "name": "英靈疾刃", "branch": "rb_blade", "row": 4, "col": 3, "max": 1, "frame": "skill", "req": "", "desc": "學會英靈疾刃（進入本局升級卡池）"}, {"id": "tal_rb_dance_crit", "name": "終章必爆", "branch": "rb_blade", "row": 5, "col": 1, "max": 3, "frame": "normal", "req": "tal_rb_dance_pulse", "desc": "劍舞千影最後一段爆擊率 `+35% / 級`（Lv.3 必爆）"}, {"id": "tal_rb_haste_ext", "name": "英靈延續", "branch": "rb_blade", "row": 5, "col": 3, "max": 3, "frame": "normal", "req": "tal_rb_einherjar_haste", "desc": "英靈疾刃持續 `+15% / 級`、期間爆傷再 `+10% / 級`"}, {"id": "tal_rb_evade_cut", "name": "影步閃切", "branch": "rb_blade", "row": 5, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "迴避率 `+2% / 級`、衝刺冷卻 `-0.3s / 級`"}, {"id": "tal_rb_phantom_cd", "name": "虛影步法", "branch": "rb_blade", "row": 6, "col": 2, "max": 3, "frame": "normal", "req": "tal_rb_blitz_chain", "desc": "瞬影背刺斬冷卻點數 `+8 / 級`、無敵時間 `+0.08s / 級`"}, {"id": "tal_rb_wing_echo", "name": "劍影共鳴", "branch": "rb_blade", "row": 6, "col": 3, "max": 2, "frame": "normal", "req": "tal_rb_haste_ext", "desc": "英靈疾刃期間揮砍必觸發劍影追擊（傷害 `25% / 50%`）"}, {"id": "tal_rb_mirror_edge", "name": "殘影追擊", "branch": "rb_blade", "row": 7, "col": 2, "max": 1, "frame": "core", "req": "tal_rb_wing_echo", "desc": "普攻或物理技能爆擊時，延遲 `0.2s` 召喚劍影重演一次 `30%` 傷害的斬擊（不二次觸發）"}, {"id": "tal_rb_holy_vow", "name": "聖誓體魄", "branch": "rb_aegis", "row": 1, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "最大 HP `+5% / 級`、固定護甲 `+1 / 級`"}, {"id": "tal_rb_shield_study", "name": "聖盾鑽研", "branch": "rb_aegis", "row": 1, "col": 2, "max": 5, "frame": "normal", "req": "", "desc": "迴旋聖盾傷害 `+10% / 級`"}, {"id": "tal_rb_divine_might", "name": "聖光賜福", "branch": "rb_aegis", "row": 1, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "聖屬性傷害 `+6% / 級`"}, {"id": "tal_rb_def_to_atk", "name": "重盾轉攻", "branch": "rb_aegis", "row": 2, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "迴旋聖盾之盾牌 DEF 轉傷係數 `+0.4 / 級`"}, {"id": "tal_rb_sacred_cross", "name": "聖裁十字陣", "branch": "rb_aegis", "row": 2, "col": 2, "max": 1, "frame": "skill", "req": "", "desc": "學會聖裁十字陣（進入本局升級卡池）"}, {"id": "tal_rb_all_resist", "name": "神聖庇護", "branch": "rb_aegis", "row": 2, "col": 3, "max": 3, "frame": "normal", "req": "", "desc": "全屬性抗性 `+3% / 級`、百分比減傷 `+2% / 級`"}, {"id": "tal_rb_shield_bounce", "name": "聖盾連彈", "branch": "rb_aegis", "row": 3, "col": 1, "max": 3, "frame": "normal", "req": "tal_rb_shield_study", "desc": "迴旋聖盾彈跳次數 `+2 / 級`、漣漪半徑 `+0.4m / 級`"}, {"id": "tal_rb_cross_study", "name": "聖裁鑽研", "branch": "rb_aegis", "row": 3, "col": 2, "max": 3, "frame": "normal", "req": "tal_rb_sacred_cross", "desc": "聖裁十字陣傷害 `+12% / 級`"}, {"id": "tal_rb_heal_grace", "name": "聖癒恩典", "branch": "rb_aegis", "row": 3, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "治療量倍率 `+10% / 級`、自然回復 `+1.5 HP/s / 級`"}, {"id": "tal_rb_sacred_sacrifice", "name": "神聖獻祭", "branch": "rb_aegis", "row": 4, "col": 2, "max": 2, "frame": "normal", "req": "tal_rb_cross_study", "desc": "聖裁十字陣耗 `5%` 現有 HP（優先扣聖光護盾），傷害 `+35% / +70%`，且每命中 1 敵回復 `1% MaxHP`（單次上限 10%）"}, {"id": "tal_rb_valkyrie_bulwark", "name": "女武神壁壘", "branch": "rb_aegis", "row": 4, "col": 3, "max": 1, "frame": "skill", "req": "", "desc": "學會女武神壁壘（進入本局升級卡池）"}, {"id": "tal_rb_anti_dark", "name": "淨化暗影", "branch": "rb_aegis", "row": 4, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "對惡魔與暗屬性傷害 `+7% / 級`"}, {"id": "tal_rb_cross_burn", "name": "淨世聖炎", "branch": "rb_aegis", "row": 5, "col": 2, "max": 2, "frame": "normal", "req": "tal_rb_cross_study", "desc": "聖裁十字陣每段額外附加 `1 / 2` 層燃燒（`0.18×`）"}, {"id": "tal_rb_bulwark_study", "name": "壁壘反震", "branch": "rb_aegis", "row": 5, "col": 3, "max": 3, "frame": "normal", "req": "tal_rb_valkyrie_bulwark", "desc": "女武神壁壘反傷波傷害 `+15% / 級`、半徑 `+0.6m / 級`"}, {"id": "tal_rb_armor_scale", "name": "聖鎧威壓", "branch": "rb_aegis", "row": 5, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "固定護甲 `+2 / 級`、護盾上限 `+5% MaxHP / 級`"}, {"id": "tal_rb_bulwark_ext", "name": "不滅光翼", "branch": "rb_aegis", "row": 6, "col": 2, "max": 3, "frame": "normal", "req": "tal_rb_bulwark_study", "desc": "女武神壁壘持續 `+15% / 級`、反傷波附緩速 `×0.7`"}, {"id": "tal_rb_shield_reflect", "name": "反擊聖印", "branch": "rb_aegis", "row": 6, "col": 3, "max": 3, "frame": "normal", "req": "", "desc": "受擊時回復 `0.6% / 1.2% / 1.8% MaxHP`（內置冷卻 `1.0s`）"}, {"id": "tal_rb_immortal_aegis", "name": "不朽聖軀", "branch": "rb_aegis", "row": 7, "col": 1, "max": 1, "frame": "core", "req": "tal_rb_bulwark_study", "desc": "每 `2.0s`（或放聖技時）自動生 `固定護甲×8` 聖光護盾（上限 35% MaxHP）；持盾聖傷 `+40%` 免擊退、每 1 護甲額外給聖技傷 `+1.2%`；破盾爆 `5.0m` 聖波（`1.5×ATK + 護甲×35`）並回 `8% MaxHP`"}], "innate": {"basic": {"id": "sw_basic", "name": "揮砍（承襲 1 轉）", "tag": "常駐普攻", "meta": "1.0×ATK｜雙手劍 1.00s｜瞬發", "desc": "承襲 1 轉所有普攻強化與主動技能，主動技能欄由 4 格擴充為 5 格。"}, "branches": {"rb_rune": {"id": "rb_rune_slash", "name": "銘文裂空斬", "tag": "2 轉基礎技", "meta": "風・1.35×(ATK+MATK)×3道｜CD 2.6s｜詠唱 0s｜射程 15m", "desc": "揮出三道寬幅 1.2m 符文月牙劍氣，自帶 2 次必穿與輕緩速。"}, "rb_blade": {"id": "rb_sword_dance", "name": "劍舞千影", "tag": "2 轉基礎技", "meta": "無・3段共 3.65×ATK｜CD 5.5s｜詠唱 0s｜半徑 3.6/5.0/6.4m", "desc": "綻放三段超廣域高速劍影風暴，每段疊 1 層流血並獨立爆擊吸血。"}, "rb_aegis": {"id": "rb_holy_shield", "name": "迴旋聖盾", "tag": "2 轉基礎技（限持盾）", "meta": "聖・1.5×ATK+2.0×盾DEF｜CD 3.8s｜詠唱 0s｜初始 7 跳（單體折返上限 6 次）", "desc": "擲出聖光盾於敵群間彈跳七次並炸開 2.2m 聖光漣漪；單挑強敵時自動折返玩家與目標間連環撞擊（60% 傷，單次施放最多折返 6 次）。"}}}}}, "mage_line": {"label": "魔法師 ➔ 世界樹大賢者", "t1_label": "1 轉：魔法師 (50點)", "t2_label": "2 轉：世界樹大賢者 (50點)", "t1": {"branches": [{"id": "mg_fire", "name": "火系", "desc": "燃燒、爆炸、火牆", "class": "mage"}, {"id": "mg_frost", "name": "冰系", "desc": "緩速、凍結、碎冰", "class": "mage"}, {"id": "mg_arcane", "name": "奧術", "desc": "魔力彈、雷電、極速詠唱", "class": "mage"}], "nodes": [{"id": "tal_mg_ember_heart", "name": "焰心", "branch": "mg_fire", "row": 1, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "魔法傷害 +3%/級"}, {"id": "tal_mg_fire_bolt_study", "name": "火矢鑽研", "branch": "mg_fire", "row": 1, "col": 2, "max": 5, "frame": "normal", "req": "", "desc": "火矢傷害 +10%/級"}, {"id": "tal_mg_fire_ball", "name": "火球術", "branch": "mg_fire", "row": 1, "col": 3, "max": 1, "frame": "skill", "req": "", "desc": "學會火球術（進入本局的升級卡池）"}, {"id": "tal_mg_staff_way", "name": "法杖之道", "branch": "mg_fire", "row": 2, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "魔法傷害 +3%/級、技能範圍 +3%/級"}, {"id": "tal_mg_kindle", "name": "引燃", "branch": "mg_fire", "row": 2, "col": 2, "max": 3, "frame": "normal", "req": "", "desc": "火矢燃燒的每跳倍率 +0.1/級（基礎 0.2）"}, {"id": "tal_mg_blast", "name": "爆裂", "branch": "mg_fire", "row": 2, "col": 3, "max": 3, "frame": "normal", "req": "tal_mg_fire_ball", "desc": "火球術爆炸半徑 +0.3/級 公尺（基礎 2.5）"}, {"id": "tal_mg_fire_wall", "name": "火牆", "branch": "mg_fire", "row": 2, "col": 4, "max": 1, "frame": "skill", "req": "", "desc": "學會火牆（進入本局的升級卡池）"}, {"id": "tal_mg_scorch", "name": "灼燒", "branch": "mg_fire", "row": 3, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "持續傷害（燃燒）+8%/級"}, {"id": "tal_mg_fire_ball_study", "name": "火球鑽研", "branch": "mg_fire", "row": 3, "col": 3, "max": 3, "frame": "normal", "req": "tal_mg_blast", "desc": "火球術傷害 +12%/級"}, {"id": "tal_mg_flame_barrier", "name": "烈焰屏障", "branch": "mg_fire", "row": 3, "col": 4, "max": 2, "frame": "normal", "req": "tal_mg_fire_wall", "desc": "火牆持續時間 +15%/級、長度 +10%/級"}, {"id": "tal_mg_fire_orbit", "name": "環繞火焰", "branch": "mg_fire", "row": 4, "col": 1, "max": 1, "frame": "skill", "req": "", "desc": "學會環繞火焰（進入本局的升級卡池）"}, {"id": "tal_mg_lingering_fire", "name": "餘火", "branch": "mg_fire", "row": 4, "col": 2, "max": 3, "frame": "normal", "req": "tal_mg_kindle", "desc": "火矢、火球術、火牆、環繞火焰的燃燒時間 +0.5/級 秒"}, {"id": "tal_mg_twin_blast", "name": "連爆", "branch": "mg_fire", "row": 4, "col": 3, "max": 1, "frame": "normal", "req": "tal_mg_fire_ball_study", "desc": "火球術數量 +1/級（不佔升級卡的張數）"}, {"id": "tal_mg_blazing_ring", "name": "熾環", "branch": "mg_fire", "row": 5, "col": 1, "max": 3, "frame": "normal", "req": "tal_mg_fire_orbit", "desc": "環繞火焰傷害 +12%/級、持續時間 +10%/級"}, {"id": "tal_mg_heat_wave", "name": "熱浪", "branch": "mg_fire", "row": 5, "col": 4, "max": 5, "frame": "normal", "req": "", "desc": "技能範圍 +3%/級"}, {"id": "tal_mg_molten_core", "name": "熔心", "branch": "mg_fire", "row": 6, "col": 3, "max": 3, "frame": "normal", "req": "", "desc": "對燃燒中的敵人傷害 +4%/級"}, {"id": "tal_mg_wildfire", "name": "燎原", "branch": "mg_fire", "row": 7, "col": 2, "max": 1, "frame": "core", "req": "tal_mg_lingering_fire", "desc": "燃燒敵人陣亡時爆燃半徑 +1.5m，並將剩餘燃燒層數跳給 3 隻鄰近敵人（M-37）"}, {"id": "tal_mg_frost_bolt_study", "name": "冰矢鑽研", "branch": "mg_frost", "row": 1, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "冰矢傷害 +10%/級"}, {"id": "tal_mg_frost_nova", "name": "冰霜新星", "branch": "mg_frost", "row": 1, "col": 2, "max": 1, "frame": "skill", "req": "", "desc": "學會冰霜新星（進入本局的升級卡池）"}, {"id": "tal_mg_chill", "name": "寒意", "branch": "mg_frost", "row": 1, "col": 3, "max": 5, "frame": "normal", "req": "", "desc": "對緩速或凍結中的敵人傷害 +4%/級"}, {"id": "tal_mg_frost_mail", "name": "霜甲", "branch": "mg_frost", "row": 1, "col": 4, "max": 5, "frame": "normal", "req": "", "desc": "最大 HP +5%/級"}, {"id": "tal_mg_bone_freeze", "name": "凍骨", "branch": "mg_frost", "row": 2, "col": 1, "max": 3, "frame": "normal", "req": "tal_mg_frost_bolt_study", "desc": "冰矢的凍結機率 +5%/級（基礎 15%）"}, {"id": "tal_mg_deep_cold", "name": "極寒", "branch": "mg_frost", "row": 2, "col": 2, "max": 3, "frame": "normal", "req": "tal_mg_frost_nova", "desc": "冰霜新星的凍結時間 +0.3/級 秒（基礎 1.8）"}, {"id": "tal_mg_frost_path", "name": "霜徑", "branch": "mg_frost", "row": 5, "col": 1, "max": 2, "frame": "normal", "req": "", "desc": "移動速度 +3%/級"}, {"id": "tal_mg_ice_ward", "name": "冰晶護體", "branch": "mg_frost", "row": 2, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "固定護甲 +1/級"}, {"id": "tal_mg_biting_cold", "name": "刺骨", "branch": "mg_frost", "row": 3, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "冰矢的緩速時間 +0.5/級 秒（基礎 2）"}, {"id": "tal_mg_blizzard", "name": "暴風雪", "branch": "mg_frost", "row": 3, "col": 3, "max": 1, "frame": "skill", "req": "", "desc": "學會暴風雪（進入本局的升級卡池）"}, {"id": "tal_mg_ice_heart", "name": "寒冰之心", "branch": "mg_frost", "row": 3, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "魔法傷害 +3%/級"}, {"id": "tal_mg_crack_ice", "name": "裂冰", "branch": "mg_frost", "row": 4, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "對凍結中或「凍傷 ≥ 5 層」之敵人傷害再 +8%/級（對免疫凍結頭目亦生效！）"}, {"id": "tal_mg_nova_reach", "name": "新星擴張", "branch": "mg_frost", "row": 4, "col": 2, "max": 2, "frame": "normal", "req": "tal_mg_deep_cold", "desc": "冰霜新星範圍 +10%/級、冷卻縮減點數 +4/級"}, {"id": "tal_mg_blizzard_study", "name": "暴雪鑽研", "branch": "mg_frost", "row": 4, "col": 3, "max": 3, "frame": "normal", "req": "tal_mg_blizzard", "desc": "暴風雪傷害 +12%/級"}, {"id": "tal_mg_ice_lock", "name": "冰封", "branch": "mg_frost", "row": 5, "col": 3, "max": 1, "frame": "normal", "req": "tal_mg_blizzard_study", "desc": "暴風雪每一跳有 8% 機率凍結敵人 1 秒"}, {"id": "tal_mg_deep_winter", "name": "凜冬", "branch": "mg_frost", "row": 5, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "暴風雪範圍 +10%/級、持續時間 +10%/級"}, {"id": "tal_mg_bitter_frost", "name": "凜冽", "branch": "mg_frost", "row": 6, "col": 2, "max": 3, "frame": "normal", "req": "", "desc": "冰矢的緩速倍率 -0.05/級、暴風雪 -0.05/級（越小越慢；基礎 0.6、0.5）"}, {"id": "tal_mg_shatter", "name": "碎冰", "branch": "mg_frost", "row": 7, "col": 1, "max": 1, "frame": "core", "req": "tal_mg_crack_ice", "desc": "對凍結中或「凍傷 ≥ 5 層」之敵人直接命中必定爆擊，且觸發溢位爆傷規則（原面板爆擊率以 1:1.5 全額轉為額外爆擊傷害！）"}, {"id": "tal_mg_focus", "name": "秘法專注", "branch": "mg_arcane", "row": 1, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "詠唱速度 +4/級"}, {"id": "tal_mg_chain_lightning", "name": "連鎖閃電", "branch": "mg_arcane", "row": 1, "col": 2, "max": 1, "frame": "skill", "req": "", "desc": "學會連鎖閃電（進入本局的升級卡池）"}, {"id": "tal_mg_bolts_study", "name": "英靈彈鑽研", "branch": "mg_arcane", "row": 1, "col": 3, "max": 5, "frame": "normal", "req": "", "desc": "英靈彈傷害 +10%/級"}, {"id": "tal_mg_mana_echo", "name": "魔力共鳴", "branch": "mg_arcane", "row": 1, "col": 4, "max": 5, "frame": "normal", "req": "", "desc": "魔力彈冷卻點數 +4/級（併入急速池）"}, {"id": "tal_mg_arc", "name": "電弧", "branch": "mg_arcane", "row": 2, "col": 2, "max": 3, "frame": "normal", "req": "tal_mg_chain_lightning", "desc": "連鎖閃電跳躍次數 +1/級"}, {"id": "tal_mg_host_array", "name": "英靈列陣", "branch": "mg_arcane", "row": 2, "col": 3, "max": 1, "frame": "normal", "req": "tal_mg_bolts_study", "desc": "英靈彈數量 +1/級（不佔升級卡的張數）"}, {"id": "tal_mg_pierce", "name": "貫穿魔彈", "branch": "mg_arcane", "row": 2, "col": 4, "max": 3, "frame": "normal", "req": "tal_mg_mana_echo", "desc": "魔力彈貫穿機率 +20% / +35% / +50%（總上限 75%）"}, {"id": "tal_mg_quick_mind", "name": "迅思", "branch": "mg_arcane", "row": 3, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "急速 +4/級"}, {"id": "tal_mg_chain_study", "name": "連鎖鑽研", "branch": "mg_arcane", "row": 3, "col": 2, "max": 3, "frame": "normal", "req": "tal_mg_arc", "desc": "連鎖閃電傷害 +12%/級"}, {"id": "tal_mg_thunderstorm", "name": "雷霆風暴", "branch": "mg_arcane", "row": 3, "col": 3, "max": 1, "frame": "skill", "req": "", "desc": "學會雷霆風暴（進入本局的升級卡池）"}, {"id": "tal_mg_twin_chant", "name": "疊詠", "branch": "mg_arcane", "row": 4, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "二重詠唱率 +3%/級"}, {"id": "tal_mg_bolt_study", "name": "秘彈鑽研", "branch": "mg_arcane", "row": 4, "col": 2, "max": 3, "frame": "normal", "req": "", "desc": "魔力彈傷害 +8%/級"}, {"id": "tal_mg_storm_study", "name": "雷暴鑽研", "branch": "mg_arcane", "row": 4, "col": 3, "max": 3, "frame": "normal", "req": "tal_mg_thunderstorm", "desc": "雷霆風暴傷害 +12%/級"}, {"id": "tal_mg_storm_field", "name": "雷域", "branch": "mg_arcane", "row": 5, "col": 3, "max": 2, "frame": "normal", "req": "tal_mg_storm_study", "desc": "雷霆風暴範圍 +10%/級、持續時間 +10%/級"}, {"id": "tal_mg_arcane_sigil", "name": "秘紋", "branch": "mg_arcane", "row": 6, "col": 2, "max": 3, "frame": "normal", "req": "", "desc": "魔法傷害 +4%/級"}, {"id": "tal_mg_overload", "name": "奧能過載", "branch": "mg_arcane", "row": 7, "col": 1, "max": 1, "frame": "core", "req": "tal_mg_twin_chant", "desc": "每施放一次主動技能（不含魔力彈），其他主動技能剩餘冷卻 -0.5 秒（內置冷卻 0.8s）"}, {"id": "tal_mg_fire_path", "name": "火徑", "branch": "mg_fire", "row": 5, "col": 3, "max": 2, "frame": "normal", "req": "", "desc": "移動速度 +3%/級（20P 新增機動節點）"}, {"id": "tal_mg_staff_chant", "name": "法杖詠律", "branch": "mg_arcane", "row": 2, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "裝備法杖時詠唱速度 +5/級、急速 +2/級（取代移除之符文書之道）"}], "innate": {"basic": {"id": "mg_basic", "name": "魔力彈", "tag": "常駐普攻", "meta": "1.6×MATK｜法杖 1.20s｜瞬發｜射程 14m", "desc": "發射追蹤魔力彈（支援二重詠唱；學貫穿魔彈最高 75% 貫穿 8 隻）。"}, "branches": {"mg_fire": {"id": "mg_fire_bolt", "name": "火矢", "tag": "預設起手技", "meta": "火・0.75×MATK×3擊(2.25×)｜CD 3.0s｜詠唱 1.8s(單體)", "desc": "詠唱後落下三發直線貫穿火矢，每擊疊 1 層燃燒（共 3 層）。"}, "mg_frost": {"id": "mg_frost_bolt", "name": "冰矢", "tag": "1 轉基礎技", "meta": "水・0.90×MATK×3擊(2.7×)｜CD 3.0s｜詠唱 1.8s(單體)", "desc": "落下三發貫穿冰矢，附加緩速、15% 凍結與每擊 1 層凍傷。"}, "mg_arcane": {"id": "mg_einherjar_bolts", "name": "英靈彈", "tag": "1 轉基礎技", "meta": "無・0.85×MATK×4發｜CD 3.4s｜詠唱 0s｜射程 12m", "desc": "瞬發召喚四發自動追蹤英靈彈，集中火力狙殺優先目標。"}}}}, "t2": {"branches": [{"id": "am_cataclysm", "name": "災厄元素", "desc": "18 節點・總容量 50 點"}, {"id": "am_helheim", "name": "冥界咒術", "desc": "18 節點・總容量 50 點"}, {"id": "am_astral", "name": "星界秘術", "desc": "18 節點・總容量 50 點"}], "nodes": [{"id": "tal_am_primordial", "name": "原初元素", "branch": "am_cataclysm", "row": 1, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "魔法傷害 `+4% / 級`"}, {"id": "tal_am_spike_study", "name": "崩岩鑽研", "branch": "am_cataclysm", "row": 1, "col": 2, "max": 5, "frame": "normal", "req": "", "desc": "約頓裂地崩岩傷害 `+10% / 級`"}, {"id": "tal_am_fast_chant", "name": "災厄急詠", "branch": "am_cataclysm", "row": 1, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "詠唱速度 `+8 / 級`"}, {"id": "tal_am_earth_fire", "name": "岩漿親和", "branch": "am_cataclysm", "row": 2, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "地屬性與火屬性傷害 `+5% / 級`"}, {"id": "tal_am_meteor_storm", "name": "焚天隕石雨", "branch": "am_cataclysm", "row": 2, "col": 2, "max": 1, "frame": "skill", "req": "", "desc": "學會焚天隕石雨（進入本局升級卡池）"}, {"id": "tal_am_spike_stun", "name": "地裂震懾", "branch": "am_cataclysm", "row": 2, "col": 3, "max": 3, "frame": "normal", "req": "tal_am_spike_study", "desc": "約頓裂地崩岩暈眩 `+0.25s / 級`、範圍 `+8% / 級`"}, {"id": "tal_am_meteor_study", "name": "隕石鑽研", "branch": "am_cataclysm", "row": 3, "col": 2, "max": 3, "frame": "normal", "req": "tal_am_meteor_storm", "desc": "焚天隕石雨傷害 `+12% / 級`"}, {"id": "tal_am_cataclysm_area", "name": "天災擴域", "branch": "am_cataclysm", "row": 3, "col": 3, "max": 3, "frame": "normal", "req": "", "desc": "技能範圍 `+5% / 級`"}, {"id": "tal_am_dot_mastery", "name": "焦土餘燼", "branch": "am_cataclysm", "row": 3, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "燃燒與凍傷跳傷 `+10% / 級`"}, {"id": "tal_am_meteor_wave", "name": "星火連墜", "branch": "am_cataclysm", "row": 4, "col": 2, "max": 2, "frame": "normal", "req": "tal_am_meteor_study", "desc": "焚天隕石雨基礎波數 `+1 / 級`（不佔升級卡上限）"}, {"id": "tal_am_gravity_well", "name": "重力塌縮場", "branch": "am_cataclysm", "row": 4, "col": 3, "max": 1, "frame": "skill", "req": "", "desc": "學會重力塌縮場（進入本局升級卡池）"}, {"id": "tal_am_frost_ignite", "name": "冰火共鳴", "branch": "am_cataclysm", "row": 4, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "對燃燒或凍傷目標傷害 `+5% / 級`"}, {"id": "tal_am_meteor_cd", "name": "焚天再臨", "branch": "am_cataclysm", "row": 5, "col": 2, "max": 3, "frame": "normal", "req": "tal_am_meteor_wave", "desc": "焚天隕石雨冷卻點數 `+8 / 級`、爆炸半徑 `+0.4m / 級`"}, {"id": "tal_am_gravity_study", "name": "重力鑽研", "branch": "am_cataclysm", "row": 5, "col": 3, "max": 3, "frame": "normal", "req": "tal_am_gravity_well", "desc": "重力塌縮場跳傷與結束內爆傷害 `+12% / 級`"}, {"id": "tal_am_armor_crush", "name": "碎甲引力", "branch": "am_cataclysm", "row": 5, "col": 4, "max": 2, "frame": "normal", "req": "tal_am_gravity_well", "desc": "重力場內敵人無視堅甲減傷 `25% / 50%`、易傷 `+10% / +20%`"}, {"id": "tal_am_double_cast", "name": "災厄雙詠", "branch": "am_cataclysm", "row": 6, "col": 2, "max": 3, "frame": "normal", "req": "", "desc": "二重詠唱率 `+3% / 級`"}, {"id": "tal_am_gravity_ext", "name": "黑洞延展", "branch": "am_cataclysm", "row": 6, "col": 3, "max": 3, "frame": "normal", "req": "tal_am_gravity_study", "desc": "重力塌縮場半徑 `+8% / 級`、持續 `+12% / 級`"}, {"id": "tal_am_elemental_clash", "name": "元素災變", "branch": "am_cataclysm", "row": 7, "col": 2, "max": 1, "frame": "core", "req": "tal_am_meteor_cd", "desc": "對「凍結／凍傷 5 層+」造火／地傷，或對「燃燒」造地／水／風傷時，引爆 `5.0m` 震波（`2.4×MATK`＋立即結算 30% 剩餘燃燒／凍傷＋元素易傷 +15% 3s）"}, {"id": "tal_am_dark_pact", "name": "冥界契約", "branch": "am_helheim", "row": 1, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "暗屬性傷害 `+5% / 級`、最大 HP `+3% / 級`"}, {"id": "tal_am_lance_study", "name": "幽槍鑽研", "branch": "am_helheim", "row": 1, "col": 2, "max": 5, "frame": "normal", "req": "", "desc": "噬魂幽槍傷害 `+10% / 級`"}, {"id": "tal_am_wither_power", "name": "凋零加深", "branch": "am_helheim", "row": 1, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "暗影凋零跳傷 `+12% / 級`"}, {"id": "tal_am_soul_shield", "name": "噬魂障壁", "branch": "am_helheim", "row": 2, "col": 1, "max": 3, "frame": "normal", "req": "tal_am_lance_study", "desc": "噬魂幽槍傷害轉護盾比例 `+3% / 級`、護盾上限 `+5% MaxHP / 級`"}, {"id": "tal_am_plague_sigil", "name": "冥河疫病印", "branch": "am_helheim", "row": 2, "col": 2, "max": 1, "frame": "skill", "req": "", "desc": "學會冥河疫病印（進入本局升級卡池）"}, {"id": "tal_am_lance_pierce", "name": "穿魂貫刺", "branch": "am_helheim", "row": 2, "col": 3, "max": 3, "frame": "normal", "req": "tal_am_lance_study", "desc": "噬魂幽槍每穿透 1 隻敵人後續傷害 `+8% / 級`"}, {"id": "tal_am_plague_study", "name": "疫印鑽研", "branch": "am_helheim", "row": 3, "col": 2, "max": 3, "frame": "normal", "req": "tal_am_plague_sigil", "desc": "冥河疫病印傷害 `+12% / 級`"}, {"id": "tal_am_curse_vul", "name": "弱魂詛咒", "branch": "am_helheim", "row": 3, "col": 3, "max": 3, "frame": "normal", "req": "", "desc": "冥河疫病印易傷再 `+5% / 級`、凋零持續 `+0.5s / 級`"}, {"id": "tal_am_plague_jump", "name": "瘟疫蔓延", "branch": "am_helheim", "row": 3, "col": 4, "max": 2, "frame": "normal", "req": "tal_am_plague_sigil", "desc": "冥河疫病印跳數 `+2 / 級`、陣亡傳染數 `+1 / 級`"}, {"id": "tal_am_dark_haste", "name": "亡靈疾詠", "branch": "am_helheim", "row": 4, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "急速 `+5 / 級`、詠唱速度 `+5 / 級`"}, {"id": "tal_am_plague_boom", "name": "死印爆裂", "branch": "am_helheim", "row": 4, "col": 2, "max": 3, "frame": "normal", "req": "tal_am_plague_study", "desc": "掛有凋零之敵人陣亡時額外爆出 `2.5m` 暗傷（`0.6× / 1.1× / 1.6× MATK`）"}, {"id": "tal_am_hel_vortex", "name": "赫爾暗影渦流", "branch": "am_helheim", "row": 4, "col": 3, "max": 1, "frame": "skill", "req": "", "desc": "學會赫爾暗影渦流（進入本局升級卡池）"}, {"id": "tal_am_vortex_study", "name": "渦流鑽研", "branch": "am_helheim", "row": 5, "col": 3, "max": 3, "frame": "normal", "req": "tal_am_hel_vortex", "desc": "赫爾暗影渦流傷害 `+12% / 級`"}, {"id": "tal_am_drain_life", "name": "吸魂續命", "branch": "am_helheim", "row": 5, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "擊殺受凋零敵人回復 `1.5 HP / 級`、百分比減傷 `+2% / 級`"}, {"id": "tal_am_vortex_ext", "name": "無盡冥渦", "branch": "am_helheim", "row": 6, "col": 2, "max": 3, "frame": "normal", "req": "tal_am_vortex_study", "desc": "渦流內每擊殺 1 隻怪延長持續 `0.15s / 級`（單次上限 +3s）"}, {"id": "tal_am_wither_amp", "name": "極致腐蝕", "branch": "am_helheim", "row": 6, "col": 3, "max": 3, "frame": "normal", "req": "", "desc": "對暗影凋零 5 層以上目標傷害 `+10% / +18% / +26%`"}, {"id": "tal_am_anti_holy", "name": "噬神咒力", "branch": "am_helheim", "row": 6, "col": 4, "max": 2, "frame": "normal", "req": "", "desc": "對神聖型與聖屬性傷害 `+10% / 級`"}, {"id": "tal_am_soul_harvest", "name": "萬魂收割", "branch": "am_helheim", "row": 7, "col": 2, "max": 1, "frame": "core", "req": "tal_am_vortex_ext", "desc": "場上每存在 1 隻受暗影凋零敵人 `MATK +1.5%`、`急速 +1.5`（上限 25 層）；對頭目／災主時每 1 層暗影凋零額外視同 2 層收割（單王亦穩疊 20 層）"}, {"id": "tal_am_star_focus", "name": "星界專注", "branch": "am_astral", "row": 1, "col": 1, "max": 5, "frame": "normal", "req": "", "desc": "詠唱速度 `+8 / 級`、急速 `+3 / 級`"}, {"id": "tal_am_starfall_study", "name": "星落鑽研", "branch": "am_astral", "row": 1, "col": 2, "max": 5, "frame": "normal", "req": "", "desc": "彩虹橋星落傷害 `+10% / 級`"}, {"id": "tal_am_holy_light", "name": "星光淨化", "branch": "am_astral", "row": 1, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "聖屬性傷害 `+6% / 級`"}, {"id": "tal_am_double_star", "name": "雙星詠唱", "branch": "am_astral", "row": 2, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "二重詠唱率 `+3% / 級`、爆擊率 `+2% / 級`"}, {"id": "tal_am_auto_cast", "name": "秘法自動詠唱", "branch": "am_astral", "row": 2, "col": 2, "max": 1, "frame": "skill", "req": "", "desc": "【常駐被動｜不佔主動格】身後展開旋轉金色多重魔法陣；每次主體魔力彈 100% 依普攻發數同步傾瀉火／冰／英靈矢，並有 `3%` 機率免費瞬發本局主動技（二詠不重複觸發）"}, {"id": "tal_am_starfall_area", "name": "極光擴散", "branch": "am_astral", "row": 2, "col": 3, "max": 3, "frame": "normal", "req": "tal_am_starfall_study", "desc": "彩虹橋星落範圍 `+8% / 級`、爆擊率 `+6% / 級`"}, {"id": "tal_am_autocast_rate", "name": "狂潮詠陣", "branch": "am_astral", "row": 3, "col": 2, "max": 3, "frame": "normal", "req": "tal_am_auto_cast", "desc": "秘法自動詠唱觸發本局主動技能機率 `+1.5% / 級`（最高 `7.5%`）、自動基礎矢傷害 `+10% / 級`"}, {"id": "tal_am_bolt_barrage", "name": "連射魔彈", "branch": "am_astral", "row": 3, "col": 3, "max": 3, "frame": "normal", "req": "", "desc": "魔力彈傷害 `+10% / 級`、魔力彈冷卻點數 `+5 / 級`"}, {"id": "tal_am_blink_step", "name": "星界瞬步", "branch": "am_astral", "row": 3, "col": 4, "max": 3, "frame": "normal", "req": "", "desc": "瞬移冷卻 `-0.35s / 級`、瞬移後 2 秒內詠唱速度 `+18 / 級`"}, {"id": "tal_am_autocast_ext", "name": "法陣超載", "branch": "am_astral", "row": 4, "col": 2, "max": 3, "frame": "normal", "req": "tal_am_autocast_rate", "desc": "常駐強化多重魔法陣：急速 `+8 / 級`、詠唱速度 `+10 / 級`"}, {"id": "tal_am_astral_blades", "name": "浮空星刃陣", "branch": "am_astral", "row": 4, "col": 3, "max": 1, "frame": "skill", "req": "", "desc": "學會浮空星刃陣（進入本局升級卡池）"}, {"id": "tal_am_starfall_pulse", "name": "星橋連落", "branch": "am_astral", "row": 4, "col": 4, "max": 2, "frame": "normal", "req": "tal_am_starfall_area", "desc": "彩虹橋星落脈衝段數 `+1 / 級`（不佔升級卡上限）"}, {"id": "tal_am_blades_study", "name": "星刃鑽研", "branch": "am_astral", "row": 5, "col": 3, "max": 3, "frame": "normal", "req": "tal_am_astral_blades", "desc": "浮空星刃陣傷害 `+12% / 級`、爆傷 `+10% / 級`"}, {"id": "tal_am_blades_count", "name": "萬劍星列", "branch": "am_astral", "row": 5, "col": 4, "max": 2, "frame": "normal", "req": "tal_am_astral_blades", "desc": "浮空星刃陣基礎把數 `+1 / 級`（最高 9 把）、貫穿率 `+8% / 級`"}, {"id": "tal_am_dex_mastery", "name": "瞬詠秘訣", "branch": "am_astral", "row": 6, "col": 1, "max": 3, "frame": "normal", "req": "", "desc": "`DEX +5 / 級`、二重詠唱率 `+2% / 級`"}, {"id": "tal_am_crit_star", "name": "星界爆星", "branch": "am_astral", "row": 6, "col": 2, "max": 3, "frame": "normal", "req": "", "desc": "爆擊傷害 `+12% / 級`"}, {"id": "tal_am_hybrid_star", "name": "星刃魔武", "branch": "am_astral", "row": 6, "col": 3, "max": 3, "frame": "normal", "req": "tal_am_blades_study", "desc": "浮空星刃陣流血跳傷 `+15% / 級`、冷卻點數 `+6 / 級`"}, {"id": "tal_am_eternal_orbit", "name": "星環永動", "branch": "am_astral", "row": 7, "col": 2, "max": 1, "frame": "core", "req": "tal_am_autocast_ext", "desc": "觸發二重詠唱或秘法自動詠唱之「主動技能聯動」時，下一次主動技能免詠唱直接瞬發且必定爆擊（內置冷卻 `1.5s`）"}], "innate": {"basic": {"id": "mg_basic", "name": "魔力彈（承襲 1 轉）", "tag": "常駐普攻", "meta": "1.6×MATK｜法杖可持盾｜瞬發", "desc": "承襲 1 轉所有普攻強化與主動技能，主動技能欄擴充為 5 格，單體詠唱 -15%／範圍 -10%。"}, "branches": {"am_cataclysm": {"id": "am_earth_spike", "name": "約頓裂地崩岩", "tag": "2 轉基礎技", "meta": "地・3段共 4.90×MATK｜CD 5.5s｜詠唱 5.5s(範圍)｜r=4.5/6.8/9.0m", "desc": "長詠唱後引發三段直徑達 18m 的巨岩晶刺隆起，造成石化暈眩 0.9s。"}, "am_helheim": {"id": "am_soul_lance", "name": "噬魂幽槍", "tag": "2 轉基礎技", "meta": "暗・1.65×MATK×3發｜CD 3.0s｜詠唱 2.4s(單體)｜3次必穿", "desc": "齊射三道巨型幽槍，疊加暗影凋零並將 10% 傷害轉為暗影護盾。"}, "am_astral": {"id": "am_bifrost_starfall", "name": "彩虹橋星落", "tag": "2 轉基礎技", "meta": "聖・3段共 5.20×MATK｜CD 6.0s｜詠唱 6.0s(範圍)｜r=5.0/7.2/9.5m", "desc": "召喚三段直徑近 19m 蔽天七彩極光天柱，對暗屬性與惡魔極具毀滅力。"}}}}}};
+const MAX_PTS = 50;
+const PTS_PER_ROW = 5;
+
+let currentLine = "swordsman_line";
+let currentTier = "t1";
+let toastTimer = null;
+
+const state = {
+  swordsman_line: { t1: {}, t2: {} },
+  mage_line: { t1: {}, t2: {} }
+};
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.display = "none"; }, 2400);
+}
+
+function getTree(line = currentLine, tier = currentTier) { return DATA[line][tier]; }
+function getAlloc(line = currentLine, tier = currentTier) { return state[line][tier]; }
+function totalUsed(line = currentLine, tier = currentTier) {
+  return Object.values(getAlloc(line, tier)).reduce((a, b) => a + b, 0);
+}
+function isT2Unlocked(line = currentLine) {
+  return totalUsed(line, "t1") >= MAX_PTS;
+}
+function branchUsed(branchId, line = currentLine, tier = currentTier) {
+  const alloc = getAlloc(line, tier);
+  return getTree(line, tier).nodes
+    .filter(n => n.branch === branchId)
+    .reduce((sum, n) => sum + (alloc[n.id] || 0), 0);
+}
+function branchUsedUpToRow(branchId, maxRow, line = currentLine, tier = currentTier) {
+  const alloc = getAlloc(line, tier);
+  return getTree(line, tier).nodes
+    .filter(n => n.branch === branchId && n.row <= maxRow)
+    .reduce((sum, n) => sum + (alloc[n.id] || 0), 0);
+}
+function nodeById(id, line = currentLine, tier = currentTier) {
+  return getTree(line, tier).nodes.find(n => n.id === id);
+}
+function canInvest(node) {
+  if (currentTier === "t2" && !isT2Unlocked()) return false;
+  const alloc = getAlloc();
+  const cur = alloc[node.id] || 0;
+  if (cur >= node.max) return false;
+  if (totalUsed() >= MAX_PTS) return false;
+  const rowReq = (node.row - 1) * PTS_PER_ROW;
+  if (branchUsed(node.branch) < rowReq) return false;
+  if (node.req) {
+    const parent = nodeById(node.req);
+    if (parent && (alloc[parent.id] || 0) < parent.max) return false;
+  }
+  return true;
+}
+function canRefund(node) {
+  const alloc = getAlloc();
+  const cur = alloc[node.id] || 0;
+  if (cur <= 0) return false;
+  // Prevent lowering T1 below 50 while T2 has points invested
+  if (currentTier === "t1" && totalUsed(currentLine, "t2") > 0) return false;
+  const tree = getTree();
+  for (const child of tree.nodes) {
+    if (child.req === node.id && (alloc[child.id] || 0) > 0) return false;
+  }
+  alloc[node.id] = cur - 1;
+  let valid = true;
+  for (const other of tree.nodes) {
+    if (other.branch === node.branch && (alloc[other.id] || 0) > 0 && other.row > 1) {
+      const need = (other.row - 1) * PTS_PER_ROW;
+      if (branchUsedUpToRow(node.branch, other.row - 1) < need) {
+        valid = false;
+        break;
+      }
+    }
+  }
+  alloc[node.id] = cur;
+  return valid;
+}
+
+function invest(node, toMax = false) {
+  if (currentTier === "t2" && !isT2Unlocked()) {
+    const lb = document.getElementById("lock-banner");
+    lb.classList.remove("shake");
+    void lb.offsetWidth;
+    lb.classList.add("shake");
+    showToast("需先將 1 轉天賦點滿 50/50 才可配點 2 轉！");
+    return;
+  }
+  const alloc = getAlloc();
+  let changed = false;
+  do {
+    if (!canInvest(node)) break;
+    alloc[node.id] = (alloc[node.id] || 0) + 1;
+    changed = true;
+  } while (toMax);
+  if (changed) render();
+}
+
+function refund(node) {
+  if (currentTier === "t1" && (getAlloc()[node.id] || 0) > 0 && totalUsed(currentLine, "t2") > 0) {
+    showToast("2 轉已有配點，請先重置 2 轉才能退回 1 轉點數！");
+    return;
+  }
+  const alloc = getAlloc();
+  if (!canRefund(node)) return;
+  alloc[node.id] = (alloc[node.id] || 0) - 1;
+  if (alloc[node.id] <= 0) delete alloc[node.id];
+  render();
+}
+
+function quickFillT1() {
+  // Fill branch 1 of T1 cleanly to 50/50 so user can immediately test T2
+  const t1 = DATA[currentLine].t1;
+  const bId = t1.branches[0].id;
+  const alloc = {};
+  const bNodes = t1.nodes.filter(n => n.branch === bId).sort((a, b) => a.row - b.row || a.col - b.col);
+  for (const n of bNodes) {
+    alloc[n.id] = n.max;
+  }
+  state[currentLine].t1 = alloc;
+  render();
+  showToast("已將 1 轉「" + t1.branches[0].name + "」點滿 50/50，2 轉天賦樹已解鎖！");
+}
+
+function selectLine(line) {
+  currentLine = line;
+  document.getElementById("btn-sw").classList.toggle("active", line === "swordsman_line");
+  document.getElementById("btn-mg").classList.toggle("active", line === "mage_line");
+  render();
+}
+function selectTier(tier) {
+  currentTier = tier;
+  render();
+}
+function resetCurrent() {
+  if (currentTier === "t1" && totalUsed(currentLine, "t2") > 0) {
+    state[currentLine].t2 = {};
+    showToast("已同時重置 1 轉與 2 轉天賦（因 2 轉須 1 轉滿 50 點）。");
+  }
+  state[currentLine][currentTier] = {};
+  render();
+}
+function resetLine() {
+  state[currentLine].t1 = {};
+  state[currentLine].t2 = {};
+  render();
+}
+
+function showTooltip(e, node) {
+  const tt = document.getElementById("tooltip");
+  const alloc = getAlloc();
+  const cur = alloc[node.id] || 0;
+  const rowReq = (node.row - 1) * PTS_PER_ROW;
+  const bPts = branchUsed(node.branch);
+  const frameTxt = node.frame === "skill" ? "［綠框主動技］" : node.frame === "core" ? "［金框流派核心］" : "［被動節點］";
+  let reqHtml = "";
+  if (currentTier === "t2" && !isT2Unlocked()) {
+    reqHtml += `<div class="tt-req">✗ 需先將 1 轉天賦點滿 50/50（目前 ${totalUsed(currentLine, "t1")}/50）</div>`;
+  }
+  if (rowReq > 0) {
+    const ok = bPts >= rowReq;
+    reqHtml += `<div class="tt-req ${ok ? 'ok' : ''}">${ok ? '✓' : '✗'} 需本分支累計 ${rowReq} 點（目前 ${bPts}）</div>`;
+  }
+  if (node.req) {
+    const p = nodeById(node.req);
+    const ok = p && (alloc[p.id] || 0) >= p.max;
+    reqHtml += `<div class="tt-req ${ok ? 'ok' : ''}">${ok ? '✓' : '✗'} 需先點滿前置：${p ? p.name : node.req}（${p ? (alloc[p.id]||0)+'/'+p.max : ''}）</div>`;
+  }
+  tt.innerHTML = `
+    <div class="tt-title">${node.name} <span style="font-size:12px;color:#9ed0ff;">(${cur}/${node.max})</span></div>
+    <div class="tt-id">${node.id} · R${node.row}C${node.col} · ${frameTxt}</div>
+    ${reqHtml}
+    <div class="tt-desc">${node.desc}</div>
+  `;
+  tt.style.display = "block";
+  moveTooltip(e);
+}
+
+function showInnateTooltip(e, sk, isLockedT2) {
+  const tt = document.getElementById("tooltip");
+  const statusHtml = isLockedT2
+    ? `<div class="tt-req">⏳ 需先完成 2 轉（1 轉 50/50）即自動習得（免費 0 點）</div>`
+    : `<div class="tt-req ok">✓ 初始已習得（免費 0 點，直接進入本局技能池與起手清單）</div>`;
+  tt.innerHTML = `
+    <div class="tt-title" style="color:#7dd3fc;">${sk.name} <span style="font-size:11px;color:#9be0ff;">[${sk.tag}]</span></div>
+    <div class="tt-id">${sk.id} · ${sk.meta}</div>
+    ${statusHtml}
+    <div class="tt-desc">${sk.desc}</div>
+  `;
+  tt.style.display = "block";
+  moveTooltip(e);
+}
+
+function moveTooltip(e) {
+  const tt = document.getElementById("tooltip");
+  const pad = 14;
+  let x = e.clientX + pad;
+  let y = e.clientY + pad;
+  if (x + tt.offsetWidth > window.innerWidth - 10) x = e.clientX - tt.offsetWidth - pad;
+  if (y + tt.offsetHeight > window.innerHeight - 10) y = e.clientY - tt.offsetHeight - pad;
+  tt.style.left = x + "px";
+  tt.style.top = y + "px";
+}
+function hideTooltip() { document.getElementById("tooltip").style.display = "none"; }
+
+function copySummary() {
+  const line = DATA[currentLine];
+  const lines = [`【${line.label} 天賦配點】`];
+  for (const tk of ["t1", "t2"]) {
+    const tr = line[tk];
+    const alloc = state[currentLine][tk];
+    const used = totalUsed(currentLine, tk);
+    lines.push(`\n▸ ${tk === 't1' ? line.t1_label : line.t2_label}（已投 ${used}/50）：`);
+    for (const b of tr.branches) {
+      const bp = branchUsed(b.id, currentLine, tk);
+      if (bp === 0) continue;
+      const items = tr.nodes
+        .filter(n => n.branch === b.id && (alloc[n.id] || 0) > 0)
+        .map(n => `${n.name}(${alloc[n.id]}/${n.max})`);
+      lines.push(`  • ${b.name}[${bp}點]：${items.join("、")}`);
+    }
+  }
+  navigator.clipboard?.writeText(lines.join("\n"));
+  alert("已複製 1+2 轉配點摘要到剪貼簿！\n\n" + lines.join("\n"));
+}
+
+function drawLines(stage, nodes, alloc) {
+  const svg = stage.querySelector("svg");
+  svg.innerHTML = "";
+  const sRect = stage.getBoundingClientRect();
+  for (const n of nodes) {
+    if (!n.req) continue;
+    const pEl = stage.querySelector(`[data-nid="${n.req}"]`);
+    const cEl = stage.querySelector(`[data-nid="${n.id}"]`);
+    if (!pEl || !cEl) continue;
+    const pr = pEl.getBoundingClientRect();
+    const cr = cEl.getBoundingClientRect();
+    const x1 = pr.left + pr.width / 2 - sRect.left;
+    const y1 = pr.top + pr.height / 2 - sRect.top;
+    const x2 = cr.left + cr.width / 2 - sRect.left;
+    const y2 = cr.top + cr.height / 2 - sRect.top;
+    const parent = nodeById(n.req);
+    const active = parent && (alloc[parent.id] || 0) >= parent.max;
+    const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    ln.setAttribute("x1", x1);
+    ln.setAttribute("y1", y1);
+    ln.setAttribute("x2", x2);
+    ln.setAttribute("y2", y2);
+    ln.setAttribute("stroke", active ? "#e5b869" : "#3a465e");
+    ln.setAttribute("stroke-width", active ? "2.6" : "1.6");
+    if (!active) ln.setAttribute("stroke-dasharray", "4 3");
+    svg.appendChild(ln);
+  }
+}
+
+function render() {
+  const line = DATA[currentLine];
+  const tree = getTree();
+  const alloc = getAlloc();
+  const u1 = totalUsed(currentLine, "t1");
+  const u2 = totalUsed(currentLine, "t2");
+  const t2Open = isT2Unlocked();
+  const uCur = currentTier === "t1" ? u1 : u2;
+
+  document.getElementById("btn-t1").textContent = line.t1_label;
+  document.getElementById("btn-t2").textContent = (t2Open ? "🔓 " : "🔒 ") + line.t2_label;
+  document.getElementById("btn-t1").classList.toggle("tier-active", currentTier === "t1");
+  document.getElementById("btn-t2").classList.toggle("tier-active", currentTier === "t2");
+  document.getElementById("btn-t2").classList.toggle("tier-locked", !t2Open);
+
+  document.getElementById("pts-rem").textContent = MAX_PTS - uCur;
+  document.getElementById("pts-t1").textContent = u1;
+  document.getElementById("pts-t2").textContent = u2;
+  document.getElementById("badge-t1").classList.toggle("done", u1 >= MAX_PTS);
+  document.getElementById("badge-t2").classList.toggle("done", u2 >= MAX_PTS);
+
+  // Basic attack strip
+  const bs = tree.innate.basic;
+  const basicEl = document.getElementById("basic-strip");
+  basicEl.innerHTML = `
+    <div class="basic-left">
+      <span class="learned-chip">✓ ${bs.tag}</span>
+      <strong>${bs.name}</strong>
+      <span style="color:#8ec5df;">${bs.meta}</span>
+    </div>
+    <span style="color:var(--muted);font-size:12px;">${bs.desc}</span>
+  `;
+
+  // Lock banner on T2 if T1 < 50
+  const lb = document.getElementById("lock-banner");
+  lb.style.display = (currentTier === "t2" && !t2Open) ? "flex" : "none";
+
+  const wrap = document.getElementById("branches");
+  wrap.innerHTML = "";
+
+  for (const b of tree.branches) {
+    const bNodes = tree.nodes.filter(n => n.branch === b.id);
+    const bMax = bNodes.reduce((s, n) => s + n.max, 0);
+    const bPts = branchUsed(b.id);
+    const innateSk = tree.innate.branches[b.id];
+    const isLockedT2 = (currentTier === "t2" && !t2Open);
+
+    const card = document.createElement("div");
+    card.className = "branch-card";
+    card.innerHTML = `
+      <div class="branch-header">
+        <div>
+          <h2>${b.name}</h2>
+          <div class="bdesc">${b.desc || ""}</div>
+        </div>
+        <div class="branch-pts">${bPts} / ${bMax}</div>
+      </div>
+      <div class="innate-card">
+        <div>
+          <div class="in-title">⚡ ${innateSk.name}</div>
+          <div class="in-sub">${innateSk.tag} · 免費不耗點</div>
+        </div>
+        <span class="learned-chip">${isLockedT2 ? "⏳ 轉職即得" : "✓ 已習得"}</span>
+      </div>
+      <div class="tree-stage">
+        <svg class="tree-svg"></svg>
+        <div class="tree-grid"></div>
+      </div>
+    `;
+    const inCard = card.querySelector(".innate-card");
+    inCard.addEventListener("mouseenter", ev => showInnateTooltip(ev, innateSk, isLockedT2));
+    inCard.addEventListener("mousemove", moveTooltip);
+    inCard.addEventListener("mouseleave", hideTooltip);
+
+    const grid = card.querySelector(".tree-grid");
+    for (let r = 1; r <= 7; r++) {
+      const gate = document.createElement("div");
+      const req = (r - 1) * PTS_PER_ROW;
+      gate.className = "row-gate" + (bPts >= req ? " unlocked" : "");
+      gate.style.gridRow = r;
+      gate.style.gridColumn = 1;
+      gate.textContent = req + "p";
+      grid.appendChild(gate);
+    }
+    for (const n of bNodes) {
+      const cur = alloc[n.id] || 0;
+      const el = document.createElement("div");
+      el.dataset.nid = n.id;
+      el.style.gridRow = n.row;
+      el.style.gridColumn = n.col + 1;
+      let cls = "node frame-" + n.frame;
+      if (cur >= n.max) cls += " maxed";
+      else if (cur > 0) cls += " invested";
+      else if (canInvest(n)) cls += " available";
+      else cls += " locked";
+      el.className = cls;
+      const tag = n.frame === "skill" ? "✦" : n.frame === "core" ? "★" : "";
+      el.innerHTML = `
+        <span class="node-tag">${tag}</span>
+        <div class="node-name">${n.name}</div>
+        <div class="node-rank">${cur} / ${n.max}</div>
+      `;
+      el.addEventListener("click", ev => invest(n, ev.shiftKey));
+      el.addEventListener("contextmenu", ev => { ev.preventDefault(); refund(n); });
+      el.addEventListener("mouseenter", ev => showTooltip(ev, n));
+      el.addEventListener("mousemove", moveTooltip);
+      el.addEventListener("mouseleave", hideTooltip);
+      grid.appendChild(el);
+    }
+    wrap.appendChild(card);
+    requestAnimationFrame(() => drawLines(card.querySelector(".tree-stage"), bNodes, alloc));
+  }
+
+  // Sidebar: show all learned innate skills + unlocked green/gold nodes
+  const pillWrap = document.getElementById("unlock-pills");
+  pillWrap.innerHTML = "";
+  const activeTiers = t2Open ? ["t1", "t2"] : ["t1"];
+  for (const tk of activeTiers) {
+    const tr = DATA[currentLine][tk];
+    const lbl = tk === "t1" ? "1轉初始" : "2轉初始";
+    for (const b of tr.branches) {
+      const sk = tr.innate.branches[b.id];
+      const sp = document.createElement("span");
+      sp.className = "pill innate";
+      sp.textContent = `✓ [${lbl}] ${sk.name}`;
+      pillWrap.appendChild(sp);
+    }
+  }
+  for (const tk of ["t1", "t2"]) {
+    const tr = DATA[currentLine][tk];
+    const al = state[currentLine][tk];
+    for (const n of tr.nodes) {
+      if ((n.frame === "skill" || n.frame === "core") && (al[n.id] || 0) > 0) {
+        const sp = document.createElement("span");
+        sp.className = "pill " + n.frame;
+        sp.textContent = `[${tk === "t1" ? "1轉" : "2轉"}] ${n.name}`;
+        pillWrap.appendChild(sp);
+      }
+    }
+  }
+
+  // Summary list for current tab
+  const sumWrap = document.getElementById("summary-list");
+  sumWrap.innerHTML = "";
+  const investedNodes = tree.nodes.filter(n => (alloc[n.id] || 0) > 0);
+  document.getElementById("summary-count").textContent = investedNodes.length;
+  if (investedNodes.length === 0) {
+    sumWrap.innerHTML = `<div style="color:var(--muted);font-size:12px;">${currentTier === "t2" && !t2Open ? "需先點滿 1 轉 50/50 才可配點 2 轉。" : "點擊左側節點即可互動配點（右鍵退點）。"}</div>`;
+  } else {
+    for (const n of investedNodes) {
+      const item = document.createElement("div");
+      item.className = "summary-item " + n.frame;
+      item.innerHTML = `
+        <div class="sname">${n.name} (${alloc[n.id]}/${n.max})</div>
+        <div class="sdesc">${n.desc}</div>
+      `;
+      sumWrap.appendChild(item);
+    }
+  }
+}
+
+window.addEventListener("resize", () => render());
+selectLine("swordsman_line");
+</script>
+</body>
+</html>

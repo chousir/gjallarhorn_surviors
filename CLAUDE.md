@@ -7,7 +7,7 @@
 ## 每次對話的開工流程
 
 1. 讀 `docs/STATUS.md`，確認目前階段、工作包、下一步、未決事項。
-2. 讀當前階段的規劃書 `docs/plans/phase-NN-*.md`，以及它「前置條件」列出的設計文件章節。
+2. 讀當前階段的規劃書 `docs/plans/phase-NN-*.md`，以及它「前置條件」列出的設計文件與根目錄企劃章節。
 3. **只做當前這一個工作包**，不順手做下一個。
 4. 依 `docs/design/06-acceptance.md` 第 1 節的完成定義驗證。
 5. 更新追溯表（`06-acceptance.md` 第 5 節）與 `docs/STATUS.md`，commit。
@@ -34,8 +34,13 @@
 | `docs/plans/phase-06h-boss-challenge.md` | 階段 6H：頭目挑戰（公平性閘門、連續技與預讀、防秒殺、對戰 bot） |
 | `docs/plans/phase-06i-terrain-maps.md` | 階段 6I：地形（緩坡、懸崖、障礙物）與兩張地圖重排 |
 | `docs/plans/phase-06j-roster-lore.md` | 階段 6J：地圖 1～2 的怪物換血（22 隻新名單、存檔遷移）、輕量怪物機制、號角低鳴與火山黑日、熔角銘文與 NPC 進度台詞、顯示名與文案；插在 WP6H.4 與 WP6H.5 之間，來源 `docs/archive/response-2026-12-05.md`（D-25） |
-| `docs/plans/phase-06k-adversarial-levels.md` | 階段 6K（**待使用者審稿**）：測試角色三階級（低於建議／建議／超配）、拚命 bot、對抗記分板、關卡對 bot 的攻防回合（地形、機制、怪物技能）；來源 `docs/archive/response-2026-12-06.md`（D-26） |
-| `story.md`、`monster.md` | 使用者的劇情與地圖企劃、怪物技能模組與圖鑑；v1.0 只用地圖 1～2，延後的部分在 backlog。6J 把實作版的怪物表寫回 `monster.md` |
+| `docs/plans/phase-06k-adversarial-levels.md` | 階段 6K（2026-12-08 核准）：測試角色三階級（低於建議／建議／超配）、拚命 bot、對抗記分板、關卡對 bot 的攻防回合；排在 6P.3 之後，與 6H.5～6H.7、6I 交錯（D-26） |
+| `docs/plans/phase-06l-doc-sync-cleanup.md` | 階段 6L：企劃同步與資料清倉。**第 1～3 節是 6L～6P 共用的規格優先序、施工鐵則、M-01～M-51 對照表**；來源 `docs/archive/response-2026-12-08.md`（D-27） |
+| `docs/plans/phase-06m-combat-core.md` | 階段 6M：溢位爆傷、普攻二詠、4 系 10 層 DoT、兩職業 1 轉重做、1 轉神祇 |
+| `docs/plans/phase-06n-gear-economy.md` | 階段 6N：精煉階段制、卡槽與 GS、掉落與印記、等級與結算經驗、兩階段特權 |
+| `docs/plans/phase-06o-events-interactables.md` | 階段 6O：怪物體型與超速、事件排程 v2（號角、6 座火盆、金袋侏儒）、場地互動物件 |
+| `docs/plans/phase-06p-job2-ui-baseline.md` | 階段 6P：2 轉介面（只顯示、不能轉）、新基準總回歸 |
+| **根目錄企劃（唯一規格，D-27）** | `MODIFY.md`（與現行程式的差異 M-01～M-51）、`classes.md`（職業、技能、天賦、公式）、`equipment_cards_items.md`（裝備、卡片、道具、神祇、寵物、特權）、`monster.md`（怪物模組與圖鑑）、`story.md`（劇情、地圖、事件、場地互動）、`talent_tree_preview.html`（12 條天賦分支的 `DATA`）。**優先序：根目錄企劃 > `docs/design` > `docs/plans` > backlog**。里程碑 A 只做地圖 1～2 與 2 轉介面，其餘是里程碑 B（`00-master-plan.md` 第 5 節） |
 | `docs/design/01-spec.md` | 規格書（唯一規格依據，含規格 ID） |
 | `docs/design/02-naming.md` | 命名對照表（禁用名稱清單在 `tools/gates/forbidden_names.txt`） |
 | `docs/design/03-formulas.md` | 公式、數值、測試向量 |
@@ -125,7 +130,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 # 分 5 個程序平行跑（約 15 分鐘），結果寫 .artifacts/boss_duel/，再合併成 docs/reports/boss-duel.md（含建議 HP）；--boss=<ID> 只量一隻
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/boss_duel.gd -- --shard=0/5   # 0/5～4/5 各開一個
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/boss_duel.gd -- --merge=1
-# 調參工作台：瀏覽器直接開 tools\balance_workbench.html。資料改了重產 wb_data.js；改了公式程式重產黃金向量並跑 node 測試（兩者都在 check.ps1）
+# 調參工作台：瀏覽器直接開 tools\balance_workbench.html。資料改了重產 wb_data.js；改了公式程式重產黃金向量並跑 node 測試（check.ps1 只比對黃金向量、跑 node 測試；wb_data.js 的比對在 WP6L.3 補）
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/build_workbench.gd
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/build_workbench.gd -- --check=1
 node tools/workbench/test_wb.js
@@ -178,7 +183,7 @@ D:\blender\blender.exe --background --factory-startup --python tools\blender\<�
 
 ## 範圍控制
 
-- v1.0 的範圍以 `01-spec.md` 為準；標 `[v1.1]` 的不做。
+- v1.0（里程碑 A）的範圍以根目錄企劃與 `01-spec.md` 為準，衝突時以根目錄企劃為準（D-27）；里程碑 B 的內容與標 `[v1.1]` 的不做。
 - 規劃書以外的新想法（不論誰提的）先寫進 `docs/backlog-v1.1.md`，不直接實作，除非使用者明確要求納入當前階段。
 - 標【提案】的數值與設計需要使用者審稿；尚未審的項目列在 STATUS 的「待使用者審稿」。
 - 需要下載大型檔案或安裝新軟體前，先告知使用者用途與大小。
