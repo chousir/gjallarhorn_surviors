@@ -18,6 +18,7 @@ const BOSS_ID_ALIASES: Dictionary = {
 	"mini_draugr_captain": "mini_ashmist_stalker",
 	"mini_twin_troll": "mini_ash_colossus",
 	"mini_raven_witch": "mini_cinder_priest",
+	"boss_frostmane": "boss_scorch_lord_askr",
 }
 
 const FLAG_FREEZE: int = 16
