@@ -3,10 +3,8 @@ extends "res://tests/fixtures/boss_test.gd"
 ## 就不選（連續技的步直接算出完）、地圖的霧停用後頭目的霧照常、追擊礦車（追玩家、到期、全場上限、
 ## 撞到記在施放者的招式名下、不動地圖礦車的亂數）、地圖危險的暫停與恢復（頭目對戰用）、被動特性
 ## puddle_haste 與 fog_veil。
-## 新招與參數只在現行的技能庫（快照在 6J.4 重凍之前沒有），所以每個測試改讀現行資料；
 ## 招式、霧、礦車的數值都寫在測試裡。
 
-const LIVE_BODY: String = "mini_pyre_ravager"
 const TICK: float = 0.5
 const PLAYER_RADIUS: float = 0.45
 ## 地圖的霧：不會自己出現（first_time 很大），淡入淡出 2 秒，玩家身邊 3 公尺看得清。
@@ -45,15 +43,8 @@ const JUNCTION: Vector2i = Vector2i(20, 0)
 const BRANCH_TOP: Vector2 = Vector2(1.0, 8.0)
 
 
-## 現行資料的灰燼頭目（快照的 BODY 在現行資料裡沒有）。
-func _body() -> String:
-	return LIVE_BODY
-
-
 func before_each() -> void:
 	super()
-	use_live_data()
-	_battle = _open_battle()
 	_battle.player_statuses = PlayerStatuses.new({"tick": TICK, "root_max": 0.6})
 
 
@@ -417,7 +408,7 @@ func test_carts_cast_respects_the_cap_and_records_hits() -> void:
 	var picks: PackedInt32Array = _picks(boss, 6, 30.0)
 	assert_eq(carts.chaser_count(), 3, "全場最多 max_extra 台")
 	assert_eq(picks[picks.size() - 1], 1, "滿了以後只放重擊")
-	var source: int = _battle.damage_taken.source_id(_body(), "carts")
+	var source: int = _battle.damage_taken.source_id(BODY, "carts")
 	assert_gt(_battle.damage_taken.hit_counts[source], 0, "撞到玩家記在施放者的招式名下")
 	assert_gt(_battle.damage_taken.totals[source], 0.0, "扣了最大 HP 的比例")
 	assert_gt(_battle.map_hazards.total_chaser_hits, 0, "追擊礦車撞到幾下")

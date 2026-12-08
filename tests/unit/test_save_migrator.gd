@@ -74,7 +74,7 @@ func test_real_migrators_match_schema_versions() -> void:
 func test_account_v1_to_v2_returns_misplaced_cards() -> void:
 	var catalog: GearCatalog = GearCatalog.from_game_data()
 	catalog.cards = CardCatalog.new(
-		{"cards": [{"id": "card_mob_boar", "slots": ["weapon"], "effects": []}]}
+		{"cards": [{"id": "card_mob_dvergr_miner", "slots": ["weapon"], "effects": []}]}
 	)
 	var migrator: SaveMigrator = SaveMigrator.new(2)
 	migrator.add_step(
@@ -83,19 +83,19 @@ func test_account_v1_to_v2_returns_misplaced_cards() -> void:
 	var source: Dictionary = {
 		"version": 1,
 		"silver": 9,
-		"cards": {"card_mob_boar": 1},
+		"cards": {"card_mob_dvergr_miner": 1},
 		"gear_storage":
 		[
-			{"uid": 1, "base": "eq_iron_helm", "cards": ["card_mob_boar", ""]},
-			{"uid": 2, "base": "eq_broadsword", "cards": ["card_mob_boar"]},
+			{"uid": 1, "base": "eq_iron_helm", "cards": ["card_mob_dvergr_miner", ""]},
+			{"uid": 2, "base": "eq_broadsword", "cards": ["card_mob_dvergr_miner"]},
 		],
 	}
 	var result: Dictionary = migrator.migrate(source)
 	assert_eq(migrator.last_result, SaveMigrator.Result.OK, "成功")
 	assert_eq(int(result["version"]), 2, "升到第 2 版")
-	assert_eq(int(result["cards"]["card_mob_boar"]), 2, "頭盔上的野豬卡退回收藏")
+	assert_eq(int(result["cards"]["card_mob_dvergr_miner"]), 2, "頭盔上的礦工卡退回收藏")
 	assert_eq(result["gear_storage"][0]["cards"], ["", ""], "頭盔的插槽清空")
-	assert_eq(result["gear_storage"][1]["cards"], ["card_mob_boar"], "武器上的不動")
+	assert_eq(result["gear_storage"][1]["cards"], ["card_mob_dvergr_miner"], "武器上的不動")
 	assert_eq(int(result["silver"]), 9, "其他欄位不動")
 
 
@@ -141,3 +141,62 @@ func test_legacy_gear_survives_migration() -> void:
 		JSON.stringify(fixture["account"]["gear_storage"], "", true, true),
 		"舊裝備不變"
 	)
+
+
+## 帳號檔 2 → 3（怪物換血 D-25，tests/fixtures/legacy_roster）：卡片、鑲嵌、退卡、紀錄、首殺成就改新 ID。
+func test_account_v2_to_v3_renames_roster() -> void:
+	var source: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://tests/fixtures/legacy_roster/account_v2.json")
+	)
+	var migrator: SaveMigrator = SaveMigrator.for_kind(SaveSchema.KIND_ACCOUNT)
+	var result: Dictionary = migrator.migrate(source)
+	assert_eq(migrator.last_result, SaveMigrator.Result.OK, "成功")
+	assert_eq(int(result["version"]), 3, "升到第 3 版")
+	var cards: Dictionary = result["cards"]
+	# 收藏：野豬 2 + 樹精 1 + 屍鬼 1，再加上兩件鑲錯部位退回的（劍上的野豬、褲子上的樹精）。
+	assert_eq(int(cards.get("card_mob_draugr", 0)), 6, "多對一的卡相加，鑲錯部位的退回")
+	assert_eq(int(cards.get("card_mob_mud_crawler", 0)), 1, "蟾蜍 → 灰泥爬行者")
+	assert_eq(int(cards.get("card_mob_dvergr_miner", 0)), 3, "蝙蝠 → 狂化侏儒礦工")
+	assert_eq(int(cards.get("card_boss_dvalinn_shade", 0)), 1, "災主卡")
+	assert_eq(int(cards.get("card_mini_forge_warden", 0)), 1, "沿用 ID 的卡不動")
+	var gear: Array = result["gear_storage"]
+	assert_eq(gear[0]["cards"], [""], "劍上的卡換成屍鬼卡（只能鑲盔甲）後退回")
+	assert_eq(gear[1]["cards"], ["card_mob_ember_thrower", ""], "頭盔上的卡改 ID、留在原位")
+	assert_eq(gear[2]["cards"], [""], "褲子上的卡換成屍鬼卡後退回")
+	assert_eq(gear[3]["cards"], ["card_mob_slag_beetle"], "盾上的卡改 ID、留在原位")
+	var records: Dictionary = result["records"]
+	assert_eq(int(records.get("slain:mini_pyre_ravager", 0)), 3, "首殺次數相加")
+	assert_eq(int(records.get("slain:boss_dvalinn_shade", 0)), 1, "災主首殺")
+	assert_eq(int(records.get("slain:mini_forge_warden", 0)), 3, "沿用 ID 的不動")
+	assert_eq(int(records.get("card:card_mob_draugr", 0)), 1, "卡片種類合併成一種")
+	assert_eq(int(records.get("card:card_mini_pyre_ravager", 0)), 1, "卡片種類取較大值")
+	assert_eq(int(records.get("kills", 0)), 5400, "其他紀錄不動")
+	var claimed: Dictionary = result["achievements"]
+	assert_eq(int(claimed.get("ach_slay_mini_pyre_ravager", 0)), 1, "新舊都領過只留一筆")
+	assert_eq(int(claimed.get("ach_slay_boss_dvalinn_shade", 0)), 1, "已領的災主成就改 ID")
+	assert_eq(int(claimed.get("ach_kills_1000", 0)), 1, "其他成就不動")
+	assert_eq(int(result["saga_points"]), 7, "點數不退")
+	for key: Variant in cards.keys() + records.keys() + claimed.keys():
+		for old_id: String in SaveMigrator.ROSTER_6J:
+			assert_false(str(key).ends_with(old_id), "%s 沒有舊 ID" % key)
+	var reached: PackedStringArray = Achievements.from_game_data().claimable_ids(result)
+	assert_false(reached.has("ach_slay_mini_pyre_ravager"), "已領的首殺不會再領一次")
+	assert_true(reached.has("ach_slay_mini_forge_warden"), "沒領過的可以領")
+
+
+## 每個舊 ID 都對到現行資料裡的怪物，而且對照表不含沿用的 ID。
+func test_roster_6j_targets_exist() -> void:
+	var monster_ids: PackedStringArray = []
+	for path: String in [
+		"res://data/monsters/ashen_marches.json", "res://data/monsters/nidavellir_deeps.json"
+	]:
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		for key: String in data:
+			if data[key] is Array:
+				for entry: Variant in data[key]:
+					if entry is Dictionary and (entry as Dictionary).has("id"):
+						monster_ids.append(str(entry["id"]))
+	assert_eq(SaveMigrator.ROSTER_6J.size(), 22, "22 個舊 ID")
+	for old_id: String in SaveMigrator.ROSTER_6J:
+		assert_false(monster_ids.has(old_id), "%s 不在現行資料" % old_id)
+		assert_true(monster_ids.has(SaveMigrator.ROSTER_6J[old_id]), "%s 的新 ID 在現行資料" % old_id)

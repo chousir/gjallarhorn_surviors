@@ -76,8 +76,8 @@ func test_roll_kill_uses_discovery() -> void:
 	boosted.card_discovery_cap = 1.0
 	var kills: int = 4000
 	for k: int in kills:
-		plain.roll_kill("normal", "mob_boar", 0.0)
-		boosted.roll_kill("normal", "mob_boar", 1.0)
+		plain.roll_kill("normal", "mob_cinder_hound", 0.0)
+		boosted.roll_kill("normal", "mob_cinder_hound", 1.0)
 	assert_between(float(plain.cards_dropped), kills * 0.2 * 0.9, kills * 0.2 * 1.1, "發現率 0")
 	assert_between(
 		float(boosted.cards_dropped), kills * 0.4 * 0.9, kills * 0.4 * 1.1, "發現率 +100%：加倍"

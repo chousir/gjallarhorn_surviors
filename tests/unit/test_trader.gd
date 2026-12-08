@@ -6,9 +6,9 @@ extends "res://tests/fixtures/baseline_test.gd"
 
 const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
 const SWORDSMAN: String = "swordsman"
-const BOAR: String = "card_mob_boar"
+const HOUND: String = "card_mob_cinder_hound"
 const RAVEN: String = "card_mob_raven"
-const BOAR_KING: String = "card_mini_boar_king"
+const RAVAGER: String = "card_mini_pyre_ravager"
 
 var _catalog: GearCatalog
 var _trader: Trader
@@ -91,12 +91,12 @@ func test_item_prices() -> void:
 
 
 func test_card_prices_by_rank() -> void:
-	assert_eq(_trader.card_rank(BOAR), "normal", "一般怪")
-	assert_eq(_trader.card_rank(BOAR_KING), "miniboss", "頭目")
+	assert_eq(_trader.card_rank(HOUND), "normal", "一般怪")
+	assert_eq(_trader.card_rank(RAVAGER), "miniboss", "頭目")
 	assert_eq(_trader.card_rank(_boss_card()), "boss", "災主")
 	assert_eq(_trader.card_rank("card_mob_nothing"), "normal", "不認得的怪當一般怪")
-	assert_eq([_trader.card_silver(BOAR), _trader.card_marks(BOAR)], [30, 2], "一般 30／2")
-	assert_eq([_trader.card_silver(BOAR_KING), _trader.card_marks(BOAR_KING)], [100, 6], "頭目")
+	assert_eq([_trader.card_silver(HOUND), _trader.card_marks(HOUND)], [30, 2], "一般 30／2")
+	assert_eq([_trader.card_silver(RAVAGER), _trader.card_marks(RAVAGER)], [100, 6], "頭目")
 	assert_eq([_trader.card_silver(_boss_card()), _trader.card_marks(_boss_card())], [250, 15])
 
 
@@ -147,7 +147,7 @@ func test_sale_list_and_locks() -> void:
 	assert_eq(_trader.sellable_count(account, hero, worn_by_others, GearSlots.HEAD), 2, "頭部 2")
 	assert_eq(_trader.sellable_count(account, hero, worn_by_others, GearSlots.SHIELD), 0, "盾牌 0")
 	assert_eq(_trader.sellable_count(account, hero, worn_by_others, GearSlots.ACCESSORY), 1, "飾品 1")
-	account["cards"] = {BOAR: 3}
+	account["cards"] = {HOUND: 3}
 	assert_eq(
 		_trader.sellable_count(account, hero, worn_by_others, Trader.CATEGORY_CARD), 3, "卡片 3 張"
 	)
@@ -157,9 +157,9 @@ func test_sale_list_and_locks() -> void:
 
 
 func test_sale_cards_only_collection() -> void:
-	var account: Dictionary = {"cards": {BOAR: 1, RAVEN: 0, "card_mob_nothing": 2}}
+	var account: Dictionary = {"cards": {HOUND: 1, RAVEN: 0, "card_mob_nothing": 2}}
 	var helm: Dictionary = _store(account, "eq_iron_helm", 1, GearItem.QUALITY_EPIC)
-	assert_eq(CardSockets.insert(account, helm, 0, BOAR, _catalog), CardSockets.OK, "鑲上")
+	assert_eq(CardSockets.insert(account, helm, 0, HOUND, _catalog), CardSockets.OK, "鑲上")
 	assert_eq(_trader.sale_cards(account).size(), 0, "鑲著的不能賣、0 張與資料裡沒有的不列")
 	account["cards"][RAVEN] = 2
 	assert_eq(_trader.sale_cards(account), PackedStringArray([RAVEN]), "收藏中的才列")
@@ -170,15 +170,15 @@ func test_sale_cards_only_collection() -> void:
 
 func test_card_marks_accumulate_and_wrap() -> void:
 	var selection: TraderSelection = TraderSelection.new()
-	assert_eq(selection.click_card(BOAR, 2), 1, "點一下標一張")
-	assert_eq(selection.click_card(BOAR, 2), 2, "再點一下兩張")
-	assert_eq(selection.click_card(BOAR, 2), 0, "超過收藏的張數 → 歸零")
-	assert_false(selection.cards.has(BOAR), "歸零時不留")
-	selection.click_card(BOAR, 2)
-	selection.click_card(BOAR, 2)
-	assert_eq(selection.unclick_card(BOAR), 1, "減一張")
-	assert_eq(selection.unclick_card(BOAR), 0, "減到 0")
-	assert_eq(selection.unclick_card(BOAR), 0, "不低於 0")
+	assert_eq(selection.click_card(HOUND, 2), 1, "點一下標一張")
+	assert_eq(selection.click_card(HOUND, 2), 2, "再點一下兩張")
+	assert_eq(selection.click_card(HOUND, 2), 0, "超過收藏的張數 → 歸零")
+	assert_false(selection.cards.has(HOUND), "歸零時不留")
+	selection.click_card(HOUND, 2)
+	selection.click_card(HOUND, 2)
+	assert_eq(selection.unclick_card(HOUND), 1, "減一張")
+	assert_eq(selection.unclick_card(HOUND), 0, "減到 0")
+	assert_eq(selection.unclick_card(HOUND), 0, "不低於 0")
 	assert_true(selection.is_empty(), "沒有標記")
 	assert_true(selection.toggle_gear(7), "裝備點一下標記")
 	assert_false(selection.toggle_gear(7), "再點一下取消")
@@ -209,7 +209,7 @@ func test_mark_below_quality() -> void:
 
 
 func test_sell_updates_account() -> void:
-	var account: Dictionary = {"silver": 5, "marks": 1, "cards": {BOAR: 2, BOAR_KING: 1}}
+	var account: Dictionary = {"silver": 5, "marks": 1, "cards": {HOUND: 2, RAVAGER: 1}}
 	var hero: Dictionary = _granted(account)
 	var other: Dictionary = _granted(account, "other")
 	var helm: Dictionary = _store(account, "eq_iron_helm", 1, GearItem.QUALITY_UNCOMMON)
@@ -224,11 +224,11 @@ func test_sell_updates_account() -> void:
 	selection.toggle_gear(_uid(other_ring))
 	selection.toggle_gear(hero_weapon_uid)
 	selection.toggle_gear(999)
-	selection.set_card(BOAR, 5)
-	selection.set_card(BOAR_KING, 1)
+	selection.set_card(HOUND, 5)
+	selection.set_card(RAVAGER, 1)
 	var preview: Dictionary = _trader.totals(selection, account, hero, worn_by_others)
 	# 頭盔 12.5 × 2 = 25 碎銀、1 印記；護符 T2 史詩：戰備值 40 → 80 碎銀、8 印記；
-	# 野豬卡 2 張（標了 5 張，收藏只有 2）60 碎銀、4 印記；頭目卡 100 碎銀、6 印記。
+	# 獵犬卡 2 張（標了 5 張，收藏只有 2）60 碎銀、4 印記；頭目卡 100 碎銀、6 印記。
 	assert_eq(preview[Trader.KEY_SILVER], 25 + 80 + 60 + 100, "碎銀合計（鎖定的、不存在的不算）")
 	assert_eq(preview[Trader.KEY_MARKS], 1 + 8 + 4 + 6, "印記合計")
 	assert_eq(preview[Trader.KEY_GEAR_COUNT], 2, "裝備 2 件")
@@ -241,8 +241,8 @@ func test_sell_updates_account() -> void:
 	assert_true(GearLoadout.find(account, _uid(ring)).is_empty(), "護符從倉庫移除")
 	assert_false(GearLoadout.find(account, _uid(other_ring)).is_empty(), "別人穿著的還在")
 	assert_false(GearLoadout.find(account, hero_weapon_uid).is_empty(), "自己穿著的還在")
-	assert_false((account["cards"] as Dictionary).has(BOAR), "野豬卡賣光，鍵刪掉")
-	assert_false((account["cards"] as Dictionary).has(BOAR_KING), "頭目卡賣光")
+	assert_false((account["cards"] as Dictionary).has(HOUND), "獵犬卡賣光，鍵刪掉")
+	assert_false((account["cards"] as Dictionary).has(RAVAGER), "頭目卡賣光")
 	assert_true(selection.is_empty(), "成交後清空標記")
 	var again: Dictionary = _trader.sell(selection, account, hero, worn_by_others)
 	assert_eq(again[Trader.KEY_SILVER], 0, "沒有標記時什麼都不賣")
@@ -263,36 +263,38 @@ func test_sell_starter_rejected() -> void:
 
 
 func test_sell_returns_socketed_cards() -> void:
-	var account: Dictionary = {"cards": {BOAR: 1, RAVEN: 1}}
+	var account: Dictionary = {"cards": {HOUND: 1, RAVEN: 1}}
 	var hero: Dictionary = _granted(account)
 	var helm: Dictionary = _store(account, "eq_iron_helm", 1, GearItem.QUALITY_EPIC)
-	assert_eq(CardSockets.insert(account, helm, 0, BOAR, _catalog), CardSockets.OK, "鑲 1")
+	assert_eq(CardSockets.insert(account, helm, 0, HOUND, _catalog), CardSockets.OK, "鑲 1")
 	assert_eq(CardSockets.insert(account, helm, 1, RAVEN, _catalog), CardSockets.OK, "鑲 2")
 	var selection: TraderSelection = TraderSelection.new()
 	selection.toggle_gear(_uid(helm))
-	assert_eq(_trader.socketed_in_marked(selection, account, hero), {BOAR: 1, RAVEN: 1}, "確認畫面要列的卡")
+	assert_eq(
+		_trader.socketed_in_marked(selection, account, hero), {HOUND: 1, RAVEN: 1}, "確認畫面要列的卡"
+	)
 	var preview: Dictionary = _trader.totals(selection, account, hero)
 	assert_eq(preview[Trader.KEY_SILVER], 40, "卡片不算進售價（T1 史詩：戰備值 20 → 40）")
 	var summary: Dictionary = _trader.sell(selection, account, hero)
-	assert_eq(summary[Trader.KEY_RETURNED], {BOAR: 1, RAVEN: 1}, "摘要列出放回收藏的卡")
-	assert_eq(CardSockets.count(account, BOAR), 1, "野豬卡回到收藏")
+	assert_eq(summary[Trader.KEY_RETURNED], {HOUND: 1, RAVEN: 1}, "摘要列出放回收藏的卡")
+	assert_eq(CardSockets.count(account, HOUND), 1, "獵犬卡回到收藏")
 	assert_eq(CardSockets.count(account, RAVEN), 1, "渡鴉卡回到收藏")
-	assert_eq(CardSockets.socketed_count(account, BOAR), 0, "沒有鑲著的了")
+	assert_eq(CardSockets.socketed_count(account, HOUND), 0, "沒有鑲著的了")
 	assert_eq(summary[Trader.KEY_CARD_COUNT], 0, "放回的卡沒有被賣掉")
 
 
 func test_sell_cards_before_returning() -> void:
-	# 同一次成交：標記賣 1 張野豬卡，又賣掉一件鑲著野豬卡的裝備 → 放回的那張留在收藏。
-	var account: Dictionary = {"cards": {BOAR: 2}}
+	# 同一次成交：標記賣 1 張獵犬卡，又賣掉一件鑲著獵犬卡的裝備 → 放回的那張留在收藏。
+	var account: Dictionary = {"cards": {HOUND: 2}}
 	var hero: Dictionary = _granted(account)
 	var helm: Dictionary = _store(account, "eq_iron_helm", 1, GearItem.QUALITY_RARE)
-	CardSockets.insert(account, helm, 0, BOAR, _catalog)
+	CardSockets.insert(account, helm, 0, HOUND, _catalog)
 	var selection: TraderSelection = TraderSelection.new()
 	selection.toggle_gear(_uid(helm))
-	selection.set_card(BOAR, 1)
+	selection.set_card(HOUND, 1)
 	var summary: Dictionary = _trader.sell(selection, account, hero)
 	assert_eq(summary[Trader.KEY_CARD_COUNT], 1, "賣 1 張")
-	assert_eq(CardSockets.count(account, BOAR), 1, "放回的那張留著")
+	assert_eq(CardSockets.count(account, HOUND), 1, "放回的那張留著")
 
 
 # ---- 購買礦石 ----

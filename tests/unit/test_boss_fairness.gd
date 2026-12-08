@@ -52,10 +52,12 @@ func test_cone() -> void:
 	assert_almost_eq(plain, 4.0 * 0.5 / 1.5 + PAD, CONE_TOLERANCE, "60° 扇形")
 	# 貼身範圍比扇形還大：側邊出不去，只能往外，最壞在頭目身上。
 	assert_almost_eq(BossFairness.cone_escape(4.0, 60.0, PAD, 10.0), 4.45, CONE_TOLERANCE, "只能往外")
-	# 參考值：霜鬃的扇形（8 公尺、70°、身體 1.6）、野豬王的扇形（3.5 公尺、120°、身體 1.2）。
-	assert_almost_eq(BossFairness.cone_escape(8.0, 70.0, PAD, 2.8), 3.3638, CONE_TOLERANCE, "霜鬃的扇形")
+	# 參考值（換血前的頭目招式，數字只當公式向量）：8 公尺、70°、身體 1.6 的扇形；3.5 公尺、120°、身體 1.2 的扇形。
 	assert_almost_eq(
-		BossFairness.cone_escape(3.5, 120.0, PAD, 2.4), 2.4025, CONE_TOLERANCE, "野豬王的扇形"
+		BossFairness.cone_escape(8.0, 70.0, PAD, 2.8), 3.3638, CONE_TOLERANCE, "8 公尺 70° 的扇形"
+	)
+	assert_almost_eq(
+		BossFairness.cone_escape(3.5, 120.0, PAD, 2.4), 2.4025, CONE_TOLERANCE, "3.5 公尺 120° 的扇形"
 	)
 
 
@@ -79,7 +81,7 @@ func test_nearest_free() -> void:
 
 func test_scatter() -> void:
 	assert_almost_eq(BossFairness.scatter_escape(2.0, 1, 0.0, PAD), 2.45, TOLERANCE, "一個圓")
-	# 參考值：霜鬃第二階段的落石、野豬王的落石、熔爐守衛第二階段的毒池（含身體半徑）。
+	# 參考值（換血前的頭目招式）：8 顆落石、5 顆落石、6 個毒池（含身體半徑）。
 	assert_almost_eq(BossFairness.scatter_escape(1.6, 8, 4.0, PAD), 2.055, MARCH_TOLERANCE, "8 顆")
 	assert_almost_eq(BossFairness.scatter_escape(1.8, 5, 3.0, PAD), 2.875, MARCH_TOLERANCE, "5 顆")
 	assert_almost_eq(BossFairness.scatter_escape(2.2, 6, 3.5, PAD), 4.505, MARCH_TOLERANCE, "6 個池")

@@ -110,6 +110,7 @@ func test_sequence_runs_after_tell_with_delays() -> void:
 
 
 func test_sequence_delay_follows_tempo_and_no_tell_without_data() -> void:
+	_battle.boss_ai = {}
 	var phase: Dictionary = {
 		"hp_below": 0.99,
 		"tempo": 0.5,

@@ -2,14 +2,12 @@
 	"id": "map_ashen_marches",
 	"name": "灰燼原野",
 	"monsters": [
-		"mob_boar",
-		"mob_toad",
-		"mob_raven",
-		"mob_twig",
 		"mob_draugr",
-		"mob_draugr_archer",
-		"mob_ash_wolf",
-		"mob_troll_whelp"
+		"mob_cinder_hound",
+		"mob_ember_thrower",
+		"mob_charwood_walker",
+		"mob_mud_crawler",
+		"mob_raven"
 	],
 	"hazards": {
 		"fog_patches": {
@@ -44,11 +42,11 @@
 		}
 	},
 	"bosses": [
-		{"id": "mini_boar_king", "time": 150.0},
-		{"id": "mini_draugr_captain", "time": 300.0},
-		{"id": "mini_twin_troll", "time": 450.0},
-		{"id": "mini_raven_witch", "time": 600.0},
-		{"id": "boss_frostmane", "time": 720.0, "calamity": true}
+		{"id": "mini_pyre_ravager", "time": 150.0},
+		{"id": "mini_fog_stalker", "time": 300.0},
+		{"id": "mini_ash_colossus", "time": 450.0},
+		{"id": "mini_ember_priest", "time": 600.0},
+		{"id": "boss_esk", "time": 720.0, "calamity": true}
 	],
 	"waves": {
 		"rate": [
@@ -71,66 +69,79 @@
 		"segments": [
 			{
 				"start": 0.0,
-				"weights": {"mob_boar": 4.0, "mob_twig": 3.0, "mob_raven": 2.0, "mob_draugr": 2.0},
+				"weights": {
+					"mob_draugr": 4.2,
+					"mob_raven": 2.0
+				},
 				"elite_interval": 40.0,
 				"elite_count": 1,
-				"siege_weights": {"mob_twig": 3.0, "mob_boar": 2.0}
+				"siege_weights": {
+					"mob_draugr": 5.0
+				}
 			},
 			{
 				"start": 120.0,
 				"weights": {
-					"mob_boar": 2.0,
-					"mob_twig": 2.0,
+					"mob_draugr": 3.2,
 					"mob_raven": 2.0,
-					"mob_draugr": 4.0,
-					"mob_toad": 2.0,
-					"mob_ash_wolf": 1.0
+					"mob_mud_crawler": 2.0,
+					"mob_cinder_hound": 1.0
 				},
 				"elite_interval": 40.0,
 				"elite_count": 1,
-				"siege_weights": {"mob_twig": 3.0, "mob_draugr": 2.0, "mob_boar": 1.0}
+				"siege_weights": {
+					"mob_draugr": 6.0
+				}
 			},
 			{
 				"start": 240.0,
 				"weights": {
-					"mob_draugr": 4.0,
-					"mob_draugr_archer": 2.0,
-					"mob_ash_wolf": 3.0,
-					"mob_toad": 2.0,
-					"mob_twig": 2.0,
-					"mob_troll_whelp": 1.0
+					"mob_draugr": 2.8,
+					"mob_ember_thrower": 2.0,
+					"mob_cinder_hound": 3.0,
+					"mob_mud_crawler": 2.0,
+					"mob_charwood_walker": 1.0
 				},
 				"elite_interval": 45.0,
 				"elite_count": 2,
-				"siege_weights": {"mob_twig": 2.0, "mob_draugr": 2.0, "mob_ash_wolf": 2.0}
+				"siege_weights": {
+					"mob_draugr": 4.0,
+					"mob_cinder_hound": 2.0
+				}
 			},
 			{
 				"start": 420.0,
 				"weights": {
-					"mob_draugr": 3.0,
-					"mob_draugr_archer": 3.0,
-					"mob_ash_wolf": 3.0,
-					"mob_troll_whelp": 2.0,
-					"mob_raven": 2.0,
-					"mob_twig": 2.0
+					"mob_draugr": 2.6,
+					"mob_ember_thrower": 3.0,
+					"mob_cinder_hound": 3.0,
+					"mob_charwood_walker": 2.0,
+					"mob_raven": 2.0
 				},
 				"elite_interval": 45.0,
 				"elite_count": 2,
-				"siege_weights": {"mob_draugr": 2.0, "mob_ash_wolf": 2.0, "mob_raven": 2.0}
+				"siege_weights": {
+					"mob_draugr": 2.0,
+					"mob_cinder_hound": 2.0,
+					"mob_raven": 2.0
+				}
 			},
 			{
 				"start": 480.0,
 				"weights": {
-					"mob_draugr": 3.0,
-					"mob_draugr_archer": 3.0,
-					"mob_ash_wolf": 3.0,
-					"mob_troll_whelp": 2.0,
-					"mob_raven": 2.0,
-					"mob_twig": 2.0
+					"mob_draugr": 2.6,
+					"mob_ember_thrower": 3.0,
+					"mob_cinder_hound": 3.0,
+					"mob_charwood_walker": 2.0,
+					"mob_raven": 2.0
 				},
 				"elite_interval": 45.0,
 				"elite_count": 3,
-				"siege_weights": {"mob_draugr": 2.0, "mob_ash_wolf": 2.0, "mob_raven": 2.0}
+				"siege_weights": {
+					"mob_draugr": 2.0,
+					"mob_cinder_hound": 2.0,
+					"mob_raven": 2.0
+				}
 			}
 		]
 	},

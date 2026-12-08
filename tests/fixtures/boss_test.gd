@@ -1,10 +1,9 @@
 extends "res://tests/fixtures/baseline_test.gd"
 ## 頭目 AI 測試的共用部分：空地圖的戰鬥（不打怪、一般生成與事件停止、玩家無敵）、放一隻用測試招式的
-## 頭目（招式經過 MonsterAbilities 展開；身體借用 _body() 那隻頭目，移速設成 0）、跑幾秒、記下出招順序。
-## 讀現行資料的子類別覆寫 _body()（快照與現行資料的頭目名單不同）。
+## 頭目（招式經過 MonsterAbilities 展開；身體借用 BODY 那隻頭目，移速設成 0）、跑幾秒、記下出招順序。
 
 const MAP_ID: String = "map_ashen_marches"
-const BODY: String = "mini_boar_king"
+const BODY: String = "mini_pyre_ravager"
 const DELTA: float = 1.0 / 60.0
 const VIEW: Rect2 = Rect2(-24.0, -14.0, 48.0, 28.0)
 const EPSILON: float = 0.001
@@ -59,17 +58,12 @@ func _boss(
 	var resolved: Dictionary = abilities.resolve(data, {"mob_draugr": true})
 	assert_eq(abilities.problems, PackedStringArray(), "資料沒有問題")
 	var enemies: EnemyManager = _battle.enemies
-	var type: int = enemies.type_index_of(_body())
+	var type: int = enemies.type_index_of(BODY)
 	enemies.type_speed[type] = 0.0
 	var index: int = enemies.spawn(type, at)
 	var boss: BossController = BossController.new(enemies, index, resolved, false)
 	_battle.director.bosses.append(boss)
 	return boss
-
-
-## 借用身體的頭目 ID（要在 MAP_ID 的怪物名單裡）。
-func _body() -> String:
-	return BODY
 
 
 func _run(seconds: float) -> void:

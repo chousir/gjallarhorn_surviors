@@ -117,7 +117,7 @@ func _quadrants(battle: Battle, from: int, to: int) -> PackedInt32Array:
 
 func test_grace_period() -> void:
 	var director: SpawnDirector = _battle.director
-	# 0～30 秒的波次表 4 隻／秒 × 0.2 = 24 隻左右（成群的樹精一次 5 隻，會有出入）；
+	# 0～30 秒的波次表 4 隻／秒 × 0.2 = 24 隻左右（成群的灰燼屍鬼一次 5 隻，會有出入）；
 	# 緩和期之後是 2.0～2.4 隻／秒 × 1，所以緩和期每秒的生成量仍不到之後的一半。
 	gut.p("緩和期 30 秒生成 %d 隻" % _grace_spawned)
 	assert_between(_grace_spawned, 15, 32, "緩和期生成量少（S1.4-11）")

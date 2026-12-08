@@ -152,13 +152,13 @@ func test_numbers_and_damage_records() -> void:
 func test_calamity_still_clears_the_run() -> void:
 	_battle.boss_ai = {"phase_transition": TRANSITION}
 	var enemies: EnemyManager = _battle.enemies
-	var monster_id: String = "boss_frostmane"
+	var monster_id: String = "boss_esk"
 	var index: int = enemies.spawn(enemies.type_index_of(monster_id), Vector2(6.0, 0.0))
 	var boss: BossController = BossController.new(
 		enemies, index, GameData.get_monster(monster_id), true
 	)
 	_battle.director.bosses.append(boss)
-	assert_gt(boss.threshold_hp(), 0.0, "霜鬃有第二階段")
+	assert_gt(boss.threshold_hp(), 0.0, "厄斯克有第二階段")
 	for k: int in roundi(20.0 / DELTA):
 		if _battle.run.cleared:
 			break

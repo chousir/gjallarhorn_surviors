@@ -61,7 +61,7 @@ func _gear_count(drop_list: Array[Dictionary]) -> int:
 func _kill_many(drop_list: GearDrops, rank: String, count: int) -> int:
 	var gear: int = 0
 	for k: int in count:
-		gear += _gear_count(drop_list.roll_kill(rank, "mob_boar"))
+		gear += _gear_count(drop_list.roll_kill(rank, "mob_cinder_hound"))
 	return gear
 
 
@@ -183,13 +183,17 @@ func test_same_seed_same_drops() -> void:
 	var a: GearDrops = _drops(0.4, true)
 	var b: GearDrops = _drops(0.4, true)
 	for k: int in 6:
-		assert_eq(a.roll_kill("elite", "mob_toad"), b.roll_kill("elite", "mob_toad"), "第 %d 隻" % k)
+		assert_eq(
+			a.roll_kill("elite", "mob_mud_crawler"),
+			b.roll_kill("elite", "mob_mud_crawler"),
+			"第 %d 隻" % k
+		)
 
 
 func test_card_id_maps_back_to_monster() -> void:
-	assert_eq(GearDrops.card_id("mob_boar"), "card_mob_boar")
-	assert_eq(GearDrops.card_monster("card_mob_boar"), "mob_boar")
-	assert_eq(GearDrops.card_monster("mob_boar"), "", "不是卡片 ID")
+	assert_eq(GearDrops.card_id("mob_cinder_hound"), "card_mob_cinder_hound")
+	assert_eq(GearDrops.card_monster("card_mob_cinder_hound"), "mob_cinder_hound")
+	assert_eq(GearDrops.card_monster("mob_cinder_hound"), "", "不是卡片 ID")
 	var drop_list: Array[Dictionary] = _drops(0.0, true).roll_kill("normal", "mob_raven")
 	assert_eq(drop_list.size(), 2, "強制時一件裝備、一張卡")
 	assert_eq(drop_list[1][GearDrops.KEY_CARD], "card_mob_raven")
@@ -240,12 +244,12 @@ func test_field_overflow_goes_straight_to_collected() -> void:
 func test_deposit_assigns_uids_and_counts_cards() -> void:
 	var account: Dictionary = SaveSchema.new_account({})
 	account["next_gear_uid"] = 7
-	account["cards"] = {"card_mob_boar": 2}
+	account["cards"] = {"card_mob_cinder_hound": 2}
 	var drop_list: GearDrops = _drops(0.0, true)
 	var haul: Array[Dictionary] = []
-	haul.append_array(drop_list.roll_kill("normal", "mob_boar"))
-	haul.append_array(drop_list.roll_kill("elite", "mob_boar"))
-	haul.append_array(drop_list.roll_kill("normal", "mob_toad"))
+	haul.append_array(drop_list.roll_kill("normal", "mob_cinder_hound"))
+	haul.append_array(drop_list.roll_kill("elite", "mob_cinder_hound"))
+	haul.append_array(drop_list.roll_kill("normal", "mob_mud_crawler"))
 	var result: Dictionary = GearDrops.deposit(account, haul)
 	var stored: Array[Dictionary] = result[GearDrops.KEY_GEAR_LIST]
 	assert_eq(stored.size(), 3)
@@ -254,8 +258,10 @@ func test_deposit_assigns_uids_and_counts_cards() -> void:
 	)
 	assert_eq(int(account["next_gear_uid"]), 10)
 	assert_eq((account["gear_storage"] as Array).size(), 3, "加進倉庫")
-	assert_eq(account["cards"], {"card_mob_boar": 4, "card_mob_toad": 1}, "卡片累加張數")
-	assert_eq(result[GearDrops.KEY_CARD_COUNTS], {"card_mob_boar": 2, "card_mob_toad": 1})
+	assert_eq(account["cards"], {"card_mob_cinder_hound": 4, "card_mob_mud_crawler": 1}, "卡片累加張數")
+	assert_eq(
+		result[GearDrops.KEY_CARD_COUNTS], {"card_mob_cinder_hound": 2, "card_mob_mud_crawler": 1}
+	)
 	assert_eq(int(haul[0][GearDrops.KEY_ITEM]["uid"]), 0, "不改到掉落物本身")
 
 
@@ -406,11 +412,11 @@ func test_summary_rows_sort_gear_and_merge_cards() -> void:
 		GearDrops.KEY_ITEM: drop_list.roll_item(GearItem.QUALITY_LEGENDARY, false),
 	}
 	var card: Dictionary = {
-		GearDrops.KEY_KIND: GearDrops.KIND_CARD, GearDrops.KEY_CARD: "card_mob_boar"
+		GearDrops.KEY_KIND: GearDrops.KIND_CARD, GearDrops.KEY_CARD: "card_mob_cinder_hound"
 	}
 	var haul: Array[Dictionary] = [card, common, card, legendary]
 	var rows: Array[Dictionary] = LootText.summary_rows(haul)
 	assert_eq(rows.size(), 3, "兩件裝備 + 一列卡片")
 	assert_eq(rows[0]["color"], LootText.quality_color(GearItem.QUALITY_LEGENDARY), "傳說排最前")
 	assert_eq(rows[1]["color"], LootText.quality_color(GearItem.QUALITY_COMMON))
-	assert_eq(rows[2]["text"], "荒原野豬卡片 ×2", "卡片合併張數")
+	assert_eq(rows[2]["text"], "焦骨獵犬卡片 ×2", "卡片合併張數")

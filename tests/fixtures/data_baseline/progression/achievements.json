@@ -1,5 +1,5 @@
 {
-	"_doc": "成就（WP6.1；S1.10-06、03-formulas.md 第 18.2 節【提案】）。帳號共用；達成後到吟遊史官領取傳頌點數（每個成就一次）。kind：clear_map（target = 地圖 ID，首次通關）、slay（target = 頭目或災主 ID，首殺）、job_level（任一角色 Job 等級達到 goal）、kills（累積擊殺）、refines（累積精煉成功）、card_kinds（收集過的魔物卡片種類）。順序就是史官介面的順序。第二張地圖（廢棄礦坑）的成就在 WP6.4 加；ach_cards_13 的目標跟著卡片數（26）。",
+	"_doc": "成就（WP6.1；S1.10-06、03-formulas.md 第 18.2 節【提案】）。帳號共用；達成後到吟遊史官領取傳頌點數（每個成就一次）。kind：clear_map（target = 地圖 ID，首次通關）、slay（target = 頭目或災主 ID，首殺）、job_level（任一角色 Job 等級達到 goal）、kills（累積擊殺）、refines（累積精煉成功）、card_kinds（收集過的魔物卡片種類）。順序就是史官介面的順序。第二張地圖（廢棄礦坑）的成就在 WP6.4 加；ach_cards_13 的目標跟著卡片數（22）。",
 	"achievements": [
 		{
 			"id": "ach_clear_ashen_marches",
@@ -10,42 +10,42 @@
 			"points": 5
 		},
 		{
-			"id": "ach_slay_mini_boar_king",
-			"name": "折斷巨牙",
+			"id": "ach_slay_mini_pyre_ravager",
+			"name": "戰鬼的火痕熄滅",
 			"kind": "slay",
-			"target": "mini_boar_king",
+			"target": "mini_pyre_ravager",
 			"goal": 1,
 			"points": 1
 		},
 		{
-			"id": "ach_slay_mini_draugr_captain",
-			"name": "百夫長倒下",
+			"id": "ach_slay_mini_fog_stalker",
+			"name": "霧散",
 			"kind": "slay",
-			"target": "mini_draugr_captain",
+			"target": "mini_fog_stalker",
 			"goal": 1,
 			"points": 1
 		},
 		{
-			"id": "ach_slay_mini_twin_troll",
-			"name": "雙頭落地",
+			"id": "ach_slay_mini_ash_colossus",
+			"name": "巨像崩塌",
 			"kind": "slay",
-			"target": "mini_twin_troll",
+			"target": "mini_ash_colossus",
 			"goal": 1,
 			"points": 1
 		},
 		{
-			"id": "ach_slay_mini_raven_witch",
-			"name": "渡鴉噤聲",
+			"id": "ach_slay_mini_ember_priest",
+			"name": "祭火熄滅",
 			"kind": "slay",
-			"target": "mini_raven_witch",
+			"target": "mini_ember_priest",
 			"goal": 1,
 			"points": 1
 		},
 		{
-			"id": "ach_slay_boss_frostmane",
-			"name": "霜鬃殞落",
+			"id": "ach_slay_boss_esk",
+			"name": "焦土之王殞落",
 			"kind": "slay",
-			"target": "boss_frostmane",
+			"target": "boss_esk",
 			"goal": 1,
 			"points": 3
 		},
@@ -66,34 +66,34 @@
 			"points": 1
 		},
 		{
-			"id": "ach_slay_mini_great_worm",
-			"name": "岩脈平息",
+			"id": "ach_slay_mini_mad_sapper",
+			"name": "引信燃盡",
 			"kind": "slay",
-			"target": "mini_great_worm",
+			"target": "mini_mad_sapper",
 			"goal": 1,
 			"points": 1
 		},
 		{
-			"id": "ach_slay_mini_rune_golem",
-			"name": "符文碎裂",
+			"id": "ach_slay_mini_magma_drill",
+			"name": "鑽頭停轉",
 			"kind": "slay",
-			"target": "mini_rune_golem",
+			"target": "mini_magma_drill",
 			"goal": 1,
 			"points": 1
 		},
 		{
-			"id": "ach_slay_mini_fallen_smith",
-			"name": "鐵砧沉默",
+			"id": "ach_slay_mini_cartmaster",
+			"name": "礦車脫軌",
 			"kind": "slay",
-			"target": "mini_fallen_smith",
+			"target": "mini_cartmaster",
 			"goal": 1,
 			"points": 1
 		},
 		{
-			"id": "ach_slay_boss_fafnir_shade",
-			"name": "龍影消散",
+			"id": "ach_slay_boss_dvalinn_shade",
+			"name": "執念熄爐",
 			"kind": "slay",
-			"target": "boss_fafnir_shade",
+			"target": "boss_dvalinn_shade",
 			"goal": 1,
 			"points": 3
 		},
@@ -111,6 +111,6 @@
 		{"id": "ach_refines_100", "name": "符文匠心", "kind": "refines", "goal": 100, "points": 3},
 		{"id": "ach_cards_5", "name": "收藏的開端", "kind": "card_kinds", "goal": 5, "points": 1},
 		{"id": "ach_cards_10", "name": "魔物圖譜", "kind": "card_kinds", "goal": 10, "points": 2},
-		{"id": "ach_cards_13", "name": "九界見聞", "kind": "card_kinds", "goal": 26, "points": 3}
+		{"id": "ach_cards_13", "name": "九界見聞", "kind": "card_kinds", "goal": 22, "points": 3}
 	]
 }

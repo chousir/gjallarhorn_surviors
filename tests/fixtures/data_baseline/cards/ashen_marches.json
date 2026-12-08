@@ -1,43 +1,41 @@
 {
 	"cards": [
-		{"id": "card_mob_boar", "slots": ["weapon"], "effects": [{"stat": "str", "value": 3}]},
-		{"id": "card_mob_toad", "slots": ["head"], "effects": [{"stat": "dot_bonus", "value": 0.1}]},
+		{"id": "card_mob_draugr", "slots": ["armor"], "effects": [{"stat": "armor", "value": 1.0}]},
+		{
+			"id": "card_mob_cinder_hound",
+			"slots": ["boots"],
+			"effects": [{"stat": "agi", "value": 2}, {"stat": "move_speed_bonus", "value": 0.03}]
+		},
+		{"id": "card_mob_ember_thrower", "slots": ["head"], "effects": [{"stat": "dex", "value": 3}]},
+		{"id": "card_mob_charwood_walker", "slots": ["armor"], "effects": [{"stat": "hp_pct", "value": 0.05}]},
+		{"id": "card_mob_mud_crawler", "slots": ["head"], "effects": [{"stat": "dot_bonus", "value": 0.1}]},
 		{
 			"id": "card_mob_raven",
 			"slots": ["accessory"],
 			"effects": [{"stat": "luk", "value": 2}, {"stat": "discovery", "value": 0.05}]
 		},
-		{"id": "card_mob_twig", "slots": ["bottom"], "effects": [{"stat": "kill_heal", "value": 0.5}]},
-		{"id": "card_mob_draugr", "slots": ["armor"], "effects": [{"stat": "armor", "value": 1.0}]},
-		{"id": "card_mob_draugr_archer", "slots": ["head"], "effects": [{"stat": "dex", "value": 3}]},
 		{
-			"id": "card_mob_ash_wolf",
-			"slots": ["boots"],
-			"effects": [{"stat": "agi", "value": 2}, {"stat": "move_speed_bonus", "value": 0.03}]
-		},
-		{"id": "card_mob_troll_whelp", "slots": ["armor"], "effects": [{"stat": "hp_pct", "value": 0.05}]},
-		{
-			"id": "card_mini_boar_king",
+			"id": "card_mini_pyre_ravager",
 			"slots": ["weapon"],
 			"effects": [{"stat": "damage_vs:animal", "value": 0.15}]
 		},
 		{
-			"id": "card_mini_draugr_captain",
+			"id": "card_mini_fog_stalker",
 			"slots": ["weapon"],
 			"effects": [{"stat": "damage_vs:demon", "value": 0.15}]
 		},
 		{
-			"id": "card_mini_twin_troll",
+			"id": "card_mini_ash_colossus",
 			"slots": ["shield"],
 			"effects": [{"stat": "vit", "value": 2}, {"stat": "kill_heal", "value": 1.0}]
 		},
 		{
-			"id": "card_mini_raven_witch",
+			"id": "card_mini_ember_priest",
 			"slots": ["head"],
 			"effects": [{"stat": "int", "value": 3}, {"stat": "area_bonus", "value": 0.05}]
 		},
 		{
-			"id": "card_boss_frostmane",
+			"id": "card_boss_esk",
 			"slots": ["accessory"],
 			"effects": [{"stat": "damage_vs:miniboss", "value": 0.1}, {"stat": "damage_vs:boss", "value": 0.1}]
 		}

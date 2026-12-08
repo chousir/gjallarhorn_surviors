@@ -93,7 +93,7 @@ func test_contact_and_arrow_damage_use_spawn_scale() -> void:
 	enemies.damage_scale = 2.0
 	var draugr: int = enemies.type_index_of("mob_draugr")
 	enemies.spawn(draugr, player + Vector2(battle.motor.radius + 0.6, 0.0))
-	var archer: int = enemies.type_index_of("mob_draugr_archer")
+	var archer: int = enemies.type_index_of("mob_ember_thrower")
 	enemies.spawn(archer, player + Vector2(0.0, 6.0))
 	var hit: float = -1.0
 	var shot: float = -1.0
@@ -151,7 +151,7 @@ func test_calamity_keeps_existing_and_refills_below_cap() -> void:
 		var index: int = enemies.spawn(draugr, player + Vector2(4.0 + 2.0 * k, 3.0))
 		uids.append(enemies.uids[index])
 	var king: BossController = director.place_boss(
-		battle, "mini_boar_king", player + Vector2(-40.0, 0.0)
+		battle, "mini_pyre_ravager", player + Vector2(-40.0, 0.0)
 	)
 	assert_eq(director.spawn_boss(battle, CALAMITY_SLOT, _view(battle)) != EnemyManager.NONE, true)
 	assert_true(director.calamity.active, "災主登場 = 進入災主戰")

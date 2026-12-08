@@ -82,7 +82,7 @@ func _run_schedule(seed_value: int) -> FogPatches:
 		t += TICK
 		director.elapsed = t
 		if t >= 720.0 and not placed:
-			placed = director.place_boss(battle, "boss_frostmane", Vector2(40.0, 0.0)) != null
+			placed = director.place_boss(battle, "boss_esk", Vector2(40.0, 0.0)) != null
 		fog.step(battle)
 	assert_true(placed, "災主登場")
 	return fog
@@ -184,7 +184,7 @@ func test_calamity_fades_out_active_patches() -> void:
 	battle.director.elapsed = 700.0
 	fog.next_at = INF
 	fog.add_patch(Vector2(10.0, 0.0), 6.0, 690.0, 715.0)
-	battle.director.place_boss(battle, "boss_frostmane", Vector2(40.0, 0.0))
+	battle.director.place_boss(battle, "boss_esk", Vector2(40.0, 0.0))
 	fog.step(battle)
 	assert_true(fog.halted, "災主登場：停用")
 	assert_almost_eq(fog.ends[0], 702.0, EPSILON, "還在的霧區從現在開始淡出")

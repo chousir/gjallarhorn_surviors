@@ -3,7 +3,7 @@
 		{
 			"id": "map_ashen_marches",
 			"level_range": [1, 15],
-			"calamity": "boss_frostmane",
+			"calamity": "boss_esk",
 			"unlock_gs": 0,
 			"requires": "",
 			"gear_tiers": [1, 2]
@@ -11,7 +11,7 @@
 		{
 			"id": "map_nidavellir_deeps",
 			"level_range": [15, 30],
-			"calamity": "boss_fafnir_shade",
+			"calamity": "boss_dvalinn_shade",
 			"unlock_gs": 150,
 			"requires": "map_ashen_marches",
 			"gear_tiers": [3, 4]

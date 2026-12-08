@@ -6,12 +6,12 @@
 
 ## 目前位置
 
-- **階段**：1～6、3A、3B、6A～6G、WP6H.1～6H.4、WP6J.1～6J.3 完成（階段 6 的追溯表要試玩才能標已驗證，`phase-06-regression.md`）；6D～6I 是 2026-11-30 審稿回覆追加的，6J 是 2026-12-05 追加的（D-25）。
-- **下一個工作包**：**WP6J.4** 換血收尾：存檔遷移、重凍快照、對戰基準（`phase-06j-roster-lore.md`）。順序 6J（剩 4）→ 6H（剩 3）→ 6I（22）→ WP7.0；玩法凍結點仍是 6I 結束。
+- **階段**：1～6、3A、3B、6A～6G、WP6H.1～6H.4、WP6J.1～6J.4 完成（階段 6 的追溯表要試玩才能標已驗證，`phase-06-regression.md`）；6D～6I 是 2026-11-30 審稿回覆追加的，6J 是 2026-12-05 追加的（D-25）。
+- **下一個工作包**：**WP6J.5** 動態事件：號角低鳴、536 火山黑日（`phase-06j-roster-lore.md`）。順序 6J（剩 3）→ 6H（剩 3）→ 6I（22）→ WP7.0；玩法凍結點仍是 6I 結束。
 - 輕量怪物機制（SX-41，`03-formulas.md` 第 30 節）：`fog`、`carts` 只給頭目；頭目對戰用 `MapHazards.set_paused`（新的地圖危險要接上）。
-- 換血（6J.2～6J.3，`phase-06j-roster.md`）：讀即時資料的測試借新頭目當身體（`boss_test.gd` `_body()`）；快照、舊字串、`balance-matrix.md`／`boss-duel.md` 留到 6J.4（礦坑通關 18 → 15，見報告下半）。
+- 換血：帳號檔第 3 版照 `SaveMigrator.ROSTER_6J` 改舊 ID；舊 ID 只留在對照表、`tests/fixtures/legacy_roster/`、報告、規劃書、`docs/proposals/`。
 - 一般怪可略過 `behave`（`type_sleepy`）：新技能種類要看 `dev-notes.md` 第 5 節。
-- 頭目對戰（WP6H.4，`boss-duel.md`）：HP 依擊殺時間重訂（約 10 倍）；**災主 HP 是暫定值**，6J 新頭目從前身接，6H.5／6H.6 重量。
+- 頭目對戰（`boss-duel.md`，6J.4 重跑）：HP 照前身接，**災主 HP 暫定**，6H.5／6H.6 重量。**厄斯克會閃 18 場陣亡 13**（比德瓦林難），見 `phase-06j-roster.md` 收尾。
 - 頭目連續技（SX-40）：`sequences`（`data/README.md`）；現行頭目還沒有連續技。
 - 階段門檻（WP6H.3）：`EnemyManager.hp_floors`（只由 `BossController` 設），扣怪物 HP 一律走 `EnemyManager.damage`；被擋的量 `HitLog.voided`。
 - 屬性與種族（SX-38）：`combat/elements.json`；相剋 `TypeMultipliers`（新的傷害路徑要給 `HitLog.strike` 屬性）；抗性 `PlayerResists`。
@@ -25,7 +25,7 @@
 - 階段 7（`phase-07-art-3d.md`，D-19）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產。Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
 - 怪物特性（SX-24）：`EnemyAbilities.hidden`（鑽地、隱形）、`type_damage_taken`（堅甲）、`DeathFire`（餘燼）；情境 `deeps_boss`。
 - 地圖危險：`MapHazards`（礦車、落石、軌道、濃霧、水坑），地圖檔 `hazards`、`rules`。
-- 測試分兩種資料：機制與平衡測試用凍結快照 `tests/fixtures/data_baseline/`（2026-12-04 重凍，沒有新的頭目 HP），資料閘門與 `test_boss_duel` 讀現行資料（`docs/dev-notes.md` 第 2 節）。
+- 測試分兩種資料：機制與平衡測試用凍結快照 `tests/fixtures/data_baseline/`（2026-12-08 重凍：6J 換血、6H.4 的頭目 HP、`boss_ai` 的預告與演出），資料閘門與 `test_boss_duel` 讀現行資料（`docs/dev-notes.md` 第 2 節）。
 
 ## 待使用者審稿
 
@@ -38,11 +38,11 @@
 
 ## 未決事項
 
-**平衡的觀察項**（等試玩回饋）：**頭目 HP 約 10 倍後（WP6H.4），未練角色（Lv.1）6J.2 換血後 6 局有 5 局在 2:57～8:08 死亡**，多半死在 2:30 的頭目之後（`balance-latest.md`）；擊殺時間目標是對練過的範本角色定的，第一局打不倒第一隻頭目，要不要給新角色另一條曲線請你看（6H.7 的矩陣會量通關率）。6G、6F 後的矩陣變化在 `phase-06g-balance.md`、`phase-06f-balance.md`（6J 換血後由 6H.7 重量）。
+**平衡的觀察項**（等試玩回饋）：**頭目 HP 約 10 倍後（WP6H.4），未練角色（Lv.1）6J.2 換血後 6 局有 5 局在 2:57～8:08 死亡**，多半死在 2:30 的頭目之後（`balance-latest.md`）；擊殺時間目標是對練過的範本角色定的，第一局打不倒第一隻頭目，要不要給新角色另一條曲線請你看。**WP6J.4 矩陣（6H.3、6H.4、換血加在一起）**：預設難度各 16／18（守護劍士打不倒災主），**滑桿 0.5／1.0 通關 78 → 46 局**（`phase-06j-roster.md` 收尾）。
 
 **效能量測的雜訊**：`stress_600` 看各段耗時（`battle_avg_ms`），最低 FPS 每種模式至少跑兩次、每次都記（`phase-06a-data.md`）；前後對照要同一天跑（機器狀態差 10%）。
 
-**情境**：只重跑改到的（全跑的基準 2026-11-29，`phase-06b-balance.md`）。
+**情境**：只重跑改到的（全跑基準 2026-11-29）。
 
 **頭目預讀（試玩）**：身體脈動、起手預告的方形、換階段閃爍與鏡頭震動的辨識度（只看過截圖）。階段門檻：深灰的作廢數字（同一位置的會疊在一起）好不好認；出招中停在門檻上會不會覺得卡。
 

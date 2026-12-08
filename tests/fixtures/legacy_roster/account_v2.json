@@ -1,0 +1,41 @@
+{
+	"_doc": "怪物換血（D-25）前的帳號檔（第 2 版；SaveMigrator.ROSTER_6J 的遷移測試用）。舊怪物 ID 只為了測遷移，不是現行資料。",
+	"version": 2,
+	"silver": 120,
+	"saga_points": 7,
+	"cards": {
+		"card_mob_boar": 2,
+		"card_mob_twig": 1,
+		"card_mob_draugr": 1,
+		"card_mob_toad": 1,
+		"card_mob_bat": 3,
+		"card_boss_fafnir_shade": 1,
+		"card_mini_forge_warden": 1
+	},
+	"gear_storage": [
+		{"uid": 1, "base": "eq_broadsword", "quality": 2, "cards": ["card_mob_boar"]},
+		{"uid": 2, "base": "eq_iron_helm", "quality": 3, "cards": ["card_mob_draugr_archer", ""]},
+		{"uid": 3, "base": "eq_wool_trousers", "quality": 2, "cards": ["card_mob_twig"]},
+		{"uid": 4, "base": "eq_kite_shield", "quality": 2, "cards": ["card_mob_rock_beetle"]}
+	],
+	"records": {
+		"kills": 5400,
+		"job_level": 12,
+		"card:card_mob_boar": 1,
+		"card:card_mob_twig": 1,
+		"card:card_mob_draugr": 1,
+		"card:card_mini_boar_king": 1,
+		"card:card_mini_pyre_ravager": 1,
+		"slain:mini_boar_king": 2,
+		"slain:mini_pyre_ravager": 1,
+		"slain:boss_fafnir_shade": 1,
+		"slain:mini_forge_warden": 3
+	},
+	"achievements": {
+		"ach_slay_mini_boar_king": 1,
+		"ach_slay_mini_pyre_ravager": 1,
+		"ach_slay_boss_fafnir_shade": 1,
+		"ach_kills_1000": 1
+	},
+	"cleared_maps": ["map_ashen_marches"]
+}

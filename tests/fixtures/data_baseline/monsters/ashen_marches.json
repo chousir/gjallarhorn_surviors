@@ -1,128 +1,31 @@
 {
 	"mobs": [
 		{
-			"id": "mob_boar",
+			"id": "mob_draugr",
 			"level": 3,
-			"name": "荒原野豬",
-			"race": "animal",
+			"name": "灰燼屍鬼",
+			"race": "demon",
 			"rank": "normal",
-			"element": "earth",
-			"skills": [
-				"charge"
-			],
-			"max_hp": 60.0,
-			"move_speed": 2.0,
-			"radius": 0.55,
-			"height": 1.3,
-			"contact_damage": 4.0,
-			"attack_interval": 1.5,
-			"attack_range": 1.0,
-			"spawn_weight": 0.0,
-			"greybox_color": "8a6a4a",
-			"xp": 2.0
-		},
-		{
-			"id": "mob_toad",
-			"level": 6,
-			"name": "腐沼蟾蜍",
-			"race": "animal",
-			"rank": "normal",
-			"element": "water",
-			"move": "hop",
-			"max_hp": 45.0,
-			"move_speed": 2.4,
-			"radius": 0.45,
-			"height": 0.9,
-			"contact_damage": 4.0,
-			"attack_interval": 1.5,
-			"attack_range": 1.0,
-			"spawn_weight": 0.0,
-			"greybox_color": "6f8f3a",
-			"xp": 2.0
-		},
-		{
-			"id": "mob_raven",
-			"level": 3,
-			"name": "食腐渡鴉",
-			"race": "animal",
-			"rank": "normal",
-			"element": "wind",
-			"move": "flying",
-			"max_hp": 22.0,
-			"move_speed": 4.2,
-			"radius": 0.35,
-			"height": 1.2,
-			"contact_damage": 2.0,
-			"attack_interval": 1.2,
-			"attack_range": 1.0,
-			"spawn_weight": 0.0,
-			"greybox_color": "2a2a3a",
-			"xp": 1.0
-		},
-		{
-			"id": "mob_twig",
-			"level": 3,
-			"name": "枯木樹精",
-			"race": "plant",
-			"rank": "normal",
-			"element": "earth",
+			"element": "neutral",
 			"traits": [
 				"swarm"
 			],
-			"max_hp": 15.0,
+			"max_hp": 30.0,
 			"move_speed": 2.6,
-			"radius": 0.35,
-			"height": 1.0,
-			"contact_damage": 2.0,
-			"attack_interval": 1.5,
-			"attack_range": 1.0,
-			"spawn_weight": 0.0,
-			"greybox_color": "9a8a5a",
-			"xp": 1.0
-		},
-		{
-			"id": "mob_draugr",
-			"level": 3,
-			"name": "屍鬼遊卒",
-			"race": "demon",
-			"rank": "normal",
-			"element": "dark",
-			"max_hp": 74.0,
-			"move_speed": 2.6,
-			"radius": 0.5,
-			"height": 1.7,
-			"contact_damage": 4.0,
-			"attack_interval": 1.5,
-			"attack_range": 1.0,
-			"spawn_weight": 0.0,
-			"greybox_color": "9aa39a",
-			"xp": 2.0
-		},
-		{
-			"id": "mob_draugr_archer",
-			"level": 9,
-			"name": "屍鬼弓手",
-			"race": "demon",
-			"rank": "normal",
-			"element": "dark",
-			"skills": [
-				"shoot"
-			],
-			"max_hp": 50.0,
-			"move_speed": 2.4,
 			"radius": 0.45,
 			"height": 1.7,
-			"contact_damage": 6.0,
-			"attack_interval": 2.5,
+			"contact_damage": 3.0,
+			"attack_interval": 1.5,
+			"attack_range": 1.0,
 			"spawn_weight": 0.0,
-			"greybox_color": "b8b07a",
-			"xp": 3.0
+			"greybox_color": "8f8a84",
+			"xp": 1.3
 		},
 		{
-			"id": "mob_ash_wolf",
+			"id": "mob_cinder_hound",
 			"level": 6,
-			"name": "灰燼狼",
-			"race": "animal",
+			"name": "焦骨獵犬",
+			"race": "demon",
 			"rank": "normal",
 			"element": "fire",
 			"move": "flank",
@@ -134,74 +37,174 @@
 			"attack_interval": 1.2,
 			"attack_range": 1.0,
 			"spawn_weight": 0.0,
-			"greybox_color": "5a5a5f",
+			"greybox_color": "5c3a2a",
 			"xp": 2.0
 		},
 		{
-			"id": "mob_troll_whelp",
+			"id": "mob_ember_thrower",
 			"level": 9,
-			"name": "沼地巨魔幼體",
-			"race": "demon",
+			"name": "餘燼投擲者",
+			"race": "human",
+			"rank": "normal",
+			"element": "fire",
+			"skills": [
+				"shoot",
+				{
+					"id": "pool",
+					"element": "fire",
+					"status": "burn",
+					"windup": 1.0,
+					"radius": 1.6,
+					"damage": 4.0,
+					"count": 1,
+					"spread": 1.0,
+					"duration": 4.0,
+					"range": 8.0,
+					"cooldown": 12.0
+				}
+			],
+			"max_hp": 50.0,
+			"move_speed": 2.4,
+			"radius": 0.45,
+			"height": 1.7,
+			"contact_damage": 6.0,
+			"attack_interval": 2.5,
+			"spawn_weight": 0.0,
+			"greybox_color": "c0602a",
+			"xp": 3.0
+		},
+		{
+			"id": "mob_charwood_walker",
+			"level": 9,
+			"name": "焦木行者",
+			"race": "plant",
 			"rank": "normal",
 			"element": "earth",
 			"traits": [
 				"heavy"
 			],
+			"skills": [
+				{
+					"id": "cone",
+					"element": "earth",
+					"windup": 1.2,
+					"radius": 3.0,
+					"angle_deg": 100.0,
+					"damage": 16.0,
+					"range": 2.8,
+					"cooldown": 6.0
+				}
+			],
 			"max_hp": 260.0,
 			"move_speed": 1.7,
 			"radius": 0.75,
-			"height": 2.2,
+			"height": 2.4,
 			"contact_damage": 14.0,
 			"attack_interval": 2.0,
 			"attack_range": 1.0,
 			"spawn_weight": 0.0,
-			"greybox_color": "4f6a5a",
+			"greybox_color": "3a2e26",
 			"xp": 6.0
+		},
+		{
+			"id": "mob_mud_crawler",
+			"level": 6,
+			"name": "灰泥爬行者",
+			"race": "animal",
+			"rank": "normal",
+			"element": "earth",
+			"traits": [
+				"puddle_haste"
+			],
+			"max_hp": 45.0,
+			"move_speed": 2.4,
+			"radius": 0.45,
+			"height": 0.6,
+			"contact_damage": 4.0,
+			"attack_interval": 1.5,
+			"attack_range": 1.0,
+			"spawn_weight": 0.0,
+			"greybox_color": "6b5e4e",
+			"xp": 2.0
+		},
+		{
+			"id": "mob_raven",
+			"level": 3,
+			"name": "焦翅渡鴉",
+			"race": "animal",
+			"rank": "normal",
+			"element": "wind",
+			"move": "flying",
+			"skills": [
+				{
+					"id": "pounce",
+					"element": "wind",
+					"windup": 0.6,
+					"radius": 1.0,
+					"damage": 3.0,
+					"leap_time": 0.2,
+					"range": 4.0,
+					"cooldown": 6.0
+				}
+			],
+			"max_hp": 22.0,
+			"move_speed": 4.2,
+			"radius": 0.35,
+			"height": 1.2,
+			"contact_damage": 2.0,
+			"attack_interval": 1.2,
+			"attack_range": 1.0,
+			"spawn_weight": 0.0,
+			"greybox_color": "2a2a3a",
+			"xp": 1.0
 		}
 	],
 	"minibosses": [
 		{
-			"id": "mini_boar_king",
+			"id": "mini_pyre_ravager",
 			"level": 8,
-			"name": "巨牙野豬王",
-			"race": "animal",
+			"name": "焚村戰鬼",
+			"race": "demon",
 			"rank": "miniboss",
-			"element": "earth",
+			"element": "fire",
 			"skills": [
 				{
 					"id": "line_charge",
-					"element": "earth",
-					"status": "root",
+					"element": "fire",
+					"status": "burn",
 					"range": [4.0, 14.0],
 					"windup": 0.9,
 					"length": 12.0,
 					"width": 2.4,
 					"damage": 45.0,
 					"dash_time": 0.5,
+					"pool_duration": 4.0,
+					"pool_damage": 6.0,
 					"cooldown": 5.0,
 					"track": 0.3
 				},
 				{
-					"id": "slam",
-					"element": "earth",
-					"status": "root",
-					"range": [0.0, 3.5],
-					"target": "self",
-					"windup": 0.7,
-					"radius": 3.5,
-					"damage": 35.0,
-					"cooldown": 4.0
-				},
-				{
 					"id": "cone",
-					"element": "earth",
-					"status": "root",
+					"element": "fire",
+					"status": "burn",
 					"range": [0.0, 4.0],
 					"windup": 0.6,
 					"radius": 3.5,
 					"angle_deg": 120.0,
 					"damage": 30.0,
 					"cooldown": 3.0
+				},
+				{
+					"id": "cone",
+					"tag": "cleave",
+					"element": "fire",
+					"status": "burn",
+					"range": [0.0, 7.0],
+					"windup": 0.8,
+					"radius": 7.0,
+					"angle_deg": 20.0,
+					"damage": 40.0,
+					"cooldown": 5.0
 				}
 			],
 			"phases": [
@@ -210,20 +213,9 @@
 					"tempo": 0.85,
 					"skills": [
 						{
-							"id": "slam",
-							"element": "earth",
-							"status": "root",
-							"range": [0.0, 3.5],
-							"target": "self",
-							"windup": 0.7,
-							"radius": 3.5,
-							"damage": 35.0,
-							"cooldown": 4.0
-						},
-						{
 							"id": "cone",
-							"element": "earth",
-							"status": "root",
+							"element": "fire",
+							"status": "burn",
 							"range": [0.0, 4.0],
 							"windup": 0.6,
 							"radius": 3.5,
@@ -232,32 +224,34 @@
 							"cooldown": 3.0
 						},
 						{
+							"id": "cone",
+							"tag": "cleave",
+							"element": "fire",
+							"status": "burn",
+							"range": [0.0, 7.0],
+							"windup": 0.8,
+							"radius": 7.0,
+							"angle_deg": 20.0,
+							"damage": 40.0,
+							"cooldown": 5.0
+						},
+						{
 							"id": "line_charge",
-							"element": "earth",
-							"status": "root",
+							"element": "fire",
+							"status": "burn",
 							"range": [4.0, 16.0],
 							"windup": 0.8,
 							"length": 12.0,
 							"width": 2.4,
 							"damage": 45.0,
 							"dash_time": 0.5,
+							"pool_duration": 4.0,
+							"pool_damage": 6.0,
 							"cooldown": 7.0,
 							"combo": {
 								"repeat": 3.0,
-								"interval": 0.35
+								"interval": 0.4
 							}
-						},
-						{
-							"id": "rockfall",
-							"element": "earth",
-							"status": "root",
-							"range": [0.0, 16.0],
-							"windup": 1.2,
-							"radius": 1.8,
-							"damage": 30.0,
-							"count": 5,
-							"spread": 3.5,
-							"cooldown": 8.0
 						}
 					]
 				}
@@ -268,38 +262,40 @@
 					"cc_resistance": 0.8
 				}
 			],
-			"max_hp": 2500.0,
+			"max_hp": 25700.0,
 			"move_speed": 2.4,
 			"radius": 1.2,
-			"height": 2.2,
+			"height": 2.6,
 			"contact_damage": 15.0,
 			"attack_interval": 1.5,
 			"attack_range": 0.6,
 			"spawn_weight": 0.0,
-			"greybox_color": "6a4a2a",
+			"greybox_color": "8a3a22",
 			"xp": 40.0,
 			"attack_cooldown": 2.5
 		},
 		{
-			"id": "mini_draugr_captain",
+			"id": "mini_fog_stalker",
 			"level": 10,
-			"name": "屍鬼百夫長",
+			"name": "灰霧獵殺者",
 			"race": "demon",
 			"rank": "miniboss",
-			"element": "dark",
+			"element": "wind",
 			"skills": [
 				{
-					"id": "summon",
+					"id": "fog",
+					"range": [0.0, 14.0],
 					"windup": 1.0,
-					"monster": "mob_draugr",
-					"count": 6,
-					"radius": 3.5,
-					"cooldown": 12.0
+					"count": 2,
+					"radius": 6.0,
+					"spread": 7.0,
+					"duration": 12.0,
+					"cooldown": 18.0
 				},
 				{
 					"id": "cone",
-					"element": "dark",
-					"status": "corrosion",
+					"element": "wind",
+					"status": "gust",
 					"range": [0.0, 4.5],
 					"windup": 0.7,
 					"radius": 4.5,
@@ -308,16 +304,16 @@
 					"cooldown": 3.0
 				},
 				{
-					"id": "line_charge",
-					"element": "dark",
-					"status": "corrosion",
-					"range": [4.0, 12.0],
+					"id": "cone",
+					"tag": "cleave",
+					"element": "wind",
+					"status": "gust",
+					"range": [0.0, 8.0],
 					"windup": 0.8,
-					"length": 10.0,
-					"width": 2.0,
+					"radius": 8.0,
+					"angle_deg": 20.0,
 					"damage": 40.0,
-					"dash_time": 0.5,
-					"cooldown": 6.0
+					"cooldown": 5.0
 				}
 			],
 			"phases": [
@@ -326,47 +322,37 @@
 					"tempo": 0.85,
 					"skills": [
 						{
+							"id": "fog",
+							"range": [0.0, 14.0],
+							"windup": 1.0,
+							"count": 2,
+							"radius": 6.0,
+							"spread": 7.0,
+							"duration": 12.0,
+							"cooldown": 18.0
+						},
+						{
 							"id": "cone",
-							"element": "dark",
-							"status": "corrosion",
+							"element": "wind",
+							"status": "gust",
 							"range": [0.0, 4.5],
 							"windup": 0.7,
 							"radius": 4.5,
 							"angle_deg": 140.0,
 							"damage": 40.0,
-							"cooldown": 3.0
+							"cooldown": 2.5
 						},
 						{
-							"id": "line_charge",
-							"element": "dark",
-							"status": "corrosion",
-							"range": [4.0, 12.0],
+							"id": "cone",
+							"tag": "cleave",
+							"element": "wind",
+							"status": "gust",
+							"range": [0.0, 8.0],
 							"windup": 0.8,
-							"length": 10.0,
-							"width": 2.0,
+							"radius": 8.0,
+							"angle_deg": 20.0,
 							"damage": 40.0,
-							"dash_time": 0.5,
-							"cooldown": 6.0
-						},
-						{
-							"id": "slam",
-							"element": "dark",
-							"status": "corrosion",
-							"range": [2.0, 8.0],
-							"target": "self",
-							"windup": 1.0,
-							"radius": 7.0,
-							"inner_radius": 3.0,
-							"damage": 45.0,
-							"cooldown": 7.0
-						},
-						{
-							"id": "summon",
-							"windup": 1.0,
-							"monster": "mob_draugr_archer",
-							"count": 4,
-							"radius": 3.5,
-							"cooldown": 14.0
+							"cooldown": 4.0
 						}
 					]
 				}
@@ -375,56 +361,33 @@
 				{
 					"id": "heavy",
 					"cc_resistance": 0.8
-				}
+				},
+				"fog_veil"
 			],
-			"max_hp": 5000.0,
+			"max_hp": 48000.0,
 			"move_speed": 2.4,
 			"radius": 1.2,
-			"height": 2.6,
+			"height": 2.4,
 			"contact_damage": 20.0,
 			"attack_interval": 1.5,
 			"attack_range": 0.6,
 			"spawn_weight": 0.0,
-			"greybox_color": "7a8a7a",
+			"greybox_color": "6f7a80",
 			"xp": 60.0,
 			"attack_cooldown": 2.5
 		},
 		{
-			"id": "mini_twin_troll",
+			"id": "mini_ash_colossus",
 			"level": 12,
-			"name": "雙頭沼巨魔",
-			"race": "demon",
+			"name": "火山灰巨像",
+			"race": "formless",
 			"rank": "miniboss",
-			"element": "earth",
+			"element": "fire",
 			"skills": [
 				{
-					"id": "slam",
-					"element": "earth",
-					"status": "poison",
-					"range": [0.0, 10.0],
-					"target": "player",
-					"windup": 1.1,
-					"radius": 3.2,
-					"damage": 60.0,
-					"count": 2,
-					"spacing": 0.6,
-					"cooldown": 4.0
-				},
-				{
-					"id": "slam",
-					"element": "earth",
-					"status": "poison",
-					"range": [0.0, 5.0],
-					"target": "self",
-					"windup": 1.0,
-					"radius": 5.0,
-					"damage": 50.0,
-					"cooldown": 5.0
-				},
-				{
 					"id": "pool",
-					"element": "earth",
-					"status": "poison",
+					"element": "fire",
+					"status": "burn",
 					"range": [3.0, 12.0],
 					"windup": 0.8,
 					"radius": 2.0,
@@ -433,6 +396,28 @@
 					"spread": 3.0,
 					"duration": 6.0,
 					"cooldown": 9.0
+				},
+				{
+					"id": "line_charge",
+					"element": "fire",
+					"status": "burn",
+					"range": [4.0, 12.0],
+					"windup": 0.9,
+					"length": 10.0,
+					"width": 2.6,
+					"damage": 55.0,
+					"dash_time": 0.6,
+					"cooldown": 6.0
+				},
+				{
+					"id": "pounce",
+					"element": "fire",
+					"status": "burn",
+					"range": [0.0, 10.0],
+					"windup": 1.0,
+					"radius": 3.2,
+					"damage": 60.0,
+					"cooldown": 5.0
 				}
 			],
 			"phases": [
@@ -441,45 +426,43 @@
 					"tempo": 0.85,
 					"skills": [
 						{
-							"id": "slam",
-							"element": "earth",
-							"status": "poison",
-							"range": [0.0, 5.0],
-							"target": "self",
-							"windup": 1.0,
-							"radius": 5.0,
-							"damage": 50.0,
-							"cooldown": 5.0
-						},
-						{
 							"id": "pool",
-							"element": "earth",
-							"status": "poison",
+							"element": "fire",
+							"status": "burn",
 							"range": [3.0, 12.0],
 							"windup": 0.8,
 							"radius": 2.0,
 							"damage": 8.0,
-							"count": 3,
-							"spread": 3.0,
+							"count": 5,
+							"spread": 3.5,
 							"duration": 6.0,
 							"cooldown": 9.0
 						},
 						{
-							"id": "slam",
-							"element": "earth",
-							"status": "poison",
-							"range": [0.0, 12.0],
-							"target": "player",
+							"id": "line_charge",
+							"element": "fire",
+							"status": "burn",
+							"range": [4.0, 12.0],
 							"windup": 0.9,
-							"radius": 3.2,
-							"damage": 60.0,
-							"pool_duration": 4.0,
-							"pool_damage": 8.0,
+							"length": 10.0,
+							"width": 2.6,
+							"damage": 55.0,
+							"dash_time": 0.6,
 							"cooldown": 8.0,
 							"combo": {
-								"repeat": 3.0,
+								"repeat": 2.0,
 								"interval": 0.5
 							}
+						},
+						{
+							"id": "pounce",
+							"element": "fire",
+							"status": "burn",
+							"range": [0.0, 10.0],
+							"windup": 1.0,
+							"radius": 3.2,
+							"damage": 60.0,
+							"cooldown": 6.0
 						}
 					]
 				}
@@ -490,42 +473,42 @@
 					"cc_resistance": 0.8
 				}
 			],
-			"max_hp": 9000.0,
+			"max_hp": 58900.0,
 			"move_speed": 2.0,
 			"radius": 1.4,
-			"height": 2.8,
+			"height": 3.2,
 			"contact_damage": 25.0,
 			"attack_interval": 1.5,
 			"attack_range": 0.6,
 			"spawn_weight": 0.0,
-			"greybox_color": "3f5a4a",
+			"greybox_color": "5a5550",
 			"xp": 80.0,
 			"attack_cooldown": 2.5
 		},
 		{
-			"id": "mini_raven_witch",
+			"id": "mini_ember_priest",
 			"level": 14,
-			"name": "渡鴉女巫",
+			"name": "餘燼縱火祭司",
 			"race": "human",
 			"rank": "miniboss",
-			"element": "wind",
+			"element": "fire",
 			"skills": [
 				{
-					"id": "barrage",
-					"element": "wind",
-					"status": "gust",
-					"range": [0.0, 14.0],
-					"windup": 0.8,
-					"count": 16,
-					"damage": 20.0,
-					"projectile_speed": 7.0,
-					"projectile_radius": 0.35,
-					"cooldown": 6.0
+					"id": "rockfall",
+					"element": "fire",
+					"status": "burn",
+					"range": [0.0, 16.0],
+					"windup": 1.2,
+					"radius": 1.8,
+					"damage": 30.0,
+					"count": 5,
+					"spread": 3.5,
+					"cooldown": 7.0
 				},
 				{
 					"id": "volley",
-					"element": "wind",
-					"status": "gust",
+					"element": "fire",
+					"status": "burn",
 					"range": [5.0, 16.0],
 					"windup": 0.6,
 					"count": 5,
@@ -536,23 +519,15 @@
 					"cooldown": 4.0
 				},
 				{
-					"id": "summon",
+					"id": "slam",
+					"element": "fire",
+					"status": "burn",
+					"range": [0.0, 3.5],
+					"target": "self",
 					"windup": 0.8,
-					"monster": "mob_raven",
-					"count": 8,
-					"radius": 3.0,
-					"cooldown": 14.0
-				},
-				{
-					"id": "blink",
-					"element": "wind",
-					"status": "gust",
-					"range": [0.0, 3.0],
-					"windup": 0.5,
-					"radius": 2.5,
-					"damage": 25.0,
-					"distance": 6.0,
-					"cooldown": 6.0
+					"radius": 4.0,
+					"damage": 40.0,
+					"cooldown": 5.0
 				}
 			],
 			"phases": [
@@ -561,9 +536,21 @@
 					"tempo": 0.85,
 					"skills": [
 						{
+							"id": "rockfall",
+							"element": "fire",
+							"status": "burn",
+							"range": [0.0, 16.0],
+							"windup": 1.2,
+							"radius": 1.6,
+							"damage": 30.0,
+							"count": 8,
+							"spread": 4.0,
+							"cooldown": 8.0
+						},
+						{
 							"id": "volley",
-							"element": "wind",
-							"status": "gust",
+							"element": "fire",
+							"status": "burn",
 							"range": [5.0, 16.0],
 							"windup": 0.6,
 							"count": 5,
@@ -571,41 +558,18 @@
 							"damage": 25.0,
 							"projectile_speed": 10.0,
 							"projectile_radius": 0.3,
-							"cooldown": 4.0
+							"cooldown": 3.0
 						},
 						{
-							"id": "summon",
+							"id": "slam",
+							"element": "fire",
+							"status": "burn",
+							"range": [0.0, 3.5],
+							"target": "self",
 							"windup": 0.8,
-							"monster": "mob_raven",
-							"count": 8,
-							"radius": 3.0,
-							"cooldown": 14.0
-						},
-						{
-							"id": "blink",
-							"element": "wind",
-							"status": "gust",
-							"range": [0.0, 3.0],
-							"windup": 0.5,
-							"radius": 2.5,
-							"damage": 25.0,
-							"distance": 6.0,
-							"cooldown": 6.0
-						},
-						{
-							"id": "barrage",
-							"element": "wind",
-							"status": "gust",
-							"range": [0.0, 14.0],
-							"windup": 0.8,
-							"count": 12,
-							"damage": 20.0,
-							"projectile_speed": 7.0,
-							"projectile_radius": 0.35,
-							"waves": 3,
-							"wave_interval": 0.4,
-							"rotate_deg": 15.0,
-							"cooldown": 7.0
+							"radius": 4.0,
+							"damage": 40.0,
+							"cooldown": 5.0
 						}
 					]
 				}
@@ -616,7 +580,7 @@
 					"cc_resistance": 0.8
 				}
 			],
-			"max_hp": 11000.0,
+			"max_hp": 76200.0,
 			"move_speed": 2.8,
 			"radius": 1.1,
 			"height": 2.6,
@@ -624,56 +588,69 @@
 			"attack_interval": 1.5,
 			"attack_range": 0.6,
 			"spawn_weight": 0.0,
-			"greybox_color": "3a2a4a",
+			"greybox_color": "a8402a",
 			"xp": 100.0,
 			"attack_cooldown": 2.2
 		}
 	],
 	"bosses": [
 		{
-			"id": "boss_frostmane",
+			"id": "boss_esk",
 			"level": 15,
-			"name": "霜鬃・巨狼之裔",
-			"race": "animal",
+			"name": "焦土領主・厄斯克",
+			"race": "demon",
 			"rank": "boss",
-			"element": "water",
+			"element": "fire",
 			"skills": [
 				{
-					"id": "pounce",
-					"element": "water",
-					"status": "chill",
-					"range": [4.0, 14.0],
-					"windup": 1.0,
-					"radius": 3.5,
-					"damage": 82.0,
-					"cooldown": 5.0
+					"id": "cone",
+					"tag": "ash_wave",
+					"element": "fire",
+					"status": "burn",
+					"range": [0.0, 9.0],
+					"windup": 1.4,
+					"radius": 9.0,
+					"angle_deg": 130.0,
+					"damage": 78.0,
+					"cooldown": 8.0
 				},
 				{
-					"id": "cone",
-					"element": "water",
-					"status": "chill",
-					"range": [0.0, 8.0],
-					"windup": 1.2,
-					"radius": 8.0,
-					"angle_deg": 70.0,
-					"damage": 78.0,
+					"id": "fog",
+					"range": [0.0, 14.0],
+					"windup": 1.0,
+					"count": 2,
+					"radius": 7.0,
+					"spread": 8.0,
+					"duration": 14.0,
+					"cooldown": 20.0
+				},
+				{
+					"id": "line_charge",
+					"element": "fire",
+					"status": "burn",
+					"range": [4.0, 14.0],
+					"windup": 1.0,
+					"length": 14.0,
+					"width": 2.6,
+					"damage": 82.0,
+					"dash_time": 0.6,
 					"cooldown": 6.0
 				},
 				{
-					"id": "slam",
-					"element": "water",
-					"status": "chill",
-					"range": [0.0, 4.5],
-					"target": "self",
-					"windup": 0.7,
-					"radius": 4.5,
+					"id": "cone",
+					"element": "fire",
+					"status": "burn",
+					"range": [0.0, 5.0],
+					"windup": 0.8,
+					"radius": 5.0,
+					"angle_deg": 90.0,
 					"damage": 70.0,
 					"cooldown": 4.0
 				},
 				{
 					"id": "summon",
 					"windup": 1.0,
-					"monster": "mob_ash_wolf",
+					"monster": "mob_cinder_hound",
 					"count": 6,
 					"radius": 4.0,
 					"cooldown": 15.0
@@ -686,59 +663,60 @@
 					"skills": [
 						{
 							"id": "cone",
-							"element": "water",
-							"status": "chill",
-							"range": [0.0, 8.0],
-							"windup": 1.2,
-							"radius": 8.0,
-							"angle_deg": 70.0,
+							"tag": "ash_wave",
+							"element": "fire",
+							"status": "burn",
+							"range": [0.0, 9.0],
+							"windup": 1.4,
+							"radius": 9.0,
+							"angle_deg": 130.0,
 							"damage": 78.0,
-							"cooldown": 6.0
+							"cooldown": 8.0
 						},
 						{
-							"id": "slam",
-							"element": "water",
-							"status": "chill",
-							"range": [0.0, 4.5],
-							"target": "self",
-							"windup": 0.7,
-							"radius": 4.5,
+							"id": "cone",
+							"element": "fire",
+							"status": "burn",
+							"range": [0.0, 5.0],
+							"windup": 0.8,
+							"radius": 5.0,
+							"angle_deg": 90.0,
 							"damage": 70.0,
 							"cooldown": 4.0
 						},
 						{
-							"id": "summon",
+							"id": "fog",
+							"range": [0.0, 14.0],
 							"windup": 1.0,
-							"monster": "mob_ash_wolf",
-							"count": 6,
-							"radius": 4.0,
-							"cooldown": 15.0
+							"count": 2,
+							"radius": 7.0,
+							"spread": 8.0,
+							"duration": 14.0,
+							"cooldown": 20.0
 						},
 						{
-							"id": "pounce",
-							"element": "water",
-							"status": "chill",
-							"range": [4.0, 16.0],
-							"windup": 0.8,
-							"radius": 3.5,
+							"id": "line_charge",
+							"element": "fire",
+							"status": "burn",
+							"range": [4.0, 14.0],
+							"windup": 1.0,
+							"length": 14.0,
+							"width": 2.6,
 							"damage": 82.0,
+							"dash_time": 0.6,
 							"cooldown": 8.0,
 							"combo": {
-								"repeat": 3.0,
-								"interval": 0.4
+								"repeat": 2.0,
+								"interval": 0.5
 							}
 						},
 						{
-							"id": "rockfall",
-							"element": "water",
-							"status": "chill",
-							"range": [0.0, 16.0],
-							"windup": 1.2,
-							"radius": 1.6,
-							"damage": 50.0,
-							"count": 8,
-							"spread": 4.0,
-							"cooldown": 8.0
+							"id": "summon",
+							"windup": 1.0,
+							"monster": "mob_cinder_hound",
+							"count": 6,
+							"radius": 4.0,
+							"cooldown": 15.0
 						}
 					]
 				}
@@ -749,15 +727,15 @@
 					"cc_resistance": 0.8
 				}
 			],
-			"max_hp": 40000.0,
+			"max_hp": 287300.0,
 			"move_speed": 3.2,
 			"radius": 1.6,
-			"height": 2.6,
+			"height": 3.4,
 			"contact_damage": 36.0,
 			"attack_interval": 1.5,
 			"attack_range": 0.6,
 			"spawn_weight": 0.0,
-			"greybox_color": "c8d8e8",
+			"greybox_color": "b0461e",
 			"xp": 200.0,
 			"attack_cooldown": 2.0
 		}

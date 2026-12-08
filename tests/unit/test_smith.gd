@@ -6,7 +6,7 @@ extends "res://tests/fixtures/baseline_test.gd"
 
 const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
 const SWORDSMAN: String = "swordsman"
-const BOAR: String = "card_mob_boar"
+const HOUND: String = "card_mob_cinder_hound"
 const RAVEN: String = "card_mob_raven"
 const ROOT: String = "user://test_saves/smith"
 ## 一萬次模擬（規劃書的完成條件）。
@@ -252,11 +252,11 @@ func test_failure_removes_item_and_returns_cards() -> void:
 	Trader.ore_stock(account)["ore_star_iron"] = 3
 	var item: Dictionary = _store(account, "eq_iron_helm", GearItem.QUALITY_EPIC, 4)
 	var other: Dictionary = _store(account, "eq_iron_helm", GearItem.QUALITY_EPIC, 4)
-	CardSockets.collection(account)[BOAR] = 2
+	CardSockets.collection(account)[HOUND] = 2
 	CardSockets.collection(account)[RAVEN] = 1
-	assert_eq(CardSockets.insert(account, item, 0, BOAR, _catalog), CardSockets.OK, "鑲野豬")
+	assert_eq(CardSockets.insert(account, item, 0, HOUND, _catalog), CardSockets.OK, "鑲獵犬")
 	assert_eq(CardSockets.insert(account, item, 1, RAVEN, _catalog), CardSockets.OK, "鑲渡鴉")
-	assert_eq(CardSockets.socketed_count(account, BOAR), 1, "野豬鑲著 1 張")
+	assert_eq(CardSockets.socketed_count(account, HOUND), 1, "獵犬鑲著 1 張")
 	var uid: int = _uid(item)
 	var seed_value: int = _seed_for(_smith.success_rate(item), false)
 	assert_gt(seed_value, 0, "找得到失敗的種子")
@@ -265,7 +265,7 @@ func test_failure_removes_item_and_returns_cards() -> void:
 	assert_false(result[Smith.KEY_SUCCESS], "失敗")
 	assert_true(result[Smith.KEY_DESTROYED], "碎掉")
 	assert_eq(result[Smith.KEY_LEVEL], 4, "碎掉前是 +4")
-	assert_eq(result[Smith.KEY_RETURNED_CARDS], PackedStringArray([BOAR, RAVEN]), "退回的卡片")
+	assert_eq(result[Smith.KEY_RETURNED_CARDS], PackedStringArray([HOUND, RAVEN]), "退回的卡片")
 	assert_true(Smith.cards_on(result[Smith.KEY_ITEM]).is_empty(), "碎掉的那件上面已經沒有卡")
 	assert_true(repo.save_account(), "存檔")
 	var loaded: Dictionary = (
@@ -273,9 +273,9 @@ func test_failure_removes_item_and_returns_cards() -> void:
 	)
 	assert_true(GearLoadout.find(loaded, uid).is_empty(), "存檔裡沒有那件裝備")
 	assert_false(GearLoadout.find(loaded, _uid(other)).is_empty(), "另一件還在")
-	assert_eq(CardSockets.socketed_count(loaded, BOAR), 0, "野豬卡不再鑲著")
+	assert_eq(CardSockets.socketed_count(loaded, HOUND), 0, "獵犬卡不再鑲著")
 	assert_eq(CardSockets.socketed_count(loaded, RAVEN), 0, "渡鴉卡不再鑲著")
-	assert_eq(CardSockets.count(loaded, BOAR), 2, "野豬卡退回收藏（1 + 退回的 1）")
+	assert_eq(CardSockets.count(loaded, HOUND), 2, "獵犬卡退回收藏（1 + 退回的 1）")
 	assert_eq(CardSockets.count(loaded, RAVEN), 1, "渡鴉卡退回收藏（0 + 退回的 1）")
 	assert_eq(int(loaded[Trader.KEY_SILVER]), 450, "失敗也扣碎銀 50")
 	assert_eq(Trader.ore_count(loaded, "ore_star_iron"), 2, "失敗也扣星隕鐵 1")

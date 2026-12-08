@@ -79,7 +79,7 @@ func show_item(
 		+ tr("UI_GEAR_CARD_SLOTS") % (item.get(GearItem.KEY_CARDS, []) as Array).size()
 	)
 	score.add_theme_color_override("font_color", FrontTheme.GOLD_COLOR)
-	# 鑲著的卡片：「卡片：荒原野豬卡片、（空）」；沒有插槽時不顯示。
+	# 鑲著的卡片：「卡片：焦骨獵犬卡片、（空）」；沒有插槽時不顯示。
 	var sockets: PackedStringArray = CardSockets.slots(item)
 	if show_cards_line and not sockets.is_empty():
 		var names: PackedStringArray = []

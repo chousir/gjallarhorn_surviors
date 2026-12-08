@@ -1,7 +1,7 @@
 extends "res://tests/fixtures/boss_test.gd"
 ## 頭目的選招（距離、自己的冷卻、權重、召喚物滿了不放）、階段、連招、追蹤的鎖定時間、
 ## 貼身一律命中（範圍招與投射物招），以及玩家的異常狀態（計時、刷新、持續傷害、移速、HUD）。
-## 頭目的招式寫在測試裡，經過 MonsterAbilities 展開（快照的技能庫）；身體借用野豬王，移速設成 0。
+## 頭目的招式寫在測試裡，經過 MonsterAbilities 展開（快照的技能庫）；身體借用焚村戰鬼，移速設成 0。
 
 const FROST: Dictionary = {
 	"color": "7fd0ff", "effect": {"id": "slow", "strength": 0.4, "duration": 2.0}

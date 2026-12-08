@@ -47,7 +47,7 @@ static func accessory_text(keeper: PetKeeper, pet: Dictionary) -> String:
 	)
 
 
-## 蛋的來源，依地圖分組（遠征清單的順序）：「擊敗 渡鴉女巫（灰燼原野） 有機率掉蛋」。帳號還沒打倒過的
+## 蛋的來源，依地圖分組（遠征清單的順序）：「擊敗 餘燼縱火祭司（灰燼原野） 有機率掉蛋」。帳號還沒打倒過的
 ## 來源（PetKeeper.source_known）寫「？？？」、不寫地圖，並加一行說明何時顯示。不在任何一張地圖的
 ## 來源放在最後、不寫地圖名稱。map_ids 給空陣列時用 data/world/expeditions.json 的地圖清單。
 static func source_text(

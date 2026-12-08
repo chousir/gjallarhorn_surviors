@@ -254,3 +254,28 @@ func test_too_new_account_is_never_overwritten() -> void:
 	repo.account["silver"] = 1
 	assert_false(repo.save_account(), "不寫入")
 	assert_eq(FileAccess.get_file_as_string(path), text, "原檔不變")
+
+
+## 換血前（第 2 版）的帳號檔從磁碟讀進來：遷移到目前版本、寫回，舊版留在 .bak（tests/fixtures/legacy_roster）。
+func test_legacy_roster_account_migrates_on_load() -> void:
+	DirAccess.make_dir_recursive_absolute(ROOT)
+	var text: String = FileAccess.get_file_as_string(
+		"res://tests/fixtures/legacy_roster/account_v2.json"
+	)
+	var file: FileAccess = FileAccess.open(
+		ROOT.path_join(SaveRepository.ACCOUNT_FILE), FileAccess.WRITE
+	)
+	file.store_string(text)
+	file.close()
+	var repo: SaveRepository = _open()
+	assert_false(repo.account_locked, "可以讀")
+	assert_eq(int(repo.account["version"]), SaveSchema.ACCOUNT_VERSION, "遷移到目前版本")
+	assert_eq(int(repo.account["cards"].get("card_boss_dvalinn_shade", 0)), 1, "卡片改新 ID")
+	for old_id: String in SaveMigrator.ROSTER_6J:
+		assert_false(repo.account["cards"].has("card_" + old_id), "沒有舊卡 %s" % old_id)
+	assert_eq(int(_raw(SaveRepository.ACCOUNT_FILE)["version"]), SaveSchema.ACCOUNT_VERSION, "寫回")
+	assert_eq(
+		int(_raw(SaveRepository.ACCOUNT_FILE + SaveStore.BAK_SUFFIX)["version"]), 2, ".bak 是第 2 版"
+	)
+	var owned: PackedStringArray = CardSockets.owned_ids(repo.account, CardCatalog.from_game_data())
+	assert_true(owned.has("card_mob_draugr"), "卡片頁列得出合併後的屍鬼卡")

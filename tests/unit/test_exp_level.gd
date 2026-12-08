@@ -105,7 +105,7 @@ func test_disabled_settlement_equals_total() -> void:
 	battle.exp_level = battle.exp_level.duplicate()
 	battle.exp_level["enabled"] = false
 	battle.base_level = 50
-	for monster_id: String in ["mob_boar", "mob_troll_whelp", "mini_boar_king"]:
+	for monster_id: String in ["mob_cinder_hound", "mob_charwood_walker", "mini_pyre_ravager"]:
 		_kill(battle, monster_id)
 	battle.pickups.step(0.1, battle.motor.position)
 	BattleLoot.collect_xp(battle)

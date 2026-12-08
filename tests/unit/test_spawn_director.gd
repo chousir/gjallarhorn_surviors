@@ -127,7 +127,7 @@ func test_grace_period_rate_and_speed() -> void:
 		1e-5,
 		"緩和期後照波次表"
 	)
-	# 波次表前 30 秒 2.5 隻／秒：緩和期 10 秒 5 隻左右（成群的樹精一次 5 隻，會有出入）。
+	# 波次表前 30 秒 2.5 隻／秒：緩和期 10 秒 5 隻左右（成群的灰燼屍鬼一次 5 隻，會有出入）。
 	gut.p("緩和期前 10 秒生成 %d 隻，到 35 秒共 %d 隻" % [during, director.spawned_total])
 	var expected: float = table_rate * float(config["grace_rate_multiplier"]) * 10.0
 	assert_between(
@@ -154,8 +154,8 @@ func test_segments_choose_types_and_groups() -> void:
 	assert_eq(director.segment_at(0.0), 0, "0 秒是第一時段")
 	assert_eq(director.segment_at(130.0), 1, "130 秒是第二時段")
 	assert_eq(director.segment_at(700.0), 4, "700 秒是第五時段")
-	# 枯木樹精成群出現（group_size 5）。
-	var twig: int = battle.enemies.type_index_of("mob_twig")
+	# 灰燼屍鬼成群出現（group_size 5）。
+	var twig: int = battle.enemies.type_index_of("mob_draugr")
 	battle.enemies.clear()
 	var made: int = director.spawn_group(battle, twig, Vector2(0.0, 8.0), 50)
 	assert_between(made, 3, 5, "一群 3～5 隻（壓到障礙物的略過）")
@@ -189,10 +189,10 @@ func test_hp_grows_with_time_but_not_for_bosses() -> void:
 	assert_almost_eq(battle.enemies.hp_scale, 2.6, 1e-3, "480 秒 HP ×2.6")
 	var draugr: int = battle.enemies.type_index_of("mob_draugr")
 	var index: int = battle.enemies.spawn(draugr, Vector2(20.0, 0.0))
-	assert_almost_eq(battle.enemies.hp[index], 74.0 * battle.enemies.hp_scale, 0.01, "新生成的怪套用")
+	assert_almost_eq(battle.enemies.hp[index], 30.0 * battle.enemies.hp_scale, 0.01, "新生成的怪套用")
 	var boss: int = director.spawn_boss(battle, 0, _view(battle))
 	assert_ne(boss, EnemyManager.NONE, "頭目登場")
-	assert_almost_eq(battle.enemies.hp[boss], 2500.0, 0.01, "頭目的 HP 不隨時間成長")
+	assert_almost_eq(battle.enemies.hp[boss], 25700.0, 0.01, "頭目的 HP 不隨時間成長")
 
 
 func test_bosses_arrive_on_schedule_offscreen() -> void:
@@ -209,7 +209,7 @@ func test_bosses_arrive_on_schedule_offscreen() -> void:
 		arrived.append_array(director.announcements)
 	assert_eq(director.bosses_spawned, 1, "150 秒登場")
 	assert_eq(arrived.size(), 1, "一則公告")
-	assert_eq(arrived[0], {"kind": SpawnDirector.ANNOUNCE_BOSS, "id": "mini_boar_king"}, "公告內容")
+	assert_eq(arrived[0], {"kind": SpawnDirector.ANNOUNCE_BOSS, "id": "mini_pyre_ravager"}, "公告內容")
 	var index: int = director.bosses[0].index_in(battle.enemies)
 	var position: Vector2 = battle.enemies.positions[index]
 	var margin: float = (

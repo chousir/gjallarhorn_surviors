@@ -95,7 +95,7 @@ func test_source_text_hidden_until_slain() -> void:
 	assert_false(hidden.contains(tr("MONSTER_MINI_CARTMASTER_NAME")), "沒打倒過：不寫名稱")
 	assert_false(hidden.contains(tr("MAP_MAP_NIDAVELLIR_DEEPS_NAME")), "沒打倒過：不寫地圖")
 	assert_false(account.has(Achievements.KEY_RECORDS), "不建立 records")
-	Achievements.add_record(account, Achievements.SLAIN_PREFIX + "mini_raven_witch", 1)
+	Achievements.add_record(account, Achievements.SLAIN_PREFIX + "mini_ember_priest", 1)
 	assert_false(PetKeeper.source_known(account, "mini_cartmaster"), "打倒別隻不算")
 	Achievements.add_record(account, Achievements.SLAIN_PREFIX + "mini_cartmaster", 1)
 	var shown: String = PetText.source_text(keeper, "pet_goat", account)
@@ -158,7 +158,7 @@ func test_hatch_and_normalize() -> void:
 	assert_false(_keeper.hatch(account, "pet_unknown"), "不認識")
 	assert_eq(Array(PetKeeper.owned_ids(account)), ["pet_wolf", "pet_raven"])
 	var drop_list: Array[Dictionary] = [
-		PetEggs.drop_data("pet_goat"), {"kind": "card", "card": "card_mob_boar"}
+		PetEggs.drop_data("pet_goat"), {"kind": "card", "card": "card_mob_cinder_hound"}
 	]
 	assert_eq(Array(_keeper.hatch_drops(account, drop_list)), ["pet_goat"])
 	var character: Dictionary = {}
@@ -285,14 +285,14 @@ func test_eggs() -> void:
 func test_battle_egg_drop() -> void:
 	var battle: Battle = _battle("swordsman")
 	battle.loot_enabled = true
-	_kill(battle, "mini_boar_king")
+	_kill(battle, "mini_pyre_ravager")
 	assert_eq(battle.drop_field.count(), 0, "沒有角色：不掉蛋")
 	battle.pet_eggs = PetEggs.new(
-		PetKeeper.new({"pets": [{"id": "pet_goat", "egg_sources": {"mini_boar_king": 1.0}}]}),
+		PetKeeper.new({"pets": [{"id": "pet_goat", "egg_sources": {"mini_pyre_ravager": 1.0}}]}),
 		PackedStringArray(),
 		Rng.new(3)
 	)
-	_kill(battle, "mini_boar_king")
+	_kill(battle, "mini_pyre_ravager")
 	var eggs: int = 0
 	for drop: Dictionary in battle.drop_field.drop_list:
 		if LootText.is_egg(drop):
@@ -349,7 +349,7 @@ func test_wolf_crit() -> void:
 	assert_almost_eq(evolved.stats.bonus(StatIds.CRIT_BONUS), 0.075, 1e-6, "霜牙狼 5% × 1.5")
 	assert_almost_eq(evolved.stats.bonus(StatIds.CRIT_DAMAGE_BONUS), 0.1, 1e-6, "進化項圈 +10%")
 	var wolf: PetCompanion = evolved.pet
-	var type_index: int = evolved.enemies.type_index_of("mob_troll_whelp")
+	var type_index: int = evolved.enemies.type_index_of("mob_charwood_walker")
 	evolved.enemies.spawn(type_index, wolf.position + Vector2(1.0, 0.0))
 	evolved.enemies.grid.rebuild(evolved.enemies.positions, evolved.enemies.count)
 	evolved.hits.clear()
@@ -375,7 +375,7 @@ func test_goat_saddlebag() -> void:
 		evolved.stats.bonus(StatIds.VIT) - bare.stats.bonus(StatIds.VIT), 5.0, 1e-6, "進化 VIT +5"
 	)
 	var goat: PetCompanion = saddle.pet
-	var type_index: int = saddle.enemies.type_index_of("mob_troll_whelp")
+	var type_index: int = saddle.enemies.type_index_of("mob_charwood_walker")
 	saddle.enemies.spawn(type_index, goat.position + Vector2(1.0, 0.0))
 	saddle.enemies.grid.rebuild(saddle.enemies.positions, saddle.enemies.count)
 	saddle.hits.clear()

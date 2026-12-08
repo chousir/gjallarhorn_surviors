@@ -211,9 +211,11 @@ func test_carts_hit_mobs_but_not_bosses() -> void:
 	var at: Vector2 = hazards.carts.positions[0]
 	_battle.motor.position = Vector2(-30.0, -30.0)
 	var enemies: EnemyManager = _battle.enemies
-	var normal: int = enemies.spawn(enemies.type_index_of("mob_boar"), at)
-	var elite: int = enemies.spawn(enemies.type_index_of("mob_boar" + EliteRoster.ELITE_SUFFIX), at)
-	var mini: int = enemies.spawn(enemies.type_index_of("mini_boar_king"), at)
+	var normal: int = enemies.spawn(enemies.type_index_of("mob_cinder_hound"), at)
+	var elite: int = enemies.spawn(
+		enemies.type_index_of("mob_cinder_hound" + EliteRoster.ELITE_SUFFIX), at
+	)
+	var mini: int = enemies.spawn(enemies.type_index_of("mini_pyre_ravager"), at)
 	var calamity: int = _spawn_rank(EnemyManager.RANK_BOSS, at)
 	assert_gt(calamity, -1, "有災主可以放")
 	var hp_before: PackedFloat32Array = enemies.hp.duplicate()
@@ -245,7 +247,7 @@ func test_hazard_kill_counts_as_player_kill_without_skill_damage() -> void:
 	hazards.carts.place(0, Vector2i(5, 0), Vector2i.RIGHT)
 	_battle.motor.position = Vector2(-30.0, -30.0)
 	var enemies: EnemyManager = _battle.enemies
-	var type: int = enemies.type_index_of("mob_boar")
+	var type: int = enemies.type_index_of("mob_cinder_hound")
 	enemies.type_speed[type] = 0.0
 	enemies.spawn(type, hazards.carts.positions[0])
 	_battle.step(DELTA, ViewFrame.from_rect(Rect2()))
@@ -272,8 +274,10 @@ func test_zero_mob_ratio_skips_mobs() -> void:
 	_battle.motor.position = at
 	_battle.test_invincible = true
 	var enemies: EnemyManager = _battle.enemies
-	var boar: int = enemies.spawn(enemies.type_index_of("mob_boar"), at)
-	var elite: int = enemies.spawn(enemies.type_index_of("mob_boar" + EliteRoster.ELITE_SUFFIX), at)
+	var boar: int = enemies.spawn(enemies.type_index_of("mob_cinder_hound"), at)
+	var elite: int = enemies.spawn(
+		enemies.type_index_of("mob_cinder_hound" + EliteRoster.ELITE_SUFFIX), at
+	)
 	for index: int in [boar, elite]:
 		enemies.type_speed[enemies.types[index]] = 0.0
 	var hp_before: PackedFloat32Array = enemies.hp.duplicate()
