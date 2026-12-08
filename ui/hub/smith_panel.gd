@@ -13,6 +13,7 @@ extends Control
 
 signal changed
 
+const NPC_ID: String = "npc_smith"
 const PANEL_WIDTH: float = 1520.0
 const GRID_SIZE: Vector2 = Vector2(440.0, 600.0)
 const GRID_COLUMNS: int = 1
@@ -52,6 +53,8 @@ var selected_uid: int = 0
 var last_result: Dictionary = {}
 
 var title_label: Label
+## NPC 的進度台詞（HubLines；沒有台詞時隱藏）。
+var line_label: Label
 var currency_label: Label
 var tab_buttons: Dictionary[String, Button] = {}
 var grid: GridContainer
@@ -95,6 +98,7 @@ func _ready() -> void:
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	currency_label = TraderPanel._label(head, ROW_FONT_SIZE)
 	currency_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line_label = TraderPanel._npc_line(column)
 	var tabs: HBoxContainer = HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	column.add_child(tabs)
@@ -140,6 +144,7 @@ func open(
 	worn_by_others = others
 	selected_uid = 0
 	last_result = {}
+	TraderPanel.show_npc_line(line_label, NPC_ID, account)
 	message_label.text = ""
 	confirm_layer.visible = false
 	_stop_feedback()

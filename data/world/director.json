@@ -87,6 +87,17 @@
 				"elite_distance_min": 8.0,
 				"elite_distance_max": 10.0,
 				"elite_hp_multiplier": 1.5
+			},
+			"inscription": {
+				"maps": ["map_nidavellir_deeps"],
+				"record_cap": 3,
+				"first_time": 60.0,
+				"fan_deg": 120.0,
+				"distance_min": 18.0,
+				"distance_max": 28.0,
+				"clearance": 1.5,
+				"radius": 3.0,
+				"read_time": 2.5
 			}
 		},
 		"elites": {

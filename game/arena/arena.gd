@@ -62,6 +62,8 @@ const DARK_LAMP_COLOR: Color = Color(1.0, 0.88, 0.7)
 const DARK_LAMP_HEIGHT: float = 3.0
 ## 時段與天氣的亂數 = 世界亂數的種子 + 這個值（不消耗戰鬥的亂數）。
 const AMBIENCE_SEED_OFFSET: int = 40009
+## 熔角銘文殘碑的落點亂數（不動世界亂數，沒有角色時的序列不變）。
+const INSCRIPTION_SEED_OFFSET: int = 61027
 
 ## 下一次載入場景時要用的職業（重新開始、情境指定）；用過即清空。
 static var requested_class_id: String = ""
@@ -210,6 +212,8 @@ func _ready() -> void:
 	if map_data.has("waves"):
 		battle.director = SpawnDirector.new(battle, map_data, GameData.balance, difficulty)
 	MapHazards.attach(battle, map_data)
+	if from_character and battle.director != null:
+		_arm_inscription()
 	proving = ProvingGrounds.is_proving(map_data)
 	if proving:
 		ProvingGrounds.setup(battle, map_data, GameData.balance)
@@ -542,6 +546,7 @@ func _process(frame_delta: float) -> void:
 		camera.follow(motor.position, delta)
 		battle.step(delta, view_frame())
 		_shake_on_phase_change()
+		_record_inscription()
 		_update_darkness(delta)
 	_dodge_requested = false
 	var clock: int = Time.get_ticks_usec()
@@ -586,6 +591,27 @@ func _shake_on_phase_change() -> void:
 		if str(announcement.get("kind", "")) == BossController.ANNOUNCE_PHASE:
 			camera.shake()
 			return
+
+
+## 熔角銘文殘碑（SX-43）：地圖在 events.inscription.maps 而且帳號還沒讀滿時，這一局放一塊。
+func _arm_inscription() -> void:
+	var recorded: int = Achievements.record_of(
+		SaveManager.account(), Achievements.RECORD_INSCRIPTIONS
+	)
+	if EventDirector.wants_inscription(GameData.get_balance_section("events"), map_id, recorded):
+		battle.director.events.arm_inscription(recorded, rng.seed + INSCRIPTION_SEED_OFFSET)
+
+
+## 讀完殘碑：有登入角色時寫進帳號紀錄並立刻存檔（陣亡、放棄、直接關遊戲都不會丟；
+## 結算用的是同一份帳號，不會蓋掉）。
+func _record_inscription() -> void:
+	if battle.director == null or not Session.has_character():
+		return
+	for announcement: Dictionary in battle.director.announcements:
+		if str(announcement.get("kind", "")) == EventDirector.KIND_INSCRIPTION_READ:
+			var cap: int = int(battle.director.events.inscription_config().get("record_cap", 0))
+			Achievements.record_inscription(SaveManager.account(), cap)
+			SaveManager.save_account()
 
 
 ## 火山黑日：darkness 往 EventDirector.darkness_target 漸變（dim_fade 秒走完 0～1）。

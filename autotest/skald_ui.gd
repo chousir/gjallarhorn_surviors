@@ -2,7 +2,8 @@ extends AutoTestScenario
 ## skald_ui（S1.10-06、S1.6-08 的局外升級）：吟遊史官的兩個分頁、領取、升級特權、成就通知、
 ## 升級後進遠征的次數。
 ## 1. 測試角色（魔法師、Job Lv.12）；帳號已通關灰燼原野、擊殺 12000、首殺焚村戰鬼、傳頌點數 0。
-## 2. 主城 → 史官：強化分頁（五種特權的圓點、每局次數、升級按鈕因點數不夠停用）。
+## 2. 主城 → 史官：強化分頁（五種特權的圓點、每局次數、升級按鈕因點數不夠停用）；標題下是序章台詞
+##    （只通關灰燼邊疆，SX-43）。
 ## 3. 成就分頁：可領取 5 個（通關 5、豬王 1、千殺 1、萬殺 2、Job 10 的 2）→ 領一個 → 全部領取 = 11 點。
 ## 4. 強化：專注升兩級（3 + 6）、重抽卡片升一級（1）→ 剩 1 點；帳號檔已存。
 ## 5. 精煉成功第 10 次 → 畫面上方通知「爐火初燃」。
@@ -93,6 +94,8 @@ func _upgrade_tab_empty() -> void:
 	for id: String in DraftPrivileges.IDS:
 		check(panel.upgrade_buttons[id].disabled, "沒有點數：%s 不能升" % id)
 	check(panel.tab_buttons[SkaldPanel.TAB_ACHIEVEMENTS].text.contains("5"), "成就分頁標示 5 個可領取")
+	check(panel.line_label.visible, "標題下有台詞")
+	check_equal(panel.line_label.text, tr("NPC_SKALD_LINE_PROLOGUE"), "史官的序章台詞")
 	await wait_seconds(0.2)
 	await screenshot("01_upgrade_empty")
 

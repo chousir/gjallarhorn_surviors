@@ -2,7 +2,8 @@ class_name ThreatView
 extends Node3D
 ## 畫出對玩家的威脅：敵方投射物（一個 MultiMesh 的紅色小球）、頭目的預警範圍、
 ## 事件的地面標示：號角低鳴的號角與圈（等待中圈會脈動，填色是走進圈的進度；進行中填色是守住的進度）、
-## 守成的震波（往外擴散的環），以及火山黑日的古代火盆（石盆、點燃圈與進度；點燃後是火焰與光）。預警範圍的外框是整個範圍（淡紅），裡面的填色隨預警進度長大（圓與扇形由中心
+## 守成的震波（往外擴散的環）、火山黑日的古代火盆（石盆、點燃圈與進度；點燃後是火焰與光），
+## 以及熔角銘文殘碑（石碑、刻痕的微光、解讀圈與進度；讀完就收起）。預警範圍的外框是整個範圍（淡紅），裡面的填色隨預警進度長大（圓與扇形由中心
 ## 往外、長條由起點往前；環整片隨進度變濃），結算的那一刻變亮閃一下；傷害為 0 的預告（召喚位置、
 ## 彈幕蓄力）是紫色。結算後持續的毒池閃完以後維持填滿的顏色，直到消失。
 ## 範圍的節點放在一個物件池裡重複使用；一般怪也會放毒池與扇形，600 隻時同時可能上百個，
@@ -44,6 +45,14 @@ const FLAME_SIZE: Vector2 = Vector2(0.5, 1.3)
 const FLAME_LIGHT_ENERGY: float = 2.5
 const FLAME_LIGHT_RANGE: float = 8.0
 const CIRCLE_SEGMENTS: int = 40
+## 熔角銘文殘碑：石碑（寬、高、厚）、石色、刻痕的光（自發光，礦坑暗處也看得到）、解讀圈與進度的顏色。
+const STELE_SIZE: Vector3 = Vector3(0.9, 1.7, 0.35)
+const STELE_STONE: Color = Color(0.2, 0.19, 0.22)
+const RUNE_SIZE: Vector3 = Vector3(0.55, 1.1, 0.04)
+const RUNE_COLOR: Color = Color(1.0, 0.78, 0.3)
+const RUNE_GLOW_ENERGY: float = 1.2
+const INSCRIPTION_RING_COLOR: Color = Color(1.0, 0.8, 0.35, 0.22)
+const INSCRIPTION_FILL_COLOR: Color = Color(1.0, 0.8, 0.35, 0.5)
 ## 環的填色透明度隨進度變化：量化成這麼多階，材質才能依顏色共用。
 const RING_ALPHA_STEPS: float = 32.0
 
@@ -83,6 +92,10 @@ var _bowls: Array[MeshInstance3D] = []
 var _brazier_rings: Array[MeshInstance3D] = []
 var _brazier_fills: Array[MeshInstance3D] = []
 var _flames: Array[MeshInstance3D] = []
+## 殘碑（每局最多一塊）：用到時才建。
+var _stele: MeshInstance3D
+var _inscription_ring: MeshInstance3D
+var _inscription_fill: MeshInstance3D
 
 
 func setup(battle: Battle, bounds: Rect2) -> void:
@@ -129,6 +142,7 @@ func sync() -> void:
 	_sync_defense()
 	_sync_shockwave()
 	_sync_braziers()
+	_sync_inscription()
 
 
 func _sync_shots() -> void:
@@ -319,6 +333,55 @@ func _sync_braziers() -> void:
 		_brazier_rings[k].scale = Vector3(radius, 1.0, radius)
 		_brazier_fills[k].position = Vector3(point.x, FILL_HEIGHT, point.y)
 		_brazier_fills[k].scale = Vector3(radius * ratio, 1.0, radius * ratio)
+
+
+func _sync_inscription() -> void:
+	var events: EventDirector = _battle.director.events if _battle.director != null else null
+	var shown: bool = events != null and events.inscription_active
+	if not shown:
+		if _stele != null:
+			_stele.visible = false
+			_inscription_ring.visible = false
+			_inscription_fill.visible = false
+		return
+	if _stele == null:
+		_build_stele()
+	var config: Dictionary = events.inscription_config()
+	var radius: float = float(config.get("radius", 0.0))
+	var ratio: float = clampf(
+		events.inscription_progress / maxf(float(config.get("read_time", 0.0)), 0.001), 0.0, 1.0
+	)
+	var point: Vector2 = events.inscription_point
+	_stele.visible = true
+	_stele.position = Vector3(point.x, STELE_SIZE.y * 0.5, point.y)
+	_inscription_ring.visible = true
+	_inscription_ring.position = Vector3(point.x, AREA_HEIGHT, point.y)
+	_inscription_ring.scale = Vector3(radius, 1.0, radius)
+	_inscription_fill.visible = ratio > 0.0
+	_inscription_fill.position = Vector3(point.x, FILL_HEIGHT, point.y)
+	_inscription_fill.scale = Vector3(radius * ratio, 1.0, radius * ratio)
+
+
+## 石碑面向鏡頭預設的方向（+Z），正面嵌一片發光的刻痕。
+func _build_stele() -> void:
+	var stone: BoxMesh = BoxMesh.new()
+	stone.size = STELE_SIZE
+	_stele = _make_instance(stone, _prop_material(STELE_STONE, 0.0))
+	_stele.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var rune_mesh: BoxMesh = BoxMesh.new()
+	rune_mesh.size = RUNE_SIZE
+	var rune_material: StandardMaterial3D = _prop_material(RUNE_COLOR, 0.6)
+	rune_material.emission_enabled = true
+	rune_material.emission = RUNE_COLOR
+	rune_material.emission_energy_multiplier = RUNE_GLOW_ENERGY
+	var rune: MeshInstance3D = MeshInstance3D.new()
+	rune.mesh = rune_mesh
+	rune.material_override = rune_material
+	rune.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rune.position = Vector3(0.0, 0.05, (STELE_SIZE.z + RUNE_SIZE.z) * 0.5)
+	_stele.add_child(rune)
+	_inscription_ring = _make_instance(_disc, _shared(INSCRIPTION_RING_COLOR))
+	_inscription_fill = _make_instance(_disc, _shared(INSCRIPTION_FILL_COLOR))
 
 
 func _add_brazier() -> void:

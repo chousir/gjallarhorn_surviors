@@ -6,35 +6,37 @@
 
 ## 目前位置
 
-- **階段**：1～6、3A、3B、6A～6G、WP6H.1～6H.4、WP6J.1～6J.5 完成（階段 6 的追溯表要試玩才能標已驗證，`phase-06-regression.md`）；6D～6I 是 2026-11-30 審稿回覆追加的，6J 是 2026-12-05 追加的（D-25）。
-- **下一個工作包**：**WP6J.6** 熔角銘文殘碑與主城 NPC 進度台詞（`phase-06j-roster-lore.md`；殘碑落點用 `EventDirector.pick_ahead`）。順序 6J（剩 2）→ 6H（剩 3）→ 6I（22）→ WP7.0；玩法凍結點仍是 6I 結束。
+- **階段**：1～6、3A、3B、6A～6G、WP6H.1～6H.4、WP6J.1～6J.6 完成（階段 6 的追溯表要試玩才能標已驗證，`phase-06-regression.md`）。
+- **下一個工作包**：**WP6J.7** 遠征簡介、地圖顯示名、文案與裝備名稱（`phase-06j-roster-lore.md`；裝備改名名單施工時給你審）。順序 6J（剩 1）→ 6H（剩 3）→ 6I（22）→ WP7.0；玩法凍結點仍是 6I 結束。
+- 熔角銘文（SX-43）：有角色才 `arm_inscription`（bot 不放、世界亂數不變），讀完 Arena 寫紀錄並存檔；NPC 台詞 `HubLines`（`npcs[].lines`）。
 - 動態事件（SX-42，`03-formulas.md` 第 19 節）：`EventDirector` 的號角（等待／進行）與火盆；`events` 新欄位沒寫照舊行為（快照的測試靠這個）。
 - 輕量怪物機制（SX-41，`03-formulas.md` 第 30 節）：`fog`、`carts` 只給頭目；頭目對戰用 `MapHazards.set_paused`（新的地圖危險要接上）。
-- 換血：帳號檔第 3 版照 `SaveMigrator.ROSTER_6J` 改舊 ID；舊 ID 只留在對照表、`tests/fixtures/legacy_roster/`、報告、規劃書、`docs/proposals/`。
+- 換血：帳號檔第 3 版 `SaveMigrator.ROSTER_6J`；舊 ID 只留在對照表、`legacy_roster` 夾具、報告、規劃書。
 - 一般怪可略過 `behave`（`type_sleepy`）：新技能種類要看 `dev-notes.md` 第 5 節。
 - 頭目對戰（`boss-duel.md`，6J.4 重跑）：HP 照前身接，**災主 HP 暫定**，6H.5／6H.6 重量。**厄斯克會閃 18 場陣亡 13**（比德瓦林難），見 `phase-06j-roster.md` 收尾。
 - 頭目連續技（SX-40）：`sequences`（`data/README.md`）；現行頭目還沒有連續技。
-- 階段門檻（WP6H.3）：`EnemyManager.hp_floors`（只由 `BossController` 設），扣怪物 HP 一律走 `EnemyManager.damage`；被擋的量 `HitLog.voided`。
-- 屬性與種族（SX-38）：`combat/elements.json`；相剋 `TypeMultipliers`（新的傷害路徑要給 `HitLog.strike` 屬性）；抗性 `PlayerResists`。
+- 階段門檻：`EnemyManager.hp_floors`（只由 `BossController` 設），扣怪物 HP 一律走 `EnemyManager.damage`；被擋的量 `HitLog.voided`。
+- 屬性與種族（SX-38）：相剋 `TypeMultipliers`（新的傷害路徑要給 `HitLog.strike` 屬性）；抗性 `PlayerResists`。
 - 鏡頭：`ViewFrame`（半寬只經 `ViewFrame.half_from`，有閘門）；生怪收 `Arena.view_frame()`。
 - 閃避（SX-37）：`DodgeRules`、`PlayerMotor.try_dodge`；無敵 `is_invulnerable()`，承傷只有 `Battle._take_hits`、`_take_status_ticks`、`MapHazards.apply_player_hits`（新的扣血路徑要接上）。bot 門檻 `bot_dodge`。
-- 掉落（WP6D.3）：卡片另乘發現率（上限 `caps.card_discovery`）；「？？？」看 `PetKeeper.source_known`。
-- 寵物只做輔助（WP6D.4，閘門 `pet_effect_problems`）；角色面板狀態頁含出戰寵物。
+- 掉落：卡片另乘發現率（上限 `caps.card_discovery`）；「？？？」看 `PetKeeper.source_known`。
+- 寵物只做輔助（閘門 `pet_effect_problems`）。
 - 曲線與上限 `data/stats/curves.json`；新增資料欄位先補 `docs/schema/`（閘門 `test_gate_schema`）。
-- 階段 7（`phase-07-art-3d.md`，D-19）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產。Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
-- 怪物特性（SX-24）：`EnemyAbilities.hidden`（鑽地、隱形）、`type_damage_taken`（堅甲）、`DeathFire`（餘燼）；情境 `deeps_boss`。
+- 階段 7（`phase-07-art-3d.md`，D-19）：Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
+- 怪物特性（SX-24）：`EnemyAbilities.hidden`（鑽地、隱形）、`type_damage_taken`（堅甲）、`DeathFire`（餘燼）。
 - 地圖危險：`MapHazards`（礦車、落石、軌道、濃霧、水坑），地圖檔 `hazards`、`rules`。
-- 測試分兩種資料：機制與平衡測試用凍結快照 `tests/fixtures/data_baseline/`（2026-12-08 重凍：6J 換血、6H.4 的頭目 HP、`boss_ai` 的預告與演出），資料閘門與 `test_boss_duel` 讀現行資料（`docs/dev-notes.md` 第 2 節）。
+- 測試分兩種資料：凍結快照 `tests/fixtures/data_baseline/`（2026-12-08 重凍）與現行資料（資料閘門、`test_boss_duel`；`dev-notes.md` 第 2 節）。
 
 ## 待使用者審稿
 
 - **階段 6K 規劃（D-26，`phase-06k-adversarial-levels.md`）**：測試角色三級、拚命 bot、對抗記分板、關卡攻防。核准前不做；第 12 節 5 個【待決定】。
 - **`MODIFY.md`**（你 12-07～08 的企劃差異 M-01～，含 `classes.md`、`equipment_cards_items.md`）：還沒排進任何規劃；要納入哪些、排在哪裡請你決定（照範圍控制，先不實作）。
-- 2026-12-03 使用者已定：6D～6I 與階段 7 其餘的【提案】、【待決定】照預設做（不用再問）。6J 的【提案】隨 2026-12-05 規劃核准照預設做；NPC 台詞與裝備改名的名單在 WP6J.6／6J.7 給你審。
-- WP6J.2【提案】（`phase-06j-roster.md`）：灰燼屍鬼成群、HP 30、經驗 1.3，權重照隻數換算（規劃書原寫「總權重不變」，照寫怪群總血量約 2.5 倍）。偏離規劃書：灰霧獵殺者的扇形 ×2、祭司的齊射 ×3 公平性閘門擋下沒做；巨像第二階段撲擊 ×3 改單發；獵殺者、祭司沒有召喚、衝鋒、閃離。
+- 2026-12-03 使用者已定：6D～6I 與階段 7 其餘的【提案】、【待決定】照預設做（不用再問）。6J 的【提案】隨規劃核准照預設做；裝備改名的名單在 WP6J.7 給你審。
+- WP6J.2【提案】（`phase-06j-roster.md`）：灰燼屍鬼成群、HP 30、經驗 1.3，權重照隻數換算（規劃書寫「總權重不變」會讓怪群總血量約 2.5 倍）。偏離規劃書：灰霧獵殺者的扇形 ×2、祭司的齊射 ×3 公平性閘門擋下沒做；巨像第二階段撲擊 ×3 改單發；獵殺者、祭司沒有召喚、衝鋒、閃離。
 - WP6J.3【提案】：礦工併入蝙蝠與屍鬼，HP 60、經驗 1.6，權重照隻數換算（開局約硬 1.5 倍）；盾衛 HP 240 × 堅甲。偏離：鑽探機甲旋掃 ×2 被閘門擋下改單發。
 - WP6J.5【提案】（`phase-06j-roster.md`）：45 秒間隔只套號角與火盆（圍攻潮等仍 12 秒）；火盆 1:15 起每 150 秒、最多 4；號角沒人理 40 秒沉寂、開始後 40 秒沒守滿算失敗；震波擊退 4、暈眩 1 秒；漸暗戶外 ×0.25、礦坑 ×0.5。
-- WP6E.8【提案】：閃避無敵中被元素招式打到，定身、緩速照樣上身，**持續傷害（燒、毒、侵蝕）不上身**（總量 = 那一下實際受到的傷害 × 比例，無敵時是 0）；迴避照擲。`03-formulas.md` 第 25 節。
+- **WP6J.6 台詞與碑文**（`zh_TW.csv` 的 `NPC_*_LINE_*`、`UI_EVENT_INSCRIPTION_*`；截圖在 `deeps_inscription` 等情境）。【提案】殘碑 1:00 出現、無時限、災主戰中也能讀；圈半徑 3、累計 2.5 秒；碑文停 6 秒。驚嘆號與交付不做（backlog）。
+- WP6E.8【提案】：閃避無敵中被元素招式打到：定身、緩速照樣上身，**持續傷害不上身**（總量照實際受到的傷害算，無敵時 0）；迴避照擲（`03-formulas.md` 第 25 節）。
 
 ## 未決事項
 
@@ -42,9 +44,9 @@
 
 **事件（WP6J.5）**：未練角色打不倒頭目，`avoid_bosses` 讓號角幾乎不出現；未練劍士 3 局全滅（前 1 局活著，種子雜訊大）；`test_boss_duel` 兩項 avoid 進 `KNOWN_GAPS`，6H.5 重跑對戰。
 
-**效能量測的雜訊**：`stress_600` 看各段耗時（`battle_avg_ms`），最低 FPS 每種模式至少跑兩次、每次都記（`phase-06a-data.md`）；前後對照要同一天跑（機器狀態差 10%）。
-
 **情境**：只重跑改到的（全跑基準 2026-11-29）。
+
+**效能量測的雜訊**：`stress_600` 看各段耗時（`battle_avg_ms`），最低 FPS 每種模式至少跑兩次、每次都記（`phase-06a-data.md`）；前後對照要同一天跑（機器狀態差 10%）。
 
 **頭目預讀（試玩）**：身體脈動、起手預告的方形、換階段閃爍與鏡頭震動的辨識度（只看過截圖）。階段門檻：深灰的作廢數字（同一位置的會疊在一起）好不好認；出招中停在門檻上會不會覺得卡。
 

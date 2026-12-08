@@ -30,6 +30,10 @@ const TOTAL_FONT_SIZE: int = 26
 const BUTTON_FONT_SIZE: int = 28
 const DIM_COLOR: Color = Color(0.0, 0.0, 0.0, 0.55)
 const NOTE_COLOR: Color = Color(0.65, 0.66, 0.7)
+## NPC 的進度台詞（SX-43）：標題列下面一行。
+const LINE_FONT_SIZE: int = 22
+const LINE_COLOR: Color = Color(0.85, 0.8, 0.68)
+const NPC_ID: String = "npc_trader"
 const LOCK_COLOR: Color = Color(0.85, 0.45, 0.4)
 const MARK_COLOR: Color = Color(0.45, 0.85, 0.45)
 const LOCKED_MODULATE: Color = Color(1.0, 1.0, 1.0, 0.5)
@@ -49,6 +53,8 @@ var current_page: String = PAGE_SELL
 var current_category: String = Trader.CATEGORY_ALL
 
 var title_label: Label
+## NPC 的進度台詞（HubLines；沒有台詞時隱藏）。
+var line_label: Label
 var currency_label: Label
 var page_buttons: Dictionary[String, Button] = {}
 var sell_page: VBoxContainer
@@ -94,6 +100,7 @@ func _ready() -> void:
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	currency_label = _label(head, ROW_FONT_SIZE)
 	currency_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line_label = _npc_line(column)
 	var tabs: HBoxContainer = HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	column.add_child(tabs)
@@ -136,6 +143,7 @@ func open(
 	worn_by_others = others
 	selection.clear()
 	current_category = Trader.CATEGORY_ALL
+	show_npc_line(line_label, NPC_ID, account)
 	message_label.text = ""
 	confirm_layer.visible = false
 	visible = true
@@ -646,6 +654,21 @@ static func _button(parent: Control, key: String, font_size: int) -> Button:
 	button.add_theme_font_size_override("font_size", font_size)
 	parent.add_child(button)
 	return button
+
+
+## 標題列下面那一行台詞（灰盒：淡金色、會換行）。
+static func _npc_line(parent: Control) -> Label:
+	var label: Label = _label(parent, LINE_FONT_SIZE)
+	label.add_theme_color_override("font_color", LINE_COLOR)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+
+## 依帳號的進度換上這位 NPC 現在的台詞（HubLines）；沒有台詞時隱藏。
+static func show_npc_line(label: Label, npc_id: String, account: Dictionary) -> void:
+	var key: String = HubLines.line_for(GameData.hub, npc_id, account)
+	label.text = TranslationServer.translate(key) if not key.is_empty() else ""
+	label.visible = not key.is_empty()
 
 
 static func _label(parent: Control, font_size: int) -> Label:

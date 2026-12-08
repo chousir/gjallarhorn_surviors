@@ -2,8 +2,9 @@ extends AutoTestScenario
 ## trader_sell（S1.10-02～04、SX-11）：侏儒行商的販賣與購買。
 ## 1. 兩個測試角色：劍士「芙蕾雅行商」（進入時補發初始裝備）與魔法師「洛基」（穿著一件臂環）。倉庫放掉落：
 ##    T1 普通鐵盔、T1 優良鐵靴、T2 史詩護符（鑲一張食腐渡鴉卡）、T2 稀有長劍、洛基穿著的 T1 優良臂環。
-##    收藏：食腐渡鴉 ×3、焚村戰鬼 ×1。帳號碎銀 30、盟約印記 0。
-## 2. 站到行商前 Space → 販賣頁：8 類 + 全部；初始裝備（穿著中）與洛基的臂環鎖定。
+##    收藏：食腐渡鴉 ×3、焚村戰鬼 ×1。帳號碎銀 30、盟約印記 0、已通關灰燼邊疆。
+## 2. 站到行商前 Space → 販賣頁：8 類 + 全部；初始裝備（穿著中）與洛基的臂環鎖定；標題下是通關灰燼邊疆
+##    後的台詞（SX-43）。
 ## 3. 標記：點鐵盔、點渡鴉卡三下（3 張）再右鍵一下（2 張）、點鎖定的初始長劍（不會標記）→ 截圖。
 ## 4. 一鍵標記低於稀有（鐵靴），再點護符 → 販賣 → 確認視窗列出會卸下放回收藏的渡鴉卡 → 截圖。
 ## 5. 確定 → 碎銀與印記加上、三件裝備從倉庫移除、渡鴉卡收藏 3 − 2 + 1 = 2、左上的碎銀更新 → 截圖。
@@ -102,6 +103,7 @@ func _setup_save() -> bool:
 	check(repo.save_character(created), "存測試角色")
 	account["silver"] = START_SILVER
 	account["marks"] = 0
+	account["cleared_maps"] = ["map_ashen_marches"]
 	Session.select_character(created)
 	_uids["starter_sword"] = GearLoadout.uid_in(created, "weapon")
 	check(SaveManager.save_account(), "存帳號檔")
@@ -145,6 +147,8 @@ func _open_trader() -> void:
 		"護符的格子標示鑲著 1 張卡"
 	)
 	check(panel.sell_button.disabled, "沒有標記時販賣停用")
+	check(panel.line_label.visible, "標題下有台詞")
+	check_equal(panel.line_label.text, tr("NPC_TRADER_LINE_ASHEN"), "通關灰燼邊疆後：行商的台詞")
 	await wait_seconds(0.2)
 	await screenshot("01_trader_open")
 

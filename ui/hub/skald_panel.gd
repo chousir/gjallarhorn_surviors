@@ -11,6 +11,7 @@ extends Control
 
 signal changed
 
+const NPC_ID: String = "npc_skald"
 const TAB_UPGRADE: String = "upgrade"
 const TAB_ACHIEVEMENTS: String = "achievements"
 const TABS: PackedStringArray = [TAB_UPGRADE, TAB_ACHIEVEMENTS]
@@ -44,6 +45,8 @@ var achievements: Achievements
 var current_tab: String = TAB_UPGRADE
 
 var title_label: Label
+## NPC 的進度台詞（HubLines；沒有台詞時隱藏）。
+var line_label: Label
 var points_label: Label
 var tab_buttons: Dictionary[String, Button] = {}
 var upgrade_page: VBoxContainer
@@ -81,6 +84,7 @@ func _ready() -> void:
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	points_label = TraderPanel._label(head, ROW_FONT_SIZE)
 	points_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line_label = TraderPanel._npc_line(column)
 	var tabs: HBoxContainer = HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	column.add_child(tabs)
@@ -117,6 +121,7 @@ func open(
 	config = privilege_config
 	achievements = table if table != null else Achievements.from_game_data()
 	_build_achievement_page()
+	TraderPanel.show_npc_line(line_label, NPC_ID, account)
 	message_label.text = ""
 	visible = true
 	select_tab(TAB_UPGRADE)

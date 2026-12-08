@@ -2,7 +2,8 @@ class_name EventHud
 extends Control
 ## 生成導演與事件的畫面提示：
 ## - 公告橫幅：頭目登場、災主降臨、圍攻潮預告、菁英小隊、號角低鳴的出現・開始・結果、
-##   古代火盆的出現・點燃・熄滅（畫面上方三分之一）。
+##   古代火盆的出現・點燃・熄滅、熔角銘文殘碑的出現・讀完（畫面上方三分之一）。讀完時橫幅寫塊數，
+##   那一塊的碑文用小字寫在橫幅下面（detail_label），兩者停留 LORE_DURATION_SCALE 倍的時間。
 ## - 圍攻潮預告期間畫面邊緣閃紅（EventDirector.warning_active）。音效掛點：AudioManager（目前是空殼）。
 ## - 頭目血條：場上有頭目或災主時，在上方計時下面顯示名稱與 HP（災主優先）。不寫屬性與種族
 ##   （2026-12-04 使用者：保留神秘感；在卡片正面揭露，CardFace）。
@@ -33,7 +34,13 @@ const TEXT_KEYS: Dictionary[String, String] = {
 	EventDirector.KIND_BRAZIER_APPEAR: "UI_EVENT_BRAZIER_APPEAR",
 	EventDirector.KIND_BRAZIER_LIT: "UI_EVENT_BRAZIER_LIT",
 	EventDirector.KIND_BRAZIER_OUT: "UI_EVENT_BRAZIER_OUT",
+	EventDirector.KIND_INSCRIPTION_APPEAR: "UI_EVENT_INSCRIPTION_APPEAR",
+	EventDirector.KIND_INSCRIPTION_READ: "UI_EVENT_INSCRIPTION_READ",
 }
+## 第 n 塊殘碑的碑文（n 從 1 起）。
+const INSCRIPTION_TEXT_KEY: String = "UI_EVENT_INSCRIPTION_TEXT_%d"
+## 有碑文的橫幅停留的倍數（要讀完一句話）。
+const LORE_DURATION_SCALE: float = 2.0
 const EDGE_SHADER_CODE: String = """
 shader_type canvas_item;
 uniform float strength = 0.0;
@@ -48,6 +55,9 @@ var banner_label: Label
 var boss_name: Label
 var boss_bar: ProgressBar
 var defense_label: Label
+## 橫幅下面的小字（殘碑的碑文）；目前的文字（測試與情境用）。
+var detail_label: Label
+var detail_text: String = ""
 var edge_flash: ColorRect
 ## 目前橫幅的文字（測試與情境用）。
 var banner_text: String = ""
@@ -98,6 +108,9 @@ func setup(battle: Battle) -> void:
 	defense_label = _label(BOSS_FONT_SIZE, BANNER_COLOR)
 	defense_label.offset_top = BANNER_TOP + BANNER_FONT_SIZE + 24.0
 	add_child(defense_label)
+	detail_label = _label(BOSS_FONT_SIZE, BANNER_COLOR)
+	detail_label.visible = false
+	add_child(detail_label)
 
 
 func sync(delta: float) -> void:
@@ -117,9 +130,12 @@ func sync(delta: float) -> void:
 			banner_label.add_theme_color_override(
 				"font_color", WARNING_COLOR if warning else BANNER_COLOR
 			)
-			_banner_time = _banner_duration
+			detail_text = detail(announcement)
+			detail_label.text = detail_text
+			_banner_time = _banner_duration * (LORE_DURATION_SCALE if detail_text != "" else 1.0)
 	_banner_time = maxf(0.0, _banner_time - delta)
 	banner_label.visible = _banner_time > 0.0
+	detail_label.visible = banner_label.visible and detail_text != ""
 	var events: EventDirector = director.events
 	edge_flash.visible = events.warning_active
 	if events.warning_active:
@@ -127,6 +143,13 @@ func sync(delta: float) -> void:
 		_edge_material.set_shader_parameter("strength", FLASH_ALPHA * pulse)
 	_sync_boss(director)
 	defense_label.visible = events.defense_active
+	# 號角的進度也在橫幅下面時，碑文再往下一行。
+	detail_label.offset_top = (
+		BANNER_TOP
+		+ BANNER_FONT_SIZE
+		+ 24.0
+		+ (BOSS_FONT_SIZE + 16.0 if defense_label.visible else 0.0)
+	)
 	if events.defense_active and not events.defense_started:
 		defense_label.text = (
 			tr("UI_EVENT_DEFENSE_WAITING")
@@ -155,7 +178,17 @@ func describe(announcement: Dictionary) -> String:
 		return text % tr(monster_name_key(id)) if text.contains("%s") else text
 	if kind == EventDirector.KIND_ELITE_SQUAD:
 		return tr(TEXT_KEYS[kind]) % id
+	if kind == EventDirector.KIND_INSCRIPTION_READ:
+		var cap: int = int(_battle.director.events.inscription_config().get("record_cap", 0))
+		return tr(TEXT_KEYS[kind]) % [int(id), cap]
 	return tr(TEXT_KEYS[kind]) if TEXT_KEYS.has(kind) else ""
+
+
+## 橫幅下面的小字：讀完殘碑時是那一塊的碑文；其他公告沒有（空字串）。
+func detail(announcement: Dictionary) -> String:
+	if str(announcement.get("kind", "")) != EventDirector.KIND_INSCRIPTION_READ:
+		return ""
+	return tr(INSCRIPTION_TEXT_KEY % int(str(announcement.get("id", "0"))))
 
 
 static func monster_name_key(monster_id: String) -> String:

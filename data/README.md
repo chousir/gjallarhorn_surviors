@@ -25,7 +25,7 @@
 | `world/maps/map_proving_grounds.json` | 試煉場：`proving`（面板的預設生成距離 `spawn_distance`、數量上限 `max_spawn`、素質與等級上限、測試無敵預設 `test_invincible`）；不寫 `monsters` = 全部怪物 |
 | `world/director.json` | 生成：`spawner`、`director`（同場上限、開場緩衝、災主戰 `calamity`）、`events`（圍城、菁英小隊、號角低鳴 `defense`、火山黑日的古代火盆 `brazier`）、`elites`（菁英的體型、HP、傷害、經驗倍率）、`difficulty`（難度滑桿的倍率範圍）。見下方「出怪與災主戰」 |
 | `world/expeditions.json` | 遠征的地圖清單（順序、建議等級、解鎖條件、掉落的裝備階級）；`proving_grounds`（清單最後一項的試煉場）；`balance.expedition`（`settlement_uses_xp_gain`：經驗加成要不要算進結算的 Base／Job 經驗，false = 只加局內經驗；鍵缺少時 true） |
-| `world/hub.json` | 主城版面與 NPC |
+| `world/hub.json` | 主城版面與 NPC；NPC 的進度台詞 `npcs[].lines`（每句 `{when, text}`，text 是翻譯鍵；條件 `cleared`：地圖 ID、`record_min`：`{key, count}`；取最後一個符合的，照劇情進度排；欄位在 `docs/schema/hub.schema.json`） |
 | `classes/<職業>.json` | 職業：`class`（基礎生命、防禦、初始素質、初始裝備、預設武器、普攻、天賦前可用的技能、頭上要不要顯示施法條 `cast_bars`）與 `passives`（普攻的被動，例如橫掃的扇形角度 `arc_deg`） |
 | `classes/player.json` | `balance.player`：移動速度、碰撞半徑、轉身速度（兩職業共用） |
 | `skills/<職業>/<技能 ID>.json` | 技能：倍率 `base_multiplier`、冷卻 `base_cooldown`、詠唱 `base_cast`、射程 `range`、數量、詞條池 `affix_pool`、新技能卡的品質加成加在哪裡 `quality_stat`（`damage` 倍率、`duration` 持續時間與命中時的異常狀態時間、`strength` 增益的數值）等 |

@@ -317,6 +317,11 @@ UI_EVENT_DEFENSE_WAITING,號角低鳴：走進光圈開始（%d 秒後沉寂）
 UI_EVENT_BRAZIER_APPEAR,黑日遮天：前方有一座熄滅的古代火盆
 UI_EVENT_BRAZIER_LIT,火盆燃起，黑霧散去——強敵循火光而來！
 UI_EVENT_BRAZIER_OUT,古代火盆的餘溫散盡了
+UI_EVENT_INSCRIPTION_APPEAR,前方有一塊刻著盧恩的殘碑：走近解讀
+UI_EVENT_INSCRIPTION_READ,讀完熔角銘文（%d／%d）
+UI_EVENT_INSCRIPTION_TEXT_1,「奉主之令，黃金長角今夜入爐。」
+UI_EVENT_INSCRIPTION_TEXT_2,「長角上的盧恩，與另一支號角出自同一雙手。」
+UI_EVENT_INSCRIPTION_TEXT_3,「爐火三日不熄，金水流盡；鑄者刻下此碑，不敢署名。」
 MONSTER_MOB_RAVEN_NAME,焦翅渡鴉
 MONSTER_MOB_DRAUGR_NAME,灰燼屍鬼
 MONSTER_MOB_TEST_GRUNT_NAME,測試步兵
@@ -454,6 +459,14 @@ NPC_TRADER_DESC,販售精煉用的礦石，也收購你從遠征帶回來的裝�
 NPC_SMITH_DESC,以符文精煉武器與防具。精煉需要礦石（向行商購買）與碎銀；+5 起可能失敗，失敗時裝備與上面的卡片會碎裂消失。
 NPC_SKALD_DESC,記錄同盟的事蹟；達成成就可得傳頌點數，用來提升抽選特權。
 NPC_BEASTMASTER_DESC,照顧與培養同行的寵物：餵食、配件、進化。
+NPC_SKALD_LINE_PROLOGUE,「號角只吹到一半，世界就卡在這場不會結束的黃昏裡。去灰燼那頭平息魔潮吧——你帶回的每一頁殘頁，都會寫進史詩。」
+NPC_SKALD_LINE_DEEPS,「金屑？鐵匠又看花眼了。史詩裡只有一支號角，用不著去翻侏儒的爐灰。」
+NPC_SKALD_LINE_INSCRIPTIONS,「熔角銘文？那只是侏儒仿造的贗品，別浪費時間。」
+NPC_SMITH_LINE_PROLOGUE,「爐火還旺著。帶好鐵回來，我替你把刃口磨亮。」
+NPC_SMITH_LINE_DEEPS,「你從深淵帶回來的爐渣裡混著金屑，成色不是侏儒平常用的料……倒像是一支黃金長角熔掉後留下的。」
+NPC_SMITH_LINE_INSCRIPTIONS,「這刻法……是真品工藝！加拉爾號角原本有一對——那支長角，是被人蓄意丟進熔爐的。」
+NPC_TRADER_LINE_PROLOGUE,「碎銀、礦石、舊貨，什麼都收，什麼都賣——只要你活著回來。」
+NPC_TRADER_LINE_ASHEN,「奇怪，最近在灰燼裡撿到好多跟你們用的一模一樣款式的破舊裝備……是誰留下的？」
 UI_HUB_TALK,與 %s 交談
 UI_HUB_KEY_SPACE,空白鍵
 UI_HUB_CHARACTER,角色

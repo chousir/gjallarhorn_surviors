@@ -21,6 +21,65 @@ const PET_DAMAGE_PREFIXES: PackedStringArray = [
 ]
 
 
+## 主城 NPC 的進度台詞（SX-43）：每句有 text 而且在翻譯表裡；when 只用 HubLines.CONDITIONS，
+## cleared 是存在的地圖、record_min 的 key 合法（Achievements.is_record_key）、count ≥ 1。
+## 熔角銘文的上限（record_cap）也要讀得到：用到 horn_inscriptions 的條件不能超過上限。
+static func hub_line_problems(
+	npcs: Array, map_ids: PackedStringArray, string_keys: Dictionary, inscription_cap: int
+) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	for npc: Variant in npcs:
+		if not npc is Dictionary:
+			continue
+		var npc_id: String = str((npc as Dictionary).get(HubLines.KEY_ID, ""))
+		var lines: Variant = (npc as Dictionary).get(HubLines.KEY_LINES, [])
+		if not lines is Array:
+			problems.append("%s：lines 不是陣列" % npc_id)
+			continue
+		for k: int in (lines as Array).size():
+			var label: String = "%s 第 %d 句" % [npc_id, k + 1]
+			var line: Variant = (lines as Array)[k]
+			if not line is Dictionary:
+				problems.append("%s：不是物件" % label)
+				continue
+			var text: String = str((line as Dictionary).get(HubLines.KEY_TEXT, ""))
+			if text.is_empty() or not string_keys.has(text):
+				problems.append("%s：text「%s」不在翻譯表" % [label, text])
+			var when: Variant = (line as Dictionary).get(HubLines.KEY_WHEN, {})
+			if not when is Dictionary:
+				problems.append("%s：when 不是物件" % label)
+				continue
+			problems.append_array(_when_problems(label, when, map_ids, inscription_cap))
+	return problems
+
+
+static func _when_problems(
+	label: String, when: Dictionary, map_ids: PackedStringArray, inscription_cap: int
+) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	for condition: Variant in when:
+		var name: String = str(condition)
+		if not HubLines.CONDITIONS.has(name):
+			problems.append("%s：不認得的條件 %s" % [label, name])
+		elif name == HubLines.WHEN_CLEARED:
+			if not map_ids.has(str(when[condition])):
+				problems.append("%s：cleared 的地圖 %s 不存在" % [label, when[condition]])
+		else:
+			var need: Variant = when[condition]
+			if not need is Dictionary:
+				problems.append("%s：record_min 不是物件" % label)
+				continue
+			var key: String = str((need as Dictionary).get(HubLines.KEY_RECORD, ""))
+			var count: int = int((need as Dictionary).get(HubLines.KEY_COUNT, 0))
+			if not Achievements.is_record_key(key):
+				problems.append("%s：紀錄 key %s 不合法" % [label, key])
+			if count < 1:
+				problems.append("%s：count 要 ≥ 1" % label)
+			if key == Achievements.RECORD_INSCRIPTIONS and count > inscription_cap:
+				problems.append("%s：銘文要 %d 塊，但上限只有 %d" % [label, count, inscription_cap])
+	return problems
+
+
 ## 寶箱道具的組別（S1.6-02 的同性質道具）：每件都有合法的 group；加同一個 stat 的道具必須同組。
 static func item_group_problems(items: Array) -> PackedStringArray:
 	var problems: PackedStringArray = []

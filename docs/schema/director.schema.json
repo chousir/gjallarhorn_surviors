@@ -37,7 +37,7 @@
 					"properties": {}
 				},
 				"events": {
-					"description": "波次事件：圍攻潮、菁英小隊、號角低鳴（defense）、火山黑日的古代火盆（brazier）。圍攻潮與菁英小隊是引擎類；號角與火盆逐欄記載（SX-42）。",
+					"description": "波次事件：圍攻潮、菁英小隊、號角低鳴（defense）、火山黑日的古代火盆（brazier）、熔角銘文殘碑（inscription）。圍攻潮與菁英小隊是引擎類；號角與火盆逐欄記載（SX-42），殘碑也是（SX-43）。",
 					"type": "object",
 					"required": [],
 					"properties": {
@@ -316,6 +316,82 @@
 									"description": "點燃後菁英的 HP 再乘的倍率。",
 									"x-unit": "倍",
 									"x-impact": "調高 → 火盆菁英更難打。",
+									"type": "number",
+									"minimum": 0
+								}
+							}
+						},
+						"inscription": {
+							"description": "熔角銘文殘碑（SX-43）：有登入角色、地圖在 maps、帳號讀過的塊數未滿 record_cap 時，每局放一塊；讀完寫進帳號紀錄 horn_inscriptions 並立刻存檔。不給戰鬥獎勵、不受戰利品開關與事件間隔影響。沒有這一段 = 不放殘碑。",
+							"x-spec": "SX-43",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"maps",
+								"record_cap",
+								"first_time",
+								"distance_min",
+								"distance_max",
+								"radius",
+								"read_time"
+							],
+							"properties": {
+								"maps": {
+									"description": "會放殘碑的地圖 ID。",
+									"type": "array",
+									"items": {
+										"description": "地圖 ID。",
+										"type": "string"
+									}
+								},
+								"record_cap": {
+									"description": "帳號最多記幾塊（讀滿後不再放；NPC 台詞的條件也看這個數）。",
+									"x-unit": "塊",
+									"type": "integer",
+									"minimum": 1
+								},
+								"first_time": {
+									"description": "殘碑出現的時間（找不到空地時每秒再試）。",
+									"x-unit": "秒",
+									"x-impact": "調低 → 開局不久就看得到；調高 → 撐過前段才拿得到。",
+									"type": "number",
+									"minimum": 0
+								},
+								"fan_deg": {
+									"description": "落點在玩家移動方向前方多寬的扇形（同火盆）。",
+									"x-unit": "度",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 360
+								},
+								"distance_min": {
+									"description": "落點離玩家的最近距離。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"distance_max": {
+									"description": "落點離玩家的最遠距離。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"clearance": {
+									"description": "落點離障礙物、地圖邊緣、礦車軌道至少多遠。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"radius": {
+									"description": "解讀圈的半徑：玩家在圈內才累計。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"read_time": {
+									"description": "在圈內累計幾秒讀完（進出不歸零）。",
+									"x-unit": "秒",
+									"x-impact": "調高 → 要在怪群裡停留更久。",
 									"type": "number",
 									"minimum": 0
 								}

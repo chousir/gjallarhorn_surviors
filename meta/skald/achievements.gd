@@ -8,7 +8,7 @@ extends RefCounted
 ## - 達成後不自動發點數：到吟遊史官「領取」，每個成就一次（帳號檔 achievements[ID] = 1），
 ##   傳頌點數加進 saga_points。
 ## - 紀錄的寫入點：遠征結算（擊殺、首殺、Job 等級、拿到的卡片；Session.settle_expedition）、
-##   精煉成功（Hub）。舊存檔沒有紀錄：sync 從角色檔與卡片收藏補回 Job 等級與卡片種類。
+##   精煉成功（Hub）、讀完熔角銘文殘碑（Arena，當下存檔）。舊存檔沒有紀錄：sync 從角色檔與卡片收藏補回 Job 等級與卡片種類。
 ## - 「剛達成」的通知：事件前後各取一次 reached_ids，差集就是新達成的（newly_reached）。
 
 const KEY_RECORDS: String = "records"
@@ -19,6 +19,12 @@ const KEY_CLEARED: String = "cleared_maps"
 const RECORD_KILLS: String = "kills"
 const RECORD_REFINES: String = "refines"
 const RECORD_JOB_LEVEL: String = "job_level"
+## 讀過的熔角銘文殘碑（SX-43；上限在 events.inscription.record_cap）。
+const RECORD_INSCRIPTIONS: String = "horn_inscriptions"
+## 合法的紀錄 key（另有 SLAIN_PREFIX、CARD_PREFIX 開頭的）；NPC 台詞的條件只能用這些。
+const RECORD_KEYS: PackedStringArray = [
+	RECORD_KILLS, RECORD_REFINES, RECORD_JOB_LEVEL, RECORD_INSCRIPTIONS
+]
 const SLAIN_PREFIX: String = "slain:"
 const CARD_PREFIX: String = "card:"
 
@@ -123,6 +129,21 @@ static func record_cards(account: Dictionary, card_ids: Array) -> void:
 		var id: String = str(card_id)
 		if not id.is_empty():
 			max_record(account, CARD_PREFIX + id, 1)
+
+
+## 讀完一塊熔角銘文殘碑：加一，最多 cap；回傳加完的塊數。
+static func record_inscription(account: Dictionary, cap: int) -> int:
+	max_record(account, RECORD_INSCRIPTIONS, mini(record_of(account, RECORD_INSCRIPTIONS) + 1, cap))
+	return record_of(account, RECORD_INSCRIPTIONS)
+
+
+## key 是不是合法的紀錄 key。
+static func is_record_key(key: String) -> bool:
+	return (
+		RECORD_KEYS.has(key)
+		or (key.begins_with(SLAIN_PREFIX) and key.length() > SLAIN_PREFIX.length())
+		or (key.begins_with(CARD_PREFIX) and key.length() > CARD_PREFIX.length())
+	)
 
 
 ## 精煉成功一次。

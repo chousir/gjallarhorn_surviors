@@ -21,6 +21,12 @@ extends RefCounted
 ##   fan_deg 的扇形、distance_min～max 處放一座未點燃的火盆（每局最多 max_count 座），lifetime 秒沒點燃
 ##   就熄滅。在 light_radius 圈內累計 light_time 秒（進出不歸零）點燃，在 elite_distance_min～max 外
 ##   生一隻菁英（HP 再 × elite_hp_multiplier）。玩家在未點燃的火盆 dim_radius 內時天色變暗（darkness_target）。
+## - 熔角銘文殘碑（SX-43）：只在 Arena 打開時（arm_inscription：有登入角色、地圖在 inscription.maps、帳號紀錄
+##   未滿 record_cap）每局放一塊：inscription.first_time 起，落點同火盆（pick_ahead，避開軌道）。在 radius
+##   圈內累計 read_time 秒（進出不歸零）就讀完，公告 inscription_read（id 是讀完後的塊數）；寫紀錄與存檔由
+##   Arena 負責。不給戰鬥獎勵、不受戰利品開關與事件間隔影響、不推遲其他事件，halt() 後（災主戰）
+##   仍留在場上、照常可讀（SpawnDirector 在災主戰中只呼叫 step_inscription）。
+##   位置用自己的亂數（arm_inscription 給的種子），不動世界亂數。
 ## 菁英小隊、號角、火盆的獎勵是寶箱，所以只在戰利品開啟時發動。號角（進行中）、菁英小隊不同時進行，
 ## 和圍攻潮相隔 min_gap 秒以上（不然順延）；號角與火盆的出現彼此相隔 dynamic_gap 秒以上。
 ## 事件的亂數用 Battle 的世界亂數（菁英用戰利品亂數）。不依賴場景樹。
@@ -37,6 +43,8 @@ const KIND_DEFENSE_APPEAR: String = "defense_appear"
 const KIND_BRAZIER_APPEAR: String = "brazier_appear"
 const KIND_BRAZIER_LIT: String = "brazier_lit"
 const KIND_BRAZIER_OUT: String = "brazier_out"
+const KIND_INSCRIPTION_APPEAR: String = "inscription_appear"
+const KIND_INSCRIPTION_READ: String = "inscription_read"
 ## events.min_gap 沒寫時：兩個事件之間至少隔幾秒。
 const DEFAULT_MIN_GAP: float = 12.0
 ## 圍攻潮一圈最多試幾圈（每圈往外 ring_depth）。
@@ -89,6 +97,15 @@ var braziers_placed: int = 0
 var braziers_lit: int = 0
 var braziers_out: int = 0
 var brazier_elites: int = 0
+## 熔角銘文殘碑：是否要放（arm_inscription）、是否在場上、位置、已讀的秒數、讀完了沒有、
+## 開局時帳號已有的塊數、下一次嘗試放置的時間。
+var inscription_armed: bool = false
+var inscription_active: bool = false
+var inscription_point: Vector2 = Vector2.INF
+var inscription_progress: float = 0.0
+var inscription_read: bool = false
+var inscriptions_before: int = 0
+var next_inscription_at: float = INF
 
 var _director: WeakRef
 var _quiet: float = 0.0
@@ -96,6 +113,8 @@ var _siege: Dictionary = {}
 var _squad: Dictionary = {}
 var _defense: Dictionary = {}
 var _brazier: Dictionary = {}
+var _inscription: Dictionary = {}
+var _inscription_rng: Rng
 var _defense_backlog: float = 0.0
 var _last_event_at: float = -INF
 var _last_dynamic_at: float = -INF
@@ -111,6 +130,7 @@ func _init(config: Dictionary, director: SpawnDirector) -> void:
 	_squad = _sub(config, "elite_squad")
 	_defense = _sub(config, "defense")
 	_brazier = _sub(config, "brazier")
+	_inscription = _sub(config, "inscription")
 	_min_gap = float(config.get("min_gap", DEFAULT_MIN_GAP))
 	_dynamic_gap = float(config.get("dynamic_gap", 0.0))
 	next_siege_at = float(_siege.get("first_time", INF))
@@ -147,6 +167,8 @@ func step(battle: Battle, delta: float, view: ViewFrame) -> void:
 		_step_defense(battle, director, delta, now, view)
 	if not brazier_points.is_empty():
 		_step_braziers(battle, director, delta, now, view)
+	if inscription_armed:
+		step_inscription(battle, delta)
 	if not battle.loot_enabled:
 		return
 	if now >= next_squad_at:
@@ -187,6 +209,35 @@ func halt() -> void:
 	for k: int in range(brazier_points.size() - 1, -1, -1):
 		if brazier_lit[k] == 0:
 			_remove_brazier(k)
+
+
+## 這一局要放一塊殘碑（Arena 判斷過 wants_inscription 才呼叫）。recorded：帳號已有的塊數；seed_value：放置用的亂數種子。
+## 資料沒有 inscription 時不做事。
+func arm_inscription(recorded: int, seed_value: int) -> void:
+	if _inscription.is_empty():
+		return
+	inscription_armed = true
+	inscriptions_before = recorded
+	_inscription_rng = Rng.new(seed_value)
+	next_inscription_at = float(_inscription.get("first_time", 0.0))
+
+
+## 這張地圖、帳號已有 recorded 塊時，這一局要不要放殘碑（events 是平衡區段 events）。
+static func wants_inscription(events: Dictionary, map_id: String, recorded: int) -> bool:
+	var config: Dictionary = _sub(events, "inscription")
+	if config.is_empty():
+		return false
+	var maps: Variant = config.get("maps", [])
+	return (
+		maps is Array
+		and (maps as Array).has(map_id)
+		and recorded < int(config.get("record_cap", 0))
+	)
+
+
+## 殘碑的設定（顯示用：圈半徑、讀完要幾秒、上限）。
+func inscription_config() -> Dictionary:
+	return _inscription
 
 
 ## 天色該暗多少（0～1）：玩家在未點燃的火盆 dim_radius 內時 1，否則 0。Arena 依此漸變光照。
@@ -475,6 +526,42 @@ func _brazier_elite(
 	brazier_elites += 1
 
 
+## 殘碑的放置與解讀（災主戰中其他事件停了，殘碑照常；SpawnDirector 另外呼叫）。
+func step_inscription(battle: Battle, delta: float) -> void:
+	if inscription_read:
+		return
+	var director: SpawnDirector = _director.get_ref()
+	var now: float = director.elapsed
+	if not inscription_active:
+		if now < next_inscription_at:
+			return
+		var point: Vector2 = pick_ahead(
+			battle,
+			deg_to_rad(float(_inscription.get("fan_deg", 360.0))) * 0.5,
+			float(_inscription.get("distance_min", 0.0)),
+			float(_inscription.get("distance_max", 0.0)),
+			float(_inscription.get("clearance", 1.0)),
+			_inscription_rng
+		)
+		if not point.is_finite():
+			next_inscription_at = now + 1.0
+			return
+		inscription_active = true
+		inscription_point = point
+		director.announce(KIND_INSCRIPTION_APPEAR, KIND_INSCRIPTION_APPEAR)
+		return
+	if (
+		battle.motor.position.distance_to(inscription_point)
+		<= float(_inscription.get("radius", 0.0))
+	):
+		inscription_progress += delta
+	if inscription_progress >= float(_inscription.get("read_time", 0.0)):
+		inscription_active = false
+		inscription_read = true
+		var total: int = mini(inscriptions_before + 1, int(_inscription.get("record_cap", 0)))
+		director.announce(KIND_INSCRIPTION_READ, str(total))
+
+
 func _remove_brazier(k: int) -> void:
 	brazier_points.remove_at(k)
 	brazier_lit.remove_at(k)
@@ -483,17 +570,23 @@ func _remove_brazier(k: int) -> void:
 
 
 ## 玩家移動方向（facing）前方、半角 half_angle 的扇形裡，距離 distance_min～max 的空地：在地圖內留 clearance、
-## 不壓障礙物、走得到，也不在礦車軌道上。找不到時回傳 Vector2.INF。
+## 不壓障礙物、走得到，也不在礦車軌道上。找不到時回傳 Vector2.INF。rng 沒給時用世界亂數。
 static func pick_ahead(
-	battle: Battle, half_angle: float, distance_min: float, distance_max: float, clearance: float
+	battle: Battle,
+	half_angle: float,
+	distance_min: float,
+	distance_max: float,
+	clearance: float,
+	rng: Rng = null
 ) -> Vector2:
+	var random: Rng = rng if rng != null else battle.rng
 	var facing: Vector2 = battle.motor.facing
 	if facing.length_squared() < 1e-6:
 		facing = Vector2.DOWN
 	var heading: float = facing.angle()
 	for attempt: int in DEFENSE_ATTEMPTS:
-		var angle: float = heading + battle.rng.randf_range(-half_angle, half_angle)
-		var distance: float = battle.rng.randf_range(distance_min, distance_max)
+		var angle: float = heading + random.randf_range(-half_angle, half_angle)
+		var distance: float = random.randf_range(distance_min, distance_max)
 		var point: Vector2 = battle.motor.position + Vector2.RIGHT.rotated(angle) * distance
 		if (
 			battle.map.bounds.grow(-clearance).has_point(point)

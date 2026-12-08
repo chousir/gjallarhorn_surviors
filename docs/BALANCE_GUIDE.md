@@ -450,7 +450,7 @@ data/world/director.json：生成、波次事件、菁英、難度滑桿。菁�
 | `balance` | 物件 | 平衡區段。 |  |  |  |  |
 | `balance.spawner` | 物件 | 怪物生成（位置、場上上限、回收）。引擎類。 |  |  |  |  |
 | `balance.director` | 物件 | 生成導演（波次的節奏）。引擎類。 |  |  |  |  |
-| `balance.events` | 物件 | 波次事件：圍攻潮、菁英小隊、號角低鳴（defense）、火山黑日的古代火盆（brazier）。圍攻潮與菁英小隊是引擎類；號角與火盆逐欄記載（SX-42）。 |  |  |  |  |
+| `balance.events` | 物件 | 波次事件：圍攻潮、菁英小隊、號角低鳴（defense）、火山黑日的古代火盆（brazier）、熔角銘文殘碑（inscription）。圍攻潮與菁英小隊是引擎類；號角與火盆逐欄記載（SX-42），殘碑也是（SX-43）。 |  |  |  |  |
 | `balance.events.quiet_around_boss` | 數字 | 頭目或災主登場的前後幾秒內不發動圍攻潮與事件（順延）。 | 秒 | ≥ 0 |  |  |
 | `balance.events.min_gap` | 數字 | 圍攻潮、菁英小隊、號角之間至少隔幾秒（沒寫 = 12）。 | 秒 | ≥ 0 | 調高 → 事件更分散、總數變少。 |  |
 | `balance.events.dynamic_gap` | 數字 | 號角與火盆的出現彼此至少隔幾秒（story.md 的全域冷卻；沒寫 = 0）。 | 秒 | ≥ 0 | 調高 → 號角與火盆更少重疊，也可能被擠到更晚。 |  |
@@ -495,6 +495,16 @@ data/world/director.json：生成、波次事件、菁英、難度滑桿。菁�
 | `balance.events.brazier.elite_distance_min` | 數字 | 點燃後菁英離火盆的最近距離。 | 公尺 | ≥ 0 |  |  |
 | `balance.events.brazier.elite_distance_max` | 數字 | 點燃後菁英離火盆的最遠距離。 | 公尺 | ≥ 0 |  |  |
 | `balance.events.brazier.elite_hp_multiplier` | 數字 | 點燃後菁英的 HP 再乘的倍率。 | 倍 | ≥ 0 | 調高 → 火盆菁英更難打。 |  |
+| `balance.events.inscription` | 物件 | 熔角銘文殘碑（SX-43）：有登入角色、地圖在 maps、帳號讀過的塊數未滿 record_cap 時，每局放一塊；讀完寫進帳號紀錄 horn_inscriptions 並立刻存檔。不給戰鬥獎勵、不受戰利品開關與事件間隔影響。沒有這一段 = 不放殘碑。 |  |  |  | SX-43 |
+| `balance.events.inscription.maps` | 陣列 | 會放殘碑的地圖 ID。 |  |  |  |  |
+| `balance.events.inscription.record_cap` | 整數 | 帳號最多記幾塊（讀滿後不再放；NPC 台詞的條件也看這個數）。 | 塊 | ≥ 1 |  |  |
+| `balance.events.inscription.first_time` | 數字 | 殘碑出現的時間（找不到空地時每秒再試）。 | 秒 | ≥ 0 | 調低 → 開局不久就看得到；調高 → 撐過前段才拿得到。 |  |
+| `balance.events.inscription.fan_deg` | 數字 | 落點在玩家移動方向前方多寬的扇形（同火盆）。 | 度 | 0～360 |  |  |
+| `balance.events.inscription.distance_min` | 數字 | 落點離玩家的最近距離。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.inscription.distance_max` | 數字 | 落點離玩家的最遠距離。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.inscription.clearance` | 數字 | 落點離障礙物、地圖邊緣、礦車軌道至少多遠。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.inscription.radius` | 數字 | 解讀圈的半徑：玩家在圈內才累計。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.inscription.read_time` | 數字 | 在圈內累計幾秒讀完（進出不歸零）。 | 秒 | ≥ 0 | 調高 → 要在怪群裡停留更久。 |  |
 | `balance.elites` | 物件 | 菁英：每種一般怪的強化版，死亡時掉寶箱（D-13、14.1 節）。 |  |  |  |  |
 | `balance.elites.scale` | 數字 | 體型倍率（外觀與碰撞半徑；碰撞不超過一般怪的最大半徑）。 |  | ≥ 0 |  |  |
 | `balance.elites.hp_multiplier` | 數字 | HP 倍率（× 原本那種怪）。 |  | ≥ 0 | 調高 → 菁英更難打，寶箱來得更慢。 |  |
@@ -623,6 +633,43 @@ data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神
 | `balance.gods.max_refine` | 整數 | 神祇最多精煉幾次。 |  | ≥ 0 |  |  |
 | `balance.gods.chest_weight_total` | 數字 | 寶箱卡池裡所有神祇卡（轉化、一般、雙效）合計的權重，和道具的 item_weight 直接相比（不乘 item_weight）。先平均分給這一刻可出的神祇，再平均分給該神祇的詞條；專注的神祇再 ×3。 |  | ≥ 0 | 調高 → 寶箱更常出神祇卡；1 = 和一件道具相同。 | SX-07 |
 | `balance.gods.max_per_chest` | 整數 | 同一個寶箱的卡最多幾張是神祇卡（抽滿後只從道具抽）。 |  | ≥ 0 |  | SX-07 |
+
+### 主城
+
+data/world/hub.json：號角堡・盟誓廣場的版面、NPC 站位與外觀、互動半徑、NPC 的進度台詞（SX-43）。引擎與呈現類；版面的格式同遠征地圖（04-architecture.md 第 9 節），只記最上層。
+
+- 資料檔：`data/world/hub.json`；schema：`docs/schema/hub.schema.json`
+- 規格：S1.4-05
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `id` | 字串 | 主城 ID（hub_ 前綴）。 |  |  |  |  |
+| `interact_radius` | 數字 | 玩家離 NPC 多近可以交談。 | 公尺 | ≥ 0 |  |  |
+| `npc_radius` | 數字 | NPC 身體的半徑（擋住玩家）。 | 公尺 | ≥ 0 |  |  |
+| `camera` | 物件 | 主城鏡頭：覆寫 camera 平衡區段的同名欄位（其他欄位同 data/engine/camera.json）。 |  |  |  |  |
+| `camera.distance` | 數字 | 鏡頭距離。 | 公尺 | ≥ 0 |  |  |
+| `ground` | 物件 | 地面的灰盒顏色與格線。 |  |  |  |  |
+| `ground.base_color` | 字串 | 地面底色（十六進位色碼）。 |  |  |  |  |
+| `ground.line_color` | 字串 | 格線顏色（十六進位色碼）。 |  |  |  |  |
+| `ground.grid_step` | 數字 | 格線間距。 | 公尺 | ≥ 0 |  |  |
+| `layout` | 物件 | 版面：邊界、格子大小、出生點、障礙物（格式同遠征地圖）。 |  |  |  |  |
+| `npcs` | 陣列 | NPC 清單（順序就是資料順序；一樣近時取前面的）。 |  |  |  |  |
+| `npcs[].id` | 字串 | NPC ID（npc_ 前綴）；名稱與說明的翻譯鍵是 NPC_<ID>_NAME／_DESC。 |  |  |  |  |
+| `npcs[].service` | 選項 | 交談後打開的功能；沒寫 = 即將開放。 |  | `expedition`、`trader`、`smith`、`skald`、`beastmaster`、`coming_soon` |  |  |
+| `npcs[].position` | 陣列 | 站位（XZ）。 |  | 2 筆 |  |  |
+| `npcs[].facing` | 陣列 | 面向（XZ；沒寫 = 面向鏡頭）。 |  | 2 筆 |  |  |
+| `npcs[].gender` | 字串 | 外觀的性別 ID（appearance.json）。 |  |  |  |  |
+| `npcs[].appearance` | 物件 | 外觀。 |  |  |  |  |
+| `npcs[].appearance.hair` | 整數 | 髮型索引。 |  | ≥ 0 |  |  |
+| `npcs[].appearance.hair_color` | 字串 | 髮色（十六進位色碼）。 |  |  |  |  |
+| `npcs[].appearance.outfit_color` | 字串 | 服裝顏色（十六進位色碼）。 |  |  |  |  |
+| `npcs[].lines` | 陣列 | 進度台詞（SX-43）：功能視窗標題列下面一行。取最後一個符合條件的，所以照劇情進度排。 |  |  |  |  |
+| `npcs[].lines[].when` | 物件 | 條件（寫了幾個就要全部符合；沒寫 = 永遠符合，給序章用）。 |  |  |  |  |
+| `npcs[].lines[].when.cleared` | 字串 | 帳號通關過這張地圖（地圖 ID）。 |  |  |  |  |
+| `npcs[].lines[].when.record_min` | 物件 | 帳號紀錄至少到這個數。 |  |  |  |  |
+| `npcs[].lines[].when.record_min.key` | 字串 | 紀錄 key（Achievements.RECORD_KEYS，或 slain:／card: 開頭）。 |  |  |  |  |
+| `npcs[].lines[].when.record_min.count` | 整數 | 至少多少。 |  | ≥ 1 |  |  |
+| `npcs[].lines[].text` | 字串 | 台詞的翻譯鍵（zh_TW.csv）。 |  |  |  |  |
 
 ### 升級卡
 
@@ -1253,6 +1300,8 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 
 ### `data/world/hub.json`
 
+主城（號角堡・盟誓廣場）：版面、NPC 站位與外觀、互動半徑、NPC 的進度台詞（SX-43）。
+
 | 欄位 | 型別 |
 | --- | --- |
 | `id` | 字串 |
@@ -1287,6 +1336,9 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `npcs[].appearance.hair` | 數字 |
 | `npcs[].appearance.hair_color` | 字串 |
 | `npcs[].appearance.outfit_color` | 字串 |
+| `npcs[].lines` | 陣列（物件） |
+| `npcs[].lines[].text` | 字串 |
+| `npcs[].lines[].when` | 物件 |
 
 ## 3. 資料檔一覽
 
@@ -1355,7 +1407,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/talents/swordsman.json` | `branches`、`nodes` | — | — |
 | `data/world/director.json` | — | `spawner`、`director`、`events`、`elites`、`difficulty` | director.schema.json |
 | `data/world/expeditions.json` | `maps`、`proving_grounds` | `expedition` | — |
-| `data/world/hub.json` | `id`、`interact_radius`、`npc_radius`、`camera`、`ground`、`layout`、`npcs` | — | — |
+| `data/world/hub.json` | `_doc`、`id`、`interact_radius`、`npc_radius`、`camera`、`ground`、`layout`、`npcs` | — | hub.schema.json |
 | `data/world/maps/map_ashen_marches.json` | `id`、`name`、`monsters`、`hazards`、`bosses`、`waves`、`layout` | — | — |
 | `data/world/maps/map_nidavellir_deeps.json` | `id`、`name`、`rules`、`hazards`、`monsters`、`bosses`、`waves`、`lighting`、`greybox_colors`、`layout` | — | — |
 | `data/world/maps/map_proving_grounds.json` | `id`、`name`、`proving_grounds`、`proving`、`lighting`、`layout` | — | — |

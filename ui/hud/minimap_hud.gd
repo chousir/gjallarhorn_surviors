@@ -38,6 +38,9 @@ const ELITE_MARK: float = 4.0
 const BOSS_MARK: float = 8.0
 const DROP_MARK: float = 6.0
 const BRAZIER_MARK: float = 7.0
+## 熔角銘文殘碑：金色直立長方形（碑形）。
+const INSCRIPTION_COLOR: Color = Color(1.0, 0.8, 0.35)
+const INSCRIPTION_MARK: Vector2 = Vector2(6.0, 11.0)
 ## 標記離邊緣的距離：範圍外的寶箱與頭目夾在邊緣上（看得出方向）。
 const EDGE_INSET: float = 6.0
 ## 種類 → 標記（_type_marks 的值）。
@@ -55,6 +58,8 @@ var elite_points: PackedVector2Array = []
 var boss_points: PackedVector2Array = []
 ## 未點燃的古代火盆。
 var brazier_points: PackedVector2Array = []
+## 還沒讀的熔角銘文殘碑（沒有時是空的）。
+var inscription_points: PackedVector2Array = []
 ## 地上的裝備與卡片（位置與顏色）。
 var drop_points: PackedVector2Array = []
 var drop_colors: PackedColorArray = []
@@ -158,8 +163,11 @@ func collect_markers() -> void:
 	elite_points.clear()
 	boss_points.clear()
 	brazier_points.clear()
+	inscription_points.clear()
 	if _battle.director != null:
 		var events: EventDirector = _battle.director.events
+		if events.inscription_active:
+			inscription_points.append(events.inscription_point)
 		for k: int in events.brazier_points.size():
 			if events.brazier_lit[k] == 0:
 				brazier_points.append(events.brazier_points[k])
@@ -236,6 +244,12 @@ func _draw() -> void:
 		draw_colored_polygon(triangle, BRAZIER_COLOR)
 		triangle.append(triangle[0])
 		draw_polyline(triangle, Color.BLACK, 1.5)
+	for point: Vector2 in inscription_points:
+		var stele: Rect2 = Rect2(
+			_clamp_inside(_to_map(point)) - INSCRIPTION_MARK * 0.5, INSCRIPTION_MARK
+		)
+		draw_rect(stele, INSCRIPTION_COLOR)
+		draw_rect(stele, Color.BLACK, false, 1.5)
 	for point: Vector2 in boss_points:
 		draw_circle(_clamp_inside(_to_map(point)), BOSS_MARK, BOSS_COLOR)
 	_draw_view()

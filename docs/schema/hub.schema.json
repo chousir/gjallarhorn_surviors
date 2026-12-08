@@ -1,0 +1,210 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "主城",
+	"description": "data/world/hub.json：號角堡・盟誓廣場的版面、NPC 站位與外觀、互動半徑、NPC 的進度台詞（SX-43）。引擎與呈現類；版面的格式同遠征地圖（04-architecture.md 第 9 節），只記最上層。",
+	"x-data": [
+		"data/world/hub.json"
+	],
+	"x-spec": "S1.4-05",
+	"type": "object",
+	"additionalProperties": false,
+	"required": [
+		"id",
+		"interact_radius",
+		"npc_radius",
+		"layout",
+		"npcs"
+	],
+	"properties": {
+		"id": {
+			"description": "主城 ID（hub_ 前綴）。",
+			"type": "string"
+		},
+		"interact_radius": {
+			"description": "玩家離 NPC 多近可以交談。",
+			"x-unit": "公尺",
+			"type": "number",
+			"minimum": 0
+		},
+		"npc_radius": {
+			"description": "NPC 身體的半徑（擋住玩家）。",
+			"x-unit": "公尺",
+			"type": "number",
+			"minimum": 0
+		},
+		"camera": {
+			"description": "主城鏡頭：覆寫 camera 平衡區段的同名欄位（其他欄位同 data/engine/camera.json）。",
+			"type": "object",
+			"additionalProperties": true,
+			"required": [],
+			"properties": {
+				"distance": {
+					"description": "鏡頭距離。",
+					"x-unit": "公尺",
+					"type": "number",
+					"minimum": 0
+				}
+			}
+		},
+		"ground": {
+			"description": "地面的灰盒顏色與格線。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": [],
+			"properties": {
+				"base_color": {
+					"description": "地面底色（十六進位色碼）。",
+					"type": "string"
+				},
+				"line_color": {
+					"description": "格線顏色（十六進位色碼）。",
+					"type": "string"
+				},
+				"grid_step": {
+					"description": "格線間距。",
+					"x-unit": "公尺",
+					"type": "number",
+					"minimum": 0
+				}
+			}
+		},
+		"layout": {
+			"description": "版面：邊界、格子大小、出生點、障礙物（格式同遠征地圖）。",
+			"type": "object"
+		},
+		"npcs": {
+			"description": "NPC 清單（順序就是資料順序；一樣近時取前面的）。",
+			"type": "array",
+			"items": {
+				"$ref": "#/definitions/npc"
+			}
+		}
+	},
+	"definitions": {
+		"npc": {
+			"description": "一位 NPC。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"id",
+				"position"
+			],
+			"properties": {
+				"id": {
+					"description": "NPC ID（npc_ 前綴）；名稱與說明的翻譯鍵是 NPC_<ID>_NAME／_DESC。",
+					"type": "string"
+				},
+				"service": {
+					"description": "交談後打開的功能；沒寫 = 即將開放。",
+					"type": "string",
+					"enum": [
+						"expedition",
+						"trader",
+						"smith",
+						"skald",
+						"beastmaster",
+						"coming_soon"
+					]
+				},
+				"position": {
+					"description": "站位（XZ）。",
+					"type": "array",
+					"minItems": 2,
+					"maxItems": 2,
+					"items": {
+						"description": "座標分量（X、Z）。",
+						"type": "number"
+					}
+				},
+				"facing": {
+					"description": "面向（XZ；沒寫 = 面向鏡頭）。",
+					"type": "array",
+					"minItems": 2,
+					"maxItems": 2,
+					"items": {
+						"description": "座標分量（X、Z）。",
+						"type": "number"
+					}
+				},
+				"gender": {
+					"description": "外觀的性別 ID（appearance.json）。",
+					"type": "string"
+				},
+				"appearance": {
+					"description": "外觀。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": [],
+					"properties": {
+						"hair": {
+							"description": "髮型索引。",
+							"type": "integer",
+							"minimum": 0
+						},
+						"hair_color": {
+							"description": "髮色（十六進位色碼）。",
+							"type": "string"
+						},
+						"outfit_color": {
+							"description": "服裝顏色（十六進位色碼）。",
+							"type": "string"
+						}
+					}
+				},
+				"lines": {
+					"description": "進度台詞（SX-43）：功能視窗標題列下面一行。取最後一個符合條件的，所以照劇情進度排。",
+					"type": "array",
+					"items": {
+						"$ref": "#/definitions/line"
+					}
+				}
+			}
+		},
+		"line": {
+			"description": "一句台詞。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"text"
+			],
+			"properties": {
+				"when": {
+					"description": "條件（寫了幾個就要全部符合；沒寫 = 永遠符合，給序章用）。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": [],
+					"properties": {
+						"cleared": {
+							"description": "帳號通關過這張地圖（地圖 ID）。",
+							"type": "string"
+						},
+						"record_min": {
+							"description": "帳號紀錄至少到這個數。",
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"key",
+								"count"
+							],
+							"properties": {
+								"key": {
+									"description": "紀錄 key（Achievements.RECORD_KEYS，或 slain:／card: 開頭）。",
+									"type": "string"
+								},
+								"count": {
+									"description": "至少多少。",
+									"type": "integer",
+									"minimum": 1
+								}
+							}
+						}
+					}
+				},
+				"text": {
+					"description": "台詞的翻譯鍵（zh_TW.csv）。",
+					"type": "string"
+				}
+			}
+		}
+	}
+}

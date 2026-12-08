@@ -3,7 +3,8 @@ extends AutoTestScenario
 ## 1. 兩個測試角色：劍士「芙蕾雅鐵匠」（進入時補發初始裝備）與魔法師「洛基」（穿著一件臂環）。倉庫放掉落：
 ##    T2 史詩雙手劍 +4（鑲一張焚村戰鬼卡，芙蕾雅穿著）、T1 史詩鐵盔 +0、T1 史詩護符 +10（已到上限）、
 ##    洛基穿著的 T1 優良臂環。礦石：沼鐵礦 2、星隕鐵 2；碎銀 300。
-## 2. 站到鐵匠前 Space → 武器頁：只有雙手劍（初始長劍不列）；沒有選取時精煉停用 → 截圖。
+## 2. 站到鐵匠前 Space → 武器頁：只有雙手劍（初始長劍不列）；沒有選取時精煉停用；標題下是序章台詞（SX-43）
+##    → 截圖。
 ## 3. 防具頁：鐵盔、護符（已達上限）、洛基的臂環（鎖定）；點鐵盔 → +0 → +1、100%、礦石與碎銀 → 精煉（不跳確認）
 ##    → 成功演出 → 截圖。
 ## 4. 武器頁點雙手劍 → +4 → +5、60%：右欄的精煉需求、每一級的成功率、風險警告（列出焚村戰鬼卡會退回）、
@@ -150,6 +151,8 @@ func _open_smith() -> void:
 	check(panel.gear_tiles[_uids["greatsword"]].text.contains(tr("UI_SMITH_WORN")), "標示穿著中")
 	check(panel.refine_button.disabled, "沒有選取時精煉停用（S1.10-05）")
 	check_equal(panel.info.level_label.text, tr("UI_SMITH_SELECT_HINT"), "提示先選取")
+	check(panel.line_label.visible, "標題下有台詞")
+	check_equal(panel.line_label.text, tr("NPC_SMITH_LINE_PROLOGUE"), "新帳號：鐵匠的序章台詞")
 	await wait_seconds(0.2)
 	await screenshot("01_smith_open")
 
