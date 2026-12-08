@@ -97,6 +97,8 @@ gdformat <檔案或目錄>                        # 自動排版（check.ps1 只
 .\tools\run_scenario.ps1 camera_orbit                                  # 各種鏡頭姿勢下剛生的怪不入鏡、WASD 相對鏡頭、小地圖的鏡頭範圍；--map=deeps 用礦坑
 .\tools\run_scenario.ps1 dodge_input                                   # 閃避鍵（空白鍵、左 Shift）：衝刺／瞬移、冷卻，選卡、寶箱、暫停時不衝刺
 .\tools\run_scenario.ps1 dodge_basic                                   # 閃避的特效（殘影、光柱）與 HUD 冷卻格（閃紅、說明），撞牆貼邊滑、瞬移被擋
+.	oolsun_scenario.ps1 horn_event                                    # 號角低鳴：等待中的光圈、走進圈開始、守住的進度、守成震波與寶箱
+.	oolsun_scenario.ps1 brazier_event                                 # 古代火盆：前方落點、小地圖與邊緣標記、漸暗與玩家燈、點燃後的菁英；--map=deeps 用礦坑
 
 # 只做匯入檢查
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
