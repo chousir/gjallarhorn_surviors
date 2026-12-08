@@ -11,7 +11,7 @@
 		{
 			"id": "map_nidavellir_deeps",
 			"level_range": [15, 30],
-			"calamity": "boss_fafnir_shade",
+			"calamity": "boss_dvalinn_shade",
 			"unlock_gs": 150,
 			"requires": "map_ashen_marches",
 			"gear_tiers": [3, 4]

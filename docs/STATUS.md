@@ -6,34 +6,33 @@
 
 ## 目前位置
 
-- **階段**：1～6、3A、3B、6A～6G、WP6H.1～6H.4、WP6J.1～6J.2 完成（階段 6 的追溯表要試玩才能標已驗證，`phase-06-regression.md`）；6D～6I 是 2026-11-30 審稿回覆追加的，6J 是 2026-12-05 追加的（D-25）。
-- **下一個工作包**：**WP6J.3** 尼達維勒深淵換血（`phase-06j-roster-lore.md`）。順序 6J（剩 5）→ 6H（剩 3）→ 6I（22）→ WP7.0；玩法凍結點仍是 6I 結束。
+- **階段**：1～6、3A、3B、6A～6G、WP6H.1～6H.4、WP6J.1～6J.3 完成（階段 6 的追溯表要試玩才能標已驗證，`phase-06-regression.md`）；6D～6I 是 2026-11-30 審稿回覆追加的，6J 是 2026-12-05 追加的（D-25）。
+- **下一個工作包**：**WP6J.4** 換血收尾：存檔遷移、重凍快照、對戰基準（`phase-06j-roster-lore.md`）。順序 6J（剩 4）→ 6H（剩 3）→ 6I（22）→ WP7.0；玩法凍結點仍是 6I 結束。
 - 輕量怪物機制（SX-41，`03-formulas.md` 第 30 節）：`fog`、`carts` 只給頭目；頭目對戰用 `MapHazards.set_paused`（新的地圖危險要接上）。
-- 灰燼換血（WP6J.2，報告 `phase-06j-roster.md`）：讀即時資料的測試借新頭目當身體（`boss_test.gd` 的 `_body()`）；快照測試與舊字串留到 6J.4。
+- 換血（6J.2～6J.3，`phase-06j-roster.md`）：讀即時資料的測試借新頭目當身體（`boss_test.gd` `_body()`）；快照、舊字串、`balance-matrix.md`／`boss-duel.md` 留到 6J.4（礦坑通關 18 → 15，見報告下半）。
+- 一般怪可略過 `behave`（`type_sleepy`）：新技能種類要看 `dev-notes.md` 第 5 節。
 - 頭目對戰（WP6H.4，`boss-duel.md`）：HP 依擊殺時間重訂（約 10 倍）；**災主 HP 是暫定值**，6J 新頭目從前身接，6H.5／6H.6 重量。
 - 頭目連續技（SX-40）：`sequences`（`data/README.md`）；現行頭目還沒有連續技。
 - 階段門檻（WP6H.3）：`EnemyManager.hp_floors`（只由 `BossController` 設），扣怪物 HP 一律走 `EnemyManager.damage`；被擋的量 `HitLog.voided`。
 - 屬性與種族（SX-38）：`combat/elements.json`；相剋 `TypeMultipliers`（新的傷害路徑要給 `HitLog.strike` 屬性）；抗性 `PlayerResists`。
 - 鏡頭：`CameraMath`、`ViewFrame`（半寬只經 `ViewFrame.half_from`，閘門 `test_gate_single_source`）；生怪收 `Arena.view_frame()`。
 - 閃避（SX-37）：`DodgeRules`、`PlayerMotor.try_dodge`；無敵 `is_invulnerable()`，承傷只有 `Battle._take_hits`、`_take_status_ticks`、`MapHazards.apply_player_hits`（新的扣血路徑要接上）。bot 門檻 `bot_dodge`。
-- 調參指南 `docs/BALANCE_GUIDE.md` 由 `tools/gen_balance_guide.gd` 從 `docs/schema/` 產生（不要手改）。凍結快照是 WP6B.11 之後的新規則；測舊行為要明確帶舊參數。
-- 調參工作台：資料改了重跑 `tools/build_workbench.gd`；公式程式改了同步改 `wb_formulas.js`（`check.ps1` 會擋）。
+- 凍結快照是 WP6B.11 之後的新規則；測舊行為要明確帶舊參數。
 - 掉落（WP6D.3）：卡片另乘發現率（上限 `caps.card_discovery`）；「？？？」看 `PetKeeper.source_known`。
 - 寵物只做輔助（WP6D.4，閘門 `pet_effect_problems`）；角色面板狀態頁含出戰寵物。
 - 寶箱卡池（WP6D.1）：道具的 `group`（同組互斥）、神祇卡合計權重 `gods.chest_weight_total` 與每箱上限 `max_per_chest`；資料的跨欄位閘門放 `tests/gates/data_rules.gd`。
 - 曲線與上限 `data/stats/curves.json`；新增資料欄位先補 `docs/schema/`（閘門 `test_gate_schema`）。
 - 階段 7（`phase-07-art-3d.md`，D-19）：WP7.0～7.7 是六軌首筆閘門，WP7.8～7.13 是量產。Tripo 積分 3,000（不做三項刪減）。開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
-- 卡片部位 `slots`（存檔 v2 遷移退回鑲錯的卡；之後改 `slots` 不會自動退）、`AttributeReset`、`TalentConditions`。
-- 礦坑的怪物特性（SX-24）：`EnemyAbilities.hidden`（鑽地、隱形）、`type_damage_taken`（堅甲）、`DeathFire`（餘燼）；情境 `deeps_boss`。
+- 怪物特性（SX-24）：`EnemyAbilities.hidden`（鑽地、隱形）、`type_damage_taken`（堅甲）、`DeathFire`（餘燼）；情境 `deeps_boss`。
 - 地圖危險：`MapHazards`（礦車、落石、軌道、濃霧、水坑），地圖檔 `hazards`、`rules`。
 - 平衡數字 `docs/reports/phase-06a-balance.md`（災主戰 `CalamityPhase`）；試煉場 `ProvingGrounds`（`-- --map=map_proving_grounds`）。
-- 資料檔（怪物技能庫、素質算式、新增方式）看 `data/README.md`；改了 `name`／`desc` 要跑 `tools/sync_strings.gd`。
 - 測試分兩種資料：機制與平衡測試用凍結快照 `tests/fixtures/data_baseline/`（2026-12-04 重凍，沒有新的頭目 HP），資料閘門與 `test_boss_duel` 讀現行資料（`docs/dev-notes.md` 第 2 節）。
 
 ## 待使用者審稿
 
 - 2026-12-03 使用者已定：6D～6I 與階段 7 其餘的【提案】、【待決定】照預設做（不用再問）。6J 的【提案】隨 2026-12-05 規劃核准照預設做；NPC 台詞與裝備改名的名單在 WP6J.6／6J.7 給你審。
 - WP6J.2【提案】（`phase-06j-roster.md`）：灰燼屍鬼成群、HP 30、經驗 1.3，權重照隻數換算（規劃書原寫「總權重不變」，照寫怪群總血量約 2.5 倍）。偏離規劃書：灰霧獵殺者的扇形 ×2、祭司的齊射 ×3 公平性閘門擋下沒做；巨像第二階段撲擊 ×3 改單發；獵殺者、祭司沒有召喚、衝鋒、閃離。
+- WP6J.3【提案】：礦工併入蝙蝠與屍鬼，HP 60、經驗 1.6，權重照隻數換算（開局約硬 1.5 倍）；盾衛 HP 240 × 堅甲。偏離：鑽探機甲旋掃 ×2 被閘門擋下改單發。
 - WP6E.8【提案】：閃避無敵中被元素招式打到，定身、緩速照樣上身，**持續傷害（燒、毒、侵蝕）不上身**（總量 = 那一下實際受到的傷害 × 比例，無敵時是 0）；迴避照擲。`03-formulas.md` 第 25 節。
 
 ## 未決事項
@@ -42,7 +41,7 @@
 
 **效能量測的雜訊**：`stress_600` 看各段耗時（`battle_avg_ms`），最低 FPS 每種模式至少跑兩次、每次都記（`phase-06a-data.md`）；前後對照要同一天跑（機器狀態差 10%）。
 
-**情境**：49 個（不含 `stress_600`），2026-11-29 重定基準後全跑通過（`phase-06b-balance.md`）；之後只重跑改到的。
+**情境**：只重跑改到的（全跑的基準 2026-11-29，`phase-06b-balance.md`）。
 
 **頭目預讀（試玩）**：身體脈動、起手預告的方形、換階段閃爍與鏡頭震動的辨識度（只看過截圖）。階段門檻：深灰的作廢數字（同一位置的會疊在一起）好不好認；出招中停在門檻上會不會覺得卡。
 
@@ -63,12 +62,12 @@
 - 幼渡鴉的拾取範圍、松鼠的碎銀與發現率、幼狼的爆擊（WP6D.4）只有單元測試。
 - 狂戰怒吼冷卻 30 秒（WP6D.5）的節奏。
 - WP6D.6 外框辨識度、災主脈動（試玩第 4 項）。
-- 頭目：連招、貼身、閃離、毒池的手感與難度（情境不閃躲）；WP6D.7 法夫尼爾之影的扇形不追蹤、第二階段連發躲不躲得掉（試玩第 5 項）。
+- 頭目：連招、貼身、閃離、毒池的手感與難度（情境不閃躲）；災主扇形不追蹤、第二段連發躲不躲得掉（6D 試玩第 5 項）。
 - WP6A.9：橫掃 40° 的手感、數量卡疊很多張的畫面；一般神祇換成轉化神祇只有單元測試。
 - 真正打死頭目後的首殺紀錄、真正精煉成功的通知（情境直接寫資料）。
 - 完整 12 分鐘後的結算（情境直接給經驗）；一局實際掉幾件裝備。
-- 從主城出發進礦坑完整一局（解鎖：戰備值 150 + 通關灰燼原野）；鑽地、隱形、餘燼的手感；礦坑施法光源在暗處的效果；魔法師在礦坑的視線判定。
-- WP6J.2：灰燼屍鬼成群（30 HP 一群）的手感；新頭目的預警與上百個燃燒池在實際遊玩好不好認。
+- 從主城出發進礦坑完整一局（解鎖：戰備值 150 + 通關灰燼原野）；鑽地、堅甲、餘燼的手感；礦坑施法光源在暗處的效果；魔法師在礦坑的視線判定。
+- WP6J.2～6J.3：灰燼屍鬼成群、礦坑礦工 60 HP 的手感；新頭目的預警、火藥桶餘燼與熔岩池在實際遊玩好不好認；德瓦林執念變難（矩陣守護劍士打不倒）。
 - WP6B.6：數量卡到上限的節奏、投射物技能「目標」（必定穿透）的手感；數量卡不再附帶傷害。
 - WP6B.8：雙效神祇、藥水只在情境 `fortune_potions` 看過；完整一局的藥水頻率、三色好不好分、結算的「等級差」實際數字。
 - 未練角色的 bot 存活（劍士 9:23、魔法師約 5 分鐘）原因未逐局驗證（`phase-06b-balance.md`）；技能欄提早滿的節奏。

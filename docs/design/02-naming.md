@@ -80,19 +80,17 @@
 
 | 類別 | 本作名稱 | 英文 ID | 行為定位 |
 | --- | --- | --- | --- |
-| 一般 | 礦坑蝙蝠 | `mob_bat` | 高速、成群 |
-| 一般 | 岩甲蟲 | `mob_rock_beetle` | 高護甲、慢速 |
-| 一般 | 墮落侏儒礦工 | `mob_dvergr_miner` | 標準近戰 |
-| 一般 | 侏儒弩手 | `mob_dvergr_bolter` | 遠程 |
-| 一般 | 熔渣元素 | `mob_slag` | 死亡留下燃燒地面 |
-| 一般 | 礦脈蠕蟲 | `mob_vein_worm` | 鑽地突襲 |
-| 一般 | 鐵鏽魔像 | `mob_rust_golem` | 高血量 |
-| 一般 | 幽影屍鬼 | `mob_shade_draugr` | 短暫隱形接近 |
-| 頭目 | 熔爐監工 | `mini_forge_warden` | 火焰地面 |
-| 頭目 | 巨型岩蟲 | `mini_great_worm` | 鑽地衝撞 |
-| 頭目 | 符文魔像 | `mini_rune_golem` | 範圍震波 |
-| 頭目 | 墮落鍛造師 | `mini_fallen_smith` | 投擲與強化小怪 |
-| 災主 14:00 | 法夫尼爾之影 | `boss_fafnir_shade` | 龍息、甩尾、落石 |
+| 一般 | 狂化侏儒礦工 | `mob_dvergr_miner` | 數量最多的近戰，鶴嘴鋤扇形（WP6J.3 起；ID 沿用舊的墮落侏儒礦工） |
+| 一般 | 熔渣甲蟲 | `mob_slag_beetle` | 堅甲、慢速，近距離翻滾衝撞 |
+| 一般 | 火藥桶傀儡 | `mob_keg_puppet` | 貼身衝刺，死亡留下燃燒地面 |
+| 一般 | 鐵鏈抓捕手 | `mob_chain_catcher` | 遠程，保持距離射擊，偶爾甩出緩速鎖鏈 |
+| 一般 | 熔岩噴吐蟲 | `mob_magma_spitter` | 鑽地接近，鑽出來吐一團熔岩池 |
+| 一般 | 廢鐵盾衛 | `mob_scrap_guard` | 堅甲、高血量、慢速 |
+| 頭目 2:30 | 熔爐監工 | `mini_forge_warden` | 熔岩池封位、衝鋒、扇形、局部落石 |
+| 頭目 5:00 | 瘋狂爆破師 | `mini_mad_sapper` | 定時火藥桶、炸藥陣、中心爆破、召喚火藥桶傀儡 |
+| 頭目 7:30 | 熔岩鑽探機甲 | `mini_magma_drill` | 衝鋒留熔岩溝、跳躍踩踏、旋掃、落石 |
+| 頭目 10:00 | 失控礦車長 | `mini_cartmaster` | 加開礦車、衝鋒、煤渣彈、扇形 |
+| 災主 14:00 | 赤鐵鍛造主・德瓦林執念 | `boss_dvalinn_shade` | 雙錘震波、雙向礦車、落石雨、跳躍踩踏、召喚熔渣甲蟲 |
 
 ## 職業與技能
 

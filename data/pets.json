@@ -49,7 +49,7 @@
 			"color": "d8cfb8",
 			"evolved_color": "f2d14a",
 			"shape": "capsule",
-			"egg_sources": {"mini_fallen_smith": 0.1},
+			"egg_sources": {"mini_cartmaster": 0.1},
 			"effect": {"kind": "stat", "stat": "hp_pct", "values": [0.03, 0.04, 0.05, 0.06]},
 			"accessory_effect": {"kind": "stat", "stat": "vit", "value": 3, "evolved_value": 5}
 		},
@@ -61,7 +61,7 @@
 			"color": "a0522d",
 			"evolved_color": "6fbf73",
 			"shape": "cylinder",
-			"egg_sources": {"boss_fafnir_shade": 0.1},
+			"egg_sources": {"boss_dvalinn_shade": 0.1},
 			"effect": {"kind": "stat", "stat": "silver_gain", "values": [0.05, 0.08, 0.11, 0.15]},
 			"accessory_effect": {"kind": "stat", "stat": "discovery", "value": 0.05, "evolved_value": 0.08}
 		}

@@ -92,14 +92,14 @@ func test_source_text_hidden_until_slain() -> void:
 	var hidden: String = PetText.source_text(keeper, "pet_goat", account)
 	assert_string_contains(hidden, tr("UI_PET_EGG_SOURCE_UNKNOWN"))
 	assert_string_contains(hidden, tr("UI_PET_EGG_SOURCE_HINT"))
-	assert_false(hidden.contains(tr("MONSTER_MINI_FALLEN_SMITH_NAME")), "沒打倒過：不寫名稱")
+	assert_false(hidden.contains(tr("MONSTER_MINI_CARTMASTER_NAME")), "沒打倒過：不寫名稱")
 	assert_false(hidden.contains(tr("MAP_MAP_NIDAVELLIR_DEEPS_NAME")), "沒打倒過：不寫地圖")
 	assert_false(account.has(Achievements.KEY_RECORDS), "不建立 records")
 	Achievements.add_record(account, Achievements.SLAIN_PREFIX + "mini_raven_witch", 1)
-	assert_false(PetKeeper.source_known(account, "mini_fallen_smith"), "打倒別隻不算")
-	Achievements.add_record(account, Achievements.SLAIN_PREFIX + "mini_fallen_smith", 1)
+	assert_false(PetKeeper.source_known(account, "mini_cartmaster"), "打倒別隻不算")
+	Achievements.add_record(account, Achievements.SLAIN_PREFIX + "mini_cartmaster", 1)
 	var shown: String = PetText.source_text(keeper, "pet_goat", account)
-	assert_string_contains(shown, tr("MONSTER_MINI_FALLEN_SMITH_NAME"))
+	assert_string_contains(shown, tr("MONSTER_MINI_CARTMASTER_NAME"))
 	assert_string_contains(shown, tr("MAP_MAP_NIDAVELLIR_DEEPS_NAME"))
 	assert_false(shown.contains(tr("UI_PET_EGG_SOURCE_UNKNOWN")), "打倒過：不再是問號")
 	gut.p(hidden)
@@ -112,16 +112,11 @@ func test_source_text_groups_by_map() -> void:
 	var keeper: PetKeeper = PetKeeper.new(
 		{
 			"pets":
-			[
-				{
-					"id": "pet_goat",
-					"egg_sources": {"mini_fallen_smith": 0.1, "mini_pyre_ravager": 0.1}
-				}
-			]
+			[{"id": "pet_goat", "egg_sources": {"mini_cartmaster": 0.1, "mini_pyre_ravager": 0.1}}]
 		}
 	)
 	var account: Dictionary = {}
-	for monster_id: String in ["mini_fallen_smith", "mini_pyre_ravager"]:
+	for monster_id: String in ["mini_cartmaster", "mini_pyre_ravager"]:
 		Achievements.add_record(account, Achievements.SLAIN_PREFIX + monster_id, 1)
 	var text: String = PetText.source_text(keeper, "pet_goat", account)
 	assert_string_contains(text, tr("MONSTER_MINI_PYRE_RAVAGER_NAME"))

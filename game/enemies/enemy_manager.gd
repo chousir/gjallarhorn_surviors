@@ -467,6 +467,7 @@ func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 	if _has_big:
 		_push_from_big()
 	var after_pairs: int = Time.get_ticks_usec()
+	abilities.clock += delta
 	_advance_all(delta, player_position, player_radius)
 	var after_advance: int = Time.get_ticks_usec()
 	_flush_removals()
@@ -594,6 +595,9 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 	var status_flags: PackedInt32Array = statuses.flags
 	var wall_radius: float = _base_radius
 	var active: PackedByteArray = abilities.type_active
+	var sleepy: PackedByteArray = abilities.type_sleepy
+	var reach_sq: PackedFloat64Array = abilities.type_reach_sq
+	var ability_clock: float = abilities.clock
 	var shooters: PackedInt32Array = abilities.type_shot_slot
 	var walls: PackedByteArray = abilities.type_wall
 	var chase_scale: float = speed_scale
@@ -637,7 +641,15 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 			_desired[i] = Vector2.ZERO
 			if distance_sq < touch * touch:
 				position = _push_out_of_player(position, player_position, touch)
-		if active[type_index] != 0:
+		# 一般階段的追擊怪，技能都在冷卻或玩家在技能範圍外時，behave 的結果就是追擊的速度。
+		if (
+			active[type_index] != 0
+			and not (
+				sleepy[type_index] != 0
+				and abilities.phases[i] == EnemyAbilities.PHASE_IDLE
+				and (distance_sq > reach_sq[type_index] or abilities.wake_at[i] > ability_clock)
+			)
+		):
 			_desired[i] = abilities.behave(
 				i,
 				type_index,

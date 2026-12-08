@@ -70,6 +70,10 @@ var type_skill_counts: PackedInt32Array = []
 ## 熱迴圈用的旗標：要不要呼叫 behave（追擊又沒有技能的不必）、射擊技能在第幾格（NONE = 近戰）、
 ## 碰撞方式（WALL_*）。
 var type_active: PackedByteArray = []
+## EnemyManager 可以略過 behave 的種類（追擊、沒有射擊、不會隱形，見 EnemyManager._advance_all）與
+## 它的技能最遠的 range 平方：一般階段時，技能都在冷卻或玩家在這之外，behave 的結果就是追擊的速度。
+var type_sleepy: PackedByteArray = []
+var type_reach_sq: PackedFloat64Array = []
 var type_shot_slot: PackedInt32Array = []
 var type_wall: PackedByteArray = []
 ## 隱形：現身距離（0 = 不會隱形）與最長秒數。
@@ -77,12 +81,14 @@ var type_stealth_reveal: PackedFloat32Array = []
 var type_stealth_time: PackedFloat32Array = []
 
 ## 每隻怪：階段、階段剩餘時間、階段的速度（衝刺與指令；單位／秒）、衝撞用的是第幾格、
-## 各技能的冷卻（每隻 MAX_SKILLS 格）、這一步要開始的預警招式（技能格或 NONE）、放招的狀態。
+## 各技能冷卻好的時刻（clock，每隻 MAX_SKILLS 格）與其中最早的、這一步要開始的預警招式
+## （技能格或 NONE）、放招的狀態。
 var phases: PackedInt32Array = []
 var phase_timers: PackedFloat32Array = []
 var phase_velocities: PackedVector2Array = []
 var phase_slots: PackedInt32Array = []
-var skill_timers: PackedFloat32Array = []
+var skill_ready: PackedFloat64Array = []
+var wake_at: PackedFloat64Array = []
 var pending: PackedInt32Array = []
 var casts: Array[MonsterCast] = []
 ## 鑽在地下或隱形中（1 = 範圍查詢略過、不攻擊、不放招）；鑽地與隱形的計時（負值 = 剛生成，
@@ -93,6 +99,10 @@ var conceal_timers: PackedFloat32Array = []
 var cast_limit: int = 0
 ## 預警招式的傷害倍率（難度；生成導演設定）。
 var damage_scale: float = 1.0
+
+## 技能冷卻用的時鐘（秒；EnemyManager.step 每步加 delta）。冷卻記成「好了的時刻」，略過 behave
+## 的怪也不必逐幀倒數。
+var clock: float = 0.0
 
 ## 可能有預警招式要開始或正在預備（step_casts 掃一遍，沒有就清掉）。
 var _any_casts: bool = false
@@ -107,7 +117,8 @@ func _init(monsters: Array[Dictionary], capacity: int, config: Dictionary) -> vo
 	phase_timers.resize(capacity)
 	phase_velocities.resize(capacity)
 	phase_slots.resize(capacity)
-	skill_timers.resize(capacity * MAX_SKILLS)
+	skill_ready.resize(capacity * MAX_SKILLS)
+	wake_at.resize(capacity)
 	pending.resize(capacity)
 	casts.resize(capacity)
 	hidden.resize(capacity)
@@ -134,8 +145,9 @@ func reset(index: int) -> void:
 	casts[index] = null
 	hidden[index] = 0
 	conceal_timers[index] = -1.0
+	wake_at[index] = 0.0
 	for slot: int in MAX_SKILLS:
-		skill_timers[index * MAX_SKILLS + slot] = 0.0
+		skill_ready[index * MAX_SKILLS + slot] = 0.0
 
 
 ## 把第 from 隻的狀態搬到 to（EnemyManager 移除死掉的怪時）。
@@ -149,8 +161,9 @@ func move(from: int, to: int) -> void:
 	casts[from] = null
 	hidden[to] = hidden[from]
 	conceal_timers[to] = conceal_timers[from]
+	wake_at[to] = wake_at[from]
 	for slot: int in MAX_SKILLS:
-		skill_timers[to * MAX_SKILLS + slot] = skill_timers[from * MAX_SKILLS + slot]
+		skill_ready[to * MAX_SKILLS + slot] = skill_ready[from * MAX_SKILLS + slot]
 
 
 ## 讓一隻怪照 velocity 走 duration 秒（EnemyManager.command）。
@@ -180,8 +193,6 @@ func behave(
 	var skill_count: int = type_skill_counts[type_index]
 	if phase == PHASE_COMMAND:
 		if timer > 0.0:
-			for slot: int in skill_count:
-				skill_timers[own + slot] -= delta
 			return phase_velocities[i]
 		phases[i] = PHASE_IDLE
 		phase = PHASE_IDLE
@@ -189,8 +200,6 @@ func behave(
 		timer = 0.0
 	var first: int = type_index * MAX_SKILLS
 	if phase == PHASE_WINDUP or phase == PHASE_DASH:
-		for slot: int in skill_count:
-			skill_timers[own + slot] -= delta
 		return _charging(i, first + phase_slots[i], phase, timer, desired)
 	var distance_sq: float = to_player.length_squared()
 	var result: Vector2 = desired
@@ -203,13 +212,10 @@ func behave(
 		result = _move(i, type_index, phase, timer, desired, to_player, distance_sq, uid)
 	if hidden[i] != 0:
 		# 地下與隱形中：不放招，冷卻照算。
-		for slot: int in skill_count:
-			skill_timers[own + slot] -= delta
 		return result
-	# 冷卻的倒數和技能的判斷在同一圈（每格先倒數再判斷）。
+	var now: float = clock
 	for slot: int in skill_count:
-		var cooldown: float = skill_timers[own + slot] - delta
-		skill_timers[own + slot] = cooldown
+		var ready: float = skill_ready[own + slot]
 		var skill: int = type_skills[first + slot]
 		var base: int = (first + slot) * PARAM_STRIDE
 		if skill == SKILL_SHOOT:
@@ -219,7 +225,7 @@ func behave(
 				result = -to_player.normalized() * speed
 			elif gap < type_skill_params[base + 1]:
 				result = Vector2.ZERO
-		elif cooldown > 0.0:
+		elif ready > now:
 			continue
 		elif skill == SKILL_CHARGE:
 			var reach: float = type_skill_params[base]
@@ -230,16 +236,17 @@ func behave(
 				phase_velocities[i] = (
 					to_player.normalized() * (speed * type_skill_params[base + 3])
 				)
-				# 這一步還沒倒數的技能格照樣倒數。
-				for rest: int in range(slot + 1, skill_count):
-					skill_timers[own + rest] -= delta
 				return Vector2.ZERO
 		elif skill == SKILL_CAST:
 			var cast_reach: float = type_skill_params[base]
 			if can_act and pending[i] == NONE and distance_sq <= cast_reach * cast_reach:
-				skill_timers[own + slot] = type_skill_params[base + 1]
+				skill_ready[own + slot] = now + type_skill_params[base + 1]
 				pending[i] = slot
 				_any_casts = true
+	var earliest: float = INF
+	for slot: int in skill_count:
+		earliest = minf(earliest, skill_ready[own + slot])
+	wake_at[i] = earliest
 	return result
 
 
@@ -365,7 +372,7 @@ func _charging(i: int, slot_index: int, phase: int, timer: float, desired: Vecto
 		return phase_velocities[i]
 	phases[i] = PHASE_IDLE
 	phase_timers[i] = 0.0
-	skill_timers[i * MAX_SKILLS + slot_index % MAX_SKILLS] = type_skill_params[base + 4]
+	skill_ready[i * MAX_SKILLS + slot_index % MAX_SKILLS] = clock + type_skill_params[base + 4]
 	return desired
 
 
@@ -377,6 +384,7 @@ func _add_type(monster: Dictionary) -> void:
 	var big: bool = str(monster.get("rank", "normal")) in ["miniboss", "boss"]
 	var skills: Array = [] if big else monster.get("skills", [])
 	var shot_slot: int = NONE
+	var reach: float = 0.0
 	for slot: int in MAX_SKILLS:
 		var entry: Dictionary = skills[slot] if slot < skills.size() else {}
 		var skill: int = _skill_kind(str(entry.get("id", "")))
@@ -385,6 +393,9 @@ func _add_type(monster: Dictionary) -> void:
 		type_skill_params.append_array(_params(entry, SKILL_PARAM_KEYS.get(skill, [])))
 		if skill == SKILL_SHOOT and shot_slot == NONE:
 			shot_slot = slot
+		if skill == SKILL_CHARGE or skill == SKILL_CAST:
+			# 用存進參數表的值（和 behave 比的同一個數）。
+			reach = maxf(reach, type_skill_params[type_skill_params.size() - PARAM_STRIDE])
 	type_shot_slot.append(shot_slot)
 	type_skill_counts.append(mini(skills.size(), MAX_SKILLS))
 	var reveal: float = float(monster.get(MonsterAbilities.KEY_STEALTH_REVEAL, 0.0))
@@ -392,6 +403,11 @@ func _add_type(monster: Dictionary) -> void:
 	type_stealth_time.append(float(monster.get(MonsterAbilities.KEY_STEALTH_TIME, 0.0)))
 	var active: bool = big or move_mode != MOVE_CHASE or not skills.is_empty() or reveal > 0.0
 	type_active.append(1 if active else 0)
+	var sleepy: bool = (
+		active and not big and move_mode == MOVE_CHASE and shot_slot == NONE and reveal <= 0.0
+	)
+	type_sleepy.append(1 if sleepy else 0)
+	type_reach_sq.append(reach * reach)
 	var wall: int = WALL_NORMAL
 	if move_mode == MOVE_FLYING:
 		wall = WALL_FLYING

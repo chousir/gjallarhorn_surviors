@@ -1,8 +1,8 @@
 extends AutoTestScenario
-## deeps_pet_egg：廢棄礦坑的寵物蛋來源（09-pets.md 第 2.1 節）：
-## 1. 測試角色（劍士、沒有寵物）出發到廢棄礦坑；不生怪、玩家不受傷、關掉裝備與卡片的掉落。
+## deeps_pet_egg：尼達維勒深淵的寵物蛋來源（09-pets.md 第 2.1 節）：
+## 1. 測試角色（劍士、沒有寵物）出發到尼達維勒深淵；不生怪、玩家不受傷、關掉裝備與卡片的掉落。
 ## 2. 現行的 data/pets.json：打死熔爐監工（不再是來源）不掉蛋。
-## 3. 現行資料只把礦坑來源的機率換成 100%（真正的擲蛋與掉落路徑）：玩家旁邊放一隻法夫尼爾之影
+## 3. 現行資料只把礦坑來源的機率換成 100%（真正的擲蛋與掉落路徑）：玩家旁邊放一隻德瓦林執念
 ##    （災主，HP 1；直接放進怪物陣列、沒有頭目控制，打死不會通關）→ 地上一顆「松鼠信使之蛋」。
 ##    截圖前暫時把掉落物的吸附與拾取半徑設成 0，蛋留在地上（截圖 01_egg），之後再恢復。
 ## 4. 走過去撿起：中央提示寫松鼠信使之蛋（截圖 02_pickup）。
@@ -11,7 +11,7 @@ extends AutoTestScenario
 const SAVE_ROOT: String = "user://autotest_save/deeps_pet_egg"
 const DEEPS: String = "map_nidavellir_deeps"
 const OLD_SOURCE_ID: String = "mini_forge_warden"
-const BOSS_ID: String = "boss_fafnir_shade"
+const BOSS_ID: String = "boss_dvalinn_shade"
 const PET_ID: String = "pet_squirrel"
 const STEP_LIMIT: int = 600
 ## 找放頭目的空地：從玩家往外找，距離 BOSS_REACH、每次轉 1/16 圈。

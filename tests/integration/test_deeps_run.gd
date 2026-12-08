@@ -1,10 +1,10 @@
 extends GutTest
-## 廢棄礦坑的一整局（SV-12、D-04）：現行資料（凍結快照沒有礦坑的怪）、固定種子，玩家站在出生點、
+## 尼達維勒深淵的一整局（SV-12、D-04）：現行資料（凍結快照沒有礦坑的怪）、固定種子，玩家站在出生點、
 ## 不攻擊、不受傷，每 5 秒把一般怪全部打死（模擬清怪），headless 跑到 14:30。驗證：
-## - 頭目在 2:30／5:00／7:30／10:00、災主法夫尼爾之影在 14:00 登場：室內的頭目生在畫面外更遠
+## - 頭目在 2:30／5:00／7:30／10:00、災主德瓦林執念在 14:00 登場：室內的頭目生在畫面外更遠
 ##   （boss_extra_margin），抽不到位置時下一步再試，所以允許晚 ARRIVAL_TOLERANCE 秒（每次的實際延遲
 ##   印在測試輸出）。
-## - 8 種一般怪都生過；鑽地與隱形真的發生過（有怪在地下或隱形中）。
+## - 6 種一般怪都生過；鑽地真的發生過（有怪在地下）；有堅甲的怪生過（受到的傷害打折）。
 ## - 災主登場後場上的頭目與災主都在可走的地方（沒有卡進岩壁）。
 
 const MAP_ID: String = "map_nidavellir_deeps"
@@ -19,7 +19,7 @@ var _battle: Battle
 var _arrivals: Dictionary[String, float] = {}
 var _spawned_types: Dictionary[String, bool] = {}
 var _saw_burrowed: bool = false
-var _saw_stealthed: bool = false
+var _saw_armored: bool = false
 
 
 func before_all() -> void:
@@ -52,11 +52,11 @@ func _run() -> void:
 		for index: int in enemies.count:
 			var type_index: int = enemies.types[index]
 			_spawned_types[enemies.type_ids[type_index]] = true
+			if enemies.type_damage_taken[type_index] < 1.0:
+				_saw_armored = true
 			if enemies.abilities.hidden[index] != 0:
-				if enemies.abilities.type_move[type_index] == burrow:
-					_saw_burrowed = true
-				else:
-					_saw_stealthed = true
+				assert_eq(enemies.abilities.type_move[type_index], burrow, "礦坑只有鑽地會藏起來")
+				_saw_burrowed = true
 		if step % roundi(CULL_INTERVAL / DELTA) == 0:
 			for index: int in enemies.count:
 				if enemies.type_rank[enemies.types[index]] == EnemyManager.RANK_NORMAL:
@@ -72,14 +72,14 @@ func test_bosses_arrive_on_time() -> void:
 		gut.p("%s：表訂 %.0f 秒，登場 %.3f 秒（晚 %.3f）" % [boss_id, scheduled, arrived, arrived - scheduled])
 		assert_true(_arrivals.has(boss_id), "%s 有登場" % boss_id)
 		assert_between(arrived, scheduled, scheduled + ARRIVAL_TOLERANCE, "%s 準時登場" % boss_id)
-	assert_between(float(_arrivals.get("boss_fafnir_shade", -1.0)), 840.0, 840.5, "災主 14:00")
+	assert_between(float(_arrivals.get("boss_dvalinn_shade", -1.0)), 840.0, 840.5, "災主 14:00")
 
 
 func test_all_mobs_spawn_and_special_moves_happen() -> void:
 	for monster_id: Variant in _map_data.get("monsters", []):
 		assert_true(_spawned_types.has(str(monster_id)), "%s 有生成" % monster_id)
-	assert_true(_saw_burrowed, "有礦脈蠕蟲鑽在地下")
-	assert_true(_saw_stealthed, "有幽影屍鬼在隱形中")
+	assert_true(_saw_burrowed, "有熔岩噴吐蟲鑽在地下")
+	assert_true(_saw_armored, "有堅甲的怪（熔渣甲蟲、廢鐵盾衛）")
 
 
 func test_bosses_stand_on_open_ground() -> void:

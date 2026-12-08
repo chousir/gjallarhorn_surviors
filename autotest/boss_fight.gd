@@ -209,7 +209,7 @@ static func _shot_target(monster_id: String, skills: Array, phase: int) -> int:
 			return k
 	for k: int in skills.size():
 		var skill: Dictionary = skills[k]
-		if not first_table.has(skill) and str(skill["id"]) != MonsterAbilities.SUMMON:
+		if not first_table.has(skill) and not NO_AREA_SKILLS.has(str(skill["id"])):
 			return k
 	return 0
 

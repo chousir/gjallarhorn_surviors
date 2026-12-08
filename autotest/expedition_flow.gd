@@ -98,7 +98,7 @@ func _map_select() -> void:
 	check(panel.unlock_label.text.contains("✗"), "解鎖條件有未滿足")
 	check(panel.unlock_label.text.contains("40／150"), "戰備值 40／150")
 	check(panel.detail_title.text.contains(tr("MAP_MAP_NIDAVELLIR_DEEPS_NAME")), "右側換成礦坑")
-	check(panel.detail_info.text.contains(tr("MONSTER_BOSS_FAFNIR_SHADE_NAME")), "礦坑的災主")
+	check(panel.detail_info.text.contains(tr("MONSTER_BOSS_DVALINN_SHADE_NAME")), "礦坑的災主")
 	await wait_seconds(0.2)
 	await screenshot("02_locked_map")
 	await _click(panel.depart_button)

@@ -259,13 +259,13 @@ func test_barrage() -> void:
 	assert_eq(int(row["class"]), BossFairness.CLASS_UNFAIR, "換空隙來不及")
 
 
-## 規劃書第 2 節的表（6J.2 換成新頭目）：這些自身重擊走不掉、要衝刺（不是不公平）。
+## 規劃書第 2 節的表（6J.2、6J.3 換成新頭目）：這些自身重擊走不掉、要衝刺（不是不公平）。
 func test_live_slams_need_dash() -> void:
 	var config: Dictionary = _live_config()
 	for monster_id: String in [
-		"boss_fafnir_shade",
-		"mini_great_worm",
-		"mini_rune_golem",
+		"boss_dvalinn_shade",
+		"mini_mad_sapper",
+		"mini_magma_drill",
 		"mini_ember_priest",
 	]:
 		var found: bool = false
