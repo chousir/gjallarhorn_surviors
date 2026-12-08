@@ -6,12 +6,12 @@
 
 ## 目前位置
 
-- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J；2026-12-08 規劃（D-26～D-28）、WP6L.1（設計文件 01、02、06、07、09 同步，M-xx 對照表與閘門 `test_gate_modify_trace`）。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
-- **下一個工作包**：**WP6L.2**（`phase-06l-doc-sync-cleanup.md`：03、04、05、08、10 與 phase-07～09）。
+- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J；2026-12-08 規劃（D-26～D-28）、WP6L.1（設計文件 01、02、06、07、09 同步，M-xx 對照表與閘門 `test_gate_modify_trace`）、WP6L.2（03、04、05、08、10 與 phase-07～09 同步；10 升到 v3.1）。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
+- **下一個工作包**：**WP6L.3**（`phase-06l-doc-sync-cleanup.md`：武器清理、三道新閘門、帳號存檔 v4 與角色存檔 v2）。
   - 順序：6L（4）→ 6M（7）→ 6N（5）→ 6O（7）→ 6P（3）→ 6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）。
   - 玩法凍結點：里程碑 A 結束。
 - **規格優先序**（D-27）：根目錄企劃（`MODIFY.md` 等 6 份）＞ `docs/design` ＞ `docs/plans` ＞ backlog。
-  - 01、02、06、07、09 已標「2026-12-08 取代／修訂中」；03、04、05、08、10 在 6L.2 同步之前，衝突的段落以根目錄為準。
+  - `docs/design` 全部已標「2026-12-08 取代／修訂」：框裡寫新規則與負責的 WP，框下的舊公式留到那個 WP 改寫（程式在那之前仍是舊行為）。03 的第 31 節列里程碑 A 的新系統。
   - M-xx 的進度在 `06-acceptance.md` 第 6 節；負責的 WP 完成時改狀態。
   - 6L～6P 共用的施工鐵則與 M-xx 對照表：`phase-06l` 第 1～3 節。
 - **範圍**（使用者 12-08）：
@@ -48,7 +48,7 @@
 - **曲線與上限**：`data/stats/curves.json`；新增資料欄位先補 `docs/schema/`（閘門 `test_gate_schema`）。
 - **階段 7**（`phase-07-art-3d.md`，D-19）：
   - Tripo 積分 3,000。
-  - 開工前要你把 `10-agy-props-addendum.md` 複製到 AGY 的工作區；6L.2 改版後要再複製一次。
+  - `10-agy-props-addendum.md` 已改成 v3.1（2026-12-08）：**請再複製一次到 AGY 的工作區**。
 - **怪物特性**（SX-24）：`EnemyAbilities.hidden`（鑽地、隱形）、`type_damage_taken`（堅甲）、`DeathFire`（餘燼）。
 - **地圖危險**：`MapHazards`（礦車、落石、軌道、濃霧、水坑）不傷怪；地圖檔的 `hazards`、`rules`。
 - **測試資料分兩種**：凍結快照 `tests/fixtures/data_baseline/`（2026-12-08 重凍，已有 7 個檔和現行資料漂移），以及現行資料（`dev-notes.md` 第 2 節）。

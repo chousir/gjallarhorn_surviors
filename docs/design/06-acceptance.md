@@ -178,8 +178,8 @@
 | S1.6-02、SX-07、SX-15、SX-30 的 2026-11-30 修訂 | 寶箱：同性質道具只會有一種（同組持有一件後其他件不出現）；三類神祇卡合計權重 = 一件道具、每箱最多一張神祇卡 | 6D | 單元測試 + 一萬次抽樣 + 資料閘門 + 截圖 | 已實作（WP6D.1）：`run_items.json` 的 `group`、`gods.json` 的 `chest_weight_total`／`max_per_chest`（取代 `card_weight`、`blessing_weight`、`fortune_god_weight`）；`DraftPool.item_group`、`god_share`、每箱上限（`draw_items`、`replacement_pool`、`DraftActions.reroll_all`）。`test_draft_pool` 新增 4 項（組別過濾、權重分配、固定種子一萬次頻率：選定前 11.1%、滿欄 60.6%／59.7%，目標 11%／60% ± 3%、換卡上限）；`test_god_blessings`、`test_fortune_gods` 改成新權重並新增重抽全部的補位；閘門 `test_gate_data_rules`（group 合法、同 stat 同組）。情境 `chest_ui`、`blessings_ui`、`fortune_potions`、`privileges_ui`、`gods_showcase` 通過（看過截圖：`chest_ui` 04 三件道具、05 滿欄只出已持有的升級；`gods_showcase` 01 沒有道具時寶箱只有提爾一張神祇卡）。手感未驗證（6D 試玩清單第 1 項） |
 | `05-art-direction.md` 灰盒色碼的 2026-11-30 修訂 | 頭目紅色外框、災主深紅較粗且慢速脈動、出招預備時外框變亮變粗；菁英黃框不變 | 6D | 單元測試 + 情境 + 截圖 + 效能 | 已實作（WP6D.6：外框 shader `enemy_outline.gdshader`（原 `enemy_elite_outline`），顏色、寬度、脈動、預備的混色與加粗在 `appearance.json` 的 `enemy_outline`（新 schema `appearance.schema.json`）；預備是 `EnemyView.FLAG_WINDUP` 寫進 custom.y（頭目取 `BossController.STATE_WINDUP`，菁英取 `MonsterCast.active`）；`test_enemy_view` 5 項（依階級的材質與參數、沒設定的階級沒有外框、旗標不重疊、頭目預備與菁英施法寫入旗標、一般怪不寫）；情境 `boss_fight` 79 項、`deeps_boss` 93 項（第一隻與災主登場時多截一張平常的外框、每張預備中的截圖檢查旗標）、`calamity_phase` 9 項（菁英黃框），截圖看過；`stress_600` 兩次怪物顯示 0.296／0.297 ms。脈動的動態與正常遊玩的辨識度未驗證（試玩）） |
 | `CLAUDE.md` 程式慣例的 2026-11-30 修訂 | 能機器檢查的規則做成 `tests/gates` 閘門；註解不寫預測性的寫法 | 6D | 閘門與自測 | 已實作（WP6D.8）：`comment_checks.gd` 的 `BANNED_PATTERN` 擴充（階段編號、之後再做、將來、日後、TODO、FIXME、v1.1），也掃 `tools/` 的 `.ps1`／`.py`／`.js` 整行註解；新閘門 ID 前綴（`test_gate_data_rules.test_id_prefixes`）、規格 ID 都在本表（`test_gate_docs`）、翻譯表不得有「再按一次」確認（`test_gate_strings`）；盤點與指派在 `docs/reports/gate-inventory.md` |
-| D-27 | 企劃重編：根目錄企劃是唯一規格，里程碑 A／B | 6L～6P | 第 6 節的對照表與閘門 | 規劃已落地（2026-12-08）；施工未開始 |
-| D-28 | 固定職業套裝（取代 D-17） | 6L.2、7 | 文件 + 階段 7 驗收包 | 未開始 |
+| D-27 | 企劃重編：根目錄企劃是唯一規格，里程碑 A／B | 6L～6P | 第 6 節的對照表與閘門 | 規劃已落地（2026-12-08）；設計文件與 phase-07～09 已同步（WP6L.1、6L.2）；程式施工未開始 |
+| D-28 | 固定職業套裝（取代 D-17） | 6L.2、7 | 文件 + 階段 7 驗收包 | 文件已同步（WP6L.2）；美術在階段 7 |
 | SX-44 | 持續傷害 4 系、10 層疊層、滿層與陣亡效果、普攻上狀態卡 | 6M | 單元測試 + 情境 | 未開始 |
 | SX-45 | 溢位爆傷、普攻二重詠唱、魔力彈同目標衰減 | 6M | 單元測試 + 公式向量 | 未開始 |
 | SX-46 | 場地互動物件：戰術機關（敵我雙效）、可破壞資源物 | 6O | 單元測試 + 情境 + 效能 | 未開始 |
@@ -223,7 +223,7 @@
 | M-24 | 地圖建議等級與 Tier | A（地圖 1～2） | 6N.4 | 未開始 |
 | M-25 | 精煉上限與礦石階段 | A：到 +6；B：+10 解鎖、T3／T4 | 6N.1 | 未開始 |
 | M-26 | 屬性與種族對照 | A | 6L.1、6M.3、6O.6 | 未開始 |
-| M-27 | 固定職業套裝（取代 D-17） | A：文件；美術在階段 7 | 6L.2 | 未開始 |
+| M-27 | 固定職業套裝（取代 D-17） | A：文件；美術在階段 7 | 6L.2 | 已實作（WP6L.2：04、05、08、`10-agy-props-addendum.md` v3.1、`phase-07` 改成固定職業套裝；模型與 `character_gallery` 在階段 7） |
 | M-28 | 雙手劍 1.00 秒 | A | 6L.3 | 未開始 |
 | M-29 | 精煉 +1～+6 100%、T2 礦限購 | A | 6N.1 | 未開始 |
 | M-30 | 橘裝 3 槽 | A | 6N.2 | 未開始 |
