@@ -34,6 +34,7 @@
 | `docs/plans/phase-06h-boss-challenge.md` | 階段 6H：頭目挑戰（公平性閘門、連續技與預讀、防秒殺、對戰 bot） |
 | `docs/plans/phase-06i-terrain-maps.md` | 階段 6I：地形（緩坡、懸崖、障礙物）與兩張地圖重排 |
 | `docs/plans/phase-06j-roster-lore.md` | 階段 6J：地圖 1～2 的怪物換血（22 隻新名單、存檔遷移）、輕量怪物機制、號角低鳴與火山黑日、熔角銘文與 NPC 進度台詞、顯示名與文案；插在 WP6H.4 與 WP6H.5 之間，來源 `docs/archive/response-2026-12-05.md`（D-25） |
+| `docs/plans/phase-06k-adversarial-levels.md` | 階段 6K（**待使用者審稿**）：測試角色三階級（低於建議／建議／超配）、拚命 bot、對抗記分板、關卡對 bot 的攻防回合（地形、機制、怪物技能）；來源 `docs/archive/response-2026-12-06.md`（D-26） |
 | `story.md`、`monster.md` | 使用者的劇情與地圖企劃、怪物技能模組與圖鑑；v1.0 只用地圖 1～2，延後的部分在 backlog。6J 把實作版的怪物表寫回 `monster.md` |
 | `docs/design/01-spec.md` | 規格書（唯一規格依據，含規格 ID） |
 | `docs/design/02-naming.md` | 命名對照表（禁用名稱清單在 `tools/gates/forbidden_names.txt`） |
