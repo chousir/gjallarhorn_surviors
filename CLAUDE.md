@@ -20,6 +20,7 @@
 | 檔案 | 用途 |
 | --- | --- |
 | `docs/STATUS.md` | 唯一的交接檔 |
+| `AGENTS.md` | 給 AGY 等其他代理讀的同一份規則，由 `tools/sync_agents_md.gd` 從本檔產生；不要手改，改了本檔就重產（閘門 `test_gate_agents_md`） |
 | `docs/plans/00-master-plan.md` | 總規劃、階段總覽、已定案決策 |
 | `docs/plans/phase-00` … `phase-09` | 各階段的工作包與驗收清單 |
 | `docs/plans/phase-03a-review-fixes.md` | 階段 3A：審稿回饋與參考對照修正（插在 WP3.1 與 WP3.2 之間） |
@@ -139,6 +140,8 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/gen_balance_guide.gd -- --check=1
 # 資料的 name／desc 同步到翻譯表
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/sync_strings.gd
+# 改了 CLAUDE.md 就重產 AGENTS.md（給 AGY 讀；-- --check=1 只檢查，check.ps1 的閘門也會擋）
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/sync_agents_md.gd
 
 # Blender 背景批次（-- 之後的參數由腳本以 sys.argv 讀取）
 D:\blender\blender.exe --background --factory-startup --python tools\blender\<腳本>.py -- <參數>
