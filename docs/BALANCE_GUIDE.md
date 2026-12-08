@@ -450,7 +450,51 @@ data/world/director.json：生成、波次事件、菁英、難度滑桿。菁�
 | `balance` | 物件 | 平衡區段。 |  |  |  |  |
 | `balance.spawner` | 物件 | 怪物生成（位置、場上上限、回收）。引擎類。 |  |  |  |  |
 | `balance.director` | 物件 | 生成導演（波次的節奏）。引擎類。 |  |  |  |  |
-| `balance.events` | 物件 | 波次事件（突襲小隊、定點防守、攻城）。引擎類。 |  |  |  |  |
+| `balance.events` | 物件 | 波次事件：圍攻潮、菁英小隊、號角低鳴（defense）、火山黑日的古代火盆（brazier）。圍攻潮與菁英小隊是引擎類；號角與火盆逐欄記載（SX-42）。 |  |  |  |  |
+| `balance.events.quiet_around_boss` | 數字 | 頭目或災主登場的前後幾秒內不發動圍攻潮與事件（順延）。 | 秒 | ≥ 0 |  |  |
+| `balance.events.min_gap` | 數字 | 圍攻潮、菁英小隊、號角之間至少隔幾秒（沒寫 = 12）。 | 秒 | ≥ 0 | 調高 → 事件更分散、總數變少。 |  |
+| `balance.events.dynamic_gap` | 數字 | 號角與火盆的出現彼此至少隔幾秒（story.md 的全域冷卻；沒寫 = 0）。 | 秒 | ≥ 0 | 調高 → 號角與火盆更少重疊，也可能被擠到更晚。 |  |
+| `balance.events.siege` | 物件 | 圍攻潮（D-11）。引擎類。 |  |  |  |  |
+| `balance.events.elite_squad` | 物件 | 菁英小隊。引擎類。 |  |  |  |  |
+| `balance.events.defense` | 物件 | 號角低鳴（升級的定點防守，ID 沿用 defense）。沒寫的欄位照 WP6J.5 之前的行為。 |  |  |  |  |
+| `balance.events.defense.first_time` | 數字 | 第一支號角的時間。 | 秒 | ≥ 0 |  |  |
+| `balance.events.defense.interval` | 數字 | 之後的間隔（÷ 事件倍率）。 | 秒 | ≥ 0 | 調低 → 號角更常出現，寶箱更多。 |  |
+| `balance.events.defense.interval_jitter` | 數字 | 間隔的隨機浮動（±）。 | 秒 | ≥ 0 |  |  |
+| `balance.events.defense.radius` | 數字 | 號角圈的半徑。 | 公尺 | ≥ 0 | 調大 → 更好站住，也更容易被怪擠在圈裡。 |  |
+| `balance.events.defense.distance_min` | 數字 | 號角離玩家的最近距離。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.defense.distance_max` | 數字 | 號角離玩家的最遠距離。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.defense.hold_time` | 數字 | 開始後要在圈內累計待滿幾秒。 | 秒 | ≥ 0 | 調高 → 更難守成。 |  |
+| `balance.events.defense.time_limit` | 數字 | 開始後幾秒內沒守滿就失敗。 | 秒 | ≥ 0 |  |  |
+| `balance.events.defense.spawn_rate` | 數字 | 進行中每秒在畫面外多生幾隻（× 敵人數量倍率）。 | 隻／秒 | ≥ 0 | 調高 → 守號角時怪更多。 |  |
+| `balance.events.defense.start_time` | 數字 | 在圈內累計幾秒才開始（自願接戰；開始前不多生怪）。0 = 一出現就開始。 | 秒 | ≥ 0 |  |  |
+| `balance.events.defense.idle_time` | 數字 | 沒人開始時，幾秒後號角消失（不算失敗、沒有懲罰）。 | 秒 | ≥ 0 |  |  |
+| `balance.events.defense.leave_grace` | 數字 | 進行中離圈幾秒內進度凍結。 | 秒 | ≥ 0 | 調高 → 閃招離圈更寬容。 |  |
+| `balance.events.defense.decay_per_second` | 數字 | 超過緩衝後每秒倒退的進度（× hold_time）。0 = 只暫停不倒退。 | 比例 | 0～1 | 調高 → 離圈的代價更大。 |  |
+| `balance.events.defense.avoid_bosses` | 布林 | 場上有頭目或災主時不插新的號角（高張力互斥）。 |  |  |  |  |
+| `balance.events.defense.shockwave_radius` | 數字 | 守成時以號角為中心的震波半徑；0 = 沒有震波。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.defense.shockwave_knockback` | 數字 | 震波的擊退距離（一般怪與菁英；重型照樣不吃擊退）。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.defense.shockwave_stun` | 數字 | 震波的暈眩秒數（照怪的控制抗性縮短；頭目以上不受影響）。 | 秒 | ≥ 0 |  |  |
+| `balance.events.brazier` | 物件 | 536 火山黑日的古代火盆。沒有這一段 = 不放火盆。 |  |  |  |  |
+| `balance.events.brazier.first_time` | 數字 | 第一座火盆的時間。 | 秒 | ≥ 0 |  |  |
+| `balance.events.brazier.interval` | 數字 | 之後的間隔（÷ 事件倍率）。 | 秒 | ≥ 0 | 調低 → 火盆更常出現（上限 max_count）。 |  |
+| `balance.events.brazier.interval_jitter` | 數字 | 間隔的隨機浮動（±）。 | 秒 | ≥ 0 |  |  |
+| `balance.events.brazier.max_count` | 整數 | 每局最多幾座。 | 座 | ≥ 0 |  |  |
+| `balance.events.brazier.fan_deg` | 數字 | 放在玩家移動方向前方多寬的扇形。 | 度 | 0～360 |  |  |
+| `balance.events.brazier.distance_min` | 數字 | 火盆離玩家的最近距離。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.brazier.distance_max` | 數字 | 火盆離玩家的最遠距離。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.brazier.clearance` | 數字 | 落點要離地圖邊緣、障礙物、礦車軌道多遠。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.brazier.lifetime` | 數字 | 幾秒沒點燃就熄滅。 | 秒 | ≥ 0 | 調高 → 更從容去點。 |  |
+| `balance.events.brazier.light_radius` | 數字 | 點燃圈的半徑。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.brazier.light_time` | 數字 | 在點燃圈內累計幾秒點燃（進出不歸零）。 | 秒 | ≥ 0 |  |  |
+| `balance.events.brazier.dim_radius` | 數字 | 玩家離未點燃的火盆多近時天色變暗。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.brazier.dim_strength` | 數字 | 戶外地圖變暗的幅度（太陽與環境光 × 1 − 這個值）。 | 比例 | 0～1 | 調高 → 更暗。 |  |
+| `balance.events.brazier.dim_strength_indoor` | 數字 | 室內地圖（礦坑）變暗的幅度。 | 比例 | 0～1 |  |  |
+| `balance.events.brazier.dim_fade` | 數字 | 變暗與恢復要幾秒。 | 秒 | ≥ 0 |  |  |
+| `balance.events.brazier.lamp_range` | 數字 | 變暗時玩家身上的燈的範圍（戶外地圖；礦坑用原本的玩家光源）。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.brazier.lamp_energy` | 數字 | 玩家身上的燈的亮度（完全變暗時）。 | 倍 | ≥ 0 |  |  |
+| `balance.events.brazier.elite_distance_min` | 數字 | 點燃後菁英離火盆的最近距離。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.brazier.elite_distance_max` | 數字 | 點燃後菁英離火盆的最遠距離。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.brazier.elite_hp_multiplier` | 數字 | 點燃後菁英的 HP 再乘的倍率。 | 倍 | ≥ 0 | 調高 → 火盆菁英更難打。 |  |
 | `balance.elites` | 物件 | 菁英：每種一般怪的強化版，死亡時掉寶箱（D-13、14.1 節）。 |  |  |  |  |
 | `balance.elites.scale` | 數字 | 體型倍率（外觀與碰撞半徑；碰撞不超過一般怪的最大半徑）。 |  | ≥ 0 |  |  |
 | `balance.elites.hp_multiplier` | 數字 | HP 倍率（× 原本那種怪）。 |  | ≥ 0 | 調高 → 菁英更難打，寶箱來得更慢。 |  |
@@ -1188,39 +1232,6 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `calamity` | 物件 |
 | `calamity.max_alive` | 數字 |
 | `calamity.elite_share` | 數字 |
-
-### `data/world/director.json` → `balance.events`
-
-| 欄位 | 型別 |
-| --- | --- |
-| `quiet_around_boss` | 數字 |
-| `siege` | 物件 |
-| `siege.first_time` | 數字 |
-| `siege.interval` | 數字 |
-| `siege.interval_jitter` | 數字 |
-| `siege.warning_time` | 數字 |
-| `siege.base_count` | 數字 |
-| `siege.count_per_minute` | 數字 |
-| `siege.ring_margin` | 數字 |
-| `siege.ring_depth` | 數字 |
-| `siege.slot_jitter` | 數字 |
-| `elite_squad` | 物件 |
-| `elite_squad.first_time` | 數字 |
-| `elite_squad.interval` | 數字 |
-| `elite_squad.interval_jitter` | 數字 |
-| `elite_squad.min_count` | 數字 |
-| `elite_squad.max_count` | 數字 |
-| `elite_squad.spread` | 數字 |
-| `defense` | 物件 |
-| `defense.first_time` | 數字 |
-| `defense.interval` | 數字 |
-| `defense.interval_jitter` | 數字 |
-| `defense.radius` | 數字 |
-| `defense.distance_min` | 數字 |
-| `defense.distance_max` | 數字 |
-| `defense.hold_time` | 數字 |
-| `defense.time_limit` | 數字 |
-| `defense.spawn_rate` | 數字 |
 
 ### `data/world/director.json` → `balance.difficulty`
 

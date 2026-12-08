@@ -6,6 +6,9 @@ extends Node3D
 ## 直接開場景（沒有登入角色）時可選職業重新開始。Esc 暫停（暫停時不推進戰鬥）。
 ## 每局隨機一個時段與天氣（RunAmbience，純視覺）；室內地圖（地圖檔有 lighting）用固定的光照，
 ## 另外有礦燈與跟著玩家的光源（MapDressing）。
+## 火山黑日（EventDirector.darkness_target）：靠近未點燃的古代火盆時，太陽與環境光在 dim_fade 秒內漸暗到
+## 1 − dim_strength（室內 dim_strength_indoor），戶外地圖玩家身上亮起一盞 lamp_range 的燈；
+## 預警與投射物是無光照材質、外框也是，不受影響。
 ## 試煉場（地圖檔標 proving_grounds，ProvingGrounds）：左側多一個設定面板，傷害統計預設打開；
 ## 結算不存檔、放棄時直接回主城、換職業時重新載入試煉場。
 ##
@@ -54,6 +57,9 @@ const VIEW_TIMING_HUD: int = 4
 const VIEW_TIMING_SKILLS: int = 5
 const VIEW_TIMING_COUNT: int = 6
 const VIEW_TIMING_LABELS: PackedStringArray = ["怪物顯示", "投射物顯示", "魂晶顯示", "傷害數字顯示", "HUD 與玩家", "技能顯示"]
+## 火山黑日漸暗時玩家身上的燈：顏色與離地高度（範圍與亮度在 events.brazier）。
+const DARK_LAMP_COLOR: Color = Color(1.0, 0.88, 0.7)
+const DARK_LAMP_HEIGHT: float = 3.0
 ## 時段與天氣的亂數 = 世界亂數的種子 + 這個值（不消耗戰鬥的亂數）。
 const AMBIENCE_SEED_OFFSET: int = 40009
 
@@ -85,7 +91,7 @@ static var default_start_skill: bool = true
 var loot_view: LootView
 ## 出戰寵物的灰盒（沒帶寵物時 null）。
 var pet_view: PetView = null
-## 敵方投射物、頭目的預警範圍、定點防守的烽火圈。
+## 敵方投射物、頭目的預警範圍、號角低鳴的號角與圈、古代火盆。
 var threat_view: ThreatView
 ## 頭目連續技的起手預告（頭頂符文）。
 var tell_view: BossTellView
@@ -124,6 +130,8 @@ var difficulty: DifficultySettings
 ## 試煉場（SX-18）與它的設定面板（不是試煉場時 null）。
 var proving: bool = false
 var proving_panel: ProvingPanel = null
+## 火山黑日的漸暗（0～1）。
+var darkness: float = 0.0
 
 var _turn_rate: float = 0.0
 var _swing_show_time: float = 0.0
@@ -141,6 +149,11 @@ var _result_shown: bool = false
 var _dodge_requested: bool = false
 ## 這張地圖的災主（結算的「已討伐」）。
 var _calamity_id: String = ""
+## 套用漸暗之前的太陽與環境光亮度、是否室內地圖、戶外地圖的玩家燈。
+var _base_sun_energy: float = 0.0
+var _base_ambient_energy: float = 0.0
+var _indoor: bool = false
+var _dark_lamp: OmniLight3D = null
 
 @onready var camera: FollowCamera = %Camera
 @onready var hud: BattleHud = %Hud
@@ -288,6 +301,7 @@ func _ready() -> void:
 	if proving:
 		_build_proving_panel(map_data)
 	var lighting: Dictionary = map_data.get("lighting", {})
+	_indoor = not lighting.is_empty()
 	if lighting.is_empty():
 		_apply_ambience(
 			RunAmbience.pick(_ambience_config(), Rng.new(rng.seed + AMBIENCE_SEED_OFFSET))
@@ -472,6 +486,9 @@ func abandon() -> void:
 func _apply_ambience(chosen: RunAmbience) -> void:
 	ambience = chosen
 	ambience.apply(_environment, _sun)
+	_base_sun_energy = _sun.light_energy
+	_base_ambient_energy = _environment.ambient_light_energy
+	_apply_darkness()
 	hud.set_ambience(ambience.label())
 	(_ground.material_override as ShaderMaterial).set_shader_parameter(
 		&"fog_color", _environment.background_color
@@ -525,6 +542,7 @@ func _process(frame_delta: float) -> void:
 		camera.follow(motor.position, delta)
 		battle.step(delta, view_frame())
 		_shake_on_phase_change()
+		_update_darkness(delta)
 	_dodge_requested = false
 	var clock: int = Time.get_ticks_usec()
 	_enemy_view.sync()
@@ -568,6 +586,48 @@ func _shake_on_phase_change() -> void:
 		if str(announcement.get("kind", "")) == BossController.ANNOUNCE_PHASE:
 			camera.shake()
 			return
+
+
+## 火山黑日：darkness 往 EventDirector.darkness_target 漸變（dim_fade 秒走完 0～1）。
+func _update_darkness(delta: float) -> void:
+	if battle.director == null:
+		return
+	var config: Dictionary = battle.director.events.brazier_config()
+	if config.is_empty():
+		return
+	var target: float = battle.director.events.darkness_target(motor.position)
+	if is_equal_approx(darkness, target):
+		return
+	darkness = move_toward(
+		darkness, target, delta / maxf(float(config.get("dim_fade", 0.0)), 0.001)
+	)
+	_apply_darkness()
+
+
+func _apply_darkness() -> void:
+	if battle == null or battle.director == null:
+		return
+	var config: Dictionary = battle.director.events.brazier_config()
+	if config.is_empty():
+		return
+	var strength: float = float(
+		config.get("dim_strength_indoor" if _indoor else "dim_strength", 0.0)
+	)
+	var scale: float = 1.0 - strength * darkness
+	_sun.light_energy = _base_sun_energy * scale
+	_environment.ambient_light_energy = _base_ambient_energy * scale
+	if _indoor:
+		return
+	if _dark_lamp == null:
+		_dark_lamp = OmniLight3D.new()
+		_dark_lamp.name = "DarkLamp"
+		_dark_lamp.light_color = DARK_LAMP_COLOR
+		_dark_lamp.shadow_enabled = false
+		_dark_lamp.position = Vector3(0.0, DARK_LAMP_HEIGHT, 0.0)
+		_player_view.add_child(_dark_lamp)
+	_dark_lamp.omni_range = float(config.get("lamp_range", 0.0))
+	_dark_lamp.light_energy = float(config.get("lamp_energy", 0.0)) * darkness
+	_dark_lamp.visible = darkness > 0.0
 
 
 ## 設定選單關閉時重新套用鏡頭設定（滾輪縮放、靈敏度、上下反轉）。

@@ -73,7 +73,7 @@ var achievement_toast: AchievementToast
 var result_label: Label
 var result_title: Label
 var restart_buttons: Array[Button] = []
-## 公告橫幅、圍攻潮預告的邊緣閃紅、頭目血條、定點防守進度（有生成導演時才建立）。
+## 公告橫幅、圍攻潮預告的邊緣閃紅、頭目血條、號角低鳴的進度（有生成導演時才建立）。
 var event_hud: EventHud
 var skill_bar: SkillBarHud
 var dodge_slot: DodgeSlotHud

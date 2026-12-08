@@ -23,7 +23,7 @@
 | `combat/elements.json` | 七屬性（ID 與顏色）、八種族（SX-38）；怪物的 `race`、`element`，技能與招式的 `element` 都要是這裡的 ID |
 | `world/maps/<地圖 ID>.json` | 地圖：`monsters`（出哪些一般怪）、`bosses`（頭目與災主的出場時間）、`waves`（波次表）、`layout`（地形版面）、`rules`（地圖規則的路徑倍率門檻 `max_detour_p95`、`max_detour`，沒寫用 2.0／3.0）、`hazards`（地圖危險，見下方「地圖危險」） |
 | `world/maps/map_proving_grounds.json` | 試煉場：`proving`（面板的預設生成距離 `spawn_distance`、數量上限 `max_spawn`、素質與等級上限、測試無敵預設 `test_invincible`）；不寫 `monsters` = 全部怪物 |
-| `world/director.json` | 生成：`spawner`、`director`（同場上限、開場緩衝、災主戰 `calamity`）、`events`（圍城、菁英小隊、防守）、`elites`（菁英的體型、HP、傷害、經驗倍率）、`difficulty`（難度滑桿的倍率範圍）。見下方「出怪與災主戰」 |
+| `world/director.json` | 生成：`spawner`、`director`（同場上限、開場緩衝、災主戰 `calamity`）、`events`（圍城、菁英小隊、號角低鳴 `defense`、火山黑日的古代火盆 `brazier`）、`elites`（菁英的體型、HP、傷害、經驗倍率）、`difficulty`（難度滑桿的倍率範圍）。見下方「出怪與災主戰」 |
 | `world/expeditions.json` | 遠征的地圖清單（順序、建議等級、解鎖條件、掉落的裝備階級）；`proving_grounds`（清單最後一項的試煉場）；`balance.expedition`（`settlement_uses_xp_gain`：經驗加成要不要算進結算的 Base／Job 經驗，false = 只加局內經驗；鍵缺少時 true） |
 | `world/hub.json` | 主城版面與 NPC |
 | `classes/<職業>.json` | 職業：`class`（基礎生命、防禦、初始素質、初始裝備、預設武器、普攻、天賦前可用的技能、頭上要不要顯示施法條 `cast_bars`）與 `passives`（普攻的被動，例如橫掃的扇形角度 `arc_deg`） |
@@ -99,6 +99,7 @@
 
 - `director.base_max_alive` × `normal_share`：平時同時最多幾隻（再乘難度的敵人數量）；事件生的怪不受這個限制。
 - `director.calamity`：災主戰。`max_alive`（災主登場後同時最多幾隻，超過時不生、少於上限才補；登場時不清場；寫 0 = 關掉這段規則）、`elite_share`（之後新生成的怪是菁英的機率）。
+- `events.defense`（號角低鳴）與 `events.brazier`（古代火盆）：每個欄位的意義與單位見 `docs/BALANCE_GUIDE.md`（`director.schema.json`）；算式在 `03-formulas.md` 第 19 節「事件」。`events.min_gap` 是圍攻潮、菁英小隊、號角之間的最短間隔，`events.dynamic_gap` 是號角與火盆出現的最短間隔。拿掉 `brazier` 整段就沒有火盆。
 - `elites`：菁英的 `scale`（體型）、`hp_multiplier`、`damage_multiplier`、`xp_multiplier`，都是對原本那種一般怪的倍率。
 
 怪物的傷害（`contact_damage`、招式的 `damage`）寫的就是實際基準，再乘 `damage_scale` 與難度。

@@ -1,6 +1,6 @@
 class_name EventDirector
 extends RefCounted
-## 事件系統（對應難度的「事件強度／頻率」滑桿）：
+## 事件系統（對應難度的「事件強度／頻率」滑桿；03-formulas.md 第 19 節「事件」）：
 ## - 圍攻潮（D-11，必備）：第一波在 siege.first_time，之後每 interval ± interval_jitter 秒 ÷ 事件倍率。
 ##   頭目或災主登場的前後 quiet_around_boss 秒內不發動（順延到登場後 quiet_around_boss 秒）。
 ##   發動前 warning_time 秒預告（公告 siege_warning，warning_active 期間畫面邊緣閃紅）。
@@ -11,11 +11,20 @@ extends RefCounted
 ##   事件生的怪不受平時的同時上限（75%）限制，只受 EnemyManager 的容量限制。
 ## - 菁英小隊：elite_squad.first_time 起每 interval ± jitter 秒 ÷ 事件倍率，在畫面外一處生
 ##   min_count～max_count 隻菁英（D-13：一場的菁英數 = 寶箱的機會，事件會讓它增加）。
-## - 定點防守：defense.first_time 起每 interval ± jitter 秒 ÷ 事件倍率，在玩家附近
-##   distance_min～max 處標出半徑 radius 的烽火圈；time_limit 秒內在圈內累計待滿 hold_time 秒就成功，
-##   烽火位置掉一個寶箱。進行期間每秒在畫面外多生 spawn_rate × 敵人數量倍率 隻。
-## 菁英小隊與定點防守的獎勵是寶箱，所以只在戰利品開啟時發動；兩者不同時進行，和圍攻潮相隔
-## min_gap 秒以上（不然順延）。事件的亂數用 Battle 的世界亂數（菁英用戰利品亂數）。不依賴場景樹。
+## - 號角低鳴（定點防守，SX-42；ID 沿用 defense）：defense.first_time 起每 interval ± jitter 秒 ÷ 事件倍率，
+##   在玩家附近 distance_min～max 處插一支號角（半徑 radius 的圈）。玩家在圈內累計 start_time 秒才開始
+##   （之前不多生怪）；沒人理就在 idle_time 秒後消失（不算失敗）。開始後 time_limit 秒內在圈內累計待滿
+##   hold_time 秒就成功：以號角為中心 shockwave_radius 內的一般怪與菁英擊退、暈眩（頭目以上不受影響），
+##   號角處掉一個寶箱。離圈 leave_grace 秒內進度凍結，之後每秒倒退 decay_per_second × hold_time。
+##   進行期間每秒在畫面外多生 spawn_rate × 敵人數量倍率 隻。avoid_bosses：場上有頭目或災主時不插新的號角。
+## - 火山黑日（古代火盆，SX-42）：brazier.first_time 起每 interval 秒 ÷ 事件倍率，在玩家移動方向前方
+##   fan_deg 的扇形、distance_min～max 處放一座未點燃的火盆（每局最多 max_count 座），lifetime 秒沒點燃
+##   就熄滅。在 light_radius 圈內累計 light_time 秒（進出不歸零）點燃，在 elite_distance_min～max 外
+##   生一隻菁英（HP 再 × elite_hp_multiplier）。玩家在未點燃的火盆 dim_radius 內時天色變暗（darkness_target）。
+## 菁英小隊、號角、火盆的獎勵是寶箱，所以只在戰利品開啟時發動。號角（進行中）、菁英小隊不同時進行，
+## 和圍攻潮相隔 min_gap 秒以上（不然順延）；號角與火盆的出現彼此相隔 dynamic_gap 秒以上。
+## 事件的亂數用 Battle 的世界亂數（菁英用戰利品亂數）。不依賴場景樹。
+## 資料沒寫的新欄位照加入號角與火盆之前的行為：start_time 0（一出現就開始）、不倒退、沒有震波、沒有火盆。
 
 const KIND_SIEGE_WARNING: String = "siege_warning"
 const KIND_SIEGE: String = "siege"
@@ -23,12 +32,18 @@ const KIND_ELITE_SQUAD: String = "elite_squad"
 const KIND_DEFENSE_START: String = "defense_start"
 const KIND_DEFENSE_SUCCESS: String = "defense_success"
 const KIND_DEFENSE_FAIL: String = "defense_fail"
-## 兩個事件之間至少隔幾秒（秒）。
-const MIN_GAP: float = 12.0
+## 號角插在地上（等玩家走進圈裡）。
+const KIND_DEFENSE_APPEAR: String = "defense_appear"
+const KIND_BRAZIER_APPEAR: String = "brazier_appear"
+const KIND_BRAZIER_LIT: String = "brazier_lit"
+const KIND_BRAZIER_OUT: String = "brazier_out"
+## events.min_gap 沒寫時：兩個事件之間至少隔幾秒。
+const DEFAULT_MIN_GAP: float = 12.0
 ## 圍攻潮一圈最多試幾圈（每圈往外 ring_depth）。
 const MAX_RINGS: int = 4
-## 定點防守選位置最多試幾次。
+## 定點防守、火盆、火盆的菁英選位置最多試幾次。
 const DEFENSE_ATTEMPTS: int = 16
+const ELITE_ATTEMPTS: int = 8
 
 ## 下一波圍攻潮的發動時間；是否正在預告。
 var next_siege_at: float = INF
@@ -45,21 +60,47 @@ var defenses_won: int = 0
 var defenses_lost: int = 0
 var next_squad_at: float = INF
 var next_defense_at: float = INF
-## 定點防守：是否進行中、圈的中心、已待的時間、截止時間。
+## 號角：是否在場上（等待中或進行中）、是否已開始、圈的中心、已待的時間、截止時間。
 var defense_active: bool = false
+var defense_started: bool = false
 var defense_center: Vector2 = Vector2.ZERO
 var defense_radius: float = 0.0
 var defense_held: float = 0.0
 var defense_hold_time: float = 0.0
 var defense_deadline: float = 0.0
+## 號角開始前：在圈內累計的秒數、需要的秒數、沒人理而消失的時間。
+var defense_arming: float = 0.0
+var defense_start_time: float = 0.0
+var defense_idle_deadline: float = 0.0
+## 號角進行中連續在圈外的秒數。
+var defense_outside: float = 0.0
+## 號角沒人理而消失的次數；震波的次數與最近一次的中心（顯示用）。
+var defenses_ignored: int = 0
+var shockwaves: int = 0
+var last_shockwave_at: Vector2 = Vector2.ZERO
+## 火盆：位置、是否已點燃、累計站了幾秒、熄滅的時間（每座一筆；熄滅的移除，點燃的留著）。
+var brazier_points: PackedVector2Array = []
+var brazier_lit: PackedByteArray = []
+var brazier_progress: PackedFloat32Array = []
+var brazier_deadline: PackedFloat32Array = []
+var next_brazier_at: float = INF
+## 累計：放了幾座、點燃幾座、熄滅幾座；火盆生出的菁英數。
+var braziers_placed: int = 0
+var braziers_lit: int = 0
+var braziers_out: int = 0
+var brazier_elites: int = 0
 
 var _director: WeakRef
 var _quiet: float = 0.0
 var _siege: Dictionary = {}
 var _squad: Dictionary = {}
 var _defense: Dictionary = {}
+var _brazier: Dictionary = {}
 var _defense_backlog: float = 0.0
 var _last_event_at: float = -INF
+var _last_dynamic_at: float = -INF
+var _min_gap: float = DEFAULT_MIN_GAP
+var _dynamic_gap: float = 0.0
 
 
 ## config：平衡區段 events；director：所屬的生成導演（弱參照，避免循環參照）。
@@ -69,9 +110,13 @@ func _init(config: Dictionary, director: SpawnDirector) -> void:
 	_siege = _sub(config, "siege")
 	_squad = _sub(config, "elite_squad")
 	_defense = _sub(config, "defense")
+	_brazier = _sub(config, "brazier")
+	_min_gap = float(config.get("min_gap", DEFAULT_MIN_GAP))
+	_dynamic_gap = float(config.get("dynamic_gap", 0.0))
 	next_siege_at = float(_siege.get("first_time", INF))
 	next_squad_at = float(_squad.get("first_time", INF))
 	next_defense_at = float(_defense.get("first_time", INF))
+	next_brazier_at = float(_brazier.get("first_time", INF))
 
 
 ## 這一波圍攻潮的數量（已乘敵人數量與事件倍率）。
@@ -100,6 +145,8 @@ func step(battle: Battle, delta: float, view: ViewFrame) -> void:
 	_step_siege(battle, director, now, view)
 	if defense_active:
 		_step_defense(battle, director, delta, now, view)
+	if not brazier_points.is_empty():
+		_step_braziers(battle, director, delta, now, view)
 	if not battle.loot_enabled:
 		return
 	if now >= next_squad_at:
@@ -108,21 +155,52 @@ func step(battle: Battle, delta: float, view: ViewFrame) -> void:
 			_start_squad(battle, director, view)
 			next_squad_at = now + _interval(battle, _squad, director)
 	if now >= next_defense_at:
-		next_defense_at = _ready_or_later(now, next_defense_at)
+		next_defense_at = maxf(_ready_or_later(now, next_defense_at), _dynamic_ready(now))
 		if now >= next_defense_at:
-			if _start_defense(battle, director):
+			if bool(_defense.get("avoid_bosses", false)) and not director.bosses.is_empty():
+				next_defense_at = now + 1.0
+			elif _start_defense(battle, director):
 				next_defense_at = now + _interval(battle, _defense, director)
 			else:
 				next_defense_at = now + 1.0
+	if now >= next_brazier_at:
+		if braziers_placed >= int(_brazier.get("max_count", 0)):
+			next_brazier_at = INF
+			return
+		next_brazier_at = maxf(next_brazier_at, _dynamic_ready(now))
+		if now >= next_brazier_at:
+			if _place_brazier(battle, director):
+				next_brazier_at = now + _interval(battle, _brazier, director)
+			else:
+				next_brazier_at = now + 1.0
 
 
-## 停掉所有事件（災主戰）：預告中的圍攻潮取消、進行中的定點防守結束（不算成敗），之後不再發動。
+## 停掉所有事件（災主戰）：預告中的圍攻潮取消、號角收起（不算成敗）、未點燃的火盆熄滅，之後不再發動。
 func halt() -> void:
 	warning_active = false
 	defense_active = false
+	defense_started = false
 	next_siege_at = INF
 	next_squad_at = INF
 	next_defense_at = INF
+	next_brazier_at = INF
+	for k: int in range(brazier_points.size() - 1, -1, -1):
+		if brazier_lit[k] == 0:
+			_remove_brazier(k)
+
+
+## 天色該暗多少（0～1）：玩家在未點燃的火盆 dim_radius 內時 1，否則 0。Arena 依此漸變光照。
+func darkness_target(player: Vector2) -> float:
+	var radius: float = float(_brazier.get("dim_radius", 0.0))
+	for k: int in brazier_points.size():
+		if brazier_lit[k] == 0 and brazier_points[k].distance_to(player) <= radius:
+			return 1.0
+	return 0.0
+
+
+## 火盆的設定（顯示用：點燃圈半徑、漸暗的幅度與時間、玩家的燈）。
+func brazier_config() -> Dictionary:
+	return _brazier
 
 
 ## 立刻發動一波圍攻潮（不預告；情境與測試用），回傳生了幾隻。
@@ -227,23 +305,61 @@ func _start_defense(battle: Battle, director: SpawnDirector) -> bool:
 			and battle.spawner.is_reachable(point)
 		):
 			defense_active = true
+			defense_started = false
 			defense_center = point
 			defense_radius = radius
 			defense_held = 0.0
+			defense_arming = 0.0
+			defense_outside = 0.0
 			defense_hold_time = float(_defense.get("hold_time", 0.0))
-			defense_deadline = director.elapsed + float(_defense.get("time_limit", 0.0))
-			_defense_backlog = 0.0
+			defense_start_time = float(_defense.get("start_time", 0.0))
+			defense_idle_deadline = director.elapsed + float(_defense.get("idle_time", 0.0))
 			_last_event_at = director.elapsed
-			director.announce(KIND_DEFENSE_START, KIND_DEFENSE_START)
+			_last_dynamic_at = director.elapsed
+			if defense_start_time > 0.0:
+				director.announce(KIND_DEFENSE_APPEAR, KIND_DEFENSE_APPEAR)
+			else:
+				_begin_defense(director)
 			return true
 	return false
+
+
+func _begin_defense(director: SpawnDirector) -> void:
+	defense_started = true
+	defense_deadline = director.elapsed + float(_defense.get("time_limit", 0.0))
+	_defense_backlog = 0.0
+	_last_event_at = director.elapsed
+	director.announce(KIND_DEFENSE_START, KIND_DEFENSE_START)
 
 
 func _step_defense(
 	battle: Battle, director: SpawnDirector, delta: float, now: float, view: ViewFrame
 ) -> void:
-	if battle.motor.position.distance_to(defense_center) <= defense_radius:
+	var inside: bool = battle.motor.position.distance_to(defense_center) <= defense_radius
+	if not defense_started:
+		if inside:
+			defense_arming += delta
+		if defense_arming >= defense_start_time:
+			_begin_defense(director)
+		elif now >= defense_idle_deadline:
+			defense_active = false
+			defenses_ignored += 1
+		return
+	if inside:
 		defense_held += delta
+		defense_outside = 0.0
+	else:
+		defense_outside += delta
+		var grace: float = float(_defense.get("leave_grace", 0.0))
+		var decaying: float = minf(delta, defense_outside - grace)
+		if decaying > 0.0:
+			defense_held = maxf(
+				0.0,
+				(
+					defense_held
+					- (float(_defense.get("decay_per_second", 0.0)) * defense_hold_time * decaying)
+				)
+			)
 	_defense_backlog += float(_defense.get("spawn_rate", 0.0)) * director.count_scale() * delta
 	var weights: PackedFloat32Array = director.siege_weights(director.segment_at(now))
 	while _defense_backlog >= 1.0:
@@ -251,25 +367,170 @@ func _step_defense(
 		director.spawn_from(battle, weights, view, 1)
 	if defense_held >= defense_hold_time:
 		defense_active = false
+		defense_started = false
 		defenses_won += 1
+		_shockwave(battle)
 		if not battle.chests.drop_at(defense_center, battle.map):
 			battle.silver_pickups.drop(defense_center, battle.chests.overflow_silver)
 		director.announce(KIND_DEFENSE_SUCCESS, KIND_DEFENSE_SUCCESS)
 	elif now >= defense_deadline:
 		defense_active = false
+		defense_started = false
 		defenses_lost += 1
 		director.announce(KIND_DEFENSE_FAIL, KIND_DEFENSE_FAIL)
 
 
-## 事件要等到：不在頭目登場前後、沒有別的事件進行中、離上一個事件與下一波圍攻潮夠遠。
+## 號角的震波：shockwave_radius 內（碰到身體就算）的一般怪與菁英往外擊退、暈眩；頭目以上不受影響。
+func _shockwave(battle: Battle) -> void:
+	var radius: float = float(_defense.get("shockwave_radius", 0.0))
+	if radius <= 0.0:
+		return
+	var distance: float = float(_defense.get("shockwave_knockback", 0.0))
+	var stun: float = float(_defense.get("shockwave_stun", 0.0))
+	var enemies: EnemyManager = battle.enemies
+	for i: int in enemies.count:
+		var type_index: int = enemies.types[i]
+		if enemies.type_rank[type_index] >= EnemyManager.RANK_MINIBOSS or enemies.hp[i] <= 0.0:
+			continue
+		var away: Vector2 = enemies.positions[i] - defense_center
+		if away.length() > radius + enemies.radii[i]:
+			continue
+		if away.length_squared() < 1e-6:
+			away = Vector2.RIGHT
+		enemies.statuses.apply_stun(i, type_index, stun)
+		enemies.statuses.apply_knockback(i, type_index, away, distance)
+	shockwaves += 1
+	last_shockwave_at = defense_center
+
+
+## 放一座火盆；找不到位置時回傳 false（下一秒再試）。
+func _place_brazier(battle: Battle, director: SpawnDirector) -> bool:
+	var point: Vector2 = pick_ahead(
+		battle,
+		deg_to_rad(float(_brazier.get("fan_deg", 360.0))) * 0.5,
+		float(_brazier.get("distance_min", 0.0)),
+		float(_brazier.get("distance_max", 0.0)),
+		float(_brazier.get("clearance", 1.0))
+	)
+	if not point.is_finite():
+		return false
+	brazier_points.append(point)
+	brazier_lit.append(0)
+	brazier_progress.append(0.0)
+	brazier_deadline.append(director.elapsed + float(_brazier.get("lifetime", 0.0)))
+	braziers_placed += 1
+	_last_dynamic_at = director.elapsed
+	director.announce(KIND_BRAZIER_APPEAR, KIND_BRAZIER_APPEAR)
+	return true
+
+
+func _step_braziers(
+	battle: Battle, director: SpawnDirector, delta: float, now: float, view: ViewFrame
+) -> void:
+	var radius: float = float(_brazier.get("light_radius", 0.0))
+	var needed: float = float(_brazier.get("light_time", 0.0))
+	for k: int in range(brazier_points.size() - 1, -1, -1):
+		if brazier_lit[k] != 0:
+			continue
+		if battle.motor.position.distance_to(brazier_points[k]) <= radius:
+			brazier_progress[k] += delta
+		if brazier_progress[k] >= needed:
+			brazier_lit[k] = 1
+			braziers_lit += 1
+			_brazier_elite(battle, director, view, brazier_points[k])
+			director.announce(KIND_BRAZIER_LIT, KIND_BRAZIER_LIT)
+		elif now >= brazier_deadline[k]:
+			_remove_brazier(k)
+			braziers_out += 1
+			director.announce(KIND_BRAZIER_OUT, KIND_BRAZIER_OUT)
+
+
+## 點燃後的菁英：在火盆外 elite_distance_min～max 的環上找空地（找不到就生在畫面外），HP × elite_hp_multiplier。
+func _brazier_elite(
+	battle: Battle, director: SpawnDirector, view: ViewFrame, center: Vector2
+) -> void:
+	var enemies: EnemyManager = battle.enemies
+	var index: int = EnemyManager.NONE
+	for attempt: int in ELITE_ATTEMPTS:
+		var distance: float = battle.rng.randf_range(
+			float(_brazier.get("elite_distance_min", 0.0)),
+			float(_brazier.get("elite_distance_max", 0.0))
+		)
+		var point: Vector2 = center + Vector2.RIGHT.rotated(battle.rng.randf() * TAU) * distance
+		if (
+			not battle.map.bounds.grow(-enemies.max_radius).has_point(point)
+			or not battle.spawner.is_reachable(point)
+		):
+			continue
+		index = director.spawn_elite(battle, view, point)
+		if index != EnemyManager.NONE:
+			break
+	if index == EnemyManager.NONE:
+		index = director.spawn_elite(battle, view, Vector2.INF)
+	if index == EnemyManager.NONE:
+		return
+	var multiplier: float = float(_brazier.get("elite_hp_multiplier", 1.0))
+	enemies.hp[index] *= multiplier
+	enemies.hp_scales[index] *= multiplier
+	brazier_elites += 1
+
+
+func _remove_brazier(k: int) -> void:
+	brazier_points.remove_at(k)
+	brazier_lit.remove_at(k)
+	brazier_progress.remove_at(k)
+	brazier_deadline.remove_at(k)
+
+
+## 玩家移動方向（facing）前方、半角 half_angle 的扇形裡，距離 distance_min～max 的空地：在地圖內留 clearance、
+## 不壓障礙物、走得到，也不在礦車軌道上。找不到時回傳 Vector2.INF。
+static func pick_ahead(
+	battle: Battle, half_angle: float, distance_min: float, distance_max: float, clearance: float
+) -> Vector2:
+	var facing: Vector2 = battle.motor.facing
+	if facing.length_squared() < 1e-6:
+		facing = Vector2.DOWN
+	var heading: float = facing.angle()
+	for attempt: int in DEFENSE_ATTEMPTS:
+		var angle: float = heading + battle.rng.randf_range(-half_angle, half_angle)
+		var distance: float = battle.rng.randf_range(distance_min, distance_max)
+		var point: Vector2 = battle.motor.position + Vector2.RIGHT.rotated(angle) * distance
+		if (
+			battle.map.bounds.grow(-clearance).has_point(point)
+			and not battle.map.overlaps_circle(point, clearance)
+			and battle.spawner.is_reachable(point)
+			and not _on_rails(battle, point, clearance)
+		):
+			return point
+	return Vector2.INF
+
+
+static func _on_rails(battle: Battle, point: Vector2, clearance: float) -> bool:
+	if battle.map_hazards == null or battle.map_hazards.carts == null:
+		return false
+	var network: RailNetwork = battle.map_hazards.carts.network
+	var reach: float = clearance + network.tile_size * 0.5
+	for offset: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+		if network.has(network.cell_of(point + offset * reach)):
+			return true
+	return false
+
+
+## 事件要等到：不在頭目登場前後、沒有別的事件進行中（號角或圍攻潮預告）、離上一個事件與下一波
+## 圍攻潮夠遠（min_gap）。等待中的號角不擋。
 func _ready_or_later(now: float, wanted: float) -> float:
 	var at: float = postponed(wanted)
-	if defense_active or warning_active:
+	if defense_started or warning_active:
 		at = maxf(at, now + 1.0)
-	at = maxf(at, _last_event_at + MIN_GAP)
-	if next_siege_at - at < MIN_GAP and next_siege_at > at:
-		at = maxf(at, next_siege_at + MIN_GAP)
+	at = maxf(at, _last_event_at + _min_gap)
+	if next_siege_at - at < _min_gap and next_siege_at > at:
+		at = maxf(at, next_siege_at + _min_gap)
 	return at
+
+
+## 號角與火盆的出現彼此相隔 dynamic_gap 秒（另一個在場上時也等到它出現後 dynamic_gap 秒）。
+func _dynamic_ready(now: float) -> float:
+	return maxf(now, _last_dynamic_at + _dynamic_gap)
 
 
 static func _interval(battle: Battle, config: Dictionary, director: SpawnDirector) -> float:

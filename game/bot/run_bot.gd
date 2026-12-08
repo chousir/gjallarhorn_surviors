@@ -5,7 +5,7 @@ extends KiteBot
 ##
 ## 每一幀：
 ## 1. 目標：在頭目的預警範圍裡 → 先離開；碎銀夠就去開最近的寶箱；HP 不滿時去吃烤肉；
-##    定點防守進行中就走進烽火圈；否則撿最近的魂晶或碎銀；都沒有時近戰走向最近的怪、遠程原地輸出。
+##    號角在場上就走進號角圈；HP 夠時去點附近的古代火盆；否則撿最近的魂晶或碎銀；都沒有時近戰走向最近的怪、遠程原地輸出。
 ## 2. 16 個方向打分數：朝目標加分；朝怪群扣分（近的怪扣很多、遠的怪扣一點，所以會往「怪少的方向」走；
 ##    HP 越低怪群的扣分越重，D-12：被包圍會快速掉血）；朝地圖邊緣、會踩進預警範圍的方向扣分；
 ##    分數最高的方向被障礙物擋住就換下一個。
@@ -24,11 +24,12 @@ const FAR_WEIGHT: float = 0.05
 ## 目標的權重（HP 滿時；HP 越低越在意怪群，目標的權重相對變小）。
 const GOAL_WEIGHT: float = 1.6
 const LOW_HP_GOAL_FACTOR: float = 0.35
-## 撿東西的搜尋半徑：魂晶與碎銀、烤肉、寶箱、烽火圈。
+## 撿東西的搜尋半徑：魂晶與碎銀、烤肉、寶箱、號角圈、未點燃的古代火盆。
 const LOOT_RADIUS: float = 12.0
 const MEAT_RADIUS: float = 30.0
 const CHEST_RADIUS: float = 60.0
 const BEACON_RADIUS: float = 30.0
+const BRAZIER_RADIUS: float = 35.0
 ## HP 比例低於這個值才去吃烤肉（滿血吃浪費）。
 const MEAT_HP_RATIO: float = 0.8
 ## 往前看多遠判斷「這個方向會撞牆／踩進預警範圍」。
@@ -229,6 +230,9 @@ func _pick_goal(battle: Battle, position: Vector2, hp_ratio: float) -> Vector2:
 		return beacon
 	if hp_ratio < LOOT_HP_RATIO:
 		return Vector2.INF
+	var brazier: Vector2 = _brazier(battle, position)
+	if brazier != Vector2.INF:
+		return brazier
 	var shard: Vector2 = _nearest_pickup(battle.pickups, position, LOOT_RADIUS)
 	if battle.loot_enabled:
 		var coin: Vector2 = _nearest_pickup(battle.silver_pickups, position, LOOT_RADIUS)
@@ -243,7 +247,8 @@ func _pick_goal(battle: Battle, position: Vector2, hp_ratio: float) -> Vector2:
 	return shard
 
 
-## 定點防守進行中而且烽火圈不遠時，回傳圈心（站進圈裡後照樣避開怪群，被擠出去再走回來）；否則 Vector2.INF。
+## 號角在場上（等待中也去：自願接戰一律接）而且不遠時，回傳圈心（站進圈裡後照樣避開怪群，
+## 被擠出去再走回來）；否則 Vector2.INF。
 func _beacon(battle: Battle, position: Vector2) -> Vector2:
 	if battle.director == null or battle.director.events == null:
 		return Vector2.INF
@@ -253,6 +258,18 @@ func _beacon(battle: Battle, position: Vector2) -> Vector2:
 	if events.defense_center.distance_to(position) > BEACON_RADIUS:
 		return Vector2.INF
 	return events.defense_center
+
+
+## 最近的未點燃火盆（BRAZIER_RADIUS 內；HP 夠時才去點，點燃會生菁英）；沒有時 Vector2.INF。
+func _brazier(battle: Battle, position: Vector2) -> Vector2:
+	if battle.director == null or battle.director.events == null:
+		return Vector2.INF
+	var events: EventDirector = battle.director.events
+	var unlit: PackedVector2Array = []
+	for k: int in events.brazier_points.size():
+		if events.brazier_lit[k] == 0:
+			unlit.append(events.brazier_points[k])
+	return _nearest(unlit, position, BRAZIER_RADIUS)
 
 
 ## pull：想去的方向，長度是權重（目標 1、離開預警範圍 ESCAPE_FACTOR）。

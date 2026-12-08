@@ -37,10 +37,291 @@
 					"properties": {}
 				},
 				"events": {
-					"description": "波次事件（突襲小隊、定點防守、攻城）。引擎類。",
+					"description": "波次事件：圍攻潮、菁英小隊、號角低鳴（defense）、火山黑日的古代火盆（brazier）。圍攻潮與菁英小隊是引擎類；號角與火盆逐欄記載（SX-42）。",
 					"type": "object",
 					"required": [],
-					"properties": {}
+					"properties": {
+						"quiet_around_boss": {
+							"description": "頭目或災主登場的前後幾秒內不發動圍攻潮與事件（順延）。",
+							"x-unit": "秒",
+							"type": "number",
+							"minimum": 0
+						},
+						"min_gap": {
+							"description": "圍攻潮、菁英小隊、號角之間至少隔幾秒（沒寫 = 12）。",
+							"x-unit": "秒",
+							"x-impact": "調高 → 事件更分散、總數變少。",
+							"type": "number",
+							"minimum": 0
+						},
+						"dynamic_gap": {
+							"description": "號角與火盆的出現彼此至少隔幾秒（story.md 的全域冷卻；沒寫 = 0）。",
+							"x-unit": "秒",
+							"x-impact": "調高 → 號角與火盆更少重疊，也可能被擠到更晚。",
+							"type": "number",
+							"minimum": 0
+						},
+						"siege": {
+							"description": "圍攻潮（D-11）。引擎類。",
+							"type": "object",
+							"required": [],
+							"properties": {}
+						},
+						"elite_squad": {
+							"description": "菁英小隊。引擎類。",
+							"type": "object",
+							"required": [],
+							"properties": {}
+						},
+						"defense": {
+							"description": "號角低鳴（升級的定點防守，ID 沿用 defense）。沒寫的欄位照 WP6J.5 之前的行為。",
+							"type": "object",
+							"required": [],
+							"properties": {
+								"first_time": {
+									"description": "第一支號角的時間。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"interval": {
+									"description": "之後的間隔（÷ 事件倍率）。",
+									"x-unit": "秒",
+									"x-impact": "調低 → 號角更常出現，寶箱更多。",
+									"type": "number",
+									"minimum": 0
+								},
+								"interval_jitter": {
+									"description": "間隔的隨機浮動（±）。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"radius": {
+									"description": "號角圈的半徑。",
+									"x-unit": "公尺",
+									"x-impact": "調大 → 更好站住，也更容易被怪擠在圈裡。",
+									"type": "number",
+									"minimum": 0
+								},
+								"distance_min": {
+									"description": "號角離玩家的最近距離。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"distance_max": {
+									"description": "號角離玩家的最遠距離。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"hold_time": {
+									"description": "開始後要在圈內累計待滿幾秒。",
+									"x-unit": "秒",
+									"x-impact": "調高 → 更難守成。",
+									"type": "number",
+									"minimum": 0
+								},
+								"time_limit": {
+									"description": "開始後幾秒內沒守滿就失敗。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"spawn_rate": {
+									"description": "進行中每秒在畫面外多生幾隻（× 敵人數量倍率）。",
+									"x-unit": "隻／秒",
+									"x-impact": "調高 → 守號角時怪更多。",
+									"type": "number",
+									"minimum": 0
+								},
+								"start_time": {
+									"description": "在圈內累計幾秒才開始（自願接戰；開始前不多生怪）。0 = 一出現就開始。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"idle_time": {
+									"description": "沒人開始時，幾秒後號角消失（不算失敗、沒有懲罰）。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"leave_grace": {
+									"description": "進行中離圈幾秒內進度凍結。",
+									"x-unit": "秒",
+									"x-impact": "調高 → 閃招離圈更寬容。",
+									"type": "number",
+									"minimum": 0
+								},
+								"decay_per_second": {
+									"description": "超過緩衝後每秒倒退的進度（× hold_time）。0 = 只暫停不倒退。",
+									"x-unit": "比例",
+									"x-impact": "調高 → 離圈的代價更大。",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								},
+								"avoid_bosses": {
+									"description": "場上有頭目或災主時不插新的號角（高張力互斥）。",
+									"type": "boolean"
+								},
+								"shockwave_radius": {
+									"description": "守成時以號角為中心的震波半徑；0 = 沒有震波。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"shockwave_knockback": {
+									"description": "震波的擊退距離（一般怪與菁英；重型照樣不吃擊退）。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"shockwave_stun": {
+									"description": "震波的暈眩秒數（照怪的控制抗性縮短；頭目以上不受影響）。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								}
+							}
+						},
+						"brazier": {
+							"description": "536 火山黑日的古代火盆。沒有這一段 = 不放火盆。",
+							"type": "object",
+							"required": [],
+							"properties": {
+								"first_time": {
+									"description": "第一座火盆的時間。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"interval": {
+									"description": "之後的間隔（÷ 事件倍率）。",
+									"x-unit": "秒",
+									"x-impact": "調低 → 火盆更常出現（上限 max_count）。",
+									"type": "number",
+									"minimum": 0
+								},
+								"interval_jitter": {
+									"description": "間隔的隨機浮動（±）。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"max_count": {
+									"description": "每局最多幾座。",
+									"x-unit": "座",
+									"type": "integer",
+									"minimum": 0
+								},
+								"fan_deg": {
+									"description": "放在玩家移動方向前方多寬的扇形。",
+									"x-unit": "度",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 360
+								},
+								"distance_min": {
+									"description": "火盆離玩家的最近距離。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"distance_max": {
+									"description": "火盆離玩家的最遠距離。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"clearance": {
+									"description": "落點要離地圖邊緣、障礙物、礦車軌道多遠。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"lifetime": {
+									"description": "幾秒沒點燃就熄滅。",
+									"x-unit": "秒",
+									"x-impact": "調高 → 更從容去點。",
+									"type": "number",
+									"minimum": 0
+								},
+								"light_radius": {
+									"description": "點燃圈的半徑。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"light_time": {
+									"description": "在點燃圈內累計幾秒點燃（進出不歸零）。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"dim_radius": {
+									"description": "玩家離未點燃的火盆多近時天色變暗。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"dim_strength": {
+									"description": "戶外地圖變暗的幅度（太陽與環境光 × 1 − 這個值）。",
+									"x-unit": "比例",
+									"x-impact": "調高 → 更暗。",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								},
+								"dim_strength_indoor": {
+									"description": "室內地圖（礦坑）變暗的幅度。",
+									"x-unit": "比例",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								},
+								"dim_fade": {
+									"description": "變暗與恢復要幾秒。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"lamp_range": {
+									"description": "變暗時玩家身上的燈的範圍（戶外地圖；礦坑用原本的玩家光源）。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"lamp_energy": {
+									"description": "玩家身上的燈的亮度（完全變暗時）。",
+									"x-unit": "倍",
+									"type": "number",
+									"minimum": 0
+								},
+								"elite_distance_min": {
+									"description": "點燃後菁英離火盆的最近距離。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"elite_distance_max": {
+									"description": "點燃後菁英離火盆的最遠距離。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"elite_hp_multiplier": {
+									"description": "點燃後菁英的 HP 再乘的倍率。",
+									"x-unit": "倍",
+									"x-impact": "調高 → 火盆菁英更難打。",
+									"type": "number",
+									"minimum": 0
+								}
+							}
+						}
+					}
 				},
 				"elites": {
 					"description": "菁英：每種一般怪的強化版，死亡時掉寶箱（D-13、14.1 節）。",

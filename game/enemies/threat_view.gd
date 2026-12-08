@@ -1,7 +1,8 @@
 class_name ThreatView
 extends Node3D
 ## 畫出對玩家的威脅：敵方投射物（一個 MultiMesh 的紅色小球）、頭目的預警範圍、
-## 定點防守的烽火圈。預警範圍的外框是整個範圍（淡紅），裡面的填色隨預警進度長大（圓與扇形由中心
+## 事件的地面標示：號角低鳴的號角與圈（等待中圈會脈動，填色是走進圈的進度；進行中填色是守住的進度）、
+## 守成的震波（往外擴散的環），以及火山黑日的古代火盆（石盆、點燃圈與進度；點燃後是火焰與光）。預警範圍的外框是整個範圍（淡紅），裡面的填色隨預警進度長大（圓與扇形由中心
 ## 往外、長條由起點往前；環整片隨進度變濃），結算的那一刻變亮閃一下；傷害為 0 的預告（召喚位置、
 ## 彈幕蓄力）是紫色。結算後持續的毒池閃完以後維持填滿的顏色，直到消失。
 ## 範圍的節點放在一個物件池裡重複使用；一般怪也會放毒池與扇形，600 隻時同時可能上百個，
@@ -24,6 +25,24 @@ const FLASH_COLOR: Color = Color(1.0, 0.6, 0.3, 0.75)
 const MARK_COLOR: Color = Color(0.7, 0.4, 1.0, 0.3)
 const DEFENSE_COLOR: Color = Color(1.0, 0.85, 0.3, 0.22)
 const DEFENSE_FILL_COLOR: Color = Color(1.0, 0.85, 0.3, 0.45)
+## 號角等待中：圈的透明度在這兩個值之間脈動（每秒 HORN_PULSE_RATE 次）。
+const HORN_IDLE_ALPHA: Vector2 = Vector2(0.12, 0.4)
+const HORN_PULSE_RATE: float = 1.2
+## 號角的灰盒：立在圈心的金色錐體（底半徑、高度）。
+const HORN_COLOR: Color = Color(0.85, 0.66, 0.25)
+const HORN_SIZE: Vector2 = Vector2(0.35, 1.8)
+## 震波：擴散到 shockwave_radius 要幾秒，起始的不透明度。
+const SHOCKWAVE_TIME: float = 0.45
+const SHOCKWAVE_COLOR: Color = Color(1.0, 0.92, 0.6, 0.7)
+## 火盆的灰盒：石盆（上半徑、下半徑、高度）、點燃圈與進度、火焰與火光。
+const BRAZIER_BOWL: Vector3 = Vector3(0.75, 0.45, 0.9)
+const BRAZIER_STONE: Color = Color(0.22, 0.2, 0.19)
+const BRAZIER_RING_COLOR: Color = Color(1.0, 0.45, 0.15, 0.25)
+const BRAZIER_FILL_COLOR: Color = Color(1.0, 0.5, 0.15, 0.5)
+const FLAME_COLOR: Color = Color(1.0, 0.55, 0.15)
+const FLAME_SIZE: Vector2 = Vector2(0.5, 1.3)
+const FLAME_LIGHT_ENERGY: float = 2.5
+const FLAME_LIGHT_RANGE: float = 8.0
 const CIRCLE_SEGMENTS: int = 40
 ## 環的填色透明度隨進度變化：量化成這麼多階，材質才能依顏色共用。
 const RING_ALPHA_STEPS: float = 32.0
@@ -51,6 +70,19 @@ var _sectors: Dictionary[int, ArrayMesh] = {}
 var _rings: Dictionary[int, ArrayMesh] = {}
 var _defense_ring: MeshInstance3D
 var _defense_fill: MeshInstance3D
+var _defense_ring_material: StandardMaterial3D
+var _horn: MeshInstance3D
+var _shockwave: MeshInstance3D
+var _shockwave_material: StandardMaterial3D
+var _shockwave_time: float = -1.0
+var _shockwave_radius: float = 0.0
+var _seen_shockwaves: int = 0
+var _clock: float = 0.0
+## 火盆的物件池（每座一組：石盆、點燃圈、進度、火焰）。
+var _bowls: Array[MeshInstance3D] = []
+var _brazier_rings: Array[MeshInstance3D] = []
+var _brazier_fills: Array[MeshInstance3D] = []
+var _flames: Array[MeshInstance3D] = []
 
 
 func setup(battle: Battle, bounds: Rect2) -> void:
@@ -78,14 +110,25 @@ func setup(battle: Battle, bounds: Rect2) -> void:
 	_shots.multimesh = multi
 	_shots.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shot_buffer.resize(battle.hostile.capacity * STRIDE)
-	_defense_ring = _make_instance(_disc, _material(DEFENSE_COLOR))
+	_defense_ring_material = _material(DEFENSE_COLOR)
+	_defense_ring = _make_instance(_disc, _defense_ring_material)
 	_defense_fill = _make_instance(_disc, _material(DEFENSE_FILL_COLOR))
+	var horn_mesh: CylinderMesh = CylinderMesh.new()
+	horn_mesh.top_radius = 0.0
+	horn_mesh.bottom_radius = HORN_SIZE.x
+	horn_mesh.height = HORN_SIZE.y
+	_horn = _make_instance(horn_mesh, _prop_material(HORN_COLOR, 0.8))
+	_shockwave_material = _material(SHOCKWAVE_COLOR)
+	_shockwave = _make_instance(_make_ring(0.82), _shockwave_material)
 
 
 func sync() -> void:
+	_clock += get_process_delta_time()
 	_sync_shots()
 	_sync_hazards()
 	_sync_defense()
+	_sync_shockwave()
+	_sync_braziers()
 
 
 func _sync_shots() -> void:
@@ -194,16 +237,114 @@ func _sync_defense() -> void:
 	var active: bool = events != null and events.defense_active
 	_defense_ring.visible = active
 	_defense_fill.visible = active
+	_horn.visible = active
 	if not active:
 		return
 	var center: Vector3 = Vector3(events.defense_center.x, AREA_HEIGHT, events.defense_center.y)
 	_defense_ring.position = center
 	_defense_fill.position = center + Vector3(0.0, FILL_HEIGHT - AREA_HEIGHT, 0.0)
+	_horn.position = center + Vector3(0.0, HORN_SIZE.y * 0.5, 0.0)
 	var radius: float = events.defense_radius
-	var ratio: float = clampf(events.defense_held / maxf(events.defense_hold_time, 0.001), 0.0, 1.0)
+	var ratio: float = 0.0
+	var ring: Color = DEFENSE_COLOR
+	if events.defense_started:
+		ratio = events.defense_held / maxf(events.defense_hold_time, 0.001)
+	else:
+		ratio = events.defense_arming / maxf(events.defense_start_time, 0.001)
+		var pulse: float = 0.5 + 0.5 * sin(_clock * TAU * HORN_PULSE_RATE)
+		ring.a = lerpf(HORN_IDLE_ALPHA.x, HORN_IDLE_ALPHA.y, pulse)
+	_defense_ring_material.albedo_color = ring
+	ratio = clampf(ratio, 0.0, 1.0)
 	_defense_ring.scale = Vector3(radius, 1.0, radius)
 	_defense_fill.scale = Vector3(radius * ratio, 1.0, radius * ratio)
 	_defense_fill.visible = ratio > 0.0
+
+
+## 守成的那一步起，震波從號角往外擴散到 shockwave_radius 並淡出。
+func _sync_shockwave() -> void:
+	var events: EventDirector = _battle.director.events if _battle.director != null else null
+	if events != null and events.shockwaves != _seen_shockwaves:
+		_seen_shockwaves = events.shockwaves
+		_shockwave_time = 0.0
+		_shockwave_radius = float(
+			GameData.get_balance_section("events").get("defense", {}).get("shockwave_radius", 0.0)
+		)
+		_shockwave.position = Vector3(
+			events.last_shockwave_at.x, FILL_HEIGHT, events.last_shockwave_at.y
+		)
+	if _shockwave_time < 0.0:
+		_shockwave.visible = false
+		return
+	var ratio: float = clampf(_shockwave_time / SHOCKWAVE_TIME, 0.0, 1.0)
+	var radius: float = maxf(_shockwave_radius * ratio, 0.01)
+	_shockwave.scale = Vector3(radius, 1.0, radius)
+	var color: Color = SHOCKWAVE_COLOR
+	color.a *= 1.0 - ratio
+	_shockwave_material.albedo_color = color
+	_shockwave.visible = true
+	_shockwave_time += get_process_delta_time()
+	if ratio >= 1.0:
+		_shockwave_time = -1.0
+
+
+func _sync_braziers() -> void:
+	var events: EventDirector = _battle.director.events if _battle.director != null else null
+	var count: int = events.brazier_points.size() if events != null else 0
+	while _bowls.size() < count:
+		_add_brazier()
+	if count == 0 and _bowls.is_empty():
+		return
+	var config: Dictionary = events.brazier_config() if events != null else {}
+	var radius: float = float(config.get("light_radius", 0.0))
+	var needed: float = maxf(float(config.get("light_time", 0.0)), 0.001)
+	for k: int in _bowls.size():
+		var shown: bool = k < count
+		_bowls[k].visible = shown
+		if not shown:
+			_brazier_rings[k].visible = false
+			_brazier_fills[k].visible = false
+			_flames[k].visible = false
+			continue
+		var point: Vector2 = events.brazier_points[k]
+		var lit: bool = events.brazier_lit[k] != 0
+		_bowls[k].position = Vector3(point.x, BRAZIER_BOWL.z * 0.5, point.y)
+		_flames[k].position = Vector3(point.x, BRAZIER_BOWL.z + FLAME_SIZE.y * 0.5, point.y)
+		_flames[k].visible = lit
+		_brazier_rings[k].visible = not lit
+		var ratio: float = clampf(events.brazier_progress[k] / needed, 0.0, 1.0)
+		_brazier_fills[k].visible = not lit and ratio > 0.0
+		if lit:
+			continue
+		_brazier_rings[k].position = Vector3(point.x, AREA_HEIGHT, point.y)
+		_brazier_rings[k].scale = Vector3(radius, 1.0, radius)
+		_brazier_fills[k].position = Vector3(point.x, FILL_HEIGHT, point.y)
+		_brazier_fills[k].scale = Vector3(radius * ratio, 1.0, radius * ratio)
+
+
+func _add_brazier() -> void:
+	var bowl_mesh: CylinderMesh = CylinderMesh.new()
+	bowl_mesh.top_radius = BRAZIER_BOWL.x
+	bowl_mesh.bottom_radius = BRAZIER_BOWL.y
+	bowl_mesh.height = BRAZIER_BOWL.z
+	var bowl: MeshInstance3D = _make_instance(bowl_mesh, _prop_material(BRAZIER_STONE, 0.0))
+	bowl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_bowls.append(bowl)
+	_brazier_rings.append(_make_instance(_disc, _shared(BRAZIER_RING_COLOR)))
+	_brazier_fills.append(_make_instance(_disc, _shared(BRAZIER_FILL_COLOR)))
+	var flame_mesh: CylinderMesh = CylinderMesh.new()
+	flame_mesh.top_radius = 0.0
+	flame_mesh.bottom_radius = FLAME_SIZE.x
+	flame_mesh.height = FLAME_SIZE.y
+	var flame_material: StandardMaterial3D = _material(FLAME_COLOR)
+	flame_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	var flame: MeshInstance3D = _make_instance(flame_mesh, flame_material)
+	var light: OmniLight3D = OmniLight3D.new()
+	light.light_color = FLAME_COLOR
+	light.light_energy = FLAME_LIGHT_ENERGY
+	light.omni_range = FLAME_LIGHT_RANGE
+	light.position = Vector3(0.0, FLAME_SIZE.y * 0.5, 0.0)
+	flame.add_child(light)
+	_flames.append(flame)
 
 
 ## 狀態的顏色優先（hit_statuses 的 color），否則屬性的顏色；都沒有時透明度 0（用預設色）。
@@ -308,6 +449,15 @@ func _make_instance(mesh: Mesh, material: Material) -> MeshInstance3D:
 	instance.visible = false
 	add_child(instance)
 	return instance
+
+
+## 有光照的道具材質（號角、石盆）：會隨天色變暗。
+static func _prop_material(color: Color, metallic: float) -> StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic
+	material.roughness = 0.6
+	return material
 
 
 static func _material(color: Color) -> StandardMaterial3D:

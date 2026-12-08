@@ -26,6 +26,8 @@
 		},
 		"events": {
 			"quiet_around_boss": 20.0,
+			"min_gap": 12.0,
+			"dynamic_gap": 45.0,
 			"siege": {
 				"first_time": 120.0,
 				"interval": 90.0,
@@ -52,9 +54,39 @@
 				"radius": 4.0,
 				"distance_min": 9.0,
 				"distance_max": 13.0,
-				"hold_time": 12.0,
+				"hold_time": 10.0,
 				"time_limit": 40.0,
-				"spawn_rate": 1.5
+				"spawn_rate": 1.5,
+				"start_time": 1.0,
+				"idle_time": 40.0,
+				"leave_grace": 1.5,
+				"decay_per_second": 0.15,
+				"avoid_bosses": true,
+				"shockwave_radius": 6.0,
+				"shockwave_knockback": 4.0,
+				"shockwave_stun": 1.0
+			},
+			"brazier": {
+				"first_time": 75.0,
+				"interval": 150.0,
+				"interval_jitter": 0.0,
+				"max_count": 4,
+				"fan_deg": 120.0,
+				"distance_min": 18.0,
+				"distance_max": 28.0,
+				"clearance": 1.5,
+				"lifetime": 45.0,
+				"light_radius": 3.5,
+				"light_time": 2.0,
+				"dim_radius": 22.0,
+				"dim_strength": 0.75,
+				"dim_strength_indoor": 0.5,
+				"dim_fade": 1.5,
+				"lamp_range": 7.0,
+				"lamp_energy": 1.6,
+				"elite_distance_min": 8.0,
+				"elite_distance_max": 10.0,
+				"elite_hp_multiplier": 1.5
 			}
 		},
 		"elites": {

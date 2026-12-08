@@ -2,7 +2,8 @@ class_name MinimapHud
 extends Control
 ## 小地圖（S1.4-10）：右上角的正方形，以玩家為中心、北方（−Z）朝上，和戰鬥鏡頭的方向一致。
 ## 畫出地圖範圍與地圖外（較暗）、障礙物的輪廓（室內地圖反過來：通道亮、岩壁暗）、玩家位置與朝向（箭頭）、寶箱（金色方塊，每一個都畫）、
-## 菁英（橘點）、頭目與災主（紅色大點）、定點防守的烽火圈、地上的裝備與卡片（品質色的菱形）。地圖名與座標、＋／－ 與統計按鈕由 BattleHud
+## 菁英（橘點）、頭目與災主（紅色大點）、號角低鳴的圈、未點燃的古代火盆（橘紅三角，範圍外夾在邊緣）、
+## 地上的裝備與卡片（品質色的菱形）。地圖名與座標、＋／－ 與統計按鈕由 BattleHud
 ## 排在旁邊。小地圖不跟著鏡頭轉（維持北朝上）：另外畫出鏡頭照到的地面（旋轉後的梯形外框）與上緣的北方標記，
 ## 對照得出畫面朝哪個方向。縮放：平衡區段 minimap.spans 是各級顯示的世界寬度（單位），＋ 放大（看得較小範圍）。
 ## 座標 = 玩家位置 − 地圖範圍的左上角，取整數（所以永遠是正數，左上角是 (0, 0)）。
@@ -27,6 +28,7 @@ const CHEST_COLOR: Color = Color(1.0, 0.82, 0.2)
 const ELITE_COLOR: Color = Color(1.0, 0.55, 0.15)
 const BOSS_COLOR: Color = Color(1.0, 0.18, 0.2)
 const BEACON_COLOR: Color = Color(1.0, 0.8, 0.4, 0.8)
+const BRAZIER_COLOR: Color = Color(1.0, 0.4, 0.15)
 const VIEW_COLOR: Color = Color(1.0, 1.0, 1.0, 0.55)
 const NORTH_COLOR: Color = Color(0.95, 0.9, 0.75)
 const NORTH_FONT_SIZE: int = 16
@@ -35,6 +37,7 @@ const CHEST_MARK: float = 9.0
 const ELITE_MARK: float = 4.0
 const BOSS_MARK: float = 8.0
 const DROP_MARK: float = 6.0
+const BRAZIER_MARK: float = 7.0
 ## 標記離邊緣的距離：範圍外的寶箱與頭目夾在邊緣上（看得出方向）。
 const EDGE_INSET: float = 6.0
 ## 種類 → 標記（_type_marks 的值）。
@@ -50,6 +53,8 @@ var center: Vector2 = Vector2.ZERO
 var chest_points: PackedVector2Array = []
 var elite_points: PackedVector2Array = []
 var boss_points: PackedVector2Array = []
+## 未點燃的古代火盆。
+var brazier_points: PackedVector2Array = []
 ## 地上的裝備與卡片（位置與顏色）。
 var drop_points: PackedVector2Array = []
 var drop_colors: PackedColorArray = []
@@ -152,6 +157,12 @@ func collect_markers() -> void:
 		chest_points.append_array(_battle.chests.positions)
 	elite_points.clear()
 	boss_points.clear()
+	brazier_points.clear()
+	if _battle.director != null:
+		var events: EventDirector = _battle.director.events
+		for k: int in events.brazier_points.size():
+			if events.brazier_lit[k] == 0:
+				brazier_points.append(events.brazier_points[k])
 	drop_points.clear()
 	drop_colors.clear()
 	var field: GearDropField = _battle.drop_field
@@ -215,6 +226,16 @@ func _draw() -> void:
 			drop_at + Vector2(-DROP_MARK, 0.0),
 		]
 		draw_colored_polygon(diamond, drop_colors[k])
+	for point: Vector2 in brazier_points:
+		var at: Vector2 = _clamp_inside(_to_map(point))
+		var triangle: PackedVector2Array = [
+			at + Vector2(0.0, -BRAZIER_MARK),
+			at + Vector2(BRAZIER_MARK * 0.9, BRAZIER_MARK * 0.7),
+			at + Vector2(-BRAZIER_MARK * 0.9, BRAZIER_MARK * 0.7),
+		]
+		draw_colored_polygon(triangle, BRAZIER_COLOR)
+		triangle.append(triangle[0])
+		draw_polyline(triangle, Color.BLACK, 1.5)
 	for point: Vector2 in boss_points:
 		draw_circle(_clamp_inside(_to_map(point)), BOSS_MARK, BOSS_COLOR)
 	_draw_view()

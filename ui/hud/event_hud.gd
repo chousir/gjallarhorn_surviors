@@ -1,11 +1,12 @@
 class_name EventHud
 extends Control
 ## 生成導演與事件的畫面提示：
-## - 公告橫幅：頭目登場、災主降臨、圍攻潮預告、菁英小隊、定點防守的開始與結果（畫面上方三分之一）。
+## - 公告橫幅：頭目登場、災主降臨、圍攻潮預告、菁英小隊、號角低鳴的出現・開始・結果、
+##   古代火盆的出現・點燃・熄滅（畫面上方三分之一）。
 ## - 圍攻潮預告期間畫面邊緣閃紅（EventDirector.warning_active）。音效掛點：AudioManager（目前是空殼）。
 ## - 頭目血條：場上有頭目或災主時，在上方計時下面顯示名稱與 HP（災主優先）。不寫屬性與種族
 ##   （2026-12-04 使用者：保留神秘感；在卡片正面揭露，CardFace）。
-## - 定點防守進度：已守住的秒數與剩餘時間。
+## - 號角低鳴：等待中寫「走進光圈」與消失前的秒數；進行中寫已守住的秒數與剩餘時間。
 
 const BANNER_FONT_SIZE: int = 44
 const BOSS_FONT_SIZE: int = 26
@@ -28,6 +29,10 @@ const TEXT_KEYS: Dictionary[String, String] = {
 	EventDirector.KIND_DEFENSE_START: "UI_EVENT_DEFENSE_START",
 	EventDirector.KIND_DEFENSE_SUCCESS: "UI_EVENT_DEFENSE_SUCCESS",
 	EventDirector.KIND_DEFENSE_FAIL: "UI_EVENT_DEFENSE_FAIL",
+	EventDirector.KIND_DEFENSE_APPEAR: "UI_EVENT_DEFENSE_APPEAR",
+	EventDirector.KIND_BRAZIER_APPEAR: "UI_EVENT_BRAZIER_APPEAR",
+	EventDirector.KIND_BRAZIER_LIT: "UI_EVENT_BRAZIER_LIT",
+	EventDirector.KIND_BRAZIER_OUT: "UI_EVENT_BRAZIER_OUT",
 }
 const EDGE_SHADER_CODE: String = """
 shader_type canvas_item;
@@ -122,7 +127,12 @@ func sync(delta: float) -> void:
 		_edge_material.set_shader_parameter("strength", FLASH_ALPHA * pulse)
 	_sync_boss(director)
 	defense_label.visible = events.defense_active
-	if events.defense_active:
+	if events.defense_active and not events.defense_started:
+		defense_label.text = (
+			tr("UI_EVENT_DEFENSE_WAITING")
+			% maxi(0, ceili(events.defense_idle_deadline - director.elapsed))
+		)
+	elif events.defense_active:
 		defense_label.text = (
 			tr("UI_EVENT_DEFENSE_PROGRESS")
 			% [

@@ -14,7 +14,7 @@ extends RefCounted
 ## - 災主戰（CalamityPhase）：災主登場後不清場、同時上限、多為菁英、事件停止。
 ## - 頭目與災主（SV-12）：地圖的 bosses（ID、登場秒數、calamity），生在畫面外更遠的地方
 ##   （boss_extra_margin），由 BossController 驅動；擊殺災主 = 通關（RunState.cleared）。
-## - 事件（圍攻潮、菁英小隊、定點防守）在 EventDirector。
+## - 事件（圍攻潮、菁英小隊、號角低鳴、古代火盆）在 EventDirector。
 ## 亂數都用 Battle 的世界亂數（菁英用戰利品亂數，和 EnemySpawner 的暫用菁英相同）。不依賴場景樹。
 
 const SECONDS_PER_MINUTE: float = 60.0
@@ -27,7 +27,7 @@ var elapsed: float = 0.0
 ## false = 不生成任何東西（一般怪、菁英、頭目、事件都停；回收與頭目的行為照常）。情境與除錯用。
 var spawning_enabled: bool = true
 var difficulty: DifficultySettings
-## 事件（圍攻潮、菁英小隊、定點防守）。
+## 事件（圍攻潮、菁英小隊、號角低鳴、古代火盆）。
 var events: EventDirector
 ## 場上的頭目與災主。
 var bosses: Array[BossController] = []

@@ -172,7 +172,27 @@ static func play(class_id: String, map_id: String, seed_value: int, until: float
 		"gear": loot.regular_dropped + loot.calamity_dropped if loot != null else 0,
 		"cards": loot.cards_dropped if loot != null else 0,
 		"lowest_hp": bot_run.lowest_hp_ratio,
+		"events": _event_counts(battle.director),
 	}
+
+
+## 事件次數：圍攻潮、菁英小隊、號角成功:失敗:沒人理、火盆點燃／放了幾座。
+static func _event_counts(director: SpawnDirector) -> String:
+	if director == null:
+		return "—"
+	var events: EventDirector = director.events
+	return (
+		"%d／%d／%d:%d:%d／%d/%d"
+		% [
+			events.sieges,
+			events.squads,
+			events.defenses_won,
+			events.defenses_lost,
+			events.defenses_ignored,
+			events.braziers_lit,
+			events.braziers_placed,
+		]
+	)
 
 
 static func _calamity_time(map_id: String) -> float:
@@ -189,7 +209,7 @@ static func _seconds(value: float) -> String:
 static func _row(s: Dictionary) -> String:
 	var survived: String = "活著" if s["alive"] else "死亡 %s" % _seconds(s["elapsed"])
 	return (
-		"| %s | %d | %s | %s | %s | %s（Lv.%d） | %.0f | %d | %d | %d | %d | %.0f%% |"
+		"| %s | %d | %s | %s | %s | %s（Lv.%d） | %.0f | %d | %d | %d | %d | %.0f%% | %s |"
 		% [
 			s["class"],
 			s["seed"],
@@ -204,6 +224,7 @@ static func _row(s: Dictionary) -> String:
 			s["gear"],
 			s["cards"],
 			float(s["lowest_hp"]) * 100.0,
+			s["events"],
 		]
 	)
 
@@ -227,13 +248,14 @@ static func _markdown(
 		"- 產生時間：%s" % Time.get_datetime_string_from_system(false, true),
 		"- 地圖：`%s`；模擬到 %s（災主登場後再 %d 秒），每步 1/30 秒" % [map_id, _seconds(until), int(AFTER_CALAMITY)],
 		"",
-		"| 職業 | 種子 | Lv.5 | Lv.10 | 災主登場時 | 結束時 | 每分鐘承受傷害 | 擊殺 | 菁英 | 裝備 | 卡片 | 最低 HP |",
-		"| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+		"| 職業 | 種子 | Lv.5 | Lv.10 | 災主登場時 | 結束時 | 每分鐘承受傷害 | 擊殺 | 菁英 | 裝備 | 卡片 | 最低 HP | 事件 |",
+		"| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
 	]
 	lines.append_array(rows)
 	lines.append("")
 	lines.append("- 每分鐘承受傷害：迴避與護甲之前的原始傷害（接觸、敵方投射物、頭目招式）÷ 存活分鐘數。")
 	lines.append("- 菁英：生成導演放出的菁英數；裝備：一般掉落加災主掉落的件數。")
+	lines.append("- 事件：圍攻潮／菁英小隊／號角低鳴 成功:失敗:沒人理／古代火盆 點燃/放置 的次數。")
 	lines.append("")
 	lines.append("## 掉落模擬")
 	lines.append("")

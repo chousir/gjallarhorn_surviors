@@ -3,8 +3,10 @@ extends Control
 ## 寶箱方向標記（3A 修訂第 12 項；每個寶箱一個）：寶箱不在畫面內時，在畫面邊緣畫一個
 ## 指向它的黃色箭頭。寶箱在畫面內（含邊距）時不畫；場上有多個時，只畫離玩家最近的 MAX_MARKERS 個
 ## 畫面外的寶箱。座標換算用世界鏡頭的 unproject_position。
+## 未點燃的古代火盆（火山黑日）也一樣：在畫面外時畫橘紅色的箭頭（每座一個，最多 EventDirector 的上限）。
 
 const COLOR: Color = Color(1.0, 0.82, 0.2)
+const BRAZIER_COLOR: Color = Color(1.0, 0.4, 0.15)
 const OUTLINE: Color = Color(0.1, 0.07, 0.0, 0.85)
 ## 箭頭離畫面邊緣的距離，以及「算在畫面內」的邊距。
 const EDGE_MARGIN: float = 48.0
@@ -20,6 +22,9 @@ var tips: PackedVector2Array = []
 var directions: PackedVector2Array = []
 var tip: Vector2 = Vector2.ZERO
 var direction: Vector2 = Vector2.RIGHT
+## 火盆的箭頭（位置與方向）。
+var brazier_tips: PackedVector2Array = []
+var brazier_directions: PackedVector2Array = []
 
 var _battle: Battle
 var _camera: Camera3D
@@ -41,10 +46,24 @@ func update_marker() -> void:
 	showing = false
 	tips.clear()
 	directions.clear()
+	brazier_tips.clear()
+	brazier_directions.clear()
 	if _battle == null or _camera == null:
 		return
 	if not _battle.loot_enabled or _battle.awaiting_draft():
 		return
+	var rect: Rect2 = get_rect()
+	var half: Vector2 = rect.size * 0.5 - Vector2(EDGE_MARGIN, EDGE_MARGIN)
+	if _battle.director != null:
+		var events: EventDirector = _battle.director.events
+		for k: int in events.brazier_points.size():
+			if events.brazier_lit[k] != 0:
+				continue
+			var away: Vector2 = _screen_offset(events.brazier_points[k])
+			if away != Vector2.ZERO:
+				var heading: Vector2 = away.normalized()
+				brazier_tips.append(_edge_point(rect, half, heading))
+				brazier_directions.append(heading)
 	# 畫面外的寶箱依離玩家的距離排序，取最近的幾個。
 	var player: Vector2 = _battle.motor.position
 	var offscreen: Array[Vector3] = []
@@ -53,19 +72,21 @@ func update_marker() -> void:
 		if offset != Vector2.ZERO:
 			offscreen.append(Vector3(chest.distance_squared_to(player), offset.x, offset.y))
 	offscreen.sort()
-	var rect: Rect2 = get_rect()
-	var half: Vector2 = rect.size * 0.5 - Vector2(EDGE_MARGIN, EDGE_MARGIN)
 	for k: int in mini(offscreen.size(), MAX_MARKERS):
 		var toward: Vector2 = Vector2(offscreen[k].y, offscreen[k].z).normalized()
-		# 沿方向射線到內縮矩形的邊界。
-		var scale_x: float = half.x / absf(toward.x) if absf(toward.x) > 1e-4 else INF
-		var scale_y: float = half.y / absf(toward.y) if absf(toward.y) > 1e-4 else INF
-		tips.append(rect.get_center() + toward * minf(scale_x, scale_y))
+		tips.append(_edge_point(rect, half, toward))
 		directions.append(toward)
 	showing = not tips.is_empty()
 	if showing:
 		tip = tips[0]
 		direction = directions[0]
+
+
+## 從畫面中心沿方向射線到內縮矩形（半寬 half）的邊界。
+static func _edge_point(rect: Rect2, half: Vector2, toward: Vector2) -> Vector2:
+	var scale_x: float = half.x / absf(toward.x) if absf(toward.x) > 1e-4 else INF
+	var scale_y: float = half.y / absf(toward.y) if absf(toward.y) > 1e-4 else INF
+	return rect.get_center() + toward * minf(scale_x, scale_y)
 
 
 ## 寶箱相對於畫面中心的位移（畫布座標）；在畫面內（不必畫箭頭）時回傳零向量。
@@ -81,10 +102,15 @@ func _screen_offset(chest: Vector2) -> Vector2:
 
 func _draw() -> void:
 	for k: int in tips.size():
-		var toward: Vector2 = directions[k]
-		var side: Vector2 = Vector2(-toward.y, toward.x) * ARROW_WIDTH * 0.5
-		var base: Vector2 = tips[k] - toward * ARROW_LENGTH
-		var points: PackedVector2Array = [tips[k], base + side, base - side]
-		draw_colored_polygon(points, COLOR)
-		points.append(tips[k])
-		draw_polyline(points, OUTLINE, 2.0)
+		_draw_arrow(tips[k], directions[k], COLOR)
+	for k: int in brazier_tips.size():
+		_draw_arrow(brazier_tips[k], brazier_directions[k], BRAZIER_COLOR)
+
+
+func _draw_arrow(at: Vector2, toward: Vector2, color: Color) -> void:
+	var side: Vector2 = Vector2(-toward.y, toward.x) * ARROW_WIDTH * 0.5
+	var base: Vector2 = at - toward * ARROW_LENGTH
+	var points: PackedVector2Array = [at, base + side, base - side]
+	draw_colored_polygon(points, color)
+	points.append(at)
+	draw_polyline(points, OUTLINE, 2.0)
