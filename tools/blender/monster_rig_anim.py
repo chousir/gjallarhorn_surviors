@@ -84,6 +84,7 @@ def _extract_humanoid_landmarks(
     has_backpack: bool = False,
     body_height_ratio: float = 1.0,
     torso_width_scale: float = 1.0,
+    arm_pose: str = "auto",
 ) -> dict[str, np.ndarray]:
     """從正規化後的類人形網格（正面 -Y、Z∈[0, H]）自動量測身體與四肢關節中心點。"""
     v = nm.verts(obj)
@@ -109,8 +110,8 @@ def _extract_humanoid_landmarks(
     # 若背負背簍，建立排除背後突出體積的前身遮罩，避免雙臂肩點、骨盆與頸部誤抓背簍邊緣
     body_front = (v[:, 1] < chest_y + 0.095 * H) if has_backpack else np.ones(len(v), dtype=bool)
 
-    # 找頸部最窄處（z ∈ [0.80H, 0.87H]）
-    neck_region = torso & body_front
+    # 找頸部最窄處（z ∈ [0.80H, 0.87H]；重裝高聳肩岩巨像改以頭窩寬度隔離肩岩）
+    neck_region = ((np.abs(v[:, 0]) < 0.095 * height_m) if arm_pose == "vertical" else torso) & body_front
     best_neck = (1e9, 0.84 * H, chest_y)
     for frac in np.linspace(0.80, 0.87, 15):
         z0 = frac * H
@@ -138,13 +139,15 @@ def _extract_humanoid_landmarks(
     # 2. 雙腿中心線（左 +X、右 -X）
     for side, s in (("Left", 1.0), ("Right", -1.0)):
         side_m = ((s * v[:, 0]) > 0.025 * s_w) & body_front
-        # 限制 |x| < 0.32 * s_w 避免抓到垂下的雙手
-        leg_m = side_m & (np.abs(v[:, 0]) < 0.32 * s_w)
+        # 限制腿部最大 X 避免抓到垂下的雙手（重裝垂臂巨像嚴格切在手臂內側空隙內）
+        leg_x_max = (0.175 * height_m) if arm_pose == "vertical" else (0.32 * s_w)
+        leg_m = side_m & (np.abs(v[:, 0]) < leg_x_max)
         ankle_med = _median_band(v, leg_m & (v[:, 2] >= 0.04 * H) & (v[:, 2] <= 0.10 * H), np.array([s * 0.13 * s_w, 0.02, 0.06 * H]))
         knee_med = _median_band(v, leg_m & (np.abs(v[:, 2] - 0.28 * H) < 0.035 * H), np.array([s * 0.12 * s_w, 0.01, 0.28 * H]))
         hip_med = _median_band(v, leg_m & (np.abs(v[:, 2] - 0.49 * H) < 0.035 * H), np.array([s * 0.105 * s_w, hips_y, 0.49 * H]))
-        # 股骨頭不超過骨盆寬度 0.125 * s_w
-        hip_x = s * min(abs(float(hip_med[0])), 0.125 * s_w)
+        # 股骨頭不超過骨盆寬度上限
+        hip_cap = (0.115 * height_m) if arm_pose == "vertical" else (0.125 * s_w)
+        hip_x = s * min(abs(float(hip_med[0])), hip_cap)
         foot_pts = v[leg_m & (v[:, 2] <= 0.045 * H)]
         toe_y = float(np.percentile(foot_pts[:, 1], 12)) if len(foot_pts) > 5 else -0.09 * s_w
         toe_end_y = float(foot_pts[:, 1].min()) if len(foot_pts) > 5 else -0.15 * s_w
@@ -155,49 +158,64 @@ def _extract_humanoid_landmarks(
         lm[f"{side}ToeBase"] = np.array([float(ankle_med[0]), toe_y, 0.012 * max(s_w, 1.0)])
         lm[f"{side}ToeEnd"] = np.array([float(ankle_med[0]), toe_end_y, 0.008 * max(s_w, 1.0)])
 
-    # 3. 雙臂中軸線（精準適配 A-Pose 或 T-Pose；有背簍時套用 body_front 排除背簍兩側邊緣）
+    # 3. 雙臂中軸線（精準適配 A-Pose／T-Pose 或重裝垂臂巨像的沿 Z 軸切片）
     for side, s in (("Left", 1.0), ("Right", -1.0)):
-        # 過濾出該側手臂頂點（排除軀幹與下半身裙襬/雙腿與背後背簍）
         ax = s * v[:, 0]
-        arm_mask = body_front & (
-            ((ax > 0.185 * s_w) & (v[:, 2] > 0.62 * H) & (v[:, 2] < 0.80 * H if body_height_ratio < 0.98 else v[:, 2] < 0.85 * H))
-            | ((ax > 0.255 * s_w) & (v[:, 2] > 0.34 * H) & (v[:, 2] <= 0.62 * H))
-        )
-        arm_pts = v[arm_mask]
-        if len(arm_pts) < 20:
-            raise RuntimeError(f"無法偵測 {side} 手臂頂點（點數={len(arm_pts)}）")
-        x_max = float(np.percentile(s * arm_pts[:, 0], 99.2))
-        x_sh = 0.185 * s_w
+        if arm_pose == "vertical":
+            def _arm_at_z(zf: float, x_min_f: float = 0.18) -> np.ndarray:
+                zt = zf * height_m
+                band = v[body_front & (ax > x_min_f * height_m) & (np.abs(v[:, 2] - zt) <= 0.032 * height_m)]
+                if len(band) < 4:
+                    return np.array([s * 0.25 * height_m, chest_y, zt], dtype=np.float64)
+                return np.median(band, axis=0)
 
-        def _arm_at_frac(f: float, half_w: float = 0.03) -> np.ndarray:
-            xt = x_sh + f * (x_max - x_sh)
-            hw = half_w * max(s_w, 1.0)
-            band = arm_pts[np.abs(s * arm_pts[:, 0] - xt) <= hw]
-            if len(band) < 4:
-                band = arm_pts[np.argsort(np.abs(s * arm_pts[:, 0] - xt))[:8]]
-            return np.median(band, axis=0)
+            p_sh = _arm_at_z(0.72, 0.165)
+            p_sh[0] = s * min(abs(float(p_sh[0])), 0.215 * height_m)
+            p_sh[1] = float(np.clip(float(p_sh[1]), chest_y - 0.04 * height_m, chest_y + 0.05 * height_m))
+            p_elbow = _arm_at_z(0.57, 0.18)
+            p_wrist = _arm_at_z(0.42, 0.18)
+            p_hand_end = _arm_at_z(0.31, 0.18)
+            lm[f"{side}Shoulder"] = np.array([s * 0.08 * height_m, chest_y, 0.77 * height_m])
+        else:
+            # 過濾出該側手臂頂點（排除軀幹與下半身裙襬/雙腿與背後背簍）
+            arm_mask = body_front & (
+                ((ax > 0.185 * s_w) & (v[:, 2] > 0.62 * H) & (v[:, 2] < 0.80 * H if body_height_ratio < 0.98 else v[:, 2] < 0.85 * H))
+                | ((ax > 0.255 * s_w) & (v[:, 2] > 0.34 * H) & (v[:, 2] <= 0.62 * H))
+            )
+            arm_pts = v[arm_mask]
+            if len(arm_pts) < 20:
+                raise RuntimeError(f"無法偵測 {side} 手臂頂點（點數={len(arm_pts)}）")
+            x_max = float(np.percentile(s * arm_pts[:, 0], 99.2))
+            x_sh = 0.185 * s_w
 
-        p_sh = _arm_at_frac(0.05, 0.035)
-        # 肩關節球心放在肩甲下方偏內側，並限制 Y 不被背部羽披肩／毛領往後拉偏
-        p_sh[0] = s * 0.175 * s_w
-        p_sh[1] = float(np.clip(float(p_sh[1]), chest_y - 0.035 * H, chest_y + 0.045 * H))
-        p_sh[2] = float(np.clip(float(p_sh[2]), 0.74 * H, neck_z - 0.045 * max(s_w, 1.0)))
-        p_wrist = _arm_at_frac(0.79, 0.035)
-        p_hand_end = _arm_at_frac(0.95, 0.03)
-        p_elbow = _arm_at_frac(0.42, 0.035)
-        # 重型肩甲外擴可能把 42% 截面的中位數 Z 拉高，限制手肘落在肩腕連線 ±0.035H 內
-        z_line = float(p_sh[2]) + 0.45 * (float(p_wrist[2]) - float(p_sh[2]))
-        if p_elbow[2] > z_line + 0.035 * H:
-            xt_e = x_sh + 0.42 * (x_max - x_sh)
-            low_band = arm_pts[
-                (np.abs(s * arm_pts[:, 0] - xt_e) <= 0.04 * max(s_w, 1.0))
-                & (arm_pts[:, 2] <= z_line + 0.06 * H)
-            ]
-            if len(low_band) >= 4:
-                p_elbow = np.median(low_band, axis=0)
-            p_elbow[2] = float(np.clip(float(p_elbow[2]), z_line - 0.035 * H, z_line + 0.035 * H))
+            def _arm_at_frac(f: float, half_w: float = 0.03) -> np.ndarray:
+                xt = x_sh + f * (x_max - x_sh)
+                hw = half_w * max(s_w, 1.0)
+                band = arm_pts[np.abs(s * arm_pts[:, 0] - xt) <= hw]
+                if len(band) < 4:
+                    band = arm_pts[np.argsort(np.abs(s * arm_pts[:, 0] - xt))[:8]]
+                return np.median(band, axis=0)
 
-        lm[f"{side}Shoulder"] = np.array([s * 0.05 * s_w, chest_y, neck_z - 0.055 * max(s_w, 1.0)])
+            p_sh = _arm_at_frac(0.05, 0.035)
+            # 肩關節球心放在肩甲下方偏內側，並限制 Y 不被背部羽披肩／毛領往後拉偏
+            p_sh[0] = s * 0.175 * s_w
+            p_sh[1] = float(np.clip(float(p_sh[1]), chest_y - 0.035 * H, chest_y + 0.045 * H))
+            p_sh[2] = float(np.clip(float(p_sh[2]), 0.74 * H, neck_z - 0.045 * max(s_w, 1.0)))
+            p_wrist = _arm_at_frac(0.79, 0.035)
+            p_hand_end = _arm_at_frac(0.95, 0.03)
+            p_elbow = _arm_at_frac(0.42, 0.035)
+            # 重型肩甲外擴可能把 42% 截面的中位數 Z 拉高，限制手肘落在肩腕連線 ±0.035H 內
+            z_line = float(p_sh[2]) + 0.45 * (float(p_wrist[2]) - float(p_sh[2]))
+            if p_elbow[2] > z_line + 0.035 * H:
+                xt_e = x_sh + 0.42 * (x_max - x_sh)
+                low_band = arm_pts[
+                    (np.abs(s * arm_pts[:, 0] - xt_e) <= 0.04 * max(s_w, 1.0))
+                    & (arm_pts[:, 2] <= z_line + 0.06 * H)
+                ]
+                if len(low_band) >= 4:
+                    p_elbow = np.median(low_band, axis=0)
+                p_elbow[2] = float(np.clip(float(p_elbow[2]), z_line - 0.035 * H, z_line + 0.035 * H))
+            lm[f"{side}Shoulder"] = np.array([s * 0.05 * s_w, chest_y, neck_z - 0.055 * max(s_w, 1.0)])
         lm[f"{side}Arm"] = p_sh
         lm[f"{side}ForeArm"] = p_elbow
         lm[f"{side}Hand"] = p_wrist
@@ -224,6 +242,7 @@ def fit_mixamo_skeleton_to_mesh(
     has_backpack: bool = False,
     body_height_ratio: float = 1.0,
     torso_width_scale: float = 1.0,
+    arm_pose: str = "auto",
 ) -> dict[str, Any]:
     """將 Mixamo 65 骨靜止骨架的 Edit Bones 精準貼合到目標怪物網格中軸線（保留 scale=0.01）。"""
     lm = _extract_humanoid_landmarks(
@@ -232,6 +251,7 @@ def fit_mixamo_skeleton_to_mesh(
         has_backpack=has_backpack,
         body_height_ratio=body_height_ratio,
         torso_width_scale=torso_width_scale,
+        arm_pose=arm_pose,
     )
     mw = arm.matrix_world.copy()
     mw_inv = mw.inverted()
@@ -336,6 +356,7 @@ def _clean_and_enforce_weights(
     backpack_y_min: float | None = None,
     torso_width_scale: float = 1.0,
     crotch_split_ratio: float = 0.44,
+    arm_pose: str = "auto",
 ) -> dict[str, Any]:
     """對蒙皮權重執行解剖分區防污染、鄰域平滑、Limit Total 4、Clean 0.01 與 Normalize 1.0。"""
     bones = [b.name for b in arm.data.bones]
@@ -366,6 +387,21 @@ def _clean_and_enforce_weights(
         w[np.ix_(below_crotch & (co[:, 0] < -0.025), l_leg_idx)] = 0.0
     if r_leg_idx:
         w[np.ix_(below_crotch & (co[:, 0] > 0.025), r_leg_idx)] = 0.0
+    # 重裝高肩岩垂臂巨像：避免頭部拉扯兩側巨岩肩甲、也避免腿骨與垂墜巨拳跨空隙互染
+    if arm_pose == "vertical":
+        head_idx = [i for i, b in enumerate(bones) if any(k in b for k in ("Head", "Neck"))]
+        if head_idx:
+            w[np.ix_(np.abs(co[:, 0]) > 0.105 * height_m, head_idx)] = 0.0
+        low_arms = (co[:, 2] < 0.48 * height_m) & (np.abs(co[:, 0]) > 0.178 * height_m)
+        if l_leg_idx:
+            w[np.ix_(low_arms, l_leg_idx)] = 0.0
+        if r_leg_idx:
+            w[np.ix_(low_arms, r_leg_idx)] = 0.0
+        low_legs = (co[:, 2] < 0.50 * height_m) & (np.abs(co[:, 0]) < 0.172 * height_m)
+        if l_arm_idx:
+            w[np.ix_(low_legs, l_arm_idx)] = 0.0
+        if r_arm_idx:
+            w[np.ix_(low_legs, r_arm_idx)] = 0.0
     if crotch_split_ratio < 0.42 and HIPS_BONE in bones:
         hips_idx = bones.index(HIPS_BONE)
         skirt_mid = (
@@ -463,6 +499,7 @@ def skin_lod0_and_horde(
     backpack_y_min: float | None = None,
     torso_width_scale: float = 1.0,
     crotch_split_ratio: float = 0.44,
+    arm_pose: str = "auto",
 ) -> dict[str, Any]:
     """對 LOD0 執行自動熱權重與清理；若有 Horde 低模則以最近表面重心轉移權重。"""
     # 只對真正需要變形的骨頭開啟 use_deform（排除末端 _End 骨）
@@ -488,6 +525,7 @@ def skin_lod0_and_horde(
         backpack_y_min=backpack_y_min,
         torso_width_scale=torso_width_scale,
         crotch_split_ratio=crotch_split_ratio,
+        arm_pose=arm_pose,
     )
 
     if horde is None:
@@ -1038,9 +1076,10 @@ def main() -> int:
     has_backpack = bool(skel_cfg.get("has_backpack", False))
     body_height_ratio = float(skel_cfg.get("body_height_ratio", 1.0))
     torso_width_scale = float(skel_cfg.get("torso_width_scale", 1.0))
+    arm_pose = str(skel_cfg.get("arm_pose", "auto"))
     log(
         f"載入骨架範本：{donor_fbx.name}（has_backpack={has_backpack}，"
-        f"body_height_ratio={body_height_ratio}，torso_width_scale={torso_width_scale}）"
+        f"body_height_ratio={body_height_ratio}，torso_width_scale={torso_width_scale}，arm_pose={arm_pose}）"
     )
     rig = _import_donor_armature(donor_fbx)
     lm_report = fit_mixamo_skeleton_to_mesh(
@@ -1050,6 +1089,7 @@ def main() -> int:
         has_backpack=has_backpack,
         body_height_ratio=body_height_ratio,
         torso_width_scale=torso_width_scale,
+        arm_pose=arm_pose,
     )
     log(f"骨架已自動適配至 {mid}（骨數={len(rig.data.bones)}，scale={tuple(round(x, 4) for x in rig.scale)}）")
 
@@ -1065,6 +1105,7 @@ def main() -> int:
         backpack_y_min=backpack_y_min,
         torso_width_scale=torso_width_scale,
         crotch_split_ratio=crotch_split_ratio,
+        arm_pose=arm_pose,
     )
     log(f"蒙皮完成：LOD0={skin_report['lod0']}，Horde={skin_report['horde']}")
 
