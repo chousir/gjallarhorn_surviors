@@ -104,7 +104,7 @@
 | 劍士 | 狂擊 Bash | 狂擊 | `sw_bash` |
 | 劍士 | 怒爆 Magnum Break | 烈焰爆斬 | `sw_flame_burst` |
 | 劍士 | 劍氣投射 | 劍氣斬 | `sw_sword_wave` |
-| 劍士 | （補充） | 長矛貫刺 | `sw_spear_thrust` |
+| 劍士 | （補充） | 長矛貫刺（**已廢止**，M-01，WP6L.3 刪除） | `sw_spear_thrust` |
 | 劍士 | （補充） | 旋風斬 | `sw_whirlwind` |
 | 劍士 | （補充） | 狂戰怒吼 | `sw_berserk_roar` |
 | 劍士 | （補充） | 嗜血連斬 | `sw_blood_flurry` |
@@ -176,7 +176,7 @@ NPC「命運女神・烏爾德」（`npc_norn`，v1.1）是諾倫三女神之一
 | 弗雷（豐收之神） | `god_freyr` | 經驗 + 碎銀 |
 | 芙拉（掌管寶匣的女神） | `god_fulla` | 發現率 + 經驗 |
 
-弗雷（Freyr）和連鎖閃電的芙蕾雅（Freyja）是兄妹，兩者不同人。
+弗雷（Freyr）和連鎖閃電的芙蕾雅（Freyja）是兄妹，兩者不同人。（芙蕾雅已於 2026-12-08 廢止，M-10）
 
 ## 寶箱道具（WP3.2）
 
@@ -199,7 +199,7 @@ ID 前綴：靈藥 `elx_`、祝福 `bls_`、料理 `dish_`。靈藥與祝福沿�
 
 限時藥水（WP6B.8，SX-31【名稱為提案】；菁英與頭目掉落，不是寶箱道具）：`pot_discovery` 洞察藥水（發現率）、`pot_xp` 歷練藥水（經驗）、`pot_silver` 聚財藥水（碎銀）。
 
-精煉礦石（WP5.5，向侏儒行商購買；【提案，待審稿】）：`ore_bog_iron` 沼鐵礦（精煉到 +1～+4）、`ore_star_iron` 星隕鐵（+5～+7）、`ore_rune_steel` 符文鋼錠（+8～+10）。
+精煉礦石（WP5.5，向侏儒行商購買；【提案，待審稿】）：`ore_bog_iron` 沼鐵礦（精煉到 +1～+4）、`ore_star_iron` 星隕鐵（+5～+7）、`ore_rune_steel` 符文鋼錠（+8～+10）。 **2026-12-08 取代（M-25，WP6N.1）**：改成四階礦——T1 粗鍛灰燼礦 `ore_bog_iron`（+1～+4，沿用 ID、改顯示名）、T2 深淵赤鐵礦 `ore_star_iron`（+5～+6）、T3 雷紋巨人礦 `ore_thunder_giant`（+7～+8）、T4 星淵神骸礦 `ore_void_relic`（+9～+10）；T3、T4 的 ID 是【提案】，`ore_rune_steel` 廢止。
 
 ## 神祇（局內傳說道具）
 
@@ -208,24 +208,24 @@ ID 前綴：靈藥 `elx_`、祝福 `bls_`、料理 `dish_`。靈藥與祝福沿�
 | 神祇 | 英文 ID | 對應技能 | 轉化方向 |
 | --- | --- | --- | --- |
 | 提爾（處刑之神） | `god_tyr` | 狂擊 | 高額爆擊率與爆擊傷害 |
-| 蘇爾特（焚世者） | `god_surtr` | 烈焰爆斬 | 留下持續燃燒地面 |
-| 維達（沉默復仇者） | `god_vidar` | 揮砍 | 每第 N 擊造成範圍震擊 |
+| 蘇爾特（焚世者） | `god_surtr` | 嗜血連斬（2026-12-08 起，M-11；舊：烈焰爆斬） | 連斬次數 +2、每層傷害 +20%（WP6M.6） |
+| 維達（沉默復仇者） | `god_vidar` | 盾牌猛擊（2026-12-08 起，M-12；舊：揮砍） | 震擊 4.0 公尺起，每層範圍 +10%、傷害 +25%（WP6M.6） |
 | 烏勒爾（獵神） | `god_ullr` | 劍氣斬 | 劍氣分裂 |
 | 海姆達爾（守望者） | `god_heimdall` | 挑釁 | 被挑釁的敵人受到反傷 |
-| 馬格尼（剛力） | `god_magni` | 霸體 | 霸體期間傷害轉為護盾 |
+| 馬格尼（剛力） | `god_magni` | 霸體 | 霸體期間傷害轉為護盾（**已廢止**，M-08，WP6L.4 刪除） |
 | 芬里爾之血 | `god_fenrir_blood` | 旋風斬 | 低血量時範圍與吸血提升 |
 | 洛基（詭計之神） | `god_loki` | 環繞火焰 | 火球數量翻倍但各自較小 |
-| 穆斯貝爾之子 | `god_muspel` | 火牆 | 火牆改為環形圍繞自身 |
+| 穆斯貝爾之子 | `god_muspel` | 火牆 | 火牆改為環形圍繞自身（**已廢止**，M-09，WP6L.4 刪除） |
 | 巴德爾（光明） | `god_baldr` | 火球術 | 爆炸後再次引爆 |
 | 絲卡蒂（凜冬女神） | `god_skadi` | 暴風雪 | 凍結的敵人碎裂造成範圍傷害 |
 | 尤彌爾之息 | `god_ymir` | 冰霜新星 | 新星改為持續脈動 |
 | 奧丁（眾神之父） | `god_odin` | 英靈彈 | 彈數大增並自動追擊菁英與災主 |
 | 索爾（雷神） | `god_thor` | 雷霆風暴 | 每道落雷連鎖至周圍敵人 |
-| 芙蕾雅（女武神之主） | `god_freyja` | 連鎖閃電 | 連鎖擊殺時回復生命 |
+| 芙蕾雅（女武神之主） | `god_freyja` | 連鎖閃電 | 連鎖擊殺時回復生命（**已廢止**，M-10，WP6L.4 刪除） |
 
 未列出的技能在階段 3 補齊，最低交付為每職業 6 位。
 
-WP3.3：上表 15 位全部已實作（效果與數值在 `03-formulas.md` 第 14.2 節；馬格尼、穆斯貝爾之子於 2026-11-14 的複查補上）。魔力彈 `mg_basic`、火矢、冰矢、橫掃、長矛貫刺、狂戰怒吼、嗜血連斬、盾牌猛擊目前沒有神祇【提案】：魔力彈的貫穿依 D-09 留給天賦，橫掃維持沒有神祇。
+WP3.3：上表 15 位全部已實作（效果與數值在 `03-formulas.md` 第 14.2 節；馬格尼、穆斯貝爾之子於 2026-11-14 的複查補上）。魔力彈 `mg_basic`、火矢、冰矢、橫掃、長矛貫刺、狂戰怒吼、嗜血連斬、盾牌猛擊目前沒有神祇【提案】：魔力彈的貫穿依 D-09 留給天賦，橫掃維持沒有神祇。 **2026-12-08（D-27）**：1 轉轉化神祇改成每條分支 2 位、共 12 位，對照表以 `equipment_cards_items.md` §4.2 為準。
 
 ## 寵物（v1.0）
 
@@ -238,7 +238,9 @@ WP3.3：上表 15 位全部已實作（效果與數值在 `03-formulas.md` 第 1
 
 WP6.2 補的 ID（`data/pets.json`）：進化形態 `pet_storm_raven`、`pet_frost_fang`、`pet_thunder_hoof`、`pet_world_tree_courier`；配件 `acc_rune_anklet`、`acc_bone_collar`、`acc_thunder_saddlebag`、`acc_acorn_pack`。翻譯 `PET_<去掉 pet_ 的大寫>_NAME`、`ACC_<去掉 acc_ 的大寫>_NAME`。
 
-## 玩家外觀部件（D-17，2026-11-15）
+## 玩家外觀部件（D-28 固定職業套裝；2026-12-08 取代 D-17）
+
+**2026-12-08（D-28、M-27）**：上衣、下衣、鞋子不再隨裝備換，三件只是職業固定套裝的組成，創角只能染色；3D 外觀只隨裝備換武器、盾、頭飾（之後施作）與頭髮。2 轉套裝 `set_runeblade_m／_f`、`set_archmage_m／_f` 在里程碑 B。下表的「裝備的護甲欄」等說明作廢。
 
 模型與參考圖的 ID；性別以 `_m`、`_f` 結尾。做法在 `08-asset-pipeline.md` 第 4 節。服裝與髮型的名稱是【提案】。
 
@@ -256,16 +258,16 @@ ID 的格式照 `08-asset-pipeline.md` 4.2（`top_<名稱>_m／_f`、`bottom_<�
 
 ## 裝備命名規則
 
-裝備名稱 = 〔詞綴前後綴〕+〔基底名〕，例如「力量之・鍛鋼闊劍」。基底名用通用中世紀與北歐用語（闊劍、雙手巨劍、戰矛、鳶盾、古木法杖、符文書、鎖甲、鎖甲護腿、羊毛長褲、鐵靴、護符、臂環），不沿用任何原作裝備名。
+裝備名稱 = 〔詞綴前後綴〕+〔基底名〕，例如「力量之・鍛鋼闊劍」。基底名用通用中世紀與北歐用語（闊劍、雙手巨劍、戰矛、鳶盾、古木法杖、符文書、鎖甲、鎖甲護腿、羊毛長褲、鐵靴、護符、臂環），不沿用任何原作裝備名。 **2026-12-08**：戰矛、符文書已廢止；5 套主線裝備的基底名見 `equipment_cards_items.md` §1.3（里程碑 A 只有第 1 套）。
 
 WP5.1 的實作【名稱為提案】（`data/equipment/ 的 bases`，顯示文字 `GEAR_<基底 ID>`）：
 
 | 部位 | 劍士 | 魔法師 | 兩職業 |
 | --- | --- | --- | --- |
-| 武器 | 鍛鋼闊劍 `eq_broadsword`（單手劍）、雙手巨劍 `eq_greatsword`、戰矛 `eq_war_spear` | 古木法杖 `eq_oak_staff`、符文書 `eq_rune_book` | |
+| 武器 | 鍛鋼闊劍 `eq_broadsword`（單手劍）、雙手巨劍 `eq_greatsword`、戰矛 `eq_war_spear`（**已廢止**，M-01） | 古木法杖 `eq_oak_staff`、符文書 `eq_rune_book`（**已廢止**，M-02） | |
 | 頭部 | 鐵盔 `eq_iron_helm` | 亞麻兜帽 `eq_linen_hood` | |
 | 護甲（上衣） | 鎖甲 `eq_chain_mail` | 符文法袍 `eq_rune_robe` | |
-| 盾牌 | 鳶盾 `eq_kite_shield` | | |
+| 盾牌 | | | 鳶盾 `eq_kite_shield`（2026-12-08 起兩職業都能穿，M-03） |
 | 下衣 | 鎖甲護腿 `eq_chain_greaves` | 羊毛長褲 `eq_wool_trousers` | |
 | 鞋子 | 鐵靴 `eq_iron_boots` | | 皮靴 `eq_leather_boots` |
 | 飾品 | | | 護符 `eq_amulet`、臂環 `eq_arm_ring` |
@@ -275,3 +277,35 @@ WP5.1 的實作【名稱為提案】（`data/equipment/ 的 bases`，顯示文�
 怪物種族（`data/monsters/` 的 `race`，卡片「對某種怪的傷害」的目標）：見上方「屬性與種族」（WP6F.1 取代 WP5.4 的 `family`）；翻譯表 `RACE_<大寫 ID>`。階級目標：菁英 `elite`、頭目 `miniboss`、災主 `boss`，翻譯表 `CARD_TARGET_<大寫 ID>`。
 
 名稱的組法：普通 = 基底名；優良到史詩 = 第一項主要素質的前綴 +「・」+ 基底名（力量之、迅捷之、堅韌之、智慧之、靈巧之、幸運之）；附加能力（SX-39，WP6G.1）改成第一行詞條的前綴：主要素質同上，ATK 鋒銳之、ATK% 破軍之、MATK 秘法之、MATK% 奧術之、HP 強健之、HP% 生命之【提案】（`GEAR_PREFIX_<詞條 ID>`）；傳說 = 「〈技能名〉之・基底名」，例如「狂擊之・鍛鋼闊劍」。
+
+## 已廢止 ID（2026-12-08，D-27）
+
+資料與程式在負責的 WP 刪除；刪除後由閘門 `retired_ids`（WP6L.3）擋住殘留。
+
+| ID | 原本 | 依據 | 刪除的 WP |
+| --- | --- | --- | --- |
+| `spear`、`eq_war_spear`、`sw_spear_thrust`、`tal_sw_long_haft`、`tal_sw_spear_thrust`、`tal_sw_thrust_study` | 長矛武器類別、戰矛、長矛貫刺與三個天賦節點 | M-01 | 6L.3 |
+| `rune_book`、`eq_rune_book`、`tal_mg_rune_way` | 符文書武器類別、符文書、符文書之道 | M-02 | 6L.3 |
+| `tal_sw_blade_dance`、`tal_mg_arcane_torrent` | 金框迴旋刃舞、秘法洪流 | M-06 | 6L.4 |
+| `god_magni`、`god_muspel`、`god_freyja` | 馬格尼、穆斯貝爾之子、芙蕾雅 | M-08～M-10 | 6L.4 |
+| `ore_rune_steel` | 符文鋼錠 | M-25 | 6N.1 |
+| `unlock_gs`（地圖欄位） | 地圖的 GS 硬門檻 | M-34，使用者 12-08 | 6N.2 |
+
+## 2026-12-08 新增的 ID（D-27）
+
+名稱照根目錄企劃；標【提案】的 ID 在負責的 WP 定案。
+
+| 類別 | ID | 名稱 | WP |
+| --- | --- | --- | --- |
+| 異常狀態 | `frostbite` | 凍傷 | 6M.2 |
+| 1 轉天賦 | `tal_sw_blade_bleed`、`tal_sw_heavy_impact`、`tal_sw_flame_edge`、`tal_sw_bleed_edge` | 斷刃深創、斬血重勢、熾刃共鳴、嗜血撕裂 | 6M.4 |
+| 1 轉天賦 | `tal_mg_fire_path`、`tal_mg_staff_chant` | 火徑、法杖詠律 | 6M.5 |
+| 精煉礦 | `ore_thunder_giant`、`ore_void_relic`【提案】 | 雷紋巨人礦、星淵神骸礦 | 6N.1 |
+| 事件怪 | `evt_greed_gnome` | 逃竄金袋侏儒（前綴 `evt_`，6O.4 加進閘門） | 6O.4 |
+| 場地互動（灰燼邊疆）【提案】 | `ia_sulfur_vent`、`ia_powder_keg`、`ia_supply_crate`、`ia_ration_barrel` | 硫磺燃氣裂口、廢棄火藥桶、焦黑補給木箱、裂開的戰場軍糧桶 | 6O.6、6O.7 |
+| 場地互動（尼達維勒深淵）【提案】 | `ia_blast_kegs`、`ia_magma_vent`、`ia_ore_crate`、`ia_tool_crate`、`ia_ore_sack` | 爆破火藥桶群、高壓岩漿噴發口、廢棄小礦石箱、侏儒工具木箱、碎礦袋 | 6O.6、6O.7 |
+| 2 轉職業 | `rune_blade`、`archmage` | 盧恩劍士、世界樹大賢者（里程碑 A 只有資料與介面） | 6P.1 |
+| 2 轉天賦分支 | `rb_rune`、`rb_blade`、`rb_aegis`、`am_cataclysm`、`am_helheim`、`am_astral` | 盧恩銘刃、極速劍影、聖誓重裝、災厄元素、冥界咒術、星界秘術（前綴 `rb_`、`am_`，6P.1 加進閘門） | 6P.1 |
+| 2 轉技能、2 轉神祇 | 見 `classes.md` §4.1.3、§4.2.3 | 里程碑 B | — |
+
+屬性與種族的對照（M-26）：`monster.md` 的「光」＝ `holy`（聖），亡靈、屍骸、骨骸、幽魂＝`demon`（邪惡型），甲蟲、幼蟲＝`insect`（昆蟲型）。
