@@ -413,6 +413,27 @@ def _clean_and_enforce_weights(
             # 戰裙中央跨縫改以骨盆主導、微跟雙腿，大幅減少奔跑跨步時的裙擺拉絲
             w[skirt_mid, :] *= 0.45
             w[skirt_mid, hips_idx] += 0.55
+        if crotch_split_ratio < 0.28:
+            # 過膝長袍的中央垂帶禁染小腿與腳踝骨，避免跨步時袍襬被小腿往前頂成尖角
+            shin_idx = [
+                i
+                for i, b in enumerate(bones)
+                if any(k in b for k in ("LeftLeg", "RightLeg", "LeftFoot", "RightFoot", "Toe"))
+            ]
+            lu_idx = bones.index("mixamorig:LeftUpLeg") if "mixamorig:LeftUpLeg" in bones else -1
+            ru_idx = bones.index("mixamorig:RightUpLeg") if "mixamorig:RightUpLeg" in bones else -1
+            robe_strip = (
+                (co[:, 2] >= crotch_split_ratio * height_m)
+                & (co[:, 2] <= 0.46 * height_m)
+                & (np.abs(co[:, 0]) < 0.095 * s_w)
+            )
+            if robe_strip.any() and shin_idx:
+                w[np.ix_(robe_strip, shin_idx)] = 0.0
+                if lu_idx >= 0 and ru_idx >= 0:
+                    w[robe_strip, :] *= 0.25
+                    w[robe_strip, hips_idx] += 0.35
+                    w[robe_strip, lu_idx] += 0.20
+                    w[robe_strip, ru_idx] += 0.20
     # 若背負剛性背簍／背包，將背後突出區域剛性鎖定至上胸椎（Spine2），避免揮臂拉扯變形
     if backpack_y_min is not None and "mixamorig:Spine2" in bones:
         sp2_idx = bones.index("mixamorig:Spine2")
