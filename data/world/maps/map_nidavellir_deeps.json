@@ -1,6 +1,6 @@
 {
 	"id": "map_nidavellir_deeps",
-	"name": "廢棄礦坑",
+	"name": "尼達維勒深淵",
 	"rules": {"max_detour_p95": 2.6, "max_detour": 4.0},
 	"hazards": {
 		"ghost_carts": {

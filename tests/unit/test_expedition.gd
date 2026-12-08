@@ -105,7 +105,7 @@ func test_level_caps() -> void:
 	assert_eq(int(character["base_xp"]), 0, "已在上限時經驗仍是 0")
 
 
-## data/world/expeditions.json：順序、翻譯、災主和地圖本體一致、前置地圖在前面、等級區間遞增。
+## data/world/expeditions.json：順序、翻譯（名稱、遠征簡介）、災主和地圖本體一致、前置地圖在前面、等級區間遞增。
 func test_catalog_data() -> void:
 	use_live_data()
 	var catalog: MapCatalog = MapCatalog.from_data(GameData.expeditions)
@@ -116,7 +116,7 @@ func test_catalog_data() -> void:
 	var previous_max: int = 0
 	for i: int in catalog.count():
 		var id: String = catalog.map_id(i)
-		for key: String in ["MAP_%s_NAME" % id.to_upper(), "MAP_%s_REGION" % id.to_upper()]:
+		for key: String in [ExpeditionPanel.map_name_key(id), ExpeditionPanel.map_brief_key(id)]:
 			assert_ne(tr(key), key, "有翻譯：%s" % key)
 		var calamity_key: String = EventHud.monster_name_key(catalog.calamity(i))
 		assert_ne(tr(calamity_key), calamity_key, "災主有翻譯：%s" % calamity_key)

@@ -102,7 +102,10 @@ func _check_layout() -> void:
 	check_equal(_hud.silver_label.text, tr("UI_HUD_SILVER") % floori(_battle.silver), "碎銀")
 	check_equal(_hud.price_label.text, tr("UI_HUD_CHEST_PRICE") % _battle.chests.price(), "寶箱價格")
 	check_equal(_hud.ambience_label.text, "黃昏・起霧", "時段與天氣")
-	check(_hud.map_label.text.begins_with("灰燼原野 ("), "地圖名與座標（%s）" % _hud.map_label.text)
+	check(
+		_hud.map_label.text.begins_with(tr("MAP_MAP_ASHEN_MARCHES_NAME") + " ("),
+		"地圖名與座標（%s）" % _hud.map_label.text
+	)
 	check_equal(_hud.level_label.text, "Lv.%d" % run.level, "頭像框的等級")
 	check(
 		_hud.player_frame.name_label.text.contains(tr("CLASS_SWORDSMAN_NAME")),

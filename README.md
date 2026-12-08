@@ -9,7 +9,7 @@
 ```powershell
 # 從標題畫面開始
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --path .
-# 直接進戰鬥（劍士、灰燼原野）
+# 直接進戰鬥（劍士、灰燼邊疆）
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn
 # 全部檢查（格式、測試、規範閘門）
 .\tools\check.ps1

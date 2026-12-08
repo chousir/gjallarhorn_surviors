@@ -2,7 +2,7 @@ class_name ExpeditionPanel
 extends Control
 ## 統領的選圖介面（SV-11、S1.8-01～03、SX-08）。參考展示圖 art_source/mockups/14_map_select.jpg：
 ## - 左側：你的戰備值、地圖清單（名稱、災主、建議等級、已通關／可挑戰／未解鎖，未解鎖時寫原因）。
-## - 右側：選中地圖的詳細——地區・名稱、頭目與災主的登場時間、怪物一覽（灰盒色塊 + 名稱）、
+## - 右側：選中地圖的詳細——名稱、遠征簡介、頭目與災主的登場時間、怪物一覽（灰盒色塊 + 名稱）、
 ##   掉落預覽（裝備階級等）、解鎖條件（戰備值與前置通關，逐項打勾）。
 ## - 下方：關閉、難度調整（旁邊顯示目前的戰利品加成）、出發（未解鎖時停用）。
 ## 難度調整是蓋在上面的 DifficultyPanel。資料的讀寫在 Hub，這裡只顯示與發訊號。
@@ -48,6 +48,8 @@ var status_labels: Array[Label] = []
 var reason_labels: Array[Label] = []
 var detail_title: Label
 var detail_info: Label
+## 遠征簡介（story.md 的一段話；試煉場沒有）。
+var brief_label: Label
 var boss_row: HBoxContainer
 var monster_flow: HFlowContainer
 var loot_label: Label
@@ -235,6 +237,10 @@ static func map_name_key(map_id: String) -> String:
 	return "MAP_%s_NAME" % map_id.to_upper()
 
 
+static func map_brief_key(map_id: String) -> String:
+	return "MAP_%s_BRIEF" % map_id.to_upper()
+
+
 func _build_list(parent: Control) -> void:
 	_list = VBoxContainer.new()
 	_list.custom_minimum_size = Vector2(LIST_WIDTH, 0.0)
@@ -355,6 +361,10 @@ func _build_detail(parent: Control) -> void:
 	detail_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detail_info = _label(column, BODY_FONT_SIZE, MUTED_COLOR)
 	detail_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	brief_label = _label(column, BODY_FONT_SIZE, FrontTheme.FONT_COLOR)
+	brief_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	brief_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_detail_sections.append(brief_label)
 	_detail_sections.append(_heading(column, "UI_EXPEDITION_BOSSES"))
 	boss_row = HBoxContainer.new()
 	boss_row.add_theme_constant_override("separation", 12)
@@ -378,10 +388,8 @@ func _build_detail(parent: Control) -> void:
 
 func _fill_detail(index: int) -> void:
 	var map_id: String = catalog.map_id(index)
-	detail_title.text = (
-		tr("UI_EXPEDITION_DETAIL_TITLE")
-		% [tr("MAP_%s_REGION" % map_id.to_upper()), tr(map_name_key(map_id))]
-	)
+	detail_title.text = tr(map_name_key(map_id))
+	brief_label.text = tr(map_brief_key(map_id))
 	var levels: Vector2i = catalog.level_range(index)
 	detail_info.text = (
 		tr("UI_EXPEDITION_DETAIL_INFO")
