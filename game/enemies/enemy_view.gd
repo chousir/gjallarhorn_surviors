@@ -146,7 +146,7 @@ func setup(manager: EnemyManager, monsters: Array[Dictionary], bounds: Rect2) ->
 		max_height = maxf(max_height, float(monster.get("height", 0.0)))
 	var aabb: AABB = AABB(
 		Vector3(bounds.position.x, -1.0, bounds.position.y),
-		Vector3(bounds.size.x, max_height + 2.0, bounds.size.y)
+		Vector3(bounds.size.x, max_height * 2.5 + 3.0, bounds.size.y)
 	)
 	var vat_count: int = 0
 	for monster: Dictionary in monsters:
@@ -467,6 +467,13 @@ func vat_asset_of(type_index: int) -> VatAsset:
 	return _vat_assets[type_index]
 
 
+## 取得某個種類實際套用的 VAT 視覺縮放倍率（情境鏡頭取景用）。
+func vat_scale_of(type_index: int) -> float:
+	if type_index < 0 or type_index >= _vat_scales.size():
+		return 1.0
+	return _vat_scales[type_index]
+
+
 func _sync_corpses(delta: float) -> void:
 	if _corpse_pools.is_empty():
 		return
@@ -550,7 +557,7 @@ func _sync_corpses(delta: float) -> void:
 			p_buf[base + 8] = -sn
 			p_buf[base + 10] = cs
 			p_buf[base + OFFSET_X] = p_x[idx]
-			p_buf[base + OFFSET_Y] = -sink_t * CORPSE_SINK_DEPTH
+			p_buf[base + OFFSET_Y] = -sink_t * CORPSE_SINK_DEPTH * maxf(1.0, sc)
 			p_buf[base + OFFSET_Z] = p_z[idx]
 			p_buf[base + OFFSET_VAT] = 3.0 + phase
 			idx += 1
@@ -592,9 +599,10 @@ func _add_type(monster: Dictionary, aabb: AABB) -> bool:
 		_center_heights.append(0.0)
 		_sunk_heights.append(-height * 0.72 if burrows else 0.0)
 		_is_vat.append(1)
-		var sc: float = height / maxf(asset.scale_ref_height_m, 0.1)
+		var sc: float = (height / maxf(asset.scale_ref_height_m, 0.1)) * asset.visual_scale
 		_vat_scales.append(sc)
-		_type_inv_stride.append(1.0 / maxf(asset.move_stride_m, 0.1))
+		_vat_radii[_vat_radii.size() - 1] = radius * maxf(1.0, asset.visual_scale)
+		_type_inv_stride.append(1.0 / maxf(asset.move_stride_m * sc, 0.1))
 		_type_inv_idle_dur.append(1.0 / maxf(asset.idle_dur, 0.1))
 		_type_attack_dur.append(asset.attack_dur)
 		_type_inv_attack_dur.append(1.0 / maxf(asset.attack_dur, 0.01))
@@ -739,6 +747,7 @@ func _load_vat_asset(monster_id: String) -> VatAsset:
 	asset.id = monster_id
 	asset.height_m = float(meta.get("height_m", 1.7))
 	asset.scale_ref_height_m = float(meta.get("scale_ref_height_m", asset.height_m))
+	asset.visual_scale = maxf(float(meta.get("visual_scale", 1.0)), 0.1)
 	asset.hover_z_m = float(meta.get("hover_z_m", 0.0))
 	asset.horde_threshold = int(meta.get("horde_switch_threshold", 120))
 	asset.corpse_capacity = int(meta.get("corpse_pool_capacity", 96))
@@ -886,6 +895,7 @@ class VatAsset:
 	var horde_material: ShaderMaterial
 	var height_m: float = 1.7
 	var scale_ref_height_m: float = 1.7
+	var visual_scale: float = 1.0
 	var hover_z_m: float = 0.0
 	var idle_dur: float = 2.0
 	var move_stride_m: float = 2.5

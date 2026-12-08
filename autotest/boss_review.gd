@@ -76,7 +76,7 @@ func run() -> void:
 	_arena.add_child(_close_camera)
 	_close_camera.current = true
 
-	var h: float = maxf(float(_arena.battle.roster[type_idx].get("height", 2.4)), 1.5)
+	var h: float = maxf(float(actor.meta.get("height_m", 2.4)) * actor.scale.y, 1.5)
 	var mid_y: float = h * 0.50
 	var cam_y: float = h * 0.72
 	var dist_c: float = maxf(4.6, h * 2.15)
@@ -98,17 +98,19 @@ func run() -> void:
 		"04_death_ground",
 		"death",
 		0.999,
-		anchor + Vector2(0.0, -0.5),
+		anchor + Vector2(0.0, -0.5 * actor.scale.y),
 		82.0,
 		dist_c * 1.12,
-		0.95,
-		0.28
+		maxf(0.95, h * 0.34),
+		maxf(0.28, h * 0.12)
 	)
 
 	# 2. 恢復實戰：切回 55° 戰鬥鏡頭驗證紅圈預警同步與三事件實時觸發
 	_close_camera.current = false
 	_close_camera.queue_free()
 	_arena.camera.current = true
+	if PilotAvatar.available():
+		_arena._build_pilot_avatar()
 	actor.manual_pose = false
 	actor.event_log.clear()
 	_arena.set_process(true)

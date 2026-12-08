@@ -178,8 +178,9 @@ def _extract_humanoid_landmarks(
             return np.median(band, axis=0)
 
         p_sh = _arm_at_frac(0.05, 0.035)
-        # 肩關節球心放在肩甲下方偏內側（避免高估肩甲頂部或低於胸上緣）
+        # 肩關節球心放在肩甲下方偏內側，並限制 Y 不被背部羽披肩／毛領往後拉偏
         p_sh[0] = s * 0.175 * s_w
+        p_sh[1] = float(np.clip(float(p_sh[1]), chest_y - 0.035 * H, chest_y + 0.045 * H))
         p_sh[2] = float(np.clip(float(p_sh[2]), 0.74 * H, neck_z - 0.045 * max(s_w, 1.0)))
         p_wrist = _arm_at_frac(0.79, 0.035)
         p_hand_end = _arm_at_frac(0.95, 0.03)

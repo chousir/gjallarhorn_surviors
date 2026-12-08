@@ -158,6 +158,7 @@ def main() -> int:
         "glb_bytes": glb_path.stat().st_size,
         "height_m": float(prof["height_m"]),
         "scale_ref_height_m": float(prof.get("scale_ref_height_m", prof["height_m"])),
+        "visual_scale": float(prof.get("visual_scale", 1.0)),
         "logic_radius_m": float(prof.get("logic_radius_m", 1.2)),
         "has_emissive_eyes": "has_emissive_eyes" in tags or emissive_mode != "none",
         "emissive_mode": emissive_mode,

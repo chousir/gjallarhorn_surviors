@@ -98,7 +98,8 @@ func setup(battle: Battle, roster: Array[Dictionary]) -> void:
 			float(meta.get("scale_ref_height_m", meta.get("height_m", 2.4))), 0.1
 		)
 		var target_h: float = maxf(float(monster.get("height", ref_h)), 0.1)
-		_type_scales[ti] = target_h / ref_h
+		var vis_scale: float = maxf(float(meta.get("visual_scale", 1.0)), 0.1)
+		_type_scales[ti] = (target_h / ref_h) * vis_scale
 
 
 ## 每幀同步場上存活頭目節點、動作、紅圈蓄力與死亡屍體。
@@ -397,7 +398,7 @@ func _update_actor(actor: BossActor, index: int, ctrl: BossController, delta: fl
 		var stride: float = maxf(float(move_meta.get("stride_m", 2.4)), 0.5) * actor.scale.x
 		var dur: float = maxf(float(move_meta.get("duration_s", 0.8)), 0.1)
 		var speed: float = sqrt(speed_sq)
-		actor.anim.speed_scale = clampf((speed * dur) / stride, 0.6, 1.8)
+		actor.anim.speed_scale = clampf((speed * dur) / stride, 0.45, 1.8)
 		if actor.current_clip != "move" or not actor.anim.is_playing():
 			actor.anim.play("move", CROSSFADE_SEC)
 			actor.current_clip = "move"
@@ -450,7 +451,7 @@ func _update_corpses(delta: float) -> void:
 			continue
 		if actor.death_age > sink_start:
 			var t: float = clampf((actor.death_age - sink_start) / DEATH_SINK_SEC, 0.0, 1.0)
-			actor.position.y = -t * DEATH_SINK_DEPTH
+			actor.position.y = -t * DEATH_SINK_DEPTH * maxf(1.0, actor.scale.y)
 		idx += 1
 
 

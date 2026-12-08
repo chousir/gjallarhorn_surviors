@@ -67,12 +67,15 @@ func run() -> void:
 
 	_arena.enemies.spawn(type_idx, anchor)
 	_enemy_view.review_yaw_override = 0.0
-	var h: float = maxf(asset.height_m, 0.5)
-	var hover_y: float = asset.hover_z_m
+	var vat_sc: float = _enemy_view.vat_scale_of(type_idx)
+	var h: float = maxf(asset.height_m * vat_sc, 0.5)
+	var hover_y: float = asset.hover_z_m * vat_sc
 	var mid_y: float = hover_y * 0.72 + h * 0.50
 	var cam_y: float = hover_y * 0.85 + h * 0.78
 	var dist_c: float = maxf(3.0, (h + hover_y) * 2.15)
-	var death_anchor: Vector2 = anchor if h < 1.35 else (anchor + Vector2(0.0, -0.55))
+	var death_anchor: Vector2 = (
+		anchor if h < 1.35 else (anchor + Vector2(0.0, -0.55 * maxf(1.0, vat_sc)))
+	)
 
 	await _capture_pose(
 		"01_idle_oblique_side", EnemyView.CLIP_IDLE, 0.30, anchor, 42.0, dist_c, cam_y, mid_y
@@ -148,7 +151,8 @@ func run() -> void:
 	_enemy_view.review_phase_override = 0.25
 	_enemy_view.review_yaw_override = 0.0
 	var row_center: Vector2 = anchor
-	var row_step: float = 1.8 if hover_y > 0.1 else 1.2
+	var row_scale: float = maxf(1.0, h / 1.8)
+	var row_step: float = (1.8 if hover_y > 0.1 else 1.2) * row_scale
 	var offsets: Array[float] = [
 		-2.5 * row_step,
 		-1.5 * row_step,
@@ -166,7 +170,11 @@ func run() -> void:
 	_arena.enemies.statuses.flags[ids_spawned[3]] = EnemyStatuses.FLAG_POISON
 	_arena.enemies.flash_timers[ids_spawned[4]] = _arena.enemies.hit_flash_time
 	_aim_close_camera(
-		row_center, 8.0, 8.2 + hover_y * 4.2, 2.35 + hover_y * 0.75, 0.92 + hover_y * 0.65
+		row_center,
+		8.0,
+		(8.2 + hover_y * 4.2) * row_scale,
+		(2.35 + hover_y * 0.75) * row_scale,
+		(0.92 + hover_y * 0.65) * row_scale
 	)
 	_enemy_view.sync(0.0, _arena.motor.position)
 	await wait_frames(3)
