@@ -83,22 +83,44 @@ func test_basic_attack_interval_follows_weapon() -> void:
 	# 預設劍士：AGI 4、DEX 3 → 普攻急速 = 0.67 × 4 + 0.17 × 3 = 3.19。
 	var expected: float = 1.0 * 100.0 / 103.19
 	assert_almost_eq(battle.basic_attack_interval(), expected, EPSILON, "單手劍 1.0 秒")
-	battle.stats.weapon_class = "two_hand_sword"
-	assert_almost_eq(battle.basic_attack_interval(), 1.25 * 100.0 / 103.19, EPSILON, "雙手劍 1.25 秒")
+	battle.stats.weapon_class = "staff"
+	assert_almost_eq(battle.basic_attack_interval(), 1.2 * 100.0 / 103.19, EPSILON, "法杖 1.2 秒")
 	battle.step(DELTA, ViewFrame.from_rect(Rect2(-24.0, -14.0, 48.0, 28.0)))
-	assert_almost_eq(battle.attack.interval, 1.25 * 100.0 / 103.19, EPSILON, "每一步更新普攻的間隔")
+	assert_almost_eq(battle.attack.interval, 1.2 * 100.0 / 103.19, EPSILON, "每一步更新普攻的間隔")
+	battle.stats.weapon_class = "two_hand_sword"
+	assert_almost_eq(battle.basic_attack_interval(), expected, EPSILON, "雙手劍 1.0 秒（M-28）")
 
 
-func test_spear_thrust_requires_spear_and_pierces_line() -> void:
-	var thrust: SkillInstance = _learn("sw_spear_thrust")
+## 直線（line）行為：資料裡已經沒有直線技能（長矛貫刺 M-01 刪了），用狂擊的資料改成直線來測。
+## 武器限制照 requires_weapon：不符時不施放。
+func test_line_behavior_requires_weapon_and_pierces() -> void:
+	var data: Dictionary = GameData.get_skill("sw_bash").duplicate(true)
+	(
+		data
+		. merge(
+			{
+				"id": "test_line",
+				"behavior": "line",
+				"target_rule": "line",
+				"base_multiplier": 2.6,
+				"base_cooldown": 4.0,
+				"range": 6.0,
+				"requires_weapon": ["two_hand_sword"],
+				"params": {"width": 1.2},
+				"on_hit": [{"status": "bleed", "multiplier": 0.2, "duration": 3.0}],
+			},
+			true
+		)
+	)
+	var thrust: SkillInstance = _battle.learn_skill(data)
 	var first: int = _dummy(Vector2(2.0, 0.0))
 	var second: int = _dummy(Vector2(5.0, 0.3))
 	var off_line: int = _dummy(Vector2(3.0, 3.0))
 	_run(0.5)
-	assert_eq(thrust.cast_count, 0, "沒拿長矛時不施放")
-	_battle.stats.weapon_class = "spear"
+	assert_eq(thrust.cast_count, 0, "武器不符時不施放")
+	_battle.stats.weapon_class = "two_hand_sword"
 	_run(DELTA * 2.0)
-	assert_eq(thrust.cast_count, 1, "拿長矛就施放")
+	assert_eq(thrust.cast_count, 1, "武器符合就施放")
 	var max_hp: float = _battle.enemies.type_max_hp[_brute]
 	assert_almost_eq(_battle.enemies.hp[first], max_hp - ATK * 2.6, EPSILON, "線上第一隻：ATK × 2.6")
 	assert_almost_eq(_battle.enemies.hp[second], max_hp - ATK * 2.6, EPSILON, "線上第二隻也被貫穿")
@@ -179,7 +201,6 @@ func test_all_swordsman_skills_have_data() -> void:
 		"sw_bash",
 		"sw_flame_burst",
 		"sw_sword_wave",
-		"sw_spear_thrust",
 		"sw_whirlwind",
 		"sw_berserk_roar",
 		"sw_blood_flurry",

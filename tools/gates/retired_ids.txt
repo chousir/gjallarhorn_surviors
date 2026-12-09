@@ -1,0 +1,15 @@
+# 已廢止的 ID：資料、程式、測試、工具都不得再出現（docs/design/02-naming.md 的「已廢止 ID」表）。
+# 由 tests/gates/test_gate_retired_ids.gd 檢查。一行一個；# 開頭的行是註解。
+# 比對：分大小寫、字界比對（前後不是英數字或底線）；另外比對全大寫的翻譯鍵形式（前後不是大寫英數字，
+# 底線算邊界，例如 TAL_SW_LONG_HAFT_NAME）。
+# 豁免：存檔遷移的對照表（core/save/save_migrator.gd）、舊存檔夾具（tests/fixtures/legacy_*）。
+# WP6L.3（M-01、M-02）
+eq_war_spear
+eq_rune_book
+spear
+rune_book
+sw_spear_thrust
+tal_sw_long_haft
+tal_sw_spear_thrust
+tal_sw_thrust_study
+tal_mg_rune_way

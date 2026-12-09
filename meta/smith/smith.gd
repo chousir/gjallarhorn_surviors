@@ -252,7 +252,7 @@ func refine(
 		GearLoadout.equipped(character).erase(slot)
 		result[KEY_UNEQUIPPED] = slot
 		if slot == GearSlots.WEAPON:
-			result[KEY_REEQUIPPED] = _wear_starter_weapon(account, character)
+			result[KEY_REEQUIPPED] = GearLoadout.wear_starter_weapon(account, character, catalog)
 	return result
 
 
@@ -264,21 +264,3 @@ static func _return_cards(account: Dictionary, item: Dictionary) -> PackedString
 		if not card_id.is_empty():
 			returned.append(card_id)
 	return returned
-
-
-## 武器碎掉後改穿這個角色的初始武器（初始裝備不可精煉、不可販賣，一定還在）。回傳穿上的 uid（沒有時 0）。
-func _wear_starter_weapon(account: Dictionary, character: Dictionary) -> int:
-	var character_id: String = str(character.get(GearLoadout.KEY_CHARACTER_ID, ""))
-	for entry: Variant in GearLoadout.storage(account):
-		if not entry is Dictionary:
-			continue
-		var item: Dictionary = entry
-		if (
-			GearItem.is_starter(item)
-			and GearLoadout.visible_to(item, character_id)
-			and catalog.slot_of(GearItem.base_id(item)) == GearSlots.WEAPON
-		):
-			var uid: int = int(item.get(GearItem.KEY_UID, 0))
-			if GearLoadout.equip(account, character, uid, catalog) == GearLoadout.OK:
-				return uid
-	return 0

@@ -17,6 +17,21 @@ const KEY_DIRS: PackedStringArray = [
 const TEXT_DIRS: PackedStringArray = [
 	"res://core", "res://game", "res://ui", "res://meta", "res://autoload"
 ]
+## 查「有沒有人用這個鍵」的目錄與副檔名（孤兒鍵）：程式、場景、資料。
+const USE_DIRS: PackedStringArray = [
+	"res://core",
+	"res://game",
+	"res://ui",
+	"res://meta",
+	"res://autoload",
+	"res://autotest",
+	"res://data"
+]
+const USE_EXTENSIONS: PackedStringArray = ["gd", "tscn", "tres", "json"]
+## 掃描看不出來的組鍵方式（字面值是「鍵 + 後綴」的後綴）：鍵的樣式 → 在哪裡組的。
+const DYNAMIC_KEY_PATTERNS: Dictionary[String, String] = {
+	"UI_TOOLTIP_%s_CURVED": 'game/skills/skill_tooltip.gd 的 _curved_line（key + "_CURVED"）',
+}
 ## 整個檔案都不查寫死中文：情境框架的報告只給開發者看。
 const TEXT_SKIP_FILES: PackedStringArray = ["res://autoload/auto_test.gd"]
 ## 例外：只出現在效能報告與 log 的分段名稱，玩家看不到。
@@ -195,7 +210,61 @@ func _data_keys() -> PackedStringArray:
 			result.append(PetText.prefix(str(pet["id"])) + suffix)
 	for achievement: Dictionary in GameData.achievements:
 		result.append(Achievements.name_key(str(achievement["id"])))
+	for passive_id: String in GameData.passives:
+		result.append("%s_NAME" % passive_id.to_upper())
+		result.append("%s_DESC" % passive_id.to_upper())
+	for gender: Variant in GameData.appearance.get("genders", []):
+		var gender_id: String = str((gender as Dictionary).get("id", ""))
+		for style: Dictionary in CharacterProfile.hair_styles(GameData.appearance, gender_id):
+			result.append("%s_NAME" % str(style.get("id", "")).to_upper())
+	for npc: Variant in GameData.hub.get("npcs", []):
+		var npc_id: String = str((npc as Dictionary).get("id", ""))
+		result.append(HubLayout.name_key(npc_id))
+		result.append(HubLayout.desc_key(npc_id))
 	return result
+
+
+func test_self_check_orphan_keys() -> void:
+	var literals: Array[Dictionary] = Checks.string_literals(
+		'tr("UI_NOTICE_" + kind)\ntr("SKILL_%s_NAME" % id)\nvar x = "Ui_lower_"\nvar y = "UI_OK"\n'
+	)
+	var patterns: PackedStringArray = Checks.key_patterns(literals)
+	assert_eq(patterns, PackedStringArray(["UI_NOTICE_", "SKILL_%s_NAME"]), "前綴與格式")
+	var tokens: Dictionary[String, bool] = {}
+	Checks.upper_tokens('"UI_OK" text = UI_TITLE', tokens)
+	var keys: PackedStringArray = [
+		"UI_OK",
+		"UI_TITLE",
+		"UI_NOTICE_SAVED",
+		"SKILL_SW_BASH_NAME",
+		"SKILL_SW_BASH_DESC",
+		"GEAR_X",
+		"UI_GONE"
+	]
+	assert_eq(
+		Checks.orphan_keys(keys, tokens, patterns, PackedStringArray(["GEAR_X"])),
+		PackedStringArray(["SKILL_SW_BASH_DESC", "UI_GONE"])
+	)
+
+
+func test_no_orphan_keys() -> void:
+	var tokens: Dictionary[String, bool] = {}
+	var patterns: PackedStringArray = PackedStringArray(DYNAMIC_KEY_PATTERNS.keys())
+	for dir: String in USE_DIRS:
+		for path: String in Checks.list_files(dir, USE_EXTENSIONS):
+			if path == CSV_PATH:
+				continue
+			var text: String = FileAccess.get_file_as_string(path)
+			Checks.upper_tokens(text, tokens)
+			if path.get_extension() == "gd":
+				for pattern: String in Checks.key_patterns(Checks.string_literals(text)):
+					if not patterns.has(pattern):
+						patterns.append(pattern)
+	var data_keys: PackedStringArray = _data_keys()
+	for entry: Dictionary in DataStrings.entries(GameData):
+		data_keys.append(str(entry["key"]))
+	var orphans: PackedStringArray = Checks.orphan_keys(_keys(), tokens, patterns, data_keys)
+	assert_true(orphans.is_empty(), "翻譯表裡沒人用的鍵（手動刪掉）：\n" + "\n".join(orphans))
 
 
 func test_no_press_again_confirmation() -> void:

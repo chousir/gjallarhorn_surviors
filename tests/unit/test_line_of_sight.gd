@@ -47,9 +47,9 @@ const MAGE: Dictionary = {
 ## 牆後、緊貼牆的位置（慢而硬半徑 0.75：身體從 x 2.05 起，離玩家中心 2.05，在揮砍射程 2.8 內）。
 const BEHIND_WALL: Vector2 = Vector2(2.8, 0.0)
 ## 只檢查這些「瞬發、從玩家出手」的命中（投射物本來就會被牆擋；持續傷害不看）。
-const INSTANT_FROM_PLAYER: PackedStringArray = [
-	"sw_basic", "sw_bash", "sw_flame_burst", "sw_spear_thrust"
-]
+const INSTANT_FROM_PLAYER: PackedStringArray = ["sw_basic", "sw_bash", "sw_flame_burst", LINE_SKILL]
+## 直線（line）行為的測試用技能：資料裡已經沒有用直線的技能（長矛貫刺 M-01 刪了），行為留給 2 轉。
+const LINE_SKILL: String = "test_line"
 
 var _battle: Battle
 var _brute: int = 0
@@ -78,6 +78,30 @@ func _silence_basic() -> void:
 func _learn(skill_id: String) -> SkillInstance:
 	var skill: SkillInstance = _battle.learn_skill(GameData.get_skill(skill_id))
 	assert_not_null(skill, "學會 %s" % skill_id)
+	return skill
+
+
+## 學會測試用的直線技能（寬 1.2、射程 6、冷卻 4 秒的物理直刺）。
+func _learn_line() -> SkillInstance:
+	var data: Dictionary = GameData.get_skill("sw_bash").duplicate(true)
+	(
+		data
+		. merge(
+			{
+				"id": LINE_SKILL,
+				"behavior": "line",
+				"target_rule": "line",
+				"base_multiplier": 2.6,
+				"base_cooldown": 4.0,
+				"range": 6.0,
+				"params": {"width": 1.2},
+				"on_hit": [],
+			},
+			true
+		)
+	)
+	var skill: SkillInstance = _battle.learn_skill(data)
+	assert_not_null(skill, "學會直線技能")
 	return skill
 
 
@@ -240,11 +264,10 @@ func test_chain_lightning_does_not_jump_through_wall() -> void:
 	assert_true(_untouched(hidden), "不跳到牆的另一側（雖然它最近）")
 
 
-func test_spear_thrust_stops_at_wall() -> void:
+func test_line_stops_at_wall() -> void:
 	_make(SWORDSMAN)
 	_silence_basic()
-	_battle.stats.weapon_class = "spear"
-	_learn("sw_spear_thrust")
+	_learn_line()
 	_battle.motor.position = Vector2(-1.5, 0.0)
 	var front: int = _dummy(Vector2(0.5, 0.0))
 	var hidden: int = _dummy(BEHIND_WALL)
@@ -329,9 +352,9 @@ func test_blizzard_zone_reaches_behind_wall() -> void:
 
 func test_every_instant_hit_is_visible_while_walking_around_wall() -> void:
 	_make(SWORDSMAN)
-	_battle.stats.weapon_class = "spear"
-	for skill_id: String in ["sw_bash", "sw_flame_burst", "sw_spear_thrust"]:
+	for skill_id: String in ["sw_bash", "sw_flame_burst"]:
 		_learn(skill_id)
+	_learn_line()
 	_battle.attack.set_passive(GameData.passives["passive_cleave"], 3)
 	for z: float in [-3.0, -1.5, 0.0, 1.5, 3.0]:
 		for x: float in [-1.0, 4.2]:

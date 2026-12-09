@@ -25,7 +25,7 @@
 					"stat": {"description": "基礎數值：equipment_atk 或 equipment_matk。", "enum": ["equipment_atk", "equipment_matk"]},
 					"min": {"description": "Tier 1 的最小值。", "type": "integer", "minimum": 0},
 					"max": {"description": "Tier 1 的最大值。", "type": "integer", "minimum": 0},
-					"blocks_shield": {"description": "是否佔用盾牌欄（雙手武器、魔法師的武器）。", "type": "boolean"}
+					"blocks_shield": {"description": "是否佔用盾牌欄（雙手武器；M-03 起法杖可以持盾）。", "type": "boolean"}
 				}
 			}
 		},

@@ -49,6 +49,18 @@ var low_hp_threshold: float = 0.0
 var _all_classes: Dictionary[String, String] = {}
 
 
+## 各職業目前的天賦配置版本（data/talents/rules.json 的 layouts：職業 ID → 版本）。刪改節點、
+## 改分支點數時調高該職業的版本，舊角色讀檔時天賦會重置並退回點數（SaveRepository）。
+static func layouts_of(data: Dictionary) -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	var rules: Variant = data.get("rules")
+	if rules is Dictionary and (rules as Dictionary).get("layouts") is Dictionary:
+		var layouts: Dictionary = (rules as Dictionary)["layouts"]
+		for class_id: Variant in layouts:
+			result[str(class_id)] = int(layouts[class_id])
+	return result
+
+
 ## data：data/talents/ 的全部內容。
 static func from_data(data: Dictionary, for_class: String) -> TalentTree:
 	var tree: TalentTree = TalentTree.new()

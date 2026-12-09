@@ -284,7 +284,7 @@ static func affix_tier_value(tier1_value: float, tier: int, growth: float) -> fl
 
 
 ## 第 16 節【提案】：單件戰備值 = (每階 × 階級 × 品質係數 + 每精煉 × 精煉等級) × 欄位倍率。
-## 欄位倍率：會佔用盾牌欄的武器（雙手武器、魔法師的武器）為 gear.blocks_shield_gs_multiplier，其餘 1。
+## 欄位倍率：會佔用盾牌欄的武器（雙手武器）為 gear.blocks_shield_gs_multiplier，其餘 1。
 static func item_gear_score(
 	tier: int,
 	quality_coefficient: float,

@@ -158,8 +158,8 @@ func test_targets() -> void:
 
 
 func test_same_seed_same_item() -> void:
-	var first: Dictionary = _generator.generate("eq_war_spear", 7, 4, "swordsman", Rng.new(5))
-	var second: Dictionary = _generator.generate("eq_war_spear", 7, 4, "swordsman", Rng.new(5))
+	var first: Dictionary = _generator.generate("eq_greatsword", 7, 4, "swordsman", Rng.new(5))
+	var second: Dictionary = _generator.generate("eq_greatsword", 7, 4, "swordsman", Rng.new(5))
 	assert_eq(first, second, "同種子得到同一件")
 	assert_eq(GearItem.affixes(first).size(), 4, "傳說 4 行")
 

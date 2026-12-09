@@ -379,11 +379,12 @@ func _on_refine() -> void:
 	hud.bind_character(character, gear_account)
 
 
-## 倉庫與初始裝備：還沒拿過初始裝備的角色在這裡補發（通常 Session.select_character 已經發過）。
+## 倉庫與穿戴（GearLoadout.prepare）：補發初始裝備、拿掉倉庫裡已經沒有的裝備
+## （通常 Session.select_character 已經做過）。
 func _prepare_gear() -> void:
 	gear_catalog = GearCatalog.from_game_data()
 	gear_account = SaveManager.account() if Session.has_character() else {}
-	var granted: bool = GearLoadout.grant_starter_gear(
+	var granted: bool = GearLoadout.prepare(
 		gear_account,
 		character,
 		GameData.get_class_data(str(character.get("class_id", FALLBACK_CLASS))),

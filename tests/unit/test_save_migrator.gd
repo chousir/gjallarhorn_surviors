@@ -151,7 +151,7 @@ func test_account_v2_to_v3_renames_roster() -> void:
 	var migrator: SaveMigrator = SaveMigrator.for_kind(SaveSchema.KIND_ACCOUNT)
 	var result: Dictionary = migrator.migrate(source)
 	assert_eq(migrator.last_result, SaveMigrator.Result.OK, "成功")
-	assert_eq(int(result["version"]), 3, "升到第 3 版")
+	assert_eq(int(result["version"]), SaveSchema.ACCOUNT_VERSION, "升到目前版本")
 	var cards: Dictionary = result["cards"]
 	# 收藏：野豬 2 + 樹精 1 + 屍鬼 1，再加上兩件鑲錯部位退回的（劍上的野豬、褲子上的樹精）。
 	assert_eq(int(cards.get("card_mob_draugr", 0)), 6, "多對一的卡相加，鑲錯部位的退回")
@@ -182,6 +182,67 @@ func test_account_v2_to_v3_renames_roster() -> void:
 	var reached: PackedStringArray = Achievements.from_game_data().claimable_ids(result)
 	assert_false(reached.has("ach_slay_mini_pyre_ravager"), "已領的首殺不會再領一次")
 	assert_true(reached.has("ach_slay_mini_forge_warden"), "沒領過的可以領")
+
+
+## 帳號檔 3 → 4（D-27，tests/fixtures/legacy_rework）：長矛、符文書刪除，照刪除當時的賣價退款。
+## 期望值是刪除前用 Trader.gear_silver／gear_marks 在當時的資料上算的（5 號 212／6、6 號 40／0、
+## 7 號 556／40）。
+func test_account_v3_to_v4_refunds_retired_gear() -> void:
+	var source: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://tests/fixtures/legacy_rework/account_v3.json")
+	)
+	var migrator: SaveMigrator = SaveMigrator.for_kind(SaveSchema.KIND_ACCOUNT)
+	var result: Dictionary = migrator.migrate(source)
+	assert_eq(migrator.last_result, SaveMigrator.Result.OK, "成功")
+	var uids: Array[int] = []
+	for item: Dictionary in result["gear_storage"]:
+		uids.append(int(item["uid"]))
+		assert_false(SaveMigrator.RETIRED_GEAR_6L.has(str(item["base"])), "倉庫沒有已刪的武器")
+	assert_eq(uids, [1, 2, 3, 8], "其他裝備留著")
+	assert_eq(int(result["silver"]), 500 + 808, "退碎銀 212 + 40 + 556")
+	assert_eq(int(result["marks"]), 10 + 46, "退印記 6 + 0 + 40")
+	var cards: Dictionary = result["cards"]
+	assert_eq(int(cards.get("card_mob_dvergr_miner", 0)), 2, "收藏 1 + 退回 1")
+	assert_eq(int(cards.get("card_mini_pyre_ravager", 0)), 1, "長矛上的卡退回")
+	assert_eq(int(cards.get("card_mob_keg_puppet", 0)), 1, "符文書上的卡退回")
+	assert_false(cards.has("card_mini_cartmaster"), "沒刪的劍上的卡不動")
+	assert_eq(migrator.notices.size(), 1, "一則通知")
+	assert_eq(migrator.notices[0]["kind"], SaveMigrator.NOTICE_GEAR_RETIRED, "通知種類")
+	assert_eq(migrator.notices[0]["args"], [3, 808, 46, 3], "件數、碎銀、印記、卡片")
+	assert_eq(result["ores"], source["ores"], "礦石留給 6N.1")
+	assert_eq(result["privilege_levels"], source["privilege_levels"], "特權留給 6N.5")
+	var again: Dictionary = migrator.migrate(result)
+	assert_eq(int(again["silver"]), int(result["silver"]), "目前版本不再退款")
+	assert_true(migrator.notices.is_empty(), "也不再通知")
+
+
+## 只有 {"version": 3} 的帳號檔：沒有東西可退，不通知。
+func test_account_v3_to_v4_minimal() -> void:
+	var migrator: SaveMigrator = SaveMigrator.for_kind(SaveSchema.KIND_ACCOUNT)
+	var result: Dictionary = migrator.migrate({"version": 3})
+	assert_eq(int(result["version"]), SaveSchema.ACCOUNT_VERSION, "升版")
+	assert_eq(int(result.get("silver", 0)), 0, "沒有退款")
+	assert_true(migrator.notices.is_empty(), "不通知")
+
+
+## 凍結的退款價和刪除前的賣價規則一致（品質超出表時係數 1、印記 0）。
+func test_retired_gear_price() -> void:
+	var retired: String = SaveMigrator.RETIRED_GEAR_6L.keys()[0]
+	var item: Dictionary = {"base": retired, "tier": 3, "quality": 2, "refine": 4}
+	assert_almost_eq(SaveMigrator.retired_gear_score(item), 106.0, 0.001, "(30 × 1.5 + 8) × 2")
+	assert_eq(SaveMigrator.retired_gear_silver(item), 212, "2 碎銀／點")
+	assert_eq(SaveMigrator.retired_gear_marks(item), 6, "品質 2：每階 2")
+	var odd: Dictionary = {"base": retired, "tier": 2, "quality": 9}
+	assert_almost_eq(SaveMigrator.retired_gear_score(odd), 40.0, 0.001, "係數 1")
+	assert_eq(SaveMigrator.retired_gear_marks(odd), 0, "印記 0")
+
+
+## 角色檔 1 → 2：補上天賦配置版本 0；只有 {"version": 1} 也可以。
+func test_character_v1_to_v2() -> void:
+	var migrator: SaveMigrator = SaveMigrator.for_kind(SaveSchema.KIND_CHARACTER)
+	var result: Dictionary = migrator.migrate({"version": 1})
+	assert_eq(int(result["version"]), 2, "升到第 2 版")
+	assert_eq(int(result[SaveSchema.KEY_TALENT_LAYOUT]), 0, "配置版本 0")
 
 
 ## 每個舊 ID 都對到現行資料裡的怪物，而且對照表不含沿用的 ID。

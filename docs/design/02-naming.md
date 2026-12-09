@@ -280,7 +280,7 @@ WP5.1 的實作【名稱為提案】（`data/equipment/ 的 bases`，顯示文�
 
 ## 已廢止 ID（2026-12-08，D-27）
 
-資料與程式在負責的 WP 刪除；刪除後由閘門 `retired_ids`（WP6L.3）擋住殘留。
+資料與程式在負責的 WP 刪除；刪除後由閘門 `test_gate_retired_ids`（WP6L.3；清單 `tools/gates/retired_ids.txt`，刪了就加進清單）擋住殘留。豁免：存檔遷移的對照表、`tests/fixtures/legacy_*`。
 
 | ID | 原本 | 依據 | 刪除的 WP |
 | --- | --- | --- | --- |

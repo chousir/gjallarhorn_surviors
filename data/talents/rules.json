@@ -5,6 +5,7 @@
 		"rows": 7,
 		"columns": 4,
 		"reset_silver": 100,
-		"low_hp_threshold": 0.5
+		"low_hp_threshold": 0.5,
+		"layouts": {"swordsman": 1, "mage": 1}
 	}
 }

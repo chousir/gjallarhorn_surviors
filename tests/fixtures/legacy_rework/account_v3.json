@@ -1,0 +1,25 @@
+{
+	"_doc": "企劃重編（D-27）前的帳號檔（第 3 版）：長矛、符文書（6L.3 的 v3 → v4 退款）、舊礦（6N.1）、特權等級與已領成就（6N.5）。已廢止的 ID 只為了測遷移，不是現行資料。",
+	"version": 3,
+	"silver": 500,
+	"marks": 10,
+	"saga_points": 9,
+	"privilege_levels": {"reroll_all": 2, "banish": 1},
+	"cards": {"card_mob_dvergr_miner": 1},
+	"ores": {"ore_bog_iron": 4, "ore_star_iron": 2, "ore_rune_steel": 1},
+	"next_gear_uid": 9,
+	"gear_storage": [
+		{"uid": 1, "base": "eq_broadsword", "tier": 1, "quality": 0, "value": 30, "starter": true, "owner": "hero_sw"},
+		{"uid": 2, "base": "eq_oak_staff", "tier": 1, "quality": 0, "value": 35, "starter": true, "owner": "hero_mg"},
+		{"uid": 3, "base": "eq_kite_shield", "tier": 2, "quality": 1, "value": 8, "cards": [""]},
+		{"uid": 5, "base": "eq_war_spear", "tier": 3, "quality": 2, "value": 36, "refine": 4, "cards": ["card_mini_pyre_ravager"]},
+		{"uid": 6, "base": "eq_rune_book", "tier": 1, "quality": 0, "value": 28},
+		{"uid": 7, "base": "eq_rune_book", "tier": 5, "quality": 4, "value": 33, "refine": 7, "cards": ["card_mob_keg_puppet", "card_mob_dvergr_miner"]},
+		{"uid": 8, "base": "eq_broadsword", "tier": 2, "quality": 3, "value": 31, "refine": 2, "cards": ["card_mini_cartmaster", ""]}
+	],
+	"records": {"kills": 8200, "job_level": 20, "slain:boss_esk": 2},
+	"achievements": {"ach_clear_ashen_marches": 1, "ach_slay_mini_pyre_ravager": 1},
+	"cleared_maps": ["map_ashen_marches"],
+	"character_order": ["hero_sw", "hero_mg"],
+	"last_character_id": "hero_sw"
+}

@@ -120,7 +120,7 @@ func is_wearable(base_id: String, class_id: String) -> bool:
 	return owner.is_empty() or owner == class_id
 
 
-## 會佔用盾牌欄的武器（雙手武器與魔法師的武器）。
+## 會佔用盾牌欄的武器（雙手武器）。
 func blocks_shield(base_id: String) -> bool:
 	return bool(base(base_id).get("blocks_shield", false))
 

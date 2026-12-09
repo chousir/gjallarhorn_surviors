@@ -3,7 +3,7 @@
 	"class": {
 		"id": "swordsman",
 		"name": "劍士",
-		"desc": "近戰物理職業，主素質 STR。基礎血量與防禦高，靠護甲、回血與霸體頂在怪群前線。",
+		"desc": "號角堡最後的盾牆，在永恆黃昏裡替身後的人守住一線火光。近戰物理職業，主素質 STR；基礎血量與防禦高，靠護甲、回血與霸體頂在怪群前線。",
 		"attack_type": "melee",
 		"default_weapon": "one_hand_sword",
 		"base_hp": 100.0,
@@ -19,7 +19,6 @@
 		"pre_talent_unlocked_skills": [
 			"sw_flame_burst",
 			"sw_sword_wave",
-			"sw_spear_thrust",
 			"sw_berserk_roar",
 			"sw_blood_flurry",
 			"sw_endure",

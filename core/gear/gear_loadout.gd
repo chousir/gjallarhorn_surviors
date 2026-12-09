@@ -230,6 +230,45 @@ static func grant_starter_gear(
 	return true
 
 
+## 進入角色時整理穿戴（主城、遠征、選角都走這裡）：倉庫裡已經沒有的裝備從裝備欄拿掉（例如帳號檔
+## 遷移刪掉的武器）、還沒拿過初始裝備就發放、武器欄空著就改穿初始武器（武器欄不能空）。
+## 回傳是否有改變（要存帳號檔與角色檔）。
+static func prepare(
+	account: Dictionary, character: Dictionary, class_data: Dictionary, generator: GearGenerator
+) -> bool:
+	var changed: bool = false
+	var slots: Dictionary = equipped(character)
+	for slot: Variant in slots.keys():
+		if find(account, int(slots[slot])).is_empty():
+			slots.erase(slot)
+			changed = true
+	if grant_starter_gear(account, character, class_data, generator):
+		changed = true
+	if uid_in(character, GearSlots.WEAPON) == 0:
+		changed = wear_starter_weapon(account, character, generator.catalog) != 0 or changed
+	return changed
+
+
+## 改穿這個角色的初始武器（初始裝備不可精煉、不可販賣，一定還在）。回傳穿上的 uid（沒有時 0）。
+static func wear_starter_weapon(
+	account: Dictionary, character: Dictionary, catalog: GearCatalog
+) -> int:
+	var character_id: String = str(character.get(KEY_CHARACTER_ID, ""))
+	for entry: Variant in storage(account):
+		if not entry is Dictionary:
+			continue
+		var item: Dictionary = entry
+		if (
+			GearItem.is_starter(item)
+			and visible_to(item, character_id)
+			and catalog.slot_of(GearItem.base_id(item)) == GearSlots.WEAPON
+		):
+			var uid: int = int(item.get(GearItem.KEY_UID, 0))
+			if equip(account, character, uid, catalog) == OK:
+				return uid
+	return 0
+
+
 ## 刪除角色時：把它的初始裝備從倉庫移除。回傳移除幾件。
 static func purge_owned(account: Dictionary, character_id: String) -> int:
 	if character_id.is_empty():

@@ -10,9 +10,7 @@ const CLASSES: PackedStringArray = [SWORDSMAN, MAGE]
 ## 職業 → 節點數、各分支總點數（07-talents.md 3.4、7.4）。
 const PREFIXES: Dictionary = {SWORDSMAN: "tal_sw_", MAGE: "tal_mg_"}
 const FRAMES: PackedStringArray = ["normal", "skill", "core"]
-const WEAPONS: PackedStringArray = [
-	"", "one_hand_sword", "two_hand_sword", "spear", "shield", "staff", "rune_book"
-]
+const WEAPONS: PackedStringArray = ["", "one_hand_sword", "two_hand_sword", "shield", "staff"]
 const TYPES: PackedStringArray = ["stat", "skill", "passive", "skill_affix", "on_hit", "keystone"]
 const KEYSTONES: PackedStringArray = [
 	"break_formation",

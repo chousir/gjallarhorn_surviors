@@ -4,7 +4,8 @@ extends Node
 ## 啟動時不碰磁碟：第一次用到（repository()）或呼叫 open() 時才讀帳號檔，
 ## 所以 headless 測試與既有情境不會產生存檔。情境要用存檔時以 open() 指定獨立的目錄。
 
-## 有新的提示（從備份還原、讀不到、版本太新、寫檔失敗）。notice = {"kind", "file"}。
+## 有新的提示（從備份還原、讀不到、版本太新、寫檔失敗、遷移與天賦重置的通知）。
+## notice = {"kind", "file", "args"（可省略）}。
 signal notice_added(notice: Dictionary)
 
 ## 正式的存檔位置。
@@ -18,6 +19,7 @@ var _repository: SaveRepository = null
 ## 開啟一個存檔目錄並讀帳號檔（沒有就建立）。root 省略時用正式位置。
 func open(root: String = DEFAULT_ROOT) -> SaveRepository:
 	_repository = SaveRepository.new(root, GameData.get_balance_section("save"))
+	_repository.talent_layouts = TalentTree.layouts_of(GameData.talents)
 	_repository.load_account()
 	flush_notices()
 	return _repository

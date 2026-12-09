@@ -1,0 +1,14 @@
+{
+	"_doc": "企劃重編前的魔法師角色檔（第 1 版）：穿著符文書（uid 7），天賦含已刪的符文書之道。",
+	"version": 1,
+	"id": "hero_mg",
+	"name": "Sefa",
+	"class_id": "mage",
+	"gender": "female",
+	"created_at": 1700000100,
+	"base_level": 25,
+	"job_level": 12,
+	"talents": {"tal_mg_rune_way": 3},
+	"equipped": {"weapon": 7},
+	"starter_gear_granted": true
+}

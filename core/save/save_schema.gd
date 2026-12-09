@@ -8,10 +8,13 @@ const KIND_ACCOUNT: String = "account"
 const KIND_CHARACTER: String = "character"
 ## 目前的版本。提高時要在 SaveMigrator.for_kind 加上舊版 → 新版的步驟。
 ## 帳號檔第 2 版：卡片依部位限制，鑲在不允許部位的卡退回收藏。第 3 版：怪物換血（D-25）的怪物 ID
-## （卡片、紀錄、首殺成就；SaveMigrator.ROSTER_6J）。
-const ACCOUNT_VERSION: int = 3
-const CHARACTER_VERSION: int = 1
+## （卡片、紀錄、首殺成就；SaveMigrator.ROSTER_6J）。第 4 版：長矛、符文書刪除並退款（D-27）。
+## 角色檔第 2 版：天賦配置版本 talent_layout。
+const ACCOUNT_VERSION: int = 4
+const CHARACTER_VERSION: int = 2
 const VERSION_KEY: String = "version"
+## 角色檔的天賦配置版本（和 data/talents/rules.json 的 layouts[職業] 比對，見 SaveRepository）。
+const KEY_TALENT_LAYOUT: String = "talent_layout"
 
 ## 帳號檔（跨角色共用，S1.1-05）的欄位與預設值。settings 的預設值另外由 平衡區段 的
 ## save.default_settings 提供（見 normalize_account）。
@@ -72,6 +75,8 @@ const CHARACTER_FIELDS: Dictionary = {
 	"unspent_points": 0,
 	## 天賦節點 ID → 等級。
 	"talents": {},
+	## 天賦配置版本：存檔時的 data/talents/rules.json layouts[職業]。不符時讀檔會重置天賦、退回點數。
+	"talent_layout": 0,
 	## 裝備欄 → 裝備實例 ID。
 	"equipped": {},
 	## 已經發過初始裝備（GearLoadout.grant_starter_gear；舊角色讀進來是 false，進入時補發）。

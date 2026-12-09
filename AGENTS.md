@@ -134,7 +134,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 # 分 5 個程序平行跑（約 15 分鐘），結果寫 .artifacts/boss_duel/，再合併成 docs/reports/boss-duel.md（含建議 HP）；--boss=<ID> 只量一隻
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/boss_duel.gd -- --shard=0/5   # 0/5～4/5 各開一個
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/boss_duel.gd -- --merge=1
-# 調參工作台：瀏覽器直接開 tools\balance_workbench.html。資料改了重產 wb_data.js；改了公式程式重產黃金向量並跑 node 測試（check.ps1 只比對黃金向量、跑 node 測試；wb_data.js 的比對在 WP6L.3 補）
+# 調參工作台：瀏覽器直接開 tools\balance_workbench.html。資料改了重產 wb_data.js；改了公式程式重產黃金向量並跑 node 測試（check.ps1 的 `--check=1` 比對黃金向量與 wb_data.js，並跑 node 測試）
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/build_workbench.gd
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/build_workbench.gd -- --check=1
 node tools/workbench/test_wb.js

@@ -10,21 +10,26 @@ extends RefCounted
 const ACCOUNT_FILE: String = "account.json"
 const CHARACTERS_DIR: String = "characters"
 
-## notices 的種類（翻譯表的 ID 是 UI_SAVE_NOTICE_<種類的大寫>，%s 填檔案）。
+## notices 的種類（翻譯表的 ID 是 UI_SAVE_NOTICE_<種類的大寫>；SaveNotices.text 組字）。
 const NOTICE_RESTORED: String = "restored"
 const NOTICE_UNREADABLE: String = "unreadable"
 const NOTICE_TOO_NEW: String = "too_new"
 const NOTICE_WRITE_FAILED: String = "write_failed"
+## 天賦配置版本不符，天賦已重置（args：[角色名]）。
+const NOTICE_TALENT_RESET: String = "talent_reset"
 
 var store: SaveStore
 ## 目前的帳號資料（load_account 之後才有內容）。
 var account: Dictionary = {}
 ## 帳號檔版本比遊戲新（或讀不懂）時為 true：此時不寫帳號檔，避免蓋掉玩家的資料。
 var account_locked: bool = false
-## 給玩家看的提示：{"kind": NOTICE_*, "file": 相對路徑}。介面顯示完自己清掉。
+## 給玩家看的提示：{"kind": NOTICE_*, "file": 相對路徑, "args": 填進文字的值（可省略）}。
+## 介面顯示完自己清掉。遷移步驟的通知（SaveMigrator.notices）也放在這裡。
 var notices: Array[Dictionary] = []
 ## 角色數上限（SX-01）。
 var max_characters: int = 10
+## 各職業目前的天賦配置版本（TalentTree.layouts_of）；空的時候不檢查。
+var talent_layouts: Dictionary[String, int] = {}
 
 var _settings_defaults: Dictionary = {}
 var _migrators: Dictionary[String, SaveMigrator] = {}
@@ -96,6 +101,7 @@ func create_character(profile: Dictionary) -> Dictionary:
 	var data: Dictionary = SaveSchema.new_character(
 		id, profile, int(Time.get_unix_time_from_system())
 	)
+	data[SaveSchema.KEY_TALENT_LAYOUT] = int(talent_layouts.get(str(data.get("class_id", "")), 0))
 	if not save_character(data):
 		return {}
 	var order: Array = account.get("character_order", [])
@@ -107,10 +113,14 @@ func create_character(profile: Dictionary) -> Dictionary:
 
 ## 讀一個角色；找不到或讀不到時回傳空字典。
 func load_character(id: String) -> Dictionary:
-	var data: Dictionary = _read(_character_file(id), SaveSchema.KIND_CHARACTER)
+	var relative: String = _character_file(id)
+	var data: Dictionary = _read(relative, SaveSchema.KIND_CHARACTER)
 	if data.is_empty():
 		return {}
-	return SaveSchema.normalize_character(data)
+	data = SaveSchema.normalize_character(data)
+	if _update_talent_layout(data):
+		_write(relative, data)
+	return data
 
 
 func save_character(data: Dictionary) -> bool:
@@ -130,6 +140,32 @@ func delete_character(id: String) -> void:
 	if str(account.get("last_character_id", "")) == id:
 		account["last_character_id"] = ""
 	save_account()
+
+
+## 天賦配置版本和現行的不同時：有配點就清空（點數由 Job 等級決定，等於全部退回，不收碎銀）並通知，
+## 再記上現行版本。回傳是否有改（要寫回，不然每次讀都會再重置、再通知）。
+func _update_talent_layout(data: Dictionary) -> bool:
+	var class_id: String = str(data.get("class_id", ""))
+	if not talent_layouts.has(class_id):
+		return false
+	var current: int = talent_layouts[class_id]
+	if int(data.get(SaveSchema.KEY_TALENT_LAYOUT, 0)) == current:
+		return false
+	var talents: Variant = data.get(TalentTree.KEY_TALENTS)
+	if talents is Dictionary and not (talents as Dictionary).is_empty():
+		data[TalentTree.KEY_TALENTS] = {}
+		(
+			notices
+			. append(
+				{
+					"kind": NOTICE_TALENT_RESET,
+					"file": _character_file(str(data.get("id", ""))),
+					"args": [str(data.get("name", ""))],
+				}
+			)
+		)
+	data[SaveSchema.KEY_TALENT_LAYOUT] = current
+	return true
 
 
 func _character_file(id: String) -> String:
@@ -163,6 +199,8 @@ func _read(relative: String, kind: String) -> Dictionary:
 		if kind == SaveSchema.KIND_ACCOUNT:
 			account_locked = true
 		return {}
+	for notice: Dictionary in migrator.notices:
+		notices.append({"kind": notice["kind"], "file": relative, "args": notice.get("args", [])})
 	if needs_write:
 		_write(relative, data)
 	return data

@@ -207,7 +207,7 @@ func test_cooldown_points_never_exceed_cap() -> void:
 func test_attack_interval() -> void:
 	var weapons: Dictionary = GameData.get_balance_section("weapon_classes")
 	var expected: Dictionary[String, float] = {
-		"one_hand_sword": 1.0, "two_hand_sword": 1.25, "spear": 1.15, "staff": 1.2, "rune_book": 1.0
+		"one_hand_sword": 1.0, "two_hand_sword": 1.0, "staff": 1.2
 	}
 	for weapon_id: String in expected:
 		var weapon: Dictionary = weapons.get(weapon_id, {})

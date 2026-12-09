@@ -32,6 +32,27 @@ const ROSTER_6J: Dictionary[String, String] = {
 	"mini_fallen_smith": "mini_cartmaster",
 	"boss_fafnir_shade": "boss_dvalinn_shade",
 }
+## 企劃重編（D-27，M-01、M-02）刪掉的武器基底 → 刪除前的參數。帳號檔 3 → 4 用它退款；這時
+## weapons.json 已經沒有這兩個基底，所以不能讀現行資料。這是歷史對照，不跟著資料改。
+const RETIRED_GEAR_6L: Dictionary[String, Dictionary] = {
+	"eq_war_spear": {"blocks_shield": true},
+	"eq_rune_book": {"blocks_shield": true},
+}
+## 帳號檔 3 → 4 的退款價：刪除當時（2026-12-08）行商的賣價規則，連同戰備值的算法一起凍結
+## （之後改戰備值或賣價不影響這次退款）。
+## 單件戰備值 = (每階 × 階級 × 品質係數 + 每精煉 × 精煉) × 佔盾倍率；碎銀 = round(每點碎銀 × 戰備值)；
+## 印記 = 品質的每階印記 × 階級。
+const RETIRED_PRICE_6L: Dictionary = {
+	"gs_per_tier": 10.0,
+	"gs_per_refine": 2.0,
+	"quality_gs_coefficients": [1.0, 1.25, 1.5, 2.0, 2.5],
+	"blocks_shield_gs_multiplier": 2.0,
+	"silver_per_gear_score": 2.0,
+	"marks_per_tier_by_quality": [0, 1, 2, 4, 8],
+}
+## 遷移步驟給玩家看的通知種類（SaveRepository.notices；翻譯表 UI_SAVE_NOTICE_<大寫>）。
+## gear_retired 的 args：[件數, 碎銀, 印記, 退回的卡片張數]。
+const NOTICE_GEAR_RETIRED: String = "gear_retired"
 ## 卡片 ID 與首殺成就 ID 都是「前綴 + 怪物 ID」（data/cards/、achievements.json）。
 const CARD_ID_PREFIX: String = "card_"
 const SLAY_ACHIEVEMENT_PREFIX: String = "ach_slay_"
@@ -40,6 +61,8 @@ const SLAY_ACHIEVEMENT_PREFIX: String = "ach_slay_"
 var current_version: int = 1
 ## 最近一次 migrate 的結果。
 var last_result: Result = Result.OK
+## 最近一次 migrate 的步驟留下的通知：{"kind": NOTICE_*, "args": [...]}（SaveRepository 補上檔名）。
+var notices: Array[Dictionary] = []
 var _steps: Dictionary[int, Callable] = {}
 
 
@@ -47,8 +70,8 @@ func _init(version: int) -> void:
 	current_version = version
 
 
-## 帳號檔或角色檔的遷移器。帳號檔：1 → 2 卡片依部位限制；2 → 3 怪物換血（D-25）的 ID。
-## 角色檔還是第 1 版。
+## 帳號檔或角色檔的遷移器。帳號檔：1 → 2 卡片依部位限制；2 → 3 怪物換血（D-25）的 ID；
+## 3 → 4 刪除長矛、符文書並退款（D-27）。角色檔：1 → 2 天賦配置版本（talent_layout）。
 ## 用到資料的步驟在執行時才讀 GameData（autoload 順序 GameData 在 SaveManager 之前）。
 static func for_kind(kind: String) -> SaveMigrator:
 	var migrator: SaveMigrator = SaveMigrator.new(SaveSchema.current_version(kind))
@@ -63,6 +86,10 @@ static func for_kind(kind: String) -> SaveMigrator:
 			func(data: Dictionary) -> Dictionary:
 				return account_v2_to_v3(data, GearCatalog.from_game_data())
 		)
+		# 綁通知陣列，不要在 lambda 裡捕捉 migrator（步驟存在 migrator 裡，會變成循環參照而洩漏）。
+		migrator.add_step(3, account_v3_to_v4.bind(migrator.notices))
+	elif kind == SaveSchema.KIND_CHARACTER:
+		migrator.add_step(1, character_v1_to_v2)
 	return migrator
 
 
@@ -102,6 +129,74 @@ static func account_v2_to_v3(data: Dictionary, catalog: GearCatalog) -> Dictiona
 	if claimed is Dictionary:
 		data[Achievements.KEY_CLAIMED] = _rename_keys(claimed, _renamed_achievement, false)
 	CardSockets.return_misplaced(data, catalog)
+	return data
+
+
+## 帳號檔 3 → 4（D-27，M-01、M-02）：長矛、符文書從倉庫刪除，照刪除當時的賣價（RETIRED_PRICE_6L）
+## 補碎銀與盟約印記，鑲在上面的卡片退回收藏。穿著它們的角色在進入時改穿初始武器
+## （GearLoadout.repair_worn；角色檔另外遷移，這一步看不到）。有刪到東西時留一則通知。
+static func account_v3_to_v4(data: Dictionary, notices: Array[Dictionary]) -> Dictionary:
+	var kept: Array = []
+	var removed: int = 0
+	var silver: int = 0
+	var marks: int = 0
+	var cards: int = 0
+	for entry: Variant in GearLoadout.storage(data):
+		if not (entry is Dictionary and RETIRED_GEAR_6L.has(GearItem.base_id(entry))):
+			kept.append(entry)
+			continue
+		var item: Dictionary = entry
+		removed += 1
+		silver += retired_gear_silver(item)
+		marks += retired_gear_marks(item)
+		for k: int in CardSockets.slots(item).size():
+			if not CardSockets.remove(data, item, k).is_empty():
+				cards += 1
+	data[GearLoadout.KEY_STORAGE] = kept
+	data[Trader.KEY_SILVER] = int(data.get(Trader.KEY_SILVER, 0)) + silver
+	data[Trader.KEY_MARKS] = int(data.get(Trader.KEY_MARKS, 0)) + marks
+	if removed > 0:
+		notices.append({"kind": NOTICE_GEAR_RETIRED, "args": [removed, silver, marks, cards]})
+	return data
+
+
+## 已刪除的武器（RETIRED_GEAR_6L）的單件戰備值，照刪除當時的算法。
+static func retired_gear_score(item: Dictionary) -> float:
+	var coefficients: Array = RETIRED_PRICE_6L["quality_gs_coefficients"]
+	var quality: int = GearItem.quality(item)
+	var coefficient: float = (
+		float(coefficients[quality]) if quality >= 0 and quality < coefficients.size() else 1.0
+	)
+	var retired: Dictionary = RETIRED_GEAR_6L.get(GearItem.base_id(item), {})
+	var multiplier: float = (
+		float(RETIRED_PRICE_6L["blocks_shield_gs_multiplier"])
+		if bool(retired.get("blocks_shield", false))
+		else 1.0
+	)
+	return (
+		(
+			float(RETIRED_PRICE_6L["gs_per_tier"]) * float(GearItem.tier(item)) * coefficient
+			+ float(RETIRED_PRICE_6L["gs_per_refine"]) * float(GearItem.refine(item))
+		)
+		* multiplier
+	)
+
+
+static func retired_gear_silver(item: Dictionary) -> int:
+	return roundi(float(RETIRED_PRICE_6L["silver_per_gear_score"]) * retired_gear_score(item))
+
+
+static func retired_gear_marks(item: Dictionary) -> int:
+	var table: Array = RETIRED_PRICE_6L["marks_per_tier_by_quality"]
+	var quality: int = GearItem.quality(item)
+	var per_tier: int = int(table[quality]) if quality >= 0 and quality < table.size() else 0
+	return per_tier * maxi(0, GearItem.tier(item))
+
+
+## 角色檔 1 → 2：新增天賦配置版本 talent_layout。舊檔一律記 0（比任何現行版本都舊），
+## 讀檔時 SaveRepository 發現版本不符就重置天賦、退回點數並通知。
+static func character_v1_to_v2(data: Dictionary) -> Dictionary:
+	data[SaveSchema.KEY_TALENT_LAYOUT] = 0
 	return data
 
 
@@ -159,6 +254,7 @@ func migrate(data: Dictionary) -> Dictionary:
 	if version > current_version:
 		last_result = Result.TOO_NEW
 		return {}
+	notices.clear()
 	var result: Dictionary = data.duplicate(true)
 	while version < current_version:
 		if not _steps.has(version):

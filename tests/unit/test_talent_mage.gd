@@ -78,18 +78,17 @@ func test_stat_modifiers() -> void:
 	assert_almost_eq(_battle.stats.double_cast_rate(), double_cast + 0.09, EPSILON)
 
 
-## M1：起手是橡木杖（法杖）。法杖之道生效、符文書之道「未生效」；換成符文書時反過來。
+## M1：起手是橡木杖（法杖），法杖之道生效；武器類別不是法杖時「未生效」（魔法師只剩法杖，M-02，
+## 這裡直接給別的類別來測限制本身）。
 func test_weapon_restriction() -> void:
 	assert_eq(_battle.stats.weapon_class, "staff")
-	var cast: float = _battle.stats.bonus(StatIds.CAST_SPEED)
-	var with_staff: TalentLoadout = _apply({"tal_mg_staff_way": 3, "tal_mg_rune_way": 3})
-	assert_eq(Array(with_staff.inactive), ["tal_mg_rune_way"])
-	assert_almost_eq(_battle.stats.bonus(StatIds.CAST_SPEED), cast, EPSILON, "符文書之道不生效")
-	var with_book: TalentLoadout = _apply(
-		{"tal_mg_staff_way": 3, "tal_mg_rune_way": 3}, "rune_book"
-	)
-	assert_eq(Array(with_book.inactive), ["tal_mg_staff_way"])
-	assert_almost_eq(_battle.stats.bonus(StatIds.CAST_SPEED), cast + 15.0, EPSILON)
+	var area: float = _battle.stats.bonus(StatIds.AREA_BONUS)
+	var with_staff: TalentLoadout = _apply({"tal_mg_staff_way": 3})
+	assert_eq(Array(with_staff.inactive), [])
+	assert_almost_eq(_battle.stats.bonus(StatIds.AREA_BONUS), area + 0.09, EPSILON, "範圍 +9%")
+	var other: TalentLoadout = _apply({"tal_mg_staff_way": 3}, "one_hand_sword")
+	assert_eq(Array(other.inactive), ["tal_mg_staff_way"])
+	assert_almost_eq(_battle.stats.bonus(StatIds.AREA_BONUS), area, EPSILON, "不生效")
 
 
 ## M4：命中效果加成。凍結機率只加在冰矢原本的 chance 上；冰霜新星原本必定凍結，不會多出 chance。

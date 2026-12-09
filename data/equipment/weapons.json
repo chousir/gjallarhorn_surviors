@@ -24,18 +24,6 @@
 			"blocks_shield": true
 		},
 		{
-			"id": "eq_war_spear",
-			"name": "戰矛",
-			"slot": "weapon",
-			"class": "swordsman",
-			"weapon_class": "spear",
-			"series": "melee",
-			"stat": "equipment_atk",
-			"min": 30,
-			"max": 40,
-			"blocks_shield": true
-		},
-		{
 			"id": "eq_oak_staff",
 			"name": "古木法杖",
 			"slot": "weapon",
@@ -44,29 +32,14 @@
 			"series": "magic",
 			"stat": "equipment_matk",
 			"min": 30,
-			"max": 40,
-			"blocks_shield": true
-		},
-		{
-			"id": "eq_rune_book",
-			"name": "符文書",
-			"slot": "weapon",
-			"class": "mage",
-			"weapon_class": "rune_book",
-			"series": "magic",
-			"stat": "equipment_matk",
-			"min": 25,
-			"max": 35,
-			"blocks_shield": true
+			"max": 40
 		}
 	],
 	"balance": {
 		"weapon_classes": {
 			"one_hand_sword": {"attack_interval": 1.0, "attack_type": "melee"},
-			"two_hand_sword": {"attack_interval": 1.25, "attack_type": "melee"},
-			"spear": {"attack_interval": 1.15, "attack_type": "melee"},
-			"staff": {"attack_interval": 1.2, "attack_type": "ranged"},
-			"rune_book": {"attack_interval": 1.0, "attack_type": "ranged"}
+			"two_hand_sword": {"attack_interval": 1.0, "attack_type": "melee"},
+			"staff": {"attack_interval": 1.2, "attack_type": "ranged"}
 		}
 	}
 }

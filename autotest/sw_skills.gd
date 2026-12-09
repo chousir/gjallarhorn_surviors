@@ -1,9 +1,9 @@
 extends AutoTestScenario
-## sw_skills：劍士的 11 個技能加上普攻的被動「橫掃」逐一施放並截圖
+## sw_skills：劍士的 10 個技能加上普攻的被動「橫掃」逐一施放並截圖
 ## （玩家無敵、不生成怪）。
 ## 每個技能單獨裝備（其他技能移除；揮砍以外普攻的倍率歸零，避免混在一起），前方放一群慢而硬的怪，
 ## 等到這個技能發動就截圖，並檢查效果：有傷害的技能傷害記在自己的 ID 底下且等於 ATK × 倍率 × 命中數；
-## 增益技能的數值提高；挑釁把怪拉近並施加易傷；長矛貫刺要拿長矛、盾牌猛擊要持盾。
+## 增益技能的數值提高；挑釁把怪拉近並施加易傷；盾牌猛擊要持盾。
 ## 揮砍只打一隻（D-09）。第 2 段是被動橫掃（SX-14，不是主動技能）：從除錯面板的欄位設成 2 級，
 ## 揮砍的主目標受 ATK × 1.0、40° 扇形內的其他怪各受橫掃比例（職業檔 passive_cleave，2 級 60%），扇形外、背後與射程外的不受傷，並亮起扇形。
 
@@ -15,7 +15,6 @@ const SKILLS: PackedStringArray = [
 	"sw_bash",
 	"sw_flame_burst",
 	"sw_sword_wave",
-	"sw_spear_thrust",
 	"sw_whirlwind",
 	"sw_berserk_roar",
 	"sw_blood_flurry",
@@ -31,8 +30,8 @@ const SETTLE_FRAMES: int = 3
 const EPSILON: float = 0.01
 ## 換下一個技能前等這麼久，讓上一個技能的數字與特效消失。
 const PAUSE: float = 0.7
-## 投射物與直線技能的目標放遠一點，截圖時才看得到飛行中的劍氣與整條直線。
-const FAR_SKILLS: PackedStringArray = ["sw_sword_wave", "sw_spear_thrust"]
+## 投射物的目標放遠一點，截圖時才看得到飛行中的劍氣。
+const FAR_SKILLS: PackedStringArray = ["sw_sword_wave"]
 const FAR_OFFSET: Vector2 = Vector2(3.0, 0.0)
 ## 被動橫掃那一段的擺位：主目標、40° 扇形內 3 隻（偏 3°～16°）、扇形外左右各 1 隻（偏 49°，
 ## 身體也碰不到扇形）、射程外 1 隻、背後 1 隻。
@@ -128,7 +127,7 @@ func _reset_for(skill_id: String) -> void:
 	_battle.enemies.clear()
 	_battle.zones.clear()
 	_battle.projectiles.clear()
-	_battle.stats.weapon_class = "spear" if skill_id == "sw_spear_thrust" else "one_hand_sword"
+	_battle.stats.weapon_class = "one_hand_sword"
 	_battle.stats.has_shield = skill_id == "sw_shield_slam"
 	_battle.attack.multiplier = _basic_multiplier if _uses_basic(skill_id) else 0.0
 	_battle.attack.cooldown = 0.0 if _uses_basic(skill_id) else NO_BASIC_COOLDOWN
@@ -232,7 +231,7 @@ func _check_special(skill_id: String, atk: float) -> void:
 				if _battle.enemies.statuses.vulnerability(index) > 0.0:
 					vulnerable += 1
 			check(vulnerable > 0, "挑釁：施加易傷（%d 隻）" % vulnerable)
-		"sw_shield_slam", "sw_spear_thrust":
+		"sw_shield_slam":
 			check(_battle.skills.get_skill(skill_id).cast_count > 0, "%s：符合武器限制時施放" % skill_id)
 		"sw_whirlwind":
 			check(_battle.zones.count() > 0, "旋風斬：持續中")

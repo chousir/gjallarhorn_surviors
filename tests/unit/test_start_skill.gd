@@ -58,20 +58,19 @@ func test_options_are_basic_skills_without_talents() -> void:
 	)
 
 
-## R6：放不出來的綠框技能不能選（長矛貫刺要長矛、盾牌猛擊要盾）。
+## R6：放不出來的綠框技能不能選（盾牌猛擊要盾）。
 func test_options_filter_uncastable() -> void:
-	var unlocked: PackedStringArray = ["sw_sword_wave", "sw_spear_thrust", "sw_shield_slam"]
+	var unlocked: PackedStringArray = ["sw_sword_wave", "sw_shield_slam"]
 	var with_shield: PackedStringArray = StartSkill.options(
 		"swordsman", GameData.skills, unlocked, "one_hand_sword", true
 	)
 	assert_true(with_shield.has("sw_sword_wave"))
 	assert_true(with_shield.has("sw_shield_slam"))
-	assert_false(with_shield.has("sw_spear_thrust"), "沒穿長矛")
-	var spear: PackedStringArray = StartSkill.options(
-		"swordsman", GameData.skills, unlocked, "spear", false
+	var two_hand: PackedStringArray = StartSkill.options(
+		"swordsman", GameData.skills, unlocked, "two_hand_sword", false
 	)
-	assert_true(spear.has("sw_spear_thrust"))
-	assert_false(spear.has("sw_shield_slam"), "長矛不能配盾")
+	assert_true(two_hand.has("sw_sword_wave"))
+	assert_false(two_hand.has("sw_shield_slam"), "雙手劍不能配盾")
 	assert_false(
 		StartSkill.options("mage", GameData.skills, unlocked, "staff", false).has("sw_sword_wave"),
 		"別的職業的技能"
@@ -105,7 +104,7 @@ func test_options_for_character() -> void:
 func test_resolve() -> void:
 	var choices: PackedStringArray = ["sw_bash", "sw_provoke", "sw_whirlwind", "sw_endure"]
 	assert_eq(StartSkill.resolve("sw_endure", choices, "sw_bash"), "sw_endure", "記住的")
-	assert_eq(StartSkill.resolve("sw_spear_thrust", choices, "sw_bash"), "sw_bash", "不能選了")
+	assert_eq(StartSkill.resolve("sw_flame_burst", choices, "sw_bash"), "sw_bash", "不能選了")
 	assert_eq(StartSkill.resolve("", choices, "sw_bash"), "sw_bash", "沒選過")
 	assert_eq(StartSkill.resolve("", ["sw_provoke"], "sw_bash"), "sw_provoke", "預設也不能選")
 	assert_eq(StartSkill.resolve("sw_bash", [], "sw_bash"), "")
@@ -146,7 +145,7 @@ func test_arena_resolve_without_character() -> void:
 	assert_eq(Arena.resolve_start_skill(class_data, hero, "one_hand_sword", true), "", "情境沒選過")
 	hero[StartSkill.KEY] = "sw_endure"
 	assert_eq(Arena.resolve_start_skill(class_data, hero, "one_hand_sword", true), "sw_endure")
-	hero[StartSkill.KEY] = "sw_spear_thrust"
+	hero[StartSkill.KEY] = "sw_flame_burst"
 	Arena.default_start_skill = true
 	assert_eq(
 		Arena.resolve_start_skill(class_data, hero, "one_hand_sword", true),

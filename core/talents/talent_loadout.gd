@@ -11,7 +11,7 @@ extends RefCounted
 ## - skill_affix：某個技能的詞條（M3；和升級卡的詞條相加，但不算張數）。
 ## - on_hit：某個技能命中效果的加成（M4；已有那種狀態就把欄位加上，沒有就新增一筆）。
 ## - keystone：金框（K1～K4），參數原樣交給 TalentRuntime。
-## 武器限制（M1，S1.3-08）：節點的 weapon 是武器類別（one_hand_sword、two_hand_sword、spear、staff、rune_book）或 shield
+## 武器限制（M1，S1.3-08）：節點的 weapon 是武器類別（one_hand_sword、two_hand_sword、staff）或 shield
 ## （持盾）；不符合時整個節點不產生任何效果，列在 inactive。
 
 const TYPE_STAT: String = "stat"

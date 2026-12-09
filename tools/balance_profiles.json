@@ -21,14 +21,14 @@
 		{
 			"id": "sw_weapon",
 			"class": "swordsman",
-			"gear": ["eq_war_spear", "eq_iron_helm", "eq_chain_mail", "eq_chain_greaves", "eq_iron_boots", "eq_amulet", "eq_arm_ring"],
+			"gear": ["eq_greatsword", "eq_iron_helm", "eq_chain_mail", "eq_chain_greaves", "eq_iron_boots", "eq_amulet", "eq_arm_ring"],
 			"start_skill": "sw_bash",
-			"preferred": ["sw_bash", "sw_sword_wave", "sw_flame_burst", "sw_spear_thrust"],
+			"preferred": ["sw_bash", "sw_sword_wave", "sw_flame_burst"],
 			"talents": [
 				["tal_sw_sword_wave", 1], ["tal_sw_bash_study", 5], ["tal_sw_flame_burst", 1], ["tal_sw_bone_shaker", 3],
-				["tal_sw_wave_split", 3], ["tal_sw_wide_arc", 5], ["tal_sw_burst_study", 3], ["tal_sw_long_haft", 3],
-				["tal_sw_spear_thrust", 1], ["tal_sw_thrust_study", 3], ["tal_sw_battle_tempo", 2], ["tal_sw_break_formation", 1],
-				["tal_sw_thousand_edges", 1], ["tal_sw_ember_spread", 2], ["tal_sw_battle_tempo", 5], ["tal_sw_edge", 5],
+				["tal_sw_wave_split", 3], ["tal_sw_wide_arc", 5], ["tal_sw_burst_study", 3], ["tal_sw_great_blade", 3],
+				["tal_sw_edge", 5], ["tal_sw_battle_tempo", 2], ["tal_sw_break_formation", 1],
+				["tal_sw_thousand_edges", 1], ["tal_sw_ember_spread", 2], ["tal_sw_battle_tempo", 5],
 				["tal_sw_steel_resonance", 2]
 			]
 		},
@@ -91,14 +91,14 @@
 		{
 			"id": "mg_arcane",
 			"class": "mage",
-			"gear": ["eq_rune_book", "eq_linen_hood", "eq_rune_robe", "eq_wool_trousers", "eq_leather_boots", "eq_amulet", "eq_arm_ring"],
+			"gear": ["eq_oak_staff", "eq_linen_hood", "eq_rune_robe", "eq_wool_trousers", "eq_leather_boots", "eq_amulet", "eq_arm_ring"],
 			"start_skill": "mg_einherjar_bolts",
 			"preferred": ["mg_basic", "mg_einherjar_bolts", "mg_chain_lightning", "mg_thunderstorm"],
 			"talents": [
-				["tal_mg_chain_lightning", 1], ["tal_mg_mana_echo", 5], ["tal_mg_rune_way", 3], ["tal_mg_pierce", 3],
+				["tal_mg_chain_lightning", 1], ["tal_mg_mana_echo", 5], ["tal_mg_bolts_study", 5], ["tal_mg_pierce", 3],
 				["tal_mg_thunderstorm", 1], ["tal_mg_quick_mind", 2], ["tal_mg_arc", 3], ["tal_mg_chain_study", 3],
 				["tal_mg_storm_study", 3], ["tal_mg_twin_chant", 3], ["tal_mg_storm_field", 2], ["tal_mg_bolt_study", 1],
-				["tal_mg_arcane_torrent", 1], ["tal_mg_bolt_study", 3], ["tal_mg_arcane_sigil", 3], ["tal_mg_bolts_study", 5], ["tal_mg_host_array", 1],
+				["tal_mg_arcane_torrent", 1], ["tal_mg_bolt_study", 3], ["tal_mg_arcane_sigil", 3], ["tal_mg_host_array", 1],
 				["tal_mg_focus", 5], ["tal_mg_quick_mind", 3]
 			]
 		}

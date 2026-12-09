@@ -86,15 +86,13 @@ func test_new_skill_cards_follow_sx03_and_weapon() -> void:
 	assert_eq(
 		ids, PackedStringArray(["sw_bash", "sw_provoke", "sw_whirlwind"]), "沒有解鎖時只有三個基礎技能（SX-03）"
 	)
-	context.unlocked = ["sw_spear_thrust", "sw_shield_slam", "sw_endure"]
+	context.unlocked = ["sw_shield_slam", "sw_endure"]
 	ids = _ids(DraftPool.candidates(context), DraftCard.Kind.NEW_SKILL)
 	assert_true(ids.has("sw_endure"), "解鎖的技能進卡池")
 	assert_true(ids.has("sw_shield_slam"), "持盾（預設單手劍 + 鳶盾）時有盾牌猛擊")
-	assert_false(ids.has("sw_spear_thrust"), "沒拿長矛不出長矛貫刺")
-	context.weapon_class = "spear"
+	context.weapon_class = "two_hand_sword"
 	context.has_shield = false
 	ids = _ids(DraftPool.candidates(context), DraftCard.Kind.NEW_SKILL)
-	assert_true(ids.has("sw_spear_thrust"), "拿長矛就出長矛貫刺")
 	assert_false(ids.has("sw_shield_slam"), "沒持盾就不出盾牌猛擊")
 
 

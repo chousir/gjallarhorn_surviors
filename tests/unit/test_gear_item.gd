@@ -39,10 +39,10 @@ func test_gear_score_from_catalog() -> void:
 	sword[GearItem.KEY_REFINE] = 3
 	assert_almost_eq(GearItem.gear_score(sword, _catalog), 36.0, TOLERANCE, "單手劍 T2 稀有 +3")
 	var staff: Dictionary = _generator.generate("eq_oak_staff", 1, 0, "", Rng.new(SEED))
-	assert_almost_eq(GearItem.gear_score(staff, _catalog), 20.0, TOLERANCE, "法杖佔用盾牌欄，×2")
+	assert_almost_eq(GearItem.gear_score(staff, _catalog), 10.0, TOLERANCE, "法杖可以持盾（M-03），不 ×2")
 	var ring: Dictionary = _generator.generate("eq_arm_ring", 1, 1, MAGE, Rng.new(SEED))
 	assert_almost_eq(
-		GearItem.total_gear_score([sword, staff, ring], _catalog), 68.5, TOLERANCE, "全身相加"
+		GearItem.total_gear_score([sword, staff, ring], _catalog), 58.5, TOLERANCE, "全身相加"
 	)
 
 
@@ -50,10 +50,13 @@ func test_gear_score_from_catalog() -> void:
 func test_starter_gear_score_below_second_map() -> void:
 	var catalog: MapCatalog = MapCatalog.from_data(GameData.expeditions)
 	var threshold: int = catalog.unlock_gs(catalog.index_of("map_nidavellir_deeps"))
+	# 劍士 4 件（闊劍、鳶盾、鎖甲、護腿）、魔法師 3 件（法杖不再 ×2，M-03），每件 T1 普通 10。
+	var expected: Dictionary[String, float] = {"swordsman": 40.0, "mage": 30.0}
 	for class_data: Dictionary in GameData.classes:
 		var starter: Array[Dictionary] = _generator.starter_gear(class_data)
 		var score: float = GearItem.total_gear_score(starter, _catalog)
-		assert_almost_eq(score, 40.0, TOLERANCE, "%s 的初始裝備 GS" % class_data.get("id"))
+		var class_id: String = str(class_data.get("id"))
+		assert_almost_eq(score, expected[class_id], TOLERANCE, "%s 的初始裝備 GS" % class_id)
 		assert_lt(score, float(threshold), "初始裝備不夠解鎖第二張地圖")
 	# 7 件（盾牌欄由雙手武器補）Tier 2 普通 = 8 × 20 = 160 ≥ 150。
 	var full: Array[Dictionary] = []
@@ -173,11 +176,12 @@ func test_equip_slots() -> void:
 	assert_eq(GearSlots.equip_slots_for(GearSlots.ACCESSORY).size(), 2, "飾品兩欄")
 	for slot_type: String in GearSlots.SLOT_TYPES:
 		assert_false(_catalog.bases_for(slot_type).is_empty(), "部位 %s 有基底" % slot_type)
-	# 盾牌只有劍士能裝；魔法師的武器全部佔用盾牌欄（雙手持握）。
-	assert_true(_catalog.bases_for(GearSlots.SHIELD, MAGE).is_empty(), "魔法師沒有盾牌")
+	# 盾牌兩職業都能裝（M-03）；魔法師的法杖不佔用盾牌欄，雙手劍才佔用。
+	assert_false(_catalog.bases_for(GearSlots.SHIELD, MAGE).is_empty(), "魔法師有盾牌可穿")
 	for base_id: String in _catalog.bases_for(GearSlots.WEAPON, MAGE):
-		assert_true(_catalog.blocks_shield(base_id), "%s 佔用盾牌欄" % base_id)
+		assert_false(_catalog.blocks_shield(base_id), "%s 可以配盾" % base_id)
 	assert_false(_catalog.blocks_shield("eq_broadsword"), "單手劍可以配盾")
+	assert_true(_catalog.blocks_shield("eq_greatsword"), "雙手劍佔用盾牌欄")
 
 
 ## 舊詞綴的裝備（tests/fixtures/legacy_gear，附加能力之前的程式生成）用現行資料算：數值與戰備值和當時相同。

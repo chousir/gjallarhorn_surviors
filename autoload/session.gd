@@ -35,13 +35,13 @@ func has_character() -> bool:
 	return not character.is_empty()
 
 
-## 登入角色：記住它是「上次的角色」並存帳號檔。還沒拿過初始裝備的角色（新角色、加入裝備之前建立的）
-## 在這裡發放並穿上，同時存角色檔。
+## 登入角色：記住它是「上次的角色」並存帳號檔。穿戴在這裡整理（GearLoadout.prepare：補發初始裝備、
+## 拿掉倉庫裡已經沒有的裝備、武器欄空著就穿初始武器），有改就存角色檔。
 func select_character(data: Dictionary) -> void:
 	character = data
 	var account: Dictionary = SaveManager.account()
 	account["last_character_id"] = str(data.get("id", ""))
-	if GearLoadout.grant_starter_gear(
+	if GearLoadout.prepare(
 		account,
 		character,
 		GameData.get_class_data(str(character.get("class_id", ""))),

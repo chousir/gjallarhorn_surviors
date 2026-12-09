@@ -1123,7 +1123,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `bases[].stat` | 選項 | 基礎數值：equipment_atk 或 equipment_matk。 |  | `equipment_atk`、`equipment_matk` |  |  |
 | `bases[].min` | 整數 | Tier 1 的最小值。 |  | ≥ 0 |  |  |
 | `bases[].max` | 整數 | Tier 1 的最大值。 |  | ≥ 0 |  |  |
-| `bases[].blocks_shield` | 布林 | 是否佔用盾牌欄（雙手武器、魔法師的武器）。 |  |  |  |  |
+| `bases[].blocks_shield` | 布林 | 是否佔用盾牌欄（雙手武器；M-03 起法杖可以持盾）。 |  |  |  |  |
 | `balance` | 物件 | 平衡區段。 |  |  |  |  |
 | `balance.weapon_classes` | 物件 | 武器類別 ID → 設定。 |  |  |  |  |
 | `balance.weapon_classes.<鍵>.attack_interval` | 數字 | 普攻的基礎間隔（秒）。 |  | ≥ 0.05 | 調小 → 這類武器的普攻更快。 |  |
@@ -1395,7 +1395,6 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/skills/swordsman/sw_flame_burst.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
 | `data/skills/swordsman/sw_provoke.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
 | `data/skills/swordsman/sw_shield_slam.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`requires_shield`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
-| `data/skills/swordsman/sw_spear_thrust.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`requires_weapon`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
 | `data/skills/swordsman/sw_sword_wave.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
 | `data/skills/swordsman/sw_whirlwind.json` | `id`、`name`、`desc`、`class`、`tags`、`behavior`、`scaling`、`skill_type`、`damage_category`、`range_style`、`element`、`target_rule`、`base_multiplier`、`quality_stat`、`base_cooldown`、`base_cast`、`cast_threshold`、`range`、`is_basic_skill`、`affix_pool`、`god`、`icon`、`greybox_color`、`params`、`on_hit` | — | skill.schema.json |
 | `data/stats/attributes.json` | `_doc` | `attributes`、`attribute_formulas`、`combat_stats` | attributes.schema.json |

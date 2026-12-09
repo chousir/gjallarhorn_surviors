@@ -279,3 +279,74 @@ func test_legacy_roster_account_migrates_on_load() -> void:
 	)
 	var owned: PackedStringArray = CardSockets.owned_ids(repo.account, CardCatalog.from_game_data())
 	assert_true(owned.has("card_mob_draugr"), "卡片頁列得出合併後的屍鬼卡")
+
+
+func _copy_fixture(source: String, relative: String) -> void:
+	var path: String = ROOT.path_join(relative)
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(FileAccess.get_file_as_string(source))
+	file.close()
+
+
+## 企劃重編前的存檔（tests/fixtures/legacy_rework）：帳號檔退款並通知、角色檔的天賦重置並通知、
+## 寫回後再讀不重複；進入角色時改穿初始武器；法杖可以配鳶盾（M-03）。
+func test_legacy_rework_migrates_on_load() -> void:
+	var fixture: String = "res://tests/fixtures/legacy_rework/"
+	_copy_fixture(fixture + "account_v3.json", SaveRepository.ACCOUNT_FILE)
+	for id: String in ["hero_sw", "hero_mg"]:
+		_copy_fixture(fixture + "characters/%s.json" % id, "characters/%s.json" % id)
+	var repo: SaveRepository = SaveRepository.new(ROOT, GameData.get_balance_section("save"))
+	repo.talent_layouts = TalentTree.layouts_of(GameData.talents)
+	repo.load_account()
+	assert_eq(repo.notices.size(), 1, "帳號檔一則通知")
+	var notice: Dictionary = repo.notices[0]
+	assert_eq(notice["kind"], SaveMigrator.NOTICE_GEAR_RETIRED, "退款通知")
+	assert_eq(notice["file"], SaveRepository.ACCOUNT_FILE, "記檔名")
+	var text: String = SaveNotices.text(notice)
+	assert_true(text.contains("808") and text.contains("46"), "通知文字有碎銀與印記：%s" % text)
+	assert_eq(int(repo.account["silver"]), 1308, "碎銀")
+	repo.notices.clear()
+	var hero: Dictionary = repo.load_character("hero_sw")
+	assert_true(TalentTree.talents_of(hero).is_empty(), "天賦重置")
+	var layouts: Dictionary[String, int] = TalentTree.layouts_of(GameData.talents)
+	assert_eq(int(hero[SaveSchema.KEY_TALENT_LAYOUT]), layouts["swordsman"], "記上現行版本")
+	assert_eq(repo.notices.size(), 1, "天賦重置的通知")
+	assert_eq(repo.notices[0]["kind"], SaveRepository.NOTICE_TALENT_RESET, "種類")
+	assert_eq(repo.notices[0]["args"], ["Ragn"], "角色名")
+	assert_true(SaveNotices.text(repo.notices[0]).contains("Ragn"), "文字有角色名")
+	assert_eq(
+		int(_raw("characters/hero_sw.json")[SaveSchema.KEY_TALENT_LAYOUT]),
+		layouts["swordsman"],
+		"寫回"
+	)
+	repo.notices.clear()
+	repo.load_character("hero_sw")
+	assert_true(repo.notices.is_empty(), "再讀一次不再通知")
+	var catalog: GearCatalog = GearCatalog.from_game_data()
+	var generator: GearGenerator = GearGenerator.new(catalog)
+	assert_true(
+		GearLoadout.prepare(repo.account, hero, GameData.get_class_data("swordsman"), generator),
+		"穿戴有改"
+	)
+	assert_eq(GearLoadout.uid_in(hero, GearSlots.WEAPON), 1, "劍士改穿初始闊劍")
+	var mage: Dictionary = repo.load_character("hero_mg")
+	GearLoadout.prepare(repo.account, mage, GameData.get_class_data("mage"), generator)
+	assert_eq(GearLoadout.uid_in(mage, GearSlots.WEAPON), 2, "魔法師改穿初始法杖")
+	assert_eq(GearLoadout.equip(repo.account, mage, 3, catalog), GearLoadout.OK, "法杖可以配鳶盾")
+	assert_almost_eq(
+		GearItem.gear_score(GearLoadout.find(repo.account, 2), catalog), 10.0, 0.001, "法杖不再 ×2"
+	)
+
+
+## 新角色記上現行的天賦配置版本，讀檔不會被重置。
+func test_new_character_has_current_talent_layout() -> void:
+	var repo: SaveRepository = _open()
+	repo.talent_layouts = TalentTree.layouts_of(GameData.talents)
+	var data: Dictionary = repo.create_character(_profile("Astrid", "mage"))
+	assert_eq(int(data[SaveSchema.KEY_TALENT_LAYOUT]), repo.talent_layouts["mage"], "記上版本")
+	data["talents"] = {"tal_mg_ember_heart": 1}
+	repo.save_character(data)
+	var loaded: Dictionary = repo.load_character(str(data["id"]))
+	assert_eq(loaded["talents"], {"tal_mg_ember_heart": 1}, "版本相同不重置")
+	assert_true(repo.notices.is_empty(), "不通知")

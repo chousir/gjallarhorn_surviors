@@ -274,6 +274,61 @@ static func _any_begins_with(keys: PackedStringArray, prefix: String) -> bool:
 	return false
 
 
+## 翻譯表裡沒人用的鍵（孤兒鍵）。用到的判定：
+## - tokens：程式、場景、資料檔裡出現過的大寫識別字（整個字相同）；
+## - patterns：程式裡組鍵用的字串字面值，結尾是 _ 的是前綴（"UI_SAVE_NOTICE_" + kind），
+##   含 %s／%d 的是格式（"SKILL_%s_NAME"），兩種都當萬用字元比對；
+## - data_keys：資料 ID 組出來的鍵。
+static func orphan_keys(
+	keys: PackedStringArray,
+	tokens: Dictionary[String, bool],
+	patterns: PackedStringArray,
+	data_keys: PackedStringArray
+) -> PackedStringArray:
+	var regexes: Array[RegEx] = []
+	for pattern: String in patterns:
+		# key_patterns 只收大寫英數與底線，不需要跳脫。
+		var body: String = "[A-Z0-9_]+".join(pattern.replace("%d", "%s").split("%s"))
+		if pattern.ends_with("_"):
+			body += "[A-Z0-9_]+"
+		regexes.append(RegEx.create_from_string("^" + body + "$"))
+	var listed: Dictionary[String, bool] = {}
+	for key: String in data_keys:
+		listed[key] = true
+	var result: PackedStringArray = []
+	for key: String in keys:
+		if tokens.has(key) or listed.has(key):
+			continue
+		var matched: bool = false
+		for regex: RegEx in regexes:
+			if regex.search(key) != null:
+				matched = true
+				break
+		if not matched:
+			result.append(key)
+	return result
+
+
+## 組鍵用的字面值（orphan_keys 的 patterns）：大寫開頭、只有大寫英數與底線，且結尾是 _ 或含 %s／%d。
+static func key_patterns(literals: Array[Dictionary]) -> PackedStringArray:
+	var regex: RegEx = RegEx.create_from_string("^[A-Z][A-Z0-9_]*(%[sd][A-Z0-9_]*)*$")
+	var result: PackedStringArray = []
+	for literal: Dictionary in literals:
+		var text: String = literal["text"]
+		if regex.search(text) == null:
+			continue
+		if (text.ends_with("_") or text.contains("%")) and not result.has(text):
+			result.append(text)
+	return result
+
+
+## 文字裡的大寫識別字（至少兩段，例如 UI_OK）。
+static func upper_tokens(text: String, into: Dictionary[String, bool]) -> void:
+	var regex: RegEx = RegEx.create_from_string("[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+")
+	for found: RegExMatch in regex.search_all(text):
+		into[found.get_string()] = true
+
+
 ## 中文 = 漢字（CJK 統一漢字、擴充 A、相容漢字）。全形標點與空白不算。
 static func has_han(text: String) -> bool:
 	for index: int in text.length():

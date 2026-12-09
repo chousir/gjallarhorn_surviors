@@ -118,9 +118,7 @@ func _on_settings_closed() -> void:
 
 
 func _on_save_notice(notice: Dictionary) -> void:
-	var line: String = (
-		tr("UI_SAVE_NOTICE_" + str(notice.get("kind", "")).to_upper()) % str(notice.get("file", ""))
-	)
+	var line: String = SaveNotices.text(notice)
 	notice_label.text = line if notice_label.text.is_empty() else notice_label.text + "\n" + line
 	notice_bar.visible = true
 

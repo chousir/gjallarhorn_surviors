@@ -86,7 +86,7 @@ func _open_page() -> void:
 	var page: TalentPage = _page()
 	check(page.visible and not panel.placeholder_page.visible, "天賦頁已開放")
 	check_equal(page.tree.branches.size(), 3, "三條分支")
-	check_equal(page.node_buttons.size(), 53, "53 個節點")
+	check_equal(page.node_buttons.size(), 50, "50 個節點")
 	check_equal(page.remaining(), JOB_LEVEL, "剩餘 = Job 等級")
 	check(page.confirm_button.disabled and page.reset_button.disabled, "沒有點數時不能確定、重置")
 	await move_mouse(page.node_buttons["tal_sw_cleave"].get_global_rect().get_center())

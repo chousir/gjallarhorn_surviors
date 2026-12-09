@@ -218,35 +218,6 @@
 			]
 		},
 		{
-			"id": "tal_sw_long_haft",
-			"name": "長柄之道",
-			"desc": "物理傷害 +%s、揮砍射程 +%s",
-			"class": "swordsman",
-			"branch": "sw_weapon",
-			"row": 4,
-			"col": 1,
-			"max": 3,
-			"frame": "normal",
-			"requires": "",
-			"weapon": "spear",
-			"effects": [
-				{
-					"type": "stat",
-					"stat": "physical_damage_bonus",
-					"kind": "flat",
-					"per_level": 0.03,
-					"percent": true
-				},
-				{
-					"type": "stat",
-					"stat": "melee_range_bonus",
-					"kind": "flat",
-					"per_level": 0.05,
-					"percent": true
-				}
-			]
-		},
-		{
 			"id": "tal_sw_thousand_edges",
 			"name": "千刃",
 			"desc": "劍氣斬數量 +%s（不佔升級卡的張數）",
@@ -283,20 +254,6 @@
 			]
 		},
 		{
-			"id": "tal_sw_spear_thrust",
-			"name": "長矛貫刺",
-			"desc": "學會長矛貫刺（進入本局的升級卡池）",
-			"class": "swordsman",
-			"branch": "sw_weapon",
-			"row": 5,
-			"col": 1,
-			"max": 1,
-			"frame": "skill",
-			"requires": "tal_sw_long_haft",
-			"weapon": "spear",
-			"effects": [{"type": "skill", "skill": "sw_spear_thrust"}]
-		},
-		{
 			"id": "tal_sw_battle_tempo",
 			"name": "戰技節奏",
 			"desc": "急速 +%s",
@@ -309,28 +266,6 @@
 			"requires": "",
 			"weapon": "",
 			"effects": [{"type": "stat", "stat": "haste", "kind": "flat", "per_level": 3.0}]
-		},
-		{
-			"id": "tal_sw_thrust_study",
-			"name": "貫刺鑽研",
-			"desc": "長矛貫刺傷害 +%s",
-			"class": "swordsman",
-			"branch": "sw_weapon",
-			"row": 6,
-			"col": 1,
-			"max": 3,
-			"frame": "normal",
-			"requires": "tal_sw_spear_thrust",
-			"weapon": "spear",
-			"effects": [
-				{
-					"type": "stat",
-					"stat": "skill_damage:sw_spear_thrust",
-					"kind": "flat",
-					"per_level": 0.12,
-					"percent": true
-				}
-			]
 		},
 		{
 			"id": "tal_sw_steel_resonance",

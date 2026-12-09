@@ -75,25 +75,25 @@ func test_stat_modifiers() -> void:
 	assert_almost_eq(_battle.stats.atk(), atk_before, EPSILON, "重新套用時換掉之前的天賦")
 
 
-## M1：單手劍才生效的節點；換成長矛時不生效，列在 inactive。
+## M1：單手劍才生效的節點；換成雙手劍時不生效，列在 inactive。
 func test_weapon_restriction() -> void:
 	var loadout: TalentLoadout = TalentLoadout.build(
 		_tree, {"tal_sw_light_blade": 3, "tal_sw_shield_wall": 3}, "one_hand_sword", true
 	)
 	assert_eq(loadout.inactive.size(), 0)
 	assert_eq(loadout.modifiers.size(), 3, "物理傷害、急速、減傷")
-	var spear: TalentLoadout = TalentLoadout.build(
+	var two_hand: TalentLoadout = TalentLoadout.build(
 		_tree,
-		{"tal_sw_light_blade": 3, "tal_sw_shield_wall": 3, "tal_sw_long_haft": 1},
-		"spear",
+		{"tal_sw_light_blade": 3, "tal_sw_shield_wall": 3, "tal_sw_great_blade": 1},
+		"two_hand_sword",
 		false
 	)
-	assert_eq(Array(spear.inactive), ["tal_sw_light_blade", "tal_sw_shield_wall"])
-	assert_eq(spear.modifiers.size(), 2, "長柄之道的兩項")
-	var no_spear: TalentLoadout = TalentLoadout.build(
-		_tree, {"tal_sw_spear_thrust": 1}, "one_hand_sword", true
+	assert_eq(Array(two_hand.inactive), ["tal_sw_light_blade", "tal_sw_shield_wall"])
+	assert_eq(two_hand.modifiers.size(), 2, "巨劍之道的兩項")
+	var no_shield: TalentLoadout = TalentLoadout.build(
+		_tree, {"tal_sw_shield_slam": 1}, "two_hand_sword", false
 	)
-	assert_eq(no_spear.unlocked_skills.size(), 0, "沒穿長矛時長矛貫刺不進卡池（R6）")
+	assert_eq(no_shield.unlocked_skills.size(), 0, "沒持盾時盾牌猛擊不進卡池（R6）")
 
 
 ## 橫掃（SX-14）由天賦給（扇形 40°）；迴旋刃舞把扇形變整圈、波及 +10%。

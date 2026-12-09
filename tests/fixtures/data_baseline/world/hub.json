@@ -1,4 +1,5 @@
 {
+	"_doc": "主城（號角堡・盟誓廣場）：版面、NPC 站位與外觀、互動半徑、NPC 的進度台詞（SX-43）。",
 	"id": "hub_gjallarhold",
 	"interact_radius": 2.4,
 	"npc_radius": 0.5,
@@ -46,7 +47,11 @@
 			"position": [9.0, 4.0],
 			"facing": [-0.6, 0.8],
 			"gender": "male",
-			"appearance": {"hair": 2, "hair_color": "a8331f", "outfit_color": "b08a3c"}
+			"appearance": {"hair": 2, "hair_color": "a8331f", "outfit_color": "b08a3c"},
+			"lines": [
+				{"text": "NPC_TRADER_LINE_PROLOGUE"},
+				{"when": {"cleared": "map_ashen_marches"}, "text": "NPC_TRADER_LINE_ASHEN"}
+			]
 		},
 		{
 			"id": "npc_smith",
@@ -54,7 +59,15 @@
 			"position": [14.5, -4.0],
 			"facing": [-1.0, 0.0],
 			"gender": "male",
-			"appearance": {"hair": 0, "hair_color": "2b2420", "outfit_color": "7a2a2a"}
+			"appearance": {"hair": 0, "hair_color": "2b2420", "outfit_color": "7a2a2a"},
+			"lines": [
+				{"text": "NPC_SMITH_LINE_PROLOGUE"},
+				{"when": {"cleared": "map_nidavellir_deeps"}, "text": "NPC_SMITH_LINE_DEEPS"},
+				{
+					"when": {"record_min": {"key": "horn_inscriptions", "count": 3}},
+					"text": "NPC_SMITH_LINE_INSCRIPTIONS"
+				}
+			]
 		},
 		{
 			"id": "npc_skald",
@@ -62,7 +75,15 @@
 			"position": [-9.0, 4.0],
 			"facing": [0.6, 0.8],
 			"gender": "male",
-			"appearance": {"hair": 1, "hair_color": "9aa0a6", "outfit_color": "3b4a6b"}
+			"appearance": {"hair": 1, "hair_color": "9aa0a6", "outfit_color": "3b4a6b"},
+			"lines": [
+				{"text": "NPC_SKALD_LINE_PROLOGUE"},
+				{"when": {"cleared": "map_nidavellir_deeps"}, "text": "NPC_SKALD_LINE_DEEPS"},
+				{
+					"when": {"record_min": {"key": "horn_inscriptions", "count": 3}},
+					"text": "NPC_SKALD_LINE_INSCRIPTIONS"
+				}
+			]
 		},
 		{
 			"id": "npc_beastmaster",

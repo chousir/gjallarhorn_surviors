@@ -11,7 +11,7 @@ extends SceneTree
 ##   Godot --headless --path . --script res://tools/build_workbench.gd
 ##     兩個都產生。
 ##   Godot --headless --path . --script res://tools/build_workbench.gd -- --check=1
-##     只檢查 wb_golden.js 是不是最新（不一致時 push_error、離開碼 1；check.ps1 會跑）。
+##     只檢查 wb_golden.js 與 wb_data.js 是不是最新（不一致時 push_error、離開碼 1；check.ps1 會跑）。
 
 const DATA_DIR: String = "res://data"
 const SCHEMA_DIR: String = "res://docs/schema"
@@ -132,11 +132,17 @@ func _run(check: bool) -> int:
 	if golden.is_empty():
 		return 1
 	if check:
-		var current: String = FileAccess.get_file_as_string(GOLDEN_OUT).replace("\r\n", "\n")
-		if current != golden:
-			push_error("[build_workbench] %s 不是最新的：公式程式或錨點改過了，請重跑 build_workbench.gd" % GOLDEN_OUT)
+		var stale: PackedStringArray = []
+		for pair: Array in [[GOLDEN_OUT, golden], [DATA_OUT, data_text()]]:
+			var current: String = FileAccess.get_file_as_string(pair[0]).replace("\r\n", "\n")
+			if current != pair[1]:
+				stale.append(pair[0])
+		if not stale.is_empty():
+			push_error(
+				"[build_workbench] %s 不是最新的：資料、公式程式或錨點改過了，請重跑 build_workbench.gd" % "、".join(stale)
+			)
 			return 1
-		print("[build_workbench] FINISHED wb_golden.js 是最新的")
+		print("[build_workbench] FINISHED wb_golden.js、wb_data.js 是最新的")
 		return 0
 	var ok: bool = _write(GOLDEN_OUT, golden) and _write(DATA_OUT, data_text())
 	print("[build_workbench] FINISHED 產生 %s、%s" % [DATA_OUT, GOLDEN_OUT])

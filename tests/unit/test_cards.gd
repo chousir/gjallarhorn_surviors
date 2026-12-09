@@ -432,14 +432,3 @@ func test_vulnerability_applies_once_to_dot() -> void:
 			burn = float(spec["multiplier"])
 	var per_tick: float = 10.0 * burn * (1.0 + battle.stats.bonus(StatIds.DOT_BONUS))
 	assert_almost_eq(battle.hits.amounts[0], per_tick * 1.2, EPSILON, "每跳只乘一次 1.2")
-
-
-func test_deny_reasons_have_text() -> void:
-	for reason: String in [
-		CardSockets.DENY_UNKNOWN,
-		CardSockets.DENY_NONE_LEFT,
-		CardSockets.DENY_NO_SLOT,
-		CardSockets.DENY_FILLED,
-	]:
-		var key: String = "UI_CARD_DENY_" + reason.to_upper()
-		assert_ne(TranslationServer.translate(key), key, "缺拒絕原因的說明：%s" % key)

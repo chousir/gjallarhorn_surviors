@@ -1,0 +1,14 @@
+{
+	"_doc": "企劃重編前的劍士角色檔（第 1 版）：穿著長矛（uid 5），天賦含已刪的長矛節點。",
+	"version": 1,
+	"id": "hero_sw",
+	"name": "Ragn",
+	"class_id": "swordsman",
+	"gender": "male",
+	"created_at": 1700000000,
+	"base_level": 30,
+	"job_level": 20,
+	"talents": {"tal_sw_edge": 5, "tal_sw_long_haft": 3, "tal_sw_spear_thrust": 1},
+	"equipped": {"weapon": 5},
+	"starter_gear_granted": true
+}

@@ -14,7 +14,7 @@ const KEY_COLLECTION: String = "cards"
 ## 數值修正的來源 ID 前綴：card:<uid>:<插槽>（GearLoadout.apply 先移除這個前綴的全部，再加穿著的）。
 const SOURCE_PREFIX: String = "card:"
 
-## 鑲嵌的檢查結果；不是 OK 時，翻譯表的說明是 UI_CARD_DENY_<大寫>。
+## 鑲嵌的檢查結果（介面只用來決定能不能鑲，不顯示原因）。
 const OK: String = ""
 const DENY_UNKNOWN: String = "unknown"
 const DENY_NONE_LEFT: String = "none_left"

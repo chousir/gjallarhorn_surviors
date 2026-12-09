@@ -141,8 +141,7 @@ func test_pierce_only_on_armor_and_ranged_weapons() -> void:
 		var slot: String = _catalog.slot_of(base_id)
 		var weapon_class: String = str(_catalog.base(base_id).get("weapon_class", ""))
 		var expected: bool = (
-			slot in ["head", "armor", "shield", "bottom", "boots"]
-			or weapon_class in ["staff", "rune_book"]
+			slot in ["head", "armor", "shield", "bottom", "boots"] or weapon_class == "staff"
 		)
 		assert_eq(ids.has("pierce"), expected, "%s 能不能出貫穿" % base_id)
 

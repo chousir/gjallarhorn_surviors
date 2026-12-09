@@ -86,7 +86,9 @@ func test_starter_gear_granted_once() -> void:
 	assert_eq(GearLoadout.storage(account).size(), 4, "倉庫還是 4 件")
 	var mage: Dictionary = _granted(MAGE, account, "sage")
 	assert_eq(GearLoadout.worn_items(account, mage).size(), 3, "魔法師：法杖、法袍、長褲")
-	assert_almost_eq(GearLoadout.gear_score(account, mage, _catalog), 40.0, EPSILON, "魔法師 GS 也是 40")
+	assert_almost_eq(
+		GearLoadout.gear_score(account, mage, _catalog), 30.0, EPSILON, "魔法師 GS 30（法杖可以持盾，不再 ×2）"
+	)
 
 
 ## 舊角色（加入裝備之前建立的）讀進來沒有旗標：登入時補發並存檔；刪除角色時它的初始裝備一起刪。
@@ -129,9 +131,9 @@ func test_equip_checks_class_owner_and_other_characters() -> void:
 	assert_eq(
 		GearLoadout.check_equip(account, hero, robe, _catalog), GearLoadout.DENY_OWNER, "別的角色的初始裝備"
 	)
-	var book: int = _store(account, _plain("eq_rune_book", 30.0))
+	var staff: int = _store(account, _plain("eq_oak_staff", 30.0))
 	assert_eq(
-		GearLoadout.check_equip(account, hero, book, _catalog), GearLoadout.DENY_CLASS, "劍士不能拿符文書"
+		GearLoadout.check_equip(account, hero, staff, _catalog), GearLoadout.DENY_CLASS, "劍士不能拿法杖"
 	)
 	var helm: int = _store(account, _plain("eq_iron_helm", 5.0))
 	assert_eq(
@@ -148,7 +150,7 @@ func test_equip_checks_class_owner_and_other_characters() -> void:
 	)
 	assert_eq(GearLoadout.equip(account, hero, helm, _catalog), GearLoadout.OK, "頭部是空的")
 	assert_eq(GearLoadout.uid_in(hero, "head"), helm)
-	assert_eq(GearLoadout.equip(account, hero, book, _catalog), GearLoadout.DENY_CLASS, "不合法時不改")
+	assert_eq(GearLoadout.equip(account, hero, staff, _catalog), GearLoadout.DENY_CLASS, "不合法時不改")
 	assert_eq(GearLoadout.uid_in(hero, "weapon"), weapon, "武器沒變")
 
 
@@ -247,10 +249,10 @@ func test_apply_sets_weapon_class_shield_and_modifiers() -> void:
 	assert_almost_eq(stats.block.value_of(StatIds.DEF), 19.0, EPSILON, "盾 6 + 鎖甲 8 + 護腿 5")
 	assert_eq(stats.weapon_class, "one_hand_sword")
 	assert_true(stats.has_shield)
-	var spear: int = _store(account, _plain("eq_war_spear", 36.0))
-	GearLoadout.equip(account, hero, spear, _catalog)
+	var greatsword: int = _store(account, _plain("eq_greatsword", 36.0))
+	GearLoadout.equip(account, hero, greatsword, _catalog)
 	GearLoadout.apply(stats, GearLoadout.worn_items(account, hero), _catalog, class_data)
-	assert_eq(stats.weapon_class, "spear", "武器類別跟著武器")
+	assert_eq(stats.weapon_class, "two_hand_sword", "武器類別跟著武器")
 	assert_false(stats.has_shield, "盾牌被換下")
 	assert_almost_eq(stats.block.value_of(StatIds.EQUIPMENT_ATK), 36.0, EPSILON)
 	assert_almost_eq(stats.block.value_of(StatIds.DEF), 13.0, EPSILON, "少了盾的 6")

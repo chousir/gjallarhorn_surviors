@@ -831,23 +831,6 @@
 			"effects": [{"type": "skill_affix", "skill": "mg_basic", "affix": "cooldown", "per_level": 4.0}]
 		},
 		{
-			"id": "tal_mg_rune_way",
-			"name": "符文書之道",
-			"desc": "詠唱速度 +%s、急速 +%s",
-			"class": "mage",
-			"branch": "mg_arcane",
-			"row": 2,
-			"col": 1,
-			"max": 3,
-			"frame": "normal",
-			"requires": "",
-			"weapon": "rune_book",
-			"effects": [
-				{"type": "stat", "stat": "cast_speed", "kind": "flat", "per_level": 5.0},
-				{"type": "stat", "stat": "haste", "kind": "flat", "per_level": 2.0}
-			]
-		},
-		{
 			"id": "tal_mg_arc",
 			"name": "電弧",
 			"desc": "連鎖閃電跳躍次數 +%s",

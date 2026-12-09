@@ -138,8 +138,7 @@ func test_items_are_wearable_and_within_map_tiers() -> void:
 			assert_between(GearItem.tier(item), ASHEN_TIERS.x, ASHEN_TIERS.y, "階級在地圖範圍")
 			assert_eq(int(item[GearItem.KEY_UID]), 0, "生成時不發 uid")
 			slots[catalog.slot_of(base_id)] = true
-		var expected: int = GearSlots.SLOT_TYPES.size() - (1 if class_id == "mage" else 0)
-		assert_eq(slots.size(), expected, "%s：每個能穿的部位都會出現（魔法師沒有盾牌）" % class_id)
+		assert_eq(slots.size(), GearSlots.SLOT_TYPES.size(), "%s：每個能穿的部位都會出現" % class_id)
 
 
 func test_calamity_and_miniboss_quality_floor_and_top_tier() -> void:

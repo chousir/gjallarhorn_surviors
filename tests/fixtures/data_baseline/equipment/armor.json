@@ -40,7 +40,7 @@
 			"id": "eq_kite_shield",
 			"name": "鳶盾",
 			"slot": "shield",
-			"class": "swordsman",
+			"class": "",
 			"stat": "def",
 			"min": 6,
 			"max": 10
