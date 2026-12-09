@@ -134,13 +134,13 @@ MCP 是加分項而非必要條件：測試與截圖都靠命令列腳本，MCP 
 | 6L | 企劃同步與資料清倉 | 4 | `phase-06l-doc-sync-cleanup.md`（6L～6P 共用規則與 M-xx 對照表） |
 | 6M | 戰鬥核心與 1 轉重做 | 7 | `phase-06m-combat-core.md` |
 | 6N | 裝備、經濟與成長 | 5 | `phase-06n-gear-economy.md` |
-| 6O | 怪物生態、動態事件與場地互動 | 7 | `phase-06o-events-interactables.md` |
+| 6O | 怪物生態、動態事件與場地互動 | 8（2026-12-09 加 6O.0） | `phase-06o-events-interactables.md` |
 | 6P | 2 轉介面與新基準 | 3 | `phase-06p-job2-ui-baseline.md` |
 
 順序：
 
 ```text
-6L.1～6L.4 → 6M.1～6M.7 → 6N.1～6N.5 → 6O.1～6O.7 → 6P.1～6P.3
+6L.1～6L.4 → 6M.1～6M.7 → 6N.1～6N.5 → 6O.0～6O.7 → 6P.1～6P.3
 → 6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7
 → 6I.0～6I.18 → 6K.6 → 6I.19～6I.21 → 6K.7 → 里程碑 A 驗收、玩法凍結 → 階段 7
 ```

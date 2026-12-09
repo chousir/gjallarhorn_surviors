@@ -169,4 +169,4 @@
 
 ## 6. 收尾
 
-每個工作包：驗證 → 追溯表與 STATUS → commit → 提醒 `/clear`。WP6N.5 做完，STATUS 的下一個改成 WP6O.1。
+每個工作包：驗證 → 追溯表與 STATUS → commit → 提醒 `/clear`。WP6N.5 做完，STATUS 的下一個改成 WP6O.0。
