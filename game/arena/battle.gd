@@ -567,7 +567,7 @@ func _take_hits(
 		)
 		if k < sources.size():
 			damage_taken.record(sources[k], mitigated)
-		# 護盾（神祇馬格尼）先吸收；沒有護盾時 absorb 原樣回傳。
+		# 護盾先吸收；沒有護盾時 absorb 原樣回傳。
 		var dealt: float = run.take_hit(run.absorb(mitigated))
 		if test_invincible:
 			run.hp = run.max_hp
@@ -826,8 +826,6 @@ func add_god(god_id: String) -> bool:
 		var previous: SkillInstance = skills.get_skill(god.skill_id)
 		if previous != null:
 			previous.god = null
-		# 換掉的神祇留下的護盾（馬格尼）跟著消失。
-		run.shield = 0.0
 	god = created
 	var skill: SkillInstance = skills.get_skill(god.skill_id)
 	if skill != null:
@@ -906,7 +904,7 @@ func refresh_stats() -> void:
 
 
 ## 套用天賦（07-talents.md）：數值修正（來源 talent:<節點>）、卡池的綠框技能、普攻的被動
-## （橫掃；迴旋刃舞把扇形改成整圈、波及再加成）、技能的天賦詞條與命中效果、條件式修正與金框。
+## （橫掃）、技能的天賦詞條與命中效果、條件式修正與金框。
 ## 換掉之前的天賦（可以重複呼叫）。passive_table：data/classes/ 的 passives（GameData.passives）。
 ## 要在套用永久裝備之後呼叫（武器限制看目前的武器與盾牌，loadout 由呼叫端依此建立）。
 func apply_talents(
@@ -921,13 +919,7 @@ func apply_talents(
 	unlocked_skills = loadout.unlocked_skills.duplicate()
 	for passive_id: Variant in passive_table:
 		attack.set_passive(passive_table[passive_id], int(loadout.passives.get(passive_id, 0)))
-	var dance: Dictionary = loadout.keystone("blade_dance")
-	if not dance.is_empty() and attack.cleave_ratio > 0.0:
-		attack.cleave_half_arc = deg_to_rad(float(dance.get("arc_deg", 0.0))) * 0.5
-		attack.cleave_ratio += float(dance.get("ratio_bonus", 0.0))
 	attack.talent_affixes = loadout.affixes_for(attack.id)
-	var torrent: Dictionary = loadout.keystone(TalentRuntime.KEYSTONE_TORRENT)
-	attack.pierce_ramp = float(torrent.get("per_pierce", 0.0))
 	for skill: SkillInstance in skills.skills:
 		skill.talent_affixes = loadout.affixes_for(skill.id)
 	_refresh_item_effects()

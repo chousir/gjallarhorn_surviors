@@ -104,7 +104,7 @@
 | SV-06～07 | 升級畫面與品質外框 | 3 | 截圖 | 已實作（WP3.1：情境 `levelup_ui`，標題、本級加成、技能欄 n／4、三張卡、新技能「新！」、強化卡的技能名與等級變化與詞條、品質外框顏色與光暈；滑鼠與 1／2／3、數字鍵盤選擇）。WP3A.5：「技能 n／4」換成技能欄圖示列（`SkillBarHud`，普攻也顯示等級）與滑鼠停留的 tooltip，新技能卡寫詠唱與冷卻（情境 `levelup_ui` 的兩張截圖、`test_cooldown_text`） |
 | S1.6-01～02、SV-09～10 | 寶箱、5 格、價格遞增、重複升級 | 3 | 單元測試 + 截圖 | 已驗證（WP3.2：`test_chest_flow`、`test_run_items`、情境 `chest_ui`；WP3B.4 改為菁英掉落、可同時多個，見 D-13；小地圖標記待 WP3.6） |
 | S1.6-03～04 | 靈藥、祝福、料理 | 3 | 資料測試 | 已驗證（WP3.2：`test_run_items` 的資料、範圍與 26 件效果測試） |
-| S1.6-05～07、SX-07 | 神祇 | 3 | 單元測試 | 已驗證（WP3.3：`test_gods`、`test_gods_defense` 每位神祇的行為與精煉、`test_god_pool` 卡池規則與抽樣；情境 `gods_showcase` 15 位各一張截圖與寶箱的神祇卡、精煉卡；15 位全部已實作，馬格尼與穆斯貝爾之子於 2026-11-14 的複查補上，見 03-formulas 第 14.2 節）；**2026-12-08 修訂中**（M-08～M-20、M-38 → WP6L.4、6M.6） |
+| S1.6-05～07、SX-07 | 神祇 | 3 | 單元測試 | 已驗證（WP3.3：`test_gods` 每位神祇的行為與精煉、`test_god_pool` 卡池規則與抽樣；情境 `gods_showcase` 每位各一張截圖與寶箱的神祇卡、精煉卡；WP6L.4 刪去三位後 12 位全部已實作，見 03-formulas 第 14.2 節）；**2026-12-08 修訂中**（M-08～M-20、M-38 → WP6L.4、6M.6） |
 | S1.6-08、SV-08 | 五種抽選特權 | 3（局內）、6（局外升級） | 單元測試 + 截圖 | 局內已驗證（WP3.4：`test_draft_privileges` 每種特權、放逐後抽樣一萬次、專注的頻率；情境 `privileges_ui` 按鈕、剩餘次數、×3、變換神祇卡）；局外升級已實作（WP6.1：`PrivilegeShop` 用傳頌點數升級、存在帳號檔，有角色的遠征開局套用；`test_achievements.test_privilege_upgrade`、`test_apply_to_battle`；情境 `skald_ui` 的 `04` 與出發後的次數）；**2026-12-08 修訂中**（M-42 → WP6N.5） |
 | S1.7-01～08 | 素質、ATK／MATK、急速 | 2 | 單元測試 | 已實作（`core/stats/`，WP6A.5 起算式在 `data/stats/attributes.json`；`test_formulas`、`test_formulas_stats`、`test_stat_block`，WP2.1）；接上角色與技能在 WP2.2～2.3 |
 | S1.7-09～10 | 承傷公式 | 2 | 單元測試 | 已實作（公式 WP2.1；承傷流程與 Miss 為 WP2.2：`test_damage_pipeline`、情境 `status_showcase`）。WP3A.5：玩家受傷時頭上跳紅色數字，0.25 秒內合併（`test_damage_number_manager`、`test_damage_pipeline`、情境 `combat_basic` 的 `04b_player_hit`）。WP6B.3：迴避上限 50%、承傷四捨五入、DEF 常數 80、計入迴避的平均承傷（`test_defense_rules`） |
@@ -134,7 +134,7 @@
 | D-13、S1.6-01（修訂） | 寶箱由菁英掉落、可同時多個 | 3B | 單元測試 + 截圖 | 已驗證（WP3B.4：`test_elite_chests`、`test_run_loot`、情境 `chest_ui`；菁英的出現是暫用計時，事件連動與正式倍率在 WP3.5，小地圖標記在 WP3.6）；WP3.5：菁英改由生成導演依波次表計時（`test_spawn_director`、`test_run_director`：750 秒照表 17 隻，在 14～21 的範圍內）；事件「菁英小隊」一次 3～5 隻、「定點防守」成功掉寶箱（`test_run_director`）；事件滑桿縮短間隔。小地圖標記仍在 WP3.6 |
 | D-14 | 冷卻縮減點數上限 25%（2026-11-27 作廢：冷卻卡併入急速） | 3B、6B | 單元測試（測試向量） | 作廢已實作（WP6B.4：現行資料 `card_points: haste_pool`，`test_skill_scales` 技能、天賦、普攻間隔、卡片預覽、tooltip；凍結快照仍是舊規則）。舊規則已實作（WP3B.1：`test_formulas_stats` 五組測試向量與「0～10000 點單調、邊際遞減、永遠 > 75%」；普攻間隔 `test_level_up_draft`；tooltip `test_cooldown_text`、`test_damage_report`） |
 | D-15、SX-15 | 一般神祇 6 位 | 3B | 單元測試 + 抽樣 + 截圖 | 已實作（WP3B.3：`test_god_blessings` 14 項——資料（6 位、各兩個詞條、數值範圍）、12 個詞條 × 最低與最高品質的精確數值、衍生數值照公式改變、物理／魔法傷害只影響對應 `scaling`、重複拿相加、職業過濾與權重、只抽一張一萬次的比例（每位 1／33 ± 1%、兩個詞條各半）、不佔道具欄且和轉化神祇並存、同一組同一位只出一張、選卡生效、重抽卡片 2000 次、重抽全部／專注／放逐、卡片與 HUD 文字；三個探針各自讓對應的測試失敗；情境 `blessings_ui` 52 項與 5 張截圖）。HUD 圖示列的正式位置在 WP3.6 |
-| D-09（修訂）、SX-14（修訂）、SX-16 | 魔力彈同目標扇形追蹤；橫掃與貫穿魔彈為普攻被動 | 3B、5 | 單元測試 + 截圖 | 機制已實作（WP3B.2：`test_magic_missile` 10 項——基礎 1 發、兩發 ±12° 鎖定同一隻、間隔與 90° 上限、先直飛再轉向、各種距離 4 發全中、橫移目標全中、目標死後不轉向；`test_basic_passives` 10 項——預設關閉、橫掃 0～3 級的精確傷害、背後與射程外不受傷、數量卡不重複、維達只算主目標、貫穿魔彈 0～3 級與上限 75%、必定貫穿時穿過一排；牆後不受波及在 `test_line_of_sight`；資料檢查 `test_data_schema.test_passives`；情境 `sw_skills/02_passive_cleave`、`mg_skills/13～15` 的截圖）。主動技能橫掃已移除。橫掃的天賦節點已實作（WP5.7：狂怒第 2 列、3 級；迴旋刃舞變整圈，`test_talent_battle.test_cleave_and_blade_dance`）；貫穿魔彈的節點已實作（WP5.8：奧術第 2 列、3 級，前置魔力共鳴；秘法洪流讓貫穿後的傷害累加，`test_talent_mage.test_pierce_passive`、`test_arcane_torrent`）；**2026-12-08 修訂中**（M-06 移除迴旋刃舞、秘法洪流 → WP6L.4；M-51 魔力彈同目標衰減 → WP6M.1） |
+| D-09（修訂）、SX-14（修訂）、SX-16 | 魔力彈同目標扇形追蹤；橫掃與貫穿魔彈為普攻被動 | 3B、5 | 單元測試 + 截圖 | 機制已實作（WP3B.2：`test_magic_missile` 10 項——基礎 1 發、兩發 ±12° 鎖定同一隻、間隔與 90° 上限、先直飛再轉向、各種距離 4 發全中、橫移目標全中、目標死後不轉向；`test_basic_passives` 10 項——預設關閉、橫掃 0～3 級的精確傷害、背後與射程外不受傷、數量卡不重複、維達只算主目標、貫穿魔彈 0～3 級與上限 75%、必定貫穿時穿過一排；牆後不受波及在 `test_line_of_sight`；資料檢查 `test_data_schema.test_passives`；情境 `sw_skills/02_passive_cleave`、`mg_skills/13～15` 的截圖）。主動技能橫掃已移除。橫掃的天賦節點已實作（WP5.7：狂怒第 2 列、3 級；`test_talent_battle.test_cleave`；迴旋刃舞已於 WP6L.4 刪除）；貫穿魔彈的節點已實作（WP5.8：奧術第 2 列、3 級，前置魔力共鳴，`test_talent_mage.test_pierce_passive`；秘法洪流已於 WP6L.4 刪除）；**2026-12-08 修訂中**（M-06 移除迴旋刃舞、秘法洪流 → WP6L.4；M-51 魔力彈同目標衰減 → WP6M.1） |
 | S1.6-08（補充）、S1.5-04（補充） | 重抽可得相同詞條；火矢、冰矢可抽貫穿 | 3B | 抽樣測試 + 截圖 | 強化卡與貫穿已實作（WP3B.1：`test_draft_privileges` 重抽 2000 次、`test_mg_skills` 貫穿直線／牆後／不在線上；截圖 `mg_skills`）；一般神祇卡的重抽已實作（WP3B.3：`test_god_blessings` 重抽 2000 次都是同一位、原詞條約一半；截圖 `blessings_ui/04_after_reroll`） |
 | 03-formulas 第 11 節 | 本局經驗曲線校正（預設約 1:10 Lv.5、災主時約 Lv.30；×3 約 1:10 Lv.10） | 3 | bot 模擬 | 預設難度已驗證（WP3.7：`test_bot_run` 兩職業 Lv.5 在 50～100 秒、災主登場時 Lv.26～34，實測 70.8／73.5 秒、Lv.29）；×3 未達標（Lv.10 約 98～131 秒，待審稿第 29 項） |
 | D-06（修訂）、D-08（修訂）、D-16 | 髮型各 4 種；資產來源與授權、預算 | 7、8 | 文件 + 授權表 | 文件已改（2026-11-14；2026-11-28 D-08 補修訂、Tripo 預算重算【提案】，`05-art-direction.md` 第 4 節）；實作在階段 7、8 |
@@ -202,11 +202,11 @@
 | M-03 | 法杖可以持盾 | A | 6L.3 | 已實作（法杖拿掉 `blocks_shield`、鳶盾不限職業；`test_save_repository.test_legacy_rework_migrates_on_load`、`test_gear_item`；情境 `legacy_rework`） |
 | M-04 | 5 套主線裝備 | A：第 1 套 Tier 範圍；B：第 2～5 套 | 6N.4 | 未開始 |
 | M-05 | 普攻二重詠唱 | A | 6M.1 | 未開始 |
-| M-06 | 移除兩個多餘金框 | A | 6L.4 | 未開始 |
+| M-06 | 移除兩個多餘金框 | A | 6L.4 | 已實作（刪 `tal_sw_blade_dance`、`tal_mg_arcane_torrent` 與 `pierce_ramp` 管線；天賦配置版本 2；`test_talent_data`、情境 `talent_swordsman`、`talent_mage`） |
 | M-07 | 挑釁 0.5 | A | 6M.4 | 未開始 |
-| M-08 | 移除馬格尼 | A | 6L.4 | 未開始 |
-| M-09 | 移除穆斯貝爾之子 | A | 6L.4 | 未開始 |
-| M-10 | 移除芙蕾雅 | A | 6L.4 | 未開始 |
+| M-08 | 移除馬格尼 | A | 6L.4 | 已實作（`GodShield` 刪除，護盾管線保留：`test_run_shield`；`test_gods` 計數、情境 `gods_showcase`） |
+| M-09 | 移除穆斯貝爾之子 | A | 6L.4 | 已實作（`GodRingWall` 與火牆的分支刪除；`test_gods`、情境 `gods_showcase`） |
+| M-10 | 移除芙蕾雅 | A | 6L.4 | 已實作（`GodKillHeal` 刪除；`test_gods`、情境 `gods_showcase`） |
 | M-11 | 蘇爾特移到嗜血連斬 | A | 6M.6 | 未開始 |
 | M-12 | 維達移到盾牌猛擊 | A | 6M.6 | 未開始 |
 | M-13 | 提爾 | A | 6M.6 | 未開始 |

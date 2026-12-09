@@ -662,20 +662,6 @@
 			]
 		},
 		{
-			"id": "tal_sw_blade_dance",
-			"name": "迴旋刃舞",
-			"desc": "橫掃的扇形變成整圈，波及傷害再 +10%",
-			"class": "swordsman",
-			"branch": "sw_fury",
-			"row": 7,
-			"col": 4,
-			"max": 1,
-			"frame": "core",
-			"requires": "tal_sw_cleave",
-			"weapon": "",
-			"effects": [{"type": "keystone", "keystone": "blade_dance", "arc_deg": 360.0, "ratio_bonus": 0.1}]
-		},
-		{
 			"id": "tal_sw_sturdy",
 			"name": "強健體魄",
 			"desc": "最大 HP +%s",

@@ -19,7 +19,7 @@
 	"range": 11.0,
 	"is_basic_skill": false,
 	"affix_pool": ["damage", "cooldown", "targets"],
-	"god": "god_freyja",
+	"god": "",
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "c8e0ff",
 	"params": {"count": 5, "chain_range": 5.0, "falloff": 0.85},

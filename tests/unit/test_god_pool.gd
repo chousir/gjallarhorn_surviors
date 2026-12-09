@@ -42,10 +42,8 @@ func test_candidates_only_for_owned_skills() -> void:
 	assert_eq(_god_ids(), PackedStringArray(["god_vidar"]), "一開始只有普攻的神祇")
 	_battle.learn_skill(GameData.get_skill("sw_bash"))
 	_battle.learn_skill(GameData.get_skill("sw_endure"))
-	assert_eq(
-		_god_ids(), PackedStringArray(["god_magni", "god_tyr", "god_vidar"]), "學了狂擊、霸體才出提爾與馬格尼"
-	)
-	# 效果還沒實作的神祇不出現（目前 15 位都已實作，所以用一筆不認得的效果來驗證這條規則）。
+	assert_eq(_god_ids(), PackedStringArray(["god_tyr", "god_vidar"]), "學了狂擊才出提爾；霸體沒有神祇")
+	# 效果還沒實作的神祇不出現（目前 12 位都已實作，所以用一筆不認得的效果來驗證這條規則）。
 	var table: Dictionary[String, Dictionary] = {}
 	for god_id: String in GameData.gods:
 		table[god_id] = GameData.gods[god_id]
@@ -53,7 +51,7 @@ func test_candidates_only_for_owned_skills() -> void:
 		"id": "god_tyr", "skill": "sw_bash", "class": "swordsman", "effect": "not_implemented_yet"
 	}
 	_battle.god_table = table
-	assert_eq(_god_ids(), PackedStringArray(["god_magni", "god_vidar"]), "效果還沒實作的神祇不進卡池")
+	assert_eq(_god_ids(), PackedStringArray(["god_vidar"]), "效果還沒實作的神祇不進卡池")
 	_setup("mage")
 	assert_eq(_god_ids(), PackedStringArray([]), "魔力彈沒有神祇")
 	_battle.learn_skill(GameData.get_skill("mg_fire_ball"))

@@ -1,6 +1,6 @@
 extends "res://tests/fixtures/baseline_test.gd"
 ## 天賦在戰鬥中的效果（07-talents.md 第 3、4 節）：沒有天賦時照舊用暫用的解鎖與被動、數值修正、
-## 綠框解鎖卡池、武器限制（M1）、橫掃與迴旋刃舞、技能的天賦詞條（M3）、命中效果加成（M4）、
+## 綠框解鎖卡池、武器限制（M1）、橫掃、技能的天賦詞條（M3）、命中效果加成（M4）、
 ## 普攻的冷卻點數與傷害、殘血與霸體期間的條件式修正（M2）、血怒、堅城、破陣。
 ## TalentLoadout.build 不檢查加點規則（規則在 test_talent_tree），所以這裡直接給配點。
 ## 劍士用正式的職業資料與初始裝備（單手劍 + 鳶盾）。
@@ -96,14 +96,11 @@ func test_weapon_restriction() -> void:
 	assert_eq(no_shield.unlocked_skills.size(), 0, "沒持盾時盾牌猛擊不進卡池（R6）")
 
 
-## 橫掃（SX-14）由天賦給（扇形 40°）；迴旋刃舞把扇形變整圈、波及 +10%。
-func test_cleave_and_blade_dance() -> void:
+## 橫掃（SX-14）由天賦給（扇形 40°）。
+func test_cleave() -> void:
 	_apply({"tal_sw_swift_cut": 5, "tal_sw_cleave": 2})
 	assert_almost_eq(_battle.attack.cleave_ratio, 0.6, EPSILON)
 	assert_almost_eq(_battle.attack.cleave_half_arc, deg_to_rad(20.0), EPSILON)
-	_apply({"tal_sw_swift_cut": 5, "tal_sw_cleave": 3, "tal_sw_blade_dance": 1})
-	assert_almost_eq(_battle.attack.cleave_ratio, 0.9, EPSILON)
-	assert_almost_eq(_battle.attack.cleave_half_arc, PI, EPSILON, "整圈")
 	_apply({})
 	assert_eq(_battle.attack.cleave_ratio, 0.0, "拿掉天賦就沒有橫掃")
 

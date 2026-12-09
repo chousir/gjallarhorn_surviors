@@ -616,7 +616,7 @@ data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神
 | `gods[].skill` | 字串 | 轉化神祇：轉化的技能 ID。 |  |  |  |  |
 | `gods[].class` | 選項 | 轉化神祇：職業。 |  | `swordsman`、`mage` |  |  |
 | `gods[].classes` | 陣列 | 一般神祇：出現在哪些職業。 |  |  |  |  |
-| `gods[].effect` | 選項 | 轉化神祇的效果種類（game/gods/ 的腳本）。 |  | `crit`、`burning_ground`、`nth_hit_shock`、`params`、`reflect`、`shield`、`low_hp_frenzy`、`ring_wall`、`second_blast`、`shatter`、`pulse`、`chain`、`kill_heal` |  |  |
+| `gods[].effect` | 選項 | 轉化神祇的效果種類（game/gods/ 的腳本）。 |  | `crit`、`burning_ground`、`nth_hit_shock`、`params`、`reflect`、`low_hp_frenzy`、`second_blast`、`shatter`、`pulse`、`chain` |  |  |
 | `gods[].values` | 物件 | 效果的數值：名稱 → [基礎值, 每精煉 +n]。 |  |  | 基礎值決定拿到時的強度，第二個數字決定精煉（重複拿到）的成長。 |  |
 | `gods[].text` | 陣列 | 說明文字依序要填的數值：[values 的名稱, 格式]；格式 percent、number、int。 |  |  |  |  |
 | `gods[].param_add` | 物件 | effect = params：技能參數 → 加上哪個 values。 |  |  |  |  |

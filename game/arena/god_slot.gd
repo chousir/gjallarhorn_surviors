@@ -28,7 +28,6 @@ static func clear(battle: Battle) -> void:
 		var skill: SkillInstance = battle.skills.get_skill(battle.god.skill_id)
 		if skill != null:
 			skill.god = null
-		battle.run.shield = 0.0
 		battle.god = null
 	for god_id: String in battle.blessings.order:
 		battle.stats.block.remove_by_source(RunBlessings.SOURCE_PREFIX + god_id)

@@ -1,11 +1,11 @@
 extends AutoTestScenario
 ## talent_mage（S1.3-01～10、SX-16；07-talents.md 第 7、9 節）：魔法師的天賦頁、武器限制的標籤、
-## 兩個奧術金框、選圖介面的起手技能、遠征套用。
-## 1. 測試角色（魔法師、Job Lv.36、起手的橡木杖）進入主城 → C → 天賦頁：三條分支、剩餘 36 點。
-## 2. 奧術分支：魔力共鳴 5 → 貫穿魔彈 3、連鎖閃電、疊詠 3 → 奧能過載、秘法洪流，共 36 點；
+## 奧術金框、選圖介面的起手技能、遠征套用。
+## 1. 測試角色（魔法師、Job Lv.35、起手的橡木杖）進入主城 → C → 天賦頁：三條分支、剩餘 35 點。
+## 2. 奧術分支：魔力共鳴 5 → 貫穿魔彈 3、連鎖閃電、疊詠 3 → 奧能過載，共 35 點；
 ##    沒點的法杖之道標「限法杖」。確定 → 角色檔已存。
 ## 3. 選圖介面：起手技能列 = 3 個基礎技能 + 連鎖閃電（已學會的綠框）；預選火矢（職業預設）；點連鎖閃電。
-## 4. 出發 → 遠征：技能欄第 1 格是連鎖閃電、卡池的綠框只有連鎖閃電、貫穿魔彈 50%、秘法洪流、
+## 4. 出發 → 遠征：技能欄第 1 格是連鎖閃電、卡池的綠框只有連鎖閃電、貫穿魔彈 50%、
 ##    奧能過載生效；角色檔記住起手技能。
 ## 存檔放在 user://autotest_save/talent_mage，每次先清空。
 
@@ -13,9 +13,9 @@ const SAVE_ROOT: String = "user://autotest_save/talent_mage"
 const SETTLE_FRAMES: int = 3
 const ASHEN: String = "map_ashen_marches"
 const NAME: String = "希爾德天賦"
-const JOB_LEVEL: int = 36
+const JOB_LEVEL: int = 35
 const EPSILON: float = 0.0001
-## 36 點：奧術第 1～6 列 34 點 + 兩個金框。
+## 35 點：奧術第 1～6 列 34 點 + 金框奧能過載。
 const ALLOCATION: Array[Array] = [
 	["tal_mg_focus", 5],
 	["tal_mg_mana_echo", 5],
@@ -28,7 +28,6 @@ const ALLOCATION: Array[Array] = [
 	["tal_mg_twin_chant", 3],
 	["tal_mg_bolt_study", 3],
 	["tal_mg_overload", 1],
-	["tal_mg_arcane_torrent", 1],
 ]
 
 var _hub: Hub
@@ -95,7 +94,7 @@ func _open_page() -> void:
 	var page: TalentPage = _page()
 	check(page.visible and not panel.placeholder_page.visible, "魔法師的天賦頁已開放")
 	check_equal(Array(page.tree.branches), ["mg_fire", "mg_frost", "mg_arcane"], "三條分支")
-	check_equal(page.node_buttons.size(), 52, "52 個節點")
+	check_equal(page.node_buttons.size(), 51, "51 個節點")
 	check_equal(page.remaining(), JOB_LEVEL, "剩餘 = Job 等級")
 	check_equal(page.weapon_class, "staff", "穿著橡木杖")
 	await move_mouse(page.node_buttons["tal_mg_wildfire"].get_global_rect().get_center())
@@ -114,12 +113,12 @@ func _arcane_branch() -> void:
 			var reason: String = page.raise_node(str(entry[0]))
 			if not check(reason.is_empty(), "加點 %s：%s" % [entry[0], reason]):
 				return
-	check_equal(page.remaining(), 0, "36 點用完")
+	check_equal(page.remaining(), 0, "35 點用完")
 	check(page.tag_text("tal_mg_staff_way") == tr("UI_TALENT_WEAPON_STAFF"), "沒點的法杖之道：限法杖")
 	check(page.confirm(), "確定")
 	var repo: SaveRepository = SaveRepository.new(SAVE_ROOT, GameData.get_balance_section("save"))
 	var saved: Dictionary = repo.load_character(_character_id)
-	check_equal(int(TalentTree.talents_of(saved).get("tal_mg_arcane_torrent", 0)), 1, "角色檔：秘法洪流")
+	check_equal(int(TalentTree.talents_of(saved).get("tal_mg_overload", 0)), 1, "角色檔：奧能過載")
 	await wait_seconds(0.2)
 	await screenshot("02_arcane")
 	await tap_action(&"pause")
@@ -159,7 +158,6 @@ func _expedition() -> void:
 		check_equal(battle.skills.skills[0].level, 1, "等級 1")
 	check_equal(Array(battle.draft_context().unlocked), ["mg_chain_lightning"], "卡池的綠框只有連鎖閃電")
 	check(absf(battle.attack.pierce_bonus - 0.5) < EPSILON, "貫穿魔彈 3 級（50%）")
-	check(absf(battle.attack.pierce_ramp - 0.25) < EPSILON, "秘法洪流")
 	check(battle.talents.has_keystone(TalentRuntime.KEYSTONE_OVERLOAD), "奧能過載")
 	check(battle.talents.inactive.is_empty(), "遠征：配點全部生效")
 	var repo: SaveRepository = SaveRepository.new(SAVE_ROOT, GameData.get_balance_section("save"))

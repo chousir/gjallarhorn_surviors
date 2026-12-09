@@ -27,7 +27,7 @@ func add(skill: SkillInstance, center: Vector2, direction: Vector2) -> void:
 	add_segment(skill, center - along * half_length, center + along * half_length)
 
 
-## 直接指定兩端的一段火牆（神祇穆斯貝爾之子：多段圍成一圈）。
+## 直接指定兩端的一段火牆。
 func add_segment(skill: SkillInstance, start: Vector2, end: Vector2) -> void:
 	starts.append(start)
 	ends.append(end)

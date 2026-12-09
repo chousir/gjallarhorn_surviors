@@ -13,14 +13,7 @@ const FRAMES: PackedStringArray = ["normal", "skill", "core"]
 const WEAPONS: PackedStringArray = ["", "one_hand_sword", "two_hand_sword", "shield", "staff"]
 const TYPES: PackedStringArray = ["stat", "skill", "passive", "skill_affix", "on_hit", "keystone"]
 const KEYSTONES: PackedStringArray = [
-	"break_formation",
-	"blood_rage",
-	"blade_dance",
-	"citadel",
-	"wildfire",
-	"shatter",
-	"overload",
-	"arcane_torrent"
+	"break_formation", "blood_rage", "citadel", "wildfire", "shatter", "overload"
 ]
 const KINDS: PackedStringArray = ["flat", "add_pct"]
 const CONDITIONS: PackedStringArray = ["low_hp", "buff:sw_endure"]

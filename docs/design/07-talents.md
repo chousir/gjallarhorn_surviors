@@ -420,7 +420,7 @@ M1～M4 是 WP5.7 已經做好的，魔法師大部分節點直接用。新的�
 | M2 條件式修正 | `stat` 效果的 `condition`（`low_hp`、`buff:<技能 ID>`），由 `TalentRuntime.step` 依條件加減 | `test_low_hp_condition`、`test_endure_condition` |
 | M3 技能的天賦詞條 | `SkillInstance.talent_affixes`、`BasicAttack.talent_affixes`（`affix()` 相加，不算升級卡張數） | `test_skill_affixes`、`test_basic_attack_talents` |
 | M4 命中效果加成 | `TalentLoadout.patch_skill_data`（`learn_skill` 時複製技能資料再改） | `test_on_hit_bonuses` |
-| K1～K4 金框 | `game/combat/talent_runtime.gd`（破陣 `before_release`、血怒 `rage_steps_for`、堅城）；迴旋刃舞在 `Battle.apply_talents` 改橫掃的角度與倍率 | `test_break_formation*`、`test_blood_rage`、`test_citadel`、`test_cleave_and_blade_dance` |
+| K1～K4 金框 | `game/combat/talent_runtime.gd`（破陣 `before_release`、血怒 `rage_steps_for`、堅城）；迴旋刃舞已刪（WP6L.4） | `test_break_formation*`、`test_blood_rage`、`test_citadel`、`test_cleave` |
 | 第 5 節介面 | `ui/character/talent_page.gd`（角色面板的「天賦」分頁） | 情境 `talent_swordsman` |
 | 說明文字 | 翻譯 `TAL_<ID>_NAME`／`_DESC`，`%s` 由 `TalentText.fill` 依效果順序填 | `test_talent_data.test_strings_exist` |
 
@@ -435,7 +435,7 @@ WP5.8 的對照：
 | K6 碎冰 | `HitLog.frozen_crit_multiplier`（= 爆擊傷害倍率；凍結中的怪沒爆擊的直接命中改成爆擊） | `test_shatter` |
 | K5 燎原 | `TalentRuntime.after_hits`（`Battle.step` 在神祇之後、結算之前呼叫；死掉的怪這一步還讀得到燃燒） | `test_wildfire`、`test_wildfire_needs_burn` |
 | K7 奧能過載 | `TalentRuntime.after_release`（`SkillCaster._release` 進入冷卻後） | `test_overload`、`test_overload_on_release` |
-| K8 秘法洪流 | `ProjectileManager.pierce_ramps`（`set_last_pierce` 的第二個參數）、`BasicAttack.pierce_ramp`（`Battle.apply_talents` 設） | `test_arcane_torrent` |
+| K8 秘法洪流 | 已刪（WP6L.4，M-06；`pierce_ramp` 管線一併拿掉） | — |
 | 第 9 節起手技能 | `core/talents/start_skill.gd`（`StartSkill`：`options`、`options_for_character`、`resolve`、`castable`，卡池的 `DraftPool._castable` 也用它）；角色檔 `start_skill`；`data/classes/` 的 `default_start_skill`；`ExpeditionPanel.set_start_skills`／`choose_start_skill`；`Session.start_expedition` 的第 3 個參數；`Arena.resolve_start_skill`、`Arena.default_start_skill`（情境基底設 false）、命令列 `--start-skill=`；`BotRun.create` 的 `start_skill` | `test_start_skill`、情境 `talent_mage` |
 
 ## 9. 出發前選起手技能（2026-11-22 定案，WP5.8 實作）

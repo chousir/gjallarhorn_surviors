@@ -25,7 +25,7 @@
 					"classes": {"description": "一般神祇：出現在哪些職業。", "type": "array", "items": {"enum": ["swordsman", "mage"]}},
 					"effect": {
 						"description": "轉化神祇的效果種類（game/gods/ 的腳本）。",
-						"enum": ["crit", "burning_ground", "nth_hit_shock", "params", "reflect", "shield", "low_hp_frenzy", "ring_wall", "second_blast", "shatter", "pulse", "chain", "kill_heal"]
+						"enum": ["crit", "burning_ground", "nth_hit_shock", "params", "reflect", "low_hp_frenzy", "second_blast", "shatter", "pulse", "chain"]
 					},
 					"values": {
 						"description": "效果的數值：名稱 → [基礎值, 每精煉 +n]。",

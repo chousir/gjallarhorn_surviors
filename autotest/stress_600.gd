@@ -30,7 +30,7 @@ extends AutoTestScenario
 ## - --loot=on：開啟碎銀、磁鐵與烤肉的掉落（正式遊玩的設定；寶箱由菁英掉落，這裡沒有菁英），
 ##   量測拾取物多一倍的成本。預設關閉。
 ## - --talents=on：套用一組魔法師天賦（STRESS_TALENTS：依目標狀態增傷 M5 三種、碎冰、燎原、
-##   秘法洪流、貫穿魔彈），量測每一下命中多看目標狀態、燃燒擴散的成本；搭配 --statuses=on 才有狀態可看。
+##   貫穿魔彈），量測每一下命中多看目標狀態、燃燒擴散的成本；搭配 --statuses=on 才有狀態可看。
 ##   預設關閉。
 ## - --mob-skills=on：每種一般怪都帶上 MOB_SKILLS（衝撞、重擊、遠程射擊；原本就有的不重複），
 ##   量測技能分派、預警範圍與敵方投射物的成本。重擊改成打玩家的位置、在射程內就放，
@@ -76,7 +76,6 @@ const STRESS_TALENTS: Dictionary = {
 	"tal_mg_shatter": 1,
 	"tal_mg_wildfire": 1,
 	"tal_mg_pierce": 3,
-	"tal_mg_arcane_torrent": 1,
 }
 ## --mob-skills=on 時每種一般怪加上的技能（data/monsters/abilities.json，可帶參數覆寫）。
 const MOB_SKILLS: Array = ["charge", {"id": "slam", "target": "player", "range": 8.0}, "shoot"]

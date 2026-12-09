@@ -19,7 +19,7 @@
 	"range": 6.0,
 	"is_basic_skill": false,
 	"affix_pool": ["cooldown", "duration"],
-	"god": "god_magni",
+	"god": "",
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "d4af37",
 	"params": {

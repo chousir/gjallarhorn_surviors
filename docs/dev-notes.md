@@ -103,7 +103,7 @@
 - **資料檔**：載入在 `core/data/data_loader.gd`，規則寫在 `data/README.md`。新增一類資料要在 `DataLoader` 加欄位、`GameData.load_from` 複製、`tools/dump_game_data.gd` 的 `FIELDS` 加名稱；有 `name` 的話在 `tools/data_strings.gd` 加鍵的對應。改資料結構前後用 `dump_game_data.gd` 傾印比對，證明數字沒變。
 - **寶箱落點**只檢查「半徑 0.8 放得下」，連通靠 `MapRules`（沒有封閉區域）。
 - **追蹤彈**：`set_last_homing` 的係數 > 0 時要大於 1 + 目標速度 ÷ 彈速才收得攏；加寬張角或直飛比例時一起調 `lifetime_slack`。
-- **護盾**：`GodShield.step` 在霸體不生效時把護盾清成 0；之後若有別的護盾來源要決定怎麼並存。
+- **護盾**：`RunState.shield` 目前沒有來源（馬格尼已刪）；換神祇、拿掉神祇都不清掉護盾。加護盾來源時要決定什麼時候消失、多個來源怎麼並存。
 - **軟碰撞**：核心距離對參數與處理順序很敏感，調參數後重跑 `test_crowd_pressure` 看餘裕；`EnemyManager` 的下一個最佳化點是成對迴圈。
 - **新增「波及」類命中**（不該觸發神祇的）：`strike` 之後呼叫 `hits.mark_splash()`。
 - **受傷統計**：敵方投射物（`HostileProjectiles.fire` 的 `source`）與預警範圍（`Hazard.source`）都帶 `DamageTakenLog` 的來源 ID；新的傷害玩家的方式也要帶，否則不會出現在「受到的傷害」頁。

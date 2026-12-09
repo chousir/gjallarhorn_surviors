@@ -26,7 +26,7 @@ var xp_to_next: float = 0.0
 var base_max_hp: float = 0.0
 var max_hp: float = 0.0
 var hp: float = 0.0
-## 護盾（神祇馬格尼，03-formulas.md 第 14.2 節）：先於 HP 吸收傷害。沒有來源時永遠是 0。
+## 護盾（03-formulas.md 第 14.2 節）：先於 HP 吸收傷害。沒有來源時永遠是 0。
 var shield: float = 0.0
 ## 已進行的時間（秒）；死亡後停止。
 var elapsed: float = 0.0

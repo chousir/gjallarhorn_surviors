@@ -153,12 +153,12 @@ func test_implemented_gods_per_class() -> void:
 		if GodModifier.is_implemented(data):
 			var class_id: String = str(data.get("class", ""))
 			counts[class_id] = int(counts.get(class_id, 0)) + 1
-	assert_eq(int(counts.get("swordsman", 0)), 7, "劍士 7 位")
-	assert_eq(int(counts.get("mage", 0)), 8, "魔法師 8 位")
+	assert_eq(int(counts.get("swordsman", 0)), 6, "劍士 6 位")
+	assert_eq(int(counts.get("mage", 0)), 6, "魔法師 6 位")
 	for data: Dictionary in _transform_gods():
 		assert_true(GodModifier.is_implemented(data), "%s 已實作" % data["id"])
-	assert_eq(_transform_gods().size(), 15, "轉化神祇 15 位")
-	assert_eq(GameData.gods.size(), 24, "加上 6 位一般神祇（另見 test_god_blessings）與 3 位雙效神祇")
+	assert_eq(_transform_gods().size(), 12, "轉化神祇 12 位")
+	assert_eq(GameData.gods.size(), 21, "加上 6 位一般神祇（另見 test_god_blessings）與 3 位雙效神祇")
 
 
 ## 雙效神祇（SX-30）：三位、各兩個詞條；卡池行為在 test_fortune_gods。
@@ -534,22 +534,3 @@ func test_thor_thunderstorm_chains() -> void:
 	_battle.god.refine = 0
 	_run(4.0)
 	assert_gt((_battle.god as GodChain).chains, 2, "實戰中連鎖")
-
-
-func test_freyja_heals_on_chain_kill() -> void:
-	_setup(MAGE)
-	_silence_basic()
-	_with_god("mg_chain_lightning")
-	var index: int = _dummy(Vector2(6.0, 0.0))
-	var alive: int = _dummy(Vector2(8.0, 0.0))
-	_battle.run.hp = 10.0
-	_battle.enemies.hp[index] = 1.0
-	_hit(index, 10.0, "mg_chain_lightning")
-	assert_almost_eq(_battle.run.hp, 10.0 + _battle.run.max_hp * 0.015, EPSILON, "擊殺回復最大 HP 1.5%")
-	_hit(alive, 10.0, "mg_chain_lightning")
-	assert_almost_eq(_battle.run.hp, 10.0 + _battle.run.max_hp * 0.015, EPSILON, "沒打死不回復")
-	_battle.god.refine = 10
-	var before: float = _battle.run.hp
-	_battle.enemies.hp[alive] = 1.0
-	_hit(alive, 10.0, "mg_chain_lightning")
-	assert_almost_eq(_battle.run.hp - before, _battle.run.max_hp * 0.03, EPSILON, "精煉 10：3%")

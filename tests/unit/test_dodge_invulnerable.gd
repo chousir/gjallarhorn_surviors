@@ -1,6 +1,6 @@
 extends GutTest
 ## 閃避的無敵時間（SX-37，03-formulas.md 第 25 節）在 Battle 的承傷：接觸、敵方投射物、預警、地圖危險
-## （礦車、落石）、持續傷害都不扣 HP、不扣護盾、不記受傷統計、不顯示、不算被打中（神祇馬格尼不轉護盾）；
+## （礦車、落石）、持續傷害都不扣 HP、不扣護盾、不記受傷統計、不顯示、不算被打中；
 ## 定身、緩速照樣上身，持續傷害不上身；海姆達爾的反傷照常。每一種來源都有不無敵的對照組。
 ## 無敵用 PlayerMotor.invulnerable_left 直接設定（時間長短在 test_player_dodge）；元素與異常狀態寫在測試裡。
 
@@ -262,19 +262,6 @@ func test_shield_and_proving_invincible() -> void:
 	assert_eq(_battle.hostile.total_hits, 1, "投射物打到玩家")
 	assert_almost_eq(_battle.run.shield, 30.0, EPSILON, "護盾沒被吃掉")
 	_assert_untouched(taken, "試煉場")
-
-
-## 馬格尼：霸體期間被打也不轉護盾（沒有實際扣到 HP）。
-func test_magni_gets_nothing() -> void:
-	_setup(true)
-	var endure: SkillInstance = _battle.learn_skill(GameData.get_skill("sw_endure"))
-	assert_true(_battle.add_god(str(GameData.get_skill("sw_endure").get("god", ""))), "取得馬格尼")
-	_battle.god.on_attach(_battle)
-	endure.effect_remaining = 6.0
-	_spawn_attacker(Vector2(1.0, 0.0))
-	_run(2.0)
-	assert_almost_eq((_battle.god as GodShield).granted, 0.0, EPSILON, "沒有轉護盾")
-	assert_almost_eq(_lost(), 0.0, EPSILON, "不扣 HP")
 
 
 ## 海姆達爾：被挑釁的怪打玩家，無敵時照樣反傷（03-formulas.md 第 14.2 節「含玩家無敵時」）。

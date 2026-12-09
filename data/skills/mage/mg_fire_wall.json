@@ -19,7 +19,7 @@
 	"range": 10.0,
 	"is_basic_skill": false,
 	"affix_pool": ["damage", "cooldown", "area", "duration"],
-	"god": "god_muspel",
+	"god": "",
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "ff5a10",
 	"params": {

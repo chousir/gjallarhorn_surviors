@@ -13,3 +13,16 @@ tal_sw_long_haft
 tal_sw_spear_thrust
 tal_sw_thrust_study
 tal_mg_rune_way
+# WP6L.4（M-06、M-08～M-10）
+tal_sw_blade_dance
+tal_mg_arcane_torrent
+blade_dance
+arcane_torrent
+pierce_ramp
+god_magni
+god_muspel
+god_freyja
+ring_wall
+GodShield
+GodRingWall
+GodKillHeal

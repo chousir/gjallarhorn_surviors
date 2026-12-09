@@ -8,7 +8,7 @@ extends RefCounted
 ## 魔法師（07-talents.md 7.6）：
 ## - 燎原（K5）：燃燒中的怪死亡時，燃燒跳到半徑 radius 內最近的 targets 隻看得到的怪（after_hits）。
 ## - 奧能過載（K7）：每施放一次主動技能，其他主動技能的剩餘冷卻各減 cooldown_refund 秒（after_release）。
-## - 碎冰（K6）與秘法洪流（K8）不需要每步處理：由 Battle.apply_talents／refresh_stats 設到 HitLog 與普攻。
+## - 碎冰（K6）不需要每步處理：由 Battle.apply_talents／refresh_stats 設到 HitLog。
 ## 每一步由 Battle.step 呼叫 step()：狀態（條件、血怒的份數、護甲）沒變時什麼都不做，變了才整批換掉
 ## 來源 talent_live 的修正。這些修正都不影響最大 HP，所以不必重算 HP。不依賴場景樹。
 
@@ -19,7 +19,6 @@ const KEYSTONE_CITADEL: String = "citadel"
 const KEYSTONE_WILDFIRE: String = "wildfire"
 const KEYSTONE_SHATTER: String = "shatter"
 const KEYSTONE_OVERLOAD: String = "overload"
-const KEYSTONE_TORRENT: String = "arcane_torrent"
 ## 份數計算的容許誤差（HP 剛好 90% 時算 1 份）。
 const EPSILON: float = 0.000001
 

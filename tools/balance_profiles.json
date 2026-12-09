@@ -42,7 +42,7 @@
 				["tal_sw_berserk_roar", 1], ["tal_sw_swift_cut", 5], ["tal_sw_cleave", 3], ["tal_sw_heavy_edge", 2],
 				["tal_sw_blood_flurry", 1], ["tal_sw_whirl_study", 3], ["tal_sw_hawk_eye", 5], ["tal_sw_back_to_wall", 3],
 				["tal_sw_flurry_study", 3], ["tal_sw_drink_blood", 3], ["tal_sw_gale", 2], ["tal_sw_frenzy", 3],
-				["tal_sw_blade_dance", 1], ["tal_sw_heavy_edge", 5], ["tal_sw_rend", 3], ["tal_sw_blood_harvest", 3],
+				["tal_sw_blood_rage", 1], ["tal_sw_heavy_edge", 5], ["tal_sw_rend", 3], ["tal_sw_blood_harvest", 3],
 				["tal_sw_roar_echo", 2], ["tal_sw_fleet_step", 2]
 			]
 		},
@@ -98,7 +98,7 @@
 				["tal_mg_chain_lightning", 1], ["tal_mg_mana_echo", 5], ["tal_mg_bolts_study", 5], ["tal_mg_pierce", 3],
 				["tal_mg_thunderstorm", 1], ["tal_mg_quick_mind", 2], ["tal_mg_arc", 3], ["tal_mg_chain_study", 3],
 				["tal_mg_storm_study", 3], ["tal_mg_twin_chant", 3], ["tal_mg_storm_field", 2], ["tal_mg_bolt_study", 1],
-				["tal_mg_arcane_torrent", 1], ["tal_mg_bolt_study", 3], ["tal_mg_arcane_sigil", 3], ["tal_mg_host_array", 1],
+				["tal_mg_overload", 1], ["tal_mg_bolt_study", 3], ["tal_mg_arcane_sigil", 3], ["tal_mg_host_array", 1],
 				["tal_mg_focus", 5], ["tal_mg_quick_mind", 3]
 			]
 		}

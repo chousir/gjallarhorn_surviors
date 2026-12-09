@@ -44,7 +44,7 @@ func fire(battle: Battle, skill: SkillInstance, target: int, at: Vector2) -> voi
 			skill.element
 		)
 		if fired and (pierce > 0.0 or sure > 0):
-			battle.projectiles.set_last_pierce(pierce, 0.0, sure)
+			battle.projectiles.set_last_pierce(pierce, sure)
 		if fired and not homing_targets.is_empty():
 			battle.projectiles.set_last_homing(
 				_homing_uid(battle, homing_targets, k), skill.param("turn_rate")

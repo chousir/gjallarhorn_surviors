@@ -1,7 +1,7 @@
 extends "res://tests/fixtures/baseline_test.gd"
 ## 魔法師天賦在戰鬥中的效果（07-talents.md 第 7 節）：數值修正、武器限制（法杖、符文書）、
 ## 命中效果加成（M4，含「原本沒有凍結的暴風雪追加一筆」與負的緩速倍率）、技能的天賦詞條（M3）、
-## 貫穿魔彈、依目標狀態的增傷（M5）、碎冰（K6）、奧能過載（K7）、燎原（K5）、秘法洪流（K8）。
+## 貫穿魔彈、依目標狀態的增傷（M5）、碎冰（K6）、奧能過載（K7）、燎原（K5）。
 ## TalentLoadout.build 不檢查加點規則（規則在 test_talent_tree），所以這裡直接給配點。
 
 const MAGE: String = "mage"
@@ -273,27 +273,6 @@ func test_wildfire_needs_burn() -> void:
 	_strike(dead, 100.0)
 	_battle.talent_runtime.after_hits(_battle)
 	assert_eq(_battle.talent_runtime.wildfire_spreads, 0)
-
-
-## 秘法洪流（K8）：魔力彈每貫穿一隻，之後的命中傷害 +25%（累加）。
-func test_arcane_torrent() -> void:
-	_apply({"tal_mg_arcane_torrent": 1})
-	assert_almost_eq(_battle.attack.pierce_ramp, 0.25, EPSILON)
-	_apply({})
-	assert_eq(_battle.attack.pierce_ramp, 0.0, "拿掉金框")
-	var targets: Array[int] = []
-	for x: float in [3.0, 6.0, 9.0]:
-		targets.append(_dummy(Vector2(x, 10.0)))
-	var projectiles: ProjectileManager = _battle.projectiles
-	projectiles.fire(Vector2(0.0, 10.0), Vector2.RIGHT, 20.0, 0.25, 100.0, 14.0, "mg_basic")
-	projectiles.set_last_pierce(1.0, 0.25)
-	_battle.hits.clear()
-	for k: int in 60:
-		projectiles.step(1.0 / 60.0, _battle.enemies, _battle.hits)
-	assert_eq(_battle.hits.size(), 3)
-	assert_almost_eq(_battle.hits.amounts[0], 100.0, EPSILON)
-	assert_almost_eq(_battle.hits.amounts[1], 125.0, EPSILON)
-	assert_almost_eq(_battle.hits.amounts[2], 150.0, EPSILON)
 
 
 static func _find(list: Variant, status: String) -> Dictionary:

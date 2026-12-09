@@ -216,7 +216,7 @@ func _shoot(battle: Battle, chance: float, sure: int) -> void:
 	battle.combat_enabled = false
 	battle.player_damage_enabled = false
 	battle.projectiles.fire(Vector2(0.5, 0.0), Vector2.RIGHT, 8.0, 0.2, 1.0, 30.0, "test_bolt")
-	battle.projectiles.set_last_pierce(chance, 0.0, sure)
+	battle.projectiles.set_last_pierce(chance, sure)
 	for k: int in 300:
 		battle.step(DELTA, ViewFrame.from_rect(VIEW))
 
@@ -304,7 +304,7 @@ func test_homing_bolt_flies_straight_after_piercing_target() -> void:
 	_battle.combat_enabled = false
 	_battle.player_damage_enabled = false
 	_battle.projectiles.fire(Vector2(0.5, 0.0), Vector2.RIGHT, 8.0, 0.2, 1.0, 30.0, "test_bolt")
-	_battle.projectiles.set_last_pierce(0.0, 0.0, 1)
+	_battle.projectiles.set_last_pierce(0.0, 1)
 	_battle.projectiles.set_last_homing(_battle.enemies.uids[line[0]], 6.0)
 	for k: int in 45:
 		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
