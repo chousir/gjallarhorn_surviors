@@ -216,6 +216,28 @@ func test_account_v3_to_v4_refunds_retired_gear() -> void:
 	assert_true(migrator.notices.is_empty(), "也不再通知")
 
 
+## 第 4 版的帳號檔：熔爐監工卡鑲在護甲上（改到飾品之前合法）→ 退回收藏，飾品上的不動。
+func test_account_v4_to_v5_returns_moved_card() -> void:
+	var catalog: GearCatalog = GearCatalog.from_game_data()
+	var card: String = "card_mini_forge_warden"
+	var armor: String = catalog.bases_for(GearSlots.ARMOR)[0]
+	var ring: String = catalog.bases_for(GearSlots.ACCESSORY)[0]
+	var source: Dictionary = {
+		"version": 4,
+		"cards": {},
+		"gear_storage":
+		[
+			{"uid": 1, "base": armor, "cards": [card]},
+			{"uid": 2, "base": ring, "cards": [card]},
+		],
+	}
+	var result: Dictionary = SaveMigrator.for_kind(SaveSchema.KIND_ACCOUNT).migrate(source)
+	assert_eq(int(result["version"]), 5)
+	assert_eq(int(result["cards"].get(card, 0)), 1, "護甲上的退回收藏")
+	assert_eq(result["gear_storage"][0]["cards"], [""], "護甲的插槽清空")
+	assert_eq(result["gear_storage"][1]["cards"], [card], "飾品上的不動")
+
+
 ## 只有 {"version": 3} 的帳號檔：沒有東西可退，不通知。
 func test_account_v3_to_v4_minimal() -> void:
 	var migrator: SaveMigrator = SaveMigrator.for_kind(SaveSchema.KIND_ACCOUNT)

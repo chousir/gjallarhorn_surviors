@@ -73,6 +73,9 @@ const SKILL_DAMAGE_PREFIX: String = "skill_damage:"
 const KILL_HEAL: StringName = &"kill_heal"
 ## 對某種怪的傷害加成：數值 ID 是 DAMAGE_VS_PREFIX + 目標（data/cards/ 的種族或階級），用 damage_vs() 取得。
 const DAMAGE_VS_PREFIX: String = "damage_vs:"
+## 普攻命中時上 1 層持續傷害的機率（魔物卡片）：數值 ID 是 BASIC_ON_HIT_PREFIX + 狀態（burn、bleed、poison、
+## frostbite）。
+const BASIC_ON_HIT_PREFIX: String = "basic_on_hit:"
 ## 對某種屬性的怪的傷害加成（SX-38，裝備詞條）：DAMAGE_VS_ELEMENT_PREFIX + 屬性 ID，用 damage_vs_element() 取得。
 const DAMAGE_VS_ELEMENT_PREFIX: String = "damage_vs_element:"
 ## 種族與屬性抗性（SX-38，03-formulas.md 第 9 節）：RESIST_RACE_PREFIX + 攻擊方的種族、

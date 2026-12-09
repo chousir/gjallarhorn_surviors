@@ -18,6 +18,7 @@
 				{"id": "evasion", "stat": "evasion_bonus", "min": 0.01, "max": 0.04, "step": 0.001},
 				{"id": "crit", "stat": "crit_bonus", "min": 0.01, "max": 0.04, "step": 0.001},
 				{"id": "crit_damage", "stat": "crit_damage_bonus", "min": 0.05, "max": 0.1, "step": 0.001},
+				{"id": "dot", "stat": "dot_bonus", "min": 0.08, "max": 0.2, "step": 0.001},
 				{"id": "vs_element", "stat": "damage_vs_element", "min": 0.05, "max": 0.1, "step": 0.001, "target": "element"},
 				{"id": "melee_range", "stat": "melee_range_bonus", "min": 0.04, "max": 0.1, "step": 0.001},
 				{"id": "area", "stat": "area_bonus", "min": 0.04, "max": 0.1, "step": 0.001}
@@ -38,6 +39,7 @@
 				{"id": "evasion", "stat": "evasion_bonus", "min": 0.01, "max": 0.04, "step": 0.001},
 				{"id": "crit", "stat": "crit_bonus", "min": 0.01, "max": 0.04, "step": 0.001},
 				{"id": "crit_damage", "stat": "crit_damage_bonus", "min": 0.05, "max": 0.1, "step": 0.001},
+				{"id": "dot", "stat": "dot_bonus", "min": 0.08, "max": 0.2, "step": 0.001},
 				{"id": "vs_element", "stat": "damage_vs_element", "min": 0.05, "max": 0.1, "step": 0.001, "target": "element"},
 				{"id": "area", "stat": "area_bonus", "min": 0.04, "max": 0.1, "step": 0.001}
 			],
@@ -57,6 +59,7 @@
 				{"id": "evasion", "stat": "evasion_bonus", "min": 0.01, "max": 0.04, "step": 0.001},
 				{"id": "crit", "stat": "crit_bonus", "min": 0.01, "max": 0.04, "step": 0.001},
 				{"id": "crit_damage", "stat": "crit_damage_bonus", "min": 0.05, "max": 0.1, "step": 0.001},
+				{"id": "dot", "stat": "dot_bonus", "min": 0.08, "max": 0.2, "step": 0.001},
 				{"id": "vs_element", "stat": "damage_vs_element", "min": 0.05, "max": 0.1, "step": 0.001, "target": "element"},
 				{"id": "area", "stat": "area_bonus", "min": 0.04, "max": 0.1, "step": 0.001}
 			],
@@ -77,7 +80,8 @@
 				{"id": "evasion", "stat": "evasion_bonus", "min": 0.01, "max": 0.04, "step": 0.001},
 				{"id": "def", "stat": "def", "min": 2, "max": 6, "step": 1},
 				{"id": "resist_element", "stat": "resist_element", "min": 0.01, "max": 0.05, "step": 0.001, "target": "element"},
-				{"id": "armor", "stat": "armor", "min": 0.5, "max": 1.5, "step": 0.5}
+				{"id": "armor", "stat": "armor", "min": 0.5, "max": 1.5, "step": 0.5},
+				{"id": "dot", "stat": "dot_bonus", "min": 0.06, "max": 0.15, "step": 0.001, "slots": ["head"]}
 			],
 			[
 				{"id": "hp", "stat": "hp_flat", "min": 10, "max": 25, "step": 1},
@@ -98,7 +102,8 @@
 				{"id": "silver_gain", "stat": "silver_gain", "min": 0.03, "max": 0.08, "step": 0.001},
 				{"id": "xp_gain", "stat": "xp_gain", "min": 0.02, "max": 0.05, "step": 0.001},
 				{"id": "pickup", "stat": "pickup_radius", "min": 0.05, "max": 0.15, "step": 0.001},
-				{"id": "speed", "stat": "move_speed_bonus", "min": 0.02, "max": 0.05, "step": 0.001}
+				{"id": "speed", "stat": "move_speed_bonus", "min": 0.02, "max": 0.05, "step": 0.001},
+				{"id": "dot", "stat": "dot_bonus", "min": 0.06, "max": 0.15, "step": 0.001}
 			],
 			[
 				{"id": "hp", "stat": "hp_flat", "min": 10, "max": 25, "step": 1},

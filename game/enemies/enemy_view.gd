@@ -30,6 +30,15 @@ const OFFSET_STATUS: int = 13
 const FLAG_WINDUP: int = 512
 ## 頭目換階段的站定演出（外框 shader 讀）。
 const FLAG_TRANSITION: int = 1024
+## custom.y 從第 16 個位元起是顯示中的持續傷害的層數（shader 依層數調深淺）。
+const STACK_SHIFT: int = 16
+const DOT_MASK: int = (
+	EnemyStatuses.FLAG_BURN
+	| EnemyStatuses.FLAG_BLEED
+	| EnemyStatuses.FLAG_POISON
+	| EnemyStatuses.FLAG_FROSTBITE
+)
+
 ## appearance.json 裡外框設定的鍵。
 const OUTLINE_KEY: String = "enemy_outline"
 ## custom.z：隱形中 CONCEAL_STEALTH、在霧裡半透明 CONCEAL_VEIL、平常 0（隱形版 shader 讀）。
@@ -109,6 +118,7 @@ func sync() -> void:
 	var types: PackedInt32Array = _manager.types
 	var flash_timers: PackedFloat32Array = _manager.flash_timers
 	var status_flags: PackedInt32Array = _manager.statuses.flags
+	var dot_stacks: PackedInt32Array = _manager.statuses.dot_stacks
 	var hidden: PackedByteArray = _manager.abilities.hidden
 	var veiled: PackedByteArray = _manager.veiled
 	var fogged: bool = fog != null and fog.hiding()
@@ -126,6 +136,16 @@ func sync() -> void:
 		buffer[base + OFFSET_Z] = position.y
 		buffer[base + OFFSET_FLASH] = flash_timers[index] * _inv_flash_time
 		var flags: int = status_flags[index]
+		if (flags & DOT_MASK) != 0:
+			# 顯示中的那一系，順序同 shader 的上色：燃燒 > 凋零 > 流血 > 凍傷。
+			var kind: int = EnemyStatuses.Dot.FROSTBITE
+			if (flags & EnemyStatuses.FLAG_BURN) != 0:
+				kind = EnemyStatuses.Dot.BURN
+			elif (flags & EnemyStatuses.FLAG_POISON) != 0:
+				kind = EnemyStatuses.Dot.POISON
+			elif (flags & EnemyStatuses.FLAG_BLEED) != 0:
+				kind = EnemyStatuses.Dot.BLEED
+			flags |= dot_stacks[index * EnemyStatuses.DOT_KINDS + kind] << STACK_SHIFT
 		var scale: float = 1.0
 		if _outlined[type_index] != 0:
 			var cast: MonsterCast = casts[index]
@@ -223,6 +243,7 @@ func _add_type(monster: Dictionary, aabb: AABB, outline_config: Dictionary) -> v
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = STEALTH_SHADER if stealthy or veils else SHADER
 	material.set_shader_parameter(&"base_color", Color(str(monster.get("greybox_color", ""))))
+	material.set_shader_parameter(&"max_stacks", float(_manager.statuses.max_stacks))
 	var outline: ShaderMaterial = _outline_for(str(monster.get("rank", "")), outline_config)
 	material.next_pass = outline
 	_outlines.append(outline)

@@ -245,8 +245,16 @@ func _begin(
 	point: Vector2 = Vector2.ZERO
 ) -> void:
 	state = STATE_WINDUP
+	# 凋零的降傷在起手時決定（這一招放完之前不變）。
 	_cast.begin(
-		battle, index, current_attack(), damage_scale, tempo, battle.boss_close_reach, anchor, point
+		battle,
+		index,
+		current_attack(),
+		damage_scale * DotEffects.enemy_damage_factor(battle.enemies, index),
+		tempo,
+		battle.boss_close_reach,
+		anchor,
+		point
 	)
 
 

@@ -196,6 +196,8 @@ var talent_runtime: TalentRuntime = null
 
 ## 死後留火（特性 burning_remains；這張地圖沒有這種怪時為 null）。
 var death_fire: DeathFire = null
+## 持續傷害的滿層與陣亡效果、普攻上狀態的卡片。
+var dot_effects: DotEffects = DotEffects.new()
 
 ## 種類索引 → 階級 ID（data/monsters/ 的 rank）、卡片對應的怪物 ID（菁英 = 原本的一般怪）、
 ## 怪物等級（level；經驗等級差，菁英 = 原本那種怪的等級）。
@@ -468,6 +470,7 @@ func step(delta: float, view: ViewFrame) -> void:
 	# 技能命中（含投射物、區域、環繞）的異常狀態；算在技能的耗時裡。
 	var direct_hits: int = hits.size()
 	skills.apply_on_hit(self, first_direct)
+	dot_effects.apply_basic_cards(self, first_direct, direct_hits)
 	# 神祇：直接命中的掛點，之後才是延遲效果（它們造成的傷害不會再觸發 on_hit）。
 	if god != null:
 		skills.apply_gods(self, first_direct, direct_hits)
@@ -475,6 +478,7 @@ func step(delta: float, view: ViewFrame) -> void:
 	# 天賦金框燎原：這一步燒死的怪把燃燒傳出去（死掉的怪還沒被移除）。
 	if talent_runtime != null:
 		talent_runtime.after_hits(self)
+	dot_effects.after_hits(self)
 	# 出戰寵物的跟隨與動作：撲咬、雷擊經過 hits，擊殺照常結算；不觸發技能與神祇的命中效果。
 	if pet != null:
 		pet.step(self, delta)

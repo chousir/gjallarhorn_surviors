@@ -214,16 +214,19 @@ func affix_candidates(group: String, base_id: String, class_id: String) -> Array
 	return result
 
 
-## 第 line 行可以擲的詞條（依檔案順序）：限定職業的照職業過濾（職業同 affix_candidates）；
+## 第 line 行可以擲的詞條（依檔案順序）：限定職業的照職業過濾（職業同 affix_candidates）、限定部位的照部位；
 ## 沒有種族清單時拿掉要擲種族的詞條。
 func line_candidates(base_id: String, class_id: String, line: int) -> Array[Dictionary]:
 	var owner: String = effective_class(base_id, class_id)
+	var slot_type: String = slot_of(base_id)
 	var result: Array[Dictionary] = []
 	for entry: Variant in _line_pool(_pool_group(base_id), line):
 		if not entry is Dictionary:
 			continue
 		var affix: Dictionary = entry
 		if not owner.is_empty() and not _list_allows(affix, "classes", owner):
+			continue
+		if not _list_allows(affix, "slots", slot_type):
 			continue
 		if str(affix.get("target", "")) == TARGET_RACE and races.is_empty():
 			continue

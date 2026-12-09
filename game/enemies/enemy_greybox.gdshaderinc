@@ -2,6 +2,7 @@
 // INSTANCE_CUSTOM.x = 閃白程度（0 = 原色，1 = 全白；由 EnemyView 寫入，這裡再夾到 0～1）。
 // INSTANCE_CUSTOM.y = 異常狀態旗標（EnemyStatuses.FLAG_*）。同時有多種狀態時依下列優先順序取一種顏色：
 //   凍結（冰藍）> 暈眩（黃，閃爍）> 燃燒（橘）> 凋零（綠）> 流血（暗紅）> 凍傷（霜白）> 緩速（淡藍）> 易傷（紫）。
+//   第 16 個位元起是顯示中的持續傷害的層數：燃燒、凋零、流血、凍傷的顏色從 1 層的 stack_min_mix 加深到滿層。
 // INSTANCE_CUSTOM.z = 隱形中（1）、在霧裡半透明（0.5，特性 fog_veil）；只有定義 CONCEAL 的隱形版 shader 會讀。
 // 階段 7 換成頂點動畫貼圖時，動畫時間會放在 INSTANCE_CUSTOM 的其他分量。
 
@@ -10,6 +11,8 @@ uniform vec3 flash_color : source_color = vec3(1.0, 1.0, 1.0);
 uniform float flash_emission = 0.9;
 uniform float status_mix = 0.85;
 uniform float status_emission = 0.45;
+uniform float max_stacks = 10.0;
+uniform float stack_min_mix = 0.3;
 
 const int FLAG_BURN = 1;
 const int FLAG_BLEED = 2;
@@ -19,9 +22,12 @@ const int FLAG_FREEZE = 16;
 const int FLAG_STUN = 32;
 const int FLAG_VULNERABLE = 64;
 const int FLAG_FROSTBITE = 2048;
+const int DOT_MASK = FLAG_BURN | FLAG_BLEED | FLAG_POISON | FLAG_FROSTBITE;
+const int STACK_SHIFT = 16;
 
 varying float flash;
 varying flat int status;
+varying float stack_level;
 #ifdef CONCEAL
 uniform float conceal_visible = 0.2;
 uniform float veil_visible = 0.5;
@@ -30,7 +36,9 @@ varying float concealed;
 
 void vertex() {
 	flash = clamp(INSTANCE_CUSTOM.x, 0.0, 1.0);
-	status = int(INSTANCE_CUSTOM.y + 0.5);
+	int packed = int(INSTANCE_CUSTOM.y + 0.5);
+	status = packed & ((1 << STACK_SHIFT) - 1);
+	stack_level = float(packed >> STACK_SHIFT);
 #ifdef CONCEAL
 	concealed = INSTANCE_CUSTOM.z;
 #endif
@@ -64,13 +72,19 @@ void fragment() {
 	}
 #endif
 	vec4 tint = status_tint(status);
-	float amount = tint.a * status_mix;
+	// 顯示的是持續傷害的顏色時（沒有凍結、暈眩蓋過去），層數越多越深。
+	float stack_scale = 1.0;
+	if ((status & (FLAG_FREEZE | FLAG_STUN)) == 0 && (status & DOT_MASK) != 0 && stack_level > 0.0) {
+		float t = clamp((stack_level - 1.0) / max(1.0, max_stacks - 1.0), 0.0, 1.0);
+		stack_scale = mix(stack_min_mix, 1.0, t);
+	}
+	float amount = tint.a * status_mix * stack_scale;
 	// 暈眩閃爍，和其他狀態一眼就能分開。
 	if ((status & FLAG_STUN) != 0 && (status & FLAG_FREEZE) == 0) {
 		amount *= 0.6 + 0.4 * sin(TIME * 12.0);
 	}
 	vec3 color = mix(base_color, tint.rgb, amount);
 	ALBEDO = mix(color, flash_color, flash);
-	EMISSION = tint.rgb * (tint.a * status_emission) + flash_color * (flash * flash_emission);
+	EMISSION = tint.rgb * (tint.a * status_emission * stack_scale * stack_scale) + flash_color * (flash * flash_emission);
 	ROUGHNESS = 0.7;
 }

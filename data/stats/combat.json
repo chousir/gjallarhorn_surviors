@@ -9,10 +9,10 @@
 			"dot_stack_bonus": 0.2,
 			"frostbite_slow_per_stack": 0.01,
 			"dots": {
-				"burn": {"ratio": 0.18, "duration": 3.0},
-				"bleed": {"ratio": 0.18, "duration": 3.0},
-				"poison": {"ratio": 0.16, "duration": 4.0},
-				"frostbite": {"ratio": 0.1, "duration": 3.0}
+				"burn": {"ratio": 0.18, "duration": 3.0, "burst_ratio": 0.6, "burst_radius": 2.5, "full_stacks_removed": 5},
+				"bleed": {"ratio": 0.18, "duration": 3.0, "boss_or_moving_bonus": 0.25, "burst_ratio": 0.5, "burst_radius": 2.2, "burst_stacks": 2},
+				"poison": {"ratio": 0.16, "duration": 4.0, "enemy_damage_per_stack": 0.015, "boss_damage_factor": 0.5, "spread_radius": 3.0, "spread_targets": 2},
+				"frostbite": {"ratio": 0.1, "duration": 3.0, "full_freeze": 0.8, "burst_radius": 2.5, "burst_matk": 1.5}
 			},
 			"knockback_duration": 0.2,
 			"max_knock_step_ratio": 0.5

@@ -71,7 +71,8 @@ func _init(version: int) -> void:
 
 
 ## 帳號檔或角色檔的遷移器。帳號檔：1 → 2 卡片依部位限制；2 → 3 怪物換血（D-25）的 ID；
-## 3 → 4 刪除長矛、符文書並退款（D-27）。角色檔：1 → 2 天賦配置版本（talent_layout）。
+## 3 → 4 刪除長矛、符文書並退款（D-27）；4 → 5 卡片部位改了（熔爐監工卡從護甲改到飾品，M-37），鑲錯的退回。
+## 角色檔：1 → 2 天賦配置版本（talent_layout）。
 ## 用到資料的步驟在執行時才讀 GameData（autoload 順序 GameData 在 SaveManager 之前）。
 static func for_kind(kind: String) -> SaveMigrator:
 	var migrator: SaveMigrator = SaveMigrator.new(SaveSchema.current_version(kind))
@@ -88,6 +89,11 @@ static func for_kind(kind: String) -> SaveMigrator:
 		)
 		# 綁通知陣列，不要在 lambda 裡捕捉 migrator（步驟存在 migrator 裡，會變成循環參照而洩漏）。
 		migrator.add_step(3, account_v3_to_v4.bind(migrator.notices))
+		migrator.add_step(
+			4,
+			func(data: Dictionary) -> Dictionary:
+				return account_v1_to_v2(data, GearCatalog.from_game_data())
+		)
 	elif kind == SaveSchema.KIND_CHARACTER:
 		migrator.add_step(1, character_v1_to_v2)
 	return migrator

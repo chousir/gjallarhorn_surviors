@@ -104,6 +104,7 @@ data/equipment/affixes.json：附加能力的行數與詞條池、舊的詞綴�
 | `legendary_pool[].max` | 數字 | Tier 1 的最大值。 |  | ≥ 0 |  |  |
 | `legendary_pool[].step` | 數字 | 取值的間隔。 |  | ≥ 0 |  |  |
 | `legendary_pool[].classes` | 陣列 | 只出現在這些職業（例如 STR 限劍士、INT 限魔法師）。 |  |  |  |  |
+| `legendary_pool[].slots` | 陣列 | 只出現在這些部位（例如持續傷害在防具池只限頭飾）。 |  |  |  |  |
 | `legendary_pool[].tier_scaled` | 布林 | 是否隨階級成長（預設是）。 |  |  |  |  |
 | `legacy` | 物件 | 舊的詞綴結構與詞綴表：舊裝備的說明文字與顯示查名稱用。 |  |  |  |  |
 | `legacy.quality_structure` | 陣列 | 五種品質各有幾個主屬性、攻擊、防禦詞綴，傳說是否有技能詞綴（依序普通 … 傳說）。 |  | 5 筆 |  |  |
@@ -335,15 +336,29 @@ data/stats/combat.json：揮砍顯示與異常狀態的共用常數。
 | `balance.statuses.dots.burn` | 物件 | 燃燒。 |  |  |  |  |
 | `balance.statuses.dots.burn.ratio` | 數字 | 燃燒的狀態倍率（單層每跳 × 基準傷害）。 |  | ≥ 0 | 調高 → 燃燒的跳傷更高。 |  |
 | `balance.statuses.dots.burn.duration` | 數字 | 燃燒的持續時間（秒）。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.burn.burst_ratio` | 數字 | 燃燒爆燃：陣亡或疊滿時，剩餘總傷（每跳 × 剩餘時間 ÷ 跳傷間隔）的這個比例打到半徑內的怪。 |  | ≥ 0 | 調高 → 爆燃更痛。 |  |
+| `balance.statuses.dots.burn.burst_radius` | 數字 | 燃燒爆燃的半徑（公尺）。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.burn.full_stacks_removed` | 整數 | 疊滿爆燃後扣掉的層數（整數）。 |  | ≥ 0 | 調高 → 要再疊更多層才會再爆。 |  |
 | `balance.statuses.dots.bleed` | 物件 | 流血。 |  |  |  |  |
 | `balance.statuses.dots.bleed.ratio` | 數字 | 流血的狀態倍率（單層每跳 × 基準傷害）。 |  | ≥ 0 | 調高 → 流血的跳傷更高。 |  |
 | `balance.statuses.dots.bleed.duration` | 數字 | 流血的持續時間（秒）。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.bleed.boss_or_moving_bonus` | 數字 | 流血對頭目、災主或正在移動的怪，每跳的加成（比例）。 |  | ≥ 0 | 調高 → 流血打頭目與移動中的怪更痛。 |  |
+| `balance.statuses.dots.bleed.burst_ratio` | 數字 | 流血陣亡血爆：剩餘總傷的這個比例濺到半徑內。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.bleed.burst_radius` | 數字 | 血爆的半徑（公尺）。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.bleed.burst_stacks` | 整數 | 血爆附加給半徑內每隻怪的流血層數（整數）。 |  | ≥ 0 |  |  |
 | `balance.statuses.dots.poison` | 物件 | 凋零。 |  |  |  |  |
 | `balance.statuses.dots.poison.ratio` | 數字 | 凋零的狀態倍率（單層每跳 × 基準傷害）。 |  | ≥ 0 | 調高 → 凋零的跳傷更高。 |  |
 | `balance.statuses.dots.poison.duration` | 數字 | 凋零的持續時間（秒）。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.poison.enemy_damage_per_stack` | 數字 | 凋零每層讓怪造成的傷害降低的比例。 |  | ≥ 0 | 調高 → 凋零的怪打人更不痛。 |  |
+| `balance.statuses.dots.poison.boss_damage_factor` | 數字 | 頭目、災主的降傷 × 這個倍率。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.poison.spread_radius` | 數字 | 凋零陣亡傳染的半徑（公尺）。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.poison.spread_targets` | 整數 | 凋零陣亡時傳給最近的幾隻（整數）。 |  | ≥ 0 |  |  |
 | `balance.statuses.dots.frostbite` | 物件 | 凍傷。 |  |  |  |  |
 | `balance.statuses.dots.frostbite.ratio` | 數字 | 凍傷的狀態倍率（單層每跳 × 基準傷害）。 |  | ≥ 0 | 調高 → 凍傷的跳傷更高。 |  |
 | `balance.statuses.dots.frostbite.duration` | 數字 | 凍傷的持續時間（秒）。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.frostbite.full_freeze` | 數字 | 凍傷疊滿時凍結的秒數（吃控制抗性；免疫的不凍）。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.frostbite.burst_radius` | 數字 | 凍傷疊滿的寒霜碎裂波半徑（公尺）。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.frostbite.burst_matk` | 數字 | 寒霜碎裂波的 MATK 倍率（會爆擊、吃溢位爆傷與碎冰）。 |  | ≥ 0 | 調高 → 碎裂波更痛。 |  |
 | `balance.statuses.knockback_duration` | 數字 | 擊退的位移時間（秒）。 |  | ≥ 0 |  |  |
 | `balance.statuses.max_knock_step_ratio` | 數字 | 擊退每一步最多移動擊退距離的比例（避免穿牆）。 |  | 0～1 |  |  |
 

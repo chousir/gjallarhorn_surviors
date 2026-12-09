@@ -678,9 +678,19 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 			if shooters[type_index] != EnemyAbilities.NONE:
 				step_shots.append(position)
 				step_shot_types.append(type_index)
-				step_shot_damage.append(type_damage[type_index] * damage_scales[i])
+				step_shot_damage.append(
+					(
+						type_damage[type_index]
+						* damage_scales[i]
+						* DotEffects.enemy_damage_factor(self, i)
+					)
+				)
 			else:
-				var hit: float = type_damage[type_index] * damage_scales[i]
+				var hit: float = (
+					type_damage[type_index]
+					* damage_scales[i]
+					* DotEffects.enemy_damage_factor(self, i)
+				)
 				step_hits.append(hit)
 				step_hit_types.append(type_index)
 				step_hit_indices.append(i)
@@ -775,6 +785,9 @@ func _flush_removals() -> void:
 		var last: int = count - 1
 		if not hp_floors.is_empty():
 			hp_floors.erase(uids[index])
+		if statuses.full_pending > 0:
+			for kind: int in EnemyStatuses.DOT_KINDS:
+				statuses.clear_full(index * EnemyStatuses.DOT_KINDS + kind)
 		if index != last:
 			positions[index] = positions[last]
 			velocities[index] = velocities[last]

@@ -332,7 +332,7 @@ user://save/
 
 - 每個檔案含 `version` 欄位；讀取時依序套用遷移函式。
 - 版本紀錄：帳號檔第 2 版（WP6A.14）把鑲在不允許部位的卡退回收藏；第 3 版（WP6J.4）照階段 6J 換血的前身對照（`SaveMigrator.ROSTER_6J`，22 個舊怪物 ID，有多對一）改卡片收藏、鑲嵌中的卡（改完再退回鑲錯部位的）、`records` 的 `card:`／`slain:`（卡片種類取較大值、首殺次數相加）與已領的 `ach_slay_*`（點數不退）；角色檔還是第 1 版。
-- **2026-12-08 的升版計畫**（6L～6P）：帳號 v3→v4（WP6L.3，長矛、符文書刪除並退款）、v4→v5（WP6N.1，舊礦換算）、v5→v6（WP6N.5，特權歸零重算）；角色 v1→v2（WP6L.3，新增天賦配置版本 `talent_layout`，版本不符就清空並退點）。每一步都要能處理只有 `{"version": n}` 的檔、寫 `SaveRepository.notices`、有 legacy 夾具。總表在 `phase-06l-doc-sync-cleanup.md` 第 6 節；完整說明由各 WP 寫進本節。
+- **2026-12-08 的升版計畫**（6L～6P）：帳號 v3→v4（WP6L.3，長矛、符文書刪除並退款）、v4→v5（WP6M.3，卡片部位改了：熔爐監工卡從護甲改到飾品，鑲錯的退回收藏，同 v1→v2 的 `CardSockets.return_misplaced`）、v5→v6（WP6N.1，舊礦換算）、v6→v7（WP6N.5，特權歸零重算）；角色 v1→v2（WP6L.3，新增天賦配置版本 `talent_layout`，版本不符就清空並退點）。每一步都要能處理只有 `{"version": n}` 的檔、寫 `SaveRepository.notices`、有 legacy 夾具。總表在 `phase-06l-doc-sync-cleanup.md` 第 6 節；完整說明由各 WP 寫進本節。
 - 寫入流程：寫到 `.tmp` → 驗證可解析 → 舊檔改名 `.bak` → `.tmp` 改名為正式檔。
 - 讀取失敗時自動嘗試 `.bak`，並提示玩家。
 - 存檔時機：結算完成、主城內任何永久變更（裝備、精煉、天賦、買賣、寵物）之後。
@@ -363,7 +363,7 @@ user://save/
 - 詞綴的讀取端：`Battle.refresh_stats` 同步移動速度（`PlayerMotor.base_move_speed`）、普攻的 `gear_pierce`、每個技能的 `pierce_bonus` 與 `gear_damage_bonus`（學會技能時也同步）。
 - 介面：`CharacterPanel` 的裝備頁 `EquipmentPage`（下方三格：已裝備與卡片插槽 `SocketStrip`、比較、候選清單 `EquipCandidates`；穿上只在這裡）、背包頁 `BagPage`（只看與比較），共用 `GearDetailBox`（詳細資料 + 比較表）與 `GearText`（顯示文字）。面板直接改帳號檔與角色檔，發 `gear_changed`，`Hub` 存兩個檔（直接開主城場景時是只在記憶體的帳號）。別的角色穿著中的 uid 由 `Session.worn_by_others()`（讀全部角色檔）提供。主城的戰備值 `Hub.gear_score()` 給選圖介面。
 
-**精煉礦石 `ores`**（WP5.5 新增，預設 `{}`）：礦石 ID → 個數（`SaveSchema.INT_MAP_FIELDS`）。新增欄位、預設值就是舊檔案的正確意義，所以沒有提高版本。 **2026-12-08**：舊的三種礦在帳號 v4→v5 換成四階礦，行商每日限購的紀錄是新欄位（M-25、M-29，WP6N.1）。
+**精煉礦石 `ores`**（WP5.5 新增，預設 `{}`）：礦石 ID → 個數（`SaveSchema.INT_MAP_FIELDS`）。新增欄位、預設值就是舊檔案的正確意義，所以沒有提高版本。 **2026-12-08**：舊的三種礦在帳號 v5→v6 換成四階礦，行商每日限購的紀錄是新欄位（M-25、M-29，WP6N.1）。
 
 **實作現況（WP5.5）**：
 - 核心：`meta/trader/`（局外 NPC 的功能放這裡，第 2 節）——`Trader`（販賣頁的清單與分類、鎖定原因、售價、`totals`／`sell`、礦石的購買與 `ore_for_refine`）與 `TraderSelection`（標記）。帳號檔與角色檔由呼叫端傳入；`sell` 改帳號檔的倉庫、卡片收藏、碎銀與盟約印記。

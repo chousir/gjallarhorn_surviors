@@ -222,7 +222,7 @@
 | M-23 | 2 轉技能與引擎掛點 | B | — | 延後 B |
 | M-24 | 地圖建議等級與 Tier | A（地圖 1～2） | 6N.4 | 未開始 |
 | M-25 | 精煉上限與礦石階段 | A：到 +6；B：+10 解鎖、T3／T4 | 6N.1 | 未開始 |
-| M-26 | 屬性與種族對照 | A | 6L.1、6M.3、6O.6 | 未開始 |
+| M-26 | 屬性與種族對照 | A | 6L.1、6M.3、6O.6 | 已實作（部分，6M.3：每條打怪的傷害路徑帶屬性的閘門 `test_gate_damage_element`（`HitLog.strike` 到第 7 個參數、`apply_dot` 到第 6 個）；地圖 3～10 的對映待 6O.6 與里程碑 B） |
 | M-27 | 固定職業套裝（取代 D-17） | A：文件；美術在階段 7 | 6L.2 | 已實作（WP6L.2：04、05、08、`10-agy-props-addendum.md` v3.1、`phase-07` 改成固定職業套裝；模型與 `character_gallery` 在階段 7） |
 | M-28 | 雙手劍 1.00 秒 | A | 6L.3 | 已實作（`test_formulas_stats.test_attack_interval`、`test_sw_skills`） |
 | M-29 | 精煉 +1～+6 100%、T2 礦限購 | A | 6N.1 | 未開始 |
@@ -233,7 +233,7 @@
 | M-34 | 13 張圖的建議 GS 與 107 隻怪 | A：礦坑建議 GS；B：其餘 | 6N.2 | 未開始 |
 | M-35 | 2 轉流程（殘卷與試煉） | B | — | 延後 B |
 | M-36 | 結算經驗倍率與寬容等級差 | A；B：2 轉 Job 曲線 | 6N.4 | 未開始 |
-| M-37 | 4 系 DoT 與普攻上狀態卡 | A；另 3 張卡在 B | 6M.2、6M.3 | 已實作（部分，6M.2：第 1 點凍傷一系與緩速、第 2 點的 10 層疊層、跳速吃急速、未爆擊基準 `test_enemy_statuses`、`test_dot_engine`、`test_formulas.test_dot_vectors`；情境 `status_showcase`。滿層與陣亡效果、技能掛點、普攻上狀態卡、`dot_bonus` 詞條待 6M.3～6M.5） |
+| M-37 | 4 系 DoT 與普攻上狀態卡 | A；另 3 張卡在 B | 6M.2、6M.3 | 已實作（部分，6M.2：第 1 點凍傷一系與緩速、第 2 點的 10 層疊層、跳速吃急速、未爆擊基準 `test_enemy_statuses`、`test_dot_engine`、`test_formulas.test_dot_vectors`；6M.3：第 2 點的滿層與陣亡效果、第 4 點熔爐監工卡（另 3 張在 B）、第 5 點 `dot_bonus` 詞條 `test_dot_effects`、`test_save_migrator.test_account_v4_to_v5_returns_moved_card`；情境 `status_showcase`（1 層與 9 層的顏色、滿層爆燃與碎裂波）。第 3 點技能掛點待 6M.4、6M.5） |
 | M-38 | 一般神祇雙效 | A | 6M.6 | 未開始 |
 | M-39 | 盟約印記藍裝以上 | A | 6N.3 | 未開始 |
 | M-40 | 詠唱時間拉長 | A：1 轉；B：2 轉 | 6M.4、6M.5 | 未開始 |
@@ -247,4 +247,4 @@
 | M-48 | 灰泥爬行者亡語泥坑 | A | 6O.1 | 未開始 |
 | M-49 | 自動詠唱改常駐被動 | B（A 預留普攻二詠的標記） | — | 延後 B |
 | M-50 | 2 轉終局平衡 | B | — | 延後 B |
-| M-51 | 溢位爆傷與 1 轉守護、冰系、奧術重調 | A | 6M.1、6M.4、6M.5 | 已實作（部分，6M.1：第 1 點溢位爆傷 `test_formulas.test_crit_overflow_vectors`、`test_damage_pipeline.test_crit_overflow_*`、`test_talent_mage.test_shatter_matches_forced_roll`；第 3 點魔力彈同目標 65% `test_basic_attack.test_volley_falloff_on_same_target`、`test_projectile_manager.test_volley_falloff_only_on_same_target`；情境 `combat_basic` 第 1b、5b 步。第 2～4 點的技能重調待 6M.4、6M.5） |
+| M-51 | 溢位爆傷與 1 轉守護、冰系、奧術重調 | A | 6M.1、6M.4、6M.5 | 已實作（部分，6M.1：第 1 點溢位爆傷 `test_formulas.test_crit_overflow_vectors`、`test_damage_pipeline.test_crit_overflow_*`、`test_talent_mage.test_shatter_matches_forced_roll`；第 3 點魔力彈同目標 65% `test_basic_attack.test_volley_falloff_on_same_target`、`test_projectile_manager.test_volley_falloff_only_on_same_target`；情境 `combat_basic` 第 1b、5b 步。6M.3：第 4 點凍傷碎裂波 1.5 × MATK `test_dot_effects.test_frostbite_full_freezes_and_shatters`、`test_shatter_wave_crits`。第 2～4 點的技能重調待 6M.4、6M.5） |

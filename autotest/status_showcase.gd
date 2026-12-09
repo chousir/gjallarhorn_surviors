@@ -2,8 +2,10 @@ extends AutoTestScenario
 ## status_showcase：異常狀態的灰盒標示與效果，以及爆擊與 Miss 的傷害數字。
 ##
 ## 1. 在玩家下方排一列怪，每兩隻一組，各組施加一種狀態（燃燒、流血、凋零、凍傷、緩速、凍結、暈眩、易傷、
-##    擊退、無），地上標狀態名稱。截圖看顏色；之後檢查效果：持續傷害扣血、凍傷 10 層慢 10%、凍結與暈眩不動、
-##    緩速走得比無狀態的慢、擊退被推開、易傷受到的傷害較高。
+##    擊退、無），地上標狀態名稱。持續傷害的兩隻一隻 9 層（上排）、一隻 1 層（下排），顏色深淺不同
+##    （10 層會觸發滿層效果，所以用 9 層）。截圖看顏色；之後檢查效果：持續傷害扣血、凍傷 9 層慢 9%、
+##    凍結與暈眩不動、緩速走得比無狀態的慢、擊退被推開、易傷受到的傷害較高。
+## 1b. 滿層效果：燃燒疊滿爆燃、凍傷疊滿凍結並放出碎裂波，截圖看旁邊的怪跳出的數字與凍結的顏色。
 ## 2. 爆擊與 Miss：把爆擊率與迴避率拉到上限，讓怪圍住玩家，截圖看金色的爆擊數字與玩家頭上的 Miss。
 ## 情境只用來看畫面與確認接線；每種狀態的規則在 tests/unit/test_enemy_statuses.gd。
 
@@ -27,8 +29,17 @@ const ROW_Z: PackedFloat32Array = [5.0, 6.6]
 const LABEL_Z: float = 8.6
 const DURATION: float = 20.0
 const DOT_DAMAGE: float = 12.0
-## 10 層的跳傷倍率（1 + 0.2 × 9）。
-const FROSTBITE_FULL_STACKS: float = 2.8
+## 上排的層數；單層跳傷除以疊層倍率，每跳和 1 層的一樣（才不會一下就死、索引跟著變）。
+const HIGH_STACKS: int = 9
+const DOTS: Dictionary[String, int] = {
+	"burn": EnemyStatuses.Dot.BURN,
+	"bleed": EnemyStatuses.Dot.BLEED,
+	"poison": EnemyStatuses.Dot.POISON,
+	"frostbite": EnemyStatuses.Dot.FROSTBITE,
+}
+## 滿層效果那一段：中間一隻疊滿，旁邊兩隻吃爆燃或碎裂波。
+const FULL_CENTERS: PackedVector2Array = [Vector2(-5.0, 5.5), Vector2(5.0, 5.5)]
+const FULL_NEIGHBORS: PackedVector2Array = [Vector2(-1.2, 0.9), Vector2(1.2, 0.9)]
 const SLOW_FACTOR: float = 0.4
 const VULNERABLE_AMOUNT: float = 0.5
 const KNOCK_DISTANCE: float = 3.0
@@ -43,6 +54,7 @@ const RING_BRUTES: int = 4
 var _arena: Arena
 var _battle: Battle
 var _starts: PackedVector2Array = []
+var _labels: Array[Label3D] = []
 
 
 func run() -> void:
@@ -64,6 +76,7 @@ func run() -> void:
 	_battle.player_damage_enabled = false
 	_battle.enemies.clear()
 	await _status_row()
+	await _full_stacks()
 	await _crit_and_miss()
 
 
@@ -78,6 +91,8 @@ func _status_row() -> void:
 		for z: float in ROW_Z:
 			enemies.spawn(grunt, Vector2(x, z))
 		_add_label(tr("STATUS_%s" % STATUSES[group].to_upper()), Vector3(x, 0.05, LABEL_Z))
+	_add_label("×%d" % HIGH_STACKS, Vector3(ROW_LEFT - 1.6, 0.05, ROW_Z[0]))
+	_add_label("×1", Vector3(ROW_LEFT - 1.6, 0.05, ROW_Z[1]))
 	# 先走一步讓牠們進入空間雜湊格、決定方向，再施加狀態。
 	await wait_frames(2)
 	var statuses: EnemyStatuses = enemies.statuses
@@ -98,27 +113,19 @@ func _status_row() -> void:
 
 
 func _apply(statuses: EnemyStatuses, group: int, index: int, grunt: int) -> void:
+	if DOTS.has(STATUSES[group]):
+		var stacks: int = HIGH_STACKS if index % 2 == 0 else 1
+		statuses.apply_dot(
+			index,
+			DOTS[STATUSES[group]],
+			DOT_DAMAGE / Formulas.dot_stack_multiplier(stacks, 0.2),
+			DURATION,
+			"showcase",
+			ElementIds.NEUTRAL,
+			stacks
+		)
+		return
 	match STATUSES[group]:
-		"burn":
-			statuses.apply_dot(index, EnemyStatuses.Dot.BURN, DOT_DAMAGE, DURATION, "showcase")
-		"bleed":
-			statuses.apply_dot(index, EnemyStatuses.Dot.BLEED, DOT_DAMAGE, DURATION, "showcase")
-		"poison":
-			statuses.apply_dot(index, EnemyStatuses.Dot.POISON, DOT_DAMAGE, DURATION, "showcase")
-		"frostbite":
-			(
-				statuses
-				. apply_dot(
-					index,
-					EnemyStatuses.Dot.FROSTBITE,
-					# 疊滿層：單層給 1 ÷ 2.8，每跳和其他持續傷害一樣（才不會一下就死、索引跟著變）。
-					DOT_DAMAGE / FROSTBITE_FULL_STACKS,
-					DURATION,
-					"showcase",
-					ElementIds.NEUTRAL,
-					statuses.max_stacks
-				)
-			)
 		"slow":
 			statuses.apply_slow(index, grunt, SLOW_FACTOR, DURATION)
 		"freeze":
@@ -156,8 +163,8 @@ func _check_effects(grunt: int) -> void:
 		)
 	var frost: int = STATUSES.find("frostbite") * 2
 	check(
-		absf(enemies.statuses.speed_factor(frost) - 0.9) < EPSILON,
-		"凍傷 %d 層：速度 × %.2f" % [enemies.statuses.max_stacks, enemies.statuses.speed_factor(frost)]
+		absf(enemies.statuses.speed_factor(frost) - (1.0 - 0.01 * HIGH_STACKS)) < EPSILON,
+		"凍傷 %d 層：速度 × %.2f" % [HIGH_STACKS, enemies.statuses.speed_factor(frost)]
 	)
 	var vulnerable: int = STATUSES.find("vulnerable") * 2
 	var hits: HitLog = HitLog.new()
@@ -174,6 +181,51 @@ func _check_effects(grunt: int) -> void:
 		_battle.damage_numbers.total_spawned > 0,
 		"持續傷害跳出數字（%d 個）" % _battle.damage_numbers.total_spawned
 	)
+
+
+# ---- 1b. 滿層效果 ----
+
+
+func _full_stacks() -> void:
+	var enemies: EnemyManager = _battle.enemies
+	enemies.clear()
+	for label: Label3D in _labels:
+		label.queue_free()
+	_labels.clear()
+	var grunt: int = enemies.type_index_of("mob_test_grunt")
+	var centers: PackedInt32Array = []
+	for center: Vector2 in FULL_CENTERS:
+		centers.append(enemies.spawn(grunt, center))
+		for offset: Vector2 in FULL_NEIGHBORS:
+			enemies.spawn(grunt, center + offset)
+		enemies.hp.fill(1.0e6)
+	_add_label(tr("STATUS_BURN"), Vector3(FULL_CENTERS[0].x, 0.05, LABEL_Z))
+	_add_label(tr("STATUS_FROSTBITE"), Vector3(FULL_CENTERS[1].x, 0.05, LABEL_Z))
+	await wait_frames(2)
+	var statuses: EnemyStatuses = enemies.statuses
+	var max_stacks: int = statuses.max_stacks
+	statuses.apply_dot(
+		centers[0], EnemyStatuses.Dot.BURN, DOT_DAMAGE, DURATION, "showcase", 0, max_stacks
+	)
+	statuses.apply_dot(
+		centers[1], EnemyStatuses.Dot.FROSTBITE, DOT_DAMAGE, DURATION, "showcase", 0, max_stacks
+	)
+	await wait_frames(3)
+	var effects: DotEffects = _battle.dot_effects
+	check(effects.bursts >= 1, "燃燒疊滿：爆燃（%d 次）" % effects.bursts)
+	check(
+		(
+			statuses.dot_stacks[centers[0] * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.BURN]
+			== max_stacks - 5
+		),
+		"爆燃後扣 5 層"
+	)
+	check(effects.shatter_waves == 1, "凍傷疊滿：碎裂波（%d 次）" % effects.shatter_waves)
+	check(statuses.freeze_remaining[centers[1]] > 0.0, "凍傷疊滿：凍結")
+	# 等受擊閃白退掉，才看得到凍結的顏色（凍結 0.8 秒）。
+	await wait_seconds(0.3)
+	await screenshot("03_full_stacks")
+	await wait_frames(3)
 
 
 # ---- 2. 爆擊與 Miss ----
@@ -218,7 +270,7 @@ func _crit_and_miss() -> void:
 		await wait_frames(1)
 		waited += get_process_delta_time()
 	await wait_frames(2)
-	await screenshot("03_crit_and_miss")
+	await screenshot("04_crit_and_miss")
 
 
 func _add_label(text: String, at: Vector3) -> void:
@@ -231,3 +283,4 @@ func _add_label(text: String, at: Vector3) -> void:
 	label.no_depth_test = true
 	label.position = at
 	_arena.add_child(label)
+	_labels.append(label)

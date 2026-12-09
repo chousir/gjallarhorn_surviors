@@ -13,6 +13,9 @@ extends RefCounted
 ##   傷害數字、擊殺與掉落，並記在施加它的技能 ID 底下。持續傷害不吸血、不爆擊。
 ## - 凍傷另外每層緩速 frostbite_slow_per_stack，和緩速分開相乘；不吃控制抗性，也不算「緩速中」
 ##   （is_chilled：天賦 M5 的寒意、神祇絲卡蒂只看緩速）。
+## - 流血對頭目、災主或正在移動的怪，每跳 × (1 + boss_or_moving_bonus)。
+## - 燃燒、凍傷疊滿時記在 dot_full（DotEffects 在這一步的命中之後結算爆燃、碎裂波）；陣亡效果與凋零的降傷
+##   也在 DotEffects。
 ## - 緩速：移動速度 × factor；重複施加取最慢的倍率、較長的時間。
 ## - 凍結、暈眩：不能移動、不能造成接觸傷害；時間取較長者。顯示顏色不同（技能與神祇會區分兩者）。
 ## - 擊退：以 distance ÷ knockback_duration 的速度被推開，直到推完 distance 為止；每一步的位移不超過
@@ -73,6 +76,14 @@ var total_dot_ticks: int = 0
 ## 目前的跳傷間隔（秒；set_haste 依急速更新）與每系最多幾層（statuses.dot_max_stacks）。唯讀。
 var tick_interval: float = 0.0
 var max_stacks: int = 1
+## 每一系的參數（statuses.dots 的一筆，含滿層與陣亡效果的欄位）。
+var dot_specs: Array[Dictionary] = []
+## 每個持續傷害格位：疊滿、還沒結算滿層效果（只記有滿層效果的燃燒、凍傷）；full_pending 是筆數。
+var dot_full: PackedByteArray = []
+var full_pending: int = 0
+## 凋零每層的降傷與頭目的倍率（DotEffects.enemy_damage_factor）。
+var poison_damage_per_stack: float = 0.0
+var poison_boss_factor: float = 1.0
 
 var _base_interval: float = 0.0
 var _haste_factor: float = 0.0
@@ -82,6 +93,8 @@ var _frostbite_slow: float = 0.0
 ## 每系的狀態倍率與持續時間（statuses.dots；沒寫的系是 0）。
 var _dot_ratios: PackedFloat32Array = []
 var _dot_durations: PackedFloat32Array = []
+var _has_full_effect: PackedByteArray = []
+var _bleed_bonus: float = 0.0
 var _knock_duration: float = 0.0
 var _max_knock_step: float = 0.0
 ## 種類索引 → 控制抗性、是否免疫擊退。
@@ -106,8 +119,23 @@ func _init(size: int, monsters: Array[Dictionary], config: Dictionary, cell_size
 			(dots as Dictionary).get(DOT_IDS[kind], {}) if dots is Dictionary else {}
 		)
 		var spec: Dictionary = entry if entry is Dictionary else {}
+		dot_specs.append(spec)
 		_dot_ratios.append(float(spec.get("ratio", 0.0)))
 		_dot_durations.append(float(spec.get("duration", 0.0)))
+		var full: bool = (
+			(kind == Dot.BURN and float(spec.get("burst_ratio", 0.0)) > 0.0)
+			or (
+				kind == Dot.FROSTBITE
+				and (
+					float(spec.get("full_freeze", 0.0)) > 0.0
+					or float(spec.get("burst_matk", 0.0)) > 0.0
+				)
+			)
+		)
+		_has_full_effect.append(1 if full else 0)
+	_bleed_bonus = float(dot_specs[Dot.BLEED].get("boss_or_moving_bonus", 0.0))
+	poison_damage_per_stack = float(dot_specs[Dot.POISON].get("enemy_damage_per_stack", 0.0))
+	poison_boss_factor = float(dot_specs[Dot.POISON].get("boss_damage_factor", 1.0))
 	_knock_duration = float(config.get("knockback_duration", 0.0))
 	_max_knock_step = float(config.get("max_knock_step_ratio", 0.0)) * cell_size
 	for monster: Dictionary in monsters:
@@ -119,6 +147,7 @@ func _init(size: int, monsters: Array[Dictionary], config: Dictionary, cell_size
 	dot_source.resize(capacity * DOT_KINDS)
 	dot_element.resize(capacity * DOT_KINDS)
 	dot_stacks.resize(capacity * DOT_KINDS)
+	dot_full.resize(capacity * DOT_KINDS)
 	slow_remaining.resize(capacity)
 	slow_factor.resize(capacity)
 	freeze_remaining.resize(capacity)
@@ -140,6 +169,7 @@ func reset(index: int) -> void:
 		dot_damage[slot] = 0.0
 		dot_tick[slot] = 0.0
 		dot_stacks[slot] = 0
+		clear_full(slot)
 	slow_remaining[index] = 0.0
 	slow_factor[index] = 1.0
 	freeze_remaining[index] = 0.0
@@ -164,6 +194,8 @@ func move(from: int, to: int) -> void:
 		dot_source[target] = dot_source[source]
 		dot_element[target] = dot_element[source]
 		dot_stacks[target] = dot_stacks[source]
+		dot_full[target] = dot_full[source]
+		dot_full[source] = 0
 	slow_remaining[to] = slow_remaining[from]
 	slow_factor[to] = slow_factor[from]
 	freeze_remaining[to] = freeze_remaining[from]
@@ -207,6 +239,16 @@ func apply_dot(
 	dot_stacks[slot] = mini(max_stacks, dot_stacks[slot] + stacks)
 	dot_remaining[slot] = maxf(dot_remaining[slot], duration)
 	flags[index] |= DOT_FLAGS[kind]
+	if dot_stacks[slot] >= max_stacks and _has_full_effect[kind] != 0 and dot_full[slot] == 0:
+		dot_full[slot] = 1
+		full_pending += 1
+
+
+## 格位 slot 的滿層效果結算過了（或怪被移除）。
+func clear_full(slot: int) -> void:
+	if dot_full[slot] != 0:
+		dot_full[slot] = 0
+		full_pending -= 1
 
 
 ## 玩家的急速改了跳傷間隔（Battle 每一步呼叫；已經在倒數的那一跳不重算）。
@@ -344,6 +386,15 @@ func tick(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 			var amount: float = (
 				dot_damage[slot] * Formulas.dot_stack_multiplier(dot_stacks[slot], _stack_bonus)
 			)
+			if (
+				kind == Dot.BLEED
+				and _bleed_bonus > 0.0
+				and (
+					enemies.type_rank[enemies.types[index]] >= EnemyManager.RANK_MINIBOSS
+					or enemies.velocities[index] != Vector2.ZERO
+				)
+			):
+				amount *= 1.0 + _bleed_bonus
 			while dot_tick[slot] <= 0.0 and enemies.is_alive(index):
 				dot_tick[slot] += tick_interval
 				total_dot_ticks += 1

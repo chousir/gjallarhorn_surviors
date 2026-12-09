@@ -194,16 +194,18 @@ func test_cards_data() -> void:
 			if stat.begins_with(StatIds.DAMAGE_VS_PREFIX):
 				var target: String = stat.substr(StatIds.DAMAGE_VS_PREFIX.length())
 				assert_true(cards.is_target(target), "%s 的目標存在：%s" % [card_id, target])
+			elif stat.begins_with(StatIds.BASIC_ON_HIT_PREFIX):
+				var status: String = stat.substr(StatIds.BASIC_ON_HIT_PREFIX.length())
+				assert_has(EnemyStatuses.DOT_IDS, status, "%s 的狀態是持續傷害：%s" % [card_id, status])
+				assert_true(float(effect.get("value", 0.0)) <= 1.0, "%s 的機率不超過 1" % card_id)
 			elif stat.begins_with(StatIds.SKILL_DAMAGE_PREFIX):
 				var skill: String = stat.substr(StatIds.SKILL_DAMAGE_PREFIX.length())
 				assert_true(GameData.skills.has(skill), "%s 指定的技能存在：%s" % [card_id, skill])
 			else:
 				assert_has(known, stat, "%s 的數值有讀取端：%s" % [card_id, stat])
-			var name_key: String = (
-				"UI_GEAR_STATNAME_"
-				+ ("DAMAGE_VS" if stat.begins_with(StatIds.DAMAGE_VS_PREFIX) else stat.to_upper())
-			)
-			assert_ne(TranslationServer.translate(name_key), name_key, "缺數值名稱：%s" % name_key)
+			var name: String = GearText.stat_name(stat)
+			assert_false(name.contains("UI_GEAR_STATNAME_"), "缺數值名稱：%s" % stat)
+			assert_false(name.contains("STATUS_"), "缺狀態名稱：%s" % stat)
 	for target: String in cards.races + cards.rank_targets:
 		var key: String = GearText.target_name_key(target)
 		assert_ne(TranslationServer.translate(key), key, "缺目標名稱：%s" % key)

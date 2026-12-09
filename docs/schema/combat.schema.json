@@ -44,7 +44,10 @@
 									"required": ["ratio", "duration"],
 									"properties": {
 										"ratio": {"description": "燃燒的狀態倍率（單層每跳 × 基準傷害）。", "x-impact": "調高 → 燃燒的跳傷更高。", "type": "number", "minimum": 0},
-										"duration": {"description": "燃燒的持續時間（秒）。", "type": "number", "minimum": 0}
+										"duration": {"description": "燃燒的持續時間（秒）。", "type": "number", "minimum": 0},
+										"burst_ratio": {"description": "燃燒爆燃：陣亡或疊滿時，剩餘總傷（每跳 × 剩餘時間 ÷ 跳傷間隔）的這個比例打到半徑內的怪。", "x-impact": "調高 → 爆燃更痛。", "type": "number", "minimum": 0},
+										"burst_radius": {"description": "燃燒爆燃的半徑（公尺）。", "type": "number", "minimum": 0},
+										"full_stacks_removed": {"description": "疊滿爆燃後扣掉的層數（整數）。", "x-impact": "調高 → 要再疊更多層才會再爆。", "type": "integer", "minimum": 0}
 									}
 								},
 								"bleed": {
@@ -54,7 +57,11 @@
 									"required": ["ratio", "duration"],
 									"properties": {
 										"ratio": {"description": "流血的狀態倍率（單層每跳 × 基準傷害）。", "x-impact": "調高 → 流血的跳傷更高。", "type": "number", "minimum": 0},
-										"duration": {"description": "流血的持續時間（秒）。", "type": "number", "minimum": 0}
+										"duration": {"description": "流血的持續時間（秒）。", "type": "number", "minimum": 0},
+										"boss_or_moving_bonus": {"description": "流血對頭目、災主或正在移動的怪，每跳的加成（比例）。", "x-impact": "調高 → 流血打頭目與移動中的怪更痛。", "type": "number", "minimum": 0},
+										"burst_ratio": {"description": "流血陣亡血爆：剩餘總傷的這個比例濺到半徑內。", "type": "number", "minimum": 0},
+										"burst_radius": {"description": "血爆的半徑（公尺）。", "type": "number", "minimum": 0},
+										"burst_stacks": {"description": "血爆附加給半徑內每隻怪的流血層數（整數）。", "type": "integer", "minimum": 0}
 									}
 								},
 								"poison": {
@@ -64,7 +71,11 @@
 									"required": ["ratio", "duration"],
 									"properties": {
 										"ratio": {"description": "凋零的狀態倍率（單層每跳 × 基準傷害）。", "x-impact": "調高 → 凋零的跳傷更高。", "type": "number", "minimum": 0},
-										"duration": {"description": "凋零的持續時間（秒）。", "type": "number", "minimum": 0}
+										"duration": {"description": "凋零的持續時間（秒）。", "type": "number", "minimum": 0},
+										"enemy_damage_per_stack": {"description": "凋零每層讓怪造成的傷害降低的比例。", "x-impact": "調高 → 凋零的怪打人更不痛。", "type": "number", "minimum": 0},
+										"boss_damage_factor": {"description": "頭目、災主的降傷 × 這個倍率。", "type": "number", "minimum": 0},
+										"spread_radius": {"description": "凋零陣亡傳染的半徑（公尺）。", "type": "number", "minimum": 0},
+										"spread_targets": {"description": "凋零陣亡時傳給最近的幾隻（整數）。", "type": "integer", "minimum": 0}
 									}
 								},
 								"frostbite": {
@@ -74,7 +85,10 @@
 									"required": ["ratio", "duration"],
 									"properties": {
 										"ratio": {"description": "凍傷的狀態倍率（單層每跳 × 基準傷害）。", "x-impact": "調高 → 凍傷的跳傷更高。", "type": "number", "minimum": 0},
-										"duration": {"description": "凍傷的持續時間（秒）。", "type": "number", "minimum": 0}
+										"duration": {"description": "凍傷的持續時間（秒）。", "type": "number", "minimum": 0},
+										"full_freeze": {"description": "凍傷疊滿時凍結的秒數（吃控制抗性；免疫的不凍）。", "type": "number", "minimum": 0},
+										"burst_radius": {"description": "凍傷疊滿的寒霜碎裂波半徑（公尺）。", "type": "number", "minimum": 0},
+										"burst_matk": {"description": "寒霜碎裂波的 MATK 倍率（會爆擊、吃溢位爆傷與碎冰）。", "x-impact": "調高 → 碎裂波更痛。", "type": "number", "minimum": 0}
 									}
 								}
 							}

@@ -252,13 +252,18 @@ func test_wildfire() -> void:
 	var middle: int = _dummy(Vector2(-1.5, 5.0))
 	var third: int = _dummy(Vector2(0.0, 7.3))
 	var far: int = _dummy(Vector2(6.0, 5.0))
-	statuses.apply_dot(dead, EnemyStatuses.Dot.BURN, 12.0, 3.0, "mg_fire_bolt")
+	statuses.apply_dot(dead, EnemyStatuses.Dot.BURN, 12.0, 3.0, "mg_fire_bolt", 0, 4)
 	_battle.enemies.hp[dead] = 1.0
 	_battle.hits.clear()
 	_strike(dead, 100.0)
 	assert_eq(_battle.hits.killed[0], 1)
 	_battle.talent_runtime.after_hits(_battle)
 	assert_eq(_battle.talent_runtime.wildfire_spreads, 2)
+	for index: int in [near, middle]:
+		var stacks: int = statuses.dot_stacks[
+			index * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.BURN
+		]
+		assert_eq(stacks, 4, "層數也傳過去")
 	for index: int in [near, middle]:
 		var slot: int = index * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.BURN
 		assert_almost_eq(statuses.dot_damage[slot], 12.0, EPSILON)

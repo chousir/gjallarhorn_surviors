@@ -277,7 +277,7 @@ func step_casts(battle: Battle, delta: float) -> void:
 			battle,
 			i,
 			type_casts[enemies.types[i] * MAX_SKILLS + slot],
-			damage_scale * enemies.damage_scales[i]
+			damage_scale * enemies.damage_scales[i] * DotEffects.enemy_damage_factor(enemies, i)
 		)
 		active += 1
 	_any_casts = active > 0

@@ -35,6 +35,7 @@ const PERCENT_PREFIXES: Array[String] = [
 	StatIds.DAMAGE_VS_ELEMENT_PREFIX,
 	StatIds.RESIST_RACE_PREFIX,
 	StatIds.RESIST_ELEMENT_PREFIX,
+	StatIds.BASIC_ON_HIT_PREFIX,
 ]
 ## 顯示到小數一位的數值 ID。
 const DECIMAL_STATS: Array[String] = ["armor", "kill_heal", "regen_bonus"]
@@ -176,6 +177,12 @@ static func stat_name(stat: String) -> String:
 		return (
 			TranslationServer.translate("UI_GEAR_STATNAME_RESIST")
 			% TranslationServer.translate(element_name_key(element))
+		)
+	if stat.begins_with(StatIds.BASIC_ON_HIT_PREFIX):
+		var status: String = stat.substr(StatIds.BASIC_ON_HIT_PREFIX.length())
+		return (
+			TranslationServer.translate("UI_GEAR_STATNAME_BASIC_ON_HIT")
+			% TranslationServer.translate("STATUS_" + status.to_upper())
 		)
 	return TranslationServer.translate("UI_GEAR_STATNAME_" + stat.to_upper())
 

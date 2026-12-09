@@ -27,6 +27,7 @@
 				"max": {"description": "Tier 1 的最大值。", "type": "number", "minimum": 0},
 				"step": {"description": "取值的間隔。", "type": "number", "minimum": 0},
 				"classes": {"description": "只出現在這些職業（例如 STR 限劍士、INT 限魔法師）。", "type": "array", "items": {"enum": ["swordsman", "mage"]}},
+				"slots": {"description": "只出現在這些部位（例如持續傷害在防具池只限頭飾）。", "type": "array", "items": {"type": "string"}},
 				"tier_scaled": {"description": "是否隨階級成長（預設是）。", "type": "boolean"}
 			}
 		}
