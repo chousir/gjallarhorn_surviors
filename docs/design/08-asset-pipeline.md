@@ -29,7 +29,7 @@
 | **P3** 人形一般怪 | 屍鬼遊卒、屍鬼弓手、幽影屍鬼、墮落侏儒礦工、侏儒弩手、沼地巨魔幼體、枯木樹精 | Gemini 參考圖 → Tripo H 系列高細節，**一體成形** → 重拓撲到 2,500～3,500 面 → 烘焙單圖集 ORM | Mixamo（失敗時改 Tripo 綁骨 `spec: mixamo`（20 積分）、Mixamo 標準骨架 + 自動權重，或 AccuRIG）→ 烘焙 VAT | Tripo 積分 | WP7.5 |
 | **P4** 非人形一般怪與寵物 | 野豬、蟾蜍、渡鴉、灰燼狼、蝙蝠、岩甲蟲、熔渣元素、礦脈蠕蟲、鐵鏽魔像；4 隻寵物 | **Gemini 參考圖 → Tripo 生成**（使用者 2026-11-28：免費的現成動物太普通，不符合本案風格，要有特色、不是現實長相）；複雜多足的拆件、對稱肢體鏡像共用 UV；魔像用 AGY 的剛體部件。免費模型只當積分不夠時的退路（5.2）。寵物也用 Tripo 生成 | Tripo 綁骨（20）+ 預設的走路動作（不花積分），攻擊與死亡用關鍵影格 JSON；或 Blender 程序化 → 烘焙 VAT | Tripo 積分 | WP7.4 |
 | **P5** 頭目與災主 | 8 隻頭目、2 隻災主 | Tripo H 系列高細節（加細緻幾何）→ 25,000～45,000 面、2K 單圖集；每隻各自生成（2026-11-28 取消「由同類改造」，D-20），只有符文魔像用 AGY 的剛體部件 | **完整骨架，不走 VAT**；人形用 Mixamo，非人形用 Tripo 綁骨；走路套用預設動作，招式用關鍵影格 JSON 或 Tripo 文字生成動作（WP7.7 實測），前搖與打擊幀對齊地面預警 | Tripo 積分 | WP7.7 |
-| **P6** 場景與光照 | 兩張遠征地圖與主城的地表、植被、障礙物外觀；主光、環境、陰影、色調、技能光源上限 | CC0 地表混合、植被與障礙物（外觀對齊邏輯碰撞），加上 P2 的道具 | 不需要 | 0 | WP7.2 |
+| **P6** 場景與光照 | 遠征地圖與主城的地圖配置、地表、植被、障礙物外觀、光照與預覽組裝 | 設計 JSON（`recipes/scenes/`）→ 3D 灰盒 → 疊畫參考圖與物件設定圖 → 串接 P2 物件管線（既有庫／Blender／Tripo／CC0）→ 組裝（規範見 `pipelines/scene/Core_Scene_Pipeline.md`） | 不需要 | 視物件分流（G4 核准） | WP7.2／SC-0～SC-8 |
 
 - **NPC**：用 P1 的部件組裝（身體 + 髮型 + 服裝），必要時多做一兩套服裝，幾乎不花積分。
 - **一般怪的動作**只要移動、攻擊、死亡；受擊閃白、異常狀態顏色由 shader 處理。
@@ -54,6 +54,7 @@
   - Tripo 生成不在 `run.py` 裡：MCP 只能由我在對話中呼叫。走 Tripo 的資產，`run.py` 從 `art_source/tripo_raw/<ID>/` 的原始模型開始，重跑的是生成之後的步驟。
 - **量產**：`--batch` 只在 `status` 是 `locked` 時允許。啟動時比對 `script_hashes`，腳本或預設改過就退回 `gate_review`。
   - Tripo 的生成也照同一條規則：管線不是 `locked` 時，我不送該類首筆以外的生成。
+- **獨立子目錄規範**：角色、怪物、物件、場景四條實作管線各自維護規範與 QA 檔於 `pipelines/character/`、`pipelines/monster/`、`pipelines/prop/`、`pipelines/scene/`（其中場景管線為 `Core_Scene_Pipeline.md`、`scene_design.schema.json`、`Scene_QA.json`，詳見 `docs/plans/phase-07-scene-pipeline.md`）。
 - **執行環境**：總控用全域的 Python 3.12，只用標準函式庫。Blender 的步驟以 `blender --background --factory-startup --python` 呼叫，參數用 JSON 傳。
 
 ### 2.2 P2：AGY 協作與既有的 70 件（2026-11-27 使用者決定）

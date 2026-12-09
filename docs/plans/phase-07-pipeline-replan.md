@@ -574,17 +574,17 @@ flowchart TD
 
 ---
 
-### 4.2 Pipeline B：3D 遊戲場景管線（P6 — **移出本分支，待 `main` 6E／6I 合併後另開分支**）
+### 4.2 Pipeline B：3D 遊戲場景管線（P6 — **2026-12-08 於獨立分支 `phase07-scene` 啟動，轉正式地圖待 6I 合併**）
 
-> [!WARNING]
-> **衝突隔離宣告**：`main` 分支目前領先本分支 24 個 commit，並正在實作地形系統與兩張地圖重排（含高度格、懸崖、障礙物與自由鏡頭），相關規格與程式碼皆不在 `phase07-pilot`。為避免合併衝突或白做，**Pipeline B（B-1）全面移出 `phase07-pilot` 分支**，待 `main` 完成合併並確認地形與光照資料格式後，再另開新分支執行以下藍圖。
+> [!NOTE]
+> **衝突隔離與分工更新（PS-4／PS-9，2026-12-08）**：原將 Pipeline B 全面移出 `phase07-pilot`；現另開 worktree `phase07-scene`（從 `phase07-pilot` 開出），於該分支先行完成**地圖設計 JSON、3D 灰盒、AI 疊畫參考圖、物件設定圖、物件生產（串接 Pipeline C）與獨立 Godot 預覽場景**。轉成正式遊戲地圖資料與 `stress_600` 回歸仍等 `main` 6I 合併後執行。完整工作包（SC-0～SC-8）見 `docs/plans/phase-07-scene-pipeline.md`，主幹規範見 `pipelines/scene/Core_Scene_Pipeline.md`。
 
-1. **輸入**：合併後之正式地圖邏輯定義、CC0 PBR 來源（Poly Haven、ambientCG）與 Pipeline C 產出的北歐物件。
-2. **核心 4 步循環藍圖（融入影片補充方法論，細部配方屆時依新地圖格式定案）**：
-   - **Step B1 灰盒實機截圖與 Paint-over 定調**：在 Godot 55° 戰鬥視角與主城視角截取灰盒畫面 → 以 Gemini 疊畫寫實北歐冷調氛圍定調。
-   - **Step B2 單體資產與地表材質拆解**：依 Paint-over 拆解 3～4 層 CC0 Delighted 地表材質、障礙物外觀清單與裝飾清單，登記至 `art_source/assets.csv`。
-   - **Step B3 模組化與 MultiMesh 實例化**：以 Blender Geometry Nodes 離線生成植被／岩石變體，障礙物嚴格對齊邏輯碰撞（**不含 `-col`**），小型非碰撞裝飾於 Godot 以 `MultiMeshInstance3D` 實例化並關閉投影。
-   - **Step B4 光照基準 A/B 與效能壓測**：於 `WorldEnvironment` 做冷調霧效、反射探針（`S1.2-06`）、色調（Filmic vs AgX）、抗鋸齒與陰影分割 A/B，以 `stress_600` 3 次中位數達標。
+1. **輸入**：`story.md`（main 只讀）、`phase-06i-terrain-maps.md` 規則、CC0 PBR 地表來源與 Pipeline C（`pipelines/prop/`）產出之北歐物件。
+2. **核心 8 站閉環與 6 道人工審查閘門（G1～G6）**：
+   - **S0～S1 地圖設計與自動檢查（G1）**：建立唯一真相 `recipes/scenes/<map_id>.json`（符合 `pipelines/scene/scene_design.schema.json`），經 `tools/scene/expand_scatter.py`、`validate_design.py`、`render_topdown.py` 確認開闊度、窄縫、連通、起伏與探索點分布。
+   - **S2～S3 灰盒 3D 與風格疊畫參考圖（G2）**：Blender 依設計 JSON 建置灰盒與固定機位，先以風格定調鎖定錨點圖，再以灰盒畫面為底圖疊畫各區參考圖。
+   - **S4～S5 物件設定圖、分流與生產（G3、G4、G5）**：依通過的區域參考圖出單類多變體設定圖與 `scene_bible`，經既有庫／Blender／Tripo／CC0 分流後，逐類交由 `pipelines/prop/` 生產並嚴格對齊 `logic_footprint`（**嚴禁 `-col`**）。
+   - **S6～S7 獨立預覽組裝、對照與交接（G6）**：於獨立預覽場景依設計 JSON 擺放（裝飾走 `MultiMeshInstance3D` 關投影），輸出「灰盒｜參考圖｜成品」三欄對照與粗量，最後產出與 `main` 6I 的交接對照規格。
 
 ---
 

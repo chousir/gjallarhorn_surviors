@@ -1,0 +1,204 @@
+{
+  "schema_version": "1.0",
+  "version": "0.1",
+  "map_id": "_sample_min",
+  "name": "管線驗證最小樣本",
+  "status": "draft",
+  "sources": {
+    "story": "SC-0 工具鏈驗證樣本（非正式地圖）",
+    "rules": "phase-06i 基礎規則縮小版"
+  },
+  "bounds": {
+    "min": [-60.0, -60.0],
+    "max": [60.0, 60.0]
+  },
+  "spawn": [0.0, 0.0],
+  "rules": {
+    "obstacle_count": [12, 30],
+    "puddle_count": [2, 5],
+    "large_puddles": [1, 2],
+    "brazier_count": [3, 5],
+    "spawn_clearance": 14.0,
+    "poi_max_distance": 55.0
+  },
+  "terrain": {
+    "cell": 0.5,
+    "walk_slope_max": 0.5,
+    "features": [
+      {
+        "type": "valley",
+        "path": [[-55.0, 18.0], [-10.0, 22.0], [55.0, 12.0]],
+        "width": 8.0,
+        "depth": 0.9,
+        "shoulder": 7.0
+      },
+      {
+        "type": "mound",
+        "center": [-32.0, -32.0],
+        "radii": [18.0, 14.0],
+        "angle": 25.0,
+        "height": 1.2
+      },
+      {
+        "type": "basin",
+        "center": [24.0, 28.0],
+        "radii": [15.0, 11.0],
+        "angle": -15.0,
+        "depth": 0.65
+      }
+    ]
+  },
+  "zones": [
+    {
+      "id": "z0_center",
+      "name": "中央空地",
+      "polygon": [[-18.0, -18.0], [18.0, -18.0], [18.0, 18.0], [-18.0, 18.0]],
+      "intent": "spawn",
+      "braziers": false
+    },
+    {
+      "id": "z1_north_ruins",
+      "name": "北側殘垣區",
+      "polygon": [[-58.0, -58.0], [58.0, -58.0], [58.0, -18.0], [-58.0, -18.0]],
+      "intent": "landmark",
+      "label_at": [0.0, -44.0]
+    },
+    {
+      "id": "z2_east_wood",
+      "name": "東側枯木帶",
+      "polygon": [[18.0, -18.0], [58.0, -18.0], [58.0, 58.0], [18.0, 58.0]],
+      "intent": "forest",
+      "label_at": [40.0, 8.0]
+    },
+    {
+      "id": "z3_south_mud",
+      "name": "南側灰泥窪地",
+      "polygon": [[-58.0, 18.0], [18.0, 18.0], [18.0, 58.0], [-58.0, 58.0]],
+      "intent": "hazard",
+      "label_at": [-20.0, 42.0]
+    }
+  ],
+  "obstacle_kinds": {
+    "tree_charred": {
+      "shape": "cylinder",
+      "label": "焦黑枯木",
+      "color": "5c4636",
+      "radius": [0.6, 0.9],
+      "height": [4.5, 6.5]
+    },
+    "wall_ruin": {
+      "shape": "box",
+      "label": "半塌石牆",
+      "color": "8a857e",
+      "size_min": [4.0, 0.7],
+      "size_max": [7.0, 0.9],
+      "height": [1.6, 2.4]
+    },
+    "rock_ash": {
+      "shape": "cylinder",
+      "label": "灰岩碎石",
+      "color": "6b6f75",
+      "radius": [0.9, 1.4],
+      "height": [1.0, 1.8]
+    }
+  },
+  "obstacles": [
+    {
+      "id": "m_wall_01",
+      "kind": "wall_ruin",
+      "shape": "box",
+      "center": [-26.0, -36.0],
+      "size": [6.5, 0.8],
+      "angle": 12.0,
+      "height": 2.1,
+      "zone": "z1_north_ruins"
+    },
+    {
+      "id": "m_wall_02",
+      "kind": "wall_ruin",
+      "shape": "box",
+      "center": [-15.0, -34.0],
+      "size": [5.5, 0.8],
+      "angle": 95.0,
+      "height": 1.9,
+      "zone": "z1_north_ruins"
+    }
+  ],
+  "scatter_groups": [
+    {
+      "id": "wood_clusters",
+      "kind": "tree_charred",
+      "zone": "z2_east_wood",
+      "count": 10,
+      "cluster": { "size": [2, 3] },
+      "seed": 101
+    },
+    {
+      "id": "south_rocks",
+      "kind": "rock_ash",
+      "zone": "z3_south_mud",
+      "count": 6,
+      "cluster": null,
+      "seed": 202
+    }
+  ],
+  "decor": [
+    {
+      "kind": "ash_drift",
+      "label": "灰燼小丘",
+      "zone": "z1_north_ruins",
+      "density_per_100m2": 0.5,
+      "seed": 31,
+      "collide": false
+    }
+  ],
+  "paths": [
+    {
+      "id": "p_main",
+      "name": "舊車轍路",
+      "points": [[-56.0, -4.0], [0.0, 0.0], [56.0, -8.0]],
+      "width": 3.5
+    }
+  ],
+  "puddles": {
+    "shapes": [
+      {
+        "blob": [[22.0, 28.0, 4.5], [27.0, 26.0, 3.8], [24.0, 33.0, 3.2]]
+      },
+      {
+        "polygon": [[-34.0, 26.0], [-26.0, 24.0], [-24.0, 30.0], [-32.0, 32.0]]
+      }
+    ]
+  },
+  "fog_hint_zones": ["z3_south_mud"],
+  "landmarks": [
+    {
+      "id": "lm_sign",
+      "name": "殘破路標",
+      "kind": "signpost",
+      "center": [4.0, -5.0],
+      "solid": false,
+      "keepout": 3.0,
+      "zone": "z0_center"
+    }
+  ],
+  "event_anchors": {
+    "brazier_candidates": [
+      { "id": "br_01", "center": [24.0, -38.0], "zone": "z1_north_ruins" },
+      { "id": "br_02", "center": [40.0, 8.0], "zone": "z2_east_wood" },
+      { "id": "br_03", "center": [-32.0, 40.0], "zone": "z3_south_mud" }
+    ],
+    "select_count": 3,
+    "min_spacing": 32.0,
+    "min_spawn_distance": 22.0,
+    "clearance": 10.0
+  },
+  "border_dressing": [
+    { "kind": "deadwood_dense", "label": "外圍枯木帶", "side": "north", "depth": 10.0 },
+    { "kind": "ash_dunes", "label": "灰燼沙丘", "side": "south", "depth": 10.0 }
+  ],
+  "cameras": [
+    { "id": "cam_center", "target": [0.0, 0.0], "pitch": 55.0, "yaw": 0.0, "distance": 40.0 },
+    { "id": "cam_north", "target": [-20.0, -35.0], "pitch": 55.0, "yaw": 0.0, "distance": 40.0 }
+  ]
+}

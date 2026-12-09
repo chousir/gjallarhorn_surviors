@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Scene Design Recipe",
+  "description": "單一遠征地圖的場景設計唯一資料源（S1 產出），驅動 3D 灰盒、參考圖機位、物件邏輯外框與預覽組裝。存放在 pipelines/scene/，不放 docs/schema/ 以避免觸發遊戲資料表閘門。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "map_id",
+    "status",
+    "bounds",
+    "spawn",
+    "terrain",
+    "zones",
+    "obstacle_kinds",
+    "obstacles"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "version": { "type": ["string", "integer"] },
+    "map_id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "name": { "type": "string" },
+    "status": { "type": "string", "enum": ["draft", "review", "approved", "locked"] },
+    "sources": {
+      "type": "object",
+      "properties": {
+        "story": { "type": "string" },
+        "rules": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "bounds": {
+      "type": "object",
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "max": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
+      }
+    },
+    "spawn": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+    "rules": {
+      "type": "object",
+      "description": "覆寫 validate_design.py 的預設檢查門檻（例如小樣本測試或有懸崖地圖）。",
+      "additionalProperties": true
+    },
+    "terrain": {
+      "type": "object",
+      "required": ["features"],
+      "properties": {
+        "cell": { "type": "number", "exclusiveMinimum": 0 },
+        "walk_slope_max": { "type": "number", "exclusiveMinimum": 0 },
+        "cliff_slope": { "type": "number", "exclusiveMinimum": 0 },
+        "cliff_step": { "type": "number", "exclusiveMinimum": 0 },
+        "creep_slope": { "type": "number", "exclusiveMinimum": 0 },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": { "type": "string", "enum": ["valley", "mound", "basin", "plateau"] },
+              "path": { "type": "array" },
+              "center": { "type": "array", "minItems": 2, "maxItems": 2 },
+              "radii": { "type": "array", "minItems": 2, "maxItems": 2 },
+              "angle": { "type": "number" },
+              "width": { "type": "number" },
+              "shoulder": { "type": "number" },
+              "depth": { "type": "number" },
+              "height": { "type": "number" },
+              "outline": { "type": "array" },
+              "rim": { "type": "number" },
+              "ramps": { "type": "array" }
+            }
+          }
+        }
+      }
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "polygon"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "polygon": { "type": "array", "minItems": 3 },
+          "intent": { "type": "string" },
+          "braziers": { "type": "boolean" },
+          "label_at": { "type": "array", "minItems": 2, "maxItems": 2 },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "obstacle_kinds": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["shape", "height"],
+        "properties": {
+          "shape": { "type": "string", "enum": ["cylinder", "box"] },
+          "label": { "type": "string" },
+          "color": { "type": "string", "pattern": "^[0-9a-fA-F]{6}$" },
+          "radius": { "type": "array", "minItems": 2, "maxItems": 2 },
+          "size_min": { "type": "array", "minItems": 2, "maxItems": 2 },
+          "size_max": { "type": "array", "minItems": 2, "maxItems": 2 },
+          "height": { "type": "array", "minItems": 2, "maxItems": 2 },
+          "prop_id": { "type": "string" },
+          "source_hint": { "type": "string" }
+        }
+      }
+    },
+    "obstacles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "center", "height"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "type": "string" },
+          "shape": { "type": "string", "enum": ["cylinder", "box"] },
+          "center": { "type": "array", "minItems": 2, "maxItems": 2 },
+          "radius": { "type": "number", "exclusiveMinimum": 0 },
+          "size": { "type": "array", "minItems": 2, "maxItems": 2 },
+          "angle": { "type": "number" },
+          "height": { "type": "number", "exclusiveMinimum": 0 },
+          "zone": { "type": "string" },
+          "group": { "type": "string" },
+          "landmark": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "scatter_groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "zone", "count"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "type": "string" },
+          "zone": { "type": "string" },
+          "count": { "type": "integer", "minimum": 0 },
+          "min_gap": { "type": "number", "minimum": 0 },
+          "cluster": { "type": ["object", "null"] },
+          "seed": { "type": "integer" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "decor": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": { "type": "string" },
+          "label": { "type": "string" },
+          "zone": { "type": "string" },
+          "density_per_100m2": { "type": "number", "minimum": 0 },
+          "seed": { "type": "integer" },
+          "collide": { "type": "boolean", "const": false },
+          "prop_id": { "type": "string" }
+        }
+      }
+    },
+    "paths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "points"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "points": { "type": "array", "minItems": 2 },
+          "width": { "type": "number", "exclusiveMinimum": 0 },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "puddles": {
+      "type": "object",
+      "properties": {
+        "circles": { "type": "array" },
+        "shapes": { "type": "array" }
+      }
+    },
+    "fog_hint_zones": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "landmarks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "center"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "kind": { "type": "string" },
+          "center": { "type": "array", "minItems": 2, "maxItems": 2 },
+          "solid": { "type": "boolean" },
+          "keepout": { "type": "number", "minimum": 0 },
+          "zone": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "event_anchors": {
+      "type": "object",
+      "properties": {
+        "brazier_candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "center", "zone"],
+            "properties": {
+              "id": { "type": "string" },
+              "center": { "type": "array", "minItems": 2, "maxItems": 2 },
+              "zone": { "type": "string" },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "select_count": { "type": "integer", "minimum": 1 },
+        "min_spacing": { "type": "number", "exclusiveMinimum": 0 },
+        "min_spawn_distance": { "type": "number", "exclusiveMinimum": 0 },
+        "clearance": { "type": "number", "minimum": 0 }
+      }
+    },
+    "border_dressing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "side"],
+        "properties": {
+          "kind": { "type": "string" },
+          "label": { "type": "string" },
+          "side": { "type": "string", "enum": ["north", "south", "east", "west"] },
+          "depth": { "type": "number", "exclusiveMinimum": 0 },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "cameras": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "target", "pitch", "yaw", "distance"],
+        "properties": {
+          "id": { "type": "string" },
+          "target": { "type": "array", "minItems": 2, "maxItems": 2 },
+          "pitch": { "type": "number" },
+          "yaw": { "type": "number" },
+          "distance": { "type": "number", "exclusiveMinimum": 0 },
+          "fov": { "type": "number" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "notes": { "type": "string" }
+  }
+}
