@@ -4,10 +4,15 @@ extends RefCounted
 ## 移除時搬移；移動時讀取速度倍率、能否行動與擊退位移。
 ##
 ## 狀態與規則（03-formulas.md 第 3 節的持續傷害為【規格】，其餘規則為【提案】，見該檔「異常狀態」）：
-## - 持續傷害（燃燒、流血、毒）：每 dot_tick_interval 秒跳一次，每跳傷害在施加當下決定。
-##   重複施加：持續時間取較長者，每跳傷害取較高者（最強的那一個生效，不疊加）。
+## - 持續傷害（03-formulas.md 第 9.1 節，M-37）：燃燒、流血、凋零（poison）、凍傷四系，各自計層，
+##   最多 dot_max_stacks 層。每跳 = 單層跳傷 × (1 + dot_stack_bonus × (層數 − 1))；單層跳傷在施加時決定
+##   （呼叫端算好：未爆擊直擊傷害 × 狀態倍率 × (1 + 持續傷害加成)）。重複施加：層數相加（到上限為止）、
+##   持續時間取較長者、單層跳傷取較高者（連同來源與屬性）；到期時層數歸零。
+##   跳傷間隔 = Formulas.dot_tick_interval（吃玩家的急速，Battle 每一步用 set_haste 設定）。
 ##   每一跳經由 HitLog.strike 結算（由 Battle 在怪物移動之後呼叫 tick），所以會觸發閃白、
 ##   傷害數字、擊殺與掉落，並記在施加它的技能 ID 底下。持續傷害不吸血、不爆擊。
+## - 凍傷另外每層緩速 frostbite_slow_per_stack，和緩速分開相乘；不吃控制抗性，也不算「緩速中」
+##   （is_chilled：天賦 M5 的寒意、神祇絲卡蒂只看緩速）。
 ## - 緩速：移動速度 × factor；重複施加取最慢的倍率、較長的時間。
 ## - 凍結、暈眩：不能移動、不能造成接觸傷害；時間取較長者。顯示顏色不同（技能與神祇會區分兩者）。
 ## - 擊退：以 distance ÷ knockback_duration 的速度被推開，直到推完 distance 為止；每一步的位移不超過
@@ -20,8 +25,8 @@ extends RefCounted
 ## 不依賴場景樹。
 
 ## 持續傷害的種類（索引）。
-enum Dot { BURN, BLEED, POISON }
-const DOT_KINDS: int = 3
+enum Dot { BURN, BLEED, POISON, FROSTBITE }
+const DOT_KINDS: int = 4
 ## 狀態旗標（顯示用；EnemyView 寫進 custom data，shader 依旗標上色）。
 const FLAG_BURN: int = 1
 const FLAG_BLEED: int = 2
@@ -33,9 +38,11 @@ const FLAG_VULNERABLE: int = 64
 const FLAG_KNOCKBACK: int = 128
 ## 木樁（shader 不上色；只是讓 EnemyManager 走「有狀態」的分支）。
 const FLAG_ANCHORED: int = 256
-const DOT_FLAGS: PackedInt32Array = [FLAG_BURN, FLAG_BLEED, FLAG_POISON]
+## 512、1024 是 EnemyView 的出招預備與換階段。
+const FLAG_FROSTBITE: int = 2048
+const DOT_FLAGS: PackedInt32Array = [FLAG_BURN, FLAG_BLEED, FLAG_POISON, FLAG_FROSTBITE]
 ## 狀態 ID（資料檔與情境用；02-naming.md 沒有規定，英文通用詞）。
-const DOT_IDS: PackedStringArray = ["burn", "bleed", "poison"]
+const DOT_IDS: PackedStringArray = ["burn", "bleed", "poison", "frostbite"]
 
 var capacity: int = 0
 ## 持續傷害：索引 = 怪物索引 × DOT_KINDS + 種類。
@@ -45,6 +52,8 @@ var dot_tick: PackedFloat32Array = []
 var dot_source: PackedStringArray = []
 ## 持續傷害的屬性索引（施加它的技能的，ElementIds）。
 var dot_element: PackedInt32Array = []
+## 每系的層數（0 = 沒有）。
+var dot_stacks: PackedInt32Array = []
 var slow_remaining: PackedFloat32Array = []
 var slow_factor: PackedFloat32Array = []
 var freeze_remaining: PackedFloat32Array = []
@@ -61,8 +70,18 @@ var anchored: PackedByteArray = []
 var flags: PackedInt32Array = []
 ## 累計的持續傷害跳數。
 var total_dot_ticks: int = 0
+## 目前的跳傷間隔（秒；set_haste 依急速更新）與每系最多幾層（statuses.dot_max_stacks）。唯讀。
+var tick_interval: float = 0.0
+var max_stacks: int = 1
 
-var _tick_interval: float = 0.0
+var _base_interval: float = 0.0
+var _haste_factor: float = 0.0
+var _tick_min: float = 0.0
+var _stack_bonus: float = 0.0
+var _frostbite_slow: float = 0.0
+## 每系的狀態倍率與持續時間（statuses.dots；沒寫的系是 0）。
+var _dot_ratios: PackedFloat32Array = []
+var _dot_durations: PackedFloat32Array = []
 var _knock_duration: float = 0.0
 var _max_knock_step: float = 0.0
 ## 種類索引 → 控制抗性、是否免疫擊退。
@@ -74,7 +93,21 @@ var _type_knock_immune: PackedByteArray = []
 ## cell_size：地圖格寬（擊退每一步的位移上限 = max_knock_step_ratio × cell_size）。
 func _init(size: int, monsters: Array[Dictionary], config: Dictionary, cell_size: float) -> void:
 	capacity = size
-	_tick_interval = float(config.get("dot_tick_interval", 0.0))
+	_base_interval = float(config.get("dot_tick_interval", 0.0))
+	tick_interval = _base_interval
+	_haste_factor = float(config.get("dot_haste_factor", 0.0))
+	_tick_min = float(config.get("dot_tick_min", 0.0))
+	max_stacks = maxi(1, int(config.get("dot_max_stacks", 1)))
+	_stack_bonus = float(config.get("dot_stack_bonus", 0.0))
+	_frostbite_slow = float(config.get("frostbite_slow_per_stack", 0.0))
+	var dots: Variant = config.get("dots", {})
+	for kind: int in DOT_KINDS:
+		var entry: Variant = (
+			(dots as Dictionary).get(DOT_IDS[kind], {}) if dots is Dictionary else {}
+		)
+		var spec: Dictionary = entry if entry is Dictionary else {}
+		_dot_ratios.append(float(spec.get("ratio", 0.0)))
+		_dot_durations.append(float(spec.get("duration", 0.0)))
 	_knock_duration = float(config.get("knockback_duration", 0.0))
 	_max_knock_step = float(config.get("max_knock_step_ratio", 0.0)) * cell_size
 	for monster: Dictionary in monsters:
@@ -85,6 +118,7 @@ func _init(size: int, monsters: Array[Dictionary], config: Dictionary, cell_size
 	dot_tick.resize(capacity * DOT_KINDS)
 	dot_source.resize(capacity * DOT_KINDS)
 	dot_element.resize(capacity * DOT_KINDS)
+	dot_stacks.resize(capacity * DOT_KINDS)
 	slow_remaining.resize(capacity)
 	slow_factor.resize(capacity)
 	freeze_remaining.resize(capacity)
@@ -105,6 +139,7 @@ func reset(index: int) -> void:
 		dot_remaining[slot] = 0.0
 		dot_damage[slot] = 0.0
 		dot_tick[slot] = 0.0
+		dot_stacks[slot] = 0
 	slow_remaining[index] = 0.0
 	slow_factor[index] = 1.0
 	freeze_remaining[index] = 0.0
@@ -128,6 +163,7 @@ func move(from: int, to: int) -> void:
 		dot_tick[target] = dot_tick[source]
 		dot_source[target] = dot_source[source]
 		dot_element[target] = dot_element[source]
+		dot_stacks[target] = dot_stacks[source]
 	slow_remaining[to] = slow_remaining[from]
 	slow_factor[to] = slow_factor[from]
 	freeze_remaining[to] = freeze_remaining[from]
@@ -144,29 +180,56 @@ func move(from: int, to: int) -> void:
 # ---- 施加 ----
 
 
-## 持續傷害：每跳 tick_damage，持續 duration 秒，記在 source_id 底下；element：屬性索引（ElementIds）。
+## 持續傷害：單層每跳 tick_damage、上 stacks 層、持續 duration 秒，記在 source_id 底下；
+## element：屬性索引（ElementIds）。
 func apply_dot(
 	index: int,
 	kind: int,
 	tick_damage: float,
 	duration: float,
 	source_id: String,
-	element: int = ElementIds.NEUTRAL
+	element: int = ElementIds.NEUTRAL,
+	stacks: int = 1
 ) -> void:
-	if _tick_interval <= 0.0 or duration <= 0.0:
+	if tick_interval <= 0.0 or duration <= 0.0 or stacks <= 0:
 		return
 	var slot: int = index * DOT_KINDS + kind
 	if dot_remaining[slot] <= 0.0:
-		dot_tick[slot] = _tick_interval
+		dot_tick[slot] = tick_interval
 		dot_damage[slot] = tick_damage
 		dot_source[slot] = source_id
 		dot_element[slot] = element
+		dot_stacks[slot] = 0
 	elif tick_damage > dot_damage[slot]:
 		dot_damage[slot] = tick_damage
 		dot_source[slot] = source_id
 		dot_element[slot] = element
+	dot_stacks[slot] = mini(max_stacks, dot_stacks[slot] + stacks)
 	dot_remaining[slot] = maxf(dot_remaining[slot], duration)
 	flags[index] |= DOT_FLAGS[kind]
+
+
+## 玩家的急速改了跳傷間隔（Battle 每一步呼叫；已經在倒數的那一跳不重算）。
+func set_haste(haste: float) -> void:
+	if _base_interval > 0.0:
+		tick_interval = Formulas.dot_tick_interval(_base_interval, haste, _haste_factor, _tick_min)
+
+
+## 這一系的狀態倍率與持續時間（statuses.dots）。
+func dot_ratio(kind: int) -> float:
+	return _dot_ratios[kind]
+
+
+func dot_duration(kind: int) -> float:
+	return _dot_durations[kind]
+
+
+## 第 kind 系這一跳的傷害（含疊層）；沒有時 0。
+func dot_tick_damage(index: int, kind: int) -> float:
+	var slot: int = index * DOT_KINDS + kind
+	if dot_remaining[slot] <= 0.0:
+		return 0.0
+	return dot_damage[slot] * Formulas.dot_stack_multiplier(dot_stacks[slot], _stack_bonus)
 
 
 ## 緩速：移動速度 × factor（0～1）。
@@ -235,7 +298,16 @@ func can_act(index: int) -> bool:
 
 
 func speed_factor(index: int) -> float:
-	return slow_factor[index] if slow_remaining[index] > 0.0 else 1.0
+	var factor: float = slow_factor[index] if slow_remaining[index] > 0.0 else 1.0
+	var slot: int = index * DOT_KINDS + Dot.FROSTBITE
+	if _frostbite_slow > 0.0 and dot_remaining[slot] > 0.0:
+		factor *= maxf(0.0, 1.0 - _frostbite_slow * float(dot_stacks[slot]))
+	return factor
+
+
+## 緩速中（倍率 < 1）；凍傷的緩速不算。
+func is_chilled(index: int) -> bool:
+	return slow_remaining[index] > 0.0 and slow_factor[index] < 1.0
 
 
 func vulnerability(index: int) -> float:
@@ -269,13 +341,16 @@ func tick(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 				continue
 			dot_remaining[slot] -= delta
 			dot_tick[slot] -= delta
+			var amount: float = (
+				dot_damage[slot] * Formulas.dot_stack_multiplier(dot_stacks[slot], _stack_bonus)
+			)
 			while dot_tick[slot] <= 0.0 and enemies.is_alive(index):
-				dot_tick[slot] += _tick_interval
+				dot_tick[slot] += tick_interval
 				total_dot_ticks += 1
 				hit_log.strike(
 					enemies,
 					index,
-					dot_damage[slot],
+					amount,
 					dot_source[slot],
 					false,
 					HitLog.TYPE_DOT,
@@ -283,6 +358,8 @@ func tick(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 				)
 			if dot_remaining[slot] > 0.0:
 				active |= DOT_FLAGS[kind]
+			else:
+				dot_stacks[slot] = 0
 		# Packed 陣列傳進函式會被複製，所以倒數直接寫在這裡。
 		slow_remaining[index] = maxf(0.0, slow_remaining[index] - delta)
 		if slow_remaining[index] > 0.0:

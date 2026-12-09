@@ -407,9 +407,14 @@ func test_damage_vs_target_applies_once_to_dot() -> void:
 	var burn: float = 0.0
 	for spec: Dictionary in GameData.skills["mg_fire_ball"]["on_hit"]:
 		if str(spec.get("status", "")) == "burn":
-			burn = float(spec["multiplier"])
+			burn = (
+				battle.enemies.statuses.dot_ratio(EnemyStatuses.Dot.BURN)
+				+ float(spec.get("multiplier", 0.0))
+			)
 	var per_tick: float = 10.0 * burn * (1.0 + battle.stats.bonus(StatIds.DOT_BONUS))
-	assert_almost_eq(battle.hits.base_amounts[0], per_tick, EPSILON, "每跳的基礎 = 命中 × 燃燒倍率")
+	assert_almost_eq(
+		battle.hits.base_amounts[0], per_tick, EPSILON, "每跳的基礎 = 命中 × 燃燒倍率（statuses.dots ＋ 技能的加成）"
+	)
 	assert_almost_eq(battle.hits.amounts[0], per_tick * 1.15, EPSILON, "每跳只乘一次 1.15")
 
 
@@ -429,6 +434,9 @@ func test_vulnerability_applies_once_to_dot() -> void:
 	var burn: float = 0.0
 	for spec: Dictionary in GameData.skills["mg_fire_ball"]["on_hit"]:
 		if str(spec.get("status", "")) == "burn":
-			burn = float(spec["multiplier"])
+			burn = (
+				battle.enemies.statuses.dot_ratio(EnemyStatuses.Dot.BURN)
+				+ float(spec.get("multiplier", 0.0))
+			)
 	var per_tick: float = 10.0 * burn * (1.0 + battle.stats.bonus(StatIds.DOT_BONUS))
 	assert_almost_eq(battle.hits.amounts[0], per_tick * 1.2, EPSILON, "每跳只乘一次 1.2")

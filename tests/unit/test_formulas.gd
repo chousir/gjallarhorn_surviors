@@ -188,3 +188,15 @@ func test_crit_overflow_vectors() -> void:
 		Formulas.crit_damage_with_overflow(1.5, 2.0, 1.5), 3.0, 1e-9, "面板 100% 再必爆 → +150%"
 	)
 	assert_almost_eq(Formulas.crit_damage_with_overflow(1.8, 1.25, 0.0), 1.8, 1e-9, "比例 0")
+
+
+## 第 9.1 節（M-37）：跳傷間隔與疊層倍率。
+func test_dot_vectors() -> void:
+	assert_almost_eq(Formulas.dot_tick_interval(0.5, 0.0, 0.5, 0.2), 0.5, 1e-9, "急速 0")
+	assert_almost_eq(Formulas.dot_tick_interval(0.5, 100.0, 0.5, 0.2), 0.5 / 1.5, 1e-9, "急速 100")
+	assert_almost_eq(Formulas.dot_tick_interval(0.5, 300.0, 0.5, 0.2), 0.2, 1e-9, "急速 300")
+	assert_almost_eq(Formulas.dot_tick_interval(0.5, 1000.0, 0.5, 0.2), 0.2, 1e-9, "下限")
+	assert_almost_eq(Formulas.dot_tick_interval(0.5, 100.0, 0.0, 0.0), 0.5, 1e-9, "係數 0")
+	assert_almost_eq(Formulas.dot_stack_multiplier(1, 0.2), 1.0, 1e-9, "1 層")
+	assert_almost_eq(Formulas.dot_stack_multiplier(10, 0.2), 2.8, 1e-9, "10 層")
+	assert_almost_eq(Formulas.dot_stack_multiplier(0, 0.2), 1.0, 1e-9, "0 層不低於 1")

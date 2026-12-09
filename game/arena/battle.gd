@@ -437,7 +437,8 @@ func step(delta: float, view: ViewFrame) -> void:
 	_take_status_ticks(delta)
 	if player_damage_enabled and is_over():
 		return
-	# 異常狀態的倒數與持續傷害（經由 hits 結算，和普攻、投射物一樣會掉魂晶、記來源）。
+	# 異常狀態的倒數與持續傷害（經由 hits 結算，和普攻、投射物一樣會掉魂晶、記來源；跳速吃急速）。
+	enemies.statuses.set_haste(stats.haste())
 	enemies.statuses.tick(delta, enemies, hits)
 	clock = _lap(TIMING_ENEMIES, clock)
 	# 從這裡開始才是這一步玩家打出的直接命中（之前的是持續傷害與神祇海姆達爾的反傷，

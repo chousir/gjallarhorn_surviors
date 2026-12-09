@@ -188,3 +188,14 @@ func test_removal_keeps_volley_membership() -> void:
 	assert_eq(_projectiles.volley_count(), 1, "還有一顆在飛")
 	_projectiles.clear()
 	assert_eq(_projectiles.volley_count(), 0)
+
+
+## 爆擊的投射物帶著爆擊倍率：命中時 HitLog 記下未爆擊的傷害（持續傷害的基準）。
+func test_crit_multiplier_reaches_hit_log() -> void:
+	_spawn([Vector2(-3.0, 0.0)])
+	_projectiles.fire(Vector2.ZERO, Vector2(-1.0, 0.0), SPEED, RADIUS, 9.0, 15.0, "x", true)
+	_projectiles.set_last_crit_multiplier(1.8)
+	_projectiles.step(0.2, _enemies, _log)
+	assert_eq(_log.size(), 1)
+	assert_almost_eq(_log.plain_amounts[0], 5.0, 0.0001, "9 ÷ 1.8")
+	assert_almost_eq(_log.base_amounts[0], 9.0, 0.0001)

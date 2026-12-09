@@ -14,7 +14,7 @@ func on_hit(battle: Battle, k: int) -> void:
 		return
 	var index: int = hits.indices[k]
 	var statuses: EnemyStatuses = battle.enemies.statuses
-	if statuses.speed_factor(index) >= 1.0 and statuses.freeze_remaining[index] <= 0.0:
+	if not statuses.is_chilled(index) and statuses.freeze_remaining[index] <= 0.0:
 		return
 	var skill: SkillInstance = skill_of(battle)
 	if skill == null:

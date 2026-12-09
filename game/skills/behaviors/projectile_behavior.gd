@@ -43,6 +43,8 @@ func fire(battle: Battle, skill: SkillInstance, target: int, at: Vector2) -> voi
 			battle.calculator.last_type,
 			skill.element
 		)
+		if fired and battle.calculator.last_crit:
+			battle.projectiles.set_last_crit_multiplier(battle.calculator.last_crit_multiplier)
 		if fired and (pierce > 0.0 or sure > 0):
 			battle.projectiles.set_last_pierce(pierce, sure)
 		if fired and not homing_targets.is_empty():

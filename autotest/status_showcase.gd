@@ -1,23 +1,34 @@
 extends AutoTestScenario
 ## status_showcase：異常狀態的灰盒標示與效果，以及爆擊與 Miss 的傷害數字。
 ##
-## 1. 在玩家下方排一列怪，每兩隻一組，各組施加一種狀態（燃燒、流血、毒、緩速、凍結、暈眩、易傷、擊退、
-##    無），地上標狀態名稱。截圖看顏色；之後檢查效果：持續傷害扣血、凍結與暈眩不動、緩速走得比無狀態的慢、
-##    擊退被推開、易傷受到的傷害較高。
+## 1. 在玩家下方排一列怪，每兩隻一組，各組施加一種狀態（燃燒、流血、凋零、凍傷、緩速、凍結、暈眩、易傷、
+##    擊退、無），地上標狀態名稱。截圖看顏色；之後檢查效果：持續傷害扣血、凍傷 10 層慢 10%、凍結與暈眩不動、
+##    緩速走得比無狀態的慢、擊退被推開、易傷受到的傷害較高。
 ## 2. 爆擊與 Miss：把爆擊率與迴避率拉到上限，讓怪圍住玩家，截圖看金色的爆擊數字與玩家頭上的 Miss。
 ## 情境只用來看畫面與確認接線；每種狀態的規則在 tests/unit/test_enemy_statuses.gd。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261114
 const STATUSES: PackedStringArray = [
-	"burn", "bleed", "poison", "slow", "freeze", "stun", "vulnerable", "knockback", "none"
+	"burn",
+	"bleed",
+	"poison",
+	"frostbite",
+	"slow",
+	"freeze",
+	"stun",
+	"vulnerable",
+	"knockback",
+	"none"
 ]
-const ROW_LEFT: float = -13.6
+const ROW_LEFT: float = -15.3
 const ROW_SPACING: float = 3.4
 const ROW_Z: PackedFloat32Array = [5.0, 6.6]
 const LABEL_Z: float = 8.6
 const DURATION: float = 20.0
 const DOT_DAMAGE: float = 12.0
+## 10 層的跳傷倍率（1 + 0.2 × 9）。
+const FROSTBITE_FULL_STACKS: float = 2.8
 const SLOW_FACTOR: float = 0.4
 const VULNERABLE_AMOUNT: float = 0.5
 const KNOCK_DISTANCE: float = 3.0
@@ -94,6 +105,20 @@ func _apply(statuses: EnemyStatuses, group: int, index: int, grunt: int) -> void
 			statuses.apply_dot(index, EnemyStatuses.Dot.BLEED, DOT_DAMAGE, DURATION, "showcase")
 		"poison":
 			statuses.apply_dot(index, EnemyStatuses.Dot.POISON, DOT_DAMAGE, DURATION, "showcase")
+		"frostbite":
+			(
+				statuses
+				. apply_dot(
+					index,
+					EnemyStatuses.Dot.FROSTBITE,
+					# 疊滿層：單層給 1 ÷ 2.8，每跳和其他持續傷害一樣（才不會一下就死、索引跟著變）。
+					DOT_DAMAGE / FROSTBITE_FULL_STACKS,
+					DURATION,
+					"showcase",
+					ElementIds.NEUTRAL,
+					statuses.max_stacks
+				)
+			)
 		"slow":
 			statuses.apply_slow(index, grunt, SLOW_FACTOR, DURATION)
 		"freeze":
@@ -112,7 +137,7 @@ func _check_effects(grunt: int) -> void:
 	var moved: PackedFloat32Array = []
 	for index: int in enemies.count:
 		moved.append(enemies.positions[index].distance_to(_starts[index]))
-	for group: int in 3:
+	for group: int in 4:
 		var index: int = group * 2
 		check(
 			enemies.hp[index] < max_hp,
@@ -129,6 +154,11 @@ func _check_effects(grunt: int) -> void:
 			enemies.velocities[index] == Vector2.ZERO and moved[index] < JOSTLE_LIMIT,
 			"%s：自己不動（速度 %s、位移 %.3f）" % [status, enemies.velocities[index], moved[index]]
 		)
+	var frost: int = STATUSES.find("frostbite") * 2
+	check(
+		absf(enemies.statuses.speed_factor(frost) - 0.9) < EPSILON,
+		"凍傷 %d 層：速度 × %.2f" % [enemies.statuses.max_stacks, enemies.statuses.speed_factor(frost)]
+	)
 	var vulnerable: int = STATUSES.find("vulnerable") * 2
 	var hits: HitLog = HitLog.new()
 	hits.strike(enemies, vulnerable, 10.0, "showcase")

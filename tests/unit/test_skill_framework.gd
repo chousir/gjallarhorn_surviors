@@ -274,9 +274,9 @@ func test_area_applies_on_hit_statuses() -> void:
 	assert_ne(statuses.flags[near] & EnemyStatuses.FLAG_BURN, 0, "範圍內的怪燃燒")
 	assert_almost_eq(
 		statuses.dot_damage[near * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.BURN],
-		40.0 * 1.6 * 0.25,
+		40.0 * 1.6 * 0.18,
 		EPSILON,
-		"燃燒每跳 = 命中傷害 × 0.25"
+		"燃燒每跳 = 未爆擊的命中傷害 × 0.18（statuses.dots）"
 	)
 	assert_eq(statuses.flags[2], 0, "範圍外的怪沒事")
 	assert_almost_eq(_damage_of("sw_flame_burst"), 2.0 * 40.0 * 1.6, EPSILON, "打中範圍內的兩隻")

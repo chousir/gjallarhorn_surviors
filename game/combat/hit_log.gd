@@ -29,6 +29,8 @@ var voided: PackedFloat32Array = []
 ## 乘上目標易傷與魔物卡片「對某種怪的傷害」倍率之前的傷害。由這一下衍生的傷害（持續傷害的每跳、
 ## 擊殺爆炸、神祇的脈衝）要從這個值算：它們之後也經過 strike，倍率在那裡乘一次，不會重複。
 var base_amounts: PackedFloat32Array = []
+## base_amounts 去掉爆擊的部分（爆擊的 ÷ 這一下的爆擊倍率）：持續傷害的基準是未爆擊的直擊（M-37）。
+var plain_amounts: PackedFloat32Array = []
 ## 這一下是否把怪物打死（1 = 打死）。
 var killed: PackedByteArray = []
 ## 被打的怪物種類索引。
@@ -89,6 +91,7 @@ func clear() -> void:
 	dealt.clear()
 	voided.clear()
 	base_amounts.clear()
+	plain_amounts.clear()
 	killed.clear()
 	types.clear()
 	sources.clear()
@@ -102,7 +105,8 @@ func clear() -> void:
 ## 目標的易傷在這裡乘上（03-formulas.md 第 3 節的 × (1 + 目標易傷%)），屬性相剋與魔物卡片的
 ## 「對某種怪的傷害」也在這裡乘上（第 26 節、第 16.1 節），怪物的堅甲（受到的傷害倍率
 ## type_damage_taken）也是；記錄的是實際造成的傷害。element：攻擊的屬性索引（ElementIds；
-## 技能的屬性，持續傷害用施加它的技能的）。
+## 技能的屬性，持續傷害用施加它的技能的）。crit_multiplier：爆擊時這一下的爆擊倍率
+## （DamageCalculator.last_crit_multiplier；算 plain_amounts 用）。
 func strike(
 	enemies: EnemyManager,
 	index: int,
@@ -110,12 +114,14 @@ func strike(
 	source_id: String,
 	is_crit: bool = false,
 	damage_type: int = TYPE_PHYSICAL,
-	element: int = ElementIds.NEUTRAL
+	element: int = ElementIds.NEUTRAL,
+	crit_multiplier: float = 1.0
 ) -> bool:
 	if not enemies.is_alive(index):
 		return false
 	var statuses: EnemyStatuses = enemies.statuses
 	var direct: bool = damage_type != TYPE_DOT
+	var plain: float = amount / crit_multiplier if is_crit and crit_multiplier > 0.0 else amount
 	if direct and frozen_crit_multiplier > 0.0 and statuses.freeze_remaining[index] > 0.0:
 		if is_crit:
 			amount *= frozen_crit_multiplier / rolled_crit_multiplier
@@ -123,6 +129,7 @@ func strike(
 			amount *= frozen_crit_multiplier
 		is_crit = true
 	base_amounts.append(amount)
+	plain_amounts.append(plain)
 	amount *= 1.0 + statuses.vulnerability(index)
 	var type_index: int = enemies.types[index]
 	var affinity: int = AFFINITY_NORMAL
@@ -151,6 +158,7 @@ func strike_flat(enemies: EnemyManager, index: int, amount: float, source_id: St
 	if not enemies.is_alive(index) or amount <= 0.0:
 		return false
 	base_amounts.append(amount)
+	plain_amounts.append(amount)
 	positions.append(enemies.positions[index])
 	indices.append(index)
 	types.append(enemies.types[index])

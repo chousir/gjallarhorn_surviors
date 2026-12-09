@@ -279,9 +279,9 @@ func test_periodic_heal_exact() -> void:
 func test_dot_bonus_exact() -> void:
 	var battle: Battle = _battle()
 	var base: float = _burn_tick(battle)
-	assert_almost_eq(base, 25.0, 1e-4, "烈焰爆斬燃燒每跳 = 命中 100 × 0.25")
+	assert_almost_eq(base, 18.0, 1e-4, "烈焰爆斬燃燒每跳 = 命中 100 × 0.18")
 	battle.add_item("elx_dot", 0.2, LEGENDARY)
-	assert_almost_eq(_burn_tick(battle), 30.0, 1e-4, "持續傷害 +20% → 30")
+	assert_almost_eq(_burn_tick(battle), 21.6, 1e-4, "持續傷害 +20% → 21.6")
 
 
 func test_silver_and_xp_gain_exact() -> void:

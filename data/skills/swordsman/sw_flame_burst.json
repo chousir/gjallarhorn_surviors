@@ -24,7 +24,7 @@
 	"greybox_color": "ff7a2a",
 	"params": {"radius": 3.5, "center": "self", "count": 1},
 	"on_hit": [
-		{"status": "burn", "multiplier": 0.25, "duration": 3.0},
+		{"status": "burn"},
 		{"status": "knockback", "distance": 1.5}
 	]
 }

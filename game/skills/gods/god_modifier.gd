@@ -159,7 +159,8 @@ static func strike_circle(
 			source,
 			battle.calculator.last_crit,
 			battle.calculator.last_type,
-			element
+			element,
+			battle.calculator.last_crit_multiplier
 		):
 			struck.append(index)
 	return struck

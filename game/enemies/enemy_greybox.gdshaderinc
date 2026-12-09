@@ -1,7 +1,7 @@
 // 灰盒怪物（MultiMesh）：整種怪共用一個顏色，每個實例以 custom data 傳入受擊閃白與異常狀態。
 // INSTANCE_CUSTOM.x = 閃白程度（0 = 原色，1 = 全白；由 EnemyView 寫入，這裡再夾到 0～1）。
 // INSTANCE_CUSTOM.y = 異常狀態旗標（EnemyStatuses.FLAG_*）。同時有多種狀態時依下列優先順序取一種顏色：
-//   凍結（冰藍）> 暈眩（黃，閃爍）> 燃燒（橘）> 毒（綠）> 流血（暗紅）> 緩速（淡藍）> 易傷（紫）。
+//   凍結（冰藍）> 暈眩（黃，閃爍）> 燃燒（橘）> 凋零（綠）> 流血（暗紅）> 凍傷（霜白）> 緩速（淡藍）> 易傷（紫）。
 // INSTANCE_CUSTOM.z = 隱形中（1）、在霧裡半透明（0.5，特性 fog_veil）；只有定義 CONCEAL 的隱形版 shader 會讀。
 // 階段 7 換成頂點動畫貼圖時，動畫時間會放在 INSTANCE_CUSTOM 的其他分量。
 
@@ -18,6 +18,7 @@ const int FLAG_SLOW = 8;
 const int FLAG_FREEZE = 16;
 const int FLAG_STUN = 32;
 const int FLAG_VULNERABLE = 64;
+const int FLAG_FROSTBITE = 2048;
 
 varying float flash;
 varying flat int status;
@@ -42,6 +43,7 @@ vec4 status_tint(int flags) {
 	if ((flags & FLAG_BURN) != 0) return vec4(1.0, 0.45, 0.1, 1.0);
 	if ((flags & FLAG_POISON) != 0) return vec4(0.35, 0.85, 0.2, 1.0);
 	if ((flags & FLAG_BLEED) != 0) return vec4(0.65, 0.05, 0.08, 1.0);
+	if ((flags & FLAG_FROSTBITE) != 0) return vec4(0.8, 0.95, 1.0, 1.0);
 	if ((flags & FLAG_SLOW) != 0) return vec4(0.45, 0.6, 0.95, 1.0);
 	if ((flags & FLAG_VULNERABLE) != 0) return vec4(0.7, 0.3, 0.9, 1.0);
 	return vec4(0.0);

@@ -30,5 +30,5 @@
 		"angular_speed": 3.2,
 		"tick_interval": 0.4
 	},
-	"on_hit": [{"status": "burn", "multiplier": 0.2, "duration": 2.0}]
+	"on_hit": [{"status": "burn"}]
 }

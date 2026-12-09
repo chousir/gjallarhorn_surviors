@@ -323,7 +323,14 @@ func _attack(
 			last_targets.append(enemies.positions[index])
 			var hit: float = calculator.roll(scaling, multiplier)
 			hit_log.strike(
-				enemies, index, hit, id, calculator.last_crit, calculator.last_type, element
+				enemies,
+				index,
+				hit,
+				id,
+				calculator.last_crit,
+				calculator.last_type,
+				element,
+				calculator.last_crit_multiplier
 			)
 		if cleave_ratio > 0.0:
 			_cleave(player_position, player_radius, calculator, enemies, hit_log, struck)
@@ -351,6 +358,8 @@ func _attack(
 				calculator.last_type,
 				element
 			)
+			if fired and calculator.last_crit:
+				projectiles.set_last_crit_multiplier(calculator.last_crit_multiplier)
 			if fired and falloff:
 				if volley == 0:
 					volley = projectiles.new_volley()
@@ -382,7 +391,14 @@ func _cleave(
 			continue
 		var hit: float = calculator.roll(scaling, multiplier * cleave_ratio)
 		if hit_log.strike(
-			enemies, index, hit, id, calculator.last_crit, calculator.last_type, element
+			enemies,
+			index,
+			hit,
+			id,
+			calculator.last_crit,
+			calculator.last_type,
+			element,
+			calculator.last_crit_multiplier
 		):
 			hit_log.mark_splash()
 			last_cleave_hits += 1

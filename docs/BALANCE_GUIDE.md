@@ -325,7 +325,25 @@ data/stats/combat.json：揮砍顯示與異常狀態的共用常數。
 | `balance.combat` | 物件 | 戰鬥的呈現常數。 |  |  |  |  |
 | `balance.combat.swing_show_time` | 數字 | 揮砍特效顯示的秒數。 |  | ≥ 0 |  |  |
 | `balance.statuses` | 物件 | 異常狀態的共用常數（03-formulas.md 第 19 節）。 |  |  |  |  |
-| `balance.statuses.dot_tick_interval` | 數字 | 持續傷害每跳的間隔（秒）。 |  | ≥ 0.01 |  |  |
+| `balance.statuses.dot_tick_interval` | 數字 | 持續傷害每跳的基礎間隔（秒；急速 0 時）。 |  | ≥ 0.01 |  |  |
+| `balance.statuses.dot_haste_factor` | 數字 | 跳傷間隔吃急速的係數（M-37）：間隔 = 基礎 ÷ (1 + 係數 × 急速 ÷ 100)。沒寫 = 0（不吃急速）。 |  | ≥ 0 | 調高 → 急速讓持續傷害跳得更快。 |  |
+| `balance.statuses.dot_tick_min` | 數字 | 跳傷間隔的下限（秒）。沒寫 = 0。 |  | ≥ 0 |  |  |
+| `balance.statuses.dot_max_stacks` | 整數 | 每一系持續傷害最多疊幾層（M-37）。沒寫 = 1（不疊層）。 |  | ≥ 1 | 調高 → 疊層流的上限更高。 |  |
+| `balance.statuses.dot_stack_bonus` | 數字 | 每多 1 層，跳傷 + 這個比例（0.2 = 10 層 2.8 倍）。沒寫 = 0。 |  | ≥ 0 | 調高 → 疊滿層的跳傷更高。 |  |
+| `balance.statuses.frostbite_slow_per_stack` | 數字 | 凍傷每層的緩速比例（0.01 = 每層慢 1%），和冰系的緩速分開相乘。沒寫 = 0。 |  | 0～0.1 |  |  |
+| `balance.statuses.dots` | 物件 | 4 系持續傷害的狀態倍率（× 最高的未爆擊直擊傷害）與持續時間；技能 on_hit 的 multiplier、duration 加在這上面。沒寫的系 = 0（技能自己給）。 |  |  |  |  |
+| `balance.statuses.dots.burn` | 物件 | 燃燒。 |  |  |  |  |
+| `balance.statuses.dots.burn.ratio` | 數字 | 燃燒的狀態倍率（單層每跳 × 基準傷害）。 |  | ≥ 0 | 調高 → 燃燒的跳傷更高。 |  |
+| `balance.statuses.dots.burn.duration` | 數字 | 燃燒的持續時間（秒）。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.bleed` | 物件 | 流血。 |  |  |  |  |
+| `balance.statuses.dots.bleed.ratio` | 數字 | 流血的狀態倍率（單層每跳 × 基準傷害）。 |  | ≥ 0 | 調高 → 流血的跳傷更高。 |  |
+| `balance.statuses.dots.bleed.duration` | 數字 | 流血的持續時間（秒）。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.poison` | 物件 | 凋零。 |  |  |  |  |
+| `balance.statuses.dots.poison.ratio` | 數字 | 凋零的狀態倍率（單層每跳 × 基準傷害）。 |  | ≥ 0 | 調高 → 凋零的跳傷更高。 |  |
+| `balance.statuses.dots.poison.duration` | 數字 | 凋零的持續時間（秒）。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.frostbite` | 物件 | 凍傷。 |  |  |  |  |
+| `balance.statuses.dots.frostbite.ratio` | 數字 | 凍傷的狀態倍率（單層每跳 × 基準傷害）。 |  | ≥ 0 | 調高 → 凍傷的跳傷更高。 |  |
+| `balance.statuses.dots.frostbite.duration` | 數字 | 凍傷的持續時間（秒）。 |  | ≥ 0 |  |  |
 | `balance.statuses.knockback_duration` | 數字 | 擊退的位移時間（秒）。 |  | ≥ 0 |  |  |
 | `balance.statuses.max_knock_step_ratio` | 數字 | 擊退每一步最多移動擊退距離的比例（避免穿牆）。 |  | 0～1 |  |  |
 
@@ -1039,13 +1057,14 @@ data/skills/<職業>/<技能>.json：一個檔一個技能（含普攻，behavio
 | `greybox_color` | 字串 | 灰盒特效的顏色（十六進位 RGB）。 |  |  |  |  |
 | `params` | 物件 | 行為腳本的參數（依 behavior 而不同，見各行為腳本）。 |  |  |  |  |
 | `on_hit` | 陣列 | 命中時附加的效果。 |  |  |  |  |
-| `on_hit[].status` | 選項 | 效果種類。 |  | `bleed`、`burn`、`explode`、`freeze`、`knockback`、`pull`、`slow`、`stun`、`vulnerable` |  |  |
+| `on_hit[].status` | 選項 | 效果種類。 |  | `bleed`、`burn`、`explode`、`freeze`、`frostbite`、`knockback`、`poison`、`pull`、`slow`、`stun`、`vulnerable` |  |  |
 | `on_hit[].amount` | 數字 | 數值（依種類：易傷比例等）。 |  |  |  |  |
 | `on_hit[].chance` | 數字 | 觸發機率（比例）。 |  | 0～1 |  |  |
 | `on_hit[].distance` | 數字 | 擊退或拉近的距離（公尺）。 |  | ≥ 0 |  |  |
-| `on_hit[].duration` | 數字 | 持續時間（秒）。 |  | ≥ 0 |  |  |
+| `on_hit[].duration` | 數字 | 持續時間（秒）。持續傷害（burn、bleed、poison、frostbite）是加在 combat.json statuses.dots 的時間上。 |  | ≥ 0 |  |  |
 | `on_hit[].factor` | 數字 | 緩速等的比例。 |  | 0～1 |  |  |
-| `on_hit[].multiplier` | 數字 | 持續傷害或爆炸的倍率（× 這一下的傷害）。 |  | ≥ 0 |  |  |
+| `on_hit[].multiplier` | 數字 | 爆炸的倍率（× 這一下的傷害）；持續傷害是加在 combat.json statuses.dots 的狀態倍率上（× 這一下的未爆擊傷害）。 |  | ≥ 0 |  |  |
+| `on_hit[].stacks` | 整數 | 持續傷害一次上幾層（沒寫 = 1）。 |  | ≥ 1 |  |  |
 | `on_hit[].radius` | 數字 | 爆炸等的半徑（公尺）。 |  | ≥ 0 |  |  |
 | `kind` | 選項 | 普攻的種類：melee_single（近戰單體）或 projectile（投射物）。 |  | `melee_single`、`projectile` |  |  |
 | `fixed_interval` | 數字 | 普攻沒有武器時的間隔（秒）。 |  | ≥ 0 |  |  |

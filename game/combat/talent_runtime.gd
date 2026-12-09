@@ -139,7 +139,7 @@ func after_release(battle: Battle, skill: SkillInstance) -> void:
 
 
 ## 這一步的命中都記下之後、結算之前（Battle.step）：燎原。死掉的怪這一步內還沒被移除，
-## 所以牠的燃燒（每跳傷害、剩餘時間、來源）還讀得到。傳出去的燃燒照 apply_dot 的規則（取較強、較長的）；
+## 所以牠的燃燒（單層跳傷、剩餘時間、來源）還讀得到。傳出去的是單層跳傷、1 層，照 apply_dot 的規則疊上去；
 ## 牠們之後被燒死時會再傳（下一步的命中）。
 func after_hits(battle: Battle) -> void:
 	if not loadout.has_keystone(KEYSTONE_WILDFIRE):

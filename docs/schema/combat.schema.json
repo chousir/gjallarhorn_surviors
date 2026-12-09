@@ -26,7 +26,59 @@
 					"type": "object",
 					"additionalProperties": false,
 					"properties": {
-						"dot_tick_interval": {"description": "持續傷害每跳的間隔（秒）。", "type": "number", "minimum": 0.01},
+						"dot_tick_interval": {"description": "持續傷害每跳的基礎間隔（秒；急速 0 時）。", "type": "number", "minimum": 0.01},
+						"dot_haste_factor": {"description": "跳傷間隔吃急速的係數（M-37）：間隔 = 基礎 ÷ (1 + 係數 × 急速 ÷ 100)。沒寫 = 0（不吃急速）。", "x-impact": "調高 → 急速讓持續傷害跳得更快。", "type": "number", "minimum": 0},
+						"dot_tick_min": {"description": "跳傷間隔的下限（秒）。沒寫 = 0。", "type": "number", "minimum": 0},
+						"dot_max_stacks": {"description": "每一系持續傷害最多疊幾層（M-37）。沒寫 = 1（不疊層）。", "x-impact": "調高 → 疊層流的上限更高。", "type": "integer", "minimum": 1},
+						"dot_stack_bonus": {"description": "每多 1 層，跳傷 + 這個比例（0.2 = 10 層 2.8 倍）。沒寫 = 0。", "x-impact": "調高 → 疊滿層的跳傷更高。", "type": "number", "minimum": 0},
+						"frostbite_slow_per_stack": {"description": "凍傷每層的緩速比例（0.01 = 每層慢 1%），和冰系的緩速分開相乘。沒寫 = 0。", "type": "number", "minimum": 0, "maximum": 0.1},
+						"dots": {
+							"description": "4 系持續傷害的狀態倍率（× 最高的未爆擊直擊傷害）與持續時間；技能 on_hit 的 multiplier、duration 加在這上面。沒寫的系 = 0（技能自己給）。",
+							"type": "object",
+							"additionalProperties": false,
+							"properties": {
+								"burn": {
+									"description": "燃燒。",
+									"type": "object",
+									"additionalProperties": false,
+									"required": ["ratio", "duration"],
+									"properties": {
+										"ratio": {"description": "燃燒的狀態倍率（單層每跳 × 基準傷害）。", "x-impact": "調高 → 燃燒的跳傷更高。", "type": "number", "minimum": 0},
+										"duration": {"description": "燃燒的持續時間（秒）。", "type": "number", "minimum": 0}
+									}
+								},
+								"bleed": {
+									"description": "流血。",
+									"type": "object",
+									"additionalProperties": false,
+									"required": ["ratio", "duration"],
+									"properties": {
+										"ratio": {"description": "流血的狀態倍率（單層每跳 × 基準傷害）。", "x-impact": "調高 → 流血的跳傷更高。", "type": "number", "minimum": 0},
+										"duration": {"description": "流血的持續時間（秒）。", "type": "number", "minimum": 0}
+									}
+								},
+								"poison": {
+									"description": "凋零。",
+									"type": "object",
+									"additionalProperties": false,
+									"required": ["ratio", "duration"],
+									"properties": {
+										"ratio": {"description": "凋零的狀態倍率（單層每跳 × 基準傷害）。", "x-impact": "調高 → 凋零的跳傷更高。", "type": "number", "minimum": 0},
+										"duration": {"description": "凋零的持續時間（秒）。", "type": "number", "minimum": 0}
+									}
+								},
+								"frostbite": {
+									"description": "凍傷。",
+									"type": "object",
+									"additionalProperties": false,
+									"required": ["ratio", "duration"],
+									"properties": {
+										"ratio": {"description": "凍傷的狀態倍率（單層每跳 × 基準傷害）。", "x-impact": "調高 → 凍傷的跳傷更高。", "type": "number", "minimum": 0},
+										"duration": {"description": "凍傷的持續時間（秒）。", "type": "number", "minimum": 0}
+									}
+								}
+							}
+						},
 						"knockback_duration": {"description": "擊退的位移時間（秒）。", "type": "number", "minimum": 0},
 						"max_knock_step_ratio": {"description": "擊退每一步最多移動擊退距離的比例（避免穿牆）。", "type": "number", "minimum": 0, "maximum": 1}
 					}

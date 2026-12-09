@@ -31,6 +31,8 @@ var sources: PackedStringArray = []
 var elements: PackedInt32Array = []
 ## 發射時是否判定為爆擊（1 = 爆擊；傷害在發射當下就決定）。
 var crits: PackedByteArray = []
+## 爆擊時的爆擊倍率（沒爆擊 1；HitLog 用來算未爆擊的傷害）。
+var crit_multipliers: PackedFloat32Array = []
 ## 傷害類型（HitLog.TYPE_*）。
 var damage_types: PackedByteArray = []
 ## 追蹤：目標怪物的唯一識別碼（0 = 不追蹤）、上次找到牠的索引（快取）、每秒最多轉多少弧度。
@@ -84,6 +86,7 @@ func _init(map: ArenaMap, config: Dictionary) -> void:
 	sources.resize(capacity)
 	elements.resize(capacity)
 	crits.resize(capacity)
+	crit_multipliers.resize(capacity)
 	damage_types.resize(capacity)
 	homing_uids.resize(capacity)
 	homing_indices.resize(capacity)
@@ -123,6 +126,7 @@ func fire(
 	sources[count] = source_id
 	elements[count] = element
 	crits[count] = 1 if is_crit else 0
+	crit_multipliers[count] = 1.0
 	damage_types[count] = damage_type
 	homing_uids[count] = 0
 	homing_indices[count] = EnemyManager.NONE
@@ -137,6 +141,12 @@ func fire(
 	count += 1
 	total_fired += 1
 	return true
+
+
+## 最後發射的那一顆爆擊時的爆擊倍率（DamageCalculator.last_crit_multiplier）。
+func set_last_crit_multiplier(multiplier: float) -> void:
+	if count > 0:
+		crit_multipliers[count - 1] = multiplier
 
 
 ## 開一個新的一輪，回傳它的編號（給 set_last_volley）。
@@ -218,7 +228,8 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 				sources[i],
 				crits[i] != 0,
 				damage_types[i],
-				elements[i]
+				elements[i],
+				crit_multipliers[i]
 			)
 			total_hits += 1
 			gone = not _passes_through(i, chance)
@@ -317,6 +328,7 @@ func _remove(index: int) -> void:
 		sources[index] = sources[last]
 		elements[index] = elements[last]
 		crits[index] = crits[last]
+		crit_multipliers[index] = crit_multipliers[last]
 		damage_types[index] = damage_types[last]
 		homing_uids[index] = homing_uids[last]
 		homing_indices[index] = homing_indices[last]

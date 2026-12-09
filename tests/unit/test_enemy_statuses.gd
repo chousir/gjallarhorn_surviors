@@ -47,6 +47,19 @@ const CONFIG: Dictionary = {
 const STATUS_CONFIG: Dictionary = {
 	"dot_tick_interval": 0.5, "knockback_duration": 0.2, "max_knock_step_ratio": 0.5
 }
+## 疊層規則（M-37）：最多 10 層、每層 +20%、跳速吃急速、凍傷每層緩速 1%。
+const STACK_CONFIG: Dictionary = {
+	"dot_tick_interval": 0.5,
+	"dot_haste_factor": 0.5,
+	"dot_tick_min": 0.2,
+	"dot_max_stacks": 10,
+	"dot_stack_bonus": 0.2,
+	"frostbite_slow_per_stack": 0.01,
+	"dots":
+	{"burn": {"ratio": 0.18, "duration": 3.0}, "frostbite": {"ratio": 0.1, "duration": 3.0}},
+	"knockback_duration": 0.2,
+	"max_knock_step_ratio": 0.5
+}
 const PLAYER: Vector2 = Vector2.ZERO
 const PLAYER_RADIUS: float = 0.45
 const FAR: Vector2 = Vector2(-18.0, -18.0)
@@ -125,6 +138,100 @@ func test_dot_kill_is_recorded() -> void:
 	assert_eq(_log.size(), 2, "第二跳打死後不再跳")
 	assert_eq(_log.killed[1], 1, "持續傷害的擊殺有記錄（會掉魂晶、算擊殺）")
 	assert_eq(_log.positions[1], Vector2(-10.0, 10.0), "記下死亡位置")
+
+
+# ---- 疊層（M-37） ----
+
+
+func _use_stacks() -> void:
+	_enemies = EnemyManager.new(_map, MONSTERS, CONFIG, STACK_CONFIG)
+	_statuses = _enemies.statuses
+
+
+## 沒寫疊層參數時照舊：不疊層、不吃急速、沒有表。
+func test_missing_stack_config_keeps_old_rules() -> void:
+	_enemies.spawn(GRUNT, Vector2(-10.0, 10.0))
+	for k: int in 3:
+		_statuses.apply_dot(0, EnemyStatuses.Dot.BURN, 10.0, 3.0, "a")
+	assert_eq(_statuses.dot_stacks[EnemyStatuses.Dot.BURN], 1, "最多 1 層")
+	assert_almost_eq(_statuses.dot_tick_damage(0, EnemyStatuses.Dot.BURN), 10.0, EPSILON)
+	_statuses.set_haste(100.0)
+	assert_almost_eq(_statuses.tick_interval, 0.5, EPSILON, "不吃急速")
+	assert_almost_eq(_statuses.dot_ratio(EnemyStatuses.Dot.BURN), 0.0, EPSILON, "沒有表")
+
+
+func test_stacks_add_and_scale_ticks() -> void:
+	_use_stacks()
+	_enemies.spawn(GRUNT, Vector2(-10.0, 10.0))
+	_enemies.hp[0] = 1.0e6
+	var burn: int = EnemyStatuses.Dot.BURN
+	_statuses.apply_dot(0, burn, 10.0, 3.0, "a")
+	_statuses.apply_dot(0, burn, 10.0, 3.0, "a", ElementIds.NEUTRAL, 2)
+	assert_eq(_statuses.dot_stacks[burn], 3, "1 + 2 層")
+	assert_almost_eq(_statuses.dot_tick_damage(0, burn), 10.0 * 1.4, EPSILON, "3 層 × 1.4")
+	_tick(0.5)
+	assert_almost_eq(_log.amounts[0], 14.0, EPSILON, "跳傷含疊層")
+	_statuses.apply_dot(0, burn, 10.0, 3.0, "a", ElementIds.NEUTRAL, 20)
+	assert_eq(_statuses.dot_stacks[burn], 10, "最多 10 層")
+	assert_almost_eq(_statuses.dot_tick_damage(0, burn), 28.0, EPSILON, "10 層 2.8 倍")
+
+
+func test_stronger_hit_overwrites_weaker_only_stacks() -> void:
+	_use_stacks()
+	_enemies.spawn(GRUNT, Vector2(-10.0, 10.0))
+	var burn: int = EnemyStatuses.Dot.BURN
+	_statuses.apply_dot(0, burn, 10.0, 1.0, "weak")
+	_statuses.apply_dot(0, burn, 15.0, 3.0, "strong")
+	_statuses.apply_dot(0, burn, 5.0, 2.0, "weaker")
+	assert_almost_eq(_statuses.dot_damage[burn], 15.0, EPSILON, "較高的覆寫基準")
+	assert_eq(_statuses.dot_source[burn], "strong")
+	assert_eq(_statuses.dot_stacks[burn], 3, "較低的只疊層")
+	assert_almost_eq(_statuses.dot_remaining[burn], 3.0, EPSILON, "時間取較長者")
+
+
+func test_stacks_reset_when_expired() -> void:
+	_use_stacks()
+	_enemies.spawn(GRUNT, Vector2(-10.0, 10.0))
+	_enemies.hp[0] = 1.0e6
+	var burn: int = EnemyStatuses.Dot.BURN
+	_statuses.apply_dot(0, burn, 10.0, 1.0, "a", ElementIds.NEUTRAL, 5)
+	_tick(1.5)
+	assert_eq(_statuses.dot_stacks[burn], 0, "到期歸零")
+	_statuses.apply_dot(0, burn, 4.0, 1.0, "b")
+	assert_eq(_statuses.dot_stacks[burn], 1, "重新從 1 層")
+	assert_almost_eq(_statuses.dot_damage[burn], 4.0, EPSILON, "新的基準")
+
+
+func test_tick_interval_from_haste() -> void:
+	_use_stacks()
+	_enemies.spawn(GRUNT, Vector2(-10.0, 10.0))
+	_enemies.hp[0] = 1.0e6
+	_statuses.set_haste(100.0)
+	assert_almost_eq(_statuses.tick_interval, 0.5 / 1.5, EPSILON, "急速 100")
+	_statuses.apply_dot(0, EnemyStatuses.Dot.BURN, 1.0, 1.0, "a")
+	_tick(1.0)
+	assert_eq(_log.size(), 3, "1 秒 3 跳")
+	_statuses.set_haste(300.0)
+	assert_almost_eq(_statuses.tick_interval, 0.2, EPSILON, "急速 300 剛好下限")
+	_statuses.set_haste(1000.0)
+	assert_almost_eq(_statuses.tick_interval, 0.2, EPSILON, "不低於 0.2")
+
+
+## 凍傷每層緩速 1%，和緩速分開相乘；不算「緩速中」；不吃控制抗性（免疫的頭目也慢）。
+func test_frostbite_slow() -> void:
+	_use_stacks()
+	_enemies.spawn(GRUNT, Vector2(-10.0, 10.0))
+	_enemies.spawn(BOSS, Vector2(10.0, 10.0))
+	var frost: int = EnemyStatuses.Dot.FROSTBITE
+	_statuses.apply_dot(0, frost, 1.0, 3.0, "a", ElementIds.NEUTRAL, 5)
+	assert_ne(_statuses.flags[0] & EnemyStatuses.FLAG_FROSTBITE, 0, "凍傷旗標")
+	assert_almost_eq(_statuses.speed_factor(0), 0.95, EPSILON, "5 層慢 5%")
+	assert_false(_statuses.is_chilled(0), "凍傷不算緩速中")
+	_statuses.apply_slow(0, GRUNT, 0.6, 3.0)
+	assert_almost_eq(_statuses.speed_factor(0), 0.6 * 0.95, EPSILON, "和緩速相乘")
+	assert_true(_statuses.is_chilled(0))
+	_statuses.apply_dot(1, frost, 1.0, 3.0, "a", ElementIds.NEUTRAL, 10)
+	assert_almost_eq(_statuses.speed_factor(1), 0.9, EPSILON, "免疫控制的頭目也慢 10%")
 
 
 # ---- 控制 ----
@@ -246,7 +353,9 @@ func test_status_follows_enemy_through_removal_and_slot_is_clean() -> void:
 	assert_eq(_enemies.positions[0], Vector2(-10.0, -10.0), "第二隻搬到索引 0")
 	assert_gt(_statuses.freeze_remaining[0], 4.0, "凍結跟著搬過來")
 	assert_eq(_statuses.dot_source[EnemyStatuses.Dot.BURN], "burner", "燃燒跟著搬過來")
+	assert_eq(_statuses.dot_stacks[EnemyStatuses.Dot.BURN], 1, "層數跟著搬過來")
 	_enemies.spawn(GRUNT, Vector2(10.0, 10.0))
 	assert_eq(_statuses.flags[1], 0, "重用的格位沒有殘留狀態")
 	assert_eq(_statuses.freeze_remaining[1], 0.0, "凍結歸零")
 	assert_eq(_statuses.speed_factor(1), 1.0, "速度倍率正常")
+	assert_eq(_statuses.dot_stacks[1 * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.BURN], 0, "層數歸零")

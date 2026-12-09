@@ -18,6 +18,14 @@ const MAX_SLOTS: int = 4
 const STATUS_BURN: String = "burn"
 const STATUS_BLEED: String = "bleed"
 const STATUS_POISON: String = "poison"
+const STATUS_FROSTBITE: String = "frostbite"
+## 持續傷害的狀態 ID → EnemyStatuses.Dot。
+const DOT_STATUSES: Dictionary[String, int] = {
+	STATUS_BURN: EnemyStatuses.Dot.BURN,
+	STATUS_BLEED: EnemyStatuses.Dot.BLEED,
+	STATUS_POISON: EnemyStatuses.Dot.POISON,
+	STATUS_FROSTBITE: EnemyStatuses.Dot.FROSTBITE,
+}
 ## 拉近時在玩家身邊留的空隙。
 const PULL_GAP: float = 0.2
 
@@ -210,7 +218,9 @@ func apply_on_hit(battle: Battle, first: int = 0) -> void:
 		if hits.killed[k] != 0:
 			_explode(battle, skill, hits.positions[k], hits.indices[k], hits.base_amounts[k])
 		else:
-			apply_statuses(battle, skill, hits.indices[k], hits.base_amounts[k])
+			apply_statuses(
+				battle, skill, hits.indices[k], hits.base_amounts[k], hits.plain_amounts[k]
+			)
 
 
 ## 神祇的命中掛點：對 hits 的 [first, end)（這一步的直接命中：不含之前的持續傷害與反傷、
@@ -228,32 +238,33 @@ func apply_gods(battle: Battle, first: int, end: int) -> void:
 			god.on_hit(battle, k)
 
 
-## 依技能資料的 on_hit 對怪物 index 套用異常狀態。hit_amount：這一下的傷害（持續傷害的每跳依此計算）。
+## 依技能資料的 on_hit 對怪物 index 套用異常狀態。hit_amount：這一下的傷害（爆炸依此計算）；
+## plain_amount：這一下未爆擊的傷害（持續傷害的基準，M-37；負的 = 用 hit_amount）。
 ## 每一筆可以有 chance（機率，走戰鬥亂數）；沒寫就是必定。
-func apply_statuses(battle: Battle, skill: SkillInstance, index: int, hit_amount: float) -> void:
+func apply_statuses(
+	battle: Battle, skill: SkillInstance, index: int, hit_amount: float, plain_amount: float = -1.0
+) -> void:
 	var enemies: EnemyManager = battle.enemies
 	if not enemies.is_alive(index):
 		return
 	var statuses: EnemyStatuses = enemies.statuses
 	var type_index: int = enemies.types[index]
 	# 持續傷害加成（持續傷害靈藥）：每跳的傷害 × (1 + 加成)。
-	var dot_hit: float = hit_amount * (1.0 + battle.stats.bonus(StatIds.DOT_BONUS))
+	var base: float = plain_amount if plain_amount >= 0.0 else hit_amount
+	var dot_hit: float = base * (1.0 + battle.stats.bonus(StatIds.DOT_BONUS))
+	var duration_scale: float = SkillQuality.status_duration_scale(skill)
 	for entry: Variant in skill.on_hit():
 		if not entry is Dictionary:
 			continue
 		var spec: Dictionary = entry
 		if spec.has("chance") and not battle.combat_rng.chance(float(spec["chance"])):
 			continue
-		var duration: float = (
-			float(spec.get("duration", 0.0)) * SkillQuality.status_duration_scale(skill)
-		)
-		match str(spec.get("status", "")):
-			STATUS_BURN:
-				_apply_dot(statuses, index, EnemyStatuses.Dot.BURN, dot_hit, spec, skill)
-			STATUS_BLEED:
-				_apply_dot(statuses, index, EnemyStatuses.Dot.BLEED, dot_hit, spec, skill)
-			STATUS_POISON:
-				_apply_dot(statuses, index, EnemyStatuses.Dot.POISON, dot_hit, spec, skill)
+		var status: String = str(spec.get("status", ""))
+		if DOT_STATUSES.has(status):
+			_apply_dot(statuses, index, DOT_STATUSES[status], dot_hit, spec, skill, duration_scale)
+			continue
+		var duration: float = float(spec.get("duration", 0.0)) * duration_scale
+		match status:
 			"slow":
 				statuses.apply_slow(index, type_index, float(spec.get("factor", 1.0)), duration)
 			"freeze":
@@ -303,19 +314,23 @@ func _explode(
 				)
 
 
+## 持續傷害（第 9.1 節）：狀態倍率 = 這一系的倍率（statuses.dots）+ on_hit 的 multiplier（天賦加的）；
+## 持續時間 = (這一系的時間 + on_hit 的 duration) × 品質的狀態時間倍率；層數 = on_hit 的 stacks（沒寫 1）。
 static func _apply_dot(
 	statuses: EnemyStatuses,
 	index: int,
 	kind: int,
-	hit_amount: float,
+	dot_hit: float,
 	spec: Dictionary,
-	skill: SkillInstance
+	skill: SkillInstance,
+	duration_scale: float
 ) -> void:
 	statuses.apply_dot(
 		index,
 		kind,
-		hit_amount * float(spec.get("multiplier", 0.0)),
-		float(spec.get("duration", 0.0)),
+		dot_hit * (statuses.dot_ratio(kind) + float(spec.get("multiplier", 0.0))),
+		(statuses.dot_duration(kind) + float(spec.get("duration", 0.0))) * duration_scale,
 		skill.id,
-		skill.element
+		skill.element,
+		int(spec.get("stacks", 1))
 	)

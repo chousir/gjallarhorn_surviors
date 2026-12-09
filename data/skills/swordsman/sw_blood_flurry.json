@@ -23,5 +23,5 @@
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "c01828",
 	"params": {"count": 1, "hits": 3, "lifesteal": 0.15},
-	"on_hit": [{"status": "bleed", "multiplier": 0.3, "duration": 3.0}]
+	"on_hit": [{"status": "bleed"}]
 }

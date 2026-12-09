@@ -36,6 +36,7 @@ func on_hit(battle: Battle, k: int) -> void:
 			skill.id,
 			battle.calculator.last_crit,
 			battle.calculator.last_type,
-			skill.element
+			skill.element,
+			battle.calculator.last_crit_multiplier
 		):
 			chains += 1

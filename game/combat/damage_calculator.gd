@@ -14,6 +14,8 @@ var run: RunState
 var rng: Rng
 ## 上一次 roll 是否爆擊，以及傷害類型（HitLog.TYPE_*：ATK 或混合為物理、MATK 為魔法）。
 var last_crit: bool = false
+## 上一次 roll 爆擊時的爆擊倍率（含溢位）；沒爆擊時 1。HitLog.strike 用它算未爆擊的傷害（持續傷害的基準）。
+var last_crit_multiplier: float = 1.0
 var last_type: int = HitLog.TYPE_PHYSICAL
 
 
@@ -33,14 +35,16 @@ func roll(
 	last_type = (
 		HitLog.TYPE_MAGIC if scaling == CharacterStats.SCALING_MATK else HitLog.TYPE_PHYSICAL
 	)
+	var crit_damage: float = Formulas.crit_damage_with_overflow(
+		stats.crit_damage() + crit_damage_bonus, raw, stats.crit_overflow_ratio
+	)
+	last_crit_multiplier = crit_damage if last_crit else 1.0
 	return Formulas.skill_damage(
 		stats.base_power(scaling),
 		multiplier,
 		stats.damage_bonus(scaling),
 		run.damage_multiplier(),
 		last_crit,
-		Formulas.crit_damage_with_overflow(
-			stats.crit_damage() + crit_damage_bonus, raw, stats.crit_overflow_ratio
-		),
+		crit_damage,
 		0.0
 	)

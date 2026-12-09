@@ -72,6 +72,7 @@
 6. 凍傷：每層緩速 1%，和冰系的大緩速分開相乘。
 7. 修正品質延長的持續時間沒有套到 DoT。
 8. 參數放 `data/stats/combat.json`、`data/monsters/statuses.json`，先補 schema。
+   - **實作**：全部放在 `combat.json` 的 `statuses`（`data/monsters/statuses.json` 是怪物打玩家的狀態表）；技能 `on_hit` 的持續傷害 `multiplier`、`duration` 改成加在表上的量（`03-formulas.md` 第 9.1 節）。
 
 驗收：
 
@@ -201,7 +202,7 @@
 ## 4. 階段驗收清單
 
 - [x] 溢位爆傷、普攻二詠、魔力彈衰減（WP6M.1）
-- [ ] 4 系 10 層 DoT、跳速吃急速（WP6M.2）
+- [x] 4 系 10 層 DoT、跳速吃急速（WP6M.2）
 - [ ] 滿層與陣亡效果、普攻上狀態卡、`dot_bonus` 詞條（WP6M.3）
 - [ ] 劍士 1 轉；三條分支各 50 點（WP6M.4）
 - [ ] 法師 1 轉；三條分支各 50 點；天賦閘門（WP6M.5）

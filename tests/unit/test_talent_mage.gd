@@ -92,6 +92,7 @@ func test_weapon_restriction() -> void:
 
 
 ## M4：命中效果加成。凍結機率只加在冰矢原本的 chance 上；冰霜新星原本必定凍結，不會多出 chance。
+## 持續傷害的 multiplier、duration 是加在 statuses.dots 上的量（技能自己沒寫，只有天賦加的部分）。
 func test_on_hit_bonuses() -> void:
 	_apply(
 		{
@@ -106,15 +107,15 @@ func test_on_hit_bonuses() -> void:
 	)
 	var bolt: SkillInstance = _battle.learn_skill(GameData.get_skill("mg_fire_bolt"))
 	var burn: Dictionary = _find(bolt.on_hit(), "burn")
-	assert_almost_eq(float(burn["multiplier"]), 0.5, EPSILON, "引燃 0.2 + 0.3")
-	assert_almost_eq(float(burn["duration"]), 4.5, EPSILON, "餘火 3 + 1.5")
+	assert_almost_eq(float(burn["multiplier"]), 0.3, EPSILON, "引燃 +0.3")
+	assert_almost_eq(float(burn["duration"]), 1.5, EPSILON, "餘火 +1.5")
 	var ball: SkillInstance = _battle.learn_skill(GameData.get_skill("mg_fire_ball"))
 	assert_almost_eq(float(_find(ball.on_hit(), "explode")["radius"]), 3.4, EPSILON, "爆裂")
-	assert_almost_eq(float(_find(ball.on_hit(), "burn")["duration"]), 4.5, EPSILON)
+	assert_almost_eq(float(_find(ball.on_hit(), "burn")["duration"]), 1.5, EPSILON)
 	var wall: SkillInstance = _battle.learn_skill(GameData.get_skill("mg_fire_wall"))
-	assert_almost_eq(float(_find(wall.on_hit(), "burn")["duration"]), 4.5, EPSILON)
+	assert_almost_eq(float(_find(wall.on_hit(), "burn")["duration"]), 1.5, EPSILON)
 	var orbit: SkillInstance = _battle.learn_skill(GameData.get_skill("mg_fire_orbit"))
-	assert_almost_eq(float(_find(orbit.on_hit(), "burn")["duration"]), 3.5, EPSILON)
+	assert_almost_eq(float(_find(orbit.on_hit(), "burn")["duration"]), 1.5, EPSILON)
 	# 技能欄只有 4 格：冰系換一場新的戰鬥（同樣的配點）。
 	before_each()
 	_apply(

@@ -271,6 +271,18 @@ static func attack_with_pct(formula_value: float, pct: float) -> float:
 	return formula_value * (1.0 + pct)
 
 
+## 第 9.1 節（M-37）：持續傷害的跳傷間隔 = max(下限, 基礎 ÷ (1 + 係數 × 急速 ÷ 100))。
+static func dot_tick_interval(
+	base: float, haste: float, haste_factor: float, minimum: float
+) -> float:
+	return maxf(minimum, base / maxf(0.01, 1.0 + haste_factor * haste / 100.0))
+
+
+## 第 9.1 節（M-37）：疊層的跳傷倍率 = 1 + 每層加成 × (層數 − 1)。
+static func dot_stack_multiplier(stacks: int, per_stack: float) -> float:
+	return 1.0 + per_stack * float(maxi(0, stacks - 1))
+
+
 ## 第 3.1 節（M-51.1）：這一下實際的爆擊率 = min(1, 總爆擊率)；總爆擊率 = 面板（不封頂）＋技能的
 ## 爆擊加成＋（必爆時）1.0。
 static func effective_crit_rate(raw_crit: float) -> float:

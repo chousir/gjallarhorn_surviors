@@ -30,5 +30,5 @@
 		"tick_interval": 0.5,
 		"push_distance": 1.2
 	},
-	"on_hit": [{"status": "burn", "multiplier": 0.3, "duration": 3.0}]
+	"on_hit": [{"status": "burn"}]
 }

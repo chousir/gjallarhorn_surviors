@@ -19,6 +19,7 @@ func on_player_hit(battle: Battle, enemy: int) -> void:
 		skill_id,
 		battle.calculator.last_crit,
 		battle.calculator.last_type,
-		source.element if source != null else ElementIds.NEUTRAL
+		source.element if source != null else ElementIds.NEUTRAL,
+		battle.calculator.last_crit_multiplier
 	):
 		reflected += 1

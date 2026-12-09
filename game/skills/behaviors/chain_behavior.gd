@@ -32,7 +32,8 @@ func fire(battle: Battle, skill: SkillInstance, target: int, _at: Vector2) -> vo
 			skill.id,
 			battle.calculator.last_crit,
 			battle.calculator.last_type,
-			skill.element
+			skill.element,
+			battle.calculator.last_crit_multiplier
 		)
 		battle.effects.add_line(from, position, effect_color(skill))
 		hit.append(current)
