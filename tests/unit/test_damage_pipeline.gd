@@ -132,10 +132,47 @@ func test_crit_multiplies_damage() -> void:
 	assert_almost_eq(battle.stats.crit_rate(), 1.0, EPSILON, "爆擊率上限 100%")
 	var amount: float = battle.calculator.roll("atk", 1.0)
 	assert_true(battle.calculator.last_crit, "爆擊")
-	assert_almost_eq(amount, 40.0 * 1.5, EPSILON, "ATK 40 × 爆擊 1.5")
+	assert_almost_eq(amount, 40.0 * 1.8, EPSILON, "ATK 40 × 爆擊 1.5（面板 120% 的溢位另加 0.3）")
 	var plain: Battle = _make_battle()
 	assert_almost_eq(plain.calculator.roll("atk", 1.0), 40.0, EPSILON, "LUK 0 不爆擊")
 	assert_false(plain.calculator.last_crit, "沒有爆擊")
+
+
+## 溢位爆傷（M-51.1）：面板爆擊率不封頂地加上這一下的爆擊加成，超過 100% 的部分 × 1.5 加進爆傷。
+func test_crit_overflow_adds_crit_damage() -> void:
+	var battle: Battle = _make_battle({"default_attributes": {"luk": 400}})
+	assert_almost_eq(battle.stats.raw_crit_rate(), 1.2, EPSILON, "LUK 400 → 面板 120%")
+	assert_almost_eq(battle.stats.crit_rate(), 1.0, EPSILON, "生效的仍是 100%")
+	assert_almost_eq(battle.stats.crit_overflow_ratio, 1.5, EPSILON, "比例來自平衡區段")
+	var amount: float = battle.calculator.roll("atk", 1.0)
+	assert_almost_eq(amount, 40.0 * (1.5 + 0.2 * 1.5), EPSILON, "爆傷 1.5 + 溢位 20% × 1.5")
+	# 必爆（破陣）＋提爾 +25%：加成相加，再加 1.0 → 總 245%。
+	amount = battle.calculator.roll("atk", 1.0, 1.25)
+	assert_almost_eq(amount, 40.0 * (1.5 + 1.45 * 1.5), EPSILON, "必爆與提爾相加後溢位")
+
+
+## 沒有 crit_overflow_ratio 的平衡區段照舊（不轉換）。
+func test_crit_overflow_missing_ratio_keeps_old_rule() -> void:
+	var balance: Dictionary = GameData.balance.duplicate(true)
+	(balance["combat_stats"] as Dictionary).erase("crit_overflow_ratio")
+	var class_data: Dictionary = BASE_CLASS.duplicate(true)
+	class_data["default_attributes"] = {"luk": 400}
+	var map: ArenaMap = ArenaMap.from_layout(GameData.get_map("map_test_arena").get("layout", {}))
+	var battle: Battle = Battle.new(
+		map, class_data, GameData.map_monsters("map_test_arena"), balance, Rng.new(5)
+	)
+	GearFixture.equip(battle.stats, class_data)
+	assert_almost_eq(battle.calculator.roll("atk", 1.0), 40.0 * 1.5, EPSILON, "不轉換")
+
+
+## 破陣（forced_crit）與神祇的爆擊加成相加，不是取代。
+func test_forced_crit_adds_to_skill_crit_bonus() -> void:
+	var battle: Battle = _make_battle()
+	var skill: SkillInstance = battle.learn_skill(GameData.get_skill("sw_bash"))
+	skill.god = GodModifier.create(GameData.gods["god_tyr"])
+	assert_almost_eq(skill.crit_bonus(), 0.25, EPSILON, "提爾 +25%")
+	skill.forced_crit = true
+	assert_almost_eq(skill.crit_bonus(), 1.25, EPSILON, "必爆再多算 1.0")
 
 
 ## 吸血額度設成 0（不設上限），只看吸血本身的規則；額度另有 test_lifesteal_limited_by_budget。

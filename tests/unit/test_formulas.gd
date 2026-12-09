@@ -174,3 +174,17 @@ func test_damage_taken_resists() -> void:
 		TOLERANCE,
 		"超過 1 當 1：剩最低 1"
 	)
+
+
+## 第 3.1 節（M-51.1）：溢位爆傷的測試向量。
+func test_crit_overflow_vectors() -> void:
+	assert_almost_eq(Formulas.effective_crit_rate(0.4), 0.4, 1e-9, "沒超過")
+	assert_almost_eq(Formulas.effective_crit_rate(1.3), 1.0, 1e-9, "封頂 100%")
+	assert_almost_eq(Formulas.effective_crit_rate(-0.2), 0.0, 1e-9, "不低於 0")
+	assert_almost_eq(Formulas.crit_damage_with_overflow(1.5, 0.4, 1.5), 1.5, 1e-9, "沒溢位")
+	assert_almost_eq(Formulas.crit_damage_with_overflow(1.5, 1.0, 1.5), 1.5, 1e-9, "剛好 100%")
+	assert_almost_eq(Formulas.crit_damage_with_overflow(1.5, 1.3, 1.5), 1.95, 1e-9, "溢位 30% → +45%")
+	assert_almost_eq(
+		Formulas.crit_damage_with_overflow(1.5, 2.0, 1.5), 3.0, 1e-9, "面板 100% 再必爆 → +150%"
+	)
+	assert_almost_eq(Formulas.crit_damage_with_overflow(1.8, 1.25, 0.0), 1.8, 1e-9, "比例 0")

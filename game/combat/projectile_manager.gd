@@ -8,6 +8,7 @@ extends RefCounted
 ## 命中一隻怪就消失；有貫穿機率的投射物每穿過一隻怪重新擲骰（03-formulas.md 第 12 節），成功就繼續飛。
 ## 必定穿透（目標詞條，SX-29）先用、不擲骰；每顆穿過的總數到 pierce_limit 後，下一次命中就消失。
 ## 碰到障礙物、離開地圖或飛完射程也消失。
+## 同一輪（volley）的多發打到同一隻怪時，第 2 發起 × 那一輪的衰減（魔力彈 65%，M-51.3）；打到別隻照常。
 ## 容量滿了再發射的投射物直接放棄（fire 回傳 false）。
 ## 移除時把最後一個搬到空位，所以索引不穩定，外部不要保存索引。不依賴場景樹。
 
@@ -49,6 +50,9 @@ var pierced: PackedInt32Array = []
 var pierced_counts: PackedInt32Array = []
 ## 每顆還剩幾次必定穿透（不擲骰）。
 var sure_pierces: PackedInt32Array = []
+## 同一輪的編號（0 = 不屬於任何一輪、不衰減）與這一輪打到同一隻怪時第 2 發起的倍率。
+var volleys: PackedInt32Array = []
+var volley_falloffs: PackedFloat32Array = []
 ## 每顆最多穿過幾隻（caps.pierce_targets；Battle 設定）。0 = 不限。
 var pierce_limit: int = 0
 ## 貫穿擲骰用的亂數（Battle 給戰鬥亂數）；只有貫穿機率 > 0 的投射物會擲。
@@ -61,6 +65,10 @@ var total_dropped: int = 0
 var _map: ArenaMap
 ## 射程換算飛行時間時多給的比例（飛到射程邊緣的怪還在移動）。
 var _lifetime_slack: float = 1.0
+## 進行中的每一輪：打過的怪（唯一識別碼）與還在飛的顆數；最後一顆消失時刪掉這一輪。
+var _volley_hits: Dictionary[int, PackedInt32Array] = {}
+var _volley_live: Dictionary[int, int] = {}
+var _next_volley: int = 0
 
 
 ## config：平衡區段 的 "projectiles" 區段。
@@ -86,6 +94,8 @@ func _init(map: ArenaMap, config: Dictionary) -> void:
 	pierced.resize(capacity * PIERCE_MEMORY)
 	pierced_counts.resize(capacity)
 	sure_pierces.resize(capacity)
+	volleys.resize(capacity)
+	volley_falloffs.resize(capacity)
 
 
 ## 從 origin 往 direction（單位向量）發射；飛行距離是 range 乘上 lifetime_slack。
@@ -122,9 +132,33 @@ func fire(
 	pierce_chances[count] = 0.0
 	pierced_counts[count] = 0
 	sure_pierces[count] = 0
+	volleys[count] = 0
+	volley_falloffs[count] = 1.0
 	count += 1
 	total_fired += 1
 	return true
+
+
+## 開一個新的一輪，回傳它的編號（給 set_last_volley）。
+func new_volley() -> int:
+	_next_volley += 1
+	_volley_hits[_next_volley] = PackedInt32Array()
+	_volley_live[_next_volley] = 0
+	return _next_volley
+
+
+## 讓最後發射的那一顆屬於第 volley 輪；falloff：這一輪打到同一隻怪時第 2 發起的倍率。
+func set_last_volley(volley: int, falloff: float) -> void:
+	if count == 0 or not _volley_live.has(volley):
+		return
+	volleys[count - 1] = volley
+	volley_falloffs[count - 1] = falloff
+	_volley_live[volley] += 1
+
+
+## 進行中的輪數（測試用：確認打完的輪有刪掉）。
+func volley_count() -> int:
+	return _volley_live.size()
 
 
 ## 讓最後發射的那一顆變成追蹤彈：追蹤唯一識別碼 uid 的怪，每秒最多轉 turn_rate 弧度；
@@ -148,6 +182,8 @@ func set_last_pierce(chance: float, sure: int = 0) -> void:
 
 func clear() -> void:
 	count = 0
+	_volley_hits.clear()
+	_volley_live.clear()
 
 
 ## 前進一步：移動、命中（記到 log）、移除消失的投射物。
@@ -176,7 +212,13 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 		if target != EnemyManager.NONE:
 			var uid: int = enemies.uids[target]
 			hit_log.strike(
-				enemies, target, damages[i], sources[i], crits[i] != 0, damage_types[i], elements[i]
+				enemies,
+				target,
+				damages[i] * _volley_scale(i, uid),
+				sources[i],
+				crits[i] != 0,
+				damage_types[i],
+				elements[i]
 			)
 			total_hits += 1
 			gone = not _passes_through(i, chance)
@@ -197,6 +239,19 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 			continue
 		positions[i] = to
 		i += 1
+
+
+## 第 i 顆打到 uid 的倍率：同一輪已經有一發打過牠就是這一輪的衰減，否則 1（並記下牠）。
+func _volley_scale(i: int, uid: int) -> float:
+	var volley: int = volleys[i]
+	if volley == 0:
+		return 1.0
+	var struck: PackedInt32Array = _volley_hits[volley]
+	if struck.has(uid):
+		return volley_falloffs[i]
+	struck.append(uid)
+	_volley_hits[volley] = struck
+	return 1.0
 
 
 ## 第 i 顆能不能穿過剛打到的怪：到上限就不能；有必定穿透先用（不擲骰）；否則擲貫穿機率。
@@ -247,6 +302,12 @@ func _maybe_blocked(near: PackedByteArray, size: Vector2i, point: Vector2) -> bo
 
 func _remove(index: int) -> void:
 	var last: int = count - 1
+	var volley: int = volleys[index]
+	if volley != 0:
+		_volley_live[volley] -= 1
+		if _volley_live[volley] <= 0:
+			_volley_live.erase(volley)
+			_volley_hits.erase(volley)
 	if index != last:
 		positions[index] = positions[last]
 		velocities[index] = velocities[last]
@@ -265,6 +326,8 @@ func _remove(index: int) -> void:
 		pierce_chances[index] = pierce_chances[last]
 		pierced_counts[index] = pierced_counts[last]
 		sure_pierces[index] = sure_pierces[last]
+		volleys[index] = volleys[last]
+		volley_falloffs[index] = volley_falloffs[last]
 		for k: int in PIERCE_MEMORY:
 			pierced[index * PIERCE_MEMORY + k] = pierced[last * PIERCE_MEMORY + k]
 	count = last

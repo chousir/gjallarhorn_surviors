@@ -48,6 +48,8 @@ var attribute_curve: Dictionary = {}
 var caps: StatCaps
 ## 資料檔的角色數值算式。
 var formulas: FormulaSet
+## 溢位爆傷的換算比例（combat_stats.crit_overflow_ratio；沒寫 = 0，不轉換）。
+var crit_overflow_ratio: float = 0.0
 
 var _base_hp: float = 0.0
 var _hp_per_level: float = 0.0
@@ -75,6 +77,7 @@ func _init(class_data: Dictionary, attributes: Dictionary, balance: Dictionary) 
 	_hp_per_level = float(class_data.get("hp_per_base_level", 0.0))
 	var combat: Dictionary = _section(balance, "combat_stats")
 	_crit_damage_base = float(combat.get("crit_damage_base", 1.0))
+	crit_overflow_ratio = float(combat.get("crit_overflow_ratio", 0.0))
 	var curves: Dictionary = _section(balance, "curves")
 	_def_curve = _section(curves, "def")
 	attribute_curve = _section(curves, "attribute")
@@ -171,8 +174,14 @@ func haste() -> float:
 func crit_rate() -> float:
 	if _cached(&"crit_rate"):
 		return _cache[&"crit_rate"]
-	var value: float = _evaluate("crit_rate", [block.value_of(StatIds.CRIT_BONUS)])
-	return _store(&"crit_rate", caps.clamp_value(StatCaps.CRIT_RATE, value))
+	return _store(&"crit_rate", caps.clamp_value(StatCaps.CRIT_RATE, raw_crit_rate()))
+
+
+## 面板爆擊率，不封頂（溢位爆傷用；超過 100% 的部分換成爆傷，M-51.1）。
+func raw_crit_rate() -> float:
+	if _cached(&"raw_crit_rate"):
+		return _cache[&"raw_crit_rate"]
+	return _store(&"raw_crit_rate", _evaluate("crit_rate", [block.value_of(StatIds.CRIT_BONUS)]))
 
 
 ## 爆擊傷害倍率 = 基礎（平衡區段）+ 各來源加成。

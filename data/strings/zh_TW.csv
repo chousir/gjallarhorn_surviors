@@ -96,7 +96,9 @@ UI_TOOLTIP_COOLDOWN,冷卻 %.2f 秒
 UI_TOOLTIP_COOLDOWN_REDUCED,冷卻 %.2f 秒（−%d%%）
 UI_TOOLTIP_COUNT,數量 %d
 UI_TOOLTIP_CRIT,爆擊率 %.1f%%
+UI_TOOLTIP_CRIT_OVERFLOW,溢位爆傷 +%.0f%%（爆擊率超過 100%% 的部分）
 UI_TOOLTIP_DOUBLE_CAST,二重詠唱 %.1f%%
+UI_TOOLTIP_SAME_TARGET,同一輪打到同一個目標：第 2 發起 %.0f%%
 UI_TOOLTIP_PIERCE,貫穿機率 %.0f%%
 UI_TOOLTIP_SURE_PIERCE,必定穿透 %d 隻
 UI_TOOLTIP_HASTE_POOL,急速 %s + 冷卻點數 %s = %s

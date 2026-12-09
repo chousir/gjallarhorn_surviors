@@ -145,3 +145,46 @@ func test_removal_keeps_remaining_projectiles() -> void:
 	var directions: Array[Vector2] = [_projectiles.velocities[0], _projectiles.velocities[1]]
 	assert_has(directions, Vector2(0.0, SPEED), "往下的還在")
 	assert_has(directions, Vector2(0.0, -SPEED), "往上的還在")
+
+
+## 同一輪打到同一隻怪才衰減；貫穿到別隻照常 100%（M-51.3）。
+func test_volley_falloff_only_on_same_target() -> void:
+	_spawn([Vector2(-2.0, 0.0), Vector2(-3.5, 0.0)])
+	_enemies.hp[0] = 1.0e6
+	_enemies.hp[1] = 1.0e6
+	var volley: int = _projectiles.new_volley()
+	_fire(Vector2(0.0, 0.0), Vector2(-1.0, 0.0))
+	_projectiles.set_last_volley(volley, 0.65)
+	_projectiles.set_last_pierce(0.0, 1)
+	_fire(Vector2(0.0, 0.0), Vector2(-1.0, 0.0))
+	_projectiles.set_last_volley(volley, 0.65)
+	for k: int in 20:
+		_projectiles.step(1.0 / 30.0, _enemies, _log)
+	# 第一顆打 0（100%）再穿過去打 1（別隻 100%）；第二顆打 0（同一隻，65%）。
+	var by_target: Dictionary = {0: [], 1: []}
+	for k: int in _log.size():
+		(by_target[_log.indices[k]] as Array).append(_log.amounts[k])
+	assert_eq(by_target[1], [5.0], "貫穿到別隻不衰減")
+	var first: Array = by_target[0]
+	first.sort()
+	assert_almost_eq(float(first[0]), 5.0 * 0.65, 0.0001, "同一隻第 2 發 65%")
+	assert_almost_eq(float(first[1]), 5.0, 0.0001)
+	assert_eq(_projectiles.volley_count(), 0, "全部消失後刪掉這一輪")
+
+
+## 搬移移除時，輪的編號跟著搬；clear 也清掉進行中的輪。
+func test_removal_keeps_volley_membership() -> void:
+	_spawn([Vector2(-3.0, 0.0)])
+	var volley: int = _projectiles.new_volley()
+	_fire(Vector2(0.0, 0.0), Vector2(-1.0, 0.0))
+	_projectiles.set_last_volley(volley, 0.65)
+	_fire(Vector2(0.0, 0.0), Vector2(0.0, 1.0))
+	_fire(Vector2(0.0, 0.0), Vector2(0.0, -1.0))
+	_projectiles.set_last_volley(volley, 0.65)
+	_projectiles.step(0.2, _enemies, _log)
+	assert_eq(_projectiles.count, 2)
+	assert_eq(_projectiles.volleys[0], volley, "最後一顆搬到空位，編號跟著搬")
+	assert_eq(_projectiles.volleys[1], 0, "沒加入的那顆")
+	assert_eq(_projectiles.volley_count(), 1, "還有一顆在飛")
+	_projectiles.clear()
+	assert_eq(_projectiles.volley_count(), 0)

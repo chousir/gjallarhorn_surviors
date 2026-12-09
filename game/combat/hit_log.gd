@@ -56,13 +56,30 @@ var type_affinities: PackedByteArray = []
 var bonus_vs_chilled: float = 0.0
 var bonus_vs_frozen: float = 0.0
 var bonus_vs_burning: float = 0.0
-## 天賦金框「碎冰」（K6）：> 0 時，對凍結中的怪沒有爆擊的直接命中改為爆擊、傷害乘這個倍率
-## （= 爆擊傷害倍率；爆擊是乘法，所以和當初擲中爆擊的結果相同）。0 = 沒有這個金框。
+## 天賦金框「碎冰」（K6）：對凍結中的怪的直接命中必定爆擊，總爆擊率多算 1.0（溢位的部分換成爆傷，M-51.1）。
+## 投射物在發射時就擲完爆擊、那時還不知道打到誰，所以不在擲骰時處理，而是在這裡把倍率換成必爆的倍率：
+## 沒擲中爆擊的 × frozen_crit_multiplier；已經擲中的 × frozen_crit_multiplier ÷ rolled_crit_multiplier。
+## 兩個倍率由 set_frozen_crit 用面板爆擊率算（魔法師的技能沒有自己的爆擊加成）。0 = 沒有這個金框。
 var frozen_crit_multiplier: float = 0.0
+var rolled_crit_multiplier: float = 0.0
 
 
 func size() -> int:
 	return amounts.size()
+
+
+## 碎冰（K6）的兩個倍率；stats 為 null = 沒有這個金框。
+func set_frozen_crit(stats: CharacterStats) -> void:
+	if stats == null:
+		frozen_crit_multiplier = 0.0
+		rolled_crit_multiplier = 0.0
+		return
+	var raw: float = stats.raw_crit_rate()
+	var ratio: float = stats.crit_overflow_ratio
+	frozen_crit_multiplier = Formulas.crit_damage_with_overflow(
+		stats.crit_damage(), raw + 1.0, ratio
+	)
+	rolled_crit_multiplier = Formulas.crit_damage_with_overflow(stats.crit_damage(), raw, ratio)
 
 
 func clear() -> void:
@@ -99,10 +116,12 @@ func strike(
 		return false
 	var statuses: EnemyStatuses = enemies.statuses
 	var direct: bool = damage_type != TYPE_DOT
-	if direct and frozen_crit_multiplier > 0.0 and not is_crit:
-		if statuses.freeze_remaining[index] > 0.0:
+	if direct and frozen_crit_multiplier > 0.0 and statuses.freeze_remaining[index] > 0.0:
+		if is_crit:
+			amount *= frozen_crit_multiplier / rolled_crit_multiplier
+		else:
 			amount *= frozen_crit_multiplier
-			is_crit = true
+		is_crit = true
 	base_amounts.append(amount)
 	amount *= 1.0 + statuses.vulnerability(index)
 	var type_index: int = enemies.types[index]

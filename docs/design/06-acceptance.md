@@ -201,7 +201,7 @@
 | M-02 | 移除符文書 | A | 6L.3 | 已實作（同 M-01；奧術分支剩 46 點，6M.5 補回） |
 | M-03 | 法杖可以持盾 | A | 6L.3 | 已實作（法杖拿掉 `blocks_shield`、鳶盾不限職業；`test_save_repository.test_legacy_rework_migrates_on_load`、`test_gear_item`；情境 `legacy_rework`） |
 | M-04 | 5 套主線裝備 | A：第 1 套 Tier 範圍；B：第 2～5 套 | 6N.4 | 未開始 |
-| M-05 | 普攻二重詠唱 | A | 6M.1 | 未開始 |
+| M-05 | 普攻二重詠唱 | A | 6M.1 | 已實作（`test_basic_attack.test_double_cast_attacks_twice`、`test_no_double_cast_at_zero_rate`、`test_double_cast_volley_is_separate`；tooltip 顯示二詠率；情境 `combat_basic` 第 5b 步） |
 | M-06 | 移除兩個多餘金框 | A | 6L.4 | 已實作（刪 `tal_sw_blade_dance`、`tal_mg_arcane_torrent` 與 `pierce_ramp` 管線；天賦配置版本 2；`test_talent_data`、情境 `talent_swordsman`、`talent_mage`） |
 | M-07 | 挑釁 0.5 | A | 6M.4 | 未開始 |
 | M-08 | 移除馬格尼 | A | 6L.4 | 已實作（`GodShield` 刪除，護盾管線保留：`test_run_shield`；`test_gods` 計數、情境 `gods_showcase`） |
@@ -247,4 +247,4 @@
 | M-48 | 灰泥爬行者亡語泥坑 | A | 6O.1 | 未開始 |
 | M-49 | 自動詠唱改常駐被動 | B（A 預留普攻二詠的標記） | — | 延後 B |
 | M-50 | 2 轉終局平衡 | B | — | 延後 B |
-| M-51 | 溢位爆傷與 1 轉守護、冰系、奧術重調 | A | 6M.1、6M.4、6M.5 | 未開始 |
+| M-51 | 溢位爆傷與 1 轉守護、冰系、奧術重調 | A | 6M.1、6M.4、6M.5 | 已實作（部分，6M.1：第 1 點溢位爆傷 `test_formulas.test_crit_overflow_vectors`、`test_damage_pipeline.test_crit_overflow_*`、`test_talent_mage.test_shatter_matches_forced_roll`；第 3 點魔力彈同目標 65% `test_basic_attack.test_volley_falloff_on_same_target`、`test_projectile_manager.test_volley_falloff_only_on_same_target`；情境 `combat_basic` 第 1b、5b 步。第 2～4 點的技能重調待 6M.4、6M.5） |

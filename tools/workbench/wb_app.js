@@ -840,7 +840,12 @@
 					line("技能冷卻剩餘", pct(sheet.cooldownRemaining), `急速 + 冷卻點數 ${statsLocal.cooldownPoints} 過冷卻曲線`),
 					line("普攻間隔", num(sheet.attackInterval, 3) + " 秒", `武器基礎 ${sheet.weaponInterval} 秒`),
 					line("迴避", pct(sheet.evasion), capNote(sheet.evasionRaw, sheet.evasion, "evasion")),
-					line("爆擊率", pct(sheet.critRate), `爆傷 ×${sheet.critDamage}`),
+					line(
+						"爆擊率",
+						pct(sheet.critRate),
+						`爆傷 ×${num(F.critDamageWithOverflow(sheet.critDamage, sheet.critRaw, sheet.critOverflowRatio), 3)}` +
+							(sheet.critRaw > 1.0 ? `（面板 ${pct(sheet.critRaw)}，溢位 × ${sheet.critOverflowRatio} 加進爆傷）` : "")
+					),
 					line("二重詠唱", pct(sheet.doubleCast), ""),
 					line("最大 HP", num(sheet.maxHp, 1), `職業 ${classData().base_hp} + ${classData().hp_per_base_level}／級；本局等級另乘`),
 					line("自然回復", num(sheet.regen) + "／秒", ""),

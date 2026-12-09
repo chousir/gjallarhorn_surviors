@@ -53,12 +53,16 @@ var homing: bool = false
 var turn_rate: float = 0.0
 var homing_gain: float = 0.0
 var straight_fraction: float = 0.0
+## 同一輪的多發打到同一隻怪時，第 2 發起的倍率（魔力彈 0.65，M-51.3；1 = 不衰減）。
+var same_target_falloff: float = 1.0
 ## 距離下一次能出手的時間（秒）；0 = 就緒。
 var cooldown: float = 0.0
 ## 最近一次出手的方向（單位向量）。
 var aim: Vector2 = Vector2(0.0, 1.0)
 ## 累計出手次數（顯示端用來偵測「這一幀揮了一刀」）。
 var attack_count: int = 0
+## 二重詠唱（M-05）觸發的免費攻擊次數（不算進 attack_count）。
+var double_cast_count: int = 0
 ## 近戰最近一次出手打到的目標位置（顯示端畫光束用；投射物普攻不使用）。
 var last_targets: PackedVector2Array = []
 ## 強化卡：等級（每張 +1）與詞條合計（詞條見資料的 affix_pool）。
@@ -111,7 +115,7 @@ static func from_skill(skill: Dictionary) -> BasicAttack:
 
 ## config：普攻的設定（id、kind、interval、scaling、multiplier、range、projectile_speed、
 ## projectile_radius、projectile_count、spread_deg、max_spread_deg、homing、turn_rate_deg、
-## homing_gain、straight_fraction）。正式資料用 from_skill；測試可以直接給字典。
+## homing_gain、straight_fraction、same_target_falloff）。正式資料用 from_skill；測試可以直接給字典。
 func _init(config: Dictionary) -> void:
 	id = str(config.get("id", ""))
 	kind = str(config.get("kind", ""))
@@ -130,6 +134,7 @@ func _init(config: Dictionary) -> void:
 	turn_rate = deg_to_rad(float(config.get("turn_rate_deg", 0.0)))
 	homing_gain = float(config.get("homing_gain", 0.0))
 	straight_fraction = clampf(float(config.get("straight_fraction", 0.0)), 0.0, 1.0)
+	same_target_falloff = float(config.get("same_target_falloff", 1.0))
 
 
 func is_melee() -> bool:
@@ -264,7 +269,8 @@ func _card_affix(affix: String) -> float:
 
 
 ## 前進一步；冷卻完成且射程內有敵人就出手。回傳這一步是否出手。
-## calculator：計算每一下傷害（含本局等級、爆擊）。
+## calculator：計算每一下傷害（含本局等級、爆擊）。出手後擲二重詠唱（M-05，用 calculator 的亂數與
+## 角色的二重詠唱率），成功就免費再打一次；第二次不再擲。
 func step(
 	delta: float,
 	player_position: Vector2,
@@ -290,6 +296,23 @@ func step(
 		aim = offset.normalized()
 	cooldown += interval
 	attack_count += 1
+	_attack(target, player_position, player_radius, calculator, enemies, projectiles, hit_log)
+	if calculator.rng.chance(calculator.stats.double_cast_rate()):
+		double_cast_count += 1
+		_attack(target, player_position, player_radius, calculator, enemies, projectiles, hit_log)
+	return true
+
+
+## 對 target 出手一次（近戰：揮砍與橫掃；投射物：一輪）。
+func _attack(
+	target: int,
+	player_position: Vector2,
+	player_radius: float,
+	calculator: DamageCalculator,
+	enemies: EnemyManager,
+	projectiles: ProjectileManager,
+	hit_log: HitLog
+) -> void:
 	if kind == KIND_MELEE_SINGLE:
 		# 依優先順序取前 1 + 數量 個不同的目標（第一個就是上面的 target）。
 		last_targets.clear()
@@ -310,6 +333,9 @@ func step(
 		var distance: float = enemies.positions[target].distance_to(origin)
 		var amount: int = count()
 		var pierce: float = pierce_chance()
+		# 這一輪的多發打到同一隻怪會衰減（打到別隻不衰減）；第一發成功發射時才開一輪。
+		var falloff: bool = amount > 1 and same_target_falloff < 1.0
+		var volley: int = 0
 		for k: int in amount:
 			var angle: float = shot_angle(k, amount)
 			var damage: float = calculator.roll(scaling, multiplier)
@@ -325,13 +351,16 @@ func step(
 				calculator.last_type,
 				element
 			)
+			if fired and falloff:
+				if volley == 0:
+					volley = projectiles.new_volley()
+				projectiles.set_last_volley(volley, same_target_falloff)
 			if fired and pierce > 0.0:
 				projectiles.set_last_pierce(pierce)
 			if fired and homing:
 				projectiles.set_last_homing(
 					enemies.uids[target], turn_rate, shot_delay(angle, distance), homing_gain
 				)
-	return true
 
 
 ## 橫掃被動：朝 aim 的扇形內看得到、這一刀還沒打過的怪，各受普攻傷害 × cleave_ratio（標成波及）。

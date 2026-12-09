@@ -7,6 +7,7 @@
 // - cardDropChance              → core/formulas.gd 第 15 節（卡片機率的發現率加成）
 // - elementDamageMultiplier     → core/formulas.gd 第 26 節（屬性相剋 × 對某種怪的加成）
 // - attackWithPct               → core/formulas.gd 第 2 節（ATK／MATK 的百分比加成）
+// - effectiveCritRate、critDamageWithOverflow → core/formulas.gd 第 7 節（溢位爆傷，M-51.1）
 // - evaluateFormula             → core/stats/formula_set.gd（Godot Expression 的子集：整數與小數分開、
 //                                 整數字面值相除是整數除法、min／max／clamp 回傳勝出的那個參數）
 // - characterSheet              → core/stats/character_stats.gd（素質與跨職模擬器用）
@@ -530,6 +531,16 @@
 		return formulaValue * (1.0 + pct);
 	}
 
+	// 實際爆擊率 = min(1, 未封頂爆擊率)（不低於 0）。
+	function effectiveCritRate(rawCrit) {
+		return Math.min(1.0, Math.max(0.0, rawCrit));
+	}
+
+	// 溢位爆傷：爆擊倍率 + max(0, 未封頂爆擊率 − 1) × 比例。
+	function critDamageWithOverflow(critDamage, rawCrit, ratio) {
+		return critDamage + Math.max(0.0, rawCrit - 1.0) * ratio;
+	}
+
 	function capLimit(caps, id) {
 		const v = caps[id];
 		return typeof v === "number" ? v : 0.0;
@@ -572,8 +583,10 @@
 			matk: attackWithPct(run("matk", [options.equipmentMatk || 0]), options.matkPct || 0),
 			haste: haste,
 			cooldownRemaining: applyCurve(cooldown, haste + (options.cooldownPoints || 0)),
+			critRaw: run("crit_rate", [options.critBonus || 0]),
 			critRate: capClamp(caps, "crit_rate", run("crit_rate", [options.critBonus || 0])),
 			critDamage: Number(((balance.combat_stats || {}).crit_damage_base) || 1.0),
+			critOverflowRatio: Number(((balance.combat_stats || {}).crit_overflow_ratio) || 0.0),
 			doubleCast: capClamp(caps, "double_cast_rate", run("double_cast_rate", [options.doubleCastBonus || 0])),
 			evasionRaw: run("evasion_rate", [options.evasionBonus || 0]),
 			maxHp:
@@ -624,6 +637,8 @@
 		cardDropChance,
 		elementDamageMultiplier,
 		attackWithPct,
+		effectiveCritRate,
+		critDamageWithOverflow,
 		roundAway,
 	};
 	if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -2,6 +2,8 @@ class_name DamageCalculator
 extends RefCounted
 ## 玩家對怪物的單次傷害（03-formulas.md 第 3 節）：
 ## 基礎攻擊力（ATK／MATK／兩者相加，依技能）× 技能倍率 × (1 + 傷害加成) × 本局等級倍率 × (爆擊時) 爆擊傷害倍率。
+## 爆擊（第 3.1 節，M-51.1）：總爆擊率 = 面板（不封頂）＋這一下的爆擊加成；實際爆擊率 min(1, 總爆擊率)，
+## 超過 1 的部分 × crit_overflow_ratio 加進這一下的爆擊傷害倍率。
 ## 傷害加成 = 通用的 + 這一類（物理或魔法）的（CharacterStats.damage_bonus(scaling)）。
 ## 目標的易傷在命中時由 HitLog.strike 依目標狀態另外乘上。
 ## 爆擊用自己的亂數來源（Battle.combat_rng），不影響生成器的亂數序列。
@@ -22,14 +24,12 @@ func _init(character: CharacterStats, run_state: RunState, combat_rng: Rng) -> v
 
 
 ## 算出一下傷害（含爆擊判定），是否爆擊記在 last_crit。crit_bonus／crit_damage_bonus：
-## 這一下額外的爆擊率與爆擊傷害（神祇提爾；平常是 0，爆擊率仍不超過 100%）。
+## 這一下額外的爆擊率與爆擊傷害（神祇提爾、破陣的必爆 1.0；平常是 0）。
 func roll(
 	scaling: String, multiplier: float, crit_bonus: float = 0.0, crit_damage_bonus: float = 0.0
 ) -> float:
-	var rate: float = stats.crit_rate()
-	if crit_bonus != 0.0:
-		rate = minf(1.0, rate + crit_bonus)
-	last_crit = rng.chance(rate)
+	var raw: float = stats.raw_crit_rate() + crit_bonus
+	last_crit = rng.chance(Formulas.effective_crit_rate(raw))
 	last_type = (
 		HitLog.TYPE_MAGIC if scaling == CharacterStats.SCALING_MATK else HitLog.TYPE_PHYSICAL
 	)
@@ -39,6 +39,8 @@ func roll(
 		stats.damage_bonus(scaling),
 		run.damage_multiplier(),
 		last_crit,
-		stats.crit_damage() + crit_damage_bonus,
+		Formulas.crit_damage_with_overflow(
+			stats.crit_damage() + crit_damage_bonus, raw, stats.crit_overflow_ratio
+		),
 		0.0
 	)

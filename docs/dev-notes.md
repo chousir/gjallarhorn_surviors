@@ -105,6 +105,8 @@
 - **追蹤彈**：`set_last_homing` 的係數 > 0 時要大於 1 + 目標速度 ÷ 彈速才收得攏；加寬張角或直飛比例時一起調 `lifetime_slack`。
 - **護盾**：`RunState.shield` 目前沒有來源（馬格尼已刪）；換神祇、拿掉神祇都不清掉護盾。加護盾來源時要決定什麼時候消失、多個來源怎麼並存。
 - **軟碰撞**：核心距離對參數與處理順序很敏感，調參數後重跑 `test_crowd_pressure` 看餘裕；`EnemyManager` 的下一個最佳化點是成對迴圈。
+- **爆擊**（WP6M.1）：擲骰一律走 `DamageCalculator.roll`；這一下的爆擊加成（神祇、必爆 1.0）用參數傳進去，溢位爆傷在那裡算。碎冰是例外：投射物發射時就擲完、不知道會打到誰，所以在 `HitLog.strike` 換成必爆的倍率（`set_frozen_crit` 由 `Battle` 在 `refresh_stats` 時算）。這假設魔法師的技能沒有自己的爆擊加成；給魔法師加這類神祇或詞條時，要改成每顆投射物記住自己的未封頂爆擊率。
+- **魔力彈的一輪**（WP6M.1）：同目標衰減靠 `ProjectileManager.new_volley`／`set_last_volley`；新增每顆投射物的陣列時，`fire`、`_remove` 的搬移、`clear` 三處都要補（`volleys` 是例子）。
 - **新增「波及」類命中**（不該觸發神祇的）：`strike` 之後呼叫 `hits.mark_splash()`。
 - **受傷統計**：敵方投射物（`HostileProjectiles.fire` 的 `source`）與預警範圍（`Hazard.source`）都帶 `DamageTakenLog` 的來源 ID；新的傷害玩家的方式也要帶，否則不會出現在「受到的傷害」頁。
 - **試煉場**：地圖檔標 `proving_grounds`，`ProvingGrounds.setup` 關掉掉落、經驗與自動生成，`Arena.settle` 不結算。靜止木樁是 `EnemyStatuses.anchor`（要在 `spawn` 之後呼叫）。

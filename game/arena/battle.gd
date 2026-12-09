@@ -946,7 +946,7 @@ func _refresh_type_multipliers() -> void:
 	hits.bonus_vs_frozen = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_FROZEN))
 	hits.bonus_vs_burning = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_BURNING))
 	var shatter: bool = talents != null and talents.has_keystone(TalentRuntime.KEYSTONE_SHATTER)
-	hits.frozen_crit_multiplier = stats.crit_damage() if shatter else 0.0
+	hits.set_frozen_crit(stats if shatter else null)
 
 
 ## 永久裝備給這個技能的貫穿與傷害加成，以及範圍與射程的曲線（stats.scales）。

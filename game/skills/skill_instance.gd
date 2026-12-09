@@ -147,10 +147,10 @@ func multiplier() -> float:
 	return value if god == null else value * god.multiplier_scale()
 
 
-## 這個技能額外的爆擊率與爆擊傷害（神祇提爾；破陣的這一次必定爆擊）。
+## 這個技能額外的爆擊率與爆擊傷害（神祇提爾；破陣的這一次必定爆擊：再加 1.0，溢位的部分換成爆傷）。
 func crit_bonus() -> float:
 	var bonus: float = 0.0 if god == null else god.crit_bonus()
-	return 1.0 if forced_crit else bonus
+	return bonus + 1.0 if forced_crit else bonus
 
 
 func crit_damage_bonus() -> float:

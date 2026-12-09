@@ -27,7 +27,8 @@
 			"cast_time_area": "base_cast * max(0.0, 1 - dexterity / 150) * 100 / (100 + cast_speed)"
 		},
 		"combat_stats": {
-			"crit_damage_base": 1.5
+			"crit_damage_base": 1.5,
+			"crit_overflow_ratio": 1.5
 		}
 	}
 }

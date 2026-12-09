@@ -271,6 +271,17 @@ static func attack_with_pct(formula_value: float, pct: float) -> float:
 	return formula_value * (1.0 + pct)
 
 
+## 第 3.1 節（M-51.1）：這一下實際的爆擊率 = min(1, 總爆擊率)；總爆擊率 = 面板（不封頂）＋技能的
+## 爆擊加成＋（必爆時）1.0。
+static func effective_crit_rate(raw_crit: float) -> float:
+	return clampf(raw_crit, 0.0, 1.0)
+
+
+## 第 3.1 節（M-51.1）：溢位爆傷。爆擊傷害倍率 = 原本的倍率 + max(0, 總爆擊率 − 1) × ratio（ratio 1.5）。
+static func crit_damage_with_overflow(crit_damage: float, raw_crit: float, ratio: float) -> float:
+	return crit_damage + maxf(0.0, raw_crit - 1.0) * ratio
+
+
 ## Tier n 基礎 = Tier 1 基礎 × (1 + 成長 × (n − 1))【規格，解讀為線性】。成長 0.1【規格 S1.9-02】在平衡區段
 ## gear.base_tier_growth（詞綴的成長是另一個係數 gear.affix_tier_growth）。
 static func tier_base_value(tier1_value: float, tier: int, growth: float) -> float:

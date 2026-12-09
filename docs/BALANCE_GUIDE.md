@@ -230,6 +230,7 @@ data/stats/attributes.json：加點規則與素質換算的算式（FormulaSet �
 | `balance.attribute_formulas.cast_time_area` | 字串 | 範圍技能的詠唱時間（秒；另有輸入 base_cast、cast_speed）。 |  |  |  |  |
 | `balance.combat_stats` | 物件 | 戰鬥數值的常數。 |  |  |  |  |
 | `balance.combat_stats.crit_damage_base` | 數字 | 爆擊傷害倍率的基礎值（1.5 = 150%）。 |  | ≥ 1 | 調高 → 爆擊流更強。 |  |
+| `balance.combat_stats.crit_overflow_ratio` | 數字 | 溢位爆傷（M-51.1）：這一下的總爆擊率（面板＋技能加成＋必爆的 1.0）超過 100% 的部分，每 1 換成這麼多的爆擊傷害倍率（1.5 = 每 +1% 爆擊率換 +1.5% 爆傷）。沒寫 = 0（不轉換）。 |  | ≥ 0 | 調高 → 必爆（破陣、碎冰）與爆擊率堆過 100% 的構築更強。 |  |
 
 ### 鏡頭與邏輯視野
 

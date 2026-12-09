@@ -109,6 +109,8 @@ static func basic_lines(battle: Battle) -> PackedStringArray:
 		result.append(tr_key("UI_TOOLTIP_CLEAVE") % (attack.cleave_ratio * 100.0))
 	if attack.pierce_chance() > 0.0:
 		result.append(tr_key("UI_TOOLTIP_PIERCE") % (attack.pierce_chance() * 100.0))
+	if attack.count() > 1 and attack.same_target_falloff < 1.0:
+		result.append(tr_key("UI_TOOLTIP_SAME_TARGET") % (attack.same_target_falloff * 100.0))
 	result.append_array(_shared_lines(battle))
 	result.append(tr_key("UI_TOOLTIP_TALENTS") % talent_text(battle.stats, attack.talent_affixes))
 	result.append_array(god_lines(battle, attack.id))
@@ -240,12 +242,20 @@ static func talent_text(stats: CharacterStats, affixes: Dictionary = {}) -> Stri
 	return "、".join(parts) if not parts.is_empty() else tr_key(NONE_KEY)
 
 
-## crit_bonus：這個技能自己的爆擊加成（神祇提爾），和 DamageCalculator.roll 一樣上限 100%。
+## crit_bonus：這個技能自己的爆擊加成（神祇提爾），和 DamageCalculator.roll 一樣：爆擊率上限 100%，
+## 超過的部分換成爆傷（M-51.1，另列一行）。
 static func _shared_lines(battle: Battle, crit_bonus: float = 0.0) -> PackedStringArray:
-	return [
-		tr_key("UI_TOOLTIP_CRIT") % (minf(1.0, battle.stats.crit_rate() + crit_bonus) * 100.0),
-		tr_key("UI_TOOLTIP_DOUBLE_CAST") % (battle.stats.double_cast_rate() * 100.0),
+	var raw: float = battle.stats.raw_crit_rate() + crit_bonus
+	var result: PackedStringArray = [
+		tr_key("UI_TOOLTIP_CRIT") % (Formulas.effective_crit_rate(raw) * 100.0)
 	]
+	var overflow: float = Formulas.crit_damage_with_overflow(
+		0.0, raw, battle.stats.crit_overflow_ratio
+	)
+	if overflow > 0.0:
+		result.append(tr_key("UI_TOOLTIP_CRIT_OVERFLOW") % (overflow * 100.0))
+	result.append(tr_key("UI_TOOLTIP_DOUBLE_CAST") % (battle.stats.double_cast_rate() * 100.0))
+	return result
 
 
 ## 翻譯（在沒有場景樹的測試裡也能用）。

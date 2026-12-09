@@ -110,6 +110,11 @@ section("卡片機率（發現率加成與上限）", () => {
 	for (const c of G.element_damage || []) close(F.elementDamageMultiplier(...c.args), c.value, 1e-12, `element_damage ${JSON.stringify(c.args)}`);
 	if (!G.attack_pct || G.attack_pct.length === 0) fail("wb_golden.js 沒有 attack_pct");
 	for (const c of G.attack_pct || []) close(F.attackWithPct(...c.args), c.value, 1e-12, `attack_pct ${JSON.stringify(c.args)}`);
+	if (!G.crit_overflow || G.crit_overflow.length === 0) fail("wb_golden.js 沒有 crit_overflow");
+	for (const c of G.crit_overflow || []) {
+		close(F.effectiveCritRate(c.args[1]), c.rate, 1e-12, `crit_rate ${JSON.stringify(c.args)}`);
+		close(F.critDamageWithOverflow(...c.args), c.value, 1e-12, `crit_overflow ${JSON.stringify(c.args)}`);
+	}
 	if (!G.card_drop || G.card_drop.length === 0) fail("wb_golden.js 沒有 card_drop");
 	for (const c of G.card_drop || []) close(F.cardDropChance(...c.args), c.value, 1e-12, `card_drop ${JSON.stringify(c.args)}`);
 });

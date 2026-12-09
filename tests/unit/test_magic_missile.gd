@@ -360,14 +360,17 @@ func test_data_matches_the_design() -> void:
 	var target: int = _dummy(battle, Vector2(7.0, 0.0))
 	var aside: int = _dummy(battle, Vector2(7.0, 5.5))
 	var full_hp: float = battle.enemies.hp[aside]
-	# 4 發共 256，超過慢而硬的 HP：先把目標的 HP 加高，不讓牠中途死掉。
+	# 4 發共 64 × 2.95（同一輪打同一隻，第 2 發起 65%，M-51.3），超過慢而硬的 HP：先把目標的 HP 加高，不讓牠中途死掉。
 	battle.enemies.hp[target] = 10000.0
 	battle.step(DELTA, ViewFrame.from_rect(VIEW))
 	assert_eq(battle.projectiles.count, 4, "4 發")
 	attack.cooldown = 999.0
 	for k: int in roundi(1.2 / DELTA):
 		battle.step(DELTA, ViewFrame.from_rect(VIEW))
-	assert_almost_eq(10000.0 - battle.enemies.hp[target], 4.0 * 40.0 * 1.6, 0.001, "4 發都打在目標上")
+	# HP 是 float32：10000 附近相鄰兩個值差 2^-10（0.00098）。
+	assert_almost_eq(
+		10000.0 - battle.enemies.hp[target], 40.0 * 1.6 * 2.95, 0.01, "4 發都打在目標上（同目標衰減）"
+	)
 	assert_eq(battle.enemies.hp[aside], full_hp, "旁邊的怪沒被打")
 
 

@@ -237,3 +237,72 @@ func test_hit_log_records_kill_with_position_and_type() -> void:
 	assert_eq(_log.types[1], GRUNT, "記下種類")
 	_log.clear()
 	assert_eq(_log.size(), 0, "清空")
+
+
+## 普攻的二重詠唱（M-05）：每次出手擲一次，成功就免費再打一次（第二次不再擲、不算出手次數）。
+func test_double_cast_attacks_twice() -> void:
+	_calculator.stats.block.add_modifier(Modifier.flat(StatIds.DOUBLE_CAST_BONUS, 1.0, "test"))
+	_spawn([Vector2(1.5, 0.0)])
+	_enemies.hp[0] = 1.0e6
+	var attack: BasicAttack = BasicAttack.new(MELEE)
+	assert_true(_step(attack, 0.0), "出手")
+	assert_eq(_log.size(), 2, "打兩下")
+	assert_eq(attack.attack_count, 1, "出手次數只算一次")
+	assert_eq(attack.double_cast_count, 1)
+	_log.clear()
+	_step(attack, 1.0)
+	assert_eq(_log.size(), 2, "每次冷卻正好兩下（第二下不再擲）")
+	assert_eq(attack.double_cast_count, 2)
+
+
+## 二重詠唱率 0 時不擲骰（不動戰鬥亂數）、也不多打。
+func test_no_double_cast_at_zero_rate() -> void:
+	_spawn([Vector2(1.5, 0.0)])
+	_enemies.hp[0] = 1.0e6
+	var attack: BasicAttack = BasicAttack.new(MELEE)
+	_step(attack, 0.0)
+	assert_eq(_log.size(), 1)
+	assert_eq(attack.double_cast_count, 0)
+
+
+## 魔力彈（M-51.3）：同一輪的多發打到同一隻怪，第 2 發起 65%；4 發合計 2.95 倍。
+func test_volley_falloff_on_same_target() -> void:
+	_spawn([Vector2(4.0, 0.0)])
+	_enemies.hp[0] = 1.0e6
+	var config: Dictionary = RANGED.duplicate()
+	config["projectile_count"] = 4
+	config["spread_deg"] = 0.0
+	config["same_target_falloff"] = 0.65
+	var attack: BasicAttack = BasicAttack.new(config)
+	_step(attack, 0.0)
+	assert_eq(_projectiles.volley_count(), 1, "開了一輪")
+	for k: int in 30:
+		_projectiles.step(1.0 / 30.0, _enemies, _log)
+	assert_eq(_log.size(), 4, "四發都打到")
+	var total: float = 0.0
+	for k: int in _log.size():
+		total += _log.amounts[k]
+	assert_almost_eq(total, 7.0 * 2.95, EPSILON, "1 + 3 × 0.65")
+	assert_eq(_projectiles.volley_count(), 0, "打完的輪刪掉")
+
+
+## 二重詠唱的第二輪是新的一輪：第一發不衰減。
+func test_double_cast_volley_is_separate() -> void:
+	_calculator.stats.block.add_modifier(Modifier.flat(StatIds.DOUBLE_CAST_BONUS, 1.0, "test"))
+	_spawn([Vector2(4.0, 0.0)])
+	_enemies.hp[0] = 1.0e6
+	var config: Dictionary = RANGED.duplicate()
+	config["projectile_count"] = 2
+	config["spread_deg"] = 0.0
+	config["same_target_falloff"] = 0.65
+	var attack: BasicAttack = BasicAttack.new(config)
+	_step(attack, 0.0)
+	assert_eq(_projectiles.volley_count(), 2, "兩輪")
+	for k: int in 30:
+		_projectiles.step(1.0 / 30.0, _enemies, _log)
+	var full: int = 0
+	for k: int in _log.size():
+		if absf(_log.amounts[k] - 7.0) < EPSILON:
+			full += 1
+	assert_eq(_log.size(), 4)
+	assert_eq(full, 2, "每輪第一發 100%")

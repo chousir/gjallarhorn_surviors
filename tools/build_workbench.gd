@@ -171,6 +171,7 @@ static func golden_text() -> String:
 		"card_drop": _golden_card_drop(),
 		"element_damage": _golden_element_damage(),
 		"attack_pct": _golden_attack_pct(),
+		"crit_overflow": _golden_crit_overflow(),
 		"anchors": anchors,
 	}
 	return _module("WB_GOLDEN", JSON.stringify(golden, "\t", true, true))
@@ -353,6 +354,18 @@ static func _golden_attack_pct() -> Array:
 	for value: float in [0.0, 90.0, 115.5]:
 		for pct: float in [0.0, 0.03, 0.125]:
 			result.append({"args": [value, pct], "value": Formulas.attack_with_pct(value, pct)})
+	return result
+
+
+static func _golden_crit_overflow() -> Array:
+	var result: Array = []
+	for crit_damage: float in [1.5, 2.1]:
+		for raw: float in [-0.1, 0.4, 1.0, 1.3, 2.45]:
+			for ratio: float in [0.0, 1.5]:
+				var args: Array = [crit_damage, raw, ratio]
+				var value: float = Formulas.crit_damage_with_overflow(crit_damage, raw, ratio)
+				var rate: float = Formulas.effective_crit_rate(raw)
+				result.append({"args": args, "value": value, "rate": rate})
 	return result
 
 

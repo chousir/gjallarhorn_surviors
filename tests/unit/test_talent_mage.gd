@@ -193,10 +193,15 @@ func test_status_damage_bonus() -> void:
 	assert_almost_eq(_strike(enemy, 100.0, HitLog.TYPE_DOT), 100.0, EPSILON, "持續傷害不算")
 
 
-## 碎冰（K6）：對凍結中的怪，沒爆擊的直接命中改成爆擊。
+## 碎冰（K6）：對凍結中的怪，沒爆擊的直接命中改成爆擊（倍率含必爆的溢位爆傷）。
 func test_shatter() -> void:
 	_apply({"tal_mg_shatter": 1})
-	var crit: float = _battle.stats.crit_damage()
+	# 必爆多算 1.0：面板爆擊率的部分溢位成爆傷（M-51.1）。
+	var crit: float = Formulas.crit_damage_with_overflow(
+		_battle.stats.crit_damage(),
+		_battle.stats.raw_crit_rate() + 1.0,
+		_battle.stats.crit_overflow_ratio
+	)
 	var enemy: int = _dummy(Vector2(3.0, 0.0))
 	assert_almost_eq(_strike(enemy, 100.0), 100.0, EPSILON, "沒凍結")
 	assert_eq(_battle.hits.crits[_battle.hits.size() - 1], 0)
@@ -281,3 +286,32 @@ static func _find(list: Variant, status: String) -> Dictionary:
 			if entry is Dictionary and str((entry as Dictionary).get("status", "")) == status:
 				return entry
 	return {}
+
+
+## 碎冰（K6）在命中時換成必爆的倍率，結果要和「擲骰時就多算 1.0 必爆」的 roll 相同：
+## 沒擲中爆擊的、已經擲中爆擊的，面板爆擊率低於與高於 100% 各一次（M-51.1）。
+func test_shatter_matches_forced_roll() -> void:
+	for crit_bonus: float in [0.0, 0.3]:
+		_battle.stats.block.remove_by_source("test_crit")
+		_battle.stats.block.add_modifier(Modifier.flat(StatIds.CRIT_BONUS, crit_bonus, "test_crit"))
+		_apply({"tal_mg_shatter": 1})
+		var stats: CharacterStats = _battle.stats
+		var raw: float = stats.raw_crit_rate()
+		var ratio: float = stats.crit_overflow_ratio
+		var forced: float = Formulas.crit_damage_with_overflow(
+			stats.crit_damage(), raw + 1.0, ratio
+		)
+		var rolled: float = Formulas.crit_damage_with_overflow(stats.crit_damage(), raw, ratio)
+		var enemy: int = _dummy(Vector2(3.0, float(_battle.enemies.count)))
+		_battle.enemies.statuses.apply_freeze(enemy, _battle.enemies.types[enemy], 5.0)
+		# 沒擲中爆擊：基礎 100 → 100 × 必爆倍率。
+		assert_almost_eq(_strike(enemy, 100.0), 100.0 * forced, EPSILON, "沒擲中 %s" % crit_bonus)
+		# 已經擲中爆擊：傳進來的是 100 × 擲中時的倍率 → 換成必爆倍率。
+		_battle.hits.strike(_battle.enemies, enemy, 100.0 * rolled, "test", true, HitLog.TYPE_MAGIC)
+		var amount: float = _battle.hits.amounts[_battle.hits.size() - 1]
+		assert_almost_eq(amount, 100.0 * forced, EPSILON, "已擲中 %s" % crit_bonus)
+		# 和真的帶必爆擲骰比（同樣的 MATK 與倍率）。
+		var real: float = _battle.calculator.roll(CharacterStats.SCALING_MATK, 1.0, 1.0)
+		var base: float = _battle.calculator.roll(CharacterStats.SCALING_MATK, 1.0, -9.0)
+		assert_almost_eq(real / base, forced, EPSILON, "等於真的必爆 %s" % crit_bonus)
+	_battle.stats.block.remove_by_source("test_crit")

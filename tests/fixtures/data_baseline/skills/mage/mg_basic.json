@@ -30,6 +30,7 @@
 		"homing": true,
 		"straight_fraction": 0.4,
 		"turn_rate_deg": 60.0,
-		"homing_gain": 1.5
+		"homing_gain": 1.5,
+		"same_target_falloff": 0.65
 	}
 }
