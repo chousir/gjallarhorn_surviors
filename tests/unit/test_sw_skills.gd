@@ -178,7 +178,7 @@ func test_provoke_pulls_and_makes_vulnerable() -> void:
 	assert_almost_eq(_battle.enemies.positions[far].x, 2.5, 0.05, "被拉近 2.5")
 	assert_true(_battle.enemies.positions[near].length() >= 1.4 - 0.05, "已經很近的不會被拉進玩家身體")
 	assert_almost_eq(_battle.enemies.statuses.vulnerability(far), 0.25, EPSILON, "易傷 25%")
-	assert_almost_eq(_damage_of("sw_provoke"), ATK * 1.2 * 2.0, EPSILON, "兩隻各受 ATK × 1.2（WP6.5）")
+	assert_almost_eq(_damage_of("sw_provoke"), ATK * 0.5 * 2.0, EPSILON, "兩隻各受 ATK × 0.5（M-07）")
 
 
 func test_shield_slam_requires_shield_and_stuns() -> void:
@@ -189,9 +189,89 @@ func test_shield_slam_requires_shield_and_stuns() -> void:
 	_battle.stats.has_shield = true
 	_run(DELTA * 2.0)
 	assert_eq(slam.cast_count, 1, "持盾就施放")
-	assert_almost_eq(_damage_of("sw_shield_slam"), ATK * 1.8, EPSILON, "ATK × 1.8")
+	assert_almost_eq(_damage_of("sw_shield_slam"), ATK * 2.4, EPSILON, "沒有盾 DEF、護甲時 ATK × 2.4")
 	assert_false(_battle.enemies.statuses.can_act(index), "暈眩")
 	assert_ne(_battle.enemies.statuses.flags[index] & EnemyStatuses.FLAG_KNOCKBACK, 0, "擊退")
+
+
+## 盾擊（M-51.2）：2.4 × ATK ＋ 3.0 × 盾 DEF ＋ 25 × 護甲；主目標周圍 2.5 公尺的震擊打同樣的傷害，
+## 震到的怪不暈眩、不擊退（波及）。
+func test_shield_slam_power_terms_and_shock() -> void:
+	var slam: SkillInstance = _learn("sw_shield_slam")
+	_battle.stats.has_shield = true
+	_battle.stats.shield_def = 20.0
+	_battle.stats.block.add_modifier(
+		Modifier.flat(StatIds.ARMOR, 5.0, "test", Modifier.SourceKind.BUFF)
+	)
+	# 主目標與震到的不先暈眩（看暈眩只給主目標）；遠的那隻離主目標 5 公尺（半徑加上體型也碰不到）。
+	var main: int = _battle.enemies.spawn(_brute, Vector2(2.0, 0.0))
+	var shocked: int = _battle.enemies.spawn(_brute, Vector2(3.5, 1.0))
+	var far: int = _dummy(Vector2(2.0, 5.0))
+	var max_hp: float = 1e5
+	for index: int in [main, shocked, far]:
+		_battle.enemies.hp[index] = max_hp
+	_run(DELTA * 2.0)
+	assert_eq(slam.cast_count, 1)
+	var hit: float = ATK * 2.4 + 3.0 * 20.0 + 25.0 * 5.0
+	assert_almost_eq(_battle.enemies.hp[main], max_hp - hit, EPSILON, "主目標 281")
+	assert_almost_eq(_battle.enemies.hp[shocked], max_hp - hit, EPSILON, "震擊同樣的傷害")
+	assert_almost_eq(_battle.enemies.hp[far], max_hp, EPSILON, "2.5 公尺外的沒事")
+	var statuses: EnemyStatuses = _battle.enemies.statuses
+	assert_false(statuses.can_act(main), "主目標暈眩")
+	assert_true(statuses.can_act(shocked), "震到的不暈眩（波及不套用 on_hit）")
+
+
+## 霸體（M-51.2）：生效期間這一步被打中就反震 3.5 公尺內的怪 1.2 × ATK ＋ 15 × 護甲（霸體的護甲 +6），
+## 內置冷卻 0.4 秒；沒被打中、霸體結束後都不反震。
+func test_endure_thorns() -> void:
+	var endure: SkillInstance = _learn("sw_endure")
+	var near: int = _dummy(Vector2(3.0, 0.0))
+	var far: int = _dummy(Vector2(5.0, 0.0))
+	_run(DELTA * 2.0)
+	assert_eq(endure.cast_count, 1, "施放")
+	var behavior: BuffBehavior = endure.behavior
+	assert_eq(behavior.thorns_pulses, 0, "沒被打中不反震")
+	_battle.step_hits_taken = 1
+	behavior.step(_battle, endure, 0.0)
+	assert_eq(behavior.thorns_pulses, 1, "被打中就反震")
+	var pulse: float = ATK * 1.2 + 15.0 * _battle.stats.armor()
+	assert_almost_eq(_battle.stats.armor(), 6.0, EPSILON, "霸體的護甲 +6")
+	var max_hp: float = _battle.enemies.type_max_hp[_brute]
+	assert_almost_eq(_battle.enemies.hp[near], max_hp - pulse, EPSILON, "3.5 公尺內：138")
+	assert_almost_eq(_battle.enemies.hp[far], max_hp, EPSILON, "3.5 公尺外的沒事")
+	behavior.step(_battle, endure, 0.2)
+	assert_eq(behavior.thorns_pulses, 1, "內置冷卻 0.4 秒內不再反震")
+	behavior.step(_battle, endure, 0.25)
+	assert_eq(behavior.thorns_pulses, 2, "冷卻過了再反震")
+	endure.effect_remaining = 0.0
+	behavior.step(_battle, endure, 1.0)
+	assert_eq(behavior.thorns_pulses, 2, "霸體結束後不反震")
+
+
+## M-37.3：狂擊上 2 層流血、劍氣斬 1 層；烈焰爆斬詠唱 2.0 秒、上 2 層燃燒（M-40）。
+## 每個技能各打一隻血很厚的木樁（不會被打死，命中才會上狀態）。
+func test_bleed_and_burn_stacks() -> void:
+	assert_eq(_stacks_after("sw_bash", EnemyStatuses.Dot.BLEED, DELTA * 2.0), 2, "狂擊：2 層流血")
+	var wave: int = _stacks_after("sw_sword_wave", EnemyStatuses.Dot.BLEED, 0.3)
+	assert_true(wave >= 1 and wave <= 3, "劍氣斬：打中的每道 1 層（3 道）：%d" % wave)
+	var burst: SkillInstance = _learn("sw_flame_burst")
+	assert_almost_eq(burst.cast_time(_battle.stats), 2.0, EPSILON, "DEX 0：詠唱 2.0 秒")
+	_battle.skills.remove_skill(_battle, "sw_flame_burst")
+	assert_eq(_stacks_after("sw_flame_burst", EnemyStatuses.Dot.BURN, 2.1), 2, "烈焰爆斬：2 層燃燒")
+
+
+## 學會 skill_id、只放一隻很厚的木樁跑 seconds 秒，回傳木樁身上 kind 的層數；跑完移除技能與木樁。
+func _stacks_after(skill_id: String, kind: int, seconds: float) -> int:
+	var skill: SkillInstance = _learn(skill_id)
+	var target: int = _dummy(Vector2(2.0, 0.0))
+	_battle.enemies.hp[target] = 1e5
+	_run(seconds)
+	assert_eq(skill.cast_count, 1, "%s 施放一次" % skill_id)
+	var stacks: int = _battle.enemies.statuses.dot_stacks[target * EnemyStatuses.DOT_KINDS + kind]
+	_battle.skills.remove_skill(_battle, skill_id)
+	_battle.enemies.despawn(target)
+	_run(DELTA)
+	return stacks
 
 
 func test_all_swordsman_skills_have_data() -> void:

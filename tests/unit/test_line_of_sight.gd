@@ -289,7 +289,8 @@ func _flame_burst_hp(layout: Dictionary) -> PackedFloat32Array:
 	var burst: SkillInstance = _learn("sw_flame_burst")
 	var front: int = _dummy(Vector2(-1.5, 0.0))
 	var back: int = _dummy(BEHIND_WALL)
-	_run(1.5)
+	# 現行資料的詠唱時間（M-40：2.0 秒）之後再等一下；冷卻比這段長，只會放一次。
+	_run(burst.cast_time(_battle.stats) + 0.5)
 	assert_eq(burst.cast_count, 1, "烈焰爆斬施放一次")
 	return PackedFloat32Array([_battle.enemies.hp[front], _battle.enemies.hp[back]])
 

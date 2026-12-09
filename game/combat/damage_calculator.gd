@@ -27,8 +27,13 @@ func _init(character: CharacterStats, run_state: RunState, combat_rng: Rng) -> v
 
 ## 算出一下傷害（含爆擊判定），是否爆擊記在 last_crit。crit_bonus／crit_damage_bonus：
 ## 這一下額外的爆擊率與爆擊傷害（神祇提爾、破陣的必爆 1.0；平常是 0）。
+## flat_power：換算項的傷害（護甲、盾 DEF；第 3.2 節），加在「基礎攻擊力 × 倍率」上再一起乘加成與爆擊。
 func roll(
-	scaling: String, multiplier: float, crit_bonus: float = 0.0, crit_damage_bonus: float = 0.0
+	scaling: String,
+	multiplier: float,
+	crit_bonus: float = 0.0,
+	crit_damage_bonus: float = 0.0,
+	flat_power: float = 0.0
 ) -> float:
 	var raw: float = stats.raw_crit_rate() + crit_bonus
 	last_crit = rng.chance(Formulas.effective_crit_rate(raw))
@@ -40,8 +45,8 @@ func roll(
 	)
 	last_crit_multiplier = crit_damage if last_crit else 1.0
 	return Formulas.skill_damage(
-		stats.base_power(scaling),
-		multiplier,
+		stats.base_power(scaling) * multiplier + flat_power,
+		1.0,
 		stats.damage_bonus(scaling),
 		run.damage_multiplier(),
 		last_crit,

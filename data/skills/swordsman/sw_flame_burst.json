@@ -1,7 +1,7 @@
 {
 	"id": "sw_flame_burst",
 	"name": "烈焰爆斬",
-	"desc": "短暫蓄力後以自身為中心爆發火焰，燃燒並推開周圍的敵人。",
+	"desc": "重蓄力後以自身為中心爆發火焰，燃燒並推開周圍的敵人。",
 	"class": "swordsman",
 	"tags": ["area"],
 	"behavior": "area",
@@ -14,7 +14,7 @@
 	"base_multiplier": 1.6,
 	"quality_stat": "damage",
 	"base_cooldown": 5.0,
-	"base_cast": 0.6,
+	"base_cast": 2.0,
 	"cast_threshold": "area",
 	"range": 3.5,
 	"is_basic_skill": false,
@@ -24,7 +24,7 @@
 	"greybox_color": "ff7a2a",
 	"params": {"radius": 3.5, "center": "self", "count": 1},
 	"on_hit": [
-		{"status": "burn"},
+		{"status": "burn", "stacks": 2},
 		{"status": "knockback", "distance": 1.5}
 	]
 }

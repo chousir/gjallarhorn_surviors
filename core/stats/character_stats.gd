@@ -27,6 +27,8 @@ var attack_type: String = ""
 ## default_shield（沒有裝備的測試資料用；除錯面板可切換）。
 var weapon_class: String = ""
 var has_shield: bool = false
+## 盾牌本身的 DEF（基礎 + 精煉 + 盾上的詞條，不含鑲的卡片；GearLoadout.apply 設定）。盾擊的換算項用它（PowerTerms）。
+var shield_def: float = 0.0
 ## 冷卻縮減點數的上限與半值點數（平衡區段 curves.cooldown 的 separate_cap、separate_half；
 ## 第 4 節，D-14）。技能與普攻算冷卻時讀這裡（Formulas 不讀檔）。
 var cooldown_points_cap: float = 0.0

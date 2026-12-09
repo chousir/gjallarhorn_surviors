@@ -95,6 +95,9 @@ var talent_affixes: Dictionary = {}
 var skill_damage_bonus: float = 0.0
 ## 數量卡的品質另外給的傷害合計（add_quality_damage），和傷害詞條相加。
 var quality_damage: float = 0.0
+## 金框堅城（K4，M-51.2）：近戰普攻每個主目標多算的換算項傷害（固定護甲 × basic_armor_bonus；
+## 第 3.2 節，吃爆擊與傷害加成）。橫掃的波及不加。TalentRuntime.step 每一步設定；沒有堅城時 0。
+var armor_power: float = 0.0
 
 
 ## 由技能資料（data/skills/swordsman/sw_basic.json 等，behavior = basic_attack）建立。
@@ -321,7 +324,7 @@ func _attack(
 		)
 		for index: int in struck:
 			last_targets.append(enemies.positions[index])
-			var hit: float = calculator.roll(scaling, multiplier)
+			var hit: float = calculator.roll(scaling, multiplier, 0.0, 0.0, armor_power)
 			hit_log.strike(
 				enemies,
 				index,

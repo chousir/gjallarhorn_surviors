@@ -10,6 +10,9 @@ extends SkillBehavior
 ## 傷害（各自判定爆擊，命中效果照常）；再擲一次，直到失敗或沒有怪。同一次施放每隻怪只被打一次；
 ## 數量卡的每一發各自判定。每一發在主目標之後最多再穿 caps.pierce_targets 隻（S1.5-07；0 = 不限）。
 ## 灰盒特效：從玩家到目標（有貫穿時到最後一隻）的一道光。
+## 震擊（盾擊，M-51.2）【提案】：params.shock_radius > 0 時，每個主目標周圍 shock_radius（× 範圍倍率）內、
+## 從主目標看得到的其他怪各受一下「這個技能的傷害 × shock_ratio」（各自判定爆擊）。標成波及（HitLog.splash）：
+## 不觸發 on_hit（暈眩、擊退只給主目標）與神祇的命中掛點。半徑走 param()，神祇維達可以改它。
 
 ## 一次貫穿最多連續幾隻（防呆，不是平衡數值：75% 機率連中 64 次的機率可以忽略）。
 const MAX_PIERCE: int = 64
@@ -40,9 +43,12 @@ func fire(battle: Battle, skill: SkillInstance, target: int, _at: Vector2) -> vo
 	for index: int in targets:
 		hit_uids.append(battle.enemies.uids[index])
 	_dealt = 0.0
+	var shock: float = skill.param("shock_radius") * skill.area_multiplier()
 	for index: int in targets:
 		var position: Vector2 = battle.enemies.positions[index]
 		_strike_times(battle, skill, index, hits)
+		if shock > 0.0:
+			_shock(battle, skill, position, shock, hit_uids)
 		var end: Vector2 = position
 		if chance > 0.0:
 			end = _pierce(battle, skill, origin, position, hit_uids, hits, chance)
@@ -54,6 +60,38 @@ func fire(battle: Battle, skill: SkillInstance, target: int, _at: Vector2) -> vo
 func _strike_times(battle: Battle, skill: SkillInstance, index: int, hits: int) -> void:
 	for k: int in hits:
 		_dealt += strike_amount(battle, skill, index)
+
+
+## 震擊：center 周圍 radius 內看得到、不是這次施放主目標（skip）的怪，各受一下 × shock_ratio，標成波及。
+func _shock(
+	battle: Battle, skill: SkillInstance, center: Vector2, radius: float, skip: PackedInt32Array
+) -> void:
+	var enemies: EnemyManager = battle.enemies
+	var ratio: float = skill.param("shock_ratio", 1.0)
+	battle.effects.add_ring(center, radius, effect_color(skill))
+	var inside: PackedInt32Array = enemies.query_circle(center, radius)
+	for index: int in Targeting.visible_only(enemies, center, radius, inside):
+		if skip.has(enemies.uids[index]):
+			continue
+		var amount: float = battle.calculator.roll(
+			skill.scaling(),
+			skill.multiplier() * ratio,
+			skill.crit_bonus(),
+			skill.crit_damage_bonus(),
+			PowerTerms.of_skill(skill, battle.stats) * ratio
+		)
+		var calculator: DamageCalculator = battle.calculator
+		if battle.hits.strike(
+			enemies,
+			index,
+			amount,
+			skill.id,
+			calculator.last_crit,
+			calculator.last_type,
+			skill.element,
+			calculator.last_crit_multiplier
+		):
+			battle.hits.mark_splash()
 
 
 ## 從 start（剛打到的目標）往後貫穿；回傳最後一隻的位置（光束的終點）。

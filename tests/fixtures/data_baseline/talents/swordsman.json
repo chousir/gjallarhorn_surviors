@@ -946,7 +946,7 @@
 		{
 			"id": "tal_sw_citadel",
 			"name": "堅城",
-			"desc": "每 1 點固定護甲使傷害 +3.5%（含霸體的暫時護甲）",
+			"desc": "每 1 點固定護甲使傷害 +3.5%（含霸體的暫時護甲）；揮砍命中時另加固定護甲 × 18 的重甲衝擊傷害（吃爆擊與傷害加成）",
 			"class": "swordsman",
 			"branch": "sw_guard",
 			"row": 7,
@@ -955,7 +955,14 @@
 			"frame": "core",
 			"requires": "tal_sw_unbroken",
 			"weapon": "",
-			"effects": [{"type": "keystone", "keystone": "citadel", "damage_per_armor": 0.035}]
+			"effects": [
+				{
+					"type": "keystone",
+					"keystone": "citadel",
+					"damage_per_armor": 0.035,
+					"basic_armor_bonus": 18.0
+				}
+			]
 		}
 	]
 }

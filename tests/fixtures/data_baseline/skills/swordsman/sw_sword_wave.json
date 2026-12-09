@@ -1,7 +1,7 @@
 {
 	"id": "sw_sword_wave",
 	"name": "劍氣斬",
-	"desc": "朝前方扇形揮出數道劍氣。",
+	"desc": "朝前方扇形揮出數道劍氣割裂敵人，造成流血。",
 	"class": "swordsman",
 	"tags": ["projectile"],
 	"behavior": "projectile",
@@ -23,5 +23,5 @@
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "e8f0ff",
 	"params": {"count": 3, "spread_deg": 20.0, "speed": 16.0, "radius": 0.45},
-	"on_hit": []
+	"on_hit": [{"status": "bleed"}]
 }

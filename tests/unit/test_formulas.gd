@@ -190,6 +190,28 @@ func test_crit_overflow_vectors() -> void:
 	assert_almost_eq(Formulas.crit_damage_with_overflow(1.8, 1.25, 0.0), 1.8, 1e-9, "比例 0")
 
 
+## 第 3.2 節（M-51.2）：護甲與盾 DEF 的換算項。
+func test_power_with_terms_vectors() -> void:
+	var slam: PackedFloat32Array = [3.0, 25.0]
+	var values: PackedFloat32Array = [20.0, 5.0]
+	assert_almost_eq(
+		Formulas.power_with_terms(100.0, 2.4, slam, values, 1.0), 425.0, TOLERANCE, "盾擊"
+	)
+	assert_almost_eq(
+		Formulas.power_with_terms(100.0, 2.4 * 1.36, slam, values, 1.36),
+		578.0,
+		TOLERANCE,
+		"加成倍率對兩項都生效"
+	)
+	assert_almost_eq(
+		Formulas.power_with_terms(100.0, 1.2, [15.0], [8.0], 1.0), 240.0, TOLERANCE, "霸體反震"
+	)
+	assert_almost_eq(
+		Formulas.power_with_terms(40.0, 1.0, [18.0], [10.0], 1.0), 220.0, TOLERANCE, "堅城的揮砍"
+	)
+	assert_almost_eq(Formulas.power_with_terms(100.0, 2.0, [], [], 1.5), 200.0, TOLERANCE, "沒有換算項")
+
+
 ## 第 9.1 節（M-37）：跳傷間隔與疊層倍率。
 func test_dot_vectors() -> void:
 	assert_almost_eq(Formulas.dot_tick_interval(0.5, 0.0, 0.5, 0.2), 0.5, 1e-9, "急速 0")

@@ -3,7 +3,8 @@ extends RefCounted
 ## 天賦在戰鬥中要隨狀態變化的部分（07-talents.md 第 4 節的 M2 與金框 K1、K2、K4）：
 ## - 條件式修正（M2）：HP 低於門檻（背水、飲血）、霸體生效中（堅壁）時才加上。
 ## - 血怒（K2）：HP 每少最大 HP 的 step，傷害與急速各加一份（最多 max_steps 份）。
-## - 堅城（K4）：傷害 + 固定護甲 × damage_per_armor（含霸體的暫時護甲）。
+## - 堅城（K4）：傷害 + 固定護甲 × damage_per_armor（含霸體的暫時護甲）；近戰普攻的主目標另加
+##   固定護甲 × basic_armor_bonus 的換算項傷害（BasicAttack.armor_power，M-51.2）。
 ## - 破陣（K1）：每施放 every 次主動技能，下一次（含它的二重詠唱）必定爆擊、範圍 + area_bonus。
 ## 魔法師（07-talents.md 7.6）：
 ## - 燎原（K5）：燃燒中的怪死亡時，燃燒跳到半徑 radius 內最近的 targets 隻看得到的怪（after_hits）。
@@ -53,6 +54,9 @@ func step(battle: Battle) -> void:
 	var armor: float = 0.0
 	if loadout.has_keystone(KEYSTONE_CITADEL):
 		armor = battle.stats.armor()
+		battle.attack.armor_power = (
+			armor * float(loadout.keystone(KEYSTONE_CITADEL).get("basic_armor_bonus", 0.0))
+		)
 	var signature: String = "%s|%d|%.3f" % [",".join(active), rage_steps, armor]
 	if signature == _signature:
 		return

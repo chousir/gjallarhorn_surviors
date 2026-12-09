@@ -11,7 +11,7 @@
 	"range_style": "aura",
 	"element": "neutral",
 	"target_rule": "all_in_area",
-	"base_multiplier": 1.2,
+	"base_multiplier": 0.5,
 	"quality_stat": "duration",
 	"base_cooldown": 10.0,
 	"base_cast": 0.0,

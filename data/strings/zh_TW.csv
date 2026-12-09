@@ -50,15 +50,15 @@ SKILL_SW_BLOOD_FLURRY_NAME,嗜血連斬
 SKILL_SW_PROVOKE_NAME,挑釁
 SKILL_SW_SHIELD_SLAM_NAME,盾牌猛擊
 SKILL_SW_BASIC_DESC,揮砍射程內最優先的一個敵人。攻擊間隔取決於武器。
-SKILL_SW_BASH_DESC,對單一敵人造成高額物理傷害。
-SKILL_SW_FLAME_BURST_DESC,短暫蓄力後以自身為中心爆發火焰，燃燒並推開周圍的敵人。
-SKILL_SW_SWORD_WAVE_DESC,朝前方扇形揮出數道劍氣。
+SKILL_SW_BASH_DESC,對單一敵人造成高額物理重擊並施加流血。
+SKILL_SW_FLAME_BURST_DESC,重蓄力後以自身為中心爆發火焰，燃燒並推開周圍的敵人。
+SKILL_SW_SWORD_WAVE_DESC,朝前方扇形揮出數道劍氣割裂敵人，造成流血。
 SKILL_SW_WHIRLWIND_DESC,原地旋轉斬擊，持續傷害周圍的敵人，可以邊轉邊移動。
 SKILL_SW_BERSERK_ROAR_DESC,怒吼提升自身傷害與急速。
 SKILL_SW_BLOOD_FLURRY_DESC,對單一敵人連斬三下，造成流血並吸取生命。
 SKILL_SW_PROVOKE_DESC,挑釁周圍的敵人並造成傷害，把它們拉近、使其受到更多傷害。
-SKILL_SW_ENDURE_DESC,短時間內大幅提升護甲與減傷。
-SKILL_SW_SHIELD_SLAM_DESC,（限持盾）以盾牌猛擊敵人，使其暈眩並擊退。
+SKILL_SW_ENDURE_DESC,短時間內大幅提升護甲與減傷，受擊時反震周圍的敵人。
+SKILL_SW_SHIELD_SLAM_DESC,（限持盾）以重盾與護甲猛砸敵人，造成高額傷害、暈眩並擊退，震擊波及周圍的敵人。
 UI_DEBUG_WEAPON,武器類別（影響普攻間隔與技能限制）
 UI_DEBUG_SHIELD,持盾
 SKILL_MG_FIRE_BOLT_NAME,火矢
@@ -974,7 +974,7 @@ TAL_SW_UNBROKEN_DESC,最大 HP +%s
 TAL_SW_STONE_WALL_NAME,堅壁
 TAL_SW_STONE_WALL_DESC,霸體期間百分比減傷再 +%s
 TAL_SW_CITADEL_NAME,堅城
-TAL_SW_CITADEL_DESC,每 1 點固定護甲使傷害 +3.5%（含霸體的暫時護甲）
+TAL_SW_CITADEL_DESC,每 1 點固定護甲使傷害 +3.5%（含霸體的暫時護甲）；揮砍命中時另加固定護甲 × 18 的重甲衝擊傷害（吃爆擊與傷害加成）
 UI_TALENT_POINTS,剩餘天賦點數 %d（可用 %d：Job Lv.%d 每級 1 點，上限 %d）
 UI_TALENT_CANCEL,取消
 UI_TALENT_CONFIRM,確定

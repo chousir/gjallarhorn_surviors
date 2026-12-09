@@ -206,11 +206,12 @@ func warnings(battle: Battle) -> Array[Array]:
 ## 對這一步所有屬於技能的直接命中套用 on_hit（持續傷害本身不再觸發）。
 ## 只處理呼叫當下已有的命中：爆炸等 on_hit 造成的新命中不會再觸發 on_hit（不會連鎖爆炸）。
 ## 這一下打死目標時，只處理 explode（火球打死目標照樣爆炸），其他狀態沒有意義。
+## 波及（HitLog.splash：盾擊的震擊）不套用。
 func apply_on_hit(battle: Battle, first: int = 0) -> void:
 	var hits: HitLog = battle.hits
 	var total: int = hits.size()
 	for k: int in range(first, total):
-		if hits.damage_types[k] == HitLog.TYPE_DOT:
+		if hits.damage_types[k] == HitLog.TYPE_DOT or hits.splash[k] != 0:
 			continue
 		var skill: SkillInstance = _by_id.get(hits.sources[k])
 		if skill == null or skill.on_hit().is_empty():

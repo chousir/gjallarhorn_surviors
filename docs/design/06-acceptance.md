@@ -203,7 +203,7 @@
 | M-04 | 5 套主線裝備 | A：第 1 套 Tier 範圍；B：第 2～5 套 | 6N.4 | 未開始 |
 | M-05 | 普攻二重詠唱 | A | 6M.1 | 已實作（`test_basic_attack.test_double_cast_attacks_twice`、`test_no_double_cast_at_zero_rate`、`test_double_cast_volley_is_separate`；tooltip 顯示二詠率；情境 `combat_basic` 第 5b 步） |
 | M-06 | 移除兩個多餘金框 | A | 6L.4 | 已實作（刪 `tal_sw_blade_dance`、`tal_mg_arcane_torrent` 與 `pierce_ramp` 管線；天賦配置版本 2；`test_talent_data`、情境 `talent_swordsman`、`talent_mage`） |
-| M-07 | 挑釁 0.5 | A | 6M.4 | 未開始 |
+| M-07 | 挑釁 0.5 | A | 6M.4 | 已實作（6M.4a：`sw_provoke` 0.5，`test_sw_skills.test_provoke_pulls_and_makes_vulnerable`；情境 `sw_skills` 第 9 步） |
 | M-08 | 移除馬格尼 | A | 6L.4 | 已實作（`GodShield` 刪除，護盾管線保留：`test_run_shield`；`test_gods` 計數、情境 `gods_showcase`） |
 | M-09 | 移除穆斯貝爾之子 | A | 6L.4 | 已實作（`GodRingWall` 與火牆的分支刪除；`test_gods`、情境 `gods_showcase`） |
 | M-10 | 移除芙蕾雅 | A | 6L.4 | 已實作（`GodKillHeal` 刪除；`test_gods`、情境 `gods_showcase`） |
@@ -233,10 +233,10 @@
 | M-34 | 13 張圖的建議 GS 與 107 隻怪 | A：礦坑建議 GS；B：其餘 | 6N.2 | 未開始 |
 | M-35 | 2 轉流程（殘卷與試煉） | B | — | 延後 B |
 | M-36 | 結算經驗倍率與寬容等級差 | A；B：2 轉 Job 曲線 | 6N.4 | 未開始 |
-| M-37 | 4 系 DoT 與普攻上狀態卡 | A；另 3 張卡在 B | 6M.2、6M.3 | 已實作（部分，6M.2：第 1 點凍傷一系與緩速、第 2 點的 10 層疊層、跳速吃急速、未爆擊基準 `test_enemy_statuses`、`test_dot_engine`、`test_formulas.test_dot_vectors`；6M.3：第 2 點的滿層與陣亡效果、第 4 點熔爐監工卡（另 3 張在 B）、第 5 點 `dot_bonus` 詞條 `test_dot_effects`、`test_save_migrator.test_account_v4_to_v5_returns_moved_card`；情境 `status_showcase`（1 層與 9 層的顏色、滿層爆燃與碎裂波）。第 3 點技能掛點待 6M.4、6M.5） |
+| M-37 | 4 系 DoT 與普攻上狀態卡 | A；另 3 張卡在 B | 6M.2、6M.3 | 已實作（部分，6M.2：第 1 點凍傷一系與緩速、第 2 點的 10 層疊層、跳速吃急速、未爆擊基準 `test_enemy_statuses`、`test_dot_engine`、`test_formulas.test_dot_vectors`；6M.3：第 2 點的滿層與陣亡效果、第 4 點熔爐監工卡（另 3 張在 B）、第 5 點 `dot_bonus` 詞條 `test_dot_effects`、`test_save_migrator.test_account_v4_to_v5_returns_moved_card`；情境 `status_showcase`（1 層與 9 層的顏色、滿層爆燃與碎裂波）。第 3 點技能掛點：劍士的已做（6M.4a：狂擊 2 層、劍氣斬 1 層流血，烈焰爆斬 2 層燃燒，`test_sw_skills.test_bleed_and_burn_stacks`；情境 `sw_skills` 第 3 步），嗜血撕裂待 6M.4b，法師的待 6M.5） |
 | M-38 | 一般神祇雙效 | A | 6M.6 | 未開始 |
 | M-39 | 盟約印記藍裝以上 | A | 6N.3 | 未開始 |
-| M-40 | 詠唱時間拉長 | A：1 轉；B：2 轉 | 6M.4、6M.5 | 未開始 |
+| M-40 | 詠唱時間拉長 | A：1 轉；B：2 轉 | 6M.4、6M.5 | 已實作（部分，6M.4a：烈焰爆斬 2.0 秒，`test_sw_skills.test_bleed_and_burn_stacks`；法師的待 6M.5） |
 | M-41 | 7 隻新寵物 | B | — | 延後 B |
 | M-42 | 兩階段傳頌特權 | A：機制；B：其餘成就 | 6N.5 | 未開始 |
 | M-43 | 碎銀出口：手續費、盲盒 | A：手續費；B：盲盒、合成 | 6N.1 | 未開始 |
@@ -247,4 +247,4 @@
 | M-48 | 灰泥爬行者亡語泥坑 | A | 6O.1 | 未開始 |
 | M-49 | 自動詠唱改常駐被動 | B（A 預留普攻二詠的標記） | — | 延後 B |
 | M-50 | 2 轉終局平衡 | B | — | 延後 B |
-| M-51 | 溢位爆傷與 1 轉守護、冰系、奧術重調 | A | 6M.1、6M.4、6M.5 | 已實作（部分，6M.1：第 1 點溢位爆傷 `test_formulas.test_crit_overflow_vectors`、`test_damage_pipeline.test_crit_overflow_*`、`test_talent_mage.test_shatter_matches_forced_roll`；第 3 點魔力彈同目標 65% `test_basic_attack.test_volley_falloff_on_same_target`、`test_projectile_manager.test_volley_falloff_only_on_same_target`；情境 `combat_basic` 第 1b、5b 步。6M.3：第 4 點凍傷碎裂波 1.5 × MATK `test_dot_effects.test_frostbite_full_freezes_and_shatters`、`test_shatter_wave_crits`。第 2～4 點的技能重調待 6M.4、6M.5） |
+| M-51 | 溢位爆傷與 1 轉守護、冰系、奧術重調 | A | 6M.1、6M.4、6M.5 | 已實作（部分，6M.1：第 1 點溢位爆傷 `test_formulas.test_crit_overflow_vectors`、`test_damage_pipeline.test_crit_overflow_*`、`test_talent_mage.test_shatter_matches_forced_roll`；第 3 點魔力彈同目標 65% `test_basic_attack.test_volley_falloff_on_same_target`、`test_projectile_manager.test_volley_falloff_only_on_same_target`；情境 `combat_basic` 第 1b、5b 步。6M.3：第 4 點凍傷碎裂波 1.5 × MATK `test_dot_effects.test_frostbite_full_freezes_and_shatters`、`test_shatter_wave_crits`。6M.4a：第 2 點盾擊 2.4×ATK＋3.0×盾 DEF＋25×護甲、冷卻 4.5、2.5 公尺震擊 `test_sw_skills.test_shield_slam_power_terms_and_shock`、`test_formulas.test_power_with_terms_vectors`、`test_gear_loadout`（盾 DEF）；霸體荊棘反震 `test_sw_skills.test_endure_thorns`；堅城普攻 18×護甲 `test_talent_battle.test_citadel_basic_armor_power`；情境 `sw_skills` 第 10b、11 步。第 3～4 點的技能重調待 6M.5） |

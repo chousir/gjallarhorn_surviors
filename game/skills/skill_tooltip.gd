@@ -27,11 +27,13 @@ const TALENT_STATS: Array[StringName] = [
 ]
 
 
-## 技能每一擊的傷害（不含爆擊、不含目標易傷）：基礎攻擊力 × 倍率 × (1 + 傷害加成) × 本局等級倍率。
-static func per_hit(battle: Battle, scaling: String, multiplier: float) -> float:
+## 技能每一擊的傷害（不含爆擊、不含目標易傷）：(基礎攻擊力 × 倍率 + 換算項) × (1 + 傷害加成) × 本局等級倍率。
+static func per_hit(
+	battle: Battle, scaling: String, multiplier: float, flat_power: float = 0.0
+) -> float:
 	return Formulas.skill_damage(
-		battle.stats.base_power(scaling),
-		multiplier,
+		battle.stats.base_power(scaling) * multiplier + flat_power,
+		1.0,
 		battle.stats.damage_bonus(scaling),
 		battle.run.damage_multiplier(),
 		false,
@@ -51,7 +53,15 @@ static func lines(battle: Battle, skill: SkillInstance) -> PackedStringArray:
 				tr_key("UI_SKILLBAR_LEVEL") % skill.level
 			]
 		),
-		tr_key("UI_TOOLTIP_PER_HIT") % per_hit(battle, skill.scaling(), skill.multiplier()),
+		(
+			tr_key("UI_TOOLTIP_PER_HIT")
+			% per_hit(
+				battle,
+				skill.scaling(),
+				skill.multiplier(),
+				PowerTerms.of_skill(skill, battle.stats)
+			)
+		),
 		tr_key("UI_TOOLTIP_TOTAL") % float(battle.run.damage_by_source.get(skill.id, 0.0)),
 		cooldown_line(skill.cooldown(stats), skill.base_cooldown()),
 	]

@@ -41,6 +41,23 @@ static func skill_damage(
 	return amount * (1.0 + vulnerability)
 
 
+## 第 3.2 節（M-51.2）：技能的基礎傷害 = 基礎攻擊力 × 技能倍率 + Σ(係數 × 數值) × 技能的加成倍率。
+## 護甲、盾 DEF 這類換算項（盾擊、霸體反震、堅城的普攻）和攻擊力那一項吃同一份技能加成（品質、詞條、
+## 鑽研），之後再一起乘傷害加成、本局等級與爆擊（skill_damage 的 multiplier 傳 1）。
+## coefficients、values 同索引；skill_scale = 技能倍率 ÷ 基礎倍率（SkillInstance.skill_scale）。
+static func power_with_terms(
+	base_power: float,
+	multiplier: float,
+	coefficients: PackedFloat32Array,
+	values: PackedFloat32Array,
+	skill_scale: float
+) -> float:
+	var terms: float = 0.0
+	for k: int in mini(coefficients.size(), values.size()):
+		terms += coefficients[k] * values[k]
+	return base_power * multiplier + terms * skill_scale
+
+
 ## 第 3 節【規格】：本局等級倍率 = 1 + 每級加成 × (本局等級 − 1)。
 ## 每級加成 0.03 在平衡區段 run_level.damage_per_level。
 static func run_level_damage_multiplier(level: int, per_level: float) -> float:

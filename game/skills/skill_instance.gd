@@ -75,6 +75,10 @@ var affix_quality_damage: float = 0.0
 ## 金框「破陣」（K1）：這一次施放必定爆擊、範圍再加上 burst_area。SkillCaster 在發動前後設定與清除。
 var forced_crit: bool = false
 var burst_area: float = 0.0
+## 技能的加成倍率 = (1 + 傷害詞條 + 品質加成 + 數量卡的品質傷害 + 永久裝備的這個技能傷害加成)
+## （× 神祇的倍率）。攻擊力那一項與換算項（PowerTerms）都乘它。
+var skill_scale: float:
+	get = _get_skill_scale
 
 ## 冷卻剩餘時間（秒）；0 = 就緒。
 var cooldown_remaining: float = 0.0
@@ -134,17 +138,9 @@ func scaling() -> String:
 	return str(data.get("scaling", CharacterStats.SCALING_ATK))
 
 
-## 技能倍率 = 基礎倍率 × (1 + 傷害詞條 + 品質加成 + 數量卡的品質傷害 + 永久裝備的這個技能傷害加成)
-## （× 神祇的倍率）。
+## 技能倍率 = 基礎倍率 × skill_scale。
 func multiplier() -> float:
-	var bonus: float = (
-		affix(AFFIX_DAMAGE)
-		+ SkillQuality.bonus_for(self, QUALITY_DAMAGE)
-		+ affix_quality_damage
-		+ gear_damage_bonus
-	)
-	var value: float = float(data.get("base_multiplier", 0.0)) * (1.0 + bonus)
-	return value if god == null else value * god.multiplier_scale()
+	return float(data.get("base_multiplier", 0.0)) * skill_scale
 
 
 ## 這個技能額外的爆擊率與爆擊傷害（神祇提爾；破陣的這一次必定爆擊：再加 1.0，溢位的部分換成爆傷）。
@@ -242,3 +238,13 @@ func requirements_met(stats: CharacterStats) -> bool:
 func on_hit() -> Array:
 	var list: Variant = data.get("on_hit", [])
 	return list if list is Array else []
+
+
+func _get_skill_scale() -> float:
+	var bonus: float = (
+		affix(AFFIX_DAMAGE)
+		+ SkillQuality.bonus_for(self, QUALITY_DAMAGE)
+		+ affix_quality_damage
+		+ gear_damage_bonus
+	)
+	return 1.0 + bonus if god == null else (1.0 + bonus) * god.multiplier_scale()

@@ -58,7 +58,10 @@ func test_rows_sorted_with_dps_and_share() -> void:
 func test_report_matches_hand_calculated_battle() -> void:
 	var battle: Battle = _battle()
 	battle.attack.multiplier = 0.0
-	battle.learn_skill(GameData.get_skill("sw_bash"))
+	# 拿掉狂擊的流血（跳傷也記在狂擊底下），只比直擊。
+	var bash: Dictionary = GameData.get_skill("sw_bash").duplicate(true)
+	bash["on_hit"] = []
+	battle.learn_skill(bash)
 	var index: int = battle.enemies.spawn(
 		battle.enemies.type_index_of("mob_test_brute"), Vector2(2.0, 0.0)
 	)

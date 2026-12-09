@@ -27,6 +27,16 @@
 			"x-impact": "直接決定這個技能的傷害。",
 			"type": "number", "minimum": 0
 		},
+		"power_terms": {
+			"description": "換算項（03-formulas.md 第 3.2 節，M-51.2）：數值 ID → 係數，加在「攻擊力 × 倍率」上，和它吃同一份技能加成。armor = 固定護甲、shield_def = 盾牌的 DEF。盾擊是 shield_def 3.0、armor 25.0。霸體反震的換算項寫在 params.thorns.power_terms。",
+			"x-impact": "堆護甲、換高 DEF 盾牌時這個技能的傷害漲多少。",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"armor": {"description": "固定護甲的係數。", "type": "number", "minimum": 0},
+				"shield_def": {"description": "盾牌 DEF 的係數。", "type": "number", "minimum": 0}
+			}
+		},
 		"quality_stat": {"description": "新技能卡的品質加成加在哪裡：damage（倍率）、duration（持續時間）、strength（增益數值）。", "enum": ["damage", "duration", "strength"]},
 		"base_cooldown": {"description": "基礎冷卻（秒；普攻沒有，用武器間隔或 fixed_interval）。", "type": "number", "minimum": 0},
 		"base_cast": {"description": "基礎詠唱時間（秒；0 = 瞬發）。", "type": "number", "minimum": 0},

@@ -1,7 +1,7 @@
 {
 	"id": "sw_bash",
 	"name": "狂擊",
-	"desc": "對單一敵人造成高額物理傷害。",
+	"desc": "對單一敵人造成高額物理重擊並施加流血。",
 	"class": "swordsman",
 	"tags": ["single"],
 	"behavior": "single",
@@ -23,5 +23,5 @@
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "ffe08a",
 	"params": {"count": 1},
-	"on_hit": []
+	"on_hit": [{"status": "bleed", "stacks": 2}]
 }

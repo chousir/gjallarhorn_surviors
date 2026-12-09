@@ -267,8 +267,8 @@ func test_surtr_burning_ground() -> void:
 	god.refine = 2
 	god.on_cast(_battle, burst)
 	assert_almost_eq(god.remaining[0], 3.6, EPSILON, "精煉 2：持續 3 + 2 × 0.3 秒")
-	# 實際戰鬥：詠唱 0.6 秒後發動並留下地面。
-	_run(1.0)
+	# 實際戰鬥：詠唱完（M-40：2.0 秒）發動並留下地面。
+	_run(burst.cast_time(_battle.stats) + 0.4)
 	assert_eq(burst.cast_count, 1, "發動")
 	assert_eq(god.centers.size(), 2, "發動時留下燃燒地面")
 

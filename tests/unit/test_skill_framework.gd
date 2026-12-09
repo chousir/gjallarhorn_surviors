@@ -199,12 +199,12 @@ func test_cast_locks_target_and_shows_warning() -> void:
 	var burst: SkillInstance = _learn("sw_flame_burst")
 	_spawn(_brute, Vector2(2.0, 0.0))
 	_run(DELTA * 3.0)
-	assert_true(burst.casting, "開始詠唱（0.6 秒）")
+	assert_true(burst.casting, "開始詠唱（2.0 秒，M-40）")
 	var warnings: Array[Array] = _battle.skills.warnings(_battle)
 	assert_eq(warnings.size(), 1, "詠唱中顯示預警")
 	assert_almost_eq(float(warnings[0][1]), 3.5, EPSILON, "預警半徑 = 技能範圍")
 	assert_eq(_damage_of("sw_flame_burst"), 0.0, "詠唱完之前沒有傷害")
-	_run(0.6)
+	_run(burst.cast_time(_battle.stats))
 	assert_false(burst.casting, "詠唱結束")
 	assert_almost_eq(_damage_of("sw_flame_burst"), 40.0 * 1.6, EPSILON, "發動：ATK × 1.6")
 	assert_eq(_battle.skills.warnings(_battle).size(), 0, "預警消失")
@@ -265,11 +265,12 @@ func test_projectile_fires_spread() -> void:
 
 
 func test_area_applies_on_hit_statuses() -> void:
-	_learn("sw_flame_burst")
+	var burst: SkillInstance = _learn("sw_flame_burst")
 	var near: int = _spawn(_brute, Vector2(1.5, 0.0))
 	_spawn(_brute, Vector2(0.0, 2.5))
 	_spawn(_brute, Vector2(9.0, 0.0))
-	_run(0.7)
+	# 詠唱完再 0.1 秒（還沒到第一跳）；遠的那隻 2.1 秒走 3.8 公尺，仍在範圍外。
+	_run(burst.cast_time(_battle.stats) + 0.1)
 	var statuses: EnemyStatuses = _battle.enemies.statuses
 	assert_ne(statuses.flags[near] & EnemyStatuses.FLAG_BURN, 0, "範圍內的怪燃燒")
 	assert_almost_eq(

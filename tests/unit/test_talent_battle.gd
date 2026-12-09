@@ -207,6 +207,46 @@ func test_citadel() -> void:
 	)
 
 
+## 堅城（K4，M-51.2）：揮砍主目標另加 護甲 × 18（第 3.2 節）；沒有堅城時 0。
+func test_citadel_basic_armor_power() -> void:
+	_battle.talent_runtime = null
+	assert_eq(_battle.attack.armor_power, 0.0, "沒有堅城")
+	_apply({"tal_sw_citadel": 1})
+	_battle.stats.block.add_modifier(
+		Modifier.flat(StatIds.ARMOR, 4.0, "test", Modifier.SourceKind.BUFF)
+	)
+	_battle.talent_runtime.step(_battle)
+	var armor: float = _battle.stats.armor()
+	assert_gt(armor, 0.0)
+	assert_almost_eq(_battle.attack.armor_power, armor * 18.0, EPSILON, "護甲 × 18")
+	var enemy: int = _battle.enemies.spawn(
+		_battle.enemies.type_index_of("mob_test_brute"), Vector2(1.5, 0.0)
+	)
+	# 不爆擊：這一下的傷害 = (ATK × 倍率 + 護甲 × 18) × (1 + 傷害加成) × 本局等級倍率。
+	_battle.stats.block.add_modifier(
+		Modifier.flat(StatIds.CRIT_BONUS, -10.0, "test", Modifier.SourceKind.BUFF)
+	)
+	var attack: BasicAttack = _battle.attack
+	var expected: float = (
+		(_battle.stats.base_power(attack.scaling) * attack.multiplier + armor * 18.0)
+		* (1.0 + _battle.stats.damage_bonus(attack.scaling))
+		* _battle.run.damage_multiplier()
+	)
+	_battle.enemies.grid.rebuild(_battle.enemies.positions, _battle.enemies.count)
+	attack.step(
+		0.0,
+		Vector2.ZERO,
+		_battle.motor.radius,
+		_battle.calculator,
+		_battle.enemies,
+		_battle.projectiles,
+		_battle.hits
+	)
+	assert_gte(_battle.hits.size(), 1, "揮到了")
+	assert_eq(_battle.hits.indices[0], enemy)
+	assert_almost_eq(_battle.hits.base_amounts[0], expected, 0.01, "揮砍帶上護甲 × 18")
+
+
 ## 破陣（K1）：每施放 4 次，第 5 次必定爆擊、範圍 +50%；發動後清除。
 func test_break_formation() -> void:
 	_apply({"tal_sw_break_formation": 1})

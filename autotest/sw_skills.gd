@@ -4,6 +4,8 @@ extends AutoTestScenario
 ## 每個技能單獨裝備（其他技能移除；揮砍以外普攻的倍率歸零，避免混在一起），前方放一群慢而硬的怪，
 ## 等到這個技能發動就截圖，並檢查效果：有傷害的技能傷害記在自己的 ID 底下且等於 ATK × 倍率 × 命中數；
 ## 增益技能的數值提高；挑釁把怪拉近並施加易傷；盾牌猛擊要持盾。
+## 狂擊上 2 層流血；霸體期間被打中會反震（這一段讓一隻怪不暈眩、打開玩家受傷但不扣血，
+## 等到反震再補一張截圖）；盾擊的震擊打到主目標周圍的怪。
 ## 揮砍只打一隻（D-09）。第 2 段是被動橫掃（SX-14，不是主動技能）：從除錯面板的欄位設成 2 級，
 ## 揮砍的主目標受 ATK × 1.0、40° 扇形內的其他怪各受橫掃比例（職業檔 passive_cleave，2 級 60%），扇形外、背後與射程外的不受傷，並亮起扇形。
 
@@ -109,7 +111,7 @@ func _showcase(number: int, skill_id: String) -> void:
 	var dealt: float = float(_battle.run.damage_by_source.get(source, 0.0)) - before_damage
 	if multiplier > 0.0:
 		check(dealt > 0.0, "%s：造成傷害（共 %.0f）" % [skill_id, dealt])
-	_check_special(skill_id, atk)
+	await _check_special(skill_id, atk)
 
 
 ## 這一段的傷害記在哪個技能 ID 底下（被動橫掃記在揮砍名下）。
@@ -217,14 +219,13 @@ func _check_special(skill_id: String, atk: float) -> void:
 					untouched += 1
 			check_equal(untouched, 4, "橫掃：扇形外左右兩隻、背後與射程外的兩隻沒受傷")
 		"sw_bash":
-			check(
-				absf(float(_battle.run.damage_by_source.get(skill_id, 0.0)) - atk * 2.2) < EPSILON,
-				"狂擊：ATK × 2.2"
-			)
+			check(dealt >= atk * 2.2 - EPSILON, "狂擊：ATK × 2.2（含流血共 %.1f）" % dealt)
+			check_equal(_max_stacks(EnemyStatuses.Dot.BLEED), 2, "狂擊：2 層流血")
 		"sw_berserk_roar":
 			check(absf(stats.damage_bonus() - 0.25) < EPSILON, "狂戰怒吼：傷害 +25%")
 		"sw_endure":
 			check(stats.armor() > 2.0, "霸體：護甲提高（%.0f）" % stats.armor())
+			await _endure_thorns()
 		"sw_provoke":
 			var vulnerable: int = 0
 			for index: int in _battle.enemies.count:
@@ -233,5 +234,41 @@ func _check_special(skill_id: String, atk: float) -> void:
 			check(vulnerable > 0, "挑釁：施加易傷（%d 隻）" % vulnerable)
 		"sw_shield_slam":
 			check(_battle.skills.get_skill(skill_id).cast_count > 0, "%s：符合武器限制時施放" % skill_id)
+			# 打死的怪已經移除：放了 6 隻，少掉的也算。
+			var struck: int = 6 - _battle.enemies.count
+			for index: int in _battle.enemies.count:
+				if _battle.enemies.hp[index] < _battle.enemies.type_max_hp[_brute]:
+					struck += 1
+			check(struck >= 2, "盾擊：震擊打到主目標周圍的怪（共 %d 隻受傷）" % struck)
 		"sw_whirlwind":
 			check(_battle.zones.count() > 0, "旋風斬：持續中")
+
+
+## 怪物身上 kind 這一系的最多層數。
+func _max_stacks(kind: int) -> int:
+	var statuses: EnemyStatuses = _battle.enemies.statuses
+	var most: int = 0
+	for index: int in _battle.enemies.count:
+		most = maxi(most, statuses.dot_stacks[index * EnemyStatuses.DOT_KINDS + kind])
+	return most
+
+
+## 霸體的荊棘反震：放一隻不暈眩的怪貼上來打玩家（受傷照算、HP 不扣），等到反震。
+func _endure_thorns() -> void:
+	var endure: SkillInstance = _battle.skills.get_skill("sw_endure")
+	var behavior: BuffBehavior = endure.behavior
+	var before: float = float(_battle.run.damage_by_source.get("sw_endure", 0.0))
+	_battle.player_damage_enabled = true
+	_battle.test_invincible = true
+	_battle.enemies.spawn(_brute, _battle.motor.position + Vector2(1.2, -0.4))
+	var waited: float = 0.0
+	while behavior.thorns_pulses == 0 and waited < 4.0 and BuffBehavior.is_active(endure):
+		await wait_frames(1)
+		waited += get_process_delta_time()
+	await wait_frames(2)
+	await screenshot("10b_sw_endure_thorns")
+	_battle.player_damage_enabled = false
+	_battle.test_invincible = false
+	var gained: float = float(_battle.run.damage_by_source.get("sw_endure", 0.0)) - before
+	check(behavior.thorns_pulses > 0, "霸體：被打中時反震（%d 次）" % behavior.thorns_pulses)
+	check(gained > 0.0, "霸體：反震造成傷害（%.0f）" % gained)

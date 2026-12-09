@@ -297,6 +297,7 @@ static func apply(
 	stats.block.remove_by_source_prefix(CardSockets.SOURCE_PREFIX)
 	stats.weapon_class = str(class_data.get("default_weapon", ""))
 	stats.has_shield = false
+	stats.shield_def = 0.0
 	for item: Dictionary in items:
 		for modifier: Modifier in GearItem.modifiers(item, catalog):
 			stats.block.add_modifier(modifier)
@@ -309,6 +310,7 @@ static func apply(
 				stats.weapon_class = str(catalog.base(base).get("weapon_class", stats.weapon_class))
 			GearSlots.SHIELD:
 				stats.has_shield = true
+				stats.shield_def = GearItem.stat_values(item, catalog).get(StatIds.DEF, 0.0)
 
 
 ## 全身戰備值（S1.8-01）。

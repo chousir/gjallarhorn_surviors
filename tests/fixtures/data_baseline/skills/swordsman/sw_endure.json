@@ -1,7 +1,7 @@
 {
 	"id": "sw_endure",
 	"name": "霸體",
-	"desc": "短時間內大幅提升護甲與減傷。",
+	"desc": "短時間內大幅提升護甲與減傷，受擊時反震周圍的敵人。",
 	"class": "swordsman",
 	"tags": ["buff"],
 	"behavior": "buff",
@@ -27,7 +27,8 @@
 		"modifiers": [
 			{"stat": "armor", "kind": "flat", "value": 6.0},
 			{"stat": "damage_reduction", "kind": "flat", "value": 0.15}
-		]
+		],
+		"thorns": {"radius": 3.5, "power_terms": {"atk": 1.2, "armor": 15.0}, "icd": 0.4}
 	},
 	"on_hit": []
 }
