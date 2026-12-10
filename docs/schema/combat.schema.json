@@ -86,6 +86,7 @@
 									"properties": {
 										"ratio": {"description": "凍傷的狀態倍率（單層每跳 × 基準傷害）。", "x-impact": "調高 → 凍傷的跳傷更高。", "type": "number", "minimum": 0},
 										"duration": {"description": "凍傷的持續時間（秒）。", "type": "number", "minimum": 0},
+										"frozen_stacks": {"description": "凍傷達這個層數起，天賦碎冰、裂冰視同凍結（M-44 第 3 點④；不會真的凍住）。沒寫 = 0（只看真的凍結）。", "x-impact": "調低 → 碎冰必爆、裂冰加傷更早成立（對免疫凍結的頭目也有效）。", "type": "integer", "minimum": 0},
 										"full_freeze": {"description": "凍傷疊滿時凍結的秒數（吃控制抗性；免疫的不凍）。", "type": "number", "minimum": 0},
 										"burst_radius": {"description": "凍傷疊滿的寒霜碎裂波半徑（公尺）。", "type": "number", "minimum": 0},
 										"burst_matk": {"description": "寒霜碎裂波的 MATK 倍率（會爆擊、吃溢位爆傷與碎冰）。", "x-impact": "調高 → 碎裂波更痛。", "type": "number", "minimum": 0}

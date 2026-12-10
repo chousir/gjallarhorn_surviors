@@ -595,7 +595,7 @@
 		{
 			"id": "tal_mg_crack_ice",
 			"name": "裂冰",
-			"desc": "對凍結中的敵人傷害再 +%s（和寒意相加）",
+			"desc": "對凍結中或凍傷 ≥ 5 層的敵人傷害再 +%s（和寒意相加）",
 			"class": "mage",
 			"branch": "mg_frost",
 			"row": 4,
@@ -755,7 +755,7 @@
 		{
 			"id": "tal_mg_shatter",
 			"name": "碎冰",
-			"desc": "對凍結中的敵人的直接命中必定爆擊（持續傷害不算）",
+			"desc": "對凍結中或凍傷 ≥ 5 層的敵人的直接命中必定爆擊（持續傷害不算；超過 100% 的爆擊率換成爆傷）",
 			"class": "mage",
 			"branch": "mg_frost",
 			"row": 7,
@@ -1056,7 +1056,7 @@
 		{
 			"id": "tal_mg_overload",
 			"name": "奧能過載",
-			"desc": "每施放一次主動技能（不含魔力彈），其他主動技能的剩餘冷卻各 −0.5 秒",
+			"desc": "每施放一次主動技能（不含魔力彈），其他主動技能的剩餘冷卻各 −0.5 秒（內置冷卻 0.8 秒）",
 			"class": "mage",
 			"branch": "mg_arcane",
 			"row": 7,
@@ -1065,7 +1065,7 @@
 			"frame": "core",
 			"requires": "tal_mg_twin_chant",
 			"weapon": "",
-			"effects": [{"type": "keystone", "keystone": "overload", "cooldown_refund": 0.5}]
+			"effects": [{"type": "keystone", "keystone": "overload", "cooldown_refund": 0.5, "icd": 0.8}]
 		}
 	]
 }

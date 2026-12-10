@@ -243,6 +243,47 @@ func test_overload_on_release() -> void:
 	assert_gte(_battle.talent_runtime.overload_triggers, bolt.cast_count)
 
 
+## 奧能過載的內置冷卻（M-51.3）：觸發後 0.8 秒內再施放不觸發，到了才再觸發（本局時間）。
+func test_overload_internal_cooldown() -> void:
+	_apply({"tal_mg_overload": 1})
+	var ball: SkillInstance = _battle.learn_skill(GameData.get_skill("mg_fire_ball"))
+	var nova: SkillInstance = _battle.learn_skill(GameData.get_skill("mg_frost_nova"))
+	nova.cooldown_remaining = 5.0
+	_battle.talent_runtime.after_release(_battle, ball)
+	assert_almost_eq(nova.cooldown_remaining, 4.5, EPSILON, "第一次觸發")
+	_battle.run.elapsed += 0.79
+	_battle.talent_runtime.after_release(_battle, ball)
+	assert_almost_eq(nova.cooldown_remaining, 4.5, EPSILON, "0.79 秒內不觸發")
+	assert_eq(_battle.talent_runtime.overload_triggers, 1)
+	_battle.run.elapsed += 0.01
+	_battle.talent_runtime.after_release(_battle, ball)
+	assert_almost_eq(nova.cooldown_remaining, 4.0, EPSILON, "滿 0.8 秒再觸發")
+	assert_eq(_battle.talent_runtime.overload_triggers, 2)
+
+
+## 碎冰、裂冰（M-44 第 3 點④）：凍傷 ≥ 5 層視同凍結（沒有真的凍住）；4 層不算，凍傷到期也不算。
+func test_shatter_on_deep_frostbite() -> void:
+	_apply({"tal_mg_shatter": 1, "tal_mg_crack_ice": 3})
+	var crit: float = Formulas.crit_damage_with_overflow(
+		_battle.stats.crit_damage(),
+		_battle.stats.raw_crit_rate() + 1.0,
+		_battle.stats.crit_overflow_ratio
+	)
+	var statuses: EnemyStatuses = _battle.enemies.statuses
+	assert_eq(statuses.frostbite_frozen_stacks, 5, "資料：凍傷 5 層")
+	var enemy: int = _dummy(Vector2(3.0, 0.0))
+	statuses.apply_dot(enemy, EnemyStatuses.Dot.FROSTBITE, 1.0, 3.0, "test", 0, 4)
+	assert_almost_eq(_strike(enemy, 100.0), 100.0, EPSILON, "4 層：不算")
+	assert_eq(_battle.hits.crits[_battle.hits.size() - 1], 0)
+	statuses.apply_dot(enemy, EnemyStatuses.Dot.FROSTBITE, 1.0, 3.0, "test")
+	assert_eq(statuses.freeze_remaining[enemy], 0.0, "沒有真的凍住")
+	assert_almost_eq(_strike(enemy, 100.0), 100.0 * crit * 1.24, EPSILON, "5 層：必爆 × 裂冰 24%")
+	assert_eq(_battle.hits.crits[_battle.hits.size() - 1], 1)
+	var slot: int = enemy * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.FROSTBITE
+	statuses.dot_remaining[slot] = 0.0
+	assert_almost_eq(_strike(enemy, 100.0), 100.0, EPSILON, "凍傷到期：不算")
+
+
 ## 燎原（K5）：燃燒中的怪死亡時，燃燒傳給半徑 2.5 內最近的 2 隻（看得到的）。
 func test_wildfire() -> void:
 	_apply({"tal_mg_wildfire": 1})

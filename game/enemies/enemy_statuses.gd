@@ -12,7 +12,8 @@ extends RefCounted
 ##   每一跳經由 HitLog.strike 結算（由 Battle 在怪物移動之後呼叫 tick），所以會觸發閃白、
 ##   傷害數字、擊殺與掉落，並記在施加它的技能 ID 底下。持續傷害不吸血、不爆擊。
 ## - 凍傷另外每層緩速 frostbite_slow_per_stack，和緩速分開相乘；不吃控制抗性，也不算「緩速中」
-##   （is_chilled：天賦 M5 的寒意、神祇絲卡蒂只看緩速）。
+##   （is_chilled：天賦 M5 的寒意、神祇絲卡蒂只看緩速）。凍傷 ≥ frozen_stacks 層時，碎冰、裂冰視同凍結
+##   （HitLog.counts_as_frozen，M-44 第 3 點④；真的凍結的控制效果不變）。
 ## - 流血對頭目、災主或正在移動的怪，每跳 × (1 + boss_or_moving_bonus)。
 ## - 燃燒、凍傷疊滿時記在 dot_full（DotEffects 在這一步的命中之後結算爆燃、碎裂波）；陣亡效果與凋零的降傷
 ##   也在 DotEffects。
@@ -84,6 +85,8 @@ var full_pending: int = 0
 ## 凋零每層的降傷與頭目的倍率（DotEffects.enemy_damage_factor）。
 var poison_damage_per_stack: float = 0.0
 var poison_boss_factor: float = 1.0
+## 凍傷幾層起，碎冰、裂冰視同凍結（statuses.dots.frostbite.frozen_stacks；0 = 只看真的凍結）。
+var frostbite_frozen_stacks: int = 0
 
 var _base_interval: float = 0.0
 var _haste_factor: float = 0.0
@@ -136,6 +139,7 @@ func _init(size: int, monsters: Array[Dictionary], config: Dictionary, cell_size
 	_bleed_bonus = float(dot_specs[Dot.BLEED].get("boss_or_moving_bonus", 0.0))
 	poison_damage_per_stack = float(dot_specs[Dot.POISON].get("enemy_damage_per_stack", 0.0))
 	poison_boss_factor = float(dot_specs[Dot.POISON].get("boss_damage_factor", 1.0))
+	frostbite_frozen_stacks = int(dot_specs[Dot.FROSTBITE].get("frozen_stacks", 0))
 	_knock_duration = float(config.get("knockback_duration", 0.0))
 	_max_knock_step = float(config.get("max_knock_step_ratio", 0.0)) * cell_size
 	for monster: Dictionary in monsters:

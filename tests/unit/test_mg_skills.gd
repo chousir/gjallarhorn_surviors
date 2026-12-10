@@ -91,8 +91,10 @@ func test_magic_bolt_fires_one_with_staff_interval() -> void:
 func test_fire_bolt_three_hits_and_burn() -> void:
 	var bolt: SkillInstance = _learn("mg_fire_bolt")
 	var index: int = _dummy(Vector2(6.0, 0.0))
-	_run(0.7)
-	assert_eq(bolt.cast_count, 1, "詠唱 0.6 秒後發動")
+	_run(1.7)
+	assert_eq(bolt.cast_count, 0, "詠唱 1.8 秒（M-40）")
+	_run(0.2)
+	assert_eq(bolt.cast_count, 1, "詠唱完發動")
 	assert_almost_eq(_damage_of("mg_fire_bolt"), 3.0 * MATK * 0.75, EPSILON, "三發 MATK × 0.75")
 	assert_ne(_battle.enemies.statuses.flags[index] & EnemyStatuses.FLAG_BURN, 0, "燃燒")
 
@@ -102,12 +104,22 @@ func test_fire_ball_explodes_on_others() -> void:
 	var target: int = _dummy(Vector2(6.0, 0.0))
 	var near: int = _dummy(Vector2(7.5, 1.0))
 	var far: int = _dummy(Vector2(6.0, 6.0))
-	_run(1.3)
+	# 詠唱 2.0 秒、飛 6 公尺要 6 ÷ 14 秒；燃燒的第一跳在命中 0.5 秒後。
+	_run(2.8)
 	var max_hp: float = _battle.enemies.type_max_hp[_brute]
 	var hit: float = MATK * 1.6
 	assert_almost_eq(_battle.enemies.hp[target], max_hp - hit, EPSILON, "命中目標：MATK × 1.6（爆炸不重複打它）")
 	assert_almost_eq(_battle.enemies.hp[near], max_hp - hit * 0.6, EPSILON, "爆炸範圍內：命中傷害 × 0.6")
 	assert_almost_eq(_battle.enemies.hp[far], max_hp, EPSILON, "範圍外沒事")
+	# M-37 第 3 點：爆炸的波及也上 1 層燃燒，基準是爆炸的未爆擊傷害（直擊 × 0.6）。
+	var statuses: EnemyStatuses = _battle.enemies.statuses
+	var burn: int = EnemyStatuses.Dot.BURN
+	var ratio: float = statuses.dot_ratio(burn)
+	for case: Array in [[target, hit], [near, hit * 0.6]]:
+		var slot: int = int(case[0]) * EnemyStatuses.DOT_KINDS + burn
+		assert_eq(statuses.dot_stacks[slot], 1, "直擊與爆炸各上 1 層燃燒")
+		assert_almost_eq(statuses.dot_damage[slot], float(case[1]) * ratio, EPSILON, "單層跳傷")
+	assert_eq(statuses.dot_remaining[far * EnemyStatuses.DOT_KINDS + burn], 0.0, "範圍外不燒")
 
 
 func test_fire_ball_explodes_even_when_target_dies() -> void:
@@ -115,16 +127,19 @@ func test_fire_ball_explodes_even_when_target_dies() -> void:
 	_dummy(Vector2(6.0, 0.0), _grunt)
 	_battle.enemies.hp[0] = 1.0
 	var near: int = _dummy(Vector2(7.5, 1.0))
-	_run(1.3)
+	_run(2.8)
 	assert_lt(_battle.enemies.hp[near], _battle.enemies.type_max_hp[_brute], "目標被打死也照樣爆炸")
+	var slot: int = near * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.BURN
+	assert_gt(_battle.enemies.statuses.dot_remaining[slot], 0.0, "目標被打死時，爆炸照樣上燃燒")
 
 
 func test_fire_wall_blocks_non_boss() -> void:
 	_learn("mg_fire_wall")
 	# 一隻怪從 x = 12 朝玩家（原點）走來；火牆立在 x = 4 附近。
-	var walker: int = _battle.enemies.spawn(_grunt, Vector2(12.0, 0.0))
-	# 走進射程要 0.6 秒左右，再詠唱 0.8 秒。
-	_run(2.0)
+	var walker: int = _battle.enemies.spawn(_grunt, Vector2(9.0, 0.0))
+	# 詠唱 2.8 秒（M-40）；這段時間先把怪定住，免得牠在火牆立起來之前就走過去。
+	_battle.enemies.statuses.apply_stun(walker, _grunt, 3.0)
+	_run(3.0)
 	assert_eq(_battle.walls.count(), 1, "立起火牆")
 	var crossed: bool = false
 	for k: int in roundi(4.0 / DELTA):
@@ -155,24 +170,51 @@ func test_fire_wall_lets_knockback_immune_pass() -> void:
 	_battle.spawner.enabled = false
 	_battle.player_damage_enabled = false
 	_learn("mg_fire_wall")
-	var walker: int = _battle.enemies.spawn(monsters.size() - 1, Vector2(12.0, 0.0))
-	_run(5.0)
+	var walker: int = _battle.enemies.spawn(monsters.size() - 1, Vector2(9.0, 0.0))
+	_battle.enemies.statuses.apply_stun(walker, monsters.size() - 1, 3.0)
+	_run(3.0)
+	assert_eq(_battle.walls.count(), 1, "火牆立起來時災主還在牆外")
+	_run(4.0)
 	assert_lt(_battle.enemies.positions[walker].x, 3.0, "免疫擊退的怪（災主）穿過火牆")
 
 
 func test_frost_bolt_slows() -> void:
 	_learn("mg_frost_bolt")
 	var index: int = _dummy(Vector2(6.0, 0.0))
-	_run(0.7)
-	assert_almost_eq(_damage_of("mg_frost_bolt"), 3.0 * MATK * 0.7, EPSILON, "三發 MATK × 0.7")
+	_run(1.9)
+	assert_almost_eq(
+		_damage_of("mg_frost_bolt"), 3.0 * MATK * 0.9, EPSILON, "三發 MATK × 0.9（M-51.4）"
+	)
 	assert_ne(_battle.enemies.statuses.flags[index] & EnemyStatuses.FLAG_SLOW, 0, "緩速")
+	var slot: int = index * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.FROSTBITE
+	assert_eq(_battle.enemies.statuses.dot_stacks[slot], 3, "每擊 1 層凍傷（M-37 第 3 點）")
+
+
+## 冰霜新星（M-51.4、M-37 第 3 點）：詠唱 2.4 秒、半徑 5 公尺、MATK × 1.4，凍結並上 2 層凍傷。
+func test_frost_nova_radius_and_frostbite() -> void:
+	var nova: SkillInstance = _learn("mg_frost_nova")
+	var inside: int = _dummy(Vector2(4.6, 0.0))
+	var outside: int = _dummy(Vector2(0.0, 6.5))
+	_run(2.3)
+	assert_eq(nova.cast_count, 0, "詠唱 2.4 秒（M-40）")
+	_run(0.2)
+	assert_eq(nova.cast_count, 1)
+	var max_hp: float = _battle.enemies.type_max_hp[_brute]
+	assert_almost_eq(_battle.enemies.hp[inside], max_hp - MATK * 1.4, EPSILON, "MATK × 1.4")
+	assert_eq(_battle.enemies.hp[outside], max_hp, "半徑外沒事")
+	var statuses: EnemyStatuses = _battle.enemies.statuses
+	assert_gt(statuses.freeze_remaining[inside], 0.0, "凍結")
+	var slot: int = inside * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.FROSTBITE
+	assert_eq(statuses.dot_stacks[slot], 2, "2 層凍傷")
 
 
 func test_thunderstorm_ticks() -> void:
 	_learn("mg_thunderstorm")
 	_dummy(Vector2(6.0, 0.0))
-	_run(1.3)
-	assert_eq(_battle.zones.count(), 1, "詠唱 1.2 秒後落雷")
+	_run(4.9)
+	assert_eq(_battle.zones.count(), 0, "詠唱 5.0 秒（M-40）")
+	_run(0.2)
+	assert_eq(_battle.zones.count(), 1, "詠唱完落雷")
 	_run(2.6)
 	# 2.4 秒內每 0.4 秒一跳：0、0.4 … 2.0，共 6 跳。
 	assert_almost_eq(
@@ -184,7 +226,7 @@ func test_chain_lightning_jumps_with_falloff() -> void:
 	_learn("mg_chain_lightning")
 	for k: int in 7:
 		_dummy(Vector2(4.0 + k * 3.0, 0.0))
-	_run(0.5)
+	_run(1.7)
 	var max_hp: float = _battle.enemies.type_max_hp[_brute]
 	var expected: float = MATK * 1.3
 	for k: int in 5:
@@ -205,13 +247,13 @@ func test_einherjar_bolts_home_in() -> void:
 	assert_eq(_battle.projectiles.count, 4, "四發英靈彈")
 	assert_eq(_battle.projectiles.homing_uids[0], _battle.enemies.uids[index], "鎖定目標")
 	_run(1.5)
-	assert_almost_eq(_damage_of("mg_einherjar_bolts"), 4.0 * MATK * 1.1, EPSILON, "散開發射後全部追上目標")
+	assert_almost_eq(_damage_of("mg_einherjar_bolts"), 4.0 * MATK * 0.85, EPSILON, "散開發射後全部追上目標")
 
 
 func test_casting_creates_light() -> void:
 	_learn("mg_frost_bolt")
 	_dummy(Vector2(6.0, 0.0))
-	_run(0.7)
+	_run(1.9)
 	var lights: int = 0
 	for slot: int in SkillEffects.CAPACITY:
 		if (
@@ -281,7 +323,7 @@ func test_fire_bolt_pierce_along_line() -> void:
 		var off_line: int = _dummy(Vector2(6.0, 3.0))
 		var behind_wall: int = _dummy(Vector2(11.0, 0.0))
 		var full_hp: float = _battle.enemies.hp[off_line]
-		_run(0.7)
+		_run(1.9)
 		assert_eq(bolt.cast_count, 1, "發動一次")
 		var per_target: float = 3.0 * MATK * 0.75
 		if forced < 0.0:

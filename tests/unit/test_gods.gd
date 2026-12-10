@@ -430,7 +430,7 @@ func test_baldr_fire_ball_blasts_again() -> void:
 	assert_almost_eq(
 		_dealt(near, "mg_fire_ball", since + 1), POWER * 1.6 * 0.9, EPSILON, "精煉 5：× 0.9"
 	)
-	_run(2.0)
+	_run(3.0)
 	assert_eq(ball.cast_count, 1, "發動一次")
 	assert_eq((_battle.god as GodSecondBlast).blasts, 3, "實戰中再爆一次")
 
@@ -449,7 +449,7 @@ func test_skadi_shatters_slowed_kills() -> void:
 	_hit(slowed, 10.0, "mg_blizzard")
 	_hit(plain, 10.0, "mg_blizzard")
 	assert_almost_eq(
-		_dealt(neighbor, "mg_blizzard"), POWER * 0.45 * 0.8, EPSILON, "碎裂：MATK × 0.45 × 0.8"
+		_dealt(neighbor, "mg_blizzard"), POWER * 0.75 * 0.8, EPSILON, "碎裂：MATK × 0.75 × 0.8"
 	)
 	assert_almost_eq(_dealt(plain_neighbor, "mg_blizzard"), 0.0, EPSILON, "沒被減速的怪死了不碎裂")
 	assert_eq((_battle.god as GodShatter).shatters, 1, "只碎一次")
@@ -460,7 +460,7 @@ func test_skadi_shatters_slowed_kills() -> void:
 	_battle.enemies.hp[refined] = 1.0
 	_hit(refined, 10.0, "mg_blizzard")
 	assert_almost_eq(
-		_dealt(refined_neighbor, "mg_blizzard"), POWER * 0.45 * 1.2, EPSILON, "精煉 5：× 1.2"
+		_dealt(refined_neighbor, "mg_blizzard"), POWER * 0.75 * 1.2, EPSILON, "精煉 5：× 1.2"
 	)
 	_battle.god.refine = 0
 	var frozen: int = _dummy(Vector2(0.0, 6.0))
@@ -478,23 +478,23 @@ func test_ymir_frost_nova_pulses() -> void:
 	_battle.god.on_cast(_battle, nova)
 	_battle.god.step(_battle, 0.6)
 	assert_almost_eq(
-		_dealt(index, "mg_frost_nova"), POWER * 0.6 * 0.6, EPSILON, "第一次脈動：MATK × 0.6 × 0.6"
+		_dealt(index, "mg_frost_nova"), POWER * 1.4 * 0.6, EPSILON, "第一次脈動：MATK × 1.4 × 0.6"
 	)
 	assert_ne(_battle.enemies.statuses.flags[index] & EnemyStatuses.FLAG_FREEZE, 0, "脈動也凍結")
 	_battle.god.step(_battle, 0.6)
-	assert_almost_eq(_dealt(index, "mg_frost_nova"), 2.0 * POWER * 0.6 * 0.6, EPSILON, "共兩次")
+	assert_almost_eq(_dealt(index, "mg_frost_nova"), 2.0 * POWER * 1.4 * 0.6, EPSILON, "共兩次")
 	_battle.god.refine = 5
 	var since: int = _battle.hits.size()
 	_battle.god.on_cast(_battle, nova)
 	_battle.god.step(_battle, 0.6)
 	assert_almost_eq(
-		_dealt(index, "mg_frost_nova", since), POWER * 0.6 * 0.9, EPSILON, "精煉 5：× 0.9"
+		_dealt(index, "mg_frost_nova", since), POWER * 1.4 * 0.9, EPSILON, "精煉 5：× 0.9"
 	)
 	_setup(MAGE)
 	_silence_basic()
 	_with_god("mg_frost_nova")
 	_dummy(Vector2(2.0, 0.0))
-	_run(2.0)
+	_run(4.0)
 	assert_eq((_battle.god as GodPulse).pulses_done, 2, "實戰中脈動兩次")
 
 
@@ -505,7 +505,7 @@ func test_odin_more_bolts() -> void:
 	assert_eq(bolts.count(), 7, "英靈彈 4 + 3 發")
 	assert_almost_eq(bolts.param("turn_rate"), 9.0, EPSILON, "轉向 × 1.5")
 	_battle.god.refine = 5
-	assert_almost_eq(bolts.multiplier(), 1.1 * 1.4, EPSILON, "精煉 5：傷害 × 1.4")
+	assert_almost_eq(bolts.multiplier(), 0.85 * 1.4, EPSILON, "精煉 5：傷害 × 1.4")
 	_dummy(Vector2(2.0, 8.0))
 	_run(DELTA * 2.0)
 	assert_eq(_battle.projectiles.count, 7, "實際發射 7 發")

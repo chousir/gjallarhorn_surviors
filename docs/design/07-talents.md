@@ -410,8 +410,8 @@ M1～M4 是 WP5.7 已經做好的，魔法師大部分節點直接用。新的�
 | --- | --- | --- | --- |
 | M5 | 依**目標的狀態**加傷害：緩速或凍結中、凍結中、燃燒中 | 寒意、裂冰、熔心；碎冰也掛在這裡 | 新的數值 ID `damage_vs_status:chilled`／`frozen`／`burning`（三種是固定清單）。直接命中算傷害時（`battle.gd` 現在依種族、階級加 `damage_vs:` 的那一段），依那隻怪當下的 `EnemyStatuses` 加上去；持續傷害不算。每次命中多三次陣列讀取，`stress_600` 要確認沒退步 |
 | K5 | 燎原 | 燎原 | 怪死亡時（移除前）讀牠的燃燒（每跳傷害、剩餘時間、來源），找半徑 2.5 內最近的 2 隻看得到的怪呼叫 `apply_dot`。要找「死亡、移除之前」的掛點 |
-| K6 | 碎冰 | 碎冰 | 直接命中擲爆擊前，目標凍結中就必定爆擊（同破陣的 `forced_crit`，但看目標） |
-| K7 | 奧能過載 | 奧能過載 | `SkillCaster._release` 之後由 `TalentRuntime` 扣其他技能的 `cooldown_remaining`（不低於 0）；二重詠唱的第二次不觸發 |
+| K6 | 碎冰 | 碎冰 | 直接命中擲爆擊前，目標凍結中就必定爆擊（同破陣的 `forced_crit`，但看目標）；WP6M.5a 起凍傷 ≥ 5 層也算（裂冰同，`03-formulas.md` 溢位爆傷一節） |
+| K7 | 奧能過載 | 奧能過載 | `SkillCaster._release` 之後由 `TalentRuntime` 扣其他技能的 `cooldown_remaining`（不低於 0）；二重詠唱的第二次不觸發；內置冷卻 `icd` 0.8 秒（WP6M.5a，M-51.3：觸發後 0.8 秒內的施放不觸發，看本局時間） |
 | K8 | 秘法洪流 | 秘法洪流 | 魔力彈的投射物多一個「已貫穿次數」，命中傷害 × (1 + 0.25 × 次數)；只有魔力彈 |
 
 另外的小改與要留意的地方：
@@ -449,9 +449,9 @@ WP5.8 的對照：
 | --- | --- | --- |
 | 第 7 節魔法師節點表 | `data/talents/`（分支 `mg_fire`、`mg_frost`、`mg_arcane`）；翻譯 `TAL_MG_*`、`TALENT_BRANCH_MG_*`、`UI_TALENT_WEAPON_STAFF`／`RUNE_BOOK` | `test_talent_data`（兩職業）、`test_talent_mage` |
 | 7.6 M5 依目標狀態增傷 | 數值 ID `damage_vs_status:chilled`／`frozen`／`burning`（`StatIds.damage_vs_status`）；`HitLog.strike` 在魔物卡片倍率之後乘（`bonus_vs_*`，由 `Battle._refresh_type_multipliers` 填），持續傷害不算 | `test_status_damage_bonus` |
-| K6 碎冰 | `HitLog.frozen_crit_multiplier`（= 爆擊傷害倍率；凍結中的怪沒爆擊的直接命中改成爆擊） | `test_shatter` |
+| K6 碎冰 | `HitLog.frozen_crit_multiplier`（= 爆擊傷害倍率；凍結中或凍傷 ≥ 5 層的怪沒爆擊的直接命中改成爆擊，`HitLog.counts_as_frozen`） | `test_shatter`、`test_shatter_on_deep_frostbite` |
 | K5 燎原 | `TalentRuntime.after_hits`（`Battle.step` 在神祇之後、結算之前呼叫；死掉的怪這一步還讀得到燃燒） | `test_wildfire`、`test_wildfire_needs_burn` |
-| K7 奧能過載 | `TalentRuntime.after_release`（`SkillCaster._release` 進入冷卻後） | `test_overload`、`test_overload_on_release` |
+| K7 奧能過載 | `TalentRuntime.after_release`（`SkillCaster._release` 進入冷卻後） | `test_overload`、`test_overload_on_release`、`test_overload_internal_cooldown` |
 | K8 秘法洪流 | 已刪（WP6L.4，M-06；`pierce_ramp` 管線一併拿掉） | — |
 | 第 9 節起手技能 | `core/talents/start_skill.gd`（`StartSkill`：`options`、`options_for_character`、`resolve`、`castable`，卡池的 `DraftPool._castable` 也用它）；角色檔 `start_skill`；`data/classes/` 的 `default_start_skill`；`ExpeditionPanel.set_start_skills`／`choose_start_skill`；`Session.start_expedition` 的第 3 個參數；`Arena.resolve_start_skill`、`Arena.default_start_skill`（情境基底設 false）、命令列 `--start-skill=`；`BotRun.create` 的 `start_skill` | `test_start_skill`、情境 `talent_mage` |
 

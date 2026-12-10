@@ -1,7 +1,7 @@
 {
 	"id": "mg_thunderstorm",
 	"name": "雷霆風暴",
-	"desc": "在目標區域連續落雷，有機率暈眩。",
+	"desc": "長詠唱後在目標區域連續落雷，有機率暈眩。",
 	"class": "mage",
 	"tags": ["area"],
 	"behavior": "zone",
@@ -14,7 +14,7 @@
 	"base_multiplier": 0.55,
 	"quality_stat": "damage",
 	"base_cooldown": 9.0,
-	"base_cast": 1.2,
+	"base_cast": 5.0,
 	"cast_threshold": "area",
 	"range": 12.0,
 	"is_basic_skill": false,

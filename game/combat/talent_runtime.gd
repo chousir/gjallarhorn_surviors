@@ -10,7 +10,8 @@ extends RefCounted
 ## - 破陣（K1）：每施放 every 次主動技能，下一次（含它的二重詠唱）必定爆擊、範圍 + area_bonus。
 ## 魔法師（07-talents.md 7.6）：
 ## - 燎原（K5）：燃燒中的怪死亡時，燃燒跳到半徑 radius 內最近的 targets 隻看得到的怪（after_hits）。
-## - 奧能過載（K7）：每施放一次主動技能，其他主動技能的剩餘冷卻各減 cooldown_refund 秒（after_release）。
+## - 奧能過載（K7）：每施放一次主動技能，其他主動技能的剩餘冷卻各減 cooldown_refund 秒（after_release）；
+##   觸發後 icd 秒內（本局時間 RunState.elapsed）再施放不觸發（M-51.3）。
 ## - 碎冰（K6）不需要每步處理：由 Battle.apply_talents／refresh_stats 設到 HitLog。
 ## 每一步由 Battle.step 呼叫 step()：狀態（條件、血怒的份數、護甲）沒變時什麼都不做，變了才整批換掉
 ## 來源 talent_live 的修正。這些修正都不影響最大 HP，所以不必重算 HP。不依賴場景樹。
@@ -34,6 +35,8 @@ var wildfire_spreads: int = 0
 var overload_triggers: int = 0
 ## 嗜血撕裂：累計上了幾次流血（測試與情境用）。
 var crit_procs: int = 0
+## 奧能過載：下一次能觸發的本局時間（內置冷卻）。
+var overload_ready_at: float = 0.0
 ## 目前生效的狀態簽名（沒變時不重建修正）。
 var _signature: String = ""
 
@@ -149,9 +152,11 @@ func before_release(skill: SkillInstance) -> void:
 func after_release(battle: Battle, skill: SkillInstance) -> void:
 	if not loadout.has_keystone(KEYSTONE_OVERLOAD):
 		return
-	var refund: float = float(loadout.keystone(KEYSTONE_OVERLOAD).get("cooldown_refund", 0.0))
-	if refund <= 0.0:
+	var rule: Dictionary = loadout.keystone(KEYSTONE_OVERLOAD)
+	var refund: float = float(rule.get("cooldown_refund", 0.0))
+	if refund <= 0.0 or battle.run.elapsed < overload_ready_at:
 		return
+	overload_ready_at = battle.run.elapsed + float(rule.get("icd", 0.0))
 	overload_triggers += 1
 	for other: SkillInstance in battle.skills.skills:
 		if other != skill and other.cooldown_remaining > 0.0:

@@ -10,6 +10,7 @@ extends AutoTestScenario
 ## 穿過一排怪。
 ## 第 16 段是火球術的「目標」詞條 +1（SX-29）：必定穿過第一隻、停在第二隻，兩處都爆炸（各自旁邊、
 ## 不在彈道上的怪受傷），第三隻沒受傷。
+## 長詠唱的暴風雪（4.5 秒）、雷霆風暴（5.0 秒）另外在詠唱過半時截一張（施法條與地面預警，M-40）。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const SEED: int = 20261117
@@ -49,7 +50,9 @@ const FAR_OFFSETS: Array[Vector2] = [
 	Vector2(-7.6, 2.6),
 	Vector2(-10.5, 2.0)
 ]
-const WAIT_LIMIT: float = 6.0
+const WAIT_LIMIT: float = 8.0
+## 詠唱過半時另外截圖的技能（M-40 的長詠唱）。
+const LONG_CASTS: PackedStringArray = ["mg_blizzard", "mg_thunderstorm"]
 const PAUSE: float = 0.7
 const SETTLE_FRAMES: int = 3
 const NO_BASIC_COOLDOWN: float = 999.0
@@ -102,6 +105,8 @@ func _showcase(number: int, skill_id: String) -> void:
 	_battle.effects.clear()
 	var before: float = float(_battle.run.damage_by_source.get(skill_id, 0.0))
 	_spawn_targets(skill_id)
+	if LONG_CASTS.has(skill_id):
+		await _shoot_mid_cast(number, skill_id)
 	check(await _wait_for_cast(skill_id), "%s：施放" % skill_id)
 	if skill_id == "mg_fire_wall":
 		await _wall_blocks()
@@ -137,8 +142,10 @@ func _spawn_targets(skill_id: String) -> void:
 	var center: Vector2 = _battle.motor.position
 	if skill_id == "mg_fire_wall":
 		# 一排一般怪從左方走來（右方有地圖的長牆擋路），火牆會立在牠們與玩家之間。
+		# 詠唱 2.8 秒（M-40）期間先定住，免得牆立起來之前就走過去。
 		for k: int in 5:
-			enemies.spawn(_grunt, center + Vector2(-9.0, -2.0 + k))
+			var walker: int = enemies.spawn(_grunt, center + Vector2(-9.0, -2.0 + k))
+			enemies.statuses.apply_stun(walker, _grunt, 3.0)
 		return
 	var offsets: Array[Vector2] = FAR_OFFSETS if FAR_SKILLS.has(skill_id) else NEAR_OFFSETS
 	for offset: Vector2 in offsets:
@@ -160,6 +167,25 @@ func _wait_for_cast(skill_id: String) -> bool:
 		await wait_frames(1)
 		waited += get_process_delta_time()
 	return false
+
+
+## 長詠唱：等到詠唱過半截圖（施法條半滿、地面的金色預警）。
+func _shoot_mid_cast(number: int, skill_id: String) -> void:
+	var skill: SkillInstance = _battle.skills.get_skill(skill_id)
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT:
+		_track_lights()
+		if skill != null and skill.casting and skill.cast_remaining <= skill.cast_total * 0.5:
+			break
+		await wait_frames(1)
+		waited += get_process_delta_time()
+	check(skill != null and skill.casting, "%s：詠唱中" % skill_id)
+	var base: float = float(GameData.get_skill(skill_id).get("base_cast", 0.0))
+	check(
+		skill != null and base >= 4.5 and skill.cast_total > 3.0,
+		"%s：長詠唱（基礎 %.1f 秒，這個角色 %.1f 秒）" % [skill_id, base, skill.cast_total]
+	)
+	await screenshot("%02d_%s_casting" % [number, skill_id])
 
 
 ## 火牆立起後讓怪走過來撞牆，確認沒有一隻穿過去（牆在玩家左方 4 單位）。
@@ -302,12 +328,13 @@ func _fan_showcase(number: int, shots: int) -> void:
 	await screenshot("%02d_mg_basic_fan%d" % [number, shots])
 	await wait_frames(SETTLE_FRAMES)
 	check_equal(traced[0], shots, "魔力彈 %d 發：一次發射的數量" % shots)
+	# 同一輪打同一隻：第 2 發起 × same_target_falloff（M-51.3）。
 	var per_shot: float = _battle.stats.matk() * attack.multiplier
+	var expected: float = per_shot * (1.0 + attack.same_target_falloff * float(shots - 1))
 	var dealt: float = float(_battle.run.damage_by_source.get("mg_basic", 0.0)) - before
-	check(absf(dealt - per_shot * shots) < 0.01, "魔力彈 %d 發：全部打中（共 %.0f）" % [shots, dealt])
+	check(absf(dealt - expected) < 0.01, "魔力彈 %d 發：全部打中（共 %.0f）" % [shots, dealt])
 	check(
-		absf(target_hp - _battle.enemies.hp[target] - per_shot * shots) < 0.01,
-		"魔力彈 %d 發：都打在同一隻上" % shots
+		absf(target_hp - _battle.enemies.hp[target] - expected) < 0.01, "魔力彈 %d 發：都打在同一隻上" % shots
 	)
 	check_equal(_battle.enemies.hp[aside], full_hp, "魔力彈 %d 發：旁邊的沒受傷" % shots)
 	check(float(traced[1]) > 1.5, "魔力彈 %d 發：飛行途中最遠相隔 %.1f（看得出散開）" % [shots, traced[1]])

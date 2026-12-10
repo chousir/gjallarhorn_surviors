@@ -1,7 +1,7 @@
 {
 	"id": "mg_fire_wall",
 	"name": "火牆",
-	"desc": "在前方立起火牆，燃燒碰觸的敵人並推開試圖穿過的怪物（災主除外）。",
+	"desc": "詠唱後在前方立起火牆，燃燒碰觸的敵人並推開試圖穿過的怪物（災主除外）。",
 	"class": "mage",
 	"tags": ["zone"],
 	"behavior": "fire_wall",
@@ -14,7 +14,7 @@
 	"base_multiplier": 0.5,
 	"quality_stat": "damage",
 	"base_cooldown": 10.0,
-	"base_cast": 0.8,
+	"base_cast": 2.8,
 	"cast_threshold": "area",
 	"range": 10.0,
 	"is_basic_skill": false,

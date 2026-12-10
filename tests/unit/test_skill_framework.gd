@@ -104,9 +104,9 @@ func test_effective_values_and_affixes() -> void:
 func test_cast_time_threshold_from_data() -> void:
 	var nova: SkillInstance = _learn("mg_frost_nova")
 	var stats: CharacterStats = _battle.stats
-	assert_almost_eq(nova.cast_time(stats), 0.4, EPSILON, "DEX 0：基礎詠唱")
+	assert_almost_eq(nova.cast_time(stats), 2.4, EPSILON, "DEX 0：基礎詠唱（M-40）")
 	stats.block.add_modifier(Modifier.flat(StatIds.DEX, 100.0, "test"))
-	assert_almost_eq(nova.cast_time(stats), 0.4 / 3.0, EPSILON, "範圍技能 DEX 100 還沒瞬發")
+	assert_almost_eq(nova.cast_time(stats), 2.4 / 3.0, EPSILON, "範圍技能 DEX 100 還沒瞬發")
 	stats.block.add_modifier(Modifier.flat(StatIds.DEX, 50.0, "test"))
 	assert_almost_eq(nova.cast_time(stats), 0.0, EPSILON, "範圍技能 DEX 150 瞬發（S1.7-05）")
 
@@ -214,10 +214,10 @@ func test_locked_target_death_keeps_last_position() -> void:
 	var blizzard: SkillInstance = _learn("mg_blizzard")
 	var index: int = _spawn(_brute, Vector2(8.0, 0.0))
 	_run(DELTA * 3.0)
-	assert_true(blizzard.casting, "暴風雪詠唱 1 秒")
+	assert_true(blizzard.casting, "暴風雪詠唱 4.5 秒")
 	var locked_at: Vector2 = blizzard.locked_position
 	_battle.enemies.damage(index, 100000.0)
-	_run(1.1)
+	_run(4.6)
 	assert_false(blizzard.casting, "詠唱完成")
 	assert_eq(_battle.zones.count(), 1, "仍然在鎖定的位置放下區域")
 	assert_true(_battle.zones.centers[0].distance_to(locked_at) < 0.5, "區域在目標死前的位置")
@@ -251,7 +251,7 @@ func test_multi_target_hits_count_targets() -> void:
 		if _battle.enemies.hp[index] < _battle.enemies.type_max_hp[_brute]:
 			struck += 1
 	assert_eq(struck, 4, "打中 4 個目標")
-	assert_almost_eq(_damage_of("test_multi"), 4.0 * 40.0 * 1.1, EPSILON, "4 × MATK × 1.1")
+	assert_almost_eq(_damage_of("test_multi"), 4.0 * 40.0 * 0.85, EPSILON, "4 × MATK × 0.85")
 
 
 func test_projectile_fires_spread() -> void:
@@ -286,20 +286,24 @@ func test_area_applies_on_hit_statuses() -> void:
 func test_control_freezes() -> void:
 	_learn("mg_frost_nova")
 	var index: int = _spawn(_brute, Vector2(2.0, 0.0))
-	_run(0.5)
+	_battle.enemies.statuses.apply_stun(index, _brute, 3.0)
+	_run(2.5)
 	assert_ne(_battle.enemies.statuses.flags[index] & EnemyStatuses.FLAG_FREEZE, 0, "冰霜新星凍結")
-	assert_almost_eq(_damage_of("mg_frost_nova"), 40.0 * 0.6, EPSILON, "少量傷害")
+	assert_almost_eq(_damage_of("mg_frost_nova"), 40.0 * 1.4, EPSILON, "MATK × 1.4（M-51.4）")
 
 
 func test_zone_ticks_and_slows() -> void:
-	_learn("mg_blizzard")
+	# 只看區域的跳傷：拿掉凍傷（它的跳傷也記在暴風雪名下；凍傷在 test_mg_skills）。
+	var data: Dictionary = GameData.get_skill("mg_blizzard").duplicate(true)
+	data["on_hit"] = [{"status": "slow", "factor": 0.5, "duration": 1.0}]
+	assert_not_null(_battle.learn_skill(data), "學會暴風雪")
 	var index: int = _spawn(_brute, Vector2(6.0, 0.0))
 	_battle.enemies.statuses.apply_stun(index, _brute, 30.0)
-	_run(1.1)
+	_run(4.6)
 	assert_eq(_battle.zones.count(), 1, "放下區域")
 	_run(2.0)
-	# 1 秒詠唱後，0、0.5、1.0、1.5、2.0 秒各一跳（第一跳在建立時）。
-	assert_almost_eq(_damage_of("mg_blizzard"), 5.0 * 40.0 * 0.45, 0.5, "區域每 0.5 秒跳一次")
+	# 4.5 秒詠唱後，0、0.5、1.0、1.5、2.0 秒各一跳（第一跳在建立時）。
+	assert_almost_eq(_damage_of("mg_blizzard"), 5.0 * 40.0 * 0.75, 0.5, "區域每 0.5 秒跳一次")
 	assert_ne(_battle.enemies.statuses.flags[index] & EnemyStatuses.FLAG_SLOW, 0, "區域內緩速")
 
 

@@ -1,7 +1,7 @@
 {
 	"id": "mg_fire_ball",
 	"name": "火球術",
-	"desc": "發射火球，命中時爆炸並燃燒周圍的敵人。",
+	"desc": "蓄詠後發射火球，命中時爆炸並燃燒範圍內所有敵人。",
 	"class": "mage",
 	"tags": ["projectile"],
 	"behavior": "projectile",
@@ -14,7 +14,7 @@
 	"base_multiplier": 1.6,
 	"quality_stat": "damage",
 	"base_cooldown": 3.5,
-	"base_cast": 0.5,
+	"base_cast": 2.0,
 	"cast_threshold": "single",
 	"range": 12.0,
 	"is_basic_skill": false,

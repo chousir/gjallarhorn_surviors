@@ -223,7 +223,7 @@ func test_visible_normal_beats_elite_behind_wall() -> void:
 	_learn("mg_fire_bolt")
 	var near_hidden: int = _dummy(BEHIND_WALL)
 	var far_visible: int = _dummy(Vector2(-6.0, 0.0))
-	_run(1.0)
+	_run(2.0)
 	assert_true(_untouched(near_hidden), "牆後近的沒受傷")
 	assert_false(_untouched(far_visible), "牆前遠的被打")
 
@@ -343,7 +343,7 @@ func test_blizzard_zone_reaches_behind_wall() -> void:
 	_battle.motor.position = Vector2(-3.0, 0.0)
 	var target: int = _dummy(Vector2(0.6, 0.0))
 	var behind: int = _dummy(BEHIND_WALL)
-	_run(4.0)
+	_run(7.0)
 	assert_false(_untouched(target), "目標受傷")
 	assert_false(_untouched(behind), "區域蓋到牆後：照樣受傷（區域不檢查視線）")
 

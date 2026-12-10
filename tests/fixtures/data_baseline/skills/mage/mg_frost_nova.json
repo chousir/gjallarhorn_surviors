@@ -1,7 +1,7 @@
 {
 	"id": "mg_frost_nova",
 	"name": "冰霜新星",
-	"desc": "以自身為中心釋放冰霜，凍結周圍的敵人。",
+	"desc": "詠唱後以自身為中心釋放冰霜新星，重創、凍結並凍傷周圍的敵人。",
 	"class": "mage",
 	"tags": ["control"],
 	"behavior": "control",
@@ -11,17 +11,17 @@
 	"range_style": "aura",
 	"element": "water",
 	"target_rule": "all_in_area",
-	"base_multiplier": 0.6,
+	"base_multiplier": 1.4,
 	"quality_stat": "duration",
 	"base_cooldown": 8.0,
-	"base_cast": 0.4,
+	"base_cast": 2.4,
 	"cast_threshold": "area",
-	"range": 4.0,
+	"range": 5.0,
 	"is_basic_skill": false,
 	"affix_pool": ["cooldown", "area"],
 	"god": "god_ymir",
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "8fe8ff",
-	"params": {"radius": 4.0, "center": "self", "count": 1},
-	"on_hit": [{"status": "freeze", "duration": 1.8}]
+	"params": {"radius": 5.0, "center": "self", "count": 1},
+	"on_hit": [{"status": "freeze", "duration": 1.8}, {"status": "frostbite", "stacks": 2}]
 }

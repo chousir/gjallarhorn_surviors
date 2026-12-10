@@ -217,7 +217,14 @@ func apply_on_hit(battle: Battle, first: int = 0) -> void:
 		if skill == null or skill.on_hit().is_empty():
 			continue
 		if hits.killed[k] != 0:
-			_explode(battle, skill, hits.positions[k], hits.indices[k], hits.base_amounts[k])
+			_explode(
+				battle,
+				skill,
+				hits.positions[k],
+				hits.indices[k],
+				hits.base_amounts[k],
+				hits.plain_amounts[k]
+			)
 		else:
 			apply_statuses(
 				battle, skill, hits.indices[k], hits.base_amounts[k], hits.plain_amounts[k]
@@ -278,7 +285,7 @@ func apply_statuses(
 				var away: Vector2 = enemies.positions[index] - battle.motor.position
 				statuses.apply_knockback(index, type_index, away, float(spec.get("distance", 0.0)))
 			"explode":
-				_explode(battle, skill, enemies.positions[index], index, hit_amount)
+				_explode(battle, skill, enemies.positions[index], index, hit_amount, base)
 			"pull":
 				# 拉向玩家，最多拉到貼著玩家為止（挑釁的「吸引怪群」）。
 				var toward: Vector2 = battle.motor.position - enemies.positions[index]
@@ -291,8 +298,15 @@ func apply_statuses(
 
 
 ## 爆炸（火球術）：以命中點為圓心、半徑 radius，對其他的怪各造成「命中傷害 × multiplier」。
+## 被炸到還活著的怪另外套用技能 on_hit 裡的持續傷害（M-37 第 3 點：火球爆炸也上燃燒），基準是
+## 「直擊未爆擊的傷害（plain_amount）× multiplier」；其他狀態與爆炸本身不再觸發。
 func _explode(
-	battle: Battle, skill: SkillInstance, center: Vector2, struck: int, hit_amount: float
+	battle: Battle,
+	skill: SkillInstance,
+	center: Vector2,
+	struck: int,
+	hit_amount: float,
+	plain_amount: float
 ) -> void:
 	for entry: Variant in skill.on_hit():
 		if not entry is Dictionary or str((entry as Dictionary).get("status", "")) != "explode":
@@ -302,17 +316,38 @@ func _explode(
 		battle.effects.add_ring(center, radius, SkillBehavior.effect_color(skill))
 		var inside: PackedInt32Array = battle.enemies.query_circle(center, radius)
 		# 視線（D-10【提案】）：從爆炸中心看不到的怪不受影響。
+		var ratio: float = float(spec.get("multiplier", 0.0))
 		for index: int in Targeting.visible_only(battle.enemies, center, radius, inside):
-			if index != struck:
-				battle.hits.strike(
-					battle.enemies,
-					index,
-					hit_amount * float(spec.get("multiplier", 0.0)),
-					skill.id,
-					false,
-					HitLog.TYPE_MAGIC,
-					skill.element
-				)
+			if index == struck:
+				continue
+			var landed: bool = battle.hits.strike(
+				battle.enemies,
+				index,
+				hit_amount * ratio,
+				skill.id,
+				false,
+				HitLog.TYPE_MAGIC,
+				skill.element
+			)
+			if landed and battle.enemies.is_alive(index):
+				_apply_dots_only(battle, skill, index, plain_amount * ratio)
+
+
+## 只套用技能 on_hit 裡的持續傷害（爆炸的波及用）；base：這一下未爆擊的傷害。
+func _apply_dots_only(battle: Battle, skill: SkillInstance, index: int, base: float) -> void:
+	var statuses: EnemyStatuses = battle.enemies.statuses
+	var dot_hit: float = base * (1.0 + battle.stats.bonus(StatIds.DOT_BONUS))
+	var duration_scale: float = SkillQuality.status_duration_scale(skill)
+	for entry: Variant in skill.on_hit():
+		if not entry is Dictionary:
+			continue
+		var spec: Dictionary = entry
+		var status: String = str(spec.get("status", ""))
+		if not DOT_STATUSES.has(status):
+			continue
+		if spec.has("chance") and not battle.combat_rng.chance(float(spec["chance"])):
+			continue
+		_apply_dot(statuses, index, DOT_STATUSES[status], dot_hit, spec, skill, duration_scale)
 
 
 ## 持續傷害（第 9.1 節）：狀態倍率 = (這一系的倍率（statuses.dots）+ on_hit 的 multiplier) × (1 + on_hit 的 scale)

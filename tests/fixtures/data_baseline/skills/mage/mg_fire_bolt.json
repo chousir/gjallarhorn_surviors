@@ -14,7 +14,7 @@
 	"base_multiplier": 0.75,
 	"quality_stat": "damage",
 	"base_cooldown": 3.0,
-	"base_cast": 0.6,
+	"base_cast": 1.8,
 	"cast_threshold": "single",
 	"range": 11.0,
 	"is_basic_skill": true,

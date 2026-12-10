@@ -356,6 +356,7 @@ data/stats/combat.json：揮砍顯示與異常狀態的共用常數。
 | `balance.statuses.dots.frostbite` | 物件 | 凍傷。 |  |  |  |  |
 | `balance.statuses.dots.frostbite.ratio` | 數字 | 凍傷的狀態倍率（單層每跳 × 基準傷害）。 |  | ≥ 0 | 調高 → 凍傷的跳傷更高。 |  |
 | `balance.statuses.dots.frostbite.duration` | 數字 | 凍傷的持續時間（秒）。 |  | ≥ 0 |  |  |
+| `balance.statuses.dots.frostbite.frozen_stacks` | 整數 | 凍傷達這個層數起，天賦碎冰、裂冰視同凍結（M-44 第 3 點④；不會真的凍住）。沒寫 = 0（只看真的凍結）。 |  | ≥ 0 | 調低 → 碎冰必爆、裂冰加傷更早成立（對免疫凍結的頭目也有效）。 |  |
 | `balance.statuses.dots.frostbite.full_freeze` | 數字 | 凍傷疊滿時凍結的秒數（吃控制抗性；免疫的不凍）。 |  | ≥ 0 |  |  |
 | `balance.statuses.dots.frostbite.burst_radius` | 數字 | 凍傷疊滿的寒霜碎裂波半徑（公尺）。 |  | ≥ 0 |  |  |
 | `balance.statuses.dots.frostbite.burst_matk` | 數字 | 寒霜碎裂波的 MATK 倍率（會爆擊、吃溢位爆傷與碎冰）。 |  | ≥ 0 | 調高 → 碎裂波更痛。 |  |

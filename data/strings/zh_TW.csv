@@ -69,14 +69,14 @@ SKILL_MG_THUNDERSTORM_NAME,雷霆風暴
 SKILL_MG_CHAIN_LIGHTNING_NAME,連鎖閃電
 SKILL_MG_BASIC_DESC,朝最優先的敵人發射會追蹤的魔力彈；多於一發時呈扇形散開，全部追向同一個目標。攻擊間隔取決於武器。
 SKILL_MG_FIRE_BOLT_DESC,詠唱後落下三發火矢，使目標燃燒。
-SKILL_MG_FIRE_BALL_DESC,發射火球，命中時爆炸並燃燒周圍的敵人。
-SKILL_MG_FIRE_WALL_DESC,在前方立起火牆，燃燒碰觸的敵人並推開試圖穿過的怪物（災主除外）。
+SKILL_MG_FIRE_BALL_DESC,蓄詠後發射火球，命中時爆炸並燃燒範圍內所有敵人。
+SKILL_MG_FIRE_WALL_DESC,詠唱後在前方立起火牆，燃燒碰觸的敵人並推開試圖穿過的怪物（災主除外）。
 SKILL_MG_FIRE_ORBIT_DESC,數顆火球環繞自身，燃燒碰到的敵人。
-SKILL_MG_FROST_BOLT_DESC,詠唱後落下三發冰矢，使目標緩速，有機率凍結。
-SKILL_MG_FROST_NOVA_DESC,以自身為中心釋放冰霜，凍結周圍的敵人。
-SKILL_MG_BLIZZARD_DESC,在目標區域降下暴風雪，持續傷害並緩速。
+SKILL_MG_FROST_BOLT_DESC,詠唱後落下三發冰矢，疊加凍傷與緩速，有機率凍結。
+SKILL_MG_FROST_NOVA_DESC,詠唱後以自身為中心釋放冰霜新星，重創、凍結並凍傷周圍的敵人。
+SKILL_MG_BLIZZARD_DESC,長詠唱後在廣大區域降下毀滅暴風雪，持續重創、疊加凍傷並緩速。
 SKILL_MG_EINHERJAR_BOLTS_DESC,召喚數發英靈彈，自動追擊最優先的目標。
-SKILL_MG_THUNDERSTORM_DESC,在目標區域連續落雷，有機率暈眩。
+SKILL_MG_THUNDERSTORM_DESC,長詠唱後在目標區域連續落雷，有機率暈眩。
 SKILL_MG_CHAIN_LIGHTNING_DESC,閃電在敵人之間連鎖跳躍，每跳一次傷害稍減。
 UI_STATS_TITLE,傷害統計（K）
 UI_STATS_BUTTON,DPS
@@ -1080,7 +1080,7 @@ TAL_MG_BLIZZARD_DESC,學會暴風雪（進入本局的升級卡池）
 TAL_MG_ICE_HEART_NAME,寒冰之心
 TAL_MG_ICE_HEART_DESC,魔法傷害 +%s
 TAL_MG_CRACK_ICE_NAME,裂冰
-TAL_MG_CRACK_ICE_DESC,對凍結中的敵人傷害再 +%s（和寒意相加）
+TAL_MG_CRACK_ICE_DESC,對凍結中或凍傷 ≥ 5 層的敵人傷害再 +%s（和寒意相加）
 TAL_MG_NOVA_REACH_NAME,新星擴張
 TAL_MG_NOVA_REACH_DESC,冰霜新星範圍 +%s、冷卻縮減點數 +%s
 TAL_MG_BLIZZARD_STUDY_NAME,暴雪鑽研
@@ -1092,7 +1092,7 @@ TAL_MG_DEEP_WINTER_DESC,暴風雪範圍 +%s、持續時間 +%s
 TAL_MG_BITTER_FROST_NAME,凜冽
 TAL_MG_BITTER_FROST_DESC,冰矢的緩速倍率 %s、暴風雪 %s（越小越慢；基礎 0.6、0.5）
 TAL_MG_SHATTER_NAME,碎冰
-TAL_MG_SHATTER_DESC,對凍結中的敵人的直接命中必定爆擊（持續傷害不算）
+TAL_MG_SHATTER_DESC,對凍結中或凍傷 ≥ 5 層的敵人的直接命中必定爆擊（持續傷害不算；超過 100% 的爆擊率換成爆傷）
 TAL_MG_FOCUS_NAME,秘法專注
 TAL_MG_FOCUS_DESC,詠唱速度 +%s
 TAL_MG_CHAIN_LIGHTNING_NAME,連鎖閃電
@@ -1124,7 +1124,7 @@ TAL_MG_STORM_FIELD_DESC,雷霆風暴範圍 +%s、持續時間 +%s
 TAL_MG_ARCANE_SIGIL_NAME,秘紋
 TAL_MG_ARCANE_SIGIL_DESC,魔法傷害 +%s
 TAL_MG_OVERLOAD_NAME,奧能過載
-TAL_MG_OVERLOAD_DESC,每施放一次主動技能（不含魔力彈），其他主動技能的剩餘冷卻各 −0.5 秒
+TAL_MG_OVERLOAD_DESC,每施放一次主動技能（不含魔力彈），其他主動技能的剩餘冷卻各 −0.5 秒（內置冷卻 0.8 秒）
 UI_SKALD_POINTS,傳頌點數 %d
 UI_SKALD_TAB_UPGRADE,強化
 UI_SKALD_TAB_ACHIEVEMENTS,成就

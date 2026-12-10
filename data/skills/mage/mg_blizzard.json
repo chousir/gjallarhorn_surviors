@@ -1,7 +1,7 @@
 {
 	"id": "mg_blizzard",
 	"name": "暴風雪",
-	"desc": "在目標區域降下暴風雪，持續傷害並緩速。",
+	"desc": "長詠唱後在廣大區域降下毀滅暴風雪，持續重創、疊加凍傷並緩速。",
 	"class": "mage",
 	"tags": ["area"],
 	"behavior": "zone",
@@ -11,10 +11,10 @@
 	"range_style": "ranged",
 	"element": "water",
 	"target_rule": "all_in_area",
-	"base_multiplier": 0.45,
+	"base_multiplier": 0.75,
 	"quality_stat": "damage",
 	"base_cooldown": 9.0,
-	"base_cast": 1.0,
+	"base_cast": 4.5,
 	"cast_threshold": "area",
 	"range": 12.0,
 	"is_basic_skill": false,
@@ -22,6 +22,6 @@
 	"god": "god_skadi",
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "cfefff",
-	"params": {"radius": 3.5, "duration": 4.0, "tick_interval": 0.5, "count": 1},
-	"on_hit": [{"status": "slow", "factor": 0.5, "duration": 1.0}]
+	"params": {"radius": 4.8, "duration": 4.0, "tick_interval": 0.5, "count": 1},
+	"on_hit": [{"status": "slow", "factor": 0.5, "duration": 1.0}, {"status": "frostbite"}]
 }

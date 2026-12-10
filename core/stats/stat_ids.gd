@@ -86,7 +86,8 @@ const RESIST_ELEMENT_PREFIX: String = "resist_element:"
 # 魔法師天賦（07-talents.md 7.6 的 M5）。
 ## 對「目前處於某種狀態」的怪的直接命中傷害加成：數值 ID 是 DAMAGE_VS_STATUS_PREFIX + 狀態（TARGET_STATUSES）。
 const DAMAGE_VS_STATUS_PREFIX: String = "damage_vs_status:"
-## chilled = 緩速或凍結中、frozen = 凍結中、burning = 燃燒中、bleeding = 流血中（劍士斬血重勢）。
+## chilled = 緩速或凍結中、frozen = 凍結中或凍傷達層數（HitLog.counts_as_frozen）、
+## burning = 燃燒中、bleeding = 流血中（劍士斬血重勢）。
 const STATUS_CHILLED: String = "chilled"
 const STATUS_FROZEN: String = "frozen"
 const STATUS_BURNING: String = "burning"
