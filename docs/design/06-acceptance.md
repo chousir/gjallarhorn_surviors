@@ -240,7 +240,7 @@
 | M-41 | 7 隻新寵物 | B | — | 延後 B |
 | M-42 | 兩階段傳頌特權 | A：機制；B：其餘成就 | 6N.5 | 未開始 |
 | M-43 | 碎銀出口：手續費、盲盒 | A：手續費；B：盲盒、合成 | 6N.1 | 未開始 |
-| M-44 | 12 條分支各 50 點、初始技、1 轉 50 解鎖 2 轉 | A：1 轉＋介面；B：2 轉重做 | 6L.3、6L.4、6M.4、6M.5、6P.1、6P.2 | 已實作（部分。6L.3：角色檔 v2 的天賦配置版本 `talent_layout`，改配置就重置並通知，`test_save_repository`。6M.4b：劍士三條分支照 preview 各 50 點、1 個金框（狂熱 2、威懾 3、斷刃深創、斬血重勢、熾刃共鳴、嗜血撕裂），`test_talent_data.test_matches_preview`；第 3 點⑥狂戰怒吼視同損失 50% HP `test_talent_sw_tier1.test_roar_counts_as_low_hp`；劍士天賦配置版本 3；情境 `talent_swordsman` 01、05b。法師的待 6M.5，初始技與 2 轉解鎖待 6P） |
+| M-44 | 12 條分支各 50 點、初始技、1 轉 50 解鎖 2 轉 | A：1 轉＋介面；B：2 轉重做 | 6L.3、6L.4、6M.4、6M.5、6P.1、6P.2 | 已實作（部分。6L.3：角色檔 v2 的天賦配置版本 `talent_layout`，改配置就重置並通知，`test_save_repository`。6M.4b：劍士三條分支照 preview 各 50 點、1 個金框（狂熱 2、威懾 3、斷刃深創、斬血重勢、熾刃共鳴、嗜血撕裂），`test_talent_data.test_matches_preview`；第 3 點⑥狂戰怒吼視同損失 50% HP `test_talent_sw_tier1.test_roar_counts_as_low_hp`；劍士天賦配置版本 3；情境 `talent_swordsman` 01、05b。6M.5a：第 3 點④碎冰、裂冰對凍傷 ≥ 5 層生效 `test_talent_mage.test_shatter_on_deep_frostbite`。法師的節點待 6M.5b，初始技與 2 轉解鎖待 6P） |
 | M-45 | 怪物體型與超速 | A | 6O.1 | 未開始 |
 | M-46 | 場地互動物件 | A（地圖 1～2） | 6O.5～6O.7 | 未開始 |
 | M-47 | 動態事件重做（號角、火盆、金袋侏儒） | A | 6O.2～6O.4 | 未開始 |
