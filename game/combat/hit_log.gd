@@ -53,21 +53,38 @@ var type_multipliers: PackedFloat32Array = []
 var type_count: int = 0
 ## 和 type_multipliers 同索引：相剋的結果（AFFINITY_*）。
 var type_affinities: PackedByteArray = []
-## 天賦 M5：對緩速或凍結中、凍結中、燃燒中的怪的直接命中傷害加成（0 = 沒有；持續傷害不算）。
-## 和魔物卡片的倍率一樣乘在 base_amounts 之後（由這一下衍生的傷害不重複吃）。由 Battle.refresh_stats 填。
+## 天賦 M5：對緩速或凍結中、凍結中、燃燒中、流血中的怪的直接命中傷害加成（0 = 沒有；持續傷害不算）。
+## 和魔物卡片的倍率一樣乘在 base_amounts 之後（由這一下衍生的傷害不重複吃）。由 refresh_status_bonuses 填。
 var bonus_vs_chilled: float = 0.0
 var bonus_vs_frozen: float = 0.0
 var bonus_vs_burning: float = 0.0
+var bonus_vs_bleeding: float = 0.0
 ## 天賦金框「碎冰」（K6）：對凍結中的怪的直接命中必定爆擊，總爆擊率多算 1.0（溢位的部分換成爆傷，M-51.1）。
 ## 投射物在發射時就擲完爆擊、那時還不知道打到誰，所以不在擲骰時處理，而是在這裡把倍率換成必爆的倍率：
 ## 沒擲中爆擊的 × frozen_crit_multiplier；已經擲中的 × frozen_crit_multiplier ÷ rolled_crit_multiplier。
 ## 兩個倍率由 set_frozen_crit 用面板爆擊率算（魔法師的技能沒有自己的爆擊加成）。0 = 沒有這個金框。
 var frozen_crit_multiplier: float = 0.0
 var rolled_crit_multiplier: float = 0.0
+## bonus_vs_* 有任何一個不是 0。
+var _any_status_bonus: bool = false
 
 
 func size() -> int:
 	return amounts.size()
+
+
+## 依目標狀態的傷害加成（數值 damage_vs_status:<狀態>，Battle.refresh_stats 每步呼叫）。
+func refresh_status_bonuses(stats: CharacterStats) -> void:
+	bonus_vs_chilled = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_CHILLED))
+	bonus_vs_frozen = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_FROZEN))
+	bonus_vs_burning = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_BURNING))
+	bonus_vs_bleeding = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_BLEEDING))
+	_any_status_bonus = (
+		bonus_vs_chilled != 0.0
+		or bonus_vs_frozen != 0.0
+		or bonus_vs_burning != 0.0
+		or bonus_vs_bleeding != 0.0
+	)
 
 
 ## 碎冰（K6）的兩個倍率；stats 為 null = 沒有這個金框。
@@ -138,7 +155,7 @@ func strike(
 		amount *= type_multipliers[slot]
 		affinity = type_affinities[slot]
 	amount *= enemies.type_damage_taken[type_index]
-	if direct and (bonus_vs_chilled != 0.0 or bonus_vs_frozen != 0.0 or bonus_vs_burning != 0.0):
+	if direct and _any_status_bonus:
 		amount *= 1.0 + status_bonus(statuses, index)
 	positions.append(enemies.positions[index])
 	indices.append(index)
@@ -220,7 +237,7 @@ func mark_splash() -> void:
 		splash[splash.size() - 1] = 1
 
 
-## M5：這隻怪目前的狀態給的傷害加成（緩速或凍結 + 凍結 + 燃燒，可以同時成立、相加）。
+## M5：這隻怪目前的狀態給的傷害加成（緩速或凍結 + 凍結 + 燃燒 + 流血，可以同時成立、相加）。
 func status_bonus(statuses: EnemyStatuses, index: int) -> float:
 	var bonus: float = 0.0
 	var frozen: bool = statuses.freeze_remaining[index] > 0.0
@@ -228,6 +245,9 @@ func status_bonus(statuses: EnemyStatuses, index: int) -> float:
 		bonus += bonus_vs_chilled
 	if frozen:
 		bonus += bonus_vs_frozen
-	if statuses.dot_remaining[index * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.BURN] > 0.0:
+	var base: int = index * EnemyStatuses.DOT_KINDS
+	if statuses.dot_remaining[base + EnemyStatuses.Dot.BURN] > 0.0:
 		bonus += bonus_vs_burning
+	if statuses.dot_remaining[base + EnemyStatuses.Dot.BLEED] > 0.0:
+		bonus += bonus_vs_bleeding
 	return bonus

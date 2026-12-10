@@ -54,7 +54,7 @@ SKILL_SW_BASH_DESC,對單一敵人造成高額物理重擊並施加流血。
 SKILL_SW_FLAME_BURST_DESC,重蓄力後以自身為中心爆發火焰，燃燒並推開周圍的敵人。
 SKILL_SW_SWORD_WAVE_DESC,朝前方扇形揮出數道劍氣割裂敵人，造成流血。
 SKILL_SW_WHIRLWIND_DESC,原地旋轉斬擊，持續傷害周圍的敵人，可以邊轉邊移動。
-SKILL_SW_BERSERK_ROAR_DESC,怒吼提升自身傷害與急速。
+SKILL_SW_BERSERK_ROAR_DESC,怒吼提升自身傷害與急速，並喚醒狂暴低血態勢。
 SKILL_SW_BLOOD_FLURRY_DESC,對單一敵人連斬三下，造成流血並吸取生命。
 SKILL_SW_PROVOKE_DESC,挑釁周圍的敵人並造成傷害，把它們拉近、使其受到更多傷害。
 SKILL_SW_ENDURE_DESC,短時間內大幅提升護甲與減傷，受擊時反震周圍的敵人。
@@ -928,19 +928,19 @@ TAL_SW_BLOOD_FLURRY_DESC,學會嗜血連斬（進入本局的升級卡池）
 TAL_SW_WHIRL_STUDY_NAME,旋風鑽研
 TAL_SW_WHIRL_STUDY_DESC,旋風斬傷害 +%s
 TAL_SW_BACK_TO_WALL_NAME,背水
-TAL_SW_BACK_TO_WALL_DESC,HP 低於 50% 時：傷害 +%s、急速 +%s
+TAL_SW_BACK_TO_WALL_DESC,HP 低於 50% 時（狂戰怒吼期間也算）：傷害 +%s、急速 +%s
 TAL_SW_FLURRY_STUDY_NAME,連斬鑽研
 TAL_SW_FLURRY_STUDY_DESC,嗜血連斬傷害 +%s
 TAL_SW_GALE_NAME,颶風
 TAL_SW_GALE_DESC,旋風斬持續時間 +%s、範圍 +%s
 TAL_SW_DRINK_BLOOD_NAME,飲血
-TAL_SW_DRINK_BLOOD_DESC,HP 低於 50% 時：吸血 +%s
+TAL_SW_DRINK_BLOOD_DESC,HP 低於 50% 時（狂戰怒吼期間也算）：吸血 +%s
 TAL_SW_FLEET_STEP_NAME,疾風步
 TAL_SW_FLEET_STEP_DESC,移動速度 +%s
 TAL_SW_FRENZY_NAME,狂熱
 TAL_SW_FRENZY_DESC,爆擊率 +%s、爆擊傷害 +%s
 TAL_SW_BLOOD_RAGE_NAME,血怒
-TAL_SW_BLOOD_RAGE_DESC,HP 每少最大 HP 的 10%：傷害 +3%、急速 +3（HP 10% 以下時最多 +27%、+27）
+TAL_SW_BLOOD_RAGE_DESC,HP 每少最大 HP 的 10%：傷害 +3%、急速 +3（HP 10% 以下時最多 +27%、+27）；狂戰怒吼期間至少算少 50%
 TAL_SW_STURDY_NAME,強健體魄
 TAL_SW_STURDY_DESC,最大 HP +%s
 TAL_SW_ENDURE_NAME,霸體
@@ -1342,3 +1342,11 @@ ACH_SLAY_MINI_MAD_SAPPER_NAME,引信燃盡
 ACH_SLAY_MINI_MAGMA_DRILL_NAME,鑽頭停轉
 ACH_SLAY_MINI_CARTMASTER_NAME,礦車脫軌
 ACH_SLAY_BOSS_DVALINN_SHADE_NAME,執念熄爐
+TAL_SW_BLADE_BLEED_NAME,斷刃深創
+TAL_SW_BLADE_BLEED_DESC,狂擊與劍氣斬造成的流血跳傷 +%s
+TAL_SW_HEAVY_IMPACT_NAME,斬血重勢
+TAL_SW_HEAVY_IMPACT_DESC,對流血中的敵人傷害 +%s
+TAL_SW_FLAME_EDGE_NAME,熾刃共鳴
+TAL_SW_FLAME_EDGE_DESC,烈焰爆斬的冷卻縮減點數 +%s、它的燃燒跳傷 +%s
+TAL_SW_BLEED_EDGE_NAME,嗜血撕裂
+TAL_SW_BLEED_EDGE_DESC,揮砍（含橫掃）與旋風斬爆擊時，有 %s 機率附加 1 層流血

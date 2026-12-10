@@ -41,7 +41,7 @@
 			"talents": [
 				["tal_sw_berserk_roar", 1], ["tal_sw_swift_cut", 5], ["tal_sw_cleave", 3], ["tal_sw_heavy_edge", 2],
 				["tal_sw_blood_flurry", 1], ["tal_sw_whirl_study", 3], ["tal_sw_hawk_eye", 5], ["tal_sw_back_to_wall", 3],
-				["tal_sw_flurry_study", 3], ["tal_sw_drink_blood", 3], ["tal_sw_gale", 2], ["tal_sw_frenzy", 3],
+				["tal_sw_flurry_study", 3], ["tal_sw_drink_blood", 3], ["tal_sw_gale", 2], ["tal_sw_frenzy", 2],
 				["tal_sw_blood_rage", 1], ["tal_sw_heavy_edge", 5], ["tal_sw_rend", 3], ["tal_sw_blood_harvest", 3],
 				["tal_sw_roar_echo", 2], ["tal_sw_fleet_step", 2]
 			]
@@ -54,7 +54,7 @@
 			"preferred": ["sw_provoke", "sw_endure", "sw_shield_slam"],
 			"talents": [
 				["tal_sw_endure", 1], ["tal_sw_sturdy", 5], ["tal_sw_shield_wall", 3], ["tal_sw_mending", 2],
-				["tal_sw_shield_slam", 1], ["tal_sw_giant_blood", 3], ["tal_sw_provoke_call", 3], ["tal_sw_daunt", 2],
+				["tal_sw_shield_slam", 1], ["tal_sw_giant_blood", 3], ["tal_sw_provoke_call", 3], ["tal_sw_daunt", 3],
 				["tal_sw_slam_study", 3], ["tal_sw_gathered_wrath", 3], ["tal_sw_fortitude", 3], ["tal_sw_unbroken", 2],
 				["tal_sw_citadel", 1], ["tal_sw_iron_skin", 5], ["tal_sw_bulwark", 2], ["tal_sw_unmoving", 3],
 				["tal_sw_stone_wall", 2], ["tal_sw_giant_blood", 5], ["tal_sw_mending", 5]

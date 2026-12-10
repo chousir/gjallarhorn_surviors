@@ -86,11 +86,14 @@ const RESIST_ELEMENT_PREFIX: String = "resist_element:"
 # 魔法師天賦（07-talents.md 7.6 的 M5）。
 ## 對「目前處於某種狀態」的怪的直接命中傷害加成：數值 ID 是 DAMAGE_VS_STATUS_PREFIX + 狀態（TARGET_STATUSES）。
 const DAMAGE_VS_STATUS_PREFIX: String = "damage_vs_status:"
-## chilled = 緩速或凍結中、frozen = 凍結中、burning = 燃燒中。
+## chilled = 緩速或凍結中、frozen = 凍結中、burning = 燃燒中、bleeding = 流血中（劍士斬血重勢）。
 const STATUS_CHILLED: String = "chilled"
 const STATUS_FROZEN: String = "frozen"
 const STATUS_BURNING: String = "burning"
-const TARGET_STATUSES: PackedStringArray = [STATUS_CHILLED, STATUS_FROZEN, STATUS_BURNING]
+const STATUS_BLEEDING: String = "bleeding"
+const TARGET_STATUSES: PackedStringArray = [
+	STATUS_CHILLED, STATUS_FROZEN, STATUS_BURNING, STATUS_BLEEDING
+]
 
 ## 六項素質，依 03-formulas.md 第 1 節的順序。
 const ATTRIBUTES: Array[StringName] = [STR, AGI, VIT, INT, DEX, LUK]

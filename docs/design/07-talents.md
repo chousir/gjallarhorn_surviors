@@ -1,6 +1,6 @@
 # 07 天賦樹
 
-> **2026-12-08 取代（D-27、M-44）**：1 轉 6 條分支的節點表（第 3、7 節）作廢，改以 `talent_tree_preview.html` 的 `DATA.t1` 與 `classes.md` 第 4 節為準——每條分支剛好 50 點、各 1 個金框（迴旋刃舞、秘法洪流、長矛 3 節點、符文書之道移除；新增斷刃深創、斬血重勢、熾刃共鳴、嗜血撕裂、火徑、法杖詠律）。資料在 WP6L.3、6L.4、6M.4、6M.5 改，程式在那之前仍是舊表。2 轉 6 條分支（`DATA.t2`）在里程碑 A 只顯示、不能投點（WP6P.1、6P.2）。
+> **2026-12-08 取代（D-27、M-44）**：1 轉 6 條分支的節點表（第 3、7 節）作廢，改以 `talent_tree_preview.html` 的 `DATA.t1` 與 `classes.md` 第 4 節為準——每條分支剛好 50 點、各 1 個金框（迴旋刃舞、秘法洪流、長矛 3 節點、符文書之道移除；新增斷刃深創、斬血重勢、熾刃共鳴、嗜血撕裂、火徑、法杖詠律）。資料在 WP6L.3、6L.4、6M.4、6M.5 改，程式在那之前仍是舊表。**劍士已照 preview 改完（WP6M.4b，第 3.6 節）**；魔法師待 6M.5。2 轉 6 條分支（`DATA.t2`）在里程碑 A 只顯示、不能投點（WP6P.1、6P.2）。
 
 > 狀態：**劍士三分支定案**（2026-11-21，WP5.7）。使用者回覆「你先自己決定」，第 6 節的問題照我的建議定案（見 6.1），之後試玩再調。**魔法師三分支（第 7 節）與起手技能的細節（第 9 節）定案並實作**（2026-11-22，WP5.8；使用者回覆「照稿實作」、冰系的生存節點保留、bot 校正超出範圍時先回報再改）。
 > 依據：`01-spec.md` 1.3 節（S1.3-01～10）、SX-03、SX-04、SX-05、SX-14；D-09（2026-11-14 修訂）。
@@ -193,6 +193,22 @@
 | 守護：挑釁（吸引怪群並使其易傷） | 挑釁號令、威懾、聚怒（挑釁是基礎技能） |
 | 守護：霸體、盾牌猛擊 | 綠框霸體、盾牌猛擊；不動如山、堅壁、盾擊鑽研 |
 | 守護：最大 HP、固定護甲、每秒回復 | 強健體魄、巨人之血、不屈；鐵膚、盾衛；復原 |
+
+### 3.6 WP6M.4b 的改動（M-44、M-37 第 3 點；取代第 3.1～3.4 節的劍士表）
+
+節點、位置、上限、前置以 `talent_tree_preview.html` 的 `DATA.swordsman_line.t1` 為準，`test_talent_data.test_matches_preview` 逐節點比對，並檢查每條分支剛好 50 點、1 個金框。天賦配置版本劍士 2 → 3（`rules.json` 的 `layouts`；舊角色讀檔時重置天賦並通知）。
+
+| 改動 | 節點 | 每級效果 | 接法 |
+| --- | --- | --- | --- |
+| 上限 3 → 2 | 狂熱 `tal_sw_frenzy`（狂怒 6-2） | 不變 | — |
+| 上限 2 → 3 | 威懾 `tal_sw_daunt`（守護 3-3） | 不變 | — |
+| 新增 | 斷刃深創 `tal_sw_blade_bleed`（武器 4-1，3 級） | 狂擊、劍氣斬上的流血跳傷 +12% | M4：`on_hit` 的新欄位 `scale`，跳傷 × (1 + scale) |
+| 新增 | 斬血重勢 `tal_sw_heavy_impact`（武器 5-1，2 級，前置斷刃深創） | 對流血中的怪的直接命中 +6% | M5：`damage_vs_status:bleeding` |
+| 新增 | 熾刃共鳴 `tal_sw_flame_edge`（武器 6-1，2 級，前置斬血重勢） | 烈焰爆斬冷卻點數 +6、它的燃燒跳傷 +10%【提案】 | M3 冷卻點數；M4 `scale`。【提案】只加烈焰爆斬上的燃燒，不含熔爐監工卡等其他來源（企劃只寫「燃燒跳傷」；同一條的斷刃深創有點名技能） |
+| 新增 | 嗜血撕裂 `tal_sw_bleed_edge`（狂怒 5-4，3 級，前置橫掃） | 揮砍、旋風斬爆擊時 35%／70%／100% 上 1 層流血（單層跳傷 = 這一下未爆擊的傷害 × 流血倍率，時間是表的時間） | 新種類 `crit_status`（機率表 `values`，第 i 級取第 i 個），`TalentRuntime.after_hits` 只看這一步玩家的直接命中。【提案】橫掃的波及爆擊也算（節點前置是橫掃；和普攻上狀態卡一樣含波及） |
+| 狂戰怒吼 | 背水、飲血、血怒（M-44 第 3 點⑥） | 怒吼生效期間殘血條件一律成立、血怒至少 5 份（HP 更低時照實際） | 增益技能的 `params.assumed_hp_lost`（怒吼 0.5），`TalentRuntime.step` 讀生效中最大的那個 |
+
+分支總點：武器 43 → 50、狂怒 48 → 50、守護 49 → 50。
 
 ## 4. 要新寫的機制
 
@@ -415,7 +431,8 @@ M1～M4 是 WP5.7 已經做好的，魔法師大部分節點直接用。新的�
 | --- | --- | --- |
 | 第 1 節規則 R1～R7、拒絕表 | `core/talents/talent_tree.gd`（`TalentTree`：`can_raise`、`can_lower`、`validate`、`sanitize`、`commit`、`can_reset`、`reset`；拒絕原因就是翻譯 ID `UI_TALENT_DENY_*`） | `test_talent_tree` |
 | R8 存檔 | 角色檔的 `talents`（WP4.1 起就有，`{節點 ID: 等級}`），不需要遷移 | `test_talent_tree.test_commit_writes_character` |
-| 第 3 節節點表 | `data/talents/`（`rules`、`branches`、`nodes`；`effects` 的種類 `stat`、`skill`、`passive`、`skill_affix`、`on_hit`、`keystone`） | `test_talent_data` |
+| 第 3 節節點表 | `data/talents/`（`rules`、`branches`、`nodes`；`effects` 的種類 `stat`、`skill`、`passive`、`skill_affix`、`on_hit`、`crit_status`、`keystone`；有 `values` 表時第 i 級取第 i 個，否則 `per_level` × 等級） | `test_talent_data` |
+| 第 3.6 節（WP6M.4b） | `on_hit.scale`（`SkillCaster._apply_dot`）；`damage_vs_status:bleeding`（`HitLog.refresh_status_bonuses`）；`crit_status`（`TalentLoadout.crit_statuses`、`TalentRuntime.after_hits`）；`params.assumed_hp_lost`（`TalentRuntime.assumed_hp_lost`） | `test_talent_sw_tier1`、`test_talent_data.test_matches_preview` |
 | 第 4 節 M1 武器條件 | `TalentLoadout.node_active`；不生效的節點進 `inactive`，點數照算 | `test_talent_battle.test_weapon_restriction` |
 | M2 條件式修正 | `stat` 效果的 `condition`（`low_hp`、`buff:<技能 ID>`），由 `TalentRuntime.step` 依條件加減 | `test_low_hp_condition`、`test_endure_condition` |
 | M3 技能的天賦詞條 | `SkillInstance.talent_affixes`、`BasicAttack.talent_affixes`（`affix()` 相加，不算升級卡張數） | `test_skill_affixes`、`test_basic_attack_talents` |

@@ -257,7 +257,7 @@ func test_wildfire() -> void:
 	_battle.hits.clear()
 	_strike(dead, 100.0)
 	assert_eq(_battle.hits.killed[0], 1)
-	_battle.talent_runtime.after_hits(_battle)
+	_battle.talent_runtime.after_hits(_battle, 0, _battle.hits.size())
 	assert_eq(_battle.talent_runtime.wildfire_spreads, 2)
 	for index: int in [near, middle]:
 		var stacks: int = statuses.dot_stacks[
@@ -282,7 +282,7 @@ func test_wildfire_needs_burn() -> void:
 	_battle.enemies.hp[dead] = 1.0
 	_battle.hits.clear()
 	_strike(dead, 100.0)
-	_battle.talent_runtime.after_hits(_battle)
+	_battle.talent_runtime.after_hits(_battle, 0, _battle.hits.size())
 	assert_eq(_battle.talent_runtime.wildfire_spreads, 0)
 
 

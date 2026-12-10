@@ -9,7 +9,7 @@ extends AutoTestScenario
 ## 3. 確定 → 角色檔已存；說明區顯示巨劍之道的「未生效」。
 ## 4. 重置：按一下跳確認視窗（截圖 04；取消、Esc 都不扣）→ 確定 → 碎銀 500 − 一次的花費（rules.reset_silver）、天賦清空。
 ## 5. 狂怒分支：迅斬 ×5、橫掃 ×3、狂戰怒吼、鷹眼 ×3 → 確定 → 關閉 → 存檔 → 出發：橫掃 3 級（職業檔的比例，80%）、
-##    卡池只有狂戰怒吼一個綠框、爆擊率 +6%。
+##    卡池只有狂戰怒吼一個綠框、爆擊率 +6%。滑鼠停在嗜血撕裂（1 級 35%）截 05b。
 ## 存檔放在 user://autotest_save/talent_swordsman，每次先清空。
 
 const SAVE_ROOT: String = "user://autotest_save/talent_swordsman"
@@ -86,7 +86,7 @@ func _open_page() -> void:
 	var page: TalentPage = _page()
 	check(page.visible and not panel.placeholder_page.visible, "天賦頁已開放")
 	check_equal(page.tree.branches.size(), 3, "三條分支")
-	check_equal(page.node_buttons.size(), 49, "49 個節點")
+	check_equal(page.node_buttons.size(), 53, "53 個節點（WP6M.4b：三條分支各 50 點）")
 	check_equal(page.remaining(), JOB_LEVEL, "剩餘 = Job 等級")
 	check(page.confirm_button.disabled and page.reset_button.disabled, "沒有點數時不能確定、重置")
 	await move_mouse(page.node_buttons["tal_sw_cleave"].get_global_rect().get_center())
@@ -252,6 +252,12 @@ func _fury_and_expedition() -> void:
 	await wait_frames(2)
 	await wait_seconds(0.2)
 	await screenshot("05_fury")
+	await move_mouse(page.node_buttons["tal_sw_bleed_edge"].get_global_rect().get_center())
+	await wait_frames(2)
+	check(page.detail_label.text.contains(tr("TAL_SW_BLEED_EDGE_NAME")), "說明區：嗜血撕裂")
+	check(page.detail_label.text.contains("35%"), "說明區：1 級 35%")
+	await wait_seconds(0.2)
+	await screenshot("05b_bleed_edge")
 	await tap_action(&"pause")
 	await wait_frames(SETTLE_FRAMES)
 	var repo: SaveRepository = SaveRepository.new(SAVE_ROOT, GameData.get_balance_section("save"))

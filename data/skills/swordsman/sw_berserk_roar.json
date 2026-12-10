@@ -1,7 +1,7 @@
 {
 	"id": "sw_berserk_roar",
 	"name": "狂戰怒吼",
-	"desc": "怒吼提升自身傷害與急速。",
+	"desc": "怒吼提升自身傷害與急速，並喚醒狂暴低血態勢。",
 	"class": "swordsman",
 	"tags": ["buff"],
 	"behavior": "buff",
@@ -24,6 +24,7 @@
 	"greybox_color": "ff5040",
 	"params": {
 		"duration": 6.0,
+		"assumed_hp_lost": 0.5,
 		"modifiers": [
 			{"stat": "damage_bonus", "kind": "flat", "value": 0.25},
 			{"stat": "haste", "kind": "flat", "value": 20.0}

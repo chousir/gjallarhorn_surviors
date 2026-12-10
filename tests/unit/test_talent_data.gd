@@ -3,6 +3,8 @@ extends GutTest
 ## 欄位與型別、位置不重複、前置在同一欄的上方且中間沒有別的節點、金框在第 7 列、綠框剛好是非基礎技能、
 ## 每條分支的列容量夠開下一列、總點數 50 左右、效果引用的技能／數值／被動／詞條都存在、翻譯文字齊全。
 ## 兩個職業都檢查（魔法師：07-talents.md 第 7 節）。
+## 照 talent_tree_preview.html 的 DATA.t1 改完的職業（PREVIEW_LINES）：節點的 ID、分支、位置、上限、框、前置和 preview
+## 一致，每條分支剛好 50 點、1 個金框（M-44）。
 
 const SWORDSMAN: String = "swordsman"
 const MAGE: String = "mage"
@@ -11,7 +13,14 @@ const CLASSES: PackedStringArray = [SWORDSMAN, MAGE]
 const PREFIXES: Dictionary = {SWORDSMAN: "tal_sw_", MAGE: "tal_mg_"}
 const FRAMES: PackedStringArray = ["normal", "skill", "core"]
 const WEAPONS: PackedStringArray = ["", "one_hand_sword", "two_hand_sword", "shield", "staff"]
-const TYPES: PackedStringArray = ["stat", "skill", "passive", "skill_affix", "on_hit", "keystone"]
+const TYPES: PackedStringArray = [
+	"stat", "skill", "passive", "skill_affix", "on_hit", "crit_status", "keystone"
+]
+const PREVIEW_PATH: String = "res://talent_tree_preview.html"
+const PREVIEW_PREFIX: String = "const DATA = "
+## 職業 → preview 的 DATA 鍵。
+const PREVIEW_LINES: Dictionary = {SWORDSMAN: "swordsman_line"}
+const BRANCH_POINTS: int = 50
 const KEYSTONES: PackedStringArray = [
 	"break_formation", "blood_rage", "citadel", "wildfire", "shatter", "overload"
 ]
@@ -164,6 +173,15 @@ func _check_effects(_tree: TalentTree) -> void:
 				"on_hit":
 					assert_true(GameData.skills.has(str(effect["skill"])), node_id)
 					assert_ne(float(effect["per_level"]), 0.0, node_id)
+				"crit_status":
+					assert_true(GameData.skills.has(str(effect["skill"])), node_id)
+					assert_true(SkillCaster.DOT_STATUSES.has(str(effect["status"])), node_id)
+					var table: Array = effect.get("values", [])
+					assert_eq(
+						table.size(), int(_tree.nodes[node_id]["max"]), "機率表 = 上限：%s" % node_id
+					)
+					for chance: Variant in table:
+						assert_between(float(chance), 0.01, 1.0, node_id)
 				"passive":
 					assert_true(GameData.passives.has(str(effect["passive"])), node_id)
 					assert_eq(
@@ -173,6 +191,52 @@ func _check_effects(_tree: TalentTree) -> void:
 					)
 				"keystone":
 					assert_true(KEYSTONES.has(str(effect["keystone"])), node_id)
+
+
+## M-44：照 preview 改完的職業，節點和 DATA.t1 一致；每條分支 50 點、1 個金框。
+func test_matches_preview() -> void:
+	var data: Dictionary = _preview_data()
+	assert_false(data.is_empty(), "讀得到 %s 的 DATA" % PREVIEW_PATH)
+	for class_id: String in PREVIEW_LINES:
+		var line: Dictionary = data.get(str(PREVIEW_LINES[class_id]), {})
+		var expected: Array = line.get("t1", {}).get("nodes", [])
+		assert_false(expected.is_empty(), "%s 的 t1" % class_id)
+		var tree: TalentTree = _trees[class_id]
+		assert_eq(tree.nodes.size(), expected.size(), "%s 節點數" % class_id)
+		for entry: Dictionary in expected:
+			var node_id: String = str(entry["id"])
+			assert_true(tree.nodes.has(node_id), "有節點 %s" % node_id)
+			if not tree.nodes.has(node_id):
+				continue
+			var node: Dictionary = tree.nodes[node_id]
+			for key: String in ["row", "col", "max"]:
+				assert_eq(int(node[key]), int(entry[key]), "%s.%s" % [node_id, key])
+			assert_eq(str(node["branch"]), str(entry["branch"]), node_id)
+			assert_eq(str(node["frame"]), str(entry["frame"]), node_id)
+			assert_eq(str(node["requires"]), str(entry["req"]), "%s 的前置" % node_id)
+		for branch: String in tree.branches:
+			var points: int = 0
+			var cores: int = 0
+			for node_id: String in tree.branch_nodes(branch):
+				points += int(tree.nodes[node_id]["max"])
+				if str(tree.nodes[node_id]["frame"]) == TalentTree.FRAME_CORE:
+					cores += 1
+			assert_eq(points, BRANCH_POINTS, "%s 剛好 50 點" % branch)
+			assert_eq(cores, 1, "%s 1 個金框" % branch)
+
+
+static func _preview_data() -> Dictionary:
+	var file: FileAccess = FileAccess.open(PREVIEW_PATH, FileAccess.READ)
+	if file == null:
+		return {}
+	while not file.eof_reached():
+		var line: String = file.get_line().strip_edges()
+		if line.begins_with(PREVIEW_PREFIX):
+			var parsed: Variant = JSON.parse_string(
+				line.trim_prefix(PREVIEW_PREFIX).trim_suffix(";")
+			)
+			return parsed if parsed is Dictionary else {}
+	return {}
 
 
 func test_strings_exist() -> void:

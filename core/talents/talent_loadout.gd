@@ -3,13 +3,14 @@ extends RefCounted
 ## 一份配點換成的效果（07-talents.md 第 3、4 節）：遠征時由 Battle.apply_talents 套用，角色面板用來顯示
 ## 「未生效」。不依賴場景樹。
 ##
-## 節點效果的種類（data/talents/ 的 effects[].type；數值 = per_level × 等級）：
+## 節點效果的種類（data/talents/ 的 effects[].type；數值 = per_level × 等級，有 values 表時是 values[等級 − 1]）：
 ## - stat：數值修正（Modifier，來源 talent:<節點>、種類 TALENT）。有 condition 的另外列在 conditional，
 ##   由戰鬥中的 TalentRuntime 在條件成立時才加上（M2：low_hp = HP 低於門檻、buff:<技能> = 那個增益生效中）。
 ## - skill：學會一個主動技能（綠框；進入本局卡池，S1.3-06）。
 ## - passive：普攻的被動（橫掃），等級 = 節點等級。
 ## - skill_affix：某個技能的詞條（M3；和升級卡的詞條相加，但不算張數）。
 ## - on_hit：某個技能命中效果的加成（M4；已有那種狀態就把欄位加上，沒有就新增一筆）。
+## - crit_status：某個技能（含普攻）的直接命中爆擊時，以這個機率上 1 層持續傷害（嗜血撕裂；TalentRuntime）。
 ## - keystone：金框（K1～K4），參數原樣交給 TalentRuntime。
 ## 武器限制（M1，S1.3-08）：節點的 weapon 是武器類別（one_hand_sword、two_hand_sword、staff）或 shield
 ## （持盾）；不符合時整個節點不產生任何效果，列在 inactive。
@@ -19,6 +20,7 @@ const TYPE_SKILL: String = "skill"
 const TYPE_PASSIVE: String = "passive"
 const TYPE_SKILL_AFFIX: String = "skill_affix"
 const TYPE_ON_HIT: String = "on_hit"
+const TYPE_CRIT_STATUS: String = "crit_status"
 const TYPE_KEYSTONE: String = "keystone"
 const WEAPON_SHIELD: String = "shield"
 const CONDITION_LOW_HP: String = "low_hp"
@@ -40,6 +42,8 @@ var conditional: Array[Dictionary] = []
 var skill_affixes: Dictionary = {}
 ## 技能 ID → [{status, field, value}]。
 var on_hit: Dictionary = {}
+## 技能 ID → [{status, chance}]（crit_status）。
+var crit_statuses: Dictionary = {}
 ## 金框：keystone ID → 效果資料。
 var keystones: Dictionary = {}
 ## 因為武器不符而沒有生效的節點（有投入點數的）。
@@ -77,15 +81,23 @@ static func node_active(node: Dictionary, weapon_class: String, has_shield: bool
 
 ## 效果在 level 級時的數值。
 static func effect_value(effect: Dictionary, level: int) -> float:
+	var table: Variant = effect.get("values")
+	if table is Array and not (table as Array).is_empty():
+		return float(table[clampi(level, 1, (table as Array).size()) - 1])
 	return float(effect.get("per_level", 0.0)) * float(level)
 
 
-## 這個條件目前是否成立：hp_ratio = HP ÷ 最大 HP；active_buffs：生效中的增益技能 ID。
+## 這個條件目前是否成立：hp_ratio = HP ÷ 最大 HP；active_buffs：生效中的增益技能 ID；
+## forced_low：不論 HP 都算殘血（狂戰怒吼期間，TalentRuntime）。
 static func condition_met(
-	condition: String, hp_ratio: float, low_hp_threshold: float, active_buffs: PackedStringArray
+	condition: String,
+	hp_ratio: float,
+	low_hp_threshold: float,
+	active_buffs: PackedStringArray,
+	forced_low: bool = false
 ) -> bool:
 	if condition == CONDITION_LOW_HP:
-		return hp_ratio < low_hp_threshold
+		return forced_low or hp_ratio < low_hp_threshold
 	if condition.begins_with(CONDITION_BUFF_PREFIX):
 		return active_buffs.has(condition.substr(CONDITION_BUFF_PREFIX.length()))
 	return false
@@ -169,5 +181,10 @@ func _add_effect(node_id: String, effect: Dictionary, level: int) -> void:
 				)
 			)
 			on_hit[target] = tweaks
+		TYPE_CRIT_STATUS:
+			var by_skill: String = str(effect.get("skill", ""))
+			var procs: Array = crit_statuses.get(by_skill, [])
+			procs.append({"status": str(effect.get("status", "")), "chance": value})
+			crit_statuses[by_skill] = procs
 		TYPE_KEYSTONE:
 			keystones[str(effect.get("keystone", ""))] = effect

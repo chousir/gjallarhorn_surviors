@@ -477,7 +477,7 @@ func step(delta: float, view: ViewFrame) -> void:
 		god.step(self, delta)
 	# 天賦金框燎原：這一步燒死的怪把燃燒傳出去（死掉的怪還沒被移除）。
 	if talent_runtime != null:
-		talent_runtime.after_hits(self)
+		talent_runtime.after_hits(self, first_direct, direct_hits)
 	dot_effects.after_hits(self)
 	# 出戰寵物的跟隨與動作：撲咬、雷擊經過 hits，擊殺照常結算；不觸發技能與神祇的命中效果。
 	if pet != null:
@@ -947,9 +947,7 @@ func _refresh_type_multipliers() -> void:
 	TypeMultipliers.fill(hits, stats, _type_races, type_rank_ids, _type_elements, _element_chart)
 	resists.refresh(stats)
 	# 天賦 M5 與碎冰：依目標狀態的加成、對凍結中的怪必定爆擊。
-	hits.bonus_vs_chilled = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_CHILLED))
-	hits.bonus_vs_frozen = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_FROZEN))
-	hits.bonus_vs_burning = stats.bonus(StatIds.damage_vs_status(StatIds.STATUS_BURNING))
+	hits.refresh_status_bonuses(stats)
 	var shatter: bool = talents != null and talents.has_keystone(TalentRuntime.KEYSTONE_SHATTER)
 	hits.set_frozen_crit(stats if shatter else null)
 

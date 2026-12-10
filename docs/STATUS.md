@@ -6,8 +6,8 @@
 
 ## 目前位置
 
-- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J；2026-12-08 規劃（D-26～D-28）、WP6L.1（設計文件 01、02、06、07、09 同步，M-xx 對照表與閘門 `test_gate_modify_trace`）、WP6L.2（03、04、05、08、10 與 phase-07～09 同步；10 升到 v3.1）、WP6L.3（刪長矛與符文書、法杖可持盾、雙手劍 1.00；閘門 `test_gate_retired_ids`、CSV 孤兒鍵、`build_workbench --check` 比對 `wb_data.js`；帳號存檔 v4、角色存檔 v2）、WP6L.4（刪金框迴旋刃舞、秘法洪流與 `pierce_ramp`；刪馬格尼、穆斯貝爾之子、芙蕾雅，轉化神祇 12 位；天賦配置版本 2）。**階段 6L 完成**。WP6M.1（溢位爆傷、普攻二重詠唱、魔力彈同目標 65%；M-05 已實作、M-51 第 1、3 點）、WP6M.2（4 系持續傷害：凍傷、10 層、跳速吃急速、未爆擊基準；M-37 部分）、WP6M.3（滿層與陣亡效果、普攻上狀態卡、`dot_bonus` 詞條、傷害帶屬性的閘門；帳號存檔 v5）、WP6M.4a（劍士 1 轉技能：挑釁 0.5、狂擊／劍氣斬上流血、烈焰爆斬詠唱 2.0 秒 2 層燃燒、盾擊與霸體反震與堅城普攻的護甲／盾 DEF 換算）。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
-- **下一個工作包**：**WP6M.4b**（劍士 1 轉天賦；`phase-06m-combat-core.md`，2026-12-09 把 6M.4 拆成 a、b）。
+- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J；2026-12-08 規劃（D-26～D-28）；階段 6L（M-xx 對照表與閘門 `test_gate_modify_trace`、`test_gate_retired_ids`；帳號存檔 v4、角色存檔 v2；轉化神祇 12 位）；WP6M.1～6M.3（溢位爆傷、普攻二詠、4 系 10 層持續傷害、滿層與陣亡效果；帳號存檔 v5）、WP6M.4a（劍士 1 轉技能與護甲／盾 DEF 換算）、WP6M.4b（劍士 1 轉天賦照 preview 各 50 點；狂戰怒吼視同殘血；劍士天賦配置版本 3）。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
+- **下一個工作包**：**WP6M.5**（法師 1 轉；`phase-06m-combat-core.md`）。`test_talent_data.test_matches_preview` 的 `PREVIEW_LINES` 加上 `mage` 就會比對法師的節點與 50 點。
   - 順序：6M（7）→ 6N（5）→ 6O（8，含 6O.0）→ 6P（3）→ 6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）。
   - 玩法凍結點：里程碑 A 結束。
 - **規格優先序**（D-27）：根目錄企劃（`MODIFY.md` 等 6 份）＞ `docs/design` ＞ `docs/plans` ＞ backlog。
@@ -28,7 +28,7 @@
   - `EventDirector` 的號角與火盆，`events` 缺欄位就照舊行為。
   - 6O.2、6O.3 會整個改寫，並刪掉舊參數。
 - **輕量怪物機制**（SX-41）：`fog`、`carts` 只給頭目；頭目對戰用 `MapHazards.set_paused`（新的地圖危險要接上）。
-- **存檔**：帳號 v5（v4→v5：熔爐監工卡改到飾品，鑲錯的退回；`ROSTER_6J`、`RETIRED_GEAR_6L`：長矛與符文書刪除、照凍結價目退款、卡片退回）、角色 v2（`talent_layout`；目前版本在 `talents/rules.json` 的 `layouts`（兩職業都是 2），讀檔時不符就清空天賦並通知；改了哪個職業的天賦節點就把那個職業加 1）。沒穿武器的角色在進主城、遠征時由 `GearLoadout.prepare` 補穿初始武器。升版計畫在 `phase-06l` 第 6 節。
+- **存檔**：帳號 v5（v4→v5：熔爐監工卡改到飾品，鑲錯的退回；`ROSTER_6J`、`RETIRED_GEAR_6L`：長矛與符文書刪除、照凍結價目退款、卡片退回）、角色 v2（`talent_layout`；目前版本在 `talents/rules.json` 的 `layouts`（劍士 3、法師 2），讀檔時不符就清空天賦並通知；改了哪個職業的天賦節點就把那個職業加 1）。沒穿武器的角色在進主城、遠征時由 `GearLoadout.prepare` 補穿初始武器。升版計畫在 `phase-06l` 第 6 節。
 - **一般怪**：可略過 `behave`（`type_sleepy`）；新技能種類要看 `dev-notes.md` 第 5 節。
 - **頭目對戰**（`boss-duel.md`，6J.4 重跑）：
   - HP 照前身接；**災主 HP 是暫定值**，6P.3 的新基準之後由 6H.5、6H.6 重量。
@@ -52,13 +52,14 @@
 - **怪物特性**（SX-24）：`EnemyAbilities.hidden`（鑽地、隱形）、`type_damage_taken`（堅甲）、`DeathFire`（餘燼）。
 - **地圖危險**：`MapHazards`（礦車、落石、軌道、濃霧、水坑）不傷怪；地圖檔的 `hazards`、`rules`。
 - **測試資料分兩種**：凍結快照 `tests/fixtures/data_baseline/`（2026-12-09 重凍；`world/director.json` 刻意留舊版，見 `dev-notes.md` 第 2 節），以及現行資料（`dev-notes.md` 第 2 節）。
-- **`battle.gd` 已 979／1000 行**：新系統一律做成 helper。
+- **`battle.gd` 已 982／1000 行**：新系統一律做成 helper。
 - **持續傷害**（WP6M.2、6M.3）：參數在 `combat.json` 的 `statuses`；技能 `on_hit` 的 `multiplier`、`duration` 是加在表上的量；滿層與陣亡效果在 `DotEffects`。帳號存檔多了 v4→v5，原本規劃的 6N.1、6N.5 順延成 v5→v6、v6→v7。`test_bot_run` 災主登場劍士 Lv.32、魔法師 Lv.34。效能量測在 `phase-06m` 第 7 節。
 - **換算項**（WP6M.4a，03 第 3.2 節）：技能的 `power_terms`（`armor`、`shield_def`）× `SkillInstance.skill_scale`，經 `DamageCalculator.roll` 的 `flat_power`；盾 DEF 是 `CharacterStats.shield_def`（`GearLoadout.apply`）。霸體反震在 `BuffBehavior`（`params.thorns`），盾擊震擊在 `SingleTargetBehavior`（`params.shock_radius`，6M.6 的維達改它）；波及（`HitLog.splash`）不套用 on_hit。
 - **爆擊**（WP6M.1）：一律走 `DamageCalculator.roll`；碎冰在 `HitLog.strike` 換倍率，前提是魔法師技能沒有自己的爆擊加成（`dev-notes.md` 第 5 節）。普攻二重詠唱每次出手都擲，所以有 DEX／LUK 的角色戰鬥亂數序列和 6L 不同。
 
 ## 待使用者審稿
 
+- WP6M.4b 的【提案】（`07-talents.md` 第 3.6 節）：熾刃共鳴的「燃燒跳傷 +10%」只加烈焰爆斬上的燃燒（不含熔爐監工卡）；嗜血撕裂含橫掃波及的爆擊；狂戰怒吼期間背水、飲血一律成立（HP 剛好 50% 也算）、血怒至少 5 份。
 - WP6M.4a 的【提案】（03 第 3.2 節）：盾擊震擊圍繞主目標 2.5 公尺、打同樣的傷害、不暈眩不擊退；堅城的 18×護甲只加在揮砍主目標、不吃普攻自己的倍率與詞條；霸體反震的「被打中」含地圖危險、不含持續傷害。
 - 2026-12-09 已回覆（`docs/archive/response-2026-12-09.md`）：6M.2、6M.3 的持續傷害【提案】、階段 7 的【提案】都同意；`--statuses=on` 照建議改情境（WP6M.7）；災主勝利後清場與 10 秒拾取、怪物死亡後攻擊作廢排成 **WP6O.0**；火矢普攻、冰矢普攻（第 6 列、1 點）併進 **WP6M.5**。
 - 2026-12-03 使用者已定：6D～6I 與階段 7 其餘的【提案】、【待決定】照預設做（不用再問）。
@@ -84,6 +85,7 @@
 - 6M.1：普攻二重詠唱、魔力彈同目標衰減的手感；溢位爆傷 tooltip 那一行。
 - 6M.2：凍傷的霜白和受擊閃白分不分得出來；疊層後的燃燒、流血跳傷數字。
 - 6M.4a：盾擊震擊、霸體反震（被打中才放）、烈焰爆斬 2 秒詠唱的手感與辨識度。
+- 6M.4b：讀舊劍士存檔的天賦重置通知；狂戰怒吼開著時滿血也吃背水／血怒；嗜血撕裂疊流血的速度。
 - 6M.3：層數的深淺在明亮的時段（清晨晴朗）分不太出來（跳傷的閃白蓋過去）；爆燃、碎裂波的手感與數字會不會太吵。
 - 完整一局：首殺、精煉成功通知、12 分鐘結算、實際掉落；從主城進礦坑。
 - 6J：屍鬼成群、礦工 60 HP、新頭目預警、餘燼與熔岩池、德瓦林執念。

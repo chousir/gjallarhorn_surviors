@@ -1073,7 +1073,7 @@ data/skills/<職業>/<技能>.json：一個檔一個技能（含普攻，behavio
 | `god` | 字串 | 可以轉化這個技能的神祇 ID（空字串 = 沒有）。 |  |  |  |  |
 | `icon` | 字串 | 圖示路徑。 |  |  |  |  |
 | `greybox_color` | 字串 | 灰盒特效的顏色（十六進位 RGB）。 |  |  |  |  |
-| `params` | 物件 | 行為腳本的參數（依 behavior 而不同，見各行為腳本）。 |  |  |  |  |
+| `params` | 物件 | 行為腳本的參數（依 behavior 而不同，見各行為腳本）。增益技能的 assumed_hp_lost：生效期間天賦的殘血條件（背水、飲血）與血怒當作至少已損失這個比例的 HP（狂戰怒吼 0.5，M-44 第 3 點⑥）。 |  |  |  |  |
 | `on_hit` | 陣列 | 命中時附加的效果。 |  |  |  |  |
 | `on_hit[].status` | 選項 | 效果種類。 |  | `bleed`、`burn`、`explode`、`freeze`、`frostbite`、`knockback`、`poison`、`pull`、`slow`、`stun`、`vulnerable` |  |  |
 | `on_hit[].amount` | 數字 | 數值（依種類：易傷比例等）。 |  |  |  |  |
@@ -1084,6 +1084,7 @@ data/skills/<職業>/<技能>.json：一個檔一個技能（含普攻，behavio
 | `on_hit[].multiplier` | 數字 | 爆炸的倍率（× 這一下的傷害）；持續傷害是加在 combat.json statuses.dots 的狀態倍率上（× 這一下的未爆擊傷害）。 |  | ≥ 0 |  |  |
 | `on_hit[].stacks` | 整數 | 持續傷害一次上幾層（沒寫 = 1）。 |  | ≥ 1 |  |  |
 | `on_hit[].radius` | 數字 | 爆炸等的半徑（公尺）。 |  | ≥ 0 |  |  |
+| `on_hit[].scale` | 數字 | 持續傷害的跳傷再 × (1 + scale)（天賦斷刃深創、熾刃共鳴加的；技能資料本身不寫）。 |  | ≥ 0 |  |  |
 | `kind` | 選項 | 普攻的種類：melee_single（近戰單體）或 projectile（投射物）。 |  | `melee_single`、`projectile` |  |  |
 | `fixed_interval` | 數字 | 普攻沒有武器時的間隔（秒）。 |  | ≥ 0 |  |  |
 | `use_weapon_interval` | 布林 | 普攻間隔是否用武器類別的 attack_interval。 |  |  |  |  |

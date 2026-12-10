@@ -51,7 +51,7 @@
 		"god": {"description": "可以轉化這個技能的神祇 ID（空字串 = 沒有）。", "type": "string"},
 		"icon": {"description": "圖示路徑。", "type": "string"},
 		"greybox_color": {"description": "灰盒特效的顏色（十六進位 RGB）。", "type": "string"},
-		"params": {"description": "行為腳本的參數（依 behavior 而不同，見各行為腳本）。", "type": "object"},
+		"params": {"description": "行為腳本的參數（依 behavior 而不同，見各行為腳本）。增益技能的 assumed_hp_lost：生效期間天賦的殘血條件（背水、飲血）與血怒當作至少已損失這個比例的 HP（狂戰怒吼 0.5，M-44 第 3 點⑥）。", "type": "object"},
 		"on_hit": {
 			"description": "命中時附加的效果。",
 			"type": "array",
@@ -68,7 +68,8 @@
 					"factor": {"description": "緩速等的比例。", "type": "number", "minimum": 0, "maximum": 1},
 					"multiplier": {"description": "爆炸的倍率（× 這一下的傷害）；持續傷害是加在 combat.json statuses.dots 的狀態倍率上（× 這一下的未爆擊傷害）。", "type": "number", "minimum": 0},
 					"stacks": {"description": "持續傷害一次上幾層（沒寫 = 1）。", "type": "integer", "minimum": 1},
-					"radius": {"description": "爆炸等的半徑（公尺）。", "type": "number", "minimum": 0}
+					"radius": {"description": "爆炸等的半徑（公尺）。", "type": "number", "minimum": 0},
+					"scale": {"description": "持續傷害的跳傷再 × (1 + scale)（天賦斷刃深創、熾刃共鳴加的；技能資料本身不寫）。", "type": "number", "minimum": 0}
 				}
 			}
 		},

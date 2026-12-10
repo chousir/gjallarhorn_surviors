@@ -3,6 +3,8 @@ extends RefCounted
 ## 天賦在戰鬥中要隨狀態變化的部分（07-talents.md 第 4 節的 M2 與金框 K1、K2、K4）：
 ## - 條件式修正（M2）：HP 低於門檻（背水、飲血）、霸體生效中（堅壁）時才加上。
 ## - 血怒（K2）：HP 每少最大 HP 的 step，傷害與急速各加一份（最多 max_steps 份）。
+## - 增益技能的 assumed_hp_lost（狂戰怒吼，M-44 第 3 點⑥）：生效期間殘血條件一律成立，血怒至少算少了這個比例。
+## - 嗜血撕裂（crit_status）：揮砍（含橫掃的波及）、旋風斬的直接命中爆擊時擲機率，上 1 層流血（after_hits）。
 ## - 堅城（K4）：傷害 + 固定護甲 × damage_per_armor（含霸體的暫時護甲）；近戰普攻的主目標另加
 ##   固定護甲 × basic_armor_bonus 的換算項傷害（BasicAttack.armor_power，M-51.2）。
 ## - 破陣（K1）：每施放 every 次主動技能，下一次（含它的二重詠唱）必定爆擊、範圍 + area_bonus。
@@ -30,6 +32,8 @@ var casts_since_burst: int = 0
 ## 燎原：累計把火焰傳給了幾隻怪；奧能過載：累計觸發幾次（測試與情境用）。
 var wildfire_spreads: int = 0
 var overload_triggers: int = 0
+## 嗜血撕裂：累計上了幾次流血（測試與情境用）。
+var crit_procs: int = 0
 ## 目前生效的狀態簽名（沒變時不重建修正）。
 var _signature: String = ""
 
@@ -43,14 +47,17 @@ func _init(talents: TalentLoadout, threshold: float) -> void:
 func step(battle: Battle) -> void:
 	var ratio: float = battle.run.hp / maxf(battle.run.max_hp, EPSILON)
 	var buffs: PackedStringArray = active_buffs(battle)
+	var assumed: float = assumed_hp_lost(battle)
+	var forced_low: bool = assumed > 0.0
 	var active: PackedStringArray = []
 	for k: int in loadout.conditional.size():
 		var condition: String = str(loadout.conditional[k]["condition"])
-		if TalentLoadout.condition_met(condition, ratio, low_hp_threshold, buffs):
+		if TalentLoadout.condition_met(condition, ratio, low_hp_threshold, buffs, forced_low):
 			active.append(str(k))
 	var rage_steps: int = 0
 	if loadout.has_keystone(KEYSTONE_RAGE):
-		rage_steps = rage_steps_for(loadout.keystone(KEYSTONE_RAGE), ratio)
+		var rage_ratio: float = minf(ratio, 1.0 - assumed)
+		rage_steps = rage_steps_for(loadout.keystone(KEYSTONE_RAGE), rage_ratio)
 	var armor: float = 0.0
 	if loadout.has_keystone(KEYSTONE_CITADEL):
 		armor = battle.stats.armor()
@@ -115,6 +122,15 @@ static func active_buffs(battle: Battle) -> PackedStringArray:
 	return result
 
 
+## 生效中的增益技能裡最大的 assumed_hp_lost（沒有時 0）。
+static func assumed_hp_lost(battle: Battle) -> float:
+	var result: float = 0.0
+	for skill: SkillInstance in battle.skills.skills:
+		if skill.behavior is BuffBehavior and BuffBehavior.is_active(skill):
+			result = maxf(result, skill.param("assumed_hp_lost"))
+	return result
+
+
 ## 主動技能發動前（SkillCaster._release）：破陣的計數；到了就讓這一次強化。
 func before_release(skill: SkillInstance) -> void:
 	if not loadout.has_keystone(KEYSTONE_BREAK):
@@ -142,12 +158,56 @@ func after_release(battle: Battle, skill: SkillInstance) -> void:
 			other.cooldown_remaining = maxf(0.0, other.cooldown_remaining - refund)
 
 
-## 這一步的命中都記下之後、結算之前（Battle.step）：燎原。死掉的怪這一步內還沒被移除，
-## 所以牠的燃燒（單層跳傷、層數、剩餘時間、來源）還讀得到。傳出去的是單層跳傷與層數，照 apply_dot 的規則疊上去；
-## 牠們之後被燒死時會再傳（下一步的命中）。
-func after_hits(battle: Battle) -> void:
-	if not loadout.has_keystone(KEYSTONE_WILDFIRE):
-		return
+## 這一步的命中都記下之後、結算之前（Battle.step）：[first, end) 是這一步玩家打出的直接命中
+## （嗜血撕裂只看它們），之後是燎原。
+func after_hits(battle: Battle, first: int, end: int) -> void:
+	if not loadout.crit_statuses.is_empty():
+		_apply_crit_statuses(battle, first, end)
+	if loadout.has_keystone(KEYSTONE_WILDFIRE):
+		_spread_wildfire(battle)
+
+
+## 嗜血撕裂：爆擊的直接命中（目標還活著）依技能擲機率，上 1 層持續傷害。單層跳傷 = 這一下未爆擊的傷害
+## × (1 + 持續傷害加成) × 這一系的倍率，時間是表的時間（和普攻上狀態的卡片同一套，DotEffects）。
+func _apply_crit_statuses(battle: Battle, first: int, end: int) -> void:
+	var hits: HitLog = battle.hits
+	var statuses: EnemyStatuses = battle.enemies.statuses
+	var dot_bonus: float = 1.0 + battle.stats.bonus(StatIds.DOT_BONUS)
+	for k: int in range(first, mini(end, hits.size())):
+		if hits.crits[k] == 0 or hits.killed[k] != 0 or hits.damage_types[k] == HitLog.TYPE_DOT:
+			continue
+		var source: String = hits.sources[k]
+		if not loadout.crit_statuses.has(source):
+			continue
+		for proc: Dictionary in loadout.crit_statuses[source]:
+			var status: String = str(proc["status"])
+			if not SkillCaster.DOT_STATUSES.has(status):
+				continue
+			if not battle.combat_rng.chance(float(proc["chance"])):
+				continue
+			var kind: int = SkillCaster.DOT_STATUSES[status]
+			crit_procs += 1
+			statuses.apply_dot(
+				hits.indices[k],
+				kind,
+				hits.plain_amounts[k] * dot_bonus * statuses.dot_ratio(kind),
+				statuses.dot_duration(kind),
+				source,
+				_element_of(battle, source)
+			)
+
+
+## 命中來源（普攻或技能）的屬性索引。
+static func _element_of(battle: Battle, source: String) -> int:
+	if source == battle.attack.id:
+		return battle.attack.element
+	var skill: SkillInstance = battle.skills.get_skill(source)
+	return skill.element if skill != null else ElementIds.NEUTRAL
+
+
+## 燎原：燒死的怪把燃燒傳出去。死掉的怪這一步內還沒被移除，所以牠的燃燒（單層跳傷、層數、剩餘時間、來源）
+## 還讀得到。傳出去的是單層跳傷與層數，照 apply_dot 的規則疊上去；牠們之後被燒死時會再傳（下一步的命中）。
+func _spread_wildfire(battle: Battle) -> void:
 	var rule: Dictionary = loadout.keystone(KEYSTONE_WILDFIRE)
 	var radius: float = float(rule.get("radius", 0.0))
 	var targets: int = int(rule.get("targets", 0))

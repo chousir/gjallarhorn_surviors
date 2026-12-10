@@ -290,6 +290,83 @@
 			]
 		},
 		{
+			"id": "tal_sw_blade_bleed",
+			"name": "斷刃深創",
+			"desc": "狂擊與劍氣斬造成的流血跳傷 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 4,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "on_hit",
+					"skill": "sw_bash",
+					"status": "bleed",
+					"field": "scale",
+					"per_level": 0.12,
+					"percent": true
+				},
+				{
+					"type": "on_hit",
+					"skill": "sw_sword_wave",
+					"status": "bleed",
+					"field": "scale",
+					"per_level": 0.12,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_heavy_impact",
+			"name": "斬血重勢",
+			"desc": "對流血中的敵人傷害 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 5,
+			"col": 1,
+			"max": 2,
+			"frame": "normal",
+			"requires": "tal_sw_blade_bleed",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "damage_vs_status:bleeding",
+					"kind": "flat",
+					"per_level": 0.06,
+					"percent": true
+				}
+			]
+		},
+		{
+			"id": "tal_sw_flame_edge",
+			"name": "熾刃共鳴",
+			"desc": "烈焰爆斬的冷卻縮減點數 +%s、它的燃燒跳傷 +%s",
+			"class": "swordsman",
+			"branch": "sw_weapon",
+			"row": 6,
+			"col": 1,
+			"max": 2,
+			"frame": "normal",
+			"requires": "tal_sw_heavy_impact",
+			"weapon": "",
+			"effects": [
+				{"type": "skill_affix", "skill": "sw_flame_burst", "affix": "cooldown", "per_level": 6.0},
+				{
+					"type": "on_hit",
+					"skill": "sw_flame_burst",
+					"status": "burn",
+					"field": "scale",
+					"per_level": 0.1,
+					"percent": true
+				}
+			]
+		},
+		{
 			"id": "tal_sw_break_formation",
 			"name": "破陣",
 			"desc": "每施放 4 次主動技能（不含揮砍），第 5 次必定爆擊、範圍 +50%",
@@ -486,7 +563,7 @@
 		{
 			"id": "tal_sw_back_to_wall",
 			"name": "背水",
-			"desc": "HP 低於 50% 時：傷害 +%s、急速 +%s",
+			"desc": "HP 低於 50% 時（狂戰怒吼期間也算）：傷害 +%s、急速 +%s",
 			"class": "swordsman",
 			"branch": "sw_fury",
 			"row": 4,
@@ -567,7 +644,7 @@
 		{
 			"id": "tal_sw_drink_blood",
 			"name": "飲血",
-			"desc": "HP 低於 50% 時：吸血 +%s",
+			"desc": "HP 低於 50% 時（狂戰怒吼期間也算）：吸血 +%s",
 			"class": "swordsman",
 			"branch": "sw_fury",
 			"row": 5,
@@ -617,7 +694,7 @@
 			"branch": "sw_fury",
 			"row": 6,
 			"col": 2,
-			"max": 3,
+			"max": 2,
 			"frame": "normal",
 			"requires": "",
 			"weapon": "",
@@ -639,9 +716,38 @@
 			]
 		},
 		{
+			"id": "tal_sw_bleed_edge",
+			"name": "嗜血撕裂",
+			"desc": "揮砍（含橫掃）與旋風斬爆擊時，有 %s 機率附加 1 層流血",
+			"class": "swordsman",
+			"branch": "sw_fury",
+			"row": 5,
+			"col": 4,
+			"max": 3,
+			"frame": "normal",
+			"requires": "tal_sw_cleave",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "crit_status",
+					"skill": "sw_basic",
+					"status": "bleed",
+					"values": [0.35, 0.7, 1.0],
+					"percent": true
+				},
+				{
+					"type": "crit_status",
+					"skill": "sw_whirlwind",
+					"status": "bleed",
+					"values": [0.35, 0.7, 1.0],
+					"percent": true
+				}
+			]
+		},
+		{
 			"id": "tal_sw_blood_rage",
 			"name": "血怒",
-			"desc": "HP 每少最大 HP 的 10%：傷害 +3%、急速 +3（HP 10% 以下時最多 +27%、+27）",
+			"desc": "HP 每少最大 HP 的 10%：傷害 +3%、急速 +3（HP 10% 以下時最多 +27%、+27）；狂戰怒吼期間至少算少 50%",
 			"class": "swordsman",
 			"branch": "sw_fury",
 			"row": 7,
@@ -806,7 +912,7 @@
 			"branch": "sw_guard",
 			"row": 3,
 			"col": 3,
-			"max": 2,
+			"max": 3,
 			"frame": "normal",
 			"requires": "tal_sw_provoke_call",
 			"weapon": "",

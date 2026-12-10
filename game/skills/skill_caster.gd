@@ -315,8 +315,9 @@ func _explode(
 				)
 
 
-## 持續傷害（第 9.1 節）：狀態倍率 = 這一系的倍率（statuses.dots）+ on_hit 的 multiplier（天賦加的）；
-## 持續時間 = (這一系的時間 + on_hit 的 duration) × 品質的狀態時間倍率；層數 = on_hit 的 stacks（沒寫 1）。
+## 持續傷害（第 9.1 節）：狀態倍率 = (這一系的倍率（statuses.dots）+ on_hit 的 multiplier) × (1 + on_hit 的 scale)
+## （scale 是天賦斷刃深創、熾刃共鳴加的）；持續時間 = (這一系的時間 + on_hit 的 duration) × 品質的狀態時間倍率；
+## 層數 = on_hit 的 stacks（沒寫 1）。
 static func _apply_dot(
 	statuses: EnemyStatuses,
 	index: int,
@@ -329,7 +330,11 @@ static func _apply_dot(
 	statuses.apply_dot(
 		index,
 		kind,
-		dot_hit * (statuses.dot_ratio(kind) + float(spec.get("multiplier", 0.0))),
+		(
+			dot_hit
+			* (statuses.dot_ratio(kind) + float(spec.get("multiplier", 0.0)))
+			* (1.0 + float(spec.get("scale", 0.0)))
+		),
 		(statuses.dot_duration(kind) + float(spec.get("duration", 0.0))) * duration_scale,
 		skill.id,
 		skill.element,
