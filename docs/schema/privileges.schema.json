@@ -1,7 +1,7 @@
 {
 	"$schema": "http://json-schema.org/draft-07/schema#",
 	"title": "抽選特權",
-	"description": "data/draft/privileges.json：重抽、放逐、專注、變換神祇的上限、初始等級與升級花費（第 18 節）。",
+	"description": "data/draft/privileges.json：重抽、放逐、專注、變換神祇的上限（兩階段）、初始等級與升級花費（第 18 節；M-42）。",
 	"x-data": [
 		"data/draft/privileges.json"
 	],
@@ -21,7 +21,7 @@
 			],
 			"properties": {
 				"privileges": {
-					"description": "五種特權。",
+					"description": "五種特權與階段二的解鎖條件。",
 					"type": "object",
 					"additionalProperties": false,
 					"required": [
@@ -32,19 +32,31 @@
 						"swap_god"
 					],
 					"properties": {
+						"stage_two_requires": {
+							"description": "階段二的解鎖條件：帳號通關這張地圖（cleared_maps）之後，特權才能升過 stage_one_max（M-42：主線 5）。空字串 = 一開始就解鎖。",
+							"x-impact": "換成較早的地圖 → 階段二提早開放。",
+							"type": "string"
+						},
 						"reroll_all": {
-							"description": "重抽全部：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
+							"description": "重抽全部：每局次數 = 等級；階段一升到 stage_one_max、階段二升到 max；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
 							"type": "object",
 							"additionalProperties": false,
 							"required": [
 								"max",
+								"stage_one_max",
 								"initial",
 								"cost_base",
 								"cost_step"
 							],
 							"properties": {
 								"max": {
-									"description": "等級上限（規格）。",
+									"description": "等級上限（階段二）。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"stage_one_max": {
+									"description": "階段一的等級上限（通關 stage_two_requires 之前）。",
+									"x-impact": "調高 → 前期能升更多次。",
 									"type": "integer",
 									"minimum": 0
 								},
@@ -68,18 +80,25 @@
 							}
 						},
 						"reroll_card": {
-							"description": "重抽卡片：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
+							"description": "重抽卡片：每局次數 = 等級；階段一升到 stage_one_max、階段二升到 max；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
 							"type": "object",
 							"additionalProperties": false,
 							"required": [
 								"max",
+								"stage_one_max",
 								"initial",
 								"cost_base",
 								"cost_step"
 							],
 							"properties": {
 								"max": {
-									"description": "等級上限（規格）。",
+									"description": "等級上限（階段二）。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"stage_one_max": {
+									"description": "階段一的等級上限（通關 stage_two_requires 之前）。",
+									"x-impact": "調高 → 前期能升更多次。",
 									"type": "integer",
 									"minimum": 0
 								},
@@ -103,18 +122,25 @@
 							}
 						},
 						"banish": {
-							"description": "放逐：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
+							"description": "放逐：每局次數 = 等級；階段一升到 stage_one_max、階段二升到 max；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
 							"type": "object",
 							"additionalProperties": false,
 							"required": [
 								"max",
+								"stage_one_max",
 								"initial",
 								"cost_base",
 								"cost_step"
 							],
 							"properties": {
 								"max": {
-									"description": "等級上限（規格）。",
+									"description": "等級上限（階段二）。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"stage_one_max": {
+									"description": "階段一的等級上限（通關 stage_two_requires 之前）。",
+									"x-impact": "調高 → 前期能升更多次。",
 									"type": "integer",
 									"minimum": 0
 								},
@@ -138,18 +164,25 @@
 							}
 						},
 						"focus": {
-							"description": "專注：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
+							"description": "專注：每局次數 = 等級；階段一升到 stage_one_max、階段二升到 max；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
 							"type": "object",
 							"additionalProperties": false,
 							"required": [
 								"max",
+								"stage_one_max",
 								"initial",
 								"cost_base",
 								"cost_step"
 							],
 							"properties": {
 								"max": {
-									"description": "等級上限（規格）。",
+									"description": "等級上限（階段二）。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"stage_one_max": {
+									"description": "階段一的等級上限（通關 stage_two_requires 之前）。",
+									"x-impact": "調高 → 前期能升更多次。",
 									"type": "integer",
 									"minimum": 0
 								},
@@ -173,18 +206,25 @@
 							}
 						},
 						"swap_god": {
-							"description": "變換神祇：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
+							"description": "變換神祇：每局次數 = 等級；階段一升到 stage_one_max、階段二升到 max；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。",
 							"type": "object",
 							"additionalProperties": false,
 							"required": [
 								"max",
+								"stage_one_max",
 								"initial",
 								"cost_base",
 								"cost_step"
 							],
 							"properties": {
 								"max": {
-									"description": "等級上限（規格）。",
+									"description": "等級上限（階段二）。",
+									"type": "integer",
+									"minimum": 0
+								},
+								"stage_one_max": {
+									"description": "階段一的等級上限（通關 stage_two_requires 之前）。",
+									"x-impact": "調高 → 前期能升更多次。",
 									"type": "integer",
 									"minimum": 0
 								},

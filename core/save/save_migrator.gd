@@ -60,6 +60,8 @@ const CARD_SLOTS_6N: Array[int] = [0, 1, 1, 2, 3]
 const NOTICE_GEAR_RETIRED: String = "gear_retired"
 ## ores_converted 的 args：[停用礦石的個數, 退還的碎銀]。帳號檔有任何礦石時才通知。
 const NOTICE_ORES_CONVERTED: String = "ores_converted"
+## privileges_reset 的 args：[重算後的傳頌點數]。帳號檔升過特權或領過成就時才通知。
+const NOTICE_PRIVILEGES_RESET: String = "privileges_reset"
 ## 卡片 ID 與首殺成就 ID 都是「前綴 + 怪物 ID」（data/cards/、achievements.json）。
 const CARD_ID_PREFIX: String = "card_"
 const SLAY_ACHIEVEMENT_PREFIX: String = "ach_slay_"
@@ -79,7 +81,8 @@ func _init(version: int) -> void:
 
 ## 帳號檔或角色檔的遷移器。帳號檔：1 → 2 卡片依部位限制；2 → 3 怪物換血（D-25）的 ID；
 ## 3 → 4 刪除長矛、符文書並退款（D-27）；4 → 5 卡片部位改了（熔爐監工卡從護甲改到飾品，M-37），鑲錯的退回；
-## 5 → 6 礦石改成四階，停用的符文鋼錠退款（M-25）；6 → 7 橘裝補成 3 槽（M-30）。
+## 5 → 6 礦石改成四階，停用的符文鋼錠退款（M-25）；6 → 7 橘裝補成 3 槽（M-30）；
+## 7 → 8 特權改兩階段，特權歸零、傳頌點數照新成就表重算（M-42）。
 ## 角色檔：1 → 2 天賦配置版本（talent_layout）。
 ## 用到資料的步驟在執行時才讀 GameData（autoload 順序 GameData 在 SaveManager 之前）。
 static func for_kind(kind: String) -> SaveMigrator:
@@ -104,6 +107,7 @@ static func for_kind(kind: String) -> SaveMigrator:
 		)
 		migrator.add_step(5, account_v5_to_v6.bind(migrator.notices))
 		migrator.add_step(6, account_v6_to_v7)
+		migrator.add_step(7, account_v7_to_v8.bind(migrator.notices))
 	elif kind == SaveSchema.KIND_CHARACTER:
 		migrator.add_step(1, character_v1_to_v2)
 	return migrator
@@ -209,6 +213,36 @@ static func account_v6_to_v7(data: Dictionary) -> Dictionary:
 		var sockets: Array = item[GearItem.KEY_CARDS]
 		while sockets.size() < CARD_SLOTS_6N[quality]:
 			sockets.append("")
+	return data
+
+
+## 帳號檔 7 → 8（M-42）：特權改成兩階段、成就表換成階段一的表。升過的特權全部歸零（回到初始）；
+## 已領清單重建成「新表裡已達成的」，傳頌點數 = 這些成就的點數合計（不是加上去：舊的點數已經花在特權上或還留著，
+## 一律以新表為準）。Job 等級的成就只看帳號紀錄；舊存檔沒有紀錄時，進主城的 Achievements.sync 補回後變成可以領取。
+## table 是 null 時讀 GameData 的成就表。
+static func account_v7_to_v8(
+	data: Dictionary, notices: Array[Dictionary], table: Achievements = null
+) -> Dictionary:
+	if table == null:
+		table = Achievements.from_game_data()
+	var levels: Variant = data.get(PrivilegeShop.KEY_LEVELS, {})
+	var claimed: Variant = data.get(Achievements.KEY_CLAIMED, {})
+	var touched: bool = (
+		(levels is Dictionary and not (levels as Dictionary).is_empty())
+		or (claimed is Dictionary and not (claimed as Dictionary).is_empty())
+		or int(data.get(PrivilegeShop.KEY_SAGA, 0)) > 0
+	)
+	data[PrivilegeShop.KEY_LEVELS] = {}
+	var rebuilt: Dictionary = {}
+	var saga: int = 0
+	for i: int in table.size():
+		if table.progress(data, i) >= table.goal_of(i):
+			rebuilt[table.id_of(i)] = 1
+			saga += table.points_of(i)
+	data[Achievements.KEY_CLAIMED] = rebuilt
+	data[PrivilegeShop.KEY_SAGA] = saga
+	if touched:
+		notices.append({"kind": NOTICE_PRIVILEGES_RESET, "args": [saga]})
 	return data
 
 

@@ -65,29 +65,25 @@ func test_data() -> void:
 	for kind: String in Achievements.KINDS:
 		var key: String = Achievements.kind_key(kind)
 		assert_ne(tr(key), key, "翻譯：%s" % key)
-	assert_eq(
-		_table.goal_of(_index("ach_cards_13")),
-		CardCatalog.from_game_data().ids().size(),
-		"收集全部卡片的目標 = 卡片數（WP6.4 加卡片時要一起改）"
-	)
+	assert_eq(_table.goal_of(_index("ach_cards_10")), 10, "收集 10 種卡片")
 
 
-## 點數預算（第 18.2 節【提案】）：只靠第一張地圖的成就升不滿全部特權，第二張地圖的成就補上。
+## 點數預算（M-42，equipment_cards_items.md 第 3.3E 節）：階段一升滿 29、階段二再 47、共 76；
+## 里程碑 A 的成就表 13 項共 27 點，升不滿階段一（缺主線 3～5、分支 A、卡片 30 種，在里程碑 B）。
 func test_point_budget() -> void:
-	var deeps: int = 0
-	for i: int in _table.size():
-		var target: String = _table.target_of(i)
-		if (
-			target == "map_nidavellir_deeps"
-			or GameData.map_monsters("map_nidavellir_deeps").any(
-				func(m: Dictionary) -> bool: return str(m.get("id", "")) == target
-			)
-		):
-			deeps += _table.points_of(i)
-	var cost: int = PrivilegeShop.total_cost(_config)
-	assert_eq(deeps, 12, "廢棄礦坑：通關 5、頭目各 1、災主 3")
-	assert_lt(_table.total_points() - deeps, cost, "只靠第一張地圖不夠升滿")
-	assert_gte(_table.total_points(), cost, "加上廢棄礦坑就升得滿")
+	assert_eq(PrivilegeShop.stage_cost(_config, 1), 29, "階段一 29 點")
+	assert_eq(PrivilegeShop.stage_cost(_config, 2), 47, "階段二 47 點")
+	assert_eq(PrivilegeShop.total_cost(_config), 76, "全部 76 點")
+	assert_eq(_table.size(), 13, "里程碑 A 的成就 13 項")
+	assert_eq(_table.total_points(), 27, "里程碑 A 的成就共 27 點")
+	assert_lt(_table.total_points(), PrivilegeShop.stage_cost(_config, 1), "里程碑 A 升不滿階段一")
+	var caps: Array[int] = []
+	var tops: Array[int] = []
+	for id: String in DraftPrivileges.IDS:
+		caps.append(PrivilegeShop.stage_one_max(_config, id))
+		tops.append(PrivilegeShop.max_level(_config, id))
+	assert_eq(caps, [3, 6, 3, 2, 1], "階段一上限：重抽全部、重抽卡片、放逐、專注、變換神祇")
+	assert_eq(tops, [5, 10, 5, 3, 2], "階段二上限")
 
 
 # ---- 公式 ----
@@ -101,8 +97,16 @@ func test_upgrade_cost_formula() -> void:
 	for bought: int in 8:
 		reroll_card.append(Formulas.privilege_upgrade_cost(bought, 1, 0.5))
 	assert_eq(reroll_card, [1, 1, 2, 2, 3, 3, 4, 4], "重抽卡片")
-	assert_eq(Formulas.privilege_upgrade_cost(2, 2, 2.0), 6, "放逐第 3 次")
-	assert_eq(Formulas.privilege_upgrade_cost(0, 5, 0.0), 5, "變換神祇")
+	var banish: Array[int] = []
+	for bought: int in 4:
+		banish.append(Formulas.privilege_upgrade_cost(bought, 2, 1.0))
+	assert_eq(banish, [2, 3, 4, 5], "放逐（M-42）")
+	var focus: Array[int] = []
+	for bought: int in 3:
+		focus.append(Formulas.privilege_upgrade_cost(bought, 3, 2.0))
+	assert_eq(focus, [3, 5, 7], "專注（M-42）")
+	assert_eq(Formulas.privilege_upgrade_cost(0, 5, 3.0), 5, "變換神祇第 1 次")
+	assert_eq(Formulas.privilege_upgrade_cost(1, 5, 3.0), 8, "變換神祇第 2 次")
 	assert_eq(Formulas.privilege_upgrade_cost(-1, 2, 1.0), 2, "負數當 0")
 
 
@@ -112,9 +116,8 @@ func test_upgrade_cost_formula() -> void:
 func test_records_and_progress() -> void:
 	var account: Dictionary = {}
 	var kills: int = _index("ach_kills_1000")
-	var ravager: int = _index("ach_slay_mini_pyre_ravager")
-	var job: int = _index("ach_job_10")
-	var cards: int = _index("ach_cards_5")
+	var job: int = _index("ach_job_15")
+	var cards: int = _index("ach_cards_10")
 	assert_eq(_table.progress(account, kills), 0)
 	assert_eq(_table.state_of(account, kills), Achievements.STATE_LOCKED)
 	Achievements.record_expedition(
@@ -124,7 +127,9 @@ func test_records_and_progress() -> void:
 	assert_eq(Achievements.record_of(account, Achievements.RECORD_KILLS), 1300, "擊殺累加")
 	assert_eq(_table.progress(account, kills), 1000, "進度夾到目標")
 	assert_eq(_table.state_of(account, kills), Achievements.STATE_CLAIMABLE)
-	assert_eq(_table.progress(account, ravager), 1, "首殺")
+	assert_eq(
+		Achievements.record_of(account, Achievements.SLAIN_PREFIX + "mini_pyre_ravager"), 1, "首殺"
+	)
 	assert_eq(_table.progress(account, job), 4, "Job 記最高的，不會被 3 蓋掉")
 	assert_eq(_table.progress(account, cards), 2, "兩種卡片（重複的不算）")
 	account["cards"] = {}
@@ -166,13 +171,13 @@ func test_claim() -> void:
 	var reached: PackedStringArray = _table.reached_ids(account)
 	assert_eq(Array(reached), ["ach_kills_1000", "ach_kills_10000"])
 	assert_eq(Array(Achievements.newly_reached(before, reached)), Array(reached), "剛達成的")
-	assert_eq(_table.claim(account, "ach_kills_1000"), 1)
-	assert_eq(int(account["saga_points"]), 3)
+	assert_eq(_table.claim(account, "ach_kills_1000"), 2)
+	assert_eq(int(account["saga_points"]), 4)
 	assert_eq(_table.claim(account, "ach_kills_1000"), 0, "只能領一次")
 	assert_eq(_table.state_of(account, _index("ach_kills_1000")), Achievements.STATE_CLAIMED, "已領取")
 	assert_eq(Array(_table.reached_ids(account)), Array(reached), "已領取仍算達成（不會再通知）")
 	assert_eq(_table.claim_all(account), 2, "全部領取：剩萬人的 2 點")
-	assert_eq(int(account["saga_points"]), 5)
+	assert_eq(int(account["saga_points"]), 6)
 	assert_eq(_table.claim_all(account), 0)
 
 
@@ -226,10 +231,17 @@ func test_privilege_upgrade() -> void:
 	account["saga_points"] = 100
 	var swap: String = DraftPrivileges.SWAP_GOD
 	assert_eq(PrivilegeShop.upgrade(account, _config, swap), PrivilegeShop.OK)
-	assert_eq(PrivilegeShop.upgrade(account, _config, swap), PrivilegeShop.DENY_MAX, "上限 1")
+	assert_eq(PrivilegeShop.upgrade(account, _config, swap), PrivilegeShop.DENY_STAGE, "階段一上限 1")
+	assert_eq(PrivilegeShop.upgrade_cost(account, _config, swap), 0, "階段二鎖定時沒有花費")
+	assert_false(PrivilegeShop.stage_two_open(account, _config), "還沒通關主線 5")
+	account["cleared_maps"] = [str(_config["stage_two_requires"])]
+	assert_true(PrivilegeShop.stage_two_open(account, _config), "通關主線 5")
+	assert_eq(PrivilegeShop.upgrade_cost(account, _config, swap), 8, "階段二第 1 級 8 點")
+	assert_eq(PrivilegeShop.upgrade(account, _config, swap), PrivilegeShop.OK)
+	assert_eq(PrivilegeShop.upgrade(account, _config, swap), PrivilegeShop.DENY_MAX, "上限 2")
 	assert_eq(PrivilegeShop.upgrade_cost(account, _config, swap), 0)
 	account["privilege_levels"][DraftPrivileges.BANISH] = 99
-	assert_eq(PrivilegeShop.level(account, _config, DraftPrivileges.BANISH), 4, "壞資料夾到上限")
+	assert_eq(PrivilegeShop.level(account, _config, DraftPrivileges.BANISH), 5, "壞資料夾到上限")
 
 
 ## 完成條件：升級特權後進遠征次數正確（Arena 在有角色時呼叫 PrivilegeShop.apply）。
@@ -275,18 +287,14 @@ func test_settlement_records() -> void:
 	var slain: PackedStringArray = ["mini_pyre_ravager", "boss_esk"]
 	var summary: Dictionary = Session.settle_expedition(5136.0, true, ASHEN, drop_list, 1200, slain)
 	var reached: PackedStringArray = summary[Session.KEY_ACHIEVEMENTS]
-	for id: String in [
-		"ach_clear_ashen_marches",
-		"ach_slay_mini_pyre_ravager",
-		"ach_slay_boss_esk",
-		"ach_kills_1000",
-	]:
+	for id: String in ["ach_clear_ashen_marches", "ach_kills_1000"]:
 		assert_has(Array(reached), id, "剛達成：%s" % id)
-	assert_false(Array(reached).has("ach_slay_mini_ember_priest"), "沒打的不算")
+	assert_false(Array(reached).has("ach_clear_nidavellir_deeps"), "沒打的不算")
 	var account: Dictionary = (
 		SaveRepository.new(ROOT, GameData.get_balance_section("save")).load_account()
 	)
 	assert_eq(int(account["records"]["kills"]), 1200, "存進帳號檔")
+	assert_eq(int(account["records"]["slain:boss_esk"]), 1, "首殺照樣記")
 	assert_eq(int(account["records"]["card:card_mob_draugr"]), 1)
 	assert_eq(
 		int(account["records"][Achievements.RECORD_JOB_LEVEL]),

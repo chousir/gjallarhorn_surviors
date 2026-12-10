@@ -203,6 +203,8 @@ ID 前綴：靈藥 `elx_`、祝福 `bls_`、料理 `dish_`。靈藥與祝福沿�
 
 精煉上限放寬的條件（WP6N.1）：通關分支 A 加勒胡斯失落金庫，地圖 ID `map_gallehus_vault`【提案】（里程碑 B 才有這張圖；資料 `refine.unlock_max_refine_map`）。
 
+抽選特權階段二的條件（WP6N.5，M-42）：通關主線 5 約頓巨石階，地圖 ID `map_jotunheim_crags`（`story.md` 第 234 行；里程碑 B 才有這張圖；資料 `privileges.stage_two_requires`）。
+
 ## 神祇（局內傳說道具）
 
 每位神祇對應一個主動技能並改變其運作方式。詳細效果在階段 3 設計，這裡先定名稱與對應。
@@ -305,6 +307,7 @@ WP5.1 的實作【名稱為提案】（`data/equipment/ 的 bases`，顯示文�
 | 1 轉天賦 | `tal_mg_fire_path`、`tal_mg_staff_chant` | 火徑、法杖詠律 | 6M.5 |
 | 精煉礦 | `ore_thunder_giant`、`ore_void_relic`【提案】 | 雷紋巨人礦、星淵神骸礦 | 6N.1 |
 | 地圖（分支 A）【提案】 | `map_gallehus_vault` | 加勒胡斯失落金庫（精煉上限放寬的條件；地圖本身在里程碑 B） | 6N.1 |
+| 地圖（主線 5） | `map_jotunheim_crags` | 約頓巨石階（抽選特權階段二的條件；地圖本身在里程碑 B） | 6N.5 |
 | 事件怪 | `evt_greed_gnome` | 逃竄金袋侏儒（前綴 `evt_`，6O.4 加進閘門） | 6O.4 |
 | 場地互動（灰燼邊疆）【提案】 | `ia_sulfur_vent`、`ia_powder_keg`、`ia_supply_crate`、`ia_ration_barrel` | 硫磺燃氣裂口、廢棄火藥桶、焦黑補給木箱、裂開的戰場軍糧桶 | 6O.6、6O.7 |
 | 場地互動（尼達維勒深淵）【提案】 | `ia_blast_kegs`、`ia_magma_vent`、`ia_ore_crate`、`ia_tool_crate`、`ia_ore_sack` | 爆破火藥桶群、高壓岩漿噴發口、廢棄小礦石箱、侏儒工具木箱、碎礦袋 | 6O.6、6O.7 |

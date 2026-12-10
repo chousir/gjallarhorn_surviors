@@ -48,7 +48,7 @@ func _notices() -> void:
 	var refund: String = _front.notice_label.text
 	for part: String in ["3", "808", "46"]:
 		check(refund.contains(part), "退款通知有 %s：%s" % [part, refund])
-	check_equal(int(SaveManager.account()["silver"]), 1308, "帳號的碎銀 500 + 808")
+	check_equal(int(SaveManager.account()["silver"]), 1558, "帳號的碎銀 500 + 808，再加 5 → 6 的礦石退款 250")
 	_front.show_select()
 	await wait_frames(SETTLE_FRAMES)
 	var text: String = _front.notice_label.text

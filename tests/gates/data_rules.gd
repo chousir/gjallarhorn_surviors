@@ -347,3 +347,35 @@ static func naming_problems(ids: PackedStringArray, doc: String) -> PackedString
 		if not doc.contains("`%s`" % id):
 			problems.append("%s 沒有列在 02-naming.md" % id)
 	return problems
+
+
+## 成就表（M-42）：kind 合法；clear_map 的目標是遠征清單裡的地圖、slay 的目標是存在的頭目或災主，
+## 數量型沒有目標；goal、points ≥ 1；ID 不重複。kinds：合法的種類；maps：遠征地圖 ID；
+## bosses：頭目與災主 ID。
+static func achievement_problems(
+	achievements: Array,
+	kinds: PackedStringArray,
+	maps: PackedStringArray,
+	bosses: PackedStringArray
+) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var seen: Dictionary = {}
+	for entry: Variant in achievements:
+		var data: Dictionary = entry if entry is Dictionary else {}
+		var id: String = str(data.get("id", ""))
+		if seen.has(id):
+			problems.append("%s：ID 重複" % id)
+		seen[id] = true
+		var kind: String = str(data.get("kind", ""))
+		var target: String = str(data.get("target", ""))
+		if not kinds.has(kind):
+			problems.append("%s：不認得的種類 %s" % [id, kind])
+		elif kind == "clear_map" and not maps.has(target):
+			problems.append("%s：地圖 %s 不在遠征清單" % [id, target])
+		elif kind == "slay" and not bosses.has(target):
+			problems.append("%s：%s 不是頭目或災主" % [id, target])
+		elif kind != "clear_map" and kind != "slay" and not target.is_empty():
+			problems.append("%s：數量型不寫目標" % id)
+		if int(data.get("goal", 0)) < 1 or int(data.get("points", 0)) < 1:
+			problems.append("%s：goal、points 至少 1" % id)
+	return problems

@@ -951,7 +951,7 @@ data/economy/potions.json：菁英與頭目掉落的限時藥水。撿到立刻�
 
 ### 抽選特權
 
-data/draft/privileges.json：重抽、放逐、專注、變換神祇的上限、初始等級與升級花費（第 18 節）。
+data/draft/privileges.json：重抽、放逐、專注、變換神祇的上限（兩階段）、初始等級與升級花費（第 18 節；M-42）。
 
 - 資料檔：`data/draft/privileges.json`；schema：`docs/schema/privileges.schema.json`
 - 規格：第 18 節
@@ -959,29 +959,35 @@ data/draft/privileges.json：重抽、放逐、專注、變換神祇的上限、
 | 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `balance` | 物件 | 平衡區段。 |  |  |  |  |
-| `balance.privileges` | 物件 | 五種特權。 |  |  |  |  |
-| `balance.privileges.reroll_all` | 物件 | 重抽全部：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
-| `balance.privileges.reroll_all.max` | 整數 | 等級上限（規格）。 |  | ≥ 0 |  |  |
+| `balance.privileges` | 物件 | 五種特權與階段二的解鎖條件。 |  |  |  |  |
+| `balance.privileges.stage_two_requires` | 字串 | 階段二的解鎖條件：帳號通關這張地圖（cleared_maps）之後，特權才能升過 stage_one_max（M-42：主線 5）。空字串 = 一開始就解鎖。 |  |  | 換成較早的地圖 → 階段二提早開放。 |  |
+| `balance.privileges.reroll_all` | 物件 | 重抽全部：每局次數 = 等級；階段一升到 stage_one_max、階段二升到 max；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
+| `balance.privileges.reroll_all.max` | 整數 | 等級上限（階段二）。 |  | ≥ 0 |  |  |
+| `balance.privileges.reroll_all.stage_one_max` | 整數 | 階段一的等級上限（通關 stage_two_requires 之前）。 |  | ≥ 0 | 調高 → 前期能升更多次。 |  |
 | `balance.privileges.reroll_all.initial` | 整數 | 初始等級（不花點數）。 |  | ≥ 0 | 調高 → 開局就有更多次數。 |  |
 | `balance.privileges.reroll_all.cost_base` | 整數 | 第一次升級的點數。 |  | ≥ 0 |  |  |
 | `balance.privileges.reroll_all.cost_step` | 數字 | 每多升一級多花的點數（取 floor）。 |  | ≥ 0 | 調高 → 後面幾級更貴。 |  |
-| `balance.privileges.reroll_card` | 物件 | 重抽卡片：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
-| `balance.privileges.reroll_card.max` | 整數 | 等級上限（規格）。 |  | ≥ 0 |  |  |
+| `balance.privileges.reroll_card` | 物件 | 重抽卡片：每局次數 = 等級；階段一升到 stage_one_max、階段二升到 max；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
+| `balance.privileges.reroll_card.max` | 整數 | 等級上限（階段二）。 |  | ≥ 0 |  |  |
+| `balance.privileges.reroll_card.stage_one_max` | 整數 | 階段一的等級上限（通關 stage_two_requires 之前）。 |  | ≥ 0 | 調高 → 前期能升更多次。 |  |
 | `balance.privileges.reroll_card.initial` | 整數 | 初始等級（不花點數）。 |  | ≥ 0 | 調高 → 開局就有更多次數。 |  |
 | `balance.privileges.reroll_card.cost_base` | 整數 | 第一次升級的點數。 |  | ≥ 0 |  |  |
 | `balance.privileges.reroll_card.cost_step` | 數字 | 每多升一級多花的點數（取 floor）。 |  | ≥ 0 | 調高 → 後面幾級更貴。 |  |
-| `balance.privileges.banish` | 物件 | 放逐：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
-| `balance.privileges.banish.max` | 整數 | 等級上限（規格）。 |  | ≥ 0 |  |  |
+| `balance.privileges.banish` | 物件 | 放逐：每局次數 = 等級；階段一升到 stage_one_max、階段二升到 max；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
+| `balance.privileges.banish.max` | 整數 | 等級上限（階段二）。 |  | ≥ 0 |  |  |
+| `balance.privileges.banish.stage_one_max` | 整數 | 階段一的等級上限（通關 stage_two_requires 之前）。 |  | ≥ 0 | 調高 → 前期能升更多次。 |  |
 | `balance.privileges.banish.initial` | 整數 | 初始等級（不花點數）。 |  | ≥ 0 | 調高 → 開局就有更多次數。 |  |
 | `balance.privileges.banish.cost_base` | 整數 | 第一次升級的點數。 |  | ≥ 0 |  |  |
 | `balance.privileges.banish.cost_step` | 數字 | 每多升一級多花的點數（取 floor）。 |  | ≥ 0 | 調高 → 後面幾級更貴。 |  |
-| `balance.privileges.focus` | 物件 | 專注：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
-| `balance.privileges.focus.max` | 整數 | 等級上限（規格）。 |  | ≥ 0 |  |  |
+| `balance.privileges.focus` | 物件 | 專注：每局次數 = 等級；階段一升到 stage_one_max、階段二升到 max；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
+| `balance.privileges.focus.max` | 整數 | 等級上限（階段二）。 |  | ≥ 0 |  |  |
+| `balance.privileges.focus.stage_one_max` | 整數 | 階段一的等級上限（通關 stage_two_requires 之前）。 |  | ≥ 0 | 調高 → 前期能升更多次。 |  |
 | `balance.privileges.focus.initial` | 整數 | 初始等級（不花點數）。 |  | ≥ 0 | 調高 → 開局就有更多次數。 |  |
 | `balance.privileges.focus.cost_base` | 整數 | 第一次升級的點數。 |  | ≥ 0 |  |  |
 | `balance.privileges.focus.cost_step` | 數字 | 每多升一級多花的點數（取 floor）。 |  | ≥ 0 | 調高 → 後面幾級更貴。 |  |
-| `balance.privileges.swap_god` | 物件 | 變換神祇：每局次數 = 等級；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
-| `balance.privileges.swap_god.max` | 整數 | 等級上限（規格）。 |  | ≥ 0 |  |  |
+| `balance.privileges.swap_god` | 物件 | 變換神祇：每局次數 = 等級；階段一升到 stage_one_max、階段二升到 max；升一級的傳頌點數 = cost_base + floor(cost_step × 已升級數)。 |  |  |  |  |
+| `balance.privileges.swap_god.max` | 整數 | 等級上限（階段二）。 |  | ≥ 0 |  |  |
+| `balance.privileges.swap_god.stage_one_max` | 整數 | 階段一的等級上限（通關 stage_two_requires 之前）。 |  | ≥ 0 | 調高 → 前期能升更多次。 |  |
 | `balance.privileges.swap_god.initial` | 整數 | 初始等級（不花點數）。 |  | ≥ 0 | 調高 → 開局就有更多次數。 |  |
 | `balance.privileges.swap_god.cost_base` | 整數 | 第一次升級的點數。 |  | ≥ 0 |  |  |
 | `balance.privileges.swap_god.cost_step` | 數字 | 每多升一級多花的點數（取 floor）。 |  | ≥ 0 | 調高 → 後面幾級更貴。 |  |

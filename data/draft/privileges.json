@@ -1,11 +1,12 @@
 {
 	"balance": {
 		"privileges": {
-			"reroll_all": {"max": 5, "initial": 1, "cost_base": 2, "cost_step": 1.0},
-			"reroll_card": {"max": 10, "initial": 2, "cost_base": 1, "cost_step": 0.5},
-			"banish": {"max": 4, "initial": 1, "cost_base": 2, "cost_step": 2.0},
-			"focus": {"max": 2, "initial": 0, "cost_base": 3, "cost_step": 3.0},
-			"swap_god": {"max": 1, "initial": 0, "cost_base": 5, "cost_step": 0.0}
+			"stage_two_requires": "map_jotunheim_crags",
+			"reroll_all": {"max": 5, "stage_one_max": 3, "initial": 1, "cost_base": 2, "cost_step": 1.0},
+			"reroll_card": {"max": 10, "stage_one_max": 6, "initial": 2, "cost_base": 1, "cost_step": 0.5},
+			"banish": {"max": 5, "stage_one_max": 3, "initial": 1, "cost_base": 2, "cost_step": 1.0},
+			"focus": {"max": 3, "stage_one_max": 2, "initial": 0, "cost_base": 3, "cost_step": 2.0},
+			"swap_god": {"max": 2, "stage_one_max": 1, "initial": 0, "cost_base": 5, "cost_step": 3.0}
 		}
 	}
 }

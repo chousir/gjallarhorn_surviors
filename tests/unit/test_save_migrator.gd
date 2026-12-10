@@ -174,17 +174,24 @@ func test_account_v2_to_v3_renames_roster() -> void:
 	assert_eq(int(records.get("card:card_mob_draugr", 0)), 1, "卡片種類合併成一種")
 	assert_eq(int(records.get("card:card_mini_pyre_ravager", 0)), 1, "卡片種類取較大值")
 	assert_eq(int(records.get("kills", 0)), 5400, "其他紀錄不動")
-	var claimed: Dictionary = result["achievements"]
+	# 首殺成就的改名只看 2 → 3 這一步（7 → 8 會照新成就表重建已領清單，test_save_migrator_v8）。
+	var renamed: Dictionary = SaveMigrator.account_v2_to_v3(
+		JSON.parse_string(
+			FileAccess.get_file_as_string("res://tests/fixtures/legacy_roster/account_v2.json")
+		),
+		GearCatalog.from_game_data()
+	)
+	var claimed: Dictionary = renamed["achievements"]
 	assert_eq(int(claimed.get("ach_slay_mini_pyre_ravager", 0)), 1, "新舊都領過只留一筆")
 	assert_eq(int(claimed.get("ach_slay_boss_dvalinn_shade", 0)), 1, "已領的災主成就改 ID")
 	assert_eq(int(claimed.get("ach_kills_1000", 0)), 1, "其他成就不動")
-	assert_eq(int(result["saga_points"]), 7, "點數不退")
+	assert_eq(int(renamed["saga_points"]), 7, "點數不退")
 	for key: Variant in cards.keys() + records.keys() + claimed.keys():
 		for old_id: String in SaveMigrator.ROSTER_6J:
 			assert_false(str(key).ends_with(old_id), "%s 沒有舊 ID" % key)
-	var reached: PackedStringArray = Achievements.from_game_data().claimable_ids(result)
-	assert_false(reached.has("ach_slay_mini_pyre_ravager"), "已領的首殺不會再領一次")
-	assert_true(reached.has("ach_slay_mini_forge_warden"), "沒領過的可以領")
+	var final_claimed: Dictionary = result["achievements"]
+	assert_eq(int(final_claimed.get("ach_kills_1000", 0)), 1, "升到目前版本：擊殺 5400 的成就已領")
+	assert_eq(Achievements.from_game_data().claimable_ids(result).size(), 0, "重建後沒有可以再領的")
 
 
 ## 帳號檔 3 → 4（D-27，tests/fixtures/legacy_rework）：長矛、符文書刪除，照刪除當時的賣價退款。
@@ -209,15 +216,17 @@ func test_account_v3_to_v4_refunds_retired_gear() -> void:
 	assert_eq(int(cards.get("card_mini_pyre_ravager", 0)), 1, "長矛上的卡退回")
 	assert_eq(int(cards.get("card_mob_keg_puppet", 0)), 1, "符文書上的卡退回")
 	assert_false(cards.has("card_mini_cartmaster"), "沒刪的劍上的卡不動")
-	assert_eq(migrator.notices.size(), 2, "兩則通知：裝備退款、礦石換算")
+	assert_eq(migrator.notices.size(), 3, "三則通知：裝備退款、礦石換算、特權重置")
 	assert_eq(migrator.notices[0]["kind"], SaveMigrator.NOTICE_GEAR_RETIRED, "通知種類")
 	assert_eq(migrator.notices[0]["args"], [3, 808, 46, 3], "件數、碎銀、印記、卡片")
 	assert_eq(migrator.notices[1]["kind"], SaveMigrator.NOTICE_ORES_CONVERTED, "礦石的通知")
+	assert_eq(migrator.notices[2]["kind"], SaveMigrator.NOTICE_PRIVILEGES_RESET, "特權的通知")
 	var ores: Dictionary = result["ores"]
 	assert_eq(ores.size(), 2, "停用的收回")
 	assert_eq(int(ores["ore_bog_iron"]), 4, "T1 個數不變")
 	assert_eq(int(ores["ore_star_iron"]), 2, "T2 個數不變")
-	assert_eq(result["privilege_levels"], source["privilege_levels"], "特權留給 6N.5")
+	assert_false((source["privilege_levels"] as Dictionary).is_empty(), "夾具升過特權")
+	assert_eq(result["privilege_levels"], {}, "7 → 8 特權歸零（M-42）")
 	var again: Dictionary = migrator.migrate(result)
 	assert_eq(int(again["silver"]), int(result["silver"]), "目前版本不再退款")
 	assert_true(migrator.notices.is_empty(), "也不再通知")

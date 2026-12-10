@@ -2,8 +2,9 @@ class_name SkaldPanel
 extends Control
 ## 吟遊史官的視窗（S1.10-06、S1.6-08 的局外升級）。灰盒版面，結構照 TraderPanel：
 ## - 上方：標題、右上的傳頌點數；分頁「強化」「成就」（成就分頁的標籤上有可領取的數量）。
-## - 強化：五種抽選特權一列一種——名稱與說明、圓點（實心 = 目前等級、空心 = 還能升的）、每局次數、
-##   「升級（n 點）」按鈕（點數不夠時停用並寫原因、到上限時寫「已達上限」）。
+## - 強化：上方一行寫兩個階段（M-42：階段一升滿的點數；階段二的點數與「鎖定／已解鎖」）。
+##   五種抽選特權一列一種——名稱與說明、圓點（實心 = 目前等級、空心 = 還能升的、方框 = 階段二鎖定中的）、
+##   每局次數、「升級（n 點）」按鈕（點數不夠時停用並寫原因、到階段一上限時寫「階段二鎖定」、到上限時寫「已達上限」）。
 ## - 成就：清單（依 data/progression/achievements.json 的順序）——名稱、條件、進度（數字 + 進度條）、點數、狀態
 ##   （未達成／「領取」按鈕／已領取）；下方「全部領取」。
 ## 規則與帳號檔的修改在 Achievements、PrivilegeShop；這裡只顯示。領取或升級後發 changed（Hub 存帳號檔）。
@@ -30,6 +31,7 @@ const LOCKED_COLOR: Color = Color(0.55, 0.55, 0.58)
 const ROW_COLOR: Color = Color(1.0, 1.0, 1.0, 0.04)
 const DOT_FULL: String = "●"
 const DOT_EMPTY: String = "○"
+const DOT_LOCKED: String = "□"
 const UPGRADE_BUTTON_SIZE: Vector2 = Vector2(260.0, 56.0)
 const CLAIM_BUTTON_SIZE: Vector2 = Vector2(150.0, 48.0)
 const BAR_SIZE: Vector2 = Vector2(220.0, 12.0)
@@ -50,6 +52,8 @@ var line_label: Label
 var points_label: Label
 var tab_buttons: Dictionary[String, Button] = {}
 var upgrade_page: VBoxContainer
+## 兩個階段的那一行。
+var stage_label: Label
 var achievement_page: VBoxContainer
 ## 特權 ID → 圓點、每局次數、升級按鈕（情境讀、點）。
 var dot_labels: Dictionary[String, Label] = {}
@@ -194,9 +198,30 @@ func refresh() -> void:
 		_refresh_achievements()
 
 
-## 圓點：level 個實心、(max − level) 個空心。
-static func dots(level: int, max_level: int) -> String:
-	return DOT_FULL.repeat(maxi(0, level)) + DOT_EMPTY.repeat(maxi(0, max_level - level))
+## 圓點：level 個實心、(unlocked − level) 個空心、(max − unlocked) 個方框（階段二鎖定中）。
+static func dots(level: int, unlocked: int, max_level: int) -> String:
+	return (
+		DOT_FULL.repeat(maxi(0, level))
+		+ DOT_EMPTY.repeat(maxi(0, unlocked - maxi(0, level)))
+		+ DOT_LOCKED.repeat(maxi(0, max_level - maxi(unlocked, level)))
+	)
+
+
+## 兩個階段的那一行（階段一升滿的點數；階段二的點數與鎖定與否）。
+static func stage_text(account_data: Dictionary, privilege_config: Dictionary) -> String:
+	var open_key: String = (
+		"UI_SKALD_STAGE_TWO_OPEN"
+		if PrivilegeShop.stage_two_open(account_data, privilege_config)
+		else "UI_SKALD_STAGE_TWO_LOCKED"
+	)
+	return (
+		TranslationServer.translate("UI_SKALD_STAGES")
+		% [
+			PrivilegeShop.stage_cost(privilege_config, 1),
+			PrivilegeShop.stage_cost(privilege_config, 2),
+			TranslationServer.translate(open_key),
+		]
+	)
 
 
 ## 成就的條件文字（依種類；目標是地圖或怪物的名稱，其他是數量）。
@@ -218,14 +243,19 @@ static func condition_text(table: Achievements, index: int) -> String:
 
 func _refresh_upgrades() -> void:
 	var saga: int = int(account.get(PrivilegeShop.KEY_SAGA, 0))
+	stage_label.text = stage_text(account, config)
 	for id: String in DraftPrivileges.IDS:
 		var level: int = PrivilegeShop.level(account, config, id)
 		var top: int = PrivilegeShop.max_level(config, id)
-		dot_labels[id].text = dots(level, top)
-		uses_labels[id].text = tr("UI_SKALD_USES") % [level, top]
+		var unlocked: int = PrivilegeShop.unlocked_max(account, config, id)
+		dot_labels[id].text = dots(level, unlocked, top)
+		uses_labels[id].text = tr("UI_SKALD_USES") % [level, unlocked]
 		var button: Button = upgrade_buttons[id]
 		if level >= top:
 			button.text = tr("UI_SKALD_MAXED")
+			button.disabled = true
+		elif level >= unlocked:
+			button.text = tr("UI_SKALD_STAGE_LOCKED")
 			button.disabled = true
 		else:
 			var cost: int = PrivilegeShop.upgrade_cost(account, config, id)
@@ -270,6 +300,8 @@ func _build_upgrade_page() -> void:
 	var note: Label = TraderPanel._label(upgrade_page, NOTE_FONT_SIZE)
 	note.text = tr("UI_SKALD_UPGRADE_NOTE")
 	note.add_theme_color_override("font_color", NOTE_COLOR)
+	stage_label = TraderPanel._label(upgrade_page, ROW_FONT_SIZE)
+	stage_label.add_theme_color_override("font_color", FrontTheme.GOLD_COLOR)
 	for id: String in DraftPrivileges.IDS:
 		var row: HBoxContainer = _row(upgrade_page)
 		var text: VBoxContainer = VBoxContainer.new()

@@ -299,7 +299,7 @@ func test_legacy_rework_migrates_on_load() -> void:
 	var repo: SaveRepository = SaveRepository.new(ROOT, GameData.get_balance_section("save"))
 	repo.talent_layouts = TalentTree.layouts_of(GameData.talents)
 	repo.load_account()
-	assert_eq(repo.notices.size(), 2, "帳號檔兩則通知：裝備退款、礦石換算")
+	assert_eq(repo.notices.size(), 3, "帳號檔三則通知：裝備退款、礦石換算、特權重置")
 	var notice: Dictionary = repo.notices[0]
 	assert_eq(notice["kind"], SaveMigrator.NOTICE_GEAR_RETIRED, "退款通知")
 	assert_eq(notice["file"], SaveRepository.ACCOUNT_FILE, "記檔名")
