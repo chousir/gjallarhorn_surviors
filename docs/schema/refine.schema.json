@@ -14,7 +14,7 @@
 	],
 	"properties": {
 		"ores": {
-			"description": "礦石（向侏儒行商用碎銀買）；精煉到哪一級用哪一種。",
+			"description": "礦石：精煉到哪一級用哪一種；行商販售的在購買頁用碎銀買。",
 			"type": "array",
 			"items": {
 				"description": "一種礦石。",
@@ -47,6 +47,16 @@
 						"type": "integer",
 						"minimum": 0
 					},
+					"for_sale": {
+						"description": "行商賣不賣（預設賣）。不賣的只能從地圖取得，購買頁不列出。",
+						"type": "boolean"
+					},
+					"daily_limit": {
+						"description": "行商每天限購幾個（本機日期；沒寫 = 不限）。",
+						"x-impact": "調高 → 高一階的精煉更快達成。",
+						"type": "integer",
+						"minimum": 1
+					},
 					"refine_min": {
 						"description": "用在 +refine_min～+refine_max。",
 						"type": "integer",
@@ -78,11 +88,13 @@
 					"required": [
 						"success_rates",
 						"ores_by_level",
-						"silver_by_level"
+						"silver_by_level",
+						"base_max_refine",
+						"unlock_max_refine_map"
 					],
 					"properties": {
 						"success_rates": {
-							"description": "成功率；+1～+4 必須是 1.0（規格）。失敗時裝備碎掉、卡片退回。",
+							"description": "成功率；+1～+6 必須是 1.0（規格）。失敗時裝備碎掉、卡片退回。",
 							"x-impact": "調低 → 高精煉更稀有、更花錢。",
 							"type": "array",
 							"minItems": 10,
@@ -116,6 +128,17 @@
 								"type": "integer",
 								"minimum": 0
 							}
+						},
+						"base_max_refine": {
+							"description": "一開始能精煉到的上限；通關 unlock_max_refine_map 之後是 gear.max_refine。",
+							"x-impact": "調高 → 高精煉提早開放。",
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 10
+						},
+						"unlock_max_refine_map": {
+							"description": "通關這張地圖（帳號 cleared_maps）之後，精煉上限放寬到 gear.max_refine。",
+							"type": "string"
 						}
 					}
 				}

@@ -63,6 +63,8 @@ var gear_tiles: Dictionary[int, Button] = {}
 var empty_label: Label
 ## 右欄：精煉需求、精煉後數值、風險警告。
 var info: SmithInfo
+## 目前的精煉上限（M-25）。
+var cap_label: Label
 var message_label: Label
 var refine_button: Button
 var close_button: Button
@@ -113,6 +115,8 @@ func _ready() -> void:
 	column.add_child(body)
 	_build_grid(body)
 	_build_info(body)
+	cap_label = TraderPanel._label(column, NOTE_FONT_SIZE)
+	cap_label.add_theme_color_override("font_color", FrontTheme.GOLD_COLOR)
 	var rule: Label = TraderPanel._label(column, NOTE_FONT_SIZE)
 	rule.text = tr("UI_SMITH_RULE")
 	rule.add_theme_color_override("font_color", NOTE_COLOR)
@@ -173,7 +177,7 @@ func select_tab(tab: String) -> void:
 ## 點一下裝備：選取（鎖定的不選）。
 func select_item(uid: int) -> void:
 	var item: Dictionary = GearLoadout.find(account, uid)
-	if not item.is_empty() and smith.lock_reason(item, worn_by_others) == Smith.LOCK_NONE:
+	if not item.is_empty() and smith.lock_reason(item, account, worn_by_others) == Smith.LOCK_NONE:
 		selected_uid = uid
 		message_label.text = ""
 	refresh()
@@ -231,8 +235,18 @@ func refresh() -> void:
 		var count: int = smith.items(account, character, tab).size()
 		tab_buttons[tab].text = "%s %d" % [tr(_tab_key(tab)), count]
 		tab_buttons[tab].set_pressed_no_signal(tab == current_tab)
+	cap_label.text = cap_text(smith, account)
 	_rebuild_grid()
 	_refresh_info()
+
+
+## 目前的精煉上限；還沒放寬時加上放寬的條件。
+static func cap_text(smith: Smith, account: Dictionary) -> String:
+	if smith.is_unlocked(account) or smith.base_level() >= smith.top_level():
+		return TranslationServer.translate("UI_SMITH_CAP") % smith.max_level(account)
+	return (
+		TranslationServer.translate("UI_SMITH_CAP_LOCKED") % [smith.base_level(), smith.top_level()]
+	)
 
 
 # ---- 格子 ----
@@ -268,7 +282,7 @@ func _rebuild_grid() -> void:
 
 func _gear_tile(item: Dictionary) -> void:
 	var uid: int = int(item.get(GearItem.KEY_UID, 0))
-	var lock: String = smith.lock_reason(item, worn_by_others)
+	var lock: String = smith.lock_reason(item, account, worn_by_others)
 	var button: Button = _tile()
 	var socketed: int = Smith.cards_on(item).size()
 	var summary: String = GearText.summary(item, smith.catalog) + TraderPanel._refine_text(item)

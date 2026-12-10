@@ -33,3 +33,4 @@ GodBurningGround
 GodNthHitShock
 GodShatter
 GodChain
+ore_rune_steel

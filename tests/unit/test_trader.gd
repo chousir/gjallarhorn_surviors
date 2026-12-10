@@ -1,7 +1,8 @@
 extends "res://tests/fixtures/baseline_test.gd"
 ## 侏儒行商（S1.10-02～04、SX-11）：售價公式（03-formulas.md 第 16.2 節的測試向量）、販賣頁的分類與
 ## 鎖定（自己穿著、別的角色穿著、初始裝備）、卡片的標記（累加、上限、歸零、減一張）、一鍵標記低於某品質、
-## 成交（倉庫、收藏、碎銀、盟約印記、賣掉的裝備上的卡片放回收藏）、購買礦石。資料檔的檢查在
+## 成交（倉庫、收藏、碎銀、盟約印記、賣掉的裝備上的卡片放回收藏）、購買礦石（四階礦、T2 每天限購 1 個、
+## T3～T4 不賣；M-25、M-29）。資料檔的檢查在
 ## test_data_schema_gear 的 test_trader_data。
 
 const GearFixture: GDScript = preload("res://tests/unit/gear_fixture.gd")
@@ -319,6 +320,75 @@ func test_buy_ore() -> void:
 	assert_eq(Trader.ore_count(account, ore_id), 11, "不足時不加")
 	assert_eq(_trader.buy(account, "ore_nothing", 1), Trader.DENY_UNKNOWN, "沒有的礦石")
 	assert_eq(_trader.buy(account, ore_id, 0), Trader.DENY_COUNT, "數量 0")
+
+
+## 四階礦（M-25）：T1、T2 行商有賣，T3、T4 不賣；T2 350 碎銀。
+func test_sale_ores() -> void:
+	assert_eq(
+		_trader.ore_ids(),
+		PackedStringArray(["ore_bog_iron", "ore_star_iron", "ore_thunder_giant", "ore_void_relic"]),
+		"四階礦"
+	)
+	assert_eq(
+		_trader.ore_ids(true), PackedStringArray(["ore_bog_iron", "ore_star_iron"]), "賣 T1、T2"
+	)
+	assert_eq(_trader.ore_price("ore_bog_iron"), 20, "T1 20 碎銀")
+	assert_eq(_trader.ore_price("ore_star_iron"), 350, "T2 350 碎銀")
+	assert_eq(OreSale.daily_limit(_trader.ore("ore_bog_iron")), 0, "T1 不限購")
+	assert_eq(OreSale.daily_limit(_trader.ore("ore_star_iron")), 1, "T2 每天 1 個")
+	var account: Dictionary = {"silver": 100000}
+	for ore_id: String in ["ore_thunder_giant", "ore_void_relic"]:
+		assert_eq(_trader.buy(account, ore_id, 1), Trader.DENY_NOT_SOLD, "%s 不賣" % ore_id)
+	assert_eq(account["silver"], 100000, "不賣時不扣")
+	assert_eq(Trader.ore_count(account, "ore_thunder_giant"), 0, "不賣時不加")
+
+
+## T2 每天限購 1 個（M-29）：同一天第二個不行，隔天可以；T1 不受影響。日期由測試指定。
+func test_daily_limit() -> void:
+	var t2: String = "ore_star_iron"
+	var account: Dictionary = {"silver": 10000}
+	var day: String = "2026-12-11"
+	assert_eq(OreSale.remaining_on(account, _trader.ore(t2), day), 1, "今天還能買 1 個")
+	assert_eq(OreSale.remaining_on(account, _trader.ore("ore_bog_iron"), day), -1, "T1 不限購")
+	assert_eq(
+		_trader.check_buy(account, t2, _trader.bulk_count(), day), Trader.DENY_DAILY, "一次 10 個不行"
+	)
+	assert_eq(_trader.buy(account, t2, 1, day), Trader.OK, "買 1 個")
+	assert_eq(account["silver"], 10000 - 350, "扣 350")
+	assert_eq(account[OreSale.KEY_DAILY_DATE], day, "記下日期")
+	assert_eq(OreSale.bought_on(account, t2, day), 1, "今天買了 1 個")
+	assert_eq(OreSale.remaining_on(account, _trader.ore(t2), day), 0, "今天買完了")
+	assert_eq(_trader.buy(account, t2, 1, day), Trader.DENY_DAILY, "同一天第二個不行")
+	assert_eq(Trader.ore_count(account, t2), 1, "沒有多加")
+	assert_eq(_trader.buy(account, "ore_bog_iron", 10, day), Trader.OK, "T1 照買")
+	var tomorrow: String = "2026-12-12"
+	assert_eq(OreSale.remaining_on(account, _trader.ore(t2), tomorrow), 1, "隔天重新計算")
+	assert_eq(_trader.buy(account, t2, 1, tomorrow), Trader.OK, "隔天可以再買")
+	assert_eq(account[OreSale.KEY_DAILY_DATE], tomorrow, "紀錄換成隔天")
+	assert_eq(account[OreSale.KEY_DAILY_PURCHASES], {t2: 1}, "舊的一天清掉")
+	assert_eq(Trader.ore_count(account, t2), 2, "共 2 個")
+	assert_eq(OreSale.today(), Time.get_date_string_from_system(), "今天 = 本機日期")
+
+
+## 每日紀錄存進帳號檔、讀回來還在（新帳號就有這兩個欄位）。
+func test_daily_record_saved() -> void:
+	var root: String = "user://test_saves/trader_daily"
+	SaveStore.remove_tree(root)
+	var repo: SaveRepository = SaveRepository.new(root, GameData.get_balance_section("save"))
+	var account: Dictionary = repo.load_account()
+	assert_eq(account[OreSale.KEY_DAILY_DATE], "", "新帳號：沒有紀錄")
+	assert_eq(account[OreSale.KEY_DAILY_PURCHASES], {}, "新帳號：空的")
+	account["silver"] = 1000
+	assert_eq(_trader.buy(account, "ore_star_iron", 1, "2026-12-11"), Trader.OK, "買 1 個")
+	assert_true(repo.save_account(), "存檔")
+	var loaded: Dictionary = (
+		SaveRepository.new(root, GameData.get_balance_section("save")).load_account()
+	)
+	assert_eq(OreSale.bought_on(loaded, "ore_star_iron", "2026-12-11"), 1, "讀回來還記得")
+	assert_eq(
+		OreSale.remaining_on(loaded, _trader.ore("ore_star_iron"), "2026-12-11"), 0, "同一天不能再買"
+	)
+	SaveStore.remove_tree(root)
 
 
 func test_ore_for_refine() -> void:

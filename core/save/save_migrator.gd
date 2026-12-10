@@ -50,9 +50,14 @@ const RETIRED_PRICE_6L: Dictionary = {
 	"silver_per_gear_score": 2.0,
 	"marks_per_tier_by_quality": [0, 1, 2, 4, 8],
 }
+## 礦石改成四階（M-25）時停用的礦石 → 停用當時的行商售價（碎銀）。帳號檔 5 → 6 照這個價退款；
+## 這時 refine.json 已經沒有它，所以不能讀現行資料。這是歷史對照，不跟著資料改。
+const RETIRED_ORES_6N: Dictionary[String, int] = {"ore_rune_steel": 250}
 ## 遷移步驟給玩家看的通知種類（SaveRepository.notices；翻譯表 UI_SAVE_NOTICE_<大寫>）。
 ## gear_retired 的 args：[件數, 碎銀, 印記, 退回的卡片張數]。
 const NOTICE_GEAR_RETIRED: String = "gear_retired"
+## ores_converted 的 args：[停用礦石的個數, 退還的碎銀]。帳號檔有任何礦石時才通知。
+const NOTICE_ORES_CONVERTED: String = "ores_converted"
 ## 卡片 ID 與首殺成就 ID 都是「前綴 + 怪物 ID」（data/cards/、achievements.json）。
 const CARD_ID_PREFIX: String = "card_"
 const SLAY_ACHIEVEMENT_PREFIX: String = "ach_slay_"
@@ -71,7 +76,8 @@ func _init(version: int) -> void:
 
 
 ## 帳號檔或角色檔的遷移器。帳號檔：1 → 2 卡片依部位限制；2 → 3 怪物換血（D-25）的 ID；
-## 3 → 4 刪除長矛、符文書並退款（D-27）；4 → 5 卡片部位改了（熔爐監工卡從護甲改到飾品，M-37），鑲錯的退回。
+## 3 → 4 刪除長矛、符文書並退款（D-27）；4 → 5 卡片部位改了（熔爐監工卡從護甲改到飾品，M-37），鑲錯的退回；
+## 5 → 6 礦石改成四階，停用的符文鋼錠退款（M-25）。
 ## 角色檔：1 → 2 天賦配置版本（talent_layout）。
 ## 用到資料的步驟在執行時才讀 GameData（autoload 順序 GameData 在 SaveManager 之前）。
 static func for_kind(kind: String) -> SaveMigrator:
@@ -94,6 +100,7 @@ static func for_kind(kind: String) -> SaveMigrator:
 			func(data: Dictionary) -> Dictionary:
 				return account_v1_to_v2(data, GearCatalog.from_game_data())
 		)
+		migrator.add_step(5, account_v5_to_v6.bind(migrator.notices))
 	elif kind == SaveSchema.KIND_CHARACTER:
 		migrator.add_step(1, character_v1_to_v2)
 	return migrator
@@ -163,6 +170,25 @@ static func account_v3_to_v4(data: Dictionary, notices: Array[Dictionary]) -> Di
 	data[Trader.KEY_MARKS] = int(data.get(Trader.KEY_MARKS, 0)) + marks
 	if removed > 0:
 		notices.append({"kind": NOTICE_GEAR_RETIRED, "args": [removed, silver, marks, cards]})
+	return data
+
+
+## 帳號檔 5 → 6（M-25）：沼鐵礦、星隕鐵沿用 ID，改成粗鍛灰燼礦（T1）、深淵赤鐵礦（T2），個數不變；
+## 停用的礦石（RETIRED_ORES_6N）照停用時的售價退碎銀並移除。帳號檔有任何礦石時留一則通知。
+static func account_v5_to_v6(data: Dictionary, notices: Array[Dictionary]) -> Dictionary:
+	var stock: Variant = data.get(Trader.KEY_ORES)
+	if not stock is Dictionary or (stock as Dictionary).is_empty():
+		return data
+	var ores: Dictionary = stock
+	var retired: int = 0
+	var silver: int = 0
+	for ore_id: String in RETIRED_ORES_6N:
+		var count: int = maxi(0, int(ores.get(ore_id, 0)))
+		retired += count
+		silver += count * RETIRED_ORES_6N[ore_id]
+		ores.erase(ore_id)
+	data[Trader.KEY_SILVER] = int(data.get(Trader.KEY_SILVER, 0)) + silver
+	notices.append({"kind": NOTICE_ORES_CONVERTED, "args": [retired, silver]})
 	return data
 
 

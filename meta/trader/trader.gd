@@ -10,7 +10,8 @@ extends RefCounted
 ## - 賣掉鑲了卡片的裝備：先把卡片卸下放回收藏（不跟著賣掉）【提案】。
 ## - 售價（03-formulas.md 第 16.2 節【提案】）：裝備的碎銀依單件戰備值、盟約印記依品質與階級；卡片依怪物的
 ##   階級（一般、頭目、災主）。參數在平衡區段 trader。
-## - 購買頁：data/economy/refine.json 的 ores 的礦石，用碎銀買，一次 1 個或 bulk_count 個。
+## - 購買頁：data/economy/refine.json 的 ores 裡行商有賣的礦石（for_sale 不是 false），用碎銀買，一次 1 個或
+##   bulk_count 個。賣不賣、每天限購的規則在 OreSale（M-29）。
 
 const CATEGORY_ALL: String = ""
 const CATEGORY_CARD: String = "card"
@@ -24,7 +25,9 @@ const LOCK_STARTER: String = "starter"
 ## 購買的檢查結果；不是 OK 時，翻譯表的說明是 UI_TRADER_DENY_<大寫>。
 const OK: String = ""
 const DENY_UNKNOWN: String = "unknown"
+const DENY_NOT_SOLD: String = "not_sold"
 const DENY_COUNT: String = "count"
+const DENY_DAILY: String = "daily"
 const DENY_SILVER: String = "silver"
 
 const KEY_SILVER: String = "silver"
@@ -320,10 +323,12 @@ func bulk_count() -> int:
 	return maxi(1, int(config.get("bulk_count", 1)))
 
 
-func ore_ids() -> PackedStringArray:
+## 礦石 ID，依檔案順序；sale_only = 只列行商有賣的（購買頁）。
+func ore_ids(sale_only: bool = false) -> PackedStringArray:
 	var result: PackedStringArray = []
 	for entry: Dictionary in ores:
-		result.append(str(entry.get("id", "")))
+		if not sale_only or OreSale.is_for_sale(entry):
+			result.append(str(entry.get("id", "")))
 	return result
 
 
@@ -365,21 +370,33 @@ static func ore_count(account: Dictionary, ore_id: String) -> int:
 	return maxi(0, int((stock as Dictionary).get(ore_id, 0))) if stock is Dictionary else 0
 
 
-func check_buy(account: Dictionary, ore_id: String, count: int) -> String:
-	if ore(ore_id).is_empty():
+## day：空字串 = 今天（OreSale.today()）；測試傳固定的日期。
+func check_buy(account: Dictionary, ore_id: String, count: int, day: String = "") -> String:
+	var entry: Dictionary = ore(ore_id)
+	if entry.is_empty():
 		return DENY_UNKNOWN
+	if not OreSale.is_for_sale(entry):
+		return DENY_NOT_SOLD
 	if count <= 0:
 		return DENY_COUNT
+	var remaining: int = OreSale.remaining_on(
+		account, entry, day if not day.is_empty() else OreSale.today()
+	)
+	if remaining >= 0 and count > remaining:
+		return DENY_DAILY
 	if int(account.get(KEY_SILVER, 0)) < ore_price(ore_id) * count:
 		return DENY_SILVER
 	return OK
 
 
-## 買 count 個：扣碎銀、加進帳號檔的礦石。回傳 OK 或 DENY_*（不成立時什麼都不改）。
-func buy(account: Dictionary, ore_id: String, count: int) -> String:
-	var reason: String = check_buy(account, ore_id, count)
+## 買 count 個：扣碎銀、加進帳號檔的礦石，限購的礦石記進當天的紀錄（OreSale.record）。
+## 回傳 OK 或 DENY_*（不成立時什麼都不改）。day 同 check_buy。
+func buy(account: Dictionary, ore_id: String, count: int, day: String = "") -> String:
+	var on_day: String = day if not day.is_empty() else OreSale.today()
+	var reason: String = check_buy(account, ore_id, count, on_day)
 	if reason != OK:
 		return reason
 	account[KEY_SILVER] = int(account.get(KEY_SILVER, 0)) - ore_price(ore_id) * count
 	ore_stock(account)[ore_id] = ore_count(account, ore_id) + count
+	OreSale.record(account, ore(ore_id), count, on_day)
 	return OK

@@ -6,7 +6,8 @@ extends Control
 ##   點一下裝備 = 標記／取消；卡片每點一下多標記一張（到收藏的張數後再點歸零），右鍵減一張。穿著中（自己或
 ##   別的角色）與初始裝備鎖定（S1.10-03）。下方是這次會取得的碎銀與盟約印記（S1.10-04），「販賣」先跳確認視窗，
 ##   列出賣什麼、拿到什麼、鑲在裝備上會先卸下放回收藏的卡片；確定後成交。
-## - 購買頁：data/economy/refine.json 的 ores 的礦石，持有個數，買 1 個或 bulk_count 個（碎銀不足時按鈕停用）。
+## - 購買頁：行商有賣的礦石（OreSale.is_for_sale），持有個數，買 1 個或 bulk_count 個（碎銀不足、超過當天的
+##   限購時按鈕停用）；限購的礦石寫出今天還能買幾個。
 ## 規則與帳號檔的修改在 Trader；這裡只顯示。成交或購買後發 changed（Hub 存檔、更新左上的碎銀）。
 ## Esc 由 Hub 轉交 close()（確認視窗開著時先關確認視窗）。
 
@@ -494,8 +495,9 @@ func _build_buy_page() -> void:
 	list.add_theme_constant_override("separation", 10)
 	list.custom_minimum_size = Vector2(GRID_SIZE.x, GRID_SIZE.y)
 	buy_page.add_child(list)
+	# 介面在 open 之前就建好（還沒有 Trader），直接讀資料。
 	for entry: Variant in GameData.ores.get("ores", []):
-		if entry is Dictionary:
+		if entry is Dictionary and OreSale.is_for_sale(entry):
 			_ore_row(list, str((entry as Dictionary).get("id", "")))
 
 
@@ -530,14 +532,13 @@ func _ore_row(parent: Control, ore_id: String) -> void:
 
 
 func _refresh_buy() -> void:
-	var silver: int = int(account.get(Trader.KEY_SILVER, 0))
+	var today: String = OreSale.today()
 	for key: String in buy_buttons:
 		var button: Button = buy_buttons[key]
 		var ore_id: String = str(button.get_meta("ore"))
 		var count: int = trader.bulk_count() if bool(button.get_meta("bulk")) else 1
-		var cost: int = trader.ore_price(ore_id) * count
-		button.text = tr("UI_TRADER_BUY_BUTTON") % [count, cost]
-		button.disabled = silver < cost
+		button.text = tr("UI_TRADER_BUY_BUTTON") % [count, trader.ore_price(ore_id) * count]
+		button.disabled = trader.check_buy(account, ore_id, count, today) != Trader.OK
 	for ore_id: String in ore_count_labels:
 		ore_count_labels[ore_id].text = (
 			tr("UI_TRADER_ORE_OWNED") % Trader.ore_count(account, ore_id)
@@ -551,6 +552,12 @@ func _refresh_buy() -> void:
 			+ "　"
 			+ tr(ore_desc_key(ore_id))
 		)
+		var limit: int = OreSale.daily_limit(ore)
+		if limit > 0:
+			ore_desc_labels[ore_id].text += (
+				"\n"
+				+ tr("UI_TRADER_ORE_DAILY") % [limit, OreSale.remaining_on(account, ore, today)]
+			)
 
 
 func _on_buy_pressed(button: Button) -> void:

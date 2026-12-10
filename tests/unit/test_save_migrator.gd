@@ -199,17 +199,21 @@ func test_account_v3_to_v4_refunds_retired_gear() -> void:
 		uids.append(int(item["uid"]))
 		assert_false(SaveMigrator.RETIRED_GEAR_6L.has(str(item["base"])), "倉庫沒有已刪的武器")
 	assert_eq(uids, [1, 2, 3, 8], "其他裝備留著")
-	assert_eq(int(result["silver"]), 500 + 808, "退碎銀 212 + 40 + 556")
+	assert_eq(int(result["silver"]), 500 + 808 + 250, "退碎銀 212 + 40 + 556，再加 5 → 6 的礦石 250")
 	assert_eq(int(result["marks"]), 10 + 46, "退印記 6 + 0 + 40")
 	var cards: Dictionary = result["cards"]
 	assert_eq(int(cards.get("card_mob_dvergr_miner", 0)), 2, "收藏 1 + 退回 1")
 	assert_eq(int(cards.get("card_mini_pyre_ravager", 0)), 1, "長矛上的卡退回")
 	assert_eq(int(cards.get("card_mob_keg_puppet", 0)), 1, "符文書上的卡退回")
 	assert_false(cards.has("card_mini_cartmaster"), "沒刪的劍上的卡不動")
-	assert_eq(migrator.notices.size(), 1, "一則通知")
+	assert_eq(migrator.notices.size(), 2, "兩則通知：裝備退款、礦石換算")
 	assert_eq(migrator.notices[0]["kind"], SaveMigrator.NOTICE_GEAR_RETIRED, "通知種類")
 	assert_eq(migrator.notices[0]["args"], [3, 808, 46, 3], "件數、碎銀、印記、卡片")
-	assert_eq(result["ores"], source["ores"], "礦石留給 6N.1")
+	assert_eq(migrator.notices[1]["kind"], SaveMigrator.NOTICE_ORES_CONVERTED, "礦石的通知")
+	var ores: Dictionary = result["ores"]
+	assert_eq(ores.size(), 2, "停用的收回")
+	assert_eq(int(ores["ore_bog_iron"]), 4, "T1 個數不變")
+	assert_eq(int(ores["ore_star_iron"]), 2, "T2 個數不變")
 	assert_eq(result["privilege_levels"], source["privilege_levels"], "特權留給 6N.5")
 	var again: Dictionary = migrator.migrate(result)
 	assert_eq(int(again["silver"]), int(result["silver"]), "目前版本不再退款")
@@ -232,10 +236,35 @@ func test_account_v4_to_v5_returns_moved_card() -> void:
 		],
 	}
 	var result: Dictionary = SaveMigrator.for_kind(SaveSchema.KIND_ACCOUNT).migrate(source)
-	assert_eq(int(result["version"]), 5)
+	assert_eq(int(result["version"]), SaveSchema.ACCOUNT_VERSION)
 	assert_eq(int(result["cards"].get(card, 0)), 1, "護甲上的退回收藏")
 	assert_eq(result["gear_storage"][0]["cards"], [""], "護甲的插槽清空")
 	assert_eq(result["gear_storage"][1]["cards"], [card], "飾品上的不動")
+
+
+## 帳號檔 5 → 6（M-25）：沼鐵、星隕鐵沿用 ID、個數不變；停用的礦石照 250 退碎銀並移除；有礦石就通知。
+func test_account_v5_to_v6_converts_ores() -> void:
+	var retired: String = SaveMigrator.RETIRED_ORES_6N.keys()[0]
+	assert_eq(SaveMigrator.RETIRED_ORES_6N[retired], 250, "停用時的售價")
+	var migrator: SaveMigrator = SaveMigrator.for_kind(SaveSchema.KIND_ACCOUNT)
+	var source: Dictionary = {
+		"version": 5,
+		"silver": 100,
+		"ores": {"ore_bog_iron": 3, "ore_star_iron": 2, retired: 4},
+	}
+	var result: Dictionary = migrator.migrate(source)
+	assert_eq(int(result["version"]), 6)
+	assert_eq(int(result["silver"]), 100 + 4 * 250, "退 4 × 250")
+	assert_eq(result["ores"], {"ore_bog_iron": 3, "ore_star_iron": 2}, "T1、T2 不變，停用的移除")
+	assert_eq(migrator.notices.size(), 1, "一則通知")
+	assert_eq(migrator.notices[0]["kind"], SaveMigrator.NOTICE_ORES_CONVERTED, "通知種類")
+	assert_eq(migrator.notices[0]["args"], [4, 1000], "個數、碎銀")
+	assert_ne(SaveNotices.text(migrator.notices[0]), "UI_SAVE_NOTICE_ORES_CONVERTED", "有翻譯")
+	var only_t1: Dictionary = migrator.migrate({"version": 5, "ores": {"ore_bog_iron": 1}})
+	assert_eq(int(only_t1.get("silver", 0)), 0, "沒有停用的礦石：不退款")
+	assert_eq(migrator.notices[0]["args"], [0, 0], "仍通知改名")
+	migrator.migrate({"version": 5, "ores": {}})
+	assert_true(migrator.notices.is_empty(), "沒有礦石：不通知")
 
 
 ## 只有 {"version": 3} 的帳號檔：沒有東西可退，不通知。

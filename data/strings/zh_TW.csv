@@ -368,6 +368,7 @@ UI_SAVE_NOTICE_UNREADABLE,存檔 %s 與備份都無法讀取，壞掉的檔案�
 UI_SAVE_NOTICE_TOO_NEW,存檔 %s 是較新版本的遊戲建立的，這個版本不會讀寫它。
 UI_SAVE_NOTICE_WRITE_FAILED,存檔 %s 寫入失敗，進度沒有儲存。
 UI_SAVE_NOTICE_GEAR_RETIRED,長矛與符文書已從遊戲移除：倉庫裡的 %d 件已收回，退還 %d 碎銀、%d 盟約印記，鑲在上面的 %d 張卡片已退回收藏。穿著它們的角色改穿初始武器。
+UI_SAVE_NOTICE_ORES_CONVERTED,精煉礦石改成四階：沼鐵礦改稱粗鍛灰燼礦、星隕鐵改稱深淵赤鐵礦（個數不變）；停用的符文鋼錠 %d 個已收回，退還 %d 碎銀。
 UI_SAVE_NOTICE_TALENT_RESET,「%s」的天賦配置已更新，天賦已重置，點數已全部退回（不收碎銀）。
 UI_TITLE_START,開始
 UI_TITLE_SETTINGS,設定
@@ -816,21 +817,22 @@ UI_TRADER_BOUGHT,買了 %s ×%d（碎銀 −%d）
 UI_TRADER_DENY_SILVER,碎銀不足
 UI_TRADER_DENY_UNKNOWN,沒有這種礦石
 UI_TRADER_DENY_COUNT,數量不對
-UI_TRADER_BUY_INTRO,精煉裝備用的礦石，用碎銀購買。精煉請找廣場東側的符文鐵匠。
+UI_TRADER_DENY_NOT_SOLD,行商不賣這種礦石
+UI_TRADER_DENY_DAILY,今天的限購數量已經買完了，明天再來
+UI_TRADER_BUY_INTRO,精煉裝備用的礦石，用碎銀購買；深淵赤鐵礦每天限購。更高階的礦石行商不賣。精煉請找廣場東側的符文鐵匠。
 UI_TRADER_BUY_BUTTON,×%d・碎銀 %d
 UI_TRADER_ORE_OWNED,持有 %d 個
 UI_TRADER_ORE_RANGE,精煉到 +%d～+%d 用
-ORE_BOG_IRON_NAME,沼鐵礦
-ORE_BOG_IRON_DESC,從沼澤淤泥裡淘洗出的鐵砂，鐵匠用來做最初幾道鍛打。
-ORE_STAR_IRON_NAME,星隕鐵
-ORE_STAR_IRON_DESC,從天外墜落的隕鐵，質地堅硬，經得起更深的鍛打。
-ORE_RUNE_STEEL_NAME,符文鋼錠
-ORE_RUNE_STEEL_DESC,侏儒以符文淬煉的鋼錠，只用在最頂尖的精煉。
+UI_TRADER_ORE_DAILY,每天限購 %d 個：今天還能買 %d 個
+ORE_BOG_IRON_NAME,粗鍛灰燼礦
+ORE_BOG_IRON_DESC,灰燼邊疆的焦土裡淘出的粗礦，鐵匠用來做最初幾道鍛打。
+ORE_STAR_IRON_NAME,深淵赤鐵礦
+ORE_STAR_IRON_DESC,尼達維勒深處的赤色鐵礦，經得起更深的鍛打。行商每天只肯讓出一塊。
 UI_SMITH_TAB_WEAPON,武器
 UI_SMITH_TAB_ARMOR,防具
 UI_SMITH_TAB_ALL,全部
 UI_SMITH_REFINE,精煉
-UI_SMITH_RULE,點選要精煉的裝備（初始裝備不能精煉）。+5 起可能失敗：失敗時裝備毀損、永久消失，鑲在上面的卡片退回收藏。礦石與碎銀不論成功失敗都會消耗。
+UI_SMITH_RULE,點選要精煉的裝備（初始裝備不能精煉）。+1～+6 一定成功；+7 起可能失敗：失敗時裝備毀損、永久消失，鑲在上面的卡片退回收藏。礦石與碎銀不論成功失敗都會消耗。
 UI_SMITH_EMPTY,這一頁沒有可以精煉的裝備。遠征帶回來的裝備才能精煉。
 UI_SMITH_SELECT_HINT,請先選取要精煉的裝備
 UI_SMITH_TILE_STATUS,+%d → +%d　成功率 %s%%
@@ -847,6 +849,8 @@ UI_SMITH_RISK,這一級可能失敗。失敗時這件裝備毀損、永久消失
 UI_SMITH_RISK_TITLE,⚠ 失敗風險
 UI_SMITH_RISK_CARDS,會退回收藏的卡片：%s
 UI_SMITH_SAFE,安全：+1～+%d 一定成功，不會失敗。
+UI_SMITH_CAP,目前的精煉上限：+%d
+UI_SMITH_CAP_LOCKED,目前的精煉上限：+%d（通關加勒胡斯失落金庫後放寬到 +%d）
 UI_SMITH_COMPARE_TITLE,精煉後數值（+%d）
 UI_SMITH_DENY_MISSING,這件裝備已經不在倉庫裡
 UI_SMITH_DENY_STARTER,初始裝備不能精煉
@@ -1358,3 +1362,7 @@ TAL_MG_FROST_BASIC_NAME,冰矢普攻
 TAL_MG_FROST_BASIC_DESC,普攻改成水屬性的冰矢：每一下命中都上 1 層凍傷（機率 %s）
 TAL_MG_STAFF_CHANT_NAME,法杖詠律
 TAL_MG_STAFF_CHANT_DESC,詠唱速度 +%s、急速 +%s
+ORE_THUNDER_GIANT_NAME,雷紋巨人礦
+ORE_THUNDER_GIANT_DESC,巨人骨脈裡長出的礦石，帶著雷紋，只有更遠的戰場才找得到。
+ORE_VOID_RELIC_NAME,星淵神骸礦
+ORE_VOID_RELIC_DESC,從星淵墜落的神骸結晶，只用在最頂尖的精煉。

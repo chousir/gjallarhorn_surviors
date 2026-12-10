@@ -994,18 +994,22 @@ data/economy/refine.json：鐵匠的精煉（第 17 節）與礦石（16.2 節�
 
 | 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ores` | 陣列 | 礦石（向侏儒行商用碎銀買）；精煉到哪一級用哪一種。 |  |  |  |  |
+| `ores` | 陣列 | 礦石：精煉到哪一級用哪一種；行商販售的在購買頁用碎銀買。 |  |  |  |  |
 | `ores[].id` | 字串 | 礦石 ID（ore_）。 |  |  |  |  |
 | `ores[].name` | 字串 | 顯示名稱（同步到翻譯表）。 |  |  |  |  |
 | `ores[].desc` | 字串 | 說明（同步到翻譯表）。 |  |  |  |  |
 | `ores[].price` | 整數 | 價格（碎銀）。 |  | ≥ 0 | 調高 → 精煉的實際花費變高。 |  |
+| `ores[].for_sale` | 布林 | 行商賣不賣（預設賣）。不賣的只能從地圖取得，購買頁不列出。 |  |  |  |  |
+| `ores[].daily_limit` | 整數 | 行商每天限購幾個（本機日期；沒寫 = 不限）。 |  | ≥ 1 | 調高 → 高一階的精煉更快達成。 |  |
 | `ores[].refine_min` | 整數 | 用在 +refine_min～+refine_max。 |  | 1～10 |  |  |
 | `ores[].refine_max` | 整數 | 同上。 |  | 1～10 |  |  |
 | `balance` | 物件 | 平衡區段。 |  |  |  |  |
 | `balance.refine` | 物件 | 精煉的成功率與費用；索引 = 目標等級 − 1（+1～+10）。 |  |  |  | 第 17 節 |
-| `balance.refine.success_rates` | 陣列 | 成功率；+1～+4 必須是 1.0（規格）。失敗時裝備碎掉、卡片退回。 |  | 10 筆 | 調低 → 高精煉更稀有、更花錢。 |  |
+| `balance.refine.success_rates` | 陣列 | 成功率；+1～+6 必須是 1.0（規格）。失敗時裝備碎掉、卡片退回。 |  | 10 筆 | 調低 → 高精煉更稀有、更花錢。 |  |
 | `balance.refine.ores_by_level` | 陣列 | 每次嘗試消耗的礦石個數（不論成敗）。 |  | 10 筆 |  |  |
 | `balance.refine.silver_by_level` | 陣列 | 每次嘗試的碎銀（不論成敗）。 |  | 10 筆 | 調高 → 精煉更花錢，碎銀更值錢。 |  |
+| `balance.refine.base_max_refine` | 整數 | 一開始能精煉到的上限；通關 unlock_max_refine_map 之後是 gear.max_refine。 |  | 1～10 | 調高 → 高精煉提早開放。 |  |
+| `balance.refine.unlock_max_refine_map` | 字串 | 通關這張地圖（帳號 cleared_maps）之後，精煉上限放寬到 gear.max_refine。 |  |  |  |  |
 
 ### 寶箱道具
 

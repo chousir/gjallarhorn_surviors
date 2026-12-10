@@ -199,7 +199,9 @@ ID 前綴：靈藥 `elx_`、祝福 `bls_`、料理 `dish_`。靈藥與祝福沿�
 
 限時藥水（WP6B.8，SX-31【名稱為提案】；菁英與頭目掉落，不是寶箱道具）：`pot_discovery` 洞察藥水（發現率）、`pot_xp` 歷練藥水（經驗）、`pot_silver` 聚財藥水（碎銀）。
 
-精煉礦石（WP5.5，向侏儒行商購買；【提案，待審稿】）：`ore_bog_iron` 沼鐵礦（精煉到 +1～+4）、`ore_star_iron` 星隕鐵（+5～+7）、`ore_rune_steel` 符文鋼錠（+8～+10）。 **2026-12-08 取代（M-25，WP6N.1）**：改成四階礦——T1 粗鍛灰燼礦 `ore_bog_iron`（+1～+4，沿用 ID、改顯示名）、T2 深淵赤鐵礦 `ore_star_iron`（+5～+6）、T3 雷紋巨人礦 `ore_thunder_giant`（+7～+8）、T4 星淵神骸礦 `ore_void_relic`（+9～+10）；T3、T4 的 ID 是【提案】，`ore_rune_steel` 廢止。
+精煉礦石（M-25，WP6N.1；四階礦）：T1 粗鍛灰燼礦 `ore_bog_iron`（+1～+4，沿用 WP5.5 沼鐵礦的 ID）、T2 深淵赤鐵礦 `ore_star_iron`（+5～+6，沿用星隕鐵的 ID）、T3 雷紋巨人礦 `ore_thunder_giant`（+7～+8）、T4 星淵神骸礦 `ore_void_relic`（+9～+10）；T3、T4 的 ID 是【提案】。WP5.5 的符文鋼錠 `ore_rune_steel` 廢止（見下方「已廢止的 ID」）。
+
+精煉上限放寬的條件（WP6N.1）：通關分支 A 加勒胡斯失落金庫，地圖 ID `map_gallehus_vault`【提案】（里程碑 B 才有這張圖；資料 `refine.unlock_max_refine_map`）。
 
 ## 神祇（局內傳說道具）
 
@@ -302,6 +304,7 @@ WP5.1 的實作【名稱為提案】（`data/equipment/ 的 bases`，顯示文�
 | 1 轉天賦 | `tal_sw_blade_bleed`、`tal_sw_heavy_impact`、`tal_sw_flame_edge`、`tal_sw_bleed_edge` | 斷刃深創、斬血重勢、熾刃共鳴、嗜血撕裂 | 6M.4 |
 | 1 轉天賦 | `tal_mg_fire_path`、`tal_mg_staff_chant` | 火徑、法杖詠律 | 6M.5 |
 | 精煉礦 | `ore_thunder_giant`、`ore_void_relic`【提案】 | 雷紋巨人礦、星淵神骸礦 | 6N.1 |
+| 地圖（分支 A）【提案】 | `map_gallehus_vault` | 加勒胡斯失落金庫（精煉上限放寬的條件；地圖本身在里程碑 B） | 6N.1 |
 | 事件怪 | `evt_greed_gnome` | 逃竄金袋侏儒（前綴 `evt_`，6O.4 加進閘門） | 6O.4 |
 | 場地互動（灰燼邊疆）【提案】 | `ia_sulfur_vent`、`ia_powder_keg`、`ia_supply_crate`、`ia_ration_barrel` | 硫磺燃氣裂口、廢棄火藥桶、焦黑補給木箱、裂開的戰場軍糧桶 | 6O.6、6O.7 |
 | 場地互動（尼達維勒深淵）【提案】 | `ia_blast_kegs`、`ia_magma_vent`、`ia_ore_crate`、`ia_tool_crate`、`ia_ore_sack` | 爆破火藥桶群、高壓岩漿噴發口、廢棄小礦石箱、侏儒工具木箱、碎礦袋 | 6O.6、6O.7 |

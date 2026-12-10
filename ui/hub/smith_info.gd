@@ -26,6 +26,8 @@ const BLOCK_COLOR: Color = Color(0.16, 0.16, 0.2)
 const RISK_COLOR: Color = Color(0.3, 0.1, 0.09)
 const CELL_COLOR: Color = Color(0.2, 0.2, 0.24)
 const PASSED_MODULATE: Color = Color(1.0, 1.0, 1.0, 0.4)
+## 超過目前上限、還不能精煉的那幾級。
+const CAPPED_MODULATE: Color = Color(0.55, 0.55, 0.6, 0.55)
 
 var name_label: Label
 var level_label: Label
@@ -146,15 +148,15 @@ func _show_need(item: Dictionary, smith: Smith, account: Dictionary) -> void:
 	var rate: float = smith.success_rate(item)
 	rate_label.text = tr("UI_SMITH_RATE") % GearText.number(rate * 100.0)
 	rate_label.add_theme_color_override("font_color", DANGER_COLOR if rate < 1.0 else SAFE_COLOR)
-	_show_rates(smith, GearItem.refine(item), smith.target_level(item))
+	_show_rates(smith, smith.max_level(account), GearItem.refine(item), smith.target_level(item))
 	var safe: int = smith.safe_level()
 	safe_label.visible = safe > 0
 	safe_label.text = tr("UI_SMITH_SAFE") % safe
 
 
-## +1～上限每一級的成功率；格子數跟著上限（資料）走。
-func _show_rates(smith: Smith, current: int, target: int) -> void:
-	var top: int = smith.max_level()
+## +1～最高等級每一級的成功率；格子數跟著資料走，超過目前上限 cap 的變灰。
+func _show_rates(smith: Smith, cap: int, current: int, target: int) -> void:
+	var top: int = smith.top_level()
 	while rate_cells.size() < top:
 		_add_rate_cell()
 	for index: int in rate_cells.size():
@@ -171,7 +173,12 @@ func _show_rates(smith: Smith, current: int, target: int) -> void:
 		cell.add_theme_stylebox_override(
 			"panel", _box(CELL_COLOR, border, 2 if level == target else 1, 2)
 		)
-		cell.modulate = PASSED_MODULATE if level <= current else Color.WHITE
+		if level <= current:
+			cell.modulate = PASSED_MODULATE
+		elif level > cap:
+			cell.modulate = CAPPED_MODULATE
+		else:
+			cell.modulate = Color.WHITE
 
 
 func _add_rate_cell() -> void:

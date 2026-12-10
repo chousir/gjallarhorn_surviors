@@ -239,7 +239,8 @@ func test_trader_data() -> void:
 	for ore: Dictionary in trader.ores:
 		var ore_id: String = str(ore.get("id", ""))
 		assert_true(ore_id.begins_with("ore_"), "礦石 ID 以 ore_ 開頭：%s" % ore_id)
-		assert_gt(int(ore.get("price", 0)), 0, "%s 有價格" % ore_id)
+		if OreSale.is_for_sale(ore):
+			assert_gt(int(ore.get("price", 0)), 0, "%s 有價格" % ore_id)
 		var low: int = int(ore.get("refine_min", 0))
 		var high: int = int(ore.get("refine_max", 0))
 		assert_true(low >= 1 and low <= high and high <= max_refine, "%s 的精煉範圍合法" % ore_id)
@@ -250,14 +251,29 @@ func test_trader_data() -> void:
 			var text_id: String = ore_id.to_upper() + suffix
 			assert_ne(TranslationServer.translate(text_id), text_id, "缺翻譯：%s" % text_id)
 	assert_eq(covered.size(), max_refine, "+1～+%d 每一級都有礦石" % max_refine)
+	assert_gt(trader.ore_ids(true).size(), 0, "行商至少賣一種")
+	for reason: String in [
+		Trader.DENY_UNKNOWN,
+		Trader.DENY_NOT_SOLD,
+		Trader.DENY_COUNT,
+		Trader.DENY_DAILY,
+		Trader.DENY_SILVER
+	]:
+		var key: String = "UI_TRADER_DENY_" + reason.to_upper()
+		assert_ne(TranslationServer.translate(key), key, "缺翻譯：%s" % key)
 
 
-## 鐵匠：平衡區段 refine。成功率在 (0, 1]，越高級越難（規格 S1.9-06 的 +1～+4 為 100%，數值可調）。
+## 鐵匠：平衡區段 refine。成功率在 (0, 1]，越高級越難；+1～+6 必須是 100%（M-29），一開始的上限不超過最高。
 func test_refine_data() -> void:
 	var config: Dictionary = GameData.get_balance_section("refine")
 	var max_refine: int = int(GameData.get_balance_section("gear").get("max_refine", 0))
 	var rates: Array = config.get("success_rates", [])
 	assert_eq(rates.size(), max_refine, "每一級都有成功率")
+	for level: int in range(1, 7):
+		assert_eq(float(rates[level - 1]), 1.0, "+%d 必成功（M-29）" % level)
+	var base_max: int = int(config.get("base_max_refine", 0))
+	assert_true(base_max >= 1 and base_max <= max_refine, "一開始的上限在 1～最高之間")
+	assert_false(str(config.get("unlock_max_refine_map", "")).is_empty(), "有放寬上限的條件")
 	for level: int in range(1, rates.size() + 1):
 		var rate: float = float(rates[level - 1])
 		assert_true(rate > 0.0 and rate <= 1.0, "+%d 的成功率在 (0, 1]" % level)

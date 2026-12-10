@@ -5,10 +5,12 @@ extends RefCounted
 ##
 ## - 分頁（S1.10-05）：武器、防具（武器以外的部位，含飾品）、全部。
 ## - 列出的裝備 = 這個角色看得到的、不是初始裝備的（初始裝備不可精煉）。別的角色穿著中的照樣列出但鎖定
-##   （碎掉時要改那個角色的檔案）；已到上限（平衡區段 gear.max_refine）的也鎖定。
+##   （碎掉時要改那個角色的檔案）；已到上限的也鎖定。
+## - 上限（M-25）：一開始是 平衡區段 refine.base_max_refine（+6）；帳號通關 refine.unlock_max_refine_map
+##   之後放寬到 gear.max_refine（+10）。超過上限的舊裝備照樣保留，只是不能再精煉。
 ## - 精煉到 n 級：成功率、礦石（Trader.ore_for_refine(n) 那一種）的個數、碎銀都看 平衡區段 refine
 ##   （03-formulas.md 第 17 節）。先扣礦石與碎銀，再擲成功率（成功失敗都要付）。
-## - 成功：精煉等級 +1。失敗（只有成功率 < 100% 的 +5 起會失敗）：裝備從倉庫永久消失，鑲在上面的卡片
+## - 成功：精煉等級 +1。失敗（只有成功率 < 100% 的 +7 起會失敗）：裝備從倉庫永久消失，鑲在上面的卡片
 ##   先卸下退回收藏（S1.9-06）。這個角色穿著時那一欄空出來；如果是武器（武器欄不能空），改穿這個角色的
 ##   初始武器。
 ## - 不能精煉時（DENY_*）什麼都不改，也不擲亂數。
@@ -70,9 +72,26 @@ static func from_game_data(gear_catalog: GearCatalog = null, ore_trader: Trader 
 	)
 
 
-## 精煉等級的上限（平衡區段 gear.max_refine）。
-func max_level() -> int:
+## 精煉等級的最高值（平衡區段 gear.max_refine；上限全部放寬時）。
+func top_level() -> int:
 	return int(catalog.config.get("max_refine", 0))
+
+
+## 這個帳號現在能精煉到的上限（見檔頭）。
+func max_level(account: Dictionary) -> int:
+	return top_level() if is_unlocked(account) else base_level()
+
+
+## 一開始的上限（不超過 top_level）。
+func base_level() -> int:
+	return mini(int(config.get("base_max_refine", top_level())), top_level())
+
+
+## 帳號是否已通關放寬上限的地圖。
+func is_unlocked(account: Dictionary) -> bool:
+	var cleared: Variant = account.get(Achievements.KEY_CLEARED, [])
+	var map_id: String = str(config.get("unlock_max_refine_map", ""))
+	return not map_id.is_empty() and cleared is Array and (cleared as Array).has(map_id)
 
 
 # ---- 清單 ----
@@ -113,10 +132,10 @@ func items(
 
 
 ## 這件裝備為什麼不能選（LOCK_NONE = 可以精煉，費用另外檢查）。worn_by_others：別的角色穿著中的 uid（鍵）。
-func lock_reason(item: Dictionary, worn_by_others: Dictionary = {}) -> String:
+func lock_reason(item: Dictionary, account: Dictionary, worn_by_others: Dictionary = {}) -> String:
 	if worn_by_others.has(int(item.get(GearItem.KEY_UID, 0))):
 		return LOCK_WORN_BY_OTHER
-	if GearItem.refine(item) >= max_level():
+	if GearItem.refine(item) >= max_level(account):
 		return LOCK_MAX
 	return LOCK_NONE
 
@@ -134,20 +153,20 @@ func success_rate(item: Dictionary) -> float:
 
 
 func rate_for(level: int) -> float:
-	if level > max_level():
+	if level > top_level():
 		return 0.0
 	return Formulas.refine_success_rate(level, config.get("success_rates", []))
 
 
-## 失敗會不會碎掉（= 有可能失敗；S1.9-06：+5 起）。
+## 失敗會不會碎掉（= 有可能失敗；M-29：+7 起）。
 func can_fail(item: Dictionary) -> bool:
 	return success_rate(item) < 1.0
 
 
-## 一定成功的最高等級：從 +1 起連續成功率 100% 的最後一級（S1.9-06：+4；沒有時 0）。
+## 一定成功的最高等級：從 +1 起連續成功率 100% 的最後一級（M-29：+6；沒有時 0）。
 func safe_level() -> int:
 	var level: int = 0
-	while level < max_level() and rate_for(level + 1) >= 1.0:
+	while level < top_level() and rate_for(level + 1) >= 1.0:
 		level += 1
 	return level
 
@@ -168,7 +187,7 @@ func silver_cost(item: Dictionary) -> int:
 ## 成功後的樣子（複本；不改原本的裝備）。
 func preview(item: Dictionary) -> Dictionary:
 	var copy: Dictionary = item.duplicate(true)
-	copy[GearItem.KEY_REFINE] = mini(target_level(item), max_level())
+	copy[GearItem.KEY_REFINE] = mini(target_level(item), top_level())
 	return copy
 
 
@@ -191,7 +210,7 @@ func check_refine(account: Dictionary, uid: int, worn_by_others: Dictionary = {}
 		return DENY_MISSING
 	if GearItem.is_starter(item):
 		return DENY_STARTER
-	var lock: String = lock_reason(item, worn_by_others)
+	var lock: String = lock_reason(item, account, worn_by_others)
 	if lock != LOCK_NONE:
 		return DENY_MAX if lock == LOCK_MAX else DENY_LOCKED
 	return _check_cost(account, item)

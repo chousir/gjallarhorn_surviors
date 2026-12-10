@@ -8,10 +8,13 @@ extends AutoTestScenario
 ## 3. 標記：點鐵盔、點渡鴉卡三下（3 張）再右鍵一下（2 張）、點鎖定的初始長劍（不會標記）→ 截圖。
 ## 4. 一鍵標記低於稀有（鐵靴），再點護符 → 販賣 → 確認視窗列出會卸下放回收藏的渡鴉卡 → 截圖。
 ## 5. 確定 → 碎銀與印記加上、三件裝備從倉庫移除、渡鴉卡收藏 3 − 2 + 1 = 2、左上的碎銀更新 → 截圖。
-## 6. 購買頁：沼鐵礦 ×1、×10（碎銀不足的按鈕停用）→ 截圖。
-## 7. Esc 關閉 → 帳號檔已存（碎銀、印記、礦石、倉庫、收藏）。
+## 6. 補 1000 碎銀 → 購買頁：只列 T1、T2（T3、T4 不賣）；粗鍛灰燼礦 ×1、×10；深淵赤鐵礦每天限購 1 個
+##    （×10 停用，買 1 個之後停用、寫出今天還能買 0 個）→ 截圖。
+## 7. Esc 關閉 → 帳號檔已存（碎銀、印記、礦石、當天的購買紀錄、倉庫、收藏）。
 ## 存檔放在 user://autotest_save/trader_sell，每次先清空。
 
+## 購買頁之前補的碎銀（買得起 T1 ×11 與一個 T2）。
+const BUY_SILVER: int = 1000
 const SAVE_ROOT: String = "user://autotest_save/trader_sell"
 const SETTLE_FRAMES: int = 3
 const NAME: String = "芙蕾雅行商"
@@ -220,30 +223,40 @@ func _sold() -> void:
 
 func _buy_ores() -> void:
 	var panel: TraderPanel = _panel()
+	var account: Dictionary = SaveManager.account()
+	# 賣完的碎銀買不起 T2，先補一些（購買頁切過去時會重新整理）。
+	account["silver"] = int(account["silver"]) + BUY_SILVER
 	await _click(panel.page_buttons[TraderPanel.PAGE_BUY])
 	check(panel.buy_page.visible and not panel.sell_page.visible, "購買頁")
 	var trader: Trader = _hub.trader
-	var ore_id: String = trader.ore_ids()[0]
-	var price: int = trader.ore_price(ore_id)
-	var account: Dictionary = SaveManager.account()
+	check_equal(panel.buy_buttons.size(), trader.ore_ids(true).size() * 2, "只列行商有賣的礦石")
+	for ore_id: String in trader.ore_ids():
+		check_equal(
+			panel.buy_buttons.has(ore_id + ":1"),
+			OreSale.is_for_sale(trader.ore(ore_id)),
+			"%s 列不列" % ore_id
+		)
+	var ore_id: String = trader.ore_ids(true)[0]
 	await _click(panel.buy_buttons[ore_id + ":1"])
 	check_equal(Trader.ore_count(account, ore_id), 1, "買 1 個")
-	var silver: int = int(account["silver"])
-	var bulk: Button = panel.buy_buttons[ore_id + ":bulk"]
-	if silver >= price * trader.bulk_count():
-		await _click(bulk)
-		check_equal(Trader.ore_count(account, ore_id), 1 + trader.bulk_count(), "買 10 個")
-	else:
-		check(bulk.disabled, "碎銀不足時 ×10 停用")
-	_expected_silver = int(account["silver"])
-	var priciest: String = trader.ore_ids()[trader.ore_ids().size() - 1]
+	await _click(panel.buy_buttons[ore_id + ":bulk"])
+	check_equal(Trader.ore_count(account, ore_id), 1 + trader.bulk_count(), "買 10 個")
+	var limited: String = "ore_star_iron"
+	check_equal(OreSale.daily_limit(trader.ore(limited)), 1, "深淵赤鐵礦每天 1 個")
+	check(panel.buy_buttons[limited + ":bulk"].disabled, "限購的 ×10 停用")
 	check(
-		(
-			panel.buy_buttons[priciest + ":bulk"].disabled
-			== (_expected_silver < trader.ore_price(priciest) * 10)
-		),
-		"最貴的礦石 ×10 依碎銀停用"
+		panel.ore_desc_labels[limited].text.contains(tr("UI_TRADER_ORE_DAILY") % [1, 1]),
+		"寫出今天還能買 1 個"
 	)
+	await _click(panel.buy_buttons[limited + ":1"])
+	check_equal(Trader.ore_count(account, limited), 1, "買到深淵赤鐵礦")
+	check(panel.buy_buttons[limited + ":1"].disabled, "今天買完了：停用")
+	check(
+		panel.ore_desc_labels[limited].text.contains(tr("UI_TRADER_ORE_DAILY") % [1, 0]),
+		"寫出今天還能買 0 個"
+	)
+	check_equal(trader.buy(account, limited, 1), Trader.DENY_DAILY, "同一天再買被擋")
+	_expected_silver = int(account["silver"])
 	await wait_seconds(0.2)
 	await screenshot("05_buy")
 
@@ -259,7 +272,8 @@ func _saved() -> void:
 	var trader: Trader = _hub.trader
 	check_equal(int(account["silver"]), _expected_silver, "帳號檔：碎銀")
 	check_equal(int(account["marks"]), _expected_marks, "帳號檔：盟約印記")
-	check(Trader.ore_count(account, trader.ore_ids()[0]) >= 1, "帳號檔：礦石")
+	check_equal(Trader.ore_count(account, trader.ore_ids(true)[0]), 11, "帳號檔：T1 礦石")
+	check_equal(OreSale.bought_on(account, "ore_star_iron", OreSale.today()), 1, "帳號檔：今天買了 1 個 T2")
 	check(GearLoadout.find(account, _uids["amulet"]).is_empty(), "帳號檔：護符已賣")
 	check_equal(int(account["cards"].get(RAVEN, 0)), 2, "帳號檔：渡鴉卡 2")
 

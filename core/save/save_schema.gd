@@ -10,7 +10,7 @@ const KIND_CHARACTER: String = "character"
 ## 帳號檔第 2 版：卡片依部位限制，鑲在不允許部位的卡退回收藏。第 3 版：怪物換血（D-25）的怪物 ID
 ## （卡片、紀錄、首殺成就；SaveMigrator.ROSTER_6J）。第 4 版：長矛、符文書刪除並退款（D-27）。
 ## 角色檔第 2 版：天賦配置版本 talent_layout。
-const ACCOUNT_VERSION: int = 5
+const ACCOUNT_VERSION: int = 6
 const CHARACTER_VERSION: int = 2
 const VERSION_KEY: String = "version"
 ## 角色檔的天賦配置版本（和 data/talents/rules.json 的 layouts[職業] 比對，見 SaveRepository）。
@@ -32,6 +32,10 @@ const ACCOUNT_FIELDS: Dictionary = {
 	"cards": {},
 	## 精煉礦石（向行商購買、精煉時消耗）：礦石 ID → 個數。
 	"ores": {},
+	## 行商每日限購（OreSale）：紀錄的日期（YYYY-MM-DD，本機日期）與那天買的個數（礦石 ID → 個數）。
+	## 新欄位，讀檔時補上。
+	"daily_purchase_date": "",
+	"daily_purchases": {},
 	## 寵物（PetKeeper）：每隻 {id, intimacy, accessory（已買配件）, equipped（穿著配件）, evolved}。
 	## 用 PetKeeper 讀寫（會整理型別）。
 	"pets": [],
@@ -92,6 +96,7 @@ const INT_MAP_FIELDS: PackedStringArray = [
 	"privilege_levels",
 	"cards",
 	"ores",
+	"daily_purchases",
 	"achievements",
 	"records",
 	"attributes",

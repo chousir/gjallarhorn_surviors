@@ -2,34 +2,47 @@
 	"ores": [
 		{
 			"id": "ore_bog_iron",
-			"name": "沼鐵礦",
-			"desc": "從沼澤淤泥裡淘洗出的鐵砂，鐵匠用來做最初幾道鍛打。",
+			"name": "粗鍛灰燼礦",
+			"desc": "灰燼邊疆的焦土裡淘出的粗礦，鐵匠用來做最初幾道鍛打。",
 			"price": 20,
 			"refine_min": 1,
 			"refine_max": 4
 		},
 		{
 			"id": "ore_star_iron",
-			"name": "星隕鐵",
-			"desc": "從天外墜落的隕鐵，質地堅硬，經得起更深的鍛打。",
-			"price": 80,
+			"name": "深淵赤鐵礦",
+			"desc": "尼達維勒深處的赤色鐵礦，經得起更深的鍛打。行商每天只肯讓出一塊。",
+			"price": 350,
+			"daily_limit": 1,
 			"refine_min": 5,
-			"refine_max": 7
+			"refine_max": 6
 		},
 		{
-			"id": "ore_rune_steel",
-			"name": "符文鋼錠",
-			"desc": "侏儒以符文淬煉的鋼錠，只用在最頂尖的精煉。",
-			"price": 250,
-			"refine_min": 8,
+			"id": "ore_thunder_giant",
+			"name": "雷紋巨人礦",
+			"desc": "巨人骨脈裡長出的礦石，帶著雷紋，只有更遠的戰場才找得到。",
+			"price": 0,
+			"for_sale": false,
+			"refine_min": 7,
+			"refine_max": 8
+		},
+		{
+			"id": "ore_void_relic",
+			"name": "星淵神骸礦",
+			"desc": "從星淵墜落的神骸結晶，只用在最頂尖的精煉。",
+			"price": 0,
+			"for_sale": false,
+			"refine_min": 9,
 			"refine_max": 10
 		}
 	],
 	"balance": {
 		"refine": {
-			"success_rates": [1.0, 1.0, 1.0, 1.0, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1],
+			"success_rates": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.4, 0.3, 0.2, 0.1],
 			"ores_by_level": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-			"silver_by_level": [10, 15, 20, 25, 50, 75, 100, 150, 200, 300]
+			"silver_by_level": [20, 30, 40, 50, 120, 180, 600, 1000, 1800, 3000],
+			"base_max_refine": 6,
+			"unlock_max_refine_map": "map_gallehus_vault"
 		}
 	}
 }
