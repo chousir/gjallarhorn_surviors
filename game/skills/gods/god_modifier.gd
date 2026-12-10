@@ -1,7 +1,8 @@
 class_name GodModifier
 extends RefCounted
 ## 神祇（S1.6-05～07）：掛在一個技能上、改變它運作方式的「技能修飾器」（04-architecture.md 第 7 節）。
-## 資料在 data/draft/gods.json：每個數值是 [基礎, 每精煉一層的增加]，value(key) = 基礎 + 增加 × 精煉層數。
+## 資料在 data/draft/gods.json：每個數值是 [基礎, 每精煉一層的增加]，value(key) = 基礎 + 增加 × 精煉層數；
+## 資料的 caps 可以給某個數值上限（尤彌爾的脈動次數）。
 ##
 ## 掛點（都由 Battle／SkillCaster 呼叫，沒有神祇時完全不呼叫，所以既有的戰鬥不受影響）：
 ## - param_scale／param_add／multiplier_scale：SkillInstance.param() 與 multiplier() 讀到的值（資料的
@@ -12,7 +13,7 @@ extends RefCounted
 ##   神祇自己造成的傷害、爆炸等追加傷害都在這之後才加進 hits，所以不會再觸發 on_hit。
 ## - on_player_hit：怪物打玩家的每一下（含被迴避的），enemy 是出手的怪物索引。
 ## - on_player_damaged：玩家實際被扣 HP 的每一下（目前沒有神祇用到）。
-## - step：延遲的效果（燃燒地面、第二次爆炸、脈動）。延遲效果只存位置與時間，不存怪物索引。
+## - step：延遲的效果（第二次爆炸、脈動）。延遲效果只存位置與時間，不存怪物索引。
 ## 神祇造成的傷害都記在原技能的名下（傷害統計與 tooltip 不必新增來源）。不依賴場景樹。
 
 const EFFECT_PARAMS: String = "params"
@@ -34,22 +35,14 @@ static func create(god_data: Dictionary) -> GodModifier:
 	match str(god_data.get("effect", "")):
 		EFFECT_PARAMS, EFFECT_CRIT:
 			god = GodModifier.new()
-		"burning_ground":
-			god = GodBurningGround.new()
-		"nth_hit_shock":
-			god = GodNthHitShock.new()
 		"reflect":
 			god = GodReflect.new()
 		"low_hp_frenzy":
 			god = GodLowHpFrenzy.new()
 		"second_blast":
 			god = GodSecondBlast.new()
-		"shatter":
-			god = GodShatter.new()
 		"pulse":
 			god = GodPulse.new()
-		"chain":
-			god = GodChain.new()
 	if god != null:
 		god.data = god_data
 		god.id = str(god_data.get("id", ""))
@@ -69,7 +62,11 @@ func value(key: String) -> float:
 		return 0.0
 	var pair: Array = entry
 	var per_refine: float = float(pair[1]) if pair.size() > 1 else 0.0
-	return float(pair[0]) + per_refine * refine
+	var amount: float = float(pair[0]) + per_refine * refine
+	var caps: Variant = data.get("caps", {})
+	if caps is Dictionary and (caps as Dictionary).has(key):
+		amount = minf(amount, float((caps as Dictionary)[key]))
+	return amount
 
 
 # ---- 參數修飾 ----
@@ -188,6 +185,6 @@ static func name_of(god_id: String) -> String:
 	return TranslationServer.translate("GOD_%s_NAME" % god_id.to_upper())
 
 
-## 這位神祇的技能實例（普攻的神祇回傳 null）。
+## 這位神祇的技能實例（本局還沒學會時回傳 null）。
 func skill_of(battle: Battle) -> SkillInstance:
 	return battle.skills.get_skill(skill_id)

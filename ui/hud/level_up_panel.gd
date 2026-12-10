@@ -364,26 +364,13 @@ static func describe_god(card: DraftCard, target: Battle) -> Dictionary:
 	}
 
 
-## 一般神祇卡：效果寫這張卡的詞條與數值；這個詞條已經拿過時附上選了之後的合計。
+## 一般神祇卡（M-38）：同雙效神祇卡，副標是對應的素質。
 static func describe_blessing(card: DraftCard, target: Battle) -> Dictionary:
+	var result: Dictionary = describe_fortune(card, target)
 	var data: Dictionary = target.god_table.get(card.item_id, {})
-	var affix: Dictionary = RunBlessings.affix_of(data, card.affix_id)
-	var body: String = ItemText.effect_line(affix, card.value)
-	var total: float = target.blessings.total_of(card.item_id, card.affix_id)
-	if total > 0.0:
-		body += "\n" + _tr("UI_CHEST_TOTAL") % ItemText.effect_line(affix, total + card.value)
 	var attribute: String = str(data.get("attribute", ""))
-	var warning: String = swap_warning(target, card.item_id)
-	var badge: String = _tr("UI_CARD_UPGRADE_BADGE") if card.upgrade else _tr("UI_CARD_NEW")
-	return {
-		"kind": _tr("UI_CARD_KIND_GOD"),
-		"badge": _tr("UI_GOD_SWAP_BADGE") if not warning.is_empty() else badge,
-		"warning": warning,
-		"name": GodModifier.name_of(card.item_id),
-		"subtitle": _tr("UI_GOD_DOMAIN") % _tr("ITEM_STAT_%s" % attribute.to_upper()),
-		"body": body,
-		"quality": _tr(QUALITY_KEYS[clampi(card.quality, 0, QUALITY_KEYS.size() - 1)]),
-	}
+	result["subtitle"] = _tr("UI_GOD_DOMAIN") % _tr("ITEM_STAT_%s" % attribute.to_upper())
+	return result
 
 
 ## 雙效神祇卡（SX-30）：效果每個詞條一行（兩個同時給）；拿過時每行後面附上選了之後的合計。
@@ -500,7 +487,8 @@ func _build_card(index: int, card: DraftCard, texts: Dictionary) -> Button:
 		content.add_child(traits_label)
 	content.add_child(HSeparator.new())
 	var body: Label = _label(FONT_SIZE, str(texts["body"]))
-	body.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	# 依斷詞規則換行：中文照字斷，數字（「+27.5%」）不會從中間斷開。
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(CARD_SIZE.x - 60.0, 0.0)
 	content.add_child(body)
 	var warning: String = str(texts.get("warning", ""))

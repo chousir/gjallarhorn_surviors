@@ -120,17 +120,19 @@ static func set_single_skill(battle: Battle, skill_id: String, level: int) -> bo
 	return true
 
 
-## 換成只有 god_id 這一位神祇（空字串 = 沒有）。轉化神祇：精煉 refine 層。一般神祇：每一層把每個
-## 詞條以最大值加一次（refine 0 當作 1 層）。回傳是否成功。
+## 換成只有 god_id 這一位神祇（空字串 = 沒有）。轉化神祇：精煉 refine 層。一般神祇：每一層加一張
+## 全部詞條都是最大值的卡（refine 0 當作 1 層）。回傳是否成功。
 static func set_god(battle: Battle, god_id: String, refine: int) -> bool:
 	GodSlot.clear(battle)
 	if god_id.is_empty():
 		return false
 	var data: Dictionary = battle.god_table.get(god_id, {})
 	if RunBlessings.is_blessing(data):
+		var best: Array[float] = []
+		for affix: Dictionary in RunBlessings.affixes_of(data):
+			best.append(float(affix.get("max", 0.0)))
 		for layer: int in maxi(1, refine):
-			for affix: Dictionary in RunBlessings.affixes_of(data):
-				battle.blessings.add(data, str(affix["stat"]), float(affix.get("max", 0.0)))
+			battle.blessings.add_all(data, best)
 		battle.blessings.apply_to(battle.stats.block, god_id)
 		battle.refresh_stats()
 		return true

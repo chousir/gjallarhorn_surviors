@@ -7,33 +7,32 @@
 			"skill": "sw_bash",
 			"class": "swordsman",
 			"effect": "crit",
-			"values": {"crit_bonus": [0.25, 0.025], "crit_damage_bonus": [0.5, 0.05]},
+			"values": {"crit_bonus": [0.1, 0.05], "crit_damage_bonus": [0.3, 0.1]},
 			"text": [["crit_bonus", "percent"], ["crit_damage_bonus", "percent"]]
 		},
 		{
 			"id": "god_surtr",
 			"name": "蘇爾特（焚世者）",
-			"desc": "留下燃燒地面 %s 秒，每 %s 秒造成 %s%% 傷害。",
-			"skill": "sw_flame_burst",
+			"desc": "嗜血連斬多斬 %s 下，傷害 %s%%。",
+			"skill": "sw_blood_flurry",
 			"class": "swordsman",
-			"effect": "burning_ground",
-			"values": {
-				"radius_ratio": [0.8, 0.0],
-				"duration": [3.0, 0.3],
-				"tick_interval": [0.5, 0.0],
-				"damage_ratio": [0.25, 0.025]
-			},
-			"text": [["duration", "number"], ["tick_interval", "number"], ["damage_ratio", "percent"]]
+			"effect": "params",
+			"values": {"hits_add": [2.0, 0.0], "damage_scale": [1.0, 0.2]},
+			"text": [["hits_add", "int"], ["damage_scale", "percent"]],
+			"param_add": {"hits": "hits_add"},
+			"multiplier_value": "damage_scale"
 		},
 		{
 			"id": "god_vidar",
 			"name": "維達（沉默復仇者）",
-			"desc": "每第 %s 下揮砍震擊周圍 %s 公尺，傷害 %s%%。",
-			"skill": "sw_basic",
+			"desc": "盾擊的震擊半徑 +%s 公尺（基礎 2.5），傷害 %s%%。",
+			"skill": "sw_shield_slam",
 			"class": "swordsman",
-			"effect": "nth_hit_shock",
-			"values": {"every": [4.0, 0.0], "radius": [2.5, 0.1], "damage_ratio": [1.0, 0.1]},
-			"text": [["every", "int"], ["radius", "number"], ["damage_ratio", "percent"]]
+			"effect": "params",
+			"values": {"shock_add": [1.5, 0.4], "damage_scale": [1.0, 0.25]},
+			"text": [["shock_add", "number"], ["damage_scale", "percent"]],
+			"param_add": {"shock_radius": "shock_add"},
+			"multiplier_value": "damage_scale"
 		},
 		{
 			"id": "god_ullr",
@@ -55,7 +54,7 @@
 			"skill": "sw_provoke",
 			"class": "swordsman",
 			"effect": "reflect",
-			"values": {"damage_ratio": [1.5, 0.15]},
+			"values": {"damage_ratio": [0.3, 0.3]},
 			"text": [["damage_ratio", "percent"]]
 		},
 		{
@@ -65,39 +64,44 @@
 			"skill": "sw_whirlwind",
 			"class": "swordsman",
 			"effect": "low_hp_frenzy",
-			"values": {"hp_threshold": [0.5, 0.0], "area_scale": [1.5, 0.05], "lifesteal": [0.015, 0.0015]},
+			"values": {"hp_threshold": [0.5, 0.0], "area_scale": [1.25, 0.08], "lifesteal": [0.015, 0.003]},
 			"text": [["hp_threshold", "percent"], ["area_scale", "percent"], ["lifesteal", "percent"]]
 		},
 		{
 			"id": "god_loki",
 			"name": "洛基（詭計之神）",
-			"desc": "環繞火焰數量 ×%s，大小 %s%%。",
+			"desc": "環繞火焰多 %s 個，大小 %s%%、傷害 %s%%。",
 			"skill": "mg_fire_orbit",
 			"class": "mage",
 			"effect": "params",
-			"values": {"count_scale": [2.0, 0.0], "radius_scale": [0.6, 0.04]},
-			"text": [["count_scale", "int"], ["radius_scale", "percent"]],
-			"param_scale": {"count": "count_scale", "radius": "radius_scale"}
+			"values": {"count_add": [2.0, 0.0], "radius_scale": [1.0, 0.1], "damage_scale": [1.0, 0.1]},
+			"text": [["count_add", "int"], ["radius_scale", "percent"], ["damage_scale", "percent"]],
+			"param_add": {"count": "count_add"},
+			"param_scale": {"radius": "radius_scale"},
+			"multiplier_value": "damage_scale"
 		},
 		{
 			"id": "god_baldr",
 			"name": "巴德爾（光明）",
-			"desc": "命中 %s 秒後原地再爆炸，傷害 %s%%。",
+			"desc": "火球術傷害 %s%%；命中 %s 秒後原地再爆炸，傷害 %s%%。",
 			"skill": "mg_fire_ball",
 			"class": "mage",
 			"effect": "second_blast",
-			"values": {"delay": [0.5, 0.0], "damage_ratio": [0.6, 0.06]},
-			"text": [["delay", "number"], ["damage_ratio", "percent"]]
+			"values": {"delay": [0.5, 0.0], "damage_ratio": [0.6, 0.12], "damage_scale": [1.0, 0.2]},
+			"text": [["damage_scale", "percent"], ["delay", "number"], ["damage_ratio", "percent"]],
+			"multiplier_value": "damage_scale"
 		},
 		{
 			"id": "god_skadi",
 			"name": "絲卡蒂（凜冬女神）",
-			"desc": "擊殺減速或凍結的敵人時碎裂 %s 公尺，傷害 %s%%。",
+			"desc": "暴風雪範圍 %s%%、傷害 %s%%。",
 			"skill": "mg_blizzard",
 			"class": "mage",
-			"effect": "shatter",
-			"values": {"radius": [2.5, 0.1], "damage_ratio": [0.8, 0.08]},
-			"text": [["radius", "number"], ["damage_ratio", "percent"]]
+			"effect": "params",
+			"values": {"radius_scale": [1.1, 0.1], "damage_scale": [1.15, 0.15]},
+			"text": [["radius_scale", "percent"], ["damage_scale", "percent"]],
+			"param_scale": {"radius": "radius_scale"},
+			"multiplier_value": "damage_scale"
 		},
 		{
 			"id": "god_ymir",
@@ -106,8 +110,9 @@
 			"skill": "mg_frost_nova",
 			"class": "mage",
 			"effect": "pulse",
-			"values": {"pulses": [2.0, 0.0], "interval": [0.6, 0.0], "damage_ratio": [0.6, 0.06]},
-			"text": [["pulses", "int"], ["interval", "number"], ["damage_ratio", "percent"]]
+			"values": {"pulses": [2.0, 1.0], "interval": [0.6, 0.0], "damage_ratio": [0.6, 0.12]},
+			"text": [["pulses", "int"], ["interval", "number"], ["damage_ratio", "percent"]],
+			"caps": {"pulses": 10.0}
 		},
 		{
 			"id": "god_odin",
@@ -116,7 +121,7 @@
 			"skill": "mg_einherjar_bolts",
 			"class": "mage",
 			"effect": "params",
-			"values": {"count_add": [3.0, 0.0], "turn_scale": [1.5, 0.0], "damage_scale": [1.0, 0.08]},
+			"values": {"count_add": [2.0, 0.0], "turn_scale": [1.5, 0.0], "damage_scale": [1.0, 0.08]},
 			"text": [["count_add", "int"], ["damage_scale", "percent"]],
 			"param_add": {"count": "count_add"},
 			"param_scale": {"turn_rate": "turn_scale"},
@@ -125,12 +130,14 @@
 		{
 			"id": "god_thor",
 			"name": "索爾（雷神）",
-			"desc": "每道落雷再連鎖 %s 個敵人，傷害 %s%%。",
+			"desc": "雷霆風暴範圍 %s%%、傷害 %s%%。",
 			"skill": "mg_thunderstorm",
 			"class": "mage",
-			"effect": "chain",
-			"values": {"targets": [2.0, 0.0], "radius": [4.0, 0.0], "damage_ratio": [0.5, 0.05]},
-			"text": [["targets", "int"], ["damage_ratio", "percent"]]
+			"effect": "params",
+			"values": {"radius_scale": [1.1, 0.1], "damage_scale": [1.1, 0.1]},
+			"text": [["radius_scale", "percent"], ["damage_scale", "percent"]],
+			"param_scale": {"radius": "radius_scale"},
+			"multiplier_value": "damage_scale"
 		},
 		{
 			"id": "god_modi",

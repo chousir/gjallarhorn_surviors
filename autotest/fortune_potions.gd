@@ -1,6 +1,6 @@
 extends AutoTestScenario
 ## fortune_potions：雙效神祇（SX-30）與限時藥水（SX-31）。
-## 1. 現行資料的寶箱卡池抽得到雙效神祇；為了截圖把三張固定成尼約德（稀有）、芙拉（傳說）、摩迪 STR：
+## 1. 現行資料的寶箱卡池抽得到雙效神祇；為了截圖把三張固定成尼約德（稀有）、芙拉（傳說）、摩迪：
 ##    雙效卡寫「雙效神祇」與兩行效果（截圖）。
 ## 2. 按 1 選尼約德：發現率與碎銀同時增加、神祇列出現「尼約德 ×1」，tooltip 列兩個詞條（截圖）。
 ## 3. 災主死亡（100%）在 4 公尺外掉一瓶藥水（地上的菱形，截圖）；磁鐵吸過來撿到：增益列出現藥水名稱與
@@ -49,11 +49,13 @@ func _fortune_card(god_id: String, quality: int) -> DraftCard:
 	return card
 
 
-func _blessing_card(god_id: String, stat: String, quality: int) -> DraftCard:
-	var affix: Dictionary = RunBlessings.affix_of(GameData.gods[god_id], stat)
-	var card: DraftCard = DraftCard.blessing(god_id, stat, false, 1.0)
+func _blessing_card(god_id: String, quality: int) -> DraftCard:
+	var card: DraftCard = DraftCard.blessing(god_id, false, 1.0)
 	card.quality = quality
-	card.value = Formulas.quality_value(float(affix["min"]), float(affix["max"]), quality)
+	for affix: Dictionary in RunBlessings.affixes_of(GameData.gods[god_id]):
+		card.values.append(
+			Formulas.quality_value(float(affix["min"]), float(affix["max"]), quality)
+		)
 	return card
 
 
@@ -78,7 +80,7 @@ func _fortune_chest() -> void:
 	var cards: Array[DraftCard] = [
 		_fortune_card("god_njord", 2),
 		_fortune_card("god_fulla", 4),
-		_blessing_card("god_modi", "str", 1),
+		_blessing_card("god_modi", 1),
 	]
 	_battle.chest_cards = cards
 	_panel.visible = false

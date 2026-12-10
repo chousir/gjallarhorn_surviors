@@ -636,7 +636,7 @@ data/combat/elements.json：七屬性與八種族（SX-38）。怪物、怪物�
 
 ### 神祇
 
-data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神祇（kind = blessing，給素質與傷害加成）與雙效神祇（kind = fortune，發現率／經驗／碎銀擇二）；三類在寶箱卡池共用 balance.gods.chest_weight_total。一局只能有一位（SX-07）。
+data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神祇（kind = blessing，一張卡同時給素質與戰鬥數值，M-38）與雙效神祇（kind = fortune，發現率／經驗／碎銀擇二）；三類在寶箱卡池共用 balance.gods.chest_weight_total。一局只能有一位（SX-07）。
 
 - 資料檔：`data/draft/gods.json`；schema：`docs/schema/gods.schema.json`
 - 規格：S1.6-05～S1.6-07、SX-07
@@ -647,18 +647,19 @@ data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神
 | `gods[].id` | 字串 | 神祇 ID（god_）。 |  |  |  |  |
 | `gods[].name` | 字串 | 顯示名稱（同步到翻譯表）。 |  |  |  |  |
 | `gods[].desc` | 字串 | 說明（%s 依序填 text 的數值；同步到翻譯表）。 |  |  |  |  |
-| `gods[].kind` | 選項 | 種類：blessing = 一般神祇（一張卡一個詞條）；fortune = 雙效神祇（一張卡同時給全部詞條，SX-30）；沒有 = 轉化神祇。 |  | `blessing`、`fortune` |  |  |
+| `gods[].kind` | 選項 | 種類：blessing = 一般神祇（一張卡同時給素質與戰鬥數值，M-38）；fortune = 雙效神祇（一張卡同時給經濟／成長兩項，SX-30）；兩者都是一張卡給全部詞條。沒有 = 轉化神祇。 |  | `blessing`、`fortune` |  |  |
 | `gods[].skill` | 字串 | 轉化神祇：轉化的技能 ID。 |  |  |  |  |
 | `gods[].class` | 選項 | 轉化神祇：職業。 |  | `swordsman`、`mage` |  |  |
 | `gods[].classes` | 陣列 | 一般神祇：出現在哪些職業。 |  |  |  |  |
-| `gods[].effect` | 選項 | 轉化神祇的效果種類（game/gods/ 的腳本）。 |  | `crit`、`burning_ground`、`nth_hit_shock`、`params`、`reflect`、`low_hp_frenzy`、`second_blast`、`shatter`、`pulse`、`chain` |  |  |
+| `gods[].effect` | 選項 | 轉化神祇的效果種類（game/gods/ 的腳本）。 |  | `crit`、`params`、`reflect`、`low_hp_frenzy`、`second_blast`、`pulse` |  |  |
 | `gods[].values` | 物件 | 效果的數值：名稱 → [基礎值, 每精煉 +n]。 |  |  | 基礎值決定拿到時的強度，第二個數字決定精煉（重複拿到）的成長。 |  |
 | `gods[].text` | 陣列 | 說明文字依序要填的數值：[values 的名稱, 格式]；格式 percent、number、int。 |  |  |  |  |
+| `gods[].caps` | 物件 | values 的上限：名稱 → 上限（精煉再多也不超過；尤彌爾的脈動次數）。 |  |  |  |  |
 | `gods[].param_add` | 物件 | effect = params：技能參數 → 加上哪個 values。 |  |  |  |  |
 | `gods[].param_scale` | 物件 | effect = params：技能參數 → 乘上哪個 values。 |  |  |  |  |
-| `gods[].multiplier_value` | 字串 | effect = params：技能倍率乘上哪個 values。 |  |  |  |  |
+| `gods[].multiplier_value` | 字串 | 技能倍率乘上哪個 values（params 與巴德爾）。 |  |  |  |  |
 | `gods[].attribute` | 選項 | 一般神祇：對應的素質（卡面與分類用）。 |  | `str`、`agi`、`vit`、`int`、`dex`、`luk` |  |  |
-| `gods[].affixes` | 陣列 | 一般神祇與雙效神祇的詞條：依品質在 min～max 取值（一般神祇一張卡一個，雙效神祇一張卡全部）。 |  |  |  |  |
+| `gods[].affixes` | 陣列 | 一般神祇與雙效神祇的詞條：依品質在 min～max 取值，一張卡同時給全部詞條（同一個品質）。 |  |  |  |  |
 | `gods[].affixes[].stat` | 字串 | 加成的數值（StatIds）。 |  |  |  |  |
 | `gods[].affixes[].min` | 數字 | 普通品質的值。 |  |  |  |  |
 | `gods[].affixes[].max` | 數字 | 傳說品質的值。 |  |  |  |  |

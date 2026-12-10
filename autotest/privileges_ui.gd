@@ -142,6 +142,7 @@ func _reroll_and_banish() -> void:
 
 func _swap_god() -> void:
 	_arena.debug_panel.learn("sw_bash")
+	_arena.debug_panel.learn("sw_shield_slam")
 	_battle.add_god("god_tyr")
 	_battle.add_god("god_tyr")
 	_battle.add_god("god_tyr")

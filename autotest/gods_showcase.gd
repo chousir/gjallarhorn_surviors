@@ -1,7 +1,8 @@
 extends AutoTestScenario
 ## gods_showcase：神祇（S1.6-05～07、SX-07）。
-## 1. 劍士學會狂擊後開寶箱（道具表清空、神祇表只留轉化神祇；一般神祇在 blessings_ui）：兩張「神祇」卡（提爾、維達），傳說品質（截圖）；
-##    選提爾後再開一個寶箱：只剩一張「精煉」卡（SX-07，截圖）；選了精煉 1。tooltip 有神祇那一行。
+## 1. 劍士學會狂擊後開寶箱（道具表清空、神祇表只留轉化神祇；一般神祇在 blessings_ui）：一張「神祇」卡（提爾；
+##    普攻沒有神祇，M-12），傳說品質（截圖）；選提爾後再開一個寶箱：只剩一張「精煉」卡（SX-07，截圖）；
+##    選了精煉 1。tooltip 有神祇那一行。
 ## 2. 每位已實作的神祇各一段：清掉技能與怪、學會對應技能、掛上神祇、在周圍放假人，等效果出現後截圖，
 ##    並檢查效果確實發生（各神祇的計數或傷害）。劍士 6 位，接著重新開始換魔法師 6 位。
 
@@ -70,9 +71,7 @@ func _chest_cards() -> void:
 	for card: DraftCard in DraftPool.god_candidates(_battle.draft_context()):
 		ids.append(card.item_id)
 	ids.sort()
-	check_equal(ids, PackedStringArray(["god_tyr", "god_vidar"]), "卡池只有已擁有技能（狂擊、揮砍）的神祇")
-	# 每箱最多一張神祇卡（SX-07）：放逐維達，讓這個寶箱出的是提爾。
-	_battle.privileges.banished = PackedStringArray(["god_vidar"])
+	check_equal(ids, PackedStringArray(["god_tyr"]), "卡池只有已擁有技能（狂擊）的神祇；揮砍沒有神祇")
 	_battle.silver = 200.0
 	_battle.chests.place(_player() + Vector2(0.6, 0.0))
 	await wait_frames(3)
@@ -82,7 +81,6 @@ func _chest_cards() -> void:
 		check_equal(card.item_id, "god_tyr", "提爾")
 		check_equal(card.kind, DraftCard.Kind.GOD, "神祇卡")
 		check_equal(card.quality, GodModifier.LEGENDARY_QUALITY, "傳說品質")
-	_battle.privileges.banished = PackedStringArray()
 	for texts: Dictionary in panel.card_texts:
 		check_equal(str(texts["kind"]), tr("UI_CARD_KIND_GOD"), "類別「神祇」")
 		check_equal(str(texts["badge"]), tr("UI_CARD_NEW"), "新的神祇寫「新！」")
@@ -103,7 +101,7 @@ func _chest_cards() -> void:
 	_battle.chests.place(_player() + Vector2(0.6, 0.0))
 	await wait_frames(3)
 	check(panel.visible, "再開一個寶箱")
-	check_equal(_battle.chest_cards.size(), 1, "已有神祇：只剩提爾的精煉（維達不再出現）")
+	check_equal(_battle.chest_cards.size(), 1, "已有神祇：只剩提爾的精煉")
 	if not panel.card_texts.is_empty():
 		var texts: Dictionary = panel.card_texts[0]
 		check_equal(str(texts["badge"]), tr("UI_GOD_REFINE_BADGE"), "寫「精煉」")
@@ -139,19 +137,24 @@ func _swordsman_gods() -> void:
 		"sw_bash",
 		"03_sw_tyr",
 		_bash_crit,
-		func() -> void: check(_skill("sw_bash").crit_bonus() >= 0.5, "提爾：精煉 10 時狂擊爆擊率 +50%")
+		func() -> void: check(_skill("sw_bash").crit_bonus() >= 0.6, "提爾：精煉 10 時狂擊爆擊率 +60%")
 	)
 	await _showcase(
-		"sw_flame_burst",
+		"sw_blood_flurry",
 		"04_sw_surtr",
-		func() -> bool: return _ground_ticks() > 0,
-		func() -> void: check(_damage("sw_flame_burst") > 0.0, "蘇爾特：燃燒地面造成傷害")
+		func() -> bool: return _damage("sw_blood_flurry") > 0.0,
+		func() -> void: check_equal(int(_skill("sw_blood_flurry").param("hits")), 5, "蘇爾特：嗜血連斬 5 下")
 	)
+	_battle.stats.has_shield = true
 	await _showcase(
-		"",
+		"sw_shield_slam",
 		"05_sw_vidar",
-		func() -> bool: return (_battle.god as GodNthHitShock).shocks > 0,
-		func() -> void: check((_battle.god as GodNthHitShock).shocks > 0, "維達：第四下普攻震擊")
+		func() -> bool: return _damage("sw_shield_slam") > 0.0,
+		func() -> void:
+			check(
+				absf(_skill("sw_shield_slam").param("shock_radius") - 4.0) < 0.01,
+				"維達：盾擊的震擊半徑 2.5 + 1.5 公尺"
+			)
 	)
 	await _showcase(
 		"sw_sword_wave",
@@ -175,8 +178,8 @@ func _swordsman_gods() -> void:
 		func() -> bool: return _battle.zones.count() > 0,
 		func() -> void:
 			check(
-				absf(_battle.zones.radii[0] - 2.8 * 1.5) < 0.01,
-				"芬里爾之血：低 HP 時旋風斬範圍 × 1.5（%.2f）" % _battle.zones.radii[0]
+				absf(_battle.zones.radii[0] - 2.8 * 1.25) < 0.01,
+				"芬里爾之血：低 HP 時旋風斬範圍 × 1.25（%.2f）" % _battle.zones.radii[0]
 			)
 	)
 	_battle.run.hp = _battle.run.max_hp
@@ -186,8 +189,8 @@ func _mage_gods() -> void:
 	await _showcase(
 		"mg_fire_orbit",
 		"09_mg_loki",
-		func() -> bool: return _battle.orbits.positions.size() >= 6,
-		func() -> void: check(_battle.orbits.positions.size() == 6, "洛基：環繞火焰 6 顆"),
+		func() -> bool: return _battle.orbits.positions.size() >= 5,
+		func() -> void: check(_battle.orbits.positions.size() == 5, "洛基：環繞火焰 5 顆"),
 		_outer_dummies
 	)
 	await _showcase(
@@ -199,10 +202,9 @@ func _mage_gods() -> void:
 	await _showcase(
 		"mg_blizzard",
 		"11_mg_skadi",
-		func() -> bool:
-			_finish_slowed()
-			return (_battle.god as GodShatter).shatters > 0,
-		func() -> void: check((_battle.god as GodShatter).shatters > 0, "絲卡蒂：被減速的怪碎裂")
+		func() -> bool: return _damage("mg_blizzard") > 0.0,
+		func() -> void:
+			check(absf(_battle.god.multiplier_scale() - 1.15) < 0.01, "絲卡蒂：暴風雪傷害 × 1.15")
 	)
 	await _showcase(
 		"mg_frost_nova",
@@ -213,20 +215,20 @@ func _mage_gods() -> void:
 	await _showcase(
 		"mg_einherjar_bolts",
 		"13_mg_odin",
-		func() -> bool: return _battle.projectiles.count >= 7,
-		func() -> void: check_equal(_skill("mg_einherjar_bolts").count(), 7, "奧丁：英靈彈 7 發"),
+		func() -> bool: return _battle.projectiles.count >= 6,
+		func() -> void: check_equal(_skill("mg_einherjar_bolts").count(), 6, "奧丁：英靈彈 6 發"),
 		_outer_dummies,
 		FLIGHT_DELAY
 	)
 	await _showcase(
 		"mg_thunderstorm",
 		"14_mg_thor",
-		func() -> bool: return (_battle.god as GodChain).chains > 0,
-		func() -> void: check((_battle.god as GodChain).chains > 0, "索爾：落雷連鎖")
+		func() -> bool: return _damage("mg_thunderstorm") > 0.0,
+		func() -> void: check(absf(_battle.god.multiplier_scale() - 1.1) < 0.01, "索爾：雷暴傷害 × 1.1")
 	)
 
 
-## 一段展示：skill_id 空字串 = 普攻的神祇。spawn 預設在周圍放兩圈打不死的假人；
+## 一段展示：學會 skill_id 並掛上它的神祇。spawn 預設在周圍放兩圈打不死的假人；
 ## delay：效果出現後再等一下才截圖（投射物飛開）。
 func _showcase(
 	skill_id: String,
@@ -240,14 +242,12 @@ func _showcase(
 		_battle.skills.remove_skill(_battle, owned.id)
 	_battle.enemies.clear()
 	await wait_seconds(0.8)
-	var basic: Dictionary = GameData.get_skill(_battle.attack.id)
-	var data: Dictionary = basic if skill_id.is_empty() else GameData.get_skill(skill_id)
+	var data: Dictionary = GameData.get_skill(skill_id)
 	var god_id: String = str(data.get("god", ""))
-	if not skill_id.is_empty():
-		_battle.learn_skill(data)
+	_battle.learn_skill(data)
 	if not check(_battle.add_god(god_id), "掛上 %s" % god_id):
 		return
-	# 提爾精煉到上限（爆擊率 +50%），截圖時比較快等到實際的爆擊。
+	# 提爾精煉到上限（爆擊率 +60%），截圖時比較快等到實際的爆擊。
 	if god_id == "god_tyr":
 		_battle.god.refine = int(GameData.get_balance_section("gods")["max_refine"])
 	spawn.call()
@@ -281,10 +281,6 @@ func _damage(skill_id: String) -> float:
 	return float(_battle.run.damage_by_source.get(skill_id, 0.0))
 
 
-func _ground_ticks() -> int:
-	return (_battle.god as GodBurningGround).ticks
-
-
 func _dummies() -> void:
 	var brute: int = _battle.enemies.type_index_of("mob_test_brute")
 	for ring: int in 2:
@@ -316,11 +312,3 @@ func _walkers() -> void:
 			grunt, _player() + Vector2.from_angle(TAU * k / 6.0) * 3.5
 		)
 		_battle.enemies.hp[index] = DUMMY_HP
-
-
-## 絲卡蒂：被暴風雪減速的假人 HP 降到 1，下一跳就打死（碎裂）。
-func _finish_slowed() -> void:
-	var enemies: EnemyManager = _battle.enemies
-	for index: int in enemies.count:
-		if enemies.is_alive(index) and enemies.statuses.speed_factor(index) < 1.0:
-			enemies.hp[index] = minf(enemies.hp[index], 1.0)

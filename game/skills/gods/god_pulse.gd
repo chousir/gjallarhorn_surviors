@@ -1,6 +1,6 @@
 class_name GodPulse
 extends GodModifier
-## 尤彌爾之息（冰霜新星）：每次發動後，以玩家當下的位置再脈動 pulses 次、間隔 interval 秒【提案】：
+## 尤彌爾之息（冰霜新星）：每次發動後，以玩家當下的位置再脈動 pulses 次（上限是資料的 caps）、間隔 interval 秒：
 ## 半徑同新星，對範圍內的怪造成「技能倍率 × damage_ratio」的傷害並套用新星的狀態（凍結）。
 
 var timers: PackedFloat32Array = []

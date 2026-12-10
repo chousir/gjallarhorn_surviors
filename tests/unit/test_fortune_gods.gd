@@ -97,10 +97,10 @@ func test_shares_the_god_slot() -> void:
 	var base_discovery: float = (
 		_stat("discovery") - _battle.blessings.total_of("god_fulla", "discovery")
 	)
-	var affix: Dictionary = RunBlessings.affix_of(GameData.gods["god_modi"], "str")
-	var swap: DraftCard = DraftCard.blessing("god_modi", "str", false, 1.0)
+	var swap: DraftCard = DraftCard.blessing("god_modi", false, 1.0)
 	swap.quality = 0
-	swap.value = float(affix["min"])
+	for affix: Dictionary in RunBlessings.affixes_of(GameData.gods["god_modi"]):
+		swap.values.append(float(affix["min"]))
 	_battle.apply_card(swap)
 	assert_false(_battle.blessings.has_god("god_fulla"), "芙拉被換掉")
 	assert_almost_eq(_stat("discovery"), base_discovery, EPSILON, "芙拉的發現率移除")
@@ -127,16 +127,16 @@ func test_pool_rules() -> void:
 	_setup()
 	var context: DraftContext = _context()
 	var ids: PackedStringArray = []
-	# 劍士還沒學技能：維達（普攻）+ 5 位一般神祇 + 3 位雙效神祇 = 9 位。
+	# 劍士還沒學技能（普攻沒有神祇）：5 位一般神祇 + 3 位雙效神祇 = 8 位。
 	for card: DraftCard in DraftPool.fortune_candidates(context):
 		ids.append(card.item_id)
-		assert_almost_eq(card.weight, 1.0 / 9.0, EPSILON, "權重 1／9")
+		assert_almost_eq(card.weight, 1.0 / 8.0, EPSILON, "權重 1／8")
 	assert_eq(ids, FORTUNE_IDS, "三位各一張")
 	context.banished = PackedStringArray(["god_njord"])
 	context.focused = PackedStringArray(["god_freyr"])
 	var cards: Array[DraftCard] = DraftPool.fortune_candidates(context)
 	assert_eq(cards.size(), 2, "放逐的不出")
-	assert_almost_eq(cards[0].weight, DraftPool.FOCUS_MULTIPLIER / 8.0, EPSILON, "放逐後剩 8 位，專注 ×3")
+	assert_almost_eq(cards[0].weight, DraftPool.FOCUS_MULTIPLIER / 7.0, EPSILON, "放逐後剩 7 位，專注 ×3")
 	var rng: Rng = Rng.new(5)
 	for n: int in 200:
 		var card: DraftCard = DraftCard.fortune("god_njord", false, 1.0)

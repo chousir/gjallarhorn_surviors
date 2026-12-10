@@ -205,22 +205,28 @@ func test_tooltip_shows_god_and_skill_crit() -> void:
 	var bash: SkillInstance = _with_god("sw_bash")
 	var lines: PackedStringArray = SkillTooltip.lines(_battle, bash)
 	var crit: String = (
-		SkillTooltip.tr_key("UI_TOOLTIP_CRIT") % ((_battle.stats.crit_rate() + 0.25) * 100.0)
+		SkillTooltip.tr_key("UI_TOOLTIP_CRIT") % ((_battle.stats.crit_rate() + 0.1) * 100.0)
 	)
-	assert_true(lines.has(crit), "狂擊的爆擊率含提爾的 +25%%（%s）" % crit)
+	assert_true(lines.has(crit), "狂擊的爆擊率含提爾的 +10%%（%s）" % crit)
 	assert_true(" ".join(lines).contains(GodModifier.name_of("god_tyr")), "寫著神祇")
 	var basic: PackedStringArray = SkillTooltip.basic_lines(_battle)
 	var plain: String = SkillTooltip.tr_key("UI_TOOLTIP_CRIT") % (_battle.stats.crit_rate() * 100.0)
 	assert_true(basic.has(plain), "普攻的爆擊率不受影響")
 
 
+## M-13：Lv.1（精煉 0）是神祇的基礎效果，每精煉一層再加一次（03-formulas.md 第 14 節）。
 func test_value_scales_with_refine() -> void:
 	var tyr: GodModifier = GodModifier.create(GameData.gods["god_tyr"])
-	assert_almost_eq(tyr.crit_bonus(), 0.25, EPSILON, "精煉 0：爆擊率 +25%")
-	assert_almost_eq(tyr.crit_damage_bonus(), 0.5, EPSILON, "精煉 0：爆擊傷害 +50%")
+	assert_almost_eq(tyr.crit_bonus(), 0.1, EPSILON, "精煉 0：爆擊率 +10%")
+	assert_almost_eq(tyr.crit_damage_bonus(), 0.3, EPSILON, "精煉 0：爆擊傷害 +30%")
 	tyr.refine = 4
-	assert_almost_eq(tyr.crit_bonus(), 0.35, EPSILON, "精煉 4：+25% + 4 × 2.5%")
-	assert_almost_eq(tyr.crit_damage_bonus(), 0.7, EPSILON, "精煉 4：+50% + 4 × 5%")
+	assert_almost_eq(tyr.crit_bonus(), 0.3, EPSILON, "精煉 4：+10% + 4 × 5%")
+	assert_almost_eq(tyr.crit_damage_bonus(), 0.7, EPSILON, "精煉 4：+30% + 4 × 10%")
+	var ymir: GodModifier = GodModifier.create(GameData.gods["god_ymir"])
+	ymir.refine = 9
+	assert_almost_eq(ymir.value("pulses"), 10.0, EPSILON, "精煉 9：脈動 2 + 8 → 上限 10")
+	ymir.refine = 10
+	assert_almost_eq(ymir.value("pulses"), 10.0, EPSILON, "上限 10 次")
 
 
 # ---- 劍士 ----
@@ -234,68 +240,57 @@ func test_tyr_bash_crits() -> void:
 	_battle.enemies.hp[index] = 1e12
 	var samples: int = 2000
 	var crits: int = 0
-	var crit_amount: float = POWER * 2.2 * (_battle.stats.crit_damage() + 0.5)
+	var crit_amount: float = POWER * 2.2 * (_battle.stats.crit_damage() + 0.3)
 	for n: int in samples:
 		SkillBehavior.strike(_battle, bash, index)
 		var k: int = _battle.hits.size() - 1
 		if _battle.hits.crits[k] != 0:
 			crits += 1
-			assert_almost_eq(_battle.hits.amounts[k], crit_amount, 0.01, "爆擊傷害含 +50%")
-	assert_between(float(crits) / samples, 0.22, 0.28, "爆擊率約 25%%（%d／%d）" % [crits, samples])
+			assert_almost_eq(_battle.hits.amounts[k], crit_amount, 0.01, "爆擊傷害含 +30%")
+	assert_between(float(crits) / samples, 0.075, 0.125, "爆擊率約 10%%（%d／%d）" % [crits, samples])
 	# 其他技能（普攻）不受影響。
 	_battle.calculator.roll(CharacterStats.SCALING_ATK, 1.0)
 	assert_almost_eq(_battle.stats.crit_rate(), 0.0, EPSILON, "角色本身的爆擊率沒變")
 
 
-func test_surtr_burning_ground() -> void:
+## M-14：蘇爾特改掛嗜血連斬：多斬 2 下，每層傷害 +20%。
+func test_surtr_blood_flurry_more_hits() -> void:
 	_setup(SWORDSMAN)
 	_silence_basic()
-	var burst: SkillInstance = _with_god("sw_flame_burst")
-	var inside: int = _dummy(Vector2(2.0, 0.0))
-	var outside: int = _dummy(Vector2(4.0, 0.0))
-	var god: GodBurningGround = _battle.god
-	god.on_cast(_battle, burst)
-	assert_almost_eq(god.radii[0], 3.5 * 0.8, EPSILON, "半徑 = 爆斬範圍 × 0.8")
-	for tick: int in 6:
-		god.step(_battle, 0.5)
-	var tick_damage: float = POWER * 1.6 * 0.25
-	assert_almost_eq(
-		_dealt(inside, "sw_flame_burst"), 6.0 * tick_damage, EPSILON, "3 秒每 0.5 秒一跳：6 跳"
-	)
-	assert_almost_eq(_dealt(outside, "sw_flame_burst"), 0.0, EPSILON, "範圍外沒事")
-	assert_eq(god.centers.size(), 0, "時間到消失")
-	god.refine = 2
-	god.on_cast(_battle, burst)
-	assert_almost_eq(god.remaining[0], 3.6, EPSILON, "精煉 2：持續 3 + 2 × 0.3 秒")
-	# 實際戰鬥：詠唱完（M-40：2.0 秒）發動並留下地面。
-	_run(burst.cast_time(_battle.stats) + 0.4)
-	assert_eq(burst.cast_count, 1, "發動")
-	assert_eq(god.centers.size(), 2, "發動時留下燃燒地面")
-
-
-func test_vidar_every_fourth_hit_shocks() -> void:
-	_setup(SWORDSMAN)
-	assert_true(_battle.add_god("god_vidar"), "普攻的神祇不必學技能")
-	var target: int = _dummy(Vector2(1.5, 0.0))
-	var neighbor: int = _dummy(Vector2(1.5, 2.0))
-	var shock: float = POWER * 1.0 * 1.0
-	for n: int in 3:
-		_hit(target, 10.0, "sw_basic")
-	assert_almost_eq(_dealt(neighbor, "sw_basic"), 0.0, EPSILON, "前三下沒有震擊")
-	_hit(target, 10.0, "sw_basic")
-	assert_almost_eq(_dealt(neighbor, "sw_basic"), shock, EPSILON, "第四下震擊旁邊的怪：ATK × 1.0")
-	assert_almost_eq(_dealt(target, "sw_basic"), 40.0, EPSILON, "震擊不再打原本的目標")
+	var flurry: SkillInstance = _with_god("sw_blood_flurry")
+	assert_almost_eq(flurry.param("hits"), 5.0, EPSILON, "連斬 3 + 2 下")
+	assert_almost_eq(flurry.multiplier(), 0.9, EPSILON, "精煉 0 不加傷害")
 	_battle.god.refine = 5
-	for n: int in 4:
-		_hit(target, 10.0, "sw_basic")
-	assert_almost_eq(
-		_dealt(neighbor, "sw_basic"), shock + POWER * 1.5, EPSILON, "精煉 5：ATK × (1 + 5 × 0.1)"
-	)
-	# 實際戰鬥。
-	var vidar: GodNthHitShock = _battle.god
-	var before: int = vidar.shocks
-	_run(8.0)
-	assert_gt(vidar.shocks, before, "實戰中普攻會觸發震擊（%d 下）" % vidar.hit_count)
+	assert_almost_eq(flurry.param("hits"), 5.0, EPSILON, "精煉不再加下數")
+	assert_almost_eq(flurry.multiplier(), 0.9 * 2.0, EPSILON, "精煉 5：傷害 × (1 + 5 × 0.2)")
+	_battle.god.refine = 0
+	_battle.run.lifesteal_budget = HealBudget.new(0.0)
+	_dummy(Vector2(2.0, 0.0))
+	_run(DELTA * 2.0)
+	assert_eq(flurry.cast_count, 1, "發動")
+	assert_almost_eq(_damage_of("sw_blood_flurry"), POWER * 0.9 * 5.0, EPSILON, "實戰中連斬 5 下")
+
+
+## M-12、M-51.2：維達改掛盾牌猛擊：震擊半徑 +1.5 公尺（每層再 +0.4），每層傷害 +25%。
+func test_vidar_shield_slam_wider_shock() -> void:
+	_setup(SWORDSMAN)
+	_silence_basic()
+	var slam: SkillInstance = _with_god("sw_shield_slam")
+	var base: float = slam.multiplier()
+	assert_almost_eq(slam.param("shock_radius"), 4.0, EPSILON, "震擊半徑 2.5 + 1.5")
+	_battle.god.refine = 4
+	assert_almost_eq(slam.param("shock_radius"), 5.6, EPSILON, "精煉 4：2.5 + 1.5 + 4 × 0.4")
+	assert_almost_eq(slam.multiplier(), base * 2.0, EPSILON, "精煉 4：傷害 × (1 + 4 × 0.25)")
+	_battle.god.refine = 0
+	_battle.stats.has_shield = true
+	var target: int = _dummy(Vector2(2.0, 0.0))
+	var near: int = _dummy(Vector2(2.0, 3.5))
+	var far: int = _dummy(Vector2(2.0, -5.5))
+	_run(DELTA * 2.0)
+	assert_eq(slam.cast_count, 1, "持盾就施放")
+	assert_lt(_battle.enemies.hp[near], 100000.0, "3.5 公尺處在加大的震擊範圍內")
+	assert_almost_eq(_battle.enemies.hp[far], 100000.0, EPSILON, "5.5 公尺外沒震到")
+	assert_lt(_battle.enemies.hp[target], 100000.0, "主目標")
 
 
 func test_ullr_sword_wave_splits() -> void:
@@ -322,7 +317,7 @@ func test_heimdall_reflects_provoked_attackers() -> void:
 	_battle.god.on_player_hit(_battle, provoked)
 	_battle.god.on_player_hit(_battle, calm)
 	assert_almost_eq(
-		_dealt(provoked, "sw_provoke"), POWER * 1.5 * 1.25, EPSILON, "反傷 ATK × 1.5（再吃易傷 25%）"
+		_dealt(provoked, "sw_provoke"), POWER * 0.3 * 1.25, EPSILON, "反傷 ATK × 0.3（再吃易傷 25%）"
 	)
 	assert_almost_eq(_dealt(calm, "sw_provoke"), 0.0, EPSILON, "沒被挑釁的不反傷")
 	_battle.god.refine = 4
@@ -330,9 +325,9 @@ func test_heimdall_reflects_provoked_attackers() -> void:
 	_battle.god.on_player_hit(_battle, provoked)
 	assert_almost_eq(
 		_dealt(provoked, "sw_provoke", since),
-		POWER * 2.1 * 1.25,
+		POWER * 1.5 * 1.25,
 		EPSILON,
-		"精煉 4：ATK × (1.5 + 4 × 0.15)"
+		"精煉 4：ATK × (0.3 + 4 × 0.3)"
 	)
 	# 實際戰鬥：會出手的怪走過來被挑釁，打玩家時受到反傷。
 	_setup(SWORDSMAN)
@@ -368,13 +363,14 @@ func test_fenrir_blood_low_hp_whirlwind() -> void:
 	var whirl: SkillInstance = _with_god("sw_whirlwind")
 	assert_almost_eq(whirl.area(), 2.8, EPSILON, "HP 滿時範圍不變")
 	_battle.run.hp = _battle.run.max_hp * 0.4
-	assert_almost_eq(whirl.area(), 2.8 * 1.5, EPSILON, "HP 低於 50%：範圍 × 1.5")
+	assert_almost_eq(whirl.area(), 2.8 * 1.25, EPSILON, "HP 低於 50%：範圍 × 1.25")
 	var index: int = _dummy(Vector2(1.0, 0.0))
 	var before: float = _battle.run.hp
 	_hit(index, 100.0, "sw_whirlwind")
 	assert_almost_eq(_battle.run.hp - before, 1.5, EPSILON, "回復傷害的 1.5%（WP6A.9）")
 	_battle.god.refine = 10
-	assert_almost_eq(whirl.area(), 2.8 * 2.0, EPSILON, "精煉 10：範圍 × 2.0")
+	assert_almost_eq(whirl.area(), 2.8 * 2.05, EPSILON, "精煉 10：範圍 × (1.25 + 10 × 0.08)")
+	assert_almost_eq(_battle.god.value("lifesteal"), 0.045, EPSILON, "精煉 10：吸血 1.5% + 10 × 0.3%")
 	_battle.god.refine = 0
 	_battle.run.hp = _battle.run.max_hp
 	before = _battle.run.hp
@@ -386,25 +382,30 @@ func test_fenrir_blood_low_hp_whirlwind() -> void:
 	assert_almost_eq(_battle.zones.radii[0], 2.8, EPSILON, "HP 滿")
 	_battle.run.hp = _battle.run.max_hp * 0.3
 	_run(DELTA)
-	assert_almost_eq(_battle.zones.radii[0], 4.2, EPSILON, "HP 掉下來後範圍變大")
+	assert_almost_eq(_battle.zones.radii[0], 3.5, EPSILON, "HP 掉下來後範圍變大")
 
 
 # ---- 魔法師 ----
 
 
-func test_loki_doubles_orbs_but_smaller() -> void:
+## M-15：洛基：環繞火焰多 2 顆，每層大小與傷害各 +10%。
+func test_loki_more_orbs() -> void:
 	_setup(MAGE)
 	_silence_basic()
 	var orbit: SkillInstance = _with_god("mg_fire_orbit")
-	assert_eq(orbit.count(), 6, "火球 3 → 6 顆")
-	assert_almost_eq(orbit.area(), 0.55 * 0.6, EPSILON, "每顆半徑 × 0.6")
+	var base: float = orbit.multiplier()
+	assert_eq(orbit.count(), 5, "火球 3 + 2 顆")
+	assert_almost_eq(orbit.area(), 0.55, EPSILON, "精煉 0 大小不變")
 	_battle.god.refine = 5
-	assert_almost_eq(orbit.area(), 0.55 * 0.8, EPSILON, "精煉 5：× 0.8")
+	assert_eq(orbit.count(), 5, "精煉不再加顆數")
+	assert_almost_eq(orbit.area(), 0.55 * 1.5, EPSILON, "精煉 5：× 1.5")
+	assert_almost_eq(orbit.multiplier(), base * 1.5, EPSILON, "精煉 5：傷害 × 1.5")
 	_dummy(Vector2(2.6, 0.0))
 	_run(DELTA * 2.0)
-	assert_eq(_battle.orbits.positions.size(), 6, "實際環繞 6 顆")
+	assert_eq(_battle.orbits.positions.size(), 5, "實際環繞 5 顆")
 
 
+## M-16：巴德爾：火球術每層傷害 +20%；命中 0.5 秒後再爆炸一次，倍率 60%（每層 +12%，是本體傷害的比例）。
 func test_baldr_fire_ball_blasts_again() -> void:
 	_setup(MAGE)
 	_silence_basic()
@@ -424,50 +425,34 @@ func test_baldr_fire_ball_blasts_again() -> void:
 	assert_almost_eq(_dealt(near, "mg_fire_ball", since), blast, EPSILON, "爆炸範圍內")
 	assert_almost_eq(_dealt(far, "mg_fire_ball", since), 0.0, EPSILON, "範圍外沒事")
 	_battle.god.refine = 5
+	assert_almost_eq(ball.multiplier(), 1.6 * 2.0, EPSILON, "精煉 5：火球術 × (1 + 5 × 0.2)")
 	since = _battle.hits.size()
 	_hit(target, 10.0, "mg_fire_ball")
 	_battle.god.step(_battle, 0.5)
 	assert_almost_eq(
-		_dealt(near, "mg_fire_ball", since + 1), POWER * 1.6 * 0.9, EPSILON, "精煉 5：× 0.9"
+		_dealt(near, "mg_fire_ball", since + 1),
+		POWER * 1.6 * 2.0 * 1.2,
+		EPSILON,
+		"精煉 5：本體 × 2.0，再爆 × (0.6 + 5 × 0.12)"
 	)
 	_run(3.0)
 	assert_eq(ball.cast_count, 1, "發動一次")
 	assert_eq((_battle.god as GodSecondBlast).blasts, 3, "實戰中再爆一次")
 
 
-func test_skadi_shatters_slowed_kills() -> void:
+## M-17：絲卡蒂改成純加成：暴風雪範圍 × 1.1、傷害 × 1.15，每層各再 +10%、+15%。
+func test_skadi_blizzard_bigger_and_stronger() -> void:
 	_setup(MAGE)
 	_silence_basic()
-	_with_god("mg_blizzard")
-	var slowed: int = _dummy(Vector2(6.0, 0.0))
-	var neighbor: int = _dummy(Vector2(7.5, 0.0))
-	var plain: int = _dummy(Vector2(-6.0, 0.0))
-	var plain_neighbor: int = _dummy(Vector2(-7.5, 0.0))
-	_battle.enemies.statuses.apply_slow(slowed, _brute, 0.5, 5.0)
-	_battle.enemies.hp[slowed] = 1.0
-	_battle.enemies.hp[plain] = 1.0
-	_hit(slowed, 10.0, "mg_blizzard")
-	_hit(plain, 10.0, "mg_blizzard")
-	assert_almost_eq(
-		_dealt(neighbor, "mg_blizzard"), POWER * 0.75 * 0.8, EPSILON, "碎裂：MATK × 0.75 × 0.8"
-	)
-	assert_almost_eq(_dealt(plain_neighbor, "mg_blizzard"), 0.0, EPSILON, "沒被減速的怪死了不碎裂")
-	assert_eq((_battle.god as GodShatter).shatters, 1, "只碎一次")
-	_battle.god.refine = 5
-	var refined: int = _dummy(Vector2(6.0, -6.0))
-	var refined_neighbor: int = _dummy(Vector2(7.5, -6.0))
-	_battle.enemies.statuses.apply_slow(refined, _brute, 0.5, 5.0)
-	_battle.enemies.hp[refined] = 1.0
-	_hit(refined, 10.0, "mg_blizzard")
-	assert_almost_eq(
-		_dealt(refined_neighbor, "mg_blizzard"), POWER * 0.75 * 1.2, EPSILON, "精煉 5：× 1.2"
-	)
-	_battle.god.refine = 0
-	var frozen: int = _dummy(Vector2(0.0, 6.0))
-	_battle.enemies.statuses.apply_freeze(frozen, _brute, 5.0)
-	_battle.enemies.hp[frozen] = 1.0
-	_hit(frozen, 10.0, "mg_blizzard")
-	assert_eq((_battle.god as GodShatter).shatters, 3, "凍結的怪也會碎裂")
+	var blizzard: SkillInstance = _battle.learn_skill(GameData.get_skill("mg_blizzard"))
+	var area: float = blizzard.area()
+	var base: float = blizzard.multiplier()
+	assert_true(_battle.add_god("god_skadi"), "取得絲卡蒂")
+	assert_almost_eq(blizzard.area(), area * 1.1, EPSILON, "Lv.1：範圍 × 1.1")
+	assert_almost_eq(blizzard.multiplier(), base * 1.15, EPSILON, "Lv.1：傷害 × 1.15")
+	_battle.god.refine = 9
+	assert_almost_eq(blizzard.area(), area * 2.0, EPSILON, "精煉 9：範圍 × 2.0")
+	assert_almost_eq(blizzard.multiplier(), base * 2.5, EPSILON, "精煉 9：傷害 × 2.5")
 
 
 func test_ymir_frost_nova_pulses() -> void:
@@ -488,8 +473,9 @@ func test_ymir_frost_nova_pulses() -> void:
 	_battle.god.on_cast(_battle, nova)
 	_battle.god.step(_battle, 0.6)
 	assert_almost_eq(
-		_dealt(index, "mg_frost_nova", since), POWER * 1.4 * 0.9, EPSILON, "精煉 5：× 0.9"
+		_dealt(index, "mg_frost_nova", since), POWER * 1.4 * 1.2, EPSILON, "精煉 5：× (0.6 + 5 × 0.12)"
 	)
+	assert_almost_eq(_battle.god.value("pulses"), 7.0, EPSILON, "精煉 5：脈動 2 + 5 次")
 	_setup(MAGE)
 	_silence_basic()
 	_with_god("mg_frost_nova")
@@ -502,35 +488,30 @@ func test_odin_more_bolts() -> void:
 	_setup(MAGE)
 	_silence_basic()
 	var bolts: SkillInstance = _with_god("mg_einherjar_bolts")
-	assert_eq(bolts.count(), 7, "英靈彈 4 + 3 發")
+	var base: float = bolts.multiplier()
+	assert_eq(bolts.count(), 6, "英靈彈 4 + 2 發（M-51.3）")
 	assert_almost_eq(bolts.param("turn_rate"), 9.0, EPSILON, "轉向 × 1.5")
 	_battle.god.refine = 5
-	assert_almost_eq(bolts.multiplier(), 0.85 * 1.4, EPSILON, "精煉 5：傷害 × 1.4")
+	assert_almost_eq(bolts.multiplier(), base * 1.4, EPSILON, "精煉 5：傷害 × 1.4")
 	_dummy(Vector2(2.0, 8.0))
 	_run(DELTA * 2.0)
-	assert_eq(_battle.projectiles.count, 7, "實際發射 7 發")
+	assert_eq(_battle.projectiles.count, 6, "實際發射 6 發")
 
 
-func test_thor_thunderstorm_chains() -> void:
+## M-20：索爾改成純加成：雷暴範圍 × 1.1、傷害 × 1.1，每層各再 +10%。
+func test_thor_thunderstorm_bigger_and_stronger() -> void:
 	_setup(MAGE)
 	_silence_basic()
-	_with_god("mg_thunderstorm")
-	var struck: int = _dummy(Vector2(6.0, 0.0))
-	var first: int = _dummy(Vector2(7.6, 0.0))
-	var second: int = _dummy(Vector2(6.0, 2.0))
-	var third: int = _dummy(Vector2(9.0, 0.0))
-	_hit(struck, 10.0, "mg_thunderstorm")
-	var chain: float = POWER * 0.55 * 0.5
-	assert_almost_eq(_dealt(first, "mg_thunderstorm"), chain, EPSILON, "連到最近的：MATK × 0.55 × 0.5")
-	assert_almost_eq(_dealt(second, "mg_thunderstorm"), chain, EPSILON, "第二近")
-	assert_almost_eq(_dealt(third, "mg_thunderstorm"), 0.0, EPSILON, "只連 2 隻")
-	assert_almost_eq(_dealt(struck, "mg_thunderstorm"), 10.0, EPSILON, "不連回自己")
-	_battle.god.refine = 5
-	var since: int = _battle.hits.size()
-	_hit(struck, 10.0, "mg_thunderstorm")
-	assert_almost_eq(
-		_dealt(first, "mg_thunderstorm", since), POWER * 0.55 * 0.75, EPSILON, "精煉 5：× 0.75"
-	)
+	var storm: SkillInstance = _battle.learn_skill(GameData.get_skill("mg_thunderstorm"))
+	var area: float = storm.area()
+	var base: float = storm.multiplier()
+	assert_true(_battle.add_god("god_thor"), "取得索爾")
+	assert_almost_eq(storm.area(), area * 1.1, EPSILON, "Lv.1：範圍 × 1.1")
+	assert_almost_eq(storm.multiplier(), base * 1.1, EPSILON, "Lv.1：傷害 × 1.1")
+	_battle.god.refine = 9
+	assert_almost_eq(storm.area(), area * 2.0, EPSILON, "精煉 9：範圍 × 2.0")
+	assert_almost_eq(storm.multiplier(), base * 2.0, EPSILON, "精煉 9：傷害 × 2.0")
 	_battle.god.refine = 0
-	_run(4.0)
-	assert_gt((_battle.god as GodChain).chains, 2, "實戰中連鎖")
+	_dummy(Vector2(4.0, 0.0))
+	_run(storm.cast_time(_battle.stats) + 1.0)
+	assert_gt(_damage_of("mg_thunderstorm"), 0.0, "實戰中雷暴照常打")

@@ -1,5 +1,5 @@
 extends "res://tests/fixtures/baseline_test.gd"
-## 神祇的卡池（S1.6-06～07、SX-07）：只出已擁有技能（含普攻）的神祇、拿到後只出同一位的精煉、
+## 神祇的卡池（S1.6-06～07、SX-07）：只出已擁有技能的神祇（普攻沒有神祇，M-12）、拿到後只出同一位的精煉、
 ## 轉化與一般神祇共用一個位置、
 ## 精煉上限、變換神祇特權、神祇卡套用，以及固定種子 2000 次寶箱抽樣。用正式的職業資料。
 
@@ -39,10 +39,12 @@ func _god_ids() -> PackedStringArray:
 
 func test_candidates_only_for_owned_skills() -> void:
 	_setup("swordsman")
-	assert_eq(_god_ids(), PackedStringArray(["god_vidar"]), "一開始只有普攻的神祇")
+	assert_eq(_god_ids(), PackedStringArray([]), "揮砍沒有神祇（維達移到盾擊）")
 	_battle.learn_skill(GameData.get_skill("sw_bash"))
 	_battle.learn_skill(GameData.get_skill("sw_endure"))
-	assert_eq(_god_ids(), PackedStringArray(["god_tyr", "god_vidar"]), "學了狂擊才出提爾；霸體沒有神祇")
+	assert_eq(_god_ids(), PackedStringArray(["god_tyr"]), "學了狂擊才出提爾；霸體沒有神祇")
+	_battle.learn_skill(GameData.get_skill("sw_shield_slam"))
+	assert_eq(_god_ids(), PackedStringArray(["god_tyr", "god_vidar"]), "學了盾擊才出維達")
 	# 效果還沒實作的神祇不出現（目前 12 位都已實作，所以用一筆不認得的效果來驗證這條規則）。
 	var table: Dictionary[String, Dictionary] = {}
 	for god_id: String in GameData.gods:
@@ -61,6 +63,7 @@ func test_candidates_only_for_owned_skills() -> void:
 func test_after_first_god_only_refines() -> void:
 	_setup("swordsman")
 	_battle.learn_skill(GameData.get_skill("sw_bash"))
+	_battle.learn_skill(GameData.get_skill("sw_shield_slam"))
 	assert_true(_battle.add_god("god_tyr"), "取得提爾")
 	assert_eq(_god_ids(), PackedStringArray(["god_tyr+"]), "之後只出提爾（精煉）")
 	assert_true(_battle.add_god("god_tyr"), "再拿一次")
@@ -81,7 +84,7 @@ func test_god_card_applies_and_attaches() -> void:
 	var bash: SkillInstance = _battle.learn_skill(GameData.get_skill("sw_bash"))
 	_battle.apply_card(DraftCard.god("god_tyr", false, 1.0))
 	assert_eq(bash.god, _battle.god, "神祇掛在狂擊上")
-	assert_almost_eq(bash.crit_bonus(), 0.25, EPSILON, "狂擊的爆擊率 +25%")
+	assert_almost_eq(bash.crit_bonus(), 0.1, EPSILON, "狂擊的爆擊率 +10%（M-13）")
 	_battle.apply_card(DraftCard.god("god_tyr", true, 1.0))
 	assert_eq(_battle.god.refine, 1, "精煉卡 +1")
 	# 換神祇（變換神祇特權）：舊技能的神祇拿掉。
@@ -102,8 +105,8 @@ func test_one_god_across_kinds() -> void:
 	assert_true(DraftPool.blessing_candidates(_battle.draft_context()).is_empty(), "有轉化神祇時不出一般神祇")
 	_battle.privileges.set_level(swap, 1)
 	assert_false(DraftPool.blessing_candidates(_battle.draft_context()).is_empty(), "有變換神祇時一般神祇也會出")
-	var blessing: DraftCard = DraftCard.blessing("god_modi", "str", false, 1.0)
-	blessing.value = 3.0
+	var blessing: DraftCard = DraftCard.blessing("god_modi", false, 1.0)
+	blessing.values = [3.0, 0.1]
 	_battle.apply_card(blessing)
 	assert_null(_battle.god, "提爾拿掉")
 	assert_null(bash.god, "狂擊上的神祇拿掉")
@@ -123,6 +126,7 @@ func test_one_god_across_kinds() -> void:
 func test_chest_sampling_respects_god_rules() -> void:
 	_setup("swordsman")
 	_battle.learn_skill(GameData.get_skill("sw_bash"))
+	_battle.learn_skill(GameData.get_skill("sw_shield_slam"))
 	var rng: Rng = Rng.new(31)
 	var cards: int = int(GameData.get_balance_section("chests")["cards"])
 	var seen: Dictionary = {}

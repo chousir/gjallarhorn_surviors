@@ -170,9 +170,9 @@ func test_forced_crit_adds_to_skill_crit_bonus() -> void:
 	var battle: Battle = _make_battle()
 	var skill: SkillInstance = battle.learn_skill(GameData.get_skill("sw_bash"))
 	skill.god = GodModifier.create(GameData.gods["god_tyr"])
-	assert_almost_eq(skill.crit_bonus(), 0.25, EPSILON, "提爾 +25%")
+	assert_almost_eq(skill.crit_bonus(), 0.1, EPSILON, "提爾 +10%")
 	skill.forced_crit = true
-	assert_almost_eq(skill.crit_bonus(), 1.25, EPSILON, "必爆再多算 1.0")
+	assert_almost_eq(skill.crit_bonus(), 1.1, EPSILON, "必爆再多算 1.0")
 
 
 ## 吸血額度設成 0（不設上限），只看吸血本身的規則；額度另有 test_lifesteal_limited_by_budget。

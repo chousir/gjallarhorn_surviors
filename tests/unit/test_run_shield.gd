@@ -79,6 +79,7 @@ func test_contact_damage_hits_shield_before_hp() -> void:
 ## 換神祇、拿掉全部神祇都不清掉護盾（之前只有馬格尼的護盾會跟著神祇消失）。
 func test_god_changes_keep_shield() -> void:
 	_battle.learn_skill(GameData.get_skill("sw_bash"))
+	_battle.learn_skill(GameData.get_skill("sw_shield_slam"))
 	assert_true(_battle.add_god("god_vidar"), "取得維達")
 	_battle.run.shield = 50.0
 	assert_true(_battle.add_god("god_tyr"), "換成提爾")

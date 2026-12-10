@@ -29,7 +29,9 @@ const STAND_STOP_AFTER: String = "mini_fog_stalker"
 const KNOWN_GAPS: Dictionary[String, String] = {
 	# 「要衝刺」的招接得比衝刺冷卻（4 秒）快，打中的都在衝刺冷卻中。
 	"mini_pyre_ravager/avoid": "WP6H.5",
-	"mini_fog_stalker/avoid": "WP6H.5",
+	# 1 轉神祇改版之後對戰前那段遊玩的角色與亂數不同：霧行者 4 次全閃過，
+	# 灰燼巨像 4 次中 1 次（招式沒改）。
+	"mini_ash_colossus/avoid": "WP6H.5",
 	# 動態事件（火盆、號角）改了對戰前那段正常遊玩，到頭目時的角色與亂數不同；招式沒改，
 	# 只差一兩下（祭司 9／13）。
 	"mini_ember_priest/avoid": "WP6H.5",

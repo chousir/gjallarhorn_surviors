@@ -733,7 +733,7 @@ func choose_card(index: int) -> bool:
 
 
 ## 套用一張卡：新技能卡學會技能；強化卡替技能（或普攻）加上詞條，技能等級 +1；道具卡取得或升級道具；
-## 一般神祇卡把那個詞條的數值加到角色上；雙效神祇卡（SX-30）把兩個詞條同時加上。
+## 一般神祇卡（M-38）與雙效神祇卡（SX-30）把兩個詞條同時加上。
 func apply_card(card: DraftCard) -> void:
 	if card.kind == DraftCard.Kind.ITEM:
 		add_item(card.item_id, card.value, card.quality)
@@ -741,12 +741,7 @@ func apply_card(card: DraftCard) -> void:
 	if card.kind == DraftCard.Kind.GOD_BLESSING or card.kind == DraftCard.Kind.GOD_FORTUNE:
 		GodSlot.prepare_for(self, card.item_id)
 		var data: Dictionary = god_table.get(card.item_id, {})
-		var added: bool = (
-			blessings.add_fortune(data, card.values)
-			if card.kind == DraftCard.Kind.GOD_FORTUNE
-			else blessings.add(data, card.affix_id, card.value)
-		)
-		if added:
+		if blessings.add_all(data, card.values):
 			blessings.apply_to(stats.block, card.item_id)
 			_refresh_item_effects()
 		return
@@ -817,7 +812,7 @@ func draft_context() -> DraftContext:
 
 
 ## 取得神祇（S1.6-05）；已經是這位神祇時精煉 +1（S1.6-07，上限 balance 的 gods.max_refine）。
-## 神祇掛在對應的技能上（普攻的神祇維達由 SkillCaster.apply_gods 以來源 ID 對上）。回傳是否成功。
+## 神祇掛在對應的技能上（SkillCaster.apply_gods 以來源 ID 對上命中）。回傳是否成功。
 func add_god(god_id: String) -> bool:
 	if god != null and god.id == god_id:
 		god.refine = mini(god.refine + 1, int(_gods_config.get("max_refine", 0)))

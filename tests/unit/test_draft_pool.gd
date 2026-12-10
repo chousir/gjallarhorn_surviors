@@ -325,22 +325,22 @@ func test_chest_god_weights() -> void:
 			EPSILON,
 			"%s 平均分到 1／%d" % [god_id, weights.size()]
 		)
-	# 一般神祇：選定後兩個詞條各一半。
-	var affix: Dictionary = RunBlessings.affixes_of(GameData.gods["god_hermod"])[0]
-	var card: DraftCard = DraftCard.blessing("god_hermod", str(affix["stat"]), false, 1.0)
+	# 一般神祇：選定後只剩它的一張卡（M-38：一張卡同時給兩個詞條），權重 1。
+	var card: DraftCard = DraftCard.blessing("god_hermod", false, 1.0)
 	card.quality = 0
-	card.value = float(affix["min"])
+	card.values = _min_values("god_hermod")
 	battle.apply_card(card)
 	var cards: Array[DraftCard] = []
 	for candidate: DraftCard in DraftPool.chest_candidates(battle.draft_context()):
 		if DraftPool.is_god_card(candidate):
 			cards.append(candidate)
-	assert_eq(cards.size(), 2, "選定赫爾莫德後只剩它的兩個詞條")
+	assert_eq(cards.size(), 1, "選定赫爾莫德後只剩它的一張卡")
 	for candidate: DraftCard in cards:
 		assert_eq(candidate.item_id, "god_hermod", "只出赫爾莫德")
-		assert_almost_eq(candidate.weight, 0.5, EPSILON, "每個詞條 0.5")
+		assert_almost_eq(candidate.weight, 1.0, EPSILON, "權重 1")
 	# 轉化神祇：選定後只剩它的精煉卡，權重 1。
 	var other: Battle = _chest_battle()
+	other.learn_skill(GameData.get_skill("sw_shield_slam"))
 	assert_true(other.add_god("god_vidar"), "拿維達")
 	assert_eq(_god_weights(other.draft_context()), {"god_vidar": 1.0}, "只剩維達的精煉，權重 1")
 
@@ -359,18 +359,18 @@ func test_chest_god_frequency() -> void:
 	for item_id: String in ["elx_crit", "elx_hp", "elx_evasion", "bls_haste"]:
 		_take_item(battle, item_id)
 	assert_true(battle.inventory.is_full(), "道具欄滿")
+	battle.learn_skill(GameData.get_skill("sw_shield_slam"))
 	assert_true(battle.add_god("god_vidar"), "拿維達")
 	ratio = _god_ratio(battle.draft_context(), 20261131)
 	gut.p("寶箱有神祇卡：轉化神祇、滿欄 %.3f（期望 0.600）" % ratio)
 	assert_almost_eq(ratio, 0.6, RATIO_TOLERANCE, "轉化神祇、滿欄 %.3f" % ratio)
-	# 一般神祇 + 道具欄滿（權重 1 分給兩個詞條，合計仍是一種）。
+	# 一般神祇 + 道具欄滿。
 	var blessed: Battle = _chest_battle()
 	for item_id: String in ["elx_crit", "elx_hp", "elx_evasion", "bls_haste"]:
 		_take_item(blessed, item_id)
-	var affix: Dictionary = RunBlessings.affixes_of(GameData.gods["god_idunn"])[0]
-	var card: DraftCard = DraftCard.blessing("god_idunn", str(affix["stat"]), false, 1.0)
+	var card: DraftCard = DraftCard.blessing("god_idunn", false, 1.0)
 	card.quality = 0
-	card.value = float(affix["min"])
+	card.values = _min_values("god_idunn")
 	blessed.apply_card(card)
 	ratio = _god_ratio(blessed.draft_context(), 20261132)
 	gut.p("寶箱有神祇卡：一般神祇、滿欄 %.3f（期望 0.600）" % ratio)
@@ -394,3 +394,11 @@ func test_chest_replacement_respects_god_limit() -> void:
 		if DraftPool.is_god_card(card):
 			gods += 1
 	assert_gt(gods, 0, "換掉的就是那張神祇卡時，可以換成其他神祇")
+
+
+## 一般神祇每個詞條的最小值（品質普通的卡）。
+static func _min_values(god_id: String) -> Array[float]:
+	var values: Array[float] = []
+	for affix: Dictionary in RunBlessings.affixes_of(GameData.gods[god_id]):
+		values.append(float(affix["min"]))
+	return values

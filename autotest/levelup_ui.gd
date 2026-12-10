@@ -6,7 +6,7 @@ extends AutoTestScenario
 ## 2. 用除錯面板把技能欄裝滿 4 格，再升一級：只出強化卡（品質外框、技能標示）；滑鼠停在圖示列的第一個技能上
 ##    顯示 tooltip，第二、三行是技能標示（截圖）；滑鼠點第一張。
 ## 3. 選完後戰鬥繼續（計時走動）。
-## 第 1 與第 2 步之間：指定一組含有烈焰爆斬（詠唱 0.6 秒）的新技能卡，確認卡片寫詠唱與冷卻（截圖），選它。
+## 第 1 與第 2 步之間：指定一組含有烈焰爆斬（詠唱 2 秒，M-40）的新技能卡，確認卡片寫詠唱與冷卻（截圖），選它。
 ## 第 2 與第 3 步之間：指定三張傳說強化卡（SX-27）：品質行寫「傳說・史詩 +x + 稀有 +y」、效果行寫合計
 ## （傷害 +35%、冷卻 +21）（截圖），選第一張後技能的詞條加上合計值。
 ## 接著指定三張數量卡（S1.5-05）：揮砍 +目標傳說（+3，品質行寫「史詩 +2 + 稀有 +1」）、單體技 +目標傳說
@@ -125,7 +125,7 @@ func _cast_card() -> void:
 	await _give_levels(1)
 	check(panel.visible, "出現指定的那一組卡")
 	var subtitle: String = str(panel.card_texts[0]["subtitle"])
-	check(subtitle.contains(tr("UI_CARD_CAST") % "0.6"), "烈焰爆斬的卡片寫詠唱 0.6 秒（%s）" % subtitle)
+	check(subtitle.contains(tr("UI_CARD_CAST") % "2"), "烈焰爆斬的卡片寫詠唱 2 秒（%s）" % subtitle)
 	check(subtitle.contains(tr("UI_CARD_COOLDOWN").split(" ")[0]), "也寫冷卻（%s）" % subtitle)
 	await screenshot("01b_cast_card")
 	await wait_frames(SETTLE_FRAMES)

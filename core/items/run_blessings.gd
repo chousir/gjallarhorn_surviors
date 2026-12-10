@@ -3,8 +3,9 @@ extends RefCounted
 ## 本局取得的一般神祇（D-15、SX-15）：6 位、各對應一項素質，不轉化技能。
 ## - 資料在 data/draft/gods.json，kind = "blessing"：
 ##   {id, kind, classes, affixes: [{stat, min, max, display}]}。
-## - 一張卡 = 一位神祇 + 一個詞條 + 品質；選了就把數值**加**到角色上，可以重複拿、沒有上限。
-## - 雙效神祇（kind = "fortune"，SX-30）也記在這裡（add_fortune）：一張卡同時加上全部詞條，其餘同上。
+## - 一張卡 = 一位神祇 + 品質，同時給全部詞條（素質 ＋ 戰鬥數值，M-38）；選了就把數值**加**到角色上，
+##   可以重複拿、沒有上限。
+## - 雙效神祇（kind = "fortune"，SX-30）也記在這裡，規則相同（add_all）。
 ## - 不佔道具欄（RunInventory）；和轉化神祇（GodModifier）共用「一局只能有一位神祇」（SX-07，GodSlot）。
 ## - 每位神祇在 StatBlock 裡是一個來源（"god_blessing:<ID>"），每個拿過的詞條一筆 FLAT 修飾器；
 ##   再拿到時整個來源換掉，所以不會重複疊加。和道具加同一項數值時各自相加（例如赫爾莫德的急速 + 冷卻祝福）。
@@ -78,29 +79,13 @@ func data_of(god_id: String) -> Dictionary:
 	return _data.get(god_id, {})
 
 
-## 取得一張卡：data 是這位神祇的資料、stat 是卡上的詞條。不是一般神祇或沒有這個詞條時回傳 false。
-func add(data: Dictionary, stat: String, value: float) -> bool:
-	var god_id: String = str(data.get("id", ""))
-	if not is_blessing(data) or affix_of(data, stat).is_empty():
-		push_error("[RunBlessings] 不認得的一般神祇或詞條：%s／%s" % [god_id, stat])
-		return false
-	if not has_god(god_id):
-		order.append(god_id)
-		counts[god_id] = 0
-		totals[god_id] = {}
-		_data[god_id] = data
-	counts[god_id] += 1
-	totals[god_id][stat] = total_of(god_id, stat) + value
-	return true
-
-
-## 取得一張雙效神祇卡（SX-30）：values 依資料 affixes 的順序，全部同時加上。
-## 不是雙效神祇或數值個數不合時回傳 false。
-func add_fortune(data: Dictionary, values: Array[float]) -> bool:
+## 取得一張一般神祇或雙效神祇的卡：values 依資料 affixes 的順序，全部同時加上。
+## 不是這兩類神祇或數值個數不合時回傳 false。
+func add_all(data: Dictionary, values: Array[float]) -> bool:
 	var god_id: String = str(data.get("id", ""))
 	var affixes: Array[Dictionary] = affixes_of(data)
-	if not is_fortune(data) or affixes.size() != values.size():
-		push_error("[RunBlessings] 不認得的雙效神祇或數值個數不合：%s" % god_id)
+	if not (is_blessing(data) or is_fortune(data)) or affixes.size() != values.size():
+		push_error("[RunBlessings] 不認得的神祇或數值個數不合：%s" % god_id)
 		return false
 	if not has_god(god_id):
 		order.append(god_id)

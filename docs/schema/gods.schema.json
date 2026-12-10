@@ -1,7 +1,7 @@
 {
 	"$schema": "http://json-schema.org/draft-07/schema#",
 	"title": "神祇",
-	"description": "data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神祇（kind = blessing，給素質與傷害加成）與雙效神祇（kind = fortune，發現率／經驗／碎銀擇二）；三類在寶箱卡池共用 balance.gods.chest_weight_total。一局只能有一位（SX-07）。",
+	"description": "data/draft/gods.json：轉化神祇（effect，轉化一個技能）、一般神祇（kind = blessing，一張卡同時給素質與戰鬥數值，M-38）與雙效神祇（kind = fortune，發現率／經驗／碎銀擇二）；三類在寶箱卡池共用 balance.gods.chest_weight_total。一局只能有一位（SX-07）。",
 	"x-data": ["data/draft/gods.json"],
 	"x-spec": "S1.6-05～S1.6-07、SX-07",
 	"type": "object",
@@ -19,13 +19,13 @@
 					"id": {"description": "神祇 ID（god_）。", "type": "string"},
 					"name": {"description": "顯示名稱（同步到翻譯表）。", "type": "string"},
 					"desc": {"description": "說明（%s 依序填 text 的數值；同步到翻譯表）。", "type": "string"},
-					"kind": {"description": "種類：blessing = 一般神祇（一張卡一個詞條）；fortune = 雙效神祇（一張卡同時給全部詞條，SX-30）；沒有 = 轉化神祇。", "enum": ["blessing", "fortune"]},
+					"kind": {"description": "種類：blessing = 一般神祇（一張卡同時給素質與戰鬥數值，M-38）；fortune = 雙效神祇（一張卡同時給經濟／成長兩項，SX-30）；兩者都是一張卡給全部詞條。沒有 = 轉化神祇。", "enum": ["blessing", "fortune"]},
 					"skill": {"description": "轉化神祇：轉化的技能 ID。", "type": "string"},
 					"class": {"description": "轉化神祇：職業。", "enum": ["swordsman", "mage"]},
 					"classes": {"description": "一般神祇：出現在哪些職業。", "type": "array", "items": {"enum": ["swordsman", "mage"]}},
 					"effect": {
 						"description": "轉化神祇的效果種類（game/gods/ 的腳本）。",
-						"enum": ["crit", "burning_ground", "nth_hit_shock", "params", "reflect", "low_hp_frenzy", "second_blast", "shatter", "pulse", "chain"]
+						"enum": ["crit", "params", "reflect", "low_hp_frenzy", "second_blast", "pulse"]
 					},
 					"values": {
 						"description": "效果的數值：名稱 → [基礎值, 每精煉 +n]。",
@@ -38,12 +38,13 @@
 						"type": "array",
 						"items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string"}}
 					},
+					"caps": {"description": "values 的上限：名稱 → 上限（精煉再多也不超過；尤彌爾的脈動次數）。", "type": "object", "additionalProperties": {"type": "number"}},
 					"param_add": {"description": "effect = params：技能參數 → 加上哪個 values。", "type": "object", "additionalProperties": {"type": "string"}},
 					"param_scale": {"description": "effect = params：技能參數 → 乘上哪個 values。", "type": "object", "additionalProperties": {"type": "string"}},
-					"multiplier_value": {"description": "effect = params：技能倍率乘上哪個 values。", "type": "string"},
+					"multiplier_value": {"description": "技能倍率乘上哪個 values（params 與巴德爾）。", "type": "string"},
 					"attribute": {"description": "一般神祇：對應的素質（卡面與分類用）。", "enum": ["str", "agi", "vit", "int", "dex", "luk"]},
 					"affixes": {
-						"description": "一般神祇與雙效神祇的詞條：依品質在 min～max 取值（一般神祇一張卡一個，雙效神祇一張卡全部）。",
+						"description": "一般神祇與雙效神祇的詞條：依品質在 min～max 取值，一張卡同時給全部詞條（同一個品質）。",
 						"type": "array",
 						"items": {
 							"type": "object",

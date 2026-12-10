@@ -61,19 +61,36 @@ func _blessing_data() -> Array[Dictionary]:
 	return result
 
 
-## 一張一般神祇卡（指定品質，數值照第 13 節線性取值）。
-func _card(god_id: String, stat: String, quality: int) -> DraftCard:
-	var affix: Dictionary = RunBlessings.affix_of(GameData.gods[god_id], stat)
-	var card: DraftCard = DraftCard.blessing(god_id, stat, _battle.blessings.has_god(god_id), 1.0)
+## 一張一般神祇卡（指定品質，兩個詞條都照第 13 節線性取值；M-38 一張卡同時給兩個）。
+func _full_card(god_id: String, quality: int) -> DraftCard:
+	var card: DraftCard = DraftCard.blessing(god_id, _battle.blessings.has_god(god_id), 1.0)
 	card.quality = quality
-	card.value = Formulas.quality_value(float(affix["min"]), float(affix["max"]), quality)
+	for affix: Dictionary in RunBlessings.affixes_of(GameData.gods[god_id]):
+		card.values.append(
+			Formulas.quality_value(float(affix["min"]), float(affix["max"]), quality)
+		)
 	return card
 
 
+## 只看一個詞條的卡：stat 照品質取值、另一個詞條是 0（逐項檢查每個詞條有讀它的地方）。
+func _card(god_id: String, stat: String, quality: int) -> DraftCard:
+	var card: DraftCard = _full_card(god_id, quality)
+	var affixes: Array[Dictionary] = RunBlessings.affixes_of(GameData.gods[god_id])
+	for k: int in affixes.size():
+		if str(affixes[k]["stat"]) != stat:
+			card.values[k] = 0.0
+	return card
+
+
+## 拿一張只看 stat 的卡，回傳 stat 加了多少。
 func _take(god_id: String, stat: String, quality: int) -> float:
 	var card: DraftCard = _card(god_id, stat, quality)
 	_battle.apply_card(card)
-	return card.value
+	var affixes: Array[Dictionary] = RunBlessings.affixes_of(GameData.gods[god_id])
+	for k: int in affixes.size():
+		if str(affixes[k]["stat"]) == stat:
+			return card.values[k]
+	return 0.0
 
 
 ## 卡池裡的一般神祇（排序）。
@@ -213,6 +230,30 @@ func test_every_affix_adds_exactly_its_value() -> void:
 					)
 				checked += 1
 	assert_eq(checked, 24, "12 個詞條 × 2 個品質")
+
+
+## M-38：一張卡同時給兩個詞條（同一個品質），其他數值不變。
+func test_one_card_gives_both_affixes() -> void:
+	use_live_data()
+	for god: Dictionary in _blessing_data():
+		var god_id: String = str(god["id"])
+		var class_id: String = "mage" if god_id == "god_mimir" else "swordsman"
+		for quality: int in [0, 4]:
+			_setup(class_id)
+			var before: Dictionary = _block_values()
+			_battle.apply_card(_full_card(god_id, quality))
+			var after: Dictionary = _block_values()
+			var expected: Dictionary = {}
+			for affix: Dictionary in RunBlessings.affixes_of(god):
+				expected[str(affix["stat"])] = float(affix["min" if quality == 0 else "max"])
+			for other: String in AFFIX_STATS:
+				assert_almost_eq(
+					float(after[other]) - float(before[other]),
+					float(expected.get(other, 0.0)),
+					EPSILON,
+					"%s 品質 %d：%s 的變化" % [god_id, quality, other]
+				)
+			assert_eq(_battle.blessings.count_of(god_id), 1, "%s 算一張" % god_id)
 
 
 ## 每個詞條都有讀它的地方：角色的衍生數值照公式改變（素質詞條用最高品質 +5）。
@@ -372,14 +413,14 @@ func test_class_filter_and_weights() -> void:
 	)
 	var weights: Dictionary = {}
 	var cards: Array[DraftCard] = DraftPool.blessing_candidates(_battle.draft_context())
-	assert_eq(cards.size(), 10, "每位兩個詞條各一張")
+	assert_eq(cards.size(), 5, "每位一張（M-38）")
 	for card: DraftCard in cards:
 		assert_eq(card.kind, DraftCard.Kind.GOD_BLESSING, "一般神祇卡")
 		assert_false(card.upgrade, "還沒拿過")
 		weights[card.item_id] = float(weights.get(card.item_id, 0.0)) + card.weight
-	# 合計 1 平均分給 9 位：維達（普攻）+ 5 位一般神祇 + 3 位雙效神祇。
+	# 合計 1 平均分給 8 位：5 位一般神祇 + 3 位雙效神祇（還沒學技能，沒有轉化神祇）。
 	for god_id: String in weights:
-		assert_almost_eq(float(weights[god_id]), 1.0 / 9.0, EPSILON, "%s 的權重合計 1／9" % god_id)
+		assert_almost_eq(float(weights[god_id]), 1.0 / 8.0, EPSILON, "%s 的權重 1／8" % god_id)
 	_setup("mage")
 	assert_eq(
 		_offered_gods(),
@@ -393,37 +434,38 @@ func test_class_filter_and_weights() -> void:
 	assert_null(_battle.god, "沒有變成轉化神祇")
 
 
-## 只抽一張時，每位一般神祇出現的比例 = 這位的權重 ÷ 卡池總權重，兩個詞條各一半。
+## 只抽一張時，每位一般神祇出現的比例 = 這位的權重 ÷ 卡池總權重；兩個詞條的數值都依品質取值。
 func test_chest_sampling_matches_weights() -> void:
 	_setup("swordsman")
 	var context: DraftContext = _battle.draft_context()
 	var total_weight: float = 0.0
 	for card: DraftCard in DraftPool.chest_candidates(context, context.item_weight):
 		total_weight += card.weight
-	# 劍士：26 件道具 + 神祇卡合計 1（維達、5 位一般神祇、3 位雙效神祇各 1／9）。
+	# 劍士：26 件道具 + 神祇卡合計 1（5 位一般神祇、3 位雙效神祇各 1／8）。
 	assert_almost_eq(total_weight, 27.0, EPSILON, "卡池總權重")
 	for card: DraftCard in DraftPool.blessing_candidates(context):
-		assert_almost_eq(card.weight, 1.0 / 18.0, EPSILON, "每個詞條是這位的一半（%s）" % card.affix_id)
-	var per_god: float = (1.0 / 9.0) / total_weight
+		assert_almost_eq(card.weight, 1.0 / 8.0, EPSILON, "每位一張（%s）" % card.item_id)
+	var per_god: float = (1.0 / 8.0) / total_weight
 	var rng: Rng = Rng.new(5)
 	var gods: Dictionary = {}
-	var affixes: Dictionary = {}
 	var qualities: Dictionary = {}
 	for n: int in SAMPLES:
 		var card: DraftCard = DraftPool.draw_items(context, rng, 1, context.item_weight)[0]
 		if card.kind != DraftCard.Kind.GOD_BLESSING:
 			continue
 		gods[card.item_id] = int(gods.get(card.item_id, 0)) + 1
-		var key: String = "%s/%s" % [card.item_id, card.affix_id]
-		affixes[key] = int(affixes.get(key, 0)) + 1
 		qualities[card.quality] = int(qualities.get(card.quality, 0)) + 1
-		var affix: Dictionary = RunBlessings.affix_of(GameData.gods[card.item_id], card.affix_id)
-		assert_almost_eq(
-			card.value,
-			Formulas.quality_value(float(affix["min"]), float(affix["max"]), card.quality),
-			EPSILON,
-			"數值依品質線性取值（%s）" % key
-		)
+		var affixes: Array[Dictionary] = RunBlessings.affixes_of(GameData.gods[card.item_id])
+		assert_eq(card.values.size(), affixes.size(), "兩個詞條都有數值（%s）" % card.item_id)
+		for k: int in mini(affixes.size(), card.values.size()):
+			assert_almost_eq(
+				card.values[k],
+				Formulas.quality_value(
+					float(affixes[k]["min"]), float(affixes[k]["max"]), card.quality
+				),
+				EPSILON,
+				"數值依品質線性取值（%s）" % card.item_id
+			)
 	assert_eq(gods.size(), 5, "五位都出現（%s）" % [gods])
 	var all: int = 0
 	for god_id: String in gods:
@@ -431,15 +473,6 @@ func test_chest_sampling_matches_weights() -> void:
 		all += int(gods[god_id])
 		assert_almost_eq(share, per_god, 0.002, "%s 的比例 %.4f（期望 %.4f）" % [god_id, share, per_god])
 	assert_almost_eq(float(all) / SAMPLES, 5.0 * per_god, 0.005, "一般神祇合計的比例")
-	assert_eq(affixes.size(), 10, "十種詞條都出現")
-	var first: int = 0
-	for key: String in affixes:
-		var god_id: String = key.get_slice("/", 0)
-		var data: Dictionary = GameData.gods[god_id]
-		if key.get_slice("/", 1) == str(RunBlessings.affixes_of(data)[0]["stat"]):
-			first += int(affixes[key])
-	var half: float = float(first) / all
-	assert_almost_eq(half, 0.5, 0.1, "詞條一約佔一般神祇卡的一半（%.2f）" % half)
 	assert_gt(qualities.size(), 2, "品質會擲，不是固定的（%s）" % [qualities])
 
 
@@ -472,6 +505,7 @@ func test_independent_of_item_slots_but_one_god_only() -> void:
 	assert_true(DraftPool.god_candidates(_battle.draft_context()).is_empty(), "也不出轉化神祇")
 	_battle.privileges.set_level(DraftPrivileges.SWAP_GOD, 1)
 	assert_eq(_offered_gods().size(), 5, "有變換神祇時任何一位都會出")
+	_battle.learn_skill(GameData.get_skill("sw_bash"))
 	assert_false(DraftPool.god_candidates(_battle.draft_context()).is_empty(), "轉化神祇也會出")
 
 
@@ -490,7 +524,7 @@ func test_choosing_chest_card_applies() -> void:
 # ---- 抽選特權 ----
 
 
-## 重抽卡片（S1.6-08 補充）：永遠是同一位神祇，兩個詞條各約一半（可能抽到一樣的），品質重擲。
+## 重抽卡片（S1.6-08 補充）：永遠是同一位神祇（一位只有一張卡），品質重擲。
 func test_reroll_card_stays_on_same_god() -> void:
 	_setup("swordsman")
 	var context: DraftContext = _battle.draft_context()
@@ -500,17 +534,13 @@ func test_reroll_card_stays_on_same_god() -> void:
 		_card("god_norns", "luk", 0)
 	]
 	var rng: Rng = Rng.new(23)
-	var counts: Dictionary = {}
 	var qualities: Dictionary = {}
 	for n: int in REROLLS:
 		var card: DraftCard = DraftPool.replacement(context, rng, shown, 0, true, true)
 		assert_eq(card.kind, DraftCard.Kind.GOD_BLESSING, "還是一般神祇卡")
 		assert_eq(card.item_id, "god_idunn", "同一位神祇")
-		counts[card.affix_id] = int(counts.get(card.affix_id, 0)) + 1
+		assert_eq(card.values.size(), 2, "兩個詞條")
 		qualities[card.quality] = true
-	assert_eq(counts.size(), 2, "兩個詞條都會出現（%s）" % [counts])
-	var same: float = float(counts.get("vit", 0)) / REROLLS
-	assert_almost_eq(same, 0.5, 0.05, "原本的詞條約一半（%.3f）" % same)
 	assert_gt(qualities.size(), 2, "品質重擲")
 	# 道具卡的重抽：畫面上已經有神祇卡（每箱上限 1），只換成其他道具。
 	for n: int in REROLLS:
@@ -551,22 +581,21 @@ func test_reroll_all_banish_and_focus() -> void:
 	for n: int in 500:
 		for card: DraftCard in DraftPool.draw_items(context, rng, 3, context.item_weight, shown):
 			assert_false(["god_idunn", "god_modi", "god_norns"].has(card.item_id), "重抽全部不出畫面上的神祇")
-	# 專注：這位神祇的兩張卡權重 × 3。
+	# 專注：這位神祇的卡權重 × 3。
 	_battle.chest_cards = shown
 	assert_true(DraftActions.focus(_battle, 1), "專注摩迪")
 	assert_true(
-		DraftActions.is_focused(_battle, _card("god_modi", "physical_damage_bonus", 0)),
-		"另一個詞條也標 ×3"
+		DraftActions.is_focused(_battle, _card("god_modi", "physical_damage_bonus", 0)), "同一位的卡標 ×3"
 	)
-	# 每位 1／9（9 位），兩個詞條各一半；摩迪 ×3。
+	# 每位 1／8（8 位）；摩迪 ×3。
 	for card: DraftCard in DraftPool.blessing_candidates(_battle.draft_context()):
 		assert_almost_eq(
 			card.weight,
-			(3.0 if card.item_id == "god_modi" else 1.0) / 18.0,
+			(3.0 if card.item_id == "god_modi" else 1.0) / 8.0,
 			EPSILON,
 			"%s 的權重" % card.item_id
 		)
-	# 放逐：對象是這位神祇，之後兩個詞條都不再出現；畫面上那張換成別的。
+	# 放逐：對象是這位神祇，之後不再出現；畫面上那張換成別的。
 	assert_true(DraftActions.banish(_battle, 0), "放逐伊登")
 	assert_eq(_battle.chest_cards.size(), 3, "換了一張，仍是三張")
 	for card: DraftCard in _battle.chest_cards:
@@ -609,39 +638,37 @@ func test_reroll_all_backfill_keeps_god_limit() -> void:
 
 func test_card_and_hud_texts() -> void:
 	_setup("swordsman")
-	var texts: Dictionary = LevelUpPanel.describe(_card("god_modi", "str", 2), _battle)
+	var texts: Dictionary = LevelUpPanel.describe(_full_card("god_modi", 2), _battle)
 	assert_eq(str(texts["kind"]), TranslationServer.translate("UI_CARD_KIND_GOD"), "類型「神祇」")
 	assert_eq(str(texts["badge"]), TranslationServer.translate("UI_CARD_NEW"), "新！")
 	assert_eq(str(texts["name"]), "摩迪（勇武）", "名稱")
 	assert_eq(str(texts["subtitle"]), "司掌 STR", "副標")
-	assert_eq(str(texts["body"]), "STR +3", "詞條與數值")
+	assert_eq(str(texts["body"]), "STR +3\n物理傷害 +15%", "兩個詞條同時給（M-38）")
 	assert_eq(str(texts["quality"]), TranslationServer.translate("QUALITY_RARE"), "品質")
 	assert_eq(
 		LevelUpPanel.frame_color(_card("god_modi", "str", 2)),
 		LevelUpPanel.QUALITY_COLORS[2],
 		"外框依品質"
 	)
-	_take("god_modi", "str", 2)
-	texts = LevelUpPanel.describe(_card("god_modi", "str", 1), _battle)
+	_battle.apply_card(_full_card("god_modi", 2))
+	texts = LevelUpPanel.describe(_full_card("god_modi", 1), _battle)
 	assert_eq(str(texts["badge"]), TranslationServer.translate("UI_CARD_UPGRADE_BADGE"), "拿過的寫 +1")
-	assert_eq(str(texts["body"]), "STR +2\n（合計 STR +5）", "附上合計")
-	texts = LevelUpPanel.describe(_card("god_modi", "physical_damage_bonus", 4), _battle)
-	assert_eq(str(texts["body"]), "物理傷害 +20%", "還沒拿過的詞條不寫合計")
-	_take("god_modi", "physical_damage_bonus", 4)
+	assert_eq(str(texts["body"]), "STR +2（合計 +5）\n物理傷害 +12.5%（合計 +27.5%）", "每行附上合計")
+	_battle.apply_card(_full_card("god_modi", 4))
 	var blessings: RunBlessings = _battle.blessings
 	assert_eq(BlessingBarHud.slot_text(blessings, "god_modi"), "摩迪\n×2", "圖示：名字與張數")
 	assert_eq(
 		BlessingBarHud.tooltip_lines(blessings, "god_modi"),
-		PackedStringArray(["摩迪（勇武）", "STR +3", "物理傷害 +20%"]),
+		PackedStringArray(["摩迪（勇武）", "STR +8", "物理傷害 +35%"]),
 		"tooltip：每個詞條的合計"
 	)
-	texts = LevelUpPanel.describe(_card("god_idunn", "hp_pct", 0), _battle)
+	texts = LevelUpPanel.describe(_full_card("god_idunn", 0), _battle)
 	assert_eq(str(texts["badge"]), TranslationServer.translate("UI_GOD_SWAP_BADGE"), "換成另一位寫「變換」")
 	assert_eq(str(texts["warning"]), "取代摩迪：2 張的效果移除", "寫出被取代的神祇")
 	_take("god_idunn", "hp_pct", 0)
 	assert_eq(
 		BlessingBarHud.tooltip_lines(_battle.blessings, "god_idunn"),
 		PackedStringArray(["伊登（青春女神）", "最大 HP +6%"]),
-		"只列拿過的詞條"
+		"只列合計不是 0 的詞條"
 	)
 	assert_eq(DraftPrivileges.target_of(_card("god_idunn", "vit", 0)), "god_idunn", "特權的對象是神祇")

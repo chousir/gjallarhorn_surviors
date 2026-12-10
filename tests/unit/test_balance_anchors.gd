@@ -404,8 +404,8 @@ func test_potions_and_fortune_gods_stack_live() -> void:
 			low.append(float(affix["min"]))
 			high.append(float(affix["max"]))
 		var blessings: RunBlessings = RunBlessings.new()
-		assert_true(blessings.add_fortune(god, low), "%s 第一張" % god_id)
-		assert_true(blessings.add_fortune(god, high), "%s 第二張" % god_id)
+		assert_true(blessings.add_all(god, low), "%s 第一張" % god_id)
+		assert_true(blessings.add_all(god, high), "%s 第二張" % god_id)
 		var block: StatBlock = StatBlock.new()
 		blessings.apply_to(block, god_id)
 		var potions: RunPotions = RunPotions.new(

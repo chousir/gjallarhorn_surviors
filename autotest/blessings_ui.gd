@@ -44,12 +44,14 @@ func run() -> void:
 	await _swap_god()
 
 
-## 一張指定品質的一般神祇卡（數值照第 13 節線性取值）。
-func _card(god_id: String, stat: String, quality: int) -> DraftCard:
-	var affix: Dictionary = RunBlessings.affix_of(GameData.gods[god_id], stat)
-	var card: DraftCard = DraftCard.blessing(god_id, stat, _battle.blessings.has_god(god_id), 1.0)
+## 一張指定品質的一般神祇卡（兩個詞條同時給，數值照第 13 節線性取值）。
+func _card(god_id: String, quality: int) -> DraftCard:
+	var card: DraftCard = DraftCard.blessing(god_id, _battle.blessings.has_god(god_id), 1.0)
 	card.quality = quality
-	card.value = Formulas.quality_value(float(affix["min"]), float(affix["max"]), quality)
+	for affix: Dictionary in RunBlessings.affixes_of(GameData.gods[god_id]):
+		card.values.append(
+			Formulas.quality_value(float(affix["min"]), float(affix["max"]), quality)
+		)
 	return card
 
 
@@ -93,19 +95,23 @@ func _first_chest() -> void:
 			if card.kind == DraftCard.Kind.GOD_BLESSING:
 				natural += 1
 	check(natural > 0, "%d 次寶箱抽到 %d 張一般神祇卡" % [NATURAL_DRAWS, natural])
-	await _open_chest_with(
-		[_card("god_modi", "str", 2), _card("god_idunn", "hp_pct", 4), _item_card("elx_crit", 1)]
-	)
+	await _open_chest_with([_card("god_modi", 2), _card("god_idunn", 4), _item_card("elx_crit", 1)])
 	check_equal(_panel.cards.size(), 3, "三張卡")
 	var modi: Dictionary = _panel.card_texts[0]
 	check_equal(str(modi["kind"]), tr("UI_CARD_KIND_GOD"), "類型「神祇」")
 	check_equal(str(modi["badge"]), tr("UI_CARD_NEW"), "新的寫「新！」")
 	check_equal(str(modi["name"]), GodModifier.name_of("god_modi"), "名稱")
 	check_equal(str(modi["subtitle"]), tr("UI_GOD_DOMAIN") % "STR", "副標「司掌 STR」")
-	check_equal(str(modi["body"]), "STR +3", "詞條與數值")
+	check_equal(
+		str(modi["body"]),
+		"STR +3\n%s +15%%" % tr("ITEM_STAT_PHYSICAL_DAMAGE_BONUS"),
+		"兩個詞條同時給（M-38）"
+	)
 	check_equal(str(modi["quality"]), tr("QUALITY_RARE"), "品質照擲（這張是稀有）")
 	var idunn: Dictionary = _panel.card_texts[1]
-	check_equal(str(idunn["body"]), "%s +15%%" % tr("ITEM_STAT_HP_PCT"), "伊登：最大 HP +15%")
+	check_equal(
+		str(idunn["body"]), "VIT +5\n%s +15%%" % tr("ITEM_STAT_HP_PCT"), "伊登：VIT +5、最大 HP +15%"
+	)
 	check_equal(str(idunn["quality"]), tr("QUALITY_LEGENDARY"), "傳說")
 	_check_layout()
 	await screenshot("01_chest_blessings")
@@ -141,7 +147,12 @@ func _hud_tooltip() -> void:
 	await wait_frames(2)
 	check(bar.tooltip.visible, "滑鼠停在圖示上顯示 tooltip")
 	check_equal(
-		bar.tooltip_label.text, "%s\nSTR +3" % GodModifier.name_of("god_modi"), "tooltip：全名與合計"
+		bar.tooltip_label.text,
+		(
+			"%s\nSTR +3\n%s +15%%"
+			% [GodModifier.name_of("god_modi"), tr("ITEM_STAT_PHYSICAL_DAMAGE_BONUS")]
+		),
+		"tooltip：全名與每個詞條的合計"
 	)
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	check(Rect2(Vector2.ZERO, size).encloses(bar.tooltip.get_global_rect()), "tooltip 在畫面內")
@@ -152,15 +163,15 @@ func _hud_tooltip() -> void:
 func _owned_and_reroll() -> void:
 	var bar: BlessingBarHud = _arena.hud.blessing_bar
 	await _open_chest_with(
-		[
-			_card("god_modi", "str", 1),
-			_card("god_norns", "crit_bonus", 0),
-			_item_card("bls_haste", 3)
-		]
+		[_card("god_modi", 1), _card("god_norns", 0), _item_card("bls_haste", 3)]
 	)
 	var modi: Dictionary = _panel.card_texts[0]
 	check_equal(str(modi["badge"]), tr("UI_CARD_UPGRADE_BADGE"), "拿過的神祇寫「+1」")
-	check_equal(str(modi["body"]), "STR +2\n" + tr("UI_CHEST_TOTAL") % "STR +5", "這個詞條拿過：附上合計")
+	check_equal(
+		str(modi["body"]),
+		"STR +2（合計 +5）\n%s +12.5%%（合計 +27.5%%）" % tr("ITEM_STAT_PHYSICAL_DAMAGE_BONUS"),
+		"拿過：每行附上合計"
+	)
 	var norns: Dictionary = _panel.card_texts[1]
 	check_equal(str(norns["badge"]), tr("UI_GOD_SWAP_BADGE"), "另一位神祇寫「變換」")
 	check_equal(str(norns["warning"]), "取代摩迪：1 張的效果移除", "寫出被取代的神祇")
@@ -175,7 +186,7 @@ func _owned_and_reroll() -> void:
 	check(_panel.visible, "按重抽不會選到卡")
 	var card: DraftCard = _battle.chest_cards[0]
 	check_equal(card.kind, DraftCard.Kind.GOD_BLESSING, "重抽後仍是一般神祇卡")
-	check_equal(card.item_id, "god_modi", "仍是摩迪（詞條：%s）" % card.affix_id)
+	check_equal(card.item_id, "god_modi", "仍是摩迪（品質 %d）" % card.quality)
 	check_equal(_battle.privileges.uses(DraftPrivileges.REROLL_CARD), uses - 1, "重抽 −1")
 	check_equal(
 		str(_panel.card_texts[0]["body"]),
@@ -185,14 +196,14 @@ func _owned_and_reroll() -> void:
 	check_equal(_battle.chest_cards[1].item_id, "god_norns", "其他卡不變")
 	await screenshot("04_after_reroll")
 	await wait_frames(SETTLE_FRAMES)
-	var stat: String = card.affix_id
+	var stat: String = "str"
 	var before: float = _battle.blessings.total_of("god_modi", stat)
 	await click(_panel.cards[0].get_global_rect().get_center())
 	await wait_frames(3)
 	check(not _panel.visible, "滑鼠點卡，介面關閉")
 	check_equal(_battle.blessings.count_of("god_modi"), 2, "摩迪 2 張")
 	check(
-		absf(_battle.blessings.total_of("god_modi", stat) - before - card.value) < EPSILON,
+		absf(_battle.blessings.total_of("god_modi", stat) - before - card.values[0]) < EPSILON,
 		"%s 的合計加上這張卡的數值" % stat
 	)
 	check_equal(bar.slots.size(), 1, "同一位仍是一格")
@@ -207,9 +218,7 @@ func _swap_god() -> void:
 	var modi_str: float = _battle.blessings.total_of("god_modi", "str")
 	var atk_without_modi: float = _battle.stats.atk() - modi_str * _atk_per_str()
 	_battle.privileges.set_level(DraftPrivileges.SWAP_GOD, 1)
-	await _open_chest_with(
-		[_card("god_idunn", "hp_pct", 4), _card("god_hermod", "haste", 2), _item_card("elx_hp", 0)]
-	)
+	await _open_chest_with([_card("god_idunn", 4), _card("god_hermod", 2), _item_card("elx_hp", 0)])
 	await tap_action(&"pick_card_1")
 	await wait_frames(3)
 	check_equal(_battle.privileges.uses(DraftPrivileges.SWAP_GOD), 0, "用掉一次變換神祇")
@@ -228,7 +237,7 @@ func _swap_god() -> void:
 	check(bar.tooltip.visible, "伊登那一格的 tooltip")
 	check_equal(
 		bar.tooltip_label.text,
-		"%s\n%s +15%%" % [GodModifier.name_of("god_idunn"), tr("ITEM_STAT_HP_PCT")],
+		"%s\nVIT +5\n%s +15%%" % [GodModifier.name_of("god_idunn"), tr("ITEM_STAT_HP_PCT")],
 		"tooltip 是伊登的"
 	)
 	await screenshot("05_hud_swapped_god")

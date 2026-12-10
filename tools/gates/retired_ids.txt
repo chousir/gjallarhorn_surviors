@@ -26,3 +26,10 @@ ring_wall
 GodShield
 GodRingWall
 GodKillHeal
+# WP6M.6（M-11、M-12、M-19、M-20）
+burning_ground
+nth_hit_shock
+GodBurningGround
+GodNthHitShock
+GodShatter
+GodChain

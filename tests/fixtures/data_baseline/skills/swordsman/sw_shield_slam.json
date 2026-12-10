@@ -21,7 +21,7 @@
 	"is_basic_skill": false,
 	"requires_shield": true,
 	"affix_pool": ["damage", "cooldown", "targets", "range"],
-	"god": "",
+	"god": "god_vidar",
 	"icon": "res://assets/icons/skill_placeholder.png",
 	"greybox_color": "9aa4b0",
 	"params": {"count": 1, "shock_radius": 2.5, "shock_ratio": 1.0},

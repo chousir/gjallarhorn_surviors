@@ -196,28 +196,6 @@ func test_cleave_with_count_affix_never_hits_twice() -> void:
 	assert_eq(_lost(behind), 0.0, "背後的不受傷")
 
 
-## 神祇維達（每第 4 下命中震擊）只算主目標的命中，扇形波及的不算。
-func test_vidar_counts_only_primary_hits() -> void:
-	_make(SWORDSMAN)
-	_battle.god_table = GameData.gods
-	assert_true(_battle.add_god("god_vidar"), "取得維達")
-	_battle.attack.set_passive(_wide_cleave(), 3)
-	for point: Vector2 in [Vector2(1.6, 0.0), Vector2(1.5, 2.0), Vector2(0.3, -2.4)]:
-		var index: int = _dummy(point)
-		_battle.enemies.hp[index] = 1.0e9
-	var vidar: GodNthHitShock = _battle.god as GodNthHitShock
-	var splashes: int = 0
-	for k: int in roundi(5.5 / DELTA):
-		_battle.step(DELTA, ViewFrame.from_rect(VIEW))
-		for h: int in _battle.hits.size():
-			splashes += _battle.hits.splash[h]
-	var swings: int = _battle.attack.attack_count
-	assert_gte(swings, 5, "揮了至少 5 刀（%d）" % swings)
-	assert_eq(splashes, swings * 2, "每一刀波及兩隻")
-	assert_eq(vidar.hit_count, swings, "維達只算主目標：每刀一下")
-	assert_eq(vidar.shocks, floori(swings / 4.0), "每第 4 刀震擊一次")
-
-
 func test_cleave_tooltip_line() -> void:
 	_make(SWORDSMAN)
 	assert_false("\n".join(SkillTooltip.basic_lines(_battle)).contains("橫掃"), "沒有被動時不寫")

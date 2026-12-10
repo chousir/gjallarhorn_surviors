@@ -28,18 +28,17 @@ extends RefCounted
 ## - 權重【提案】：每件道具相同（run_items 的 item_weight）。抽三張不重複；不夠就少於三張。
 ## - 每張都有品質（同第 13 節，含發現率），數值 = 最小值 + (最大值 − 最小值) × 品質 ÷ 4。
 ## 神祇卡的權重（SX-07）：轉化、一般、雙效三類合計 god_chest_total（和道具權重直接相比，不乘 item_weight），
-## 先平均分給這一刻可出的神祇（god_share），再平均分給該神祇的詞條；專注的神祇再 ×3。同一個寶箱最多
+## 平均分給這一刻可出的神祇（god_share，每位一張卡）；專注的神祇再 ×3。同一個寶箱最多
 ## god_max_per_chest 張神祇卡，抽滿後只從道具抽（draw_items、replacement_pool、DraftActions.reroll_all）。
 ## 轉化神祇（S1.6-05～07、SX-07）：god_candidates。
-## - 只出本局已擁有技能（含普攻）的神祇（S1.6-06），而且是這個職業的。
+## - 只出本局已擁有技能的神祇（S1.6-06；普攻沒有神祇，M-12），而且是這個職業的。
 ## - 一局只能有一位神祇（SX-07）：轉化神祇與一般神祇共用一個位置（held_god）。已經有神祇時只出同一位
 ##   （精煉，S1.6-07；一般神祇是累加）；沒有變換神祇特權時不出其他神祇，有特權時任何一位都會出。
 ## - 精煉到上限後不再出現。品質固定傳說；不佔道具欄。
-## 一般神祇（D-15、SX-15）：blessing_candidates，一張卡 = 神祇 + 一個詞條。
+## 一般神祇（D-15、SX-15、M-38）：blessing_candidates，每位一張卡，同時給兩個詞條。
 ## - 只出這個職業抽得到的（資料的 classes）；不佔道具欄；拿過的照樣出現（數值相加）；和轉化神祇一樣受 SX-07 限制。
-## - 同一組卡裡同一位只出一張（DraftCard.conflicts_with）。品質照擲，數值依詞條的最小最大值線性取值。
-## 雙效神祇（SX-30）：fortune_candidates，每位一張卡。
-## - 一張卡同時給全部詞條，品質擲一次，各詞條依自己的最小最大值線性取值；其餘規則同一般神祇。
+## - 同一組卡裡同一位只出一張（DraftCard.conflicts_with）。品質擲一次，各詞條依自己的最小最大值線性取值。
+## 雙效神祇（SX-30）：fortune_candidates，每位一張卡；規則同一般神祇。
 ## 抽選特權（S1.6-08）：放逐的技能、道具、神祇都不出現（已擁有的技能不出強化卡、已持有的道具
 ## 不出升級卡）；專注的權重 × 3。重抽與放逐的換卡用 replacement／replacement_pool（規則見該函式）。
 
@@ -186,25 +185,18 @@ static func god_candidates(context: DraftContext) -> Array[DraftCard]:
 	return result
 
 
-## 寶箱的候選一般神祇：每位神祇的每個詞條一張卡，平分這位神祇的權重。
+## 寶箱的候選一般神祇：每位一張卡（同時給素質與戰鬥數值，M-38）。
 static func blessing_candidates(context: DraftContext) -> Array[DraftCard]:
 	var result: Array[DraftCard] = []
 	var share: float = god_share(context)
 	if share <= 0.0:
 		return result
 	for data: Dictionary in context.blessings:
-		if not _offers_blessing(context, data):
+		if not _offers_blessing(context, data) or RunBlessings.affixes_of(data).is_empty():
 			continue
 		var god_id: String = str(data.get("id", ""))
-		var affixes: Array[Dictionary] = RunBlessings.affixes_of(data)
 		var owned: bool = context.owned_blessings.has(god_id)
-		var weight: float = share * _focus(context, god_id)
-		for affix: Dictionary in affixes:
-			result.append(
-				DraftCard.blessing(
-					god_id, str(affix.get("stat", "")), owned, weight / affixes.size()
-				)
-			)
+		result.append(DraftCard.blessing(god_id, owned, share * _focus(context, god_id)))
 	return result
 
 
@@ -305,20 +297,13 @@ static func finish(context: DraftContext, rng: Rng, card: DraftCard) -> void:
 		card.value = Formulas.quality_value(
 			float(data.get("min", 0.0)), float(data.get("max", 0.0)), card.quality
 		)
-	elif card.kind == DraftCard.Kind.GOD_BLESSING:
-		var affix: Dictionary = {}
-		for entry: Dictionary in context.blessings:
-			if str(entry.get("id", "")) == card.item_id:
-				affix = RunBlessings.affix_of(entry, card.affix_id)
-				break
-		card.quality = roll_quality(context, rng)
-		card.value = Formulas.quality_value(
-			float(affix.get("min", 0.0)), float(affix.get("max", 0.0)), card.quality
-		)
-	elif card.kind == DraftCard.Kind.GOD_FORTUNE:
+	elif card.kind == DraftCard.Kind.GOD_BLESSING or card.kind == DraftCard.Kind.GOD_FORTUNE:
 		card.quality = roll_quality(context, rng)
 		card.values.clear()
-		for entry: Dictionary in context.fortune_gods:
+		var table: Array[Dictionary] = (
+			context.blessings if card.kind == DraftCard.Kind.GOD_BLESSING else context.fortune_gods
+		)
+		for entry: Dictionary in table:
 			if str(entry.get("id", "")) != card.item_id:
 				continue
 			for affix: Dictionary in RunBlessings.affixes_of(entry):
@@ -331,7 +316,7 @@ static func finish(context: DraftContext, rng: Rng, card: DraftCard) -> void:
 
 ## 換掉畫面上第 index 張卡時可以換成的卡：
 ## - 寶箱：其他道具或神祇（「同欄位換道具」），不含畫面上已有的卡；其他卡的神祇卡已達每箱上限時只換道具。
-## - 寶箱、narrow、一般神祇卡：同一位神祇的全部詞條，**含原本那個**（使用者指定，品質重擲）。
+## - 寶箱、narrow、一般神祇卡：同一位神祇的那張卡（使用者指定「含原本那個」，品質重擲）。
 ## - 升級、narrow（重抽單張）：強化卡換成同技能的任一個可抽詞條，**含原本那個**（使用者指定，
 ##   品質重擲）；新技能卡換成其他新技能（不含畫面上已有的）。
 ## - 升級、放逐後補位：整個卡池，優先其他卡沒有出現的技能（一個技能一張）。
@@ -510,13 +495,13 @@ static func held_god(context: DraftContext) -> String:
 	return context.owned_blessings[0] if not context.owned_blessings.is_empty() else ""
 
 
-## 轉化神祇能不能出現：本職業、本局已擁有對應技能（含普攻）、SX-07、精煉未滿、沒被放逐。
+## 轉化神祇能不能出現：本職業、本局已擁有對應技能、SX-07、精煉未滿、沒被放逐。
 static func _offers_god(context: DraftContext, data: Dictionary) -> bool:
 	var god_id: String = str(data.get("id", ""))
 	var skill_id: String = str(data.get("skill", ""))
 	if str(data.get("class", "")) != context.class_id:
 		return false
-	if not context.owned.has(skill_id) and skill_id != str(context.basic_skill.get("id", "")):
+	if not context.owned.has(skill_id):
 		return false
 	if not _god_allowed(context, god_id) or context.banished.has(god_id):
 		return false

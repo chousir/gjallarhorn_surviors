@@ -104,7 +104,7 @@
 | SV-06～07 | 升級畫面與品質外框 | 3 | 截圖 | 已實作（WP3.1：情境 `levelup_ui`，標題、本級加成、技能欄 n／4、三張卡、新技能「新！」、強化卡的技能名與等級變化與詞條、品質外框顏色與光暈；滑鼠與 1／2／3、數字鍵盤選擇）。WP3A.5：「技能 n／4」換成技能欄圖示列（`SkillBarHud`，普攻也顯示等級）與滑鼠停留的 tooltip，新技能卡寫詠唱與冷卻（情境 `levelup_ui` 的兩張截圖、`test_cooldown_text`） |
 | S1.6-01～02、SV-09～10 | 寶箱、5 格、價格遞增、重複升級 | 3 | 單元測試 + 截圖 | 已驗證（WP3.2：`test_chest_flow`、`test_run_items`、情境 `chest_ui`；WP3B.4 改為菁英掉落、可同時多個，見 D-13；小地圖標記待 WP3.6） |
 | S1.6-03～04 | 靈藥、祝福、料理 | 3 | 資料測試 | 已驗證（WP3.2：`test_run_items` 的資料、範圍與 26 件效果測試） |
-| S1.6-05～07、SX-07 | 神祇 | 3 | 單元測試 | 已驗證（WP3.3：`test_gods` 每位神祇的行為與精煉、`test_god_pool` 卡池規則與抽樣；情境 `gods_showcase` 每位各一張截圖與寶箱的神祇卡、精煉卡；WP6L.4 刪去三位後 12 位全部已實作，見 03-formulas 第 14.2 節）；**2026-12-08 修訂中**（M-08～M-20、M-38 → WP6L.4、6M.6） |
+| S1.6-05～07、SX-07 | 神祇 | 3 | 單元測試 | 已驗證（WP3.3：`test_gods` 每位神祇的行為與精煉、`test_god_pool` 卡池規則與抽樣；情境 `gods_showcase` 每位各一張截圖與寶箱的神祇卡、精煉卡；WP6L.4 刪去三位後 12 位全部已實作，見 03-formulas 第 14.2 節）；WP6M.6 照 M-11～M-20 重做（`test_gods` 每位 Lv.1 與高精煉的精確數值、`test_value_scales_with_refine` 含尤彌爾上限；情境 `gods_showcase` 59 項、14 張截圖） |
 | S1.6-08、SV-08 | 五種抽選特權 | 3（局內）、6（局外升級） | 單元測試 + 截圖 | 局內已驗證（WP3.4：`test_draft_privileges` 每種特權、放逐後抽樣一萬次、專注的頻率；情境 `privileges_ui` 按鈕、剩餘次數、×3、變換神祇卡）；局外升級已實作（WP6.1：`PrivilegeShop` 用傳頌點數升級、存在帳號檔，有角色的遠征開局套用；`test_achievements.test_privilege_upgrade`、`test_apply_to_battle`；情境 `skald_ui` 的 `04` 與出發後的次數）；**2026-12-08 修訂中**（M-42 → WP6N.5） |
 | S1.7-01～08 | 素質、ATK／MATK、急速 | 2 | 單元測試 | 已實作（`core/stats/`，WP6A.5 起算式在 `data/stats/attributes.json`；`test_formulas`、`test_formulas_stats`、`test_stat_block`，WP2.1）；接上角色與技能在 WP2.2～2.3 |
 | S1.7-09～10 | 承傷公式 | 2 | 單元測試 | 已實作（公式 WP2.1；承傷流程與 Miss 為 WP2.2：`test_damage_pipeline`、情境 `status_showcase`）。WP3A.5：玩家受傷時頭上跳紅色數字，0.25 秒內合併（`test_damage_number_manager`、`test_damage_pipeline`、情境 `combat_basic` 的 `04b_player_hit`）。WP6B.3：迴避上限 50%、承傷四捨五入、DEF 常數 80、計入迴避的平均承傷（`test_defense_rules`） |
@@ -133,7 +133,7 @@
 | SV-14 | 磁鐵拾取物 | 3 | 單元測試 + 截圖 | 已驗證（WP3.2：`test_chest_flow`、情境 `chest_ui` 的 06_magnet） |
 | D-13、S1.6-01（修訂） | 寶箱由菁英掉落、可同時多個 | 3B | 單元測試 + 截圖 | 已驗證（WP3B.4：`test_elite_chests`、`test_run_loot`、情境 `chest_ui`；菁英的出現是暫用計時，事件連動與正式倍率在 WP3.5，小地圖標記在 WP3.6）；WP3.5：菁英改由生成導演依波次表計時（`test_spawn_director`、`test_run_director`：750 秒照表 17 隻，在 14～21 的範圍內）；事件「菁英小隊」一次 3～5 隻、「定點防守」成功掉寶箱（`test_run_director`）；事件滑桿縮短間隔。小地圖標記仍在 WP3.6 |
 | D-14 | 冷卻縮減點數上限 25%（2026-11-27 作廢：冷卻卡併入急速） | 3B、6B | 單元測試（測試向量） | 作廢已實作（WP6B.4：現行資料 `card_points: haste_pool`，`test_skill_scales` 技能、天賦、普攻間隔、卡片預覽、tooltip；凍結快照仍是舊規則）。舊規則已實作（WP3B.1：`test_formulas_stats` 五組測試向量與「0～10000 點單調、邊際遞減、永遠 > 75%」；普攻間隔 `test_level_up_draft`；tooltip `test_cooldown_text`、`test_damage_report`） |
-| D-15、SX-15 | 一般神祇 6 位 | 3B | 單元測試 + 抽樣 + 截圖 | 已實作（WP3B.3：`test_god_blessings` 14 項——資料（6 位、各兩個詞條、數值範圍）、12 個詞條 × 最低與最高品質的精確數值、衍生數值照公式改變、物理／魔法傷害只影響對應 `scaling`、重複拿相加、職業過濾與權重、只抽一張一萬次的比例（每位 1／33 ± 1%、兩個詞條各半）、不佔道具欄且和轉化神祇並存、同一組同一位只出一張、選卡生效、重抽卡片 2000 次、重抽全部／專注／放逐、卡片與 HUD 文字；三個探針各自讓對應的測試失敗；情境 `blessings_ui` 52 項與 5 張截圖）。HUD 圖示列的正式位置在 WP3.6 |
+| D-15、SX-15 | 一般神祇 6 位 | 3B | 單元測試 + 抽樣 + 截圖 | 已實作（WP3B.3：`test_god_blessings` 14 項——資料（6 位、各兩個詞條、數值範圍）、12 個詞條 × 最低與最高品質的精確數值、衍生數值照公式改變、物理／魔法傷害只影響對應 `scaling`、重複拿相加、職業過濾與權重、只抽一張一萬次的比例（每位 1／33 ± 1%、兩個詞條各半）、不佔道具欄且和轉化神祇並存、同一組同一位只出一張、選卡生效、重抽卡片 2000 次、重抽全部／專注／放逐、卡片與 HUD 文字；三個探針各自讓對應的測試失敗；情境 `blessings_ui` 52 項與 5 張截圖）。WP6M.6 改成一張卡同時給兩個詞條（M-38；`test_god_blessings.test_one_card_gives_both_affixes`、每位一張卡的權重與抽樣；情境 `blessings_ui` 56 項）。HUD 圖示列的正式位置在 WP3.6 |
 | D-09（修訂）、SX-14（修訂）、SX-16 | 魔力彈同目標扇形追蹤；橫掃與貫穿魔彈為普攻被動 | 3B、5 | 單元測試 + 截圖 | 機制已實作（WP3B.2：`test_magic_missile` 10 項——基礎 1 發、兩發 ±12° 鎖定同一隻、間隔與 90° 上限、先直飛再轉向、各種距離 4 發全中、橫移目標全中、目標死後不轉向；`test_basic_passives` 10 項——預設關閉、橫掃 0～3 級的精確傷害、背後與射程外不受傷、數量卡不重複、維達只算主目標、貫穿魔彈 0～3 級與上限 75%、必定貫穿時穿過一排；牆後不受波及在 `test_line_of_sight`；資料檢查 `test_data_schema.test_passives`；情境 `sw_skills/02_passive_cleave`、`mg_skills/13～15` 的截圖）。主動技能橫掃已移除。橫掃的天賦節點已實作（WP5.7：狂怒第 2 列、3 級；`test_talent_battle.test_cleave`；迴旋刃舞已於 WP6L.4 刪除）；貫穿魔彈的節點已實作（WP5.8：奧術第 2 列、3 級，前置魔力共鳴，`test_talent_mage.test_pierce_passive`；秘法洪流已於 WP6L.4 刪除）；**2026-12-08 修訂中**（M-06 移除迴旋刃舞、秘法洪流 → WP6L.4；M-51 魔力彈同目標衰減 → WP6M.1） |
 | S1.6-08（補充）、S1.5-04（補充） | 重抽可得相同詞條；火矢、冰矢可抽貫穿 | 3B | 抽樣測試 + 截圖 | 強化卡與貫穿已實作（WP3B.1：`test_draft_privileges` 重抽 2000 次、`test_mg_skills` 貫穿直線／牆後／不在線上；截圖 `mg_skills`）；一般神祇卡的重抽已實作（WP3B.3：`test_god_blessings` 重抽 2000 次都是同一位、原詞條約一半；截圖 `blessings_ui/04_after_reroll`） |
 | 03-formulas 第 11 節 | 本局經驗曲線校正（預設約 1:10 Lv.5、災主時約 Lv.30；×3 約 1:10 Lv.10） | 3 | bot 模擬 | 預設難度已驗證（WP3.7：`test_bot_run` 兩職業 Lv.5 在 50～100 秒、災主登場時 Lv.26～34，實測 70.8／73.5 秒、Lv.29）；×3 未達標（Lv.10 約 98～131 秒，待審稿第 29 項） |
@@ -188,7 +188,7 @@
 | SX-49 | 掉落外觀：9 種品類造型＋品質光、卡片橘光 | 6N | 情境 | 未開始 |
 | SX-50 | 怪物體型、超速、灰泥亡語泥坑 | 6O | 單元測試 + 公平性閘門 + 情境 | 未開始 |
 | SX-51 | 2 轉介面：雙天賦頁、初始已習得技、1 轉 50/50 檢核、技能欄格數讀資料；不能轉職 | 6P | 單元測試 + 閘門 + 情境 | 未開始 |
-| SX-52 | 1 轉技能、天賦、神祇重做；6 條分支各 50 點 | 6L、6M | 單元測試 + 閘門 + 情境 | 已實作（部分：劍士 1 轉技能 6M.4a、天賦 6M.4b（`test_sw_skills`、`test_talent_sw_tier1`、`test_talent_data.test_matches_preview`）；法師 1 轉技能 6M.5a、天賦 6M.5b（`test_mg_skills`、`test_talent_mg_tier1`、`test_talent_data.test_matches_preview`）；神祇 6M.6 未做） |
+| SX-52 | 1 轉技能、天賦、神祇重做；6 條分支各 50 點 | 6L、6M | 單元測試 + 閘門 + 情境 | 已實作（部分：劍士 1 轉技能 6M.4a、天賦 6M.4b（`test_sw_skills`、`test_talent_sw_tier1`、`test_talent_data.test_matches_preview`）；法師 1 轉技能 6M.5a、天賦 6M.5b（`test_mg_skills`、`test_talent_mg_tier1`、`test_talent_data.test_matches_preview`）；神祇 6M.6（`test_gods`、`test_god_pool`、`test_god_blessings`；情境 `gods_showcase`、`privileges_ui`、`blessings_ui`）） |
 | S1.10-08～10 | 織髮匠、智者、世界樹之根 | v1.1 | — | 延後 |
 
 ## 6. 企劃差異對照（`MODIFY.md` M-01～M-51）
@@ -207,16 +207,16 @@
 | M-08 | 移除馬格尼 | A | 6L.4 | 已實作（`GodShield` 刪除，護盾管線保留：`test_run_shield`；`test_gods` 計數、情境 `gods_showcase`） |
 | M-09 | 移除穆斯貝爾之子 | A | 6L.4 | 已實作（`GodRingWall` 與火牆的分支刪除；`test_gods`、情境 `gods_showcase`） |
 | M-10 | 移除芙蕾雅 | A | 6L.4 | 已實作（`GodKillHeal` 刪除；`test_gods`、情境 `gods_showcase`） |
-| M-11 | 蘇爾特移到嗜血連斬 | A | 6M.6 | 未開始 |
-| M-12 | 維達移到盾牌猛擊 | A | 6M.6 | 未開始 |
-| M-13 | 提爾 | A | 6M.6 | 未開始 |
-| M-14 | 芬里爾之血 | A | 6M.6 | 未開始 |
-| M-15 | 海姆達爾 | A | 6M.6 | 未開始 |
-| M-16 | 巴德爾 | A | 6M.6 | 未開始 |
-| M-17 | 洛基 | A | 6M.6 | 未開始 |
-| M-18 | 尤彌爾之息 | A | 6M.6 | 未開始 |
-| M-19 | 絲卡蒂 | A | 6M.6 | 未開始 |
-| M-20 | 索爾 | A | 6M.6 | 未開始 |
+| M-11 | 蘇爾特移到嗜血連斬 | A | 6M.6 | 已實作（6M.6：`test_gods.test_surtr_blood_flurry_more_hits`；情境 `gods_showcase` 04） |
+| M-12 | 維達移到盾牌猛擊 | A | 6M.6 | 已實作（6M.6：`test_gods.test_vidar_shield_slam_wider_shock`、`test_god_pool.test_candidates_only_for_owned_skills`（普攻沒有神祇）；情境 `gods_showcase` 05） |
+| M-13 | 提爾 | A | 6M.6 | 已實作（6M.6：`test_gods.test_value_scales_with_refine`、`test_tyr_bash_crits`） |
+| M-14 | 芬里爾之血 | A | 6M.6 | 已實作（6M.6：`test_gods.test_fenrir_blood_low_hp_whirlwind`） |
+| M-15 | 海姆達爾 | A | 6M.6 | 已實作（6M.6：`test_gods.test_heimdall_reflects_provoked_attackers`） |
+| M-16 | 巴德爾 | A | 6M.6 | 已實作（6M.6：`test_gods.test_baldr_fire_ball_blasts_again`） |
+| M-17 | 洛基 | A | 6M.6 | 已實作（6M.6：`test_gods.test_loki_more_orbs`） |
+| M-18 | 尤彌爾之息 | A | 6M.6 | 已實作（6M.6：`test_gods.test_ymir_frost_nova_pulses`、上限 10 在 `test_value_scales_with_refine`） |
+| M-19 | 絲卡蒂 | A | 6M.6 | 已實作（6M.6：`test_gods.test_skadi_blizzard_bigger_and_stronger`） |
+| M-20 | 索爾 | A | 6M.6 | 已實作（6M.6：`test_gods.test_thor_thunderstorm_bigger_and_stronger`） |
 | M-21 | 轉職與存檔結構 | A：存檔欄位、技能欄讀資料；B：轉職 | 6P.1 | 未開始 |
 | M-22 | 2 轉面板與職業套裝 | A：職業檔資料；B：套用 | 6P.1 | 未開始 |
 | M-23 | 2 轉技能與引擎掛點 | B | — | 延後 B |
@@ -234,7 +234,7 @@
 | M-35 | 2 轉流程（殘卷與試煉） | B | — | 延後 B |
 | M-36 | 結算經驗倍率與寬容等級差 | A；B：2 轉 Job 曲線 | 6N.4 | 未開始 |
 | M-37 | 4 系 DoT 與普攻上狀態卡 | A；另 3 張卡在 B | 6M.2、6M.3 | 已實作（部分，6M.2：第 1 點凍傷一系與緩速、第 2 點的 10 層疊層、跳速吃急速、未爆擊基準 `test_enemy_statuses`、`test_dot_engine`、`test_formulas.test_dot_vectors`；6M.3：第 2 點的滿層與陣亡效果、第 4 點熔爐監工卡（另 3 張在 B）、第 5 點 `dot_bonus` 詞條 `test_dot_effects`、`test_save_migrator.test_account_v4_to_v5_returns_moved_card`；情境 `status_showcase`（1 層與 9 層的顏色、滿層爆燃與碎裂波）。第 3 點技能掛點：劍士的已做（6M.4a：狂擊 2 層、劍氣斬 1 層流血，烈焰爆斬 2 層燃燒，`test_sw_skills.test_bleed_and_burn_stacks`；情境 `sw_skills` 第 3 步），6M.4b：嗜血撕裂（揮砍、旋風斬爆擊上流血）`test_talent_sw_tier1.test_bleed_edge`、`test_bleed_edge_in_battle`；6M.5a：火球爆炸波及也上燃燒 `test_mg_skills.test_fire_ball_explodes_on_others`、冰矢每擊 1 層凍傷 `test_frost_bolt_slows`、冰霜新星 2 層 `test_frost_nova_radius_and_frostbite`、暴風雪每跳 1 層） |
-| M-38 | 一般神祇雙效 | A | 6M.6 | 未開始 |
+| M-38 | 一般神祇雙效 | A | 6M.6 | 已實作（6M.6：`test_god_blessings.test_one_card_gives_both_affixes`、`test_card_and_hud_texts`；情境 `blessings_ui`、`fortune_potions`） |
 | M-39 | 盟約印記藍裝以上 | A | 6N.3 | 未開始 |
 | M-40 | 詠唱時間拉長 | A：1 轉；B：2 轉 | 6M.4、6M.5 | 已實作（1 轉；6M.4a：烈焰爆斬 2.0 秒，`test_sw_skills.test_bleed_and_burn_stacks`；6M.5a：法師 8 招（連鎖 1.6、火冰矢 1.8、火球 2.0、新星 2.4、火牆 2.8、暴風雪 4.5、雷霆 5.0），`test_mg_skills` 各招的詠唱時間；2 轉在 B） |
 | M-41 | 7 隻新寵物 | B | — | 延後 B |
@@ -247,4 +247,4 @@
 | M-48 | 灰泥爬行者亡語泥坑 | A | 6O.1 | 未開始 |
 | M-49 | 自動詠唱改常駐被動 | B（A 預留普攻二詠的標記） | — | 延後 B |
 | M-50 | 2 轉終局平衡 | B | — | 延後 B |
-| M-51 | 溢位爆傷與 1 轉守護、冰系、奧術重調 | A | 6M.1、6M.4、6M.5 | 已實作（部分，6M.1：第 1 點溢位爆傷 `test_formulas.test_crit_overflow_vectors`、`test_damage_pipeline.test_crit_overflow_*`、`test_talent_mage.test_shatter_matches_forced_roll`；第 3 點魔力彈同目標 65% `test_basic_attack.test_volley_falloff_on_same_target`、`test_projectile_manager.test_volley_falloff_only_on_same_target`；情境 `combat_basic` 第 1b、5b 步。6M.3：第 4 點凍傷碎裂波 1.5 × MATK `test_dot_effects.test_frostbite_full_freezes_and_shatters`、`test_shatter_wave_crits`。6M.4a：第 2 點盾擊 2.4×ATK＋3.0×盾 DEF＋25×護甲、冷卻 4.5、2.5 公尺震擊 `test_sw_skills.test_shield_slam_power_terms_and_shock`、`test_formulas.test_power_with_terms_vectors`、`test_gear_loadout`（盾 DEF）；霸體荊棘反震 `test_sw_skills.test_endure_thorns`；堅城普攻 18×護甲 `test_talent_battle.test_citadel_basic_armor_power`；情境 `sw_skills` 第 10b、11 步。6M.5a：第 3 點英靈彈 0.85／3.4 秒 `test_mg_skills.test_einherjar_bolts_home_in`、奧能過載內置冷卻 0.8 秒 `test_talent_mage.test_overload_internal_cooldown`；第 4 點冰矢 0.90、新星 1.40／5 公尺、暴風雪 0.75／4.8 公尺 `test_mg_skills`；碎冰、裂冰對凍傷 ≥ 5 層生效（M-44 第 3 點④）`test_talent_mage.test_shatter_on_deep_frostbite`。奧丁 +2、絲卡蒂 +15% 待 6M.6） |
+| M-51 | 溢位爆傷與 1 轉守護、冰系、奧術重調 | A | 6M.1、6M.4、6M.5 | 已實作（部分，6M.1：第 1 點溢位爆傷 `test_formulas.test_crit_overflow_vectors`、`test_damage_pipeline.test_crit_overflow_*`、`test_talent_mage.test_shatter_matches_forced_roll`；第 3 點魔力彈同目標 65% `test_basic_attack.test_volley_falloff_on_same_target`、`test_projectile_manager.test_volley_falloff_only_on_same_target`；情境 `combat_basic` 第 1b、5b 步。6M.3：第 4 點凍傷碎裂波 1.5 × MATK `test_dot_effects.test_frostbite_full_freezes_and_shatters`、`test_shatter_wave_crits`。6M.4a：第 2 點盾擊 2.4×ATK＋3.0×盾 DEF＋25×護甲、冷卻 4.5、2.5 公尺震擊 `test_sw_skills.test_shield_slam_power_terms_and_shock`、`test_formulas.test_power_with_terms_vectors`、`test_gear_loadout`（盾 DEF）；霸體荊棘反震 `test_sw_skills.test_endure_thorns`；堅城普攻 18×護甲 `test_talent_battle.test_citadel_basic_armor_power`；情境 `sw_skills` 第 10b、11 步。6M.5a：第 3 點英靈彈 0.85／3.4 秒 `test_mg_skills.test_einherjar_bolts_home_in`、奧能過載內置冷卻 0.8 秒 `test_talent_mage.test_overload_internal_cooldown`；第 4 點冰矢 0.90、新星 1.40／5 公尺、暴風雪 0.75／4.8 公尺 `test_mg_skills`；碎冰、裂冰對凍傷 ≥ 5 層生效（M-44 第 3 點④）`test_talent_mage.test_shatter_on_deep_frostbite`。6M.6：奧丁 +2 `test_gods.test_odin_more_bolts`、絲卡蒂 +15% `test_skadi_blizzard_bigger_and_stronger`） |

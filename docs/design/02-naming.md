@@ -288,6 +288,7 @@ WP5.1 的實作【名稱為提案】（`data/equipment/ 的 bases`，顯示文�
 | `rune_book`、`eq_rune_book`、`tal_mg_rune_way` | 符文書武器類別、符文書、符文書之道 | M-02 | 6L.3 |
 | `tal_sw_blade_dance`、`tal_mg_arcane_torrent` | 金框迴旋刃舞、秘法洪流 | M-06 | 6L.4 |
 | `god_magni`、`god_muspel`、`god_freyja` | 馬格尼、穆斯貝爾之子、芙蕾雅 | M-08～M-10 | 6L.4 |
+| `burning_ground`、`nth_hit_shock`（神祇效果）、`GodBurningGround`、`GodNthHitShock`、`GodShatter`、`GodChain` | 蘇爾特的燃燒地面、維達的第 4 下震擊、絲卡蒂的碎裂、索爾的連鎖 | M-11、M-12、M-19、M-20 | 6M.6 |
 | `ore_rune_steel` | 符文鋼錠 | M-25 | 6N.1 |
 | `unlock_gs`（地圖欄位） | 地圖的 GS 硬門檻 | M-34，使用者 12-08 | 6N.2 |
 

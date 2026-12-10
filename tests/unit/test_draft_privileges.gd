@@ -434,6 +434,7 @@ func test_swap_god_sequence() -> void:
 	_setup()
 	_battle.privileges.set_level(DraftPrivileges.SWAP_GOD, 1)
 	_battle.learn_skill(GameData.get_skill("sw_bash"))
+	_battle.learn_skill(GameData.get_skill("sw_shield_slam"))
 	var bash: SkillInstance = _battle.skills.get_skill("sw_bash")
 	_battle.pending_levels = 0
 	_battle.chest_cards = [DraftCard.god("god_tyr", false, 1.0)]
