@@ -233,7 +233,7 @@
 | M-34 | 13 張圖的建議 GS 與 107 隻怪 | A：礦坑建議 GS；B：其餘 | 6N.2 | 未開始 |
 | M-35 | 2 轉流程（殘卷與試煉） | B | — | 延後 B |
 | M-36 | 結算經驗倍率與寬容等級差 | A；B：2 轉 Job 曲線 | 6N.4 | 未開始 |
-| M-37 | 4 系 DoT 與普攻上狀態卡 | A；另 3 張卡在 B | 6M.2、6M.3 | 已實作（部分，6M.2：第 1 點凍傷一系與緩速、第 2 點的 10 層疊層、跳速吃急速、未爆擊基準 `test_enemy_statuses`、`test_dot_engine`、`test_formulas.test_dot_vectors`；6M.3：第 2 點的滿層與陣亡效果、第 4 點熔爐監工卡（另 3 張在 B）、第 5 點 `dot_bonus` 詞條 `test_dot_effects`、`test_save_migrator.test_account_v4_to_v5_returns_moved_card`；情境 `status_showcase`（1 層與 9 層的顏色、滿層爆燃與碎裂波）。第 3 點技能掛點：劍士的已做（6M.4a：狂擊 2 層、劍氣斬 1 層流血，烈焰爆斬 2 層燃燒，`test_sw_skills.test_bleed_and_burn_stacks`；情境 `sw_skills` 第 3 步），6M.4b：嗜血撕裂（揮砍、旋風斬爆擊上流血）`test_talent_sw_tier1.test_bleed_edge`；法師的待 6M.5） |
+| M-37 | 4 系 DoT 與普攻上狀態卡 | A；另 3 張卡在 B | 6M.2、6M.3 | 已實作（部分，6M.2：第 1 點凍傷一系與緩速、第 2 點的 10 層疊層、跳速吃急速、未爆擊基準 `test_enemy_statuses`、`test_dot_engine`、`test_formulas.test_dot_vectors`；6M.3：第 2 點的滿層與陣亡效果、第 4 點熔爐監工卡（另 3 張在 B）、第 5 點 `dot_bonus` 詞條 `test_dot_effects`、`test_save_migrator.test_account_v4_to_v5_returns_moved_card`；情境 `status_showcase`（1 層與 9 層的顏色、滿層爆燃與碎裂波）。第 3 點技能掛點：劍士的已做（6M.4a：狂擊 2 層、劍氣斬 1 層流血，烈焰爆斬 2 層燃燒，`test_sw_skills.test_bleed_and_burn_stacks`；情境 `sw_skills` 第 3 步），6M.4b：嗜血撕裂（揮砍、旋風斬爆擊上流血）`test_talent_sw_tier1.test_bleed_edge`、`test_bleed_edge_in_battle`；法師的待 6M.5） |
 | M-38 | 一般神祇雙效 | A | 6M.6 | 未開始 |
 | M-39 | 盟約印記藍裝以上 | A | 6N.3 | 未開始 |
 | M-40 | 詠唱時間拉長 | A：1 轉；B：2 轉 | 6M.4、6M.5 | 已實作（部分，6M.4a：烈焰爆斬 2.0 秒，`test_sw_skills.test_bleed_and_burn_stacks`；法師的待 6M.5） |

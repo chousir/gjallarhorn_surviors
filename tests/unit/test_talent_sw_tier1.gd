@@ -147,6 +147,28 @@ func test_bleed_edge() -> void:
 	assert_eq(statuses.dot_stacks[slot], 2)
 
 
+## 嗜血撕裂接在實際的戰鬥步驟上：揮砍與旋風斬的爆擊命中的來源 ID 對得上，流血記在它們名下。
+func test_bleed_edge_in_battle() -> void:
+	_apply({"tal_sw_bleed_edge": 3})
+	_battle.stats.block.add_modifier(
+		Modifier.flat(StatIds.CRIT_BONUS, 10.0, "test", Modifier.SourceKind.BUFF)
+	)
+	_battle.learn_skill(GameData.get_skill("sw_whirlwind"))
+	var near: int = _dummy(Vector2(1.5, 0.0))
+	var other: int = _dummy(Vector2(-1.5, 0.5))
+	var sources: Dictionary = {}
+	var statuses: EnemyStatuses = _battle.enemies.statuses
+	for k: int in 120:
+		_battle.step(1.0 / 60.0, ViewFrame.from_rect(Rect2(-24.0, -14.0, 48.0, 28.0)))
+		for index: int in [near, other]:
+			var slot: int = index * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.BLEED
+			if statuses.dot_remaining[slot] > 0.0:
+				sources[statuses.dot_source[slot]] = true
+	assert_gt(_battle.talent_runtime.crit_procs, 0)
+	assert_true(sources.has(_battle.attack.id), "揮砍：%s" % [sources.keys()])
+	assert_true(sources.has("sw_whirlwind"), "旋風斬：%s" % [sources.keys()])
+
+
 ## 這一步由 TalentRuntime 加上的修正（來源 talent_live）的總和。
 func _live(stat: StringName) -> float:
 	var sum: float = 0.0
