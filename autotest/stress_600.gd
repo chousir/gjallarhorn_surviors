@@ -70,7 +70,7 @@ const HOMING_DELAY: float = 0.2
 const HOMING_GAIN: float = 1.5
 ## --talents=on 的配點（不檢查加點規則，直接套用）。
 const STRESS_TALENTS: Dictionary = {
-	"tal_mg_chill": 5,
+	"tal_mg_chill": 4,
 	"tal_mg_crack_ice": 3,
 	"tal_mg_molten_core": 3,
 	"tal_mg_shatter": 1,

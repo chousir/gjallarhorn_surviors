@@ -180,17 +180,17 @@ func test_pierce_passive() -> void:
 
 ## M5：依目標的狀態加傷害（直接命中），持續傷害不算。
 func test_status_damage_bonus() -> void:
-	_apply({"tal_mg_chill": 5, "tal_mg_crack_ice": 3, "tal_mg_molten_core": 3})
+	_apply({"tal_mg_chill": 4, "tal_mg_crack_ice": 3, "tal_mg_molten_core": 3})
 	var enemy: int = _dummy(Vector2(3.0, 0.0))
 	var type_index: int = _battle.enemies.types[enemy]
 	var statuses: EnemyStatuses = _battle.enemies.statuses
 	assert_almost_eq(_strike(enemy, 100.0), 100.0, EPSILON, "沒有狀態")
 	statuses.apply_slow(enemy, type_index, 0.5, 5.0)
-	assert_almost_eq(_strike(enemy, 100.0), 120.0, EPSILON, "緩速：寒意 20%")
+	assert_almost_eq(_strike(enemy, 100.0), 116.0, EPSILON, "緩速：寒意 16%（上限 4）")
 	statuses.apply_freeze(enemy, type_index, 5.0)
-	assert_almost_eq(_strike(enemy, 100.0), 144.0, EPSILON, "凍結：寒意 20% + 裂冰 24%")
+	assert_almost_eq(_strike(enemy, 100.0), 140.0, EPSILON, "凍結：寒意 16% + 裂冰 24%")
 	statuses.apply_dot(enemy, EnemyStatuses.Dot.BURN, 1.0, 5.0, "test")
-	assert_almost_eq(_strike(enemy, 100.0), 156.0, EPSILON, "再加燃燒：熔心 12%")
+	assert_almost_eq(_strike(enemy, 100.0), 152.0, EPSILON, "再加燃燒：熔心 12%")
 	assert_almost_eq(_strike(enemy, 100.0, HitLog.TYPE_DOT), 100.0, EPSILON, "持續傷害不算")
 
 
@@ -284,7 +284,7 @@ func test_shatter_on_deep_frostbite() -> void:
 	assert_almost_eq(_strike(enemy, 100.0), 100.0, EPSILON, "凍傷到期：不算")
 
 
-## 燎原（K5）：燃燒中的怪死亡時，燃燒傳給半徑 2.5 內最近的 2 隻（看得到的）。
+## 燎原（K5）：燃燒中的怪死亡時，燃燒傳給半徑 2.5 內最近的 3 隻（看得到的）。
 func test_wildfire() -> void:
 	_apply({"tal_mg_wildfire": 1})
 	var statuses: EnemyStatuses = _battle.enemies.statuses
@@ -299,20 +299,19 @@ func test_wildfire() -> void:
 	_strike(dead, 100.0)
 	assert_eq(_battle.hits.killed[0], 1)
 	_battle.talent_runtime.after_hits(_battle, 0, _battle.hits.size())
-	assert_eq(_battle.talent_runtime.wildfire_spreads, 2)
-	for index: int in [near, middle]:
+	assert_eq(_battle.talent_runtime.wildfire_spreads, 3, "最近的 3 隻（classes.md §4.2）")
+	for index: int in [near, middle, third]:
 		var stacks: int = statuses.dot_stacks[
 			index * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.BURN
 		]
 		assert_eq(stacks, 4, "層數也傳過去")
-	for index: int in [near, middle]:
+	for index: int in [near, middle, third]:
 		var slot: int = index * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.BURN
 		assert_almost_eq(statuses.dot_damage[slot], 12.0, EPSILON)
 		assert_almost_eq(statuses.dot_remaining[slot], 3.0, EPSILON)
 		assert_eq(statuses.dot_source[slot], "mg_fire_bolt", "傷害仍記在原本的技能")
-	for index: int in [third, far]:
-		var slot: int = index * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.BURN
-		assert_eq(statuses.dot_remaining[slot], 0.0, "第 3 近的與範圍外的不燒")
+	var far_slot: int = far * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.BURN
+	assert_eq(statuses.dot_remaining[far_slot], 0.0, "範圍外的不燒")
 
 
 ## 沒有燃燒的怪死亡、或沒有金框時不傳。

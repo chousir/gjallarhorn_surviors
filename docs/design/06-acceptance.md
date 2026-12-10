@@ -84,7 +84,7 @@
 | S1.2-04～05 | 兩職業特性 | 2 | 單元測試 | 已實作（職業數值 WP2.1；劍士 11 個技能 WP2.4：`test_sw_skills`、`sw_skills`；魔法師 11 個技能 WP2.5：`test_mg_skills`、`mg_skills`，含火牆阻擋非災主怪物）；霸體的免疫擊退與硬直要等玩家有這些機制；**2026-12-08 修訂中**（M-01～M-03 → WP6L.3、6M.4、6M.5） |
 | S1.2-06 | 金屬反光、動態光源 | 7、8 | 截圖 | 部分實作：魔法師施法的動態點光源已在灰盒階段實作（WP2.5，`test_mg_skills`、情境 `mg_skills` 截圖可見地面被照亮；`stress_600 --skills=on` 實測同時 3 盞、GPU 時間 2.16 → 2.18 ms）；金屬反光與正式特效在階段 7、8。WP6.3：廢棄礦坑是室內固定光照（太陽 0.12、環境光 0.32），礦燈 28 盞與玩家身上的光源；情境 `deeps_layout` 用魔法師，魔力彈普攻在礦坑點起施法光源（計數 1 盞，截圖 `05_cast_light`：命中點在玩家旁邊，與玩家光源疊在一起，單看截圖分不太出來；暗處凸顯的效果列入試玩）。2026-11-28：金屬反光要有反射來源（目前背景是純色），天空或反射探針排在 WP7.2 的光照基準 A/B（D-19） |
 | SX-02 | 等級上限與素質點 | 4 | 單元測試 | 已實作（WP4.4：Base 1～99、Job 0～50 的經驗曲線與上限、Base 升級的素質點，`test_expedition`；素質點的分配 WP4.5：角色面板，`test_character_sheet`、情境 `character_panel`） |
-| S1.3-01～08 | 天賦樹規則與四種節點 | 5 | 單元測試 + 截圖 | 已實作（WP5.7：規則引擎 `TalentTree`，拒絕表逐條在 `test_talent_tree`；四種節點的效果在 `test_talent_battle`；介面在情境 `talent_swordsman`，截圖 01～05。WP5.8：魔法師的武器限制（法杖、符文書）在 `test_talent_mage.test_weapon_restriction`、情境 `talent_mage/02` 的紅字「未生效」。WP6A.14：加點條件逐項 ✓／✗（剩餘點數、列門檻、前置、未滿級）在 `TalentConditions`，`test_talent_tree.test_raise_conditions_match_can_raise` 逐節點、逐狀態比對全部條件都過 ⇔ `can_raise` 是 OK；點數不夠（橘色等級字）與還沒解鎖（變暗）分開顯示、剩餘 0 點時紅字在 `test_talent_page_states_and_hints`；情境 `talent_swordsman/02b`（1920×1080 與 1600×900 都看過））；**2026-12-08 修訂中**（M-01、M-02、M-06、M-44：節點照 `talent_tree_preview.html`，各分支 50 點 → WP6L.3、6L.4、6M.4、6M.5；劍士已改完（6M.4b），新的效果種類 `crit_status` 與 `on_hit.scale` 在 `test_talent_sw_tier1`） |
+| S1.3-01～08 | 天賦樹規則與四種節點 | 5 | 單元測試 + 截圖 | 已實作（WP5.7：規則引擎 `TalentTree`，拒絕表逐條在 `test_talent_tree`；四種節點的效果在 `test_talent_battle`；介面在情境 `talent_swordsman`，截圖 01～05。WP5.8：魔法師的武器限制（法杖、符文書）在 `test_talent_mage.test_weapon_restriction`、情境 `talent_mage/02` 的紅字「未生效」。WP6A.14：加點條件逐項 ✓／✗（剩餘點數、列門檻、前置、未滿級）在 `TalentConditions`，`test_talent_tree.test_raise_conditions_match_can_raise` 逐節點、逐狀態比對全部條件都過 ⇔ `can_raise` 是 OK；點數不夠（橘色等級字）與還沒解鎖（變暗）分開顯示、剩餘 0 點時紅字在 `test_talent_page_states_and_hints`；情境 `talent_swordsman/02b`（1920×1080 與 1600×900 都看過））；**2026-12-08 修訂中**（M-01、M-02、M-06、M-44：節點照 `talent_tree_preview.html`，各分支 50 點 → WP6L.3、6L.4、6M.4、6M.5；劍士已改完（6M.4b），新的效果種類 `crit_status` 與 `on_hit.scale` 在 `test_talent_sw_tier1`；魔法師已改完（6M.5b），新的效果種類 `basic_element` 在 `test_talent_mg_tier1`） |
 | S1.3-09～10、SX-05 | 兩職業各三分支內容 | 5 | 資料測試 + 截圖 | 已實作（劍士 WP5.7、魔法師 WP5.8：`data/talents/` 兩職業各三分支 53 個節點，`test_talent_data` 依職業檢查位置、前置、列容量（劍士 50／49／49、魔法師 48／49／49）、綠框、翻譯；魔法師的效果與新機制 M5、K5～K8 在 `test_talent_mage` 13 項；情境 `talent_swordsman`、`talent_mage`） |
 | SX-03 | 基礎技能 | 2、5 | 單元測試 | 已實作：有角色時卡池只出基礎技能與綠框學會的技能（劍士 WP5.7，`test_talent_battle.test_empty_talents_lock_green_skills`、`test_character_applies_talents`；魔法師 WP5.8，`test_talent_battle.test_mage_uses_talents`）。抽樣：兩職業五組配點各抽一萬次，未學會的技能一次都沒出現、可學的都出現過（`test_start_skill.test_draft_never_offers_unlearned_skills`）。情境 `talent_swordsman`、`talent_mage` 出發後的檢查。沒有角色的遠征照舊用 `pre_talent_unlocked_skills` |
 | 6.1 第 3 項（07-talents.md 第 9 節） | 出發前選起手技能 | 5 | 單元測試 + 截圖 | 已實作（WP5.8：`StartSkill`（可選清單、預設與記憶）、角色檔 `start_skill`（不需遷移）、選圖介面的起手技能列、`Arena.resolve_start_skill`；`test_start_skill` 8 項；情境 `talent_mage/03`、`04`。`test_bot_run` 改帶職業預設的起手技能，Lv.5 劍士 68.8 秒、魔法師 75.0 秒，災主登場 Lv.29，仍在範圍內） |
@@ -188,7 +188,7 @@
 | SX-49 | 掉落外觀：9 種品類造型＋品質光、卡片橘光 | 6N | 情境 | 未開始 |
 | SX-50 | 怪物體型、超速、灰泥亡語泥坑 | 6O | 單元測試 + 公平性閘門 + 情境 | 未開始 |
 | SX-51 | 2 轉介面：雙天賦頁、初始已習得技、1 轉 50/50 檢核、技能欄格數讀資料；不能轉職 | 6P | 單元測試 + 閘門 + 情境 | 未開始 |
-| SX-52 | 1 轉技能、天賦、神祇重做；6 條分支各 50 點 | 6L、6M | 單元測試 + 閘門 + 情境 | 已實作（部分：劍士 1 轉技能 6M.4a、天賦 6M.4b（`test_sw_skills`、`test_talent_sw_tier1`、`test_talent_data.test_matches_preview`）；法師 6M.5、神祇 6M.6 未做） |
+| SX-52 | 1 轉技能、天賦、神祇重做；6 條分支各 50 點 | 6L、6M | 單元測試 + 閘門 + 情境 | 已實作（部分：劍士 1 轉技能 6M.4a、天賦 6M.4b（`test_sw_skills`、`test_talent_sw_tier1`、`test_talent_data.test_matches_preview`）；法師 1 轉技能 6M.5a、天賦 6M.5b（`test_mg_skills`、`test_talent_mg_tier1`、`test_talent_data.test_matches_preview`）；神祇 6M.6 未做） |
 | S1.10-08～10 | 織髮匠、智者、世界樹之根 | v1.1 | — | 延後 |
 
 ## 6. 企劃差異對照（`MODIFY.md` M-01～M-51）
@@ -198,7 +198,7 @@
 | M | 項目 | 範圍 | 負責 WP | 狀態 |
 | --- | --- | --- | --- | --- |
 | M-01 | 移除長矛 | A | 6L.3 | 已實作（資料與測試已刪；閘門 `test_gate_retired_ids`；舊存檔退款 `test_save_migrator.test_account_v3_to_v4_refunds_retired_gear`；武器分支剩 43 點，6M.4 補回） |
-| M-02 | 移除符文書 | A | 6L.3 | 已實作（同 M-01；奧術分支剩 46 點，6M.5 補回） |
+| M-02 | 移除符文書 | A | 6L.3 | 已實作（同 M-01；奧術分支剩 46 點，6M.5b 補回：法杖詠律 3、疊詠 5） |
 | M-03 | 法杖可以持盾 | A | 6L.3 | 已實作（法杖拿掉 `blocks_shield`、鳶盾不限職業；`test_save_repository.test_legacy_rework_migrates_on_load`、`test_gear_item`；情境 `legacy_rework`） |
 | M-04 | 5 套主線裝備 | A：第 1 套 Tier 範圍；B：第 2～5 套 | 6N.4 | 未開始 |
 | M-05 | 普攻二重詠唱 | A | 6M.1 | 已實作（`test_basic_attack.test_double_cast_attacks_twice`、`test_no_double_cast_at_zero_rate`、`test_double_cast_volley_is_separate`；tooltip 顯示二詠率；情境 `combat_basic` 第 5b 步） |
@@ -240,7 +240,7 @@
 | M-41 | 7 隻新寵物 | B | — | 延後 B |
 | M-42 | 兩階段傳頌特權 | A：機制；B：其餘成就 | 6N.5 | 未開始 |
 | M-43 | 碎銀出口：手續費、盲盒 | A：手續費；B：盲盒、合成 | 6N.1 | 未開始 |
-| M-44 | 12 條分支各 50 點、初始技、1 轉 50 解鎖 2 轉 | A：1 轉＋介面；B：2 轉重做 | 6L.3、6L.4、6M.4、6M.5、6P.1、6P.2 | 已實作（部分。6L.3：角色檔 v2 的天賦配置版本 `talent_layout`，改配置就重置並通知，`test_save_repository`。6M.4b：劍士三條分支照 preview 各 50 點、1 個金框（狂熱 2、威懾 3、斷刃深創、斬血重勢、熾刃共鳴、嗜血撕裂），`test_talent_data.test_matches_preview`；第 3 點⑥狂戰怒吼視同損失 50% HP `test_talent_sw_tier1.test_roar_counts_as_low_hp`；劍士天賦配置版本 3；情境 `talent_swordsman` 01、05b。6M.5a：第 3 點④碎冰、裂冰對凍傷 ≥ 5 層生效 `test_talent_mage.test_shatter_on_deep_frostbite`。法師的節點待 6M.5b，初始技與 2 轉解鎖待 6P） |
+| M-44 | 12 條分支各 50 點、初始技、1 轉 50 解鎖 2 轉 | A：1 轉＋介面；B：2 轉重做 | 6L.3、6L.4、6M.4、6M.5、6P.1、6P.2 | 已實作（部分。6L.3：角色檔 v2 的天賦配置版本 `talent_layout`，改配置就重置並通知，`test_save_repository`。6M.4b：劍士三條分支照 preview 各 50 點、1 個金框（狂熱 2、威懾 3、斷刃深創、斬血重勢、熾刃共鳴、嗜血撕裂），`test_talent_data.test_matches_preview`；第 3 點⑥狂戰怒吼視同損失 50% HP `test_talent_sw_tier1.test_roar_counts_as_low_hp`；劍士天賦配置版本 3；情境 `talent_swordsman` 01、05b。6M.5a：第 3 點④碎冰、裂冰對凍傷 ≥ 5 層生效 `test_talent_mage.test_shatter_on_deep_frostbite`。6M.5b：法師三條分支照 preview 各 50 點、1 個金框（火徑、法杖詠律、霜徑移到 5-1、凜冬 3、疊詠 5；燎原 3 隻、陣亡爆燃 +1.5 公尺；另加使用者要求的火矢普攻、冰矢普攻，熱浪、寒意上限 4），`test_talent_data.test_matches_preview`、`test_talent_mg_tier1`；法師天賦配置版本 3；情境 `talent_mage`。初始技與 2 轉解鎖待 6P） |
 | M-45 | 怪物體型與超速 | A | 6O.1 | 未開始 |
 | M-46 | 場地互動物件 | A（地圖 1～2） | 6O.5～6O.7 | 未開始 |
 | M-47 | 動態事件重做（號角、火盆、金袋侏儒） | A | 6O.2～6O.4 | 未開始 |

@@ -32,7 +32,7 @@ static func values(node: Dictionary, level: int, passives: Dictionary) -> Packed
 					result.append(
 						number(float(list[clampi(level, 1, list.size()) - 1]) * 100.0) + "%"
 					)
-			TalentLoadout.TYPE_SKILL, TalentLoadout.TYPE_KEYSTONE:
+			TalentLoadout.TYPE_SKILL, TalentLoadout.TYPE_KEYSTONE, TalentLoadout.TYPE_BASIC_ELEMENT:
 				pass
 			_:
 				var value: float = TalentLoadout.effect_value(spec, level)

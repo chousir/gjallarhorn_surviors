@@ -32,8 +32,10 @@ const MIN_DISTANCE: float = 0.0001
 ## 技能 ID（傷害來源），例如 sw_basic、mg_basic。
 var id: String = ""
 var kind: String = ""
-## 普攻技能的屬性索引（ElementIds；from_skill 讀技能的 element，沒寫是無屬性）。
+## 普攻技能的屬性索引（ElementIds；from_skill 讀技能的 element，沒寫是無屬性）。天賦的火矢／冰矢普攻
+## 換掉它（set_talent_element），base_element 是技能資料原本的屬性，重套天賦時還原。
 var element: int = ElementIds.NEUTRAL
+var base_element: int = ElementIds.NEUTRAL
 ## 兩次出手的間隔（秒）。use_weapon_interval 為 true 時由 Battle 每一步依 03-formulas.md 第 5 節更新。
 var interval: float = 0.0
 var use_weapon_interval: bool = false
@@ -113,6 +115,7 @@ static func from_skill(skill: Dictionary) -> BasicAttack:
 	var attack: BasicAttack = BasicAttack.new(config)
 	attack.use_weapon_interval = bool(skill.get("use_weapon_interval", false))
 	attack.element = ElementIds.of_skill(skill)
+	attack.base_element = attack.element
 	return attack
 
 
@@ -197,6 +200,11 @@ func add_quality_damage(amount: float) -> void:
 
 
 ## 設定普攻的傷害加成（天賦沉刃；Battle.refresh_stats 呼叫）。
+## 天賦改的普攻屬性（TalentLoadout.basic_element，屬性 ID；空字串 = 還原成技能資料的屬性）。
+func set_talent_element(element_id: String) -> void:
+	element = base_element if element_id.is_empty() else ElementIds.index_of(element_id)
+
+
 func set_damage_bonus(bonus: float) -> void:
 	skill_damage_bonus = bonus
 	_recompute()

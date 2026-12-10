@@ -925,6 +925,7 @@ func apply_talents(
 	for passive_id: Variant in passive_table:
 		attack.set_passive(passive_table[passive_id], int(loadout.passives.get(passive_id, 0)))
 	attack.talent_affixes = loadout.affixes_for(attack.id)
+	attack.set_talent_element(loadout.basic_element)
 	for skill: SkillInstance in skills.skills:
 		skill.talent_affixes = loadout.affixes_for(skill.id)
 	_refresh_item_effects()

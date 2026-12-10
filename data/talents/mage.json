@@ -324,6 +324,22 @@
 			]
 		},
 		{
+			"id": "tal_mg_fire_path",
+			"name": "火徑",
+			"desc": "移動速度 +%s",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 5,
+			"col": 3,
+			"max": 2,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{"type": "stat", "stat": "move_speed_bonus", "kind": "flat", "per_level": 0.03, "percent": true}
+			]
+		},
+		{
 			"id": "tal_mg_heat_wave",
 			"name": "熱浪",
 			"desc": "技能範圍 +%s",
@@ -331,7 +347,7 @@
 			"branch": "mg_fire",
 			"row": 5,
 			"col": 4,
-			"max": 5,
+			"max": 4,
 			"frame": "normal",
 			"requires": "",
 			"weapon": "",
@@ -368,9 +384,26 @@
 			]
 		},
 		{
+			"id": "tal_mg_fire_basic",
+			"name": "火矢普攻",
+			"desc": "普攻改成火屬性的火矢：每一下命中都上 1 層燃燒（機率 %s）",
+			"class": "mage",
+			"branch": "mg_fire",
+			"row": 6,
+			"col": 4,
+			"max": 1,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{"type": "basic_element", "element": "fire"},
+				{"type": "stat", "stat": "basic_on_hit:burn", "kind": "flat", "per_level": 1.0, "percent": true}
+			]
+		},
+		{
 			"id": "tal_mg_wildfire",
 			"name": "燎原",
-			"desc": "燃燒中的敵人死亡時，火焰跳到半徑 2.5 公尺內最近的 2 隻敵人（每跳傷害與剩餘時間相同）",
+			"desc": "燃燒中的敵人死亡時，爆燃半徑 +1.5 公尺，並把燃燒（單層跳傷、層數、剩餘時間）跳給半徑 2.5 公尺內最近的 3 隻敵人",
 			"class": "mage",
 			"branch": "mg_fire",
 			"row": 7,
@@ -379,7 +412,7 @@
 			"frame": "core",
 			"requires": "tal_mg_lingering_fire",
 			"weapon": "",
-			"effects": [{"type": "keystone", "keystone": "wildfire", "radius": 2.5, "targets": 2}]
+			"effects": [{"type": "keystone", "keystone": "wildfire", "radius": 2.5, "targets": 3, "burst_radius_bonus": 1.5}]
 		},
 		{
 			"id": "tal_mg_frost_bolt_study",
@@ -425,7 +458,7 @@
 			"branch": "mg_frost",
 			"row": 1,
 			"col": 3,
-			"max": 5,
+			"max": 4,
 			"frame": "normal",
 			"requires": "",
 			"weapon": "",
@@ -495,28 +528,6 @@
 					"status": "freeze",
 					"field": "duration",
 					"per_level": 0.3
-				}
-			]
-		},
-		{
-			"id": "tal_mg_frost_path",
-			"name": "霜徑",
-			"desc": "移動速度 +%s",
-			"class": "mage",
-			"branch": "mg_frost",
-			"row": 2,
-			"col": 3,
-			"max": 2,
-			"frame": "normal",
-			"requires": "",
-			"weapon": "",
-			"effects": [
-				{
-					"type": "stat",
-					"stat": "move_speed_bonus",
-					"kind": "flat",
-					"per_level": 0.03,
-					"percent": true
 				}
 			]
 		},
@@ -665,6 +676,28 @@
 			]
 		},
 		{
+			"id": "tal_mg_frost_path",
+			"name": "霜徑",
+			"desc": "移動速度 +%s",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 5,
+			"col": 1,
+			"max": 2,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{
+					"type": "stat",
+					"stat": "move_speed_bonus",
+					"kind": "flat",
+					"per_level": 0.03,
+					"percent": true
+				}
+			]
+		},
+		{
 			"id": "tal_mg_ice_lock",
 			"name": "冰封",
 			"desc": "暴風雪的每一跳有 %s 機率凍結 %s 秒",
@@ -702,7 +735,7 @@
 			"branch": "mg_frost",
 			"row": 5,
 			"col": 4,
-			"max": 2,
+			"max": 3,
 			"frame": "normal",
 			"requires": "",
 			"weapon": "",
@@ -750,6 +783,23 @@
 					"field": "factor",
 					"per_level": -0.05
 				}
+			]
+		},
+		{
+			"id": "tal_mg_frost_basic",
+			"name": "冰矢普攻",
+			"desc": "普攻改成水屬性的冰矢：每一下命中都上 1 層凍傷（機率 %s）",
+			"class": "mage",
+			"branch": "mg_frost",
+			"row": 6,
+			"col": 4,
+			"max": 1,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "",
+			"effects": [
+				{"type": "basic_element", "element": "water"},
+				{"type": "stat", "stat": "basic_on_hit:frostbite", "kind": "flat", "per_level": 1.0, "percent": true}
 			]
 		},
 		{
@@ -829,6 +879,23 @@
 			"requires": "",
 			"weapon": "",
 			"effects": [{"type": "skill_affix", "skill": "mg_basic", "affix": "cooldown", "per_level": 4.0}]
+		},
+		{
+			"id": "tal_mg_staff_chant",
+			"name": "法杖詠律",
+			"desc": "詠唱速度 +%s、急速 +%s",
+			"class": "mage",
+			"branch": "mg_arcane",
+			"row": 2,
+			"col": 1,
+			"max": 3,
+			"frame": "normal",
+			"requires": "",
+			"weapon": "staff",
+			"effects": [
+				{"type": "stat", "stat": "cast_speed", "kind": "flat", "per_level": 5.0},
+				{"type": "stat", "stat": "haste", "kind": "flat", "per_level": 2.0}
+			]
 		},
 		{
 			"id": "tal_mg_arc",
@@ -944,7 +1011,7 @@
 			"branch": "mg_arcane",
 			"row": 4,
 			"col": 1,
-			"max": 3,
+			"max": 5,
 			"frame": "normal",
 			"requires": "",
 			"weapon": "",

@@ -476,10 +476,37 @@ func _draw_branch(branch: String, canvas: Control) -> void:
 			+ Vector2(CELL_SIZE.x * 0.5, 0.0)
 		)
 		var color: Color = ARROW_LIT if tree.is_maxed(pending, requires) else ARROW_DIM
-		canvas.draw_line(from, to, color, 4.0)
+		canvas.draw_polyline(_arrow_path(branch, before, node, from, to), color, 4.0)
 		canvas.draw_colored_polygon(
 			PackedVector2Array([to, to + Vector2(-8.0, -10.0), to + Vector2(8.0, -10.0)]), color
 		)
+
+
+## 前置箭頭的路徑：中間的格子都空著時是直線；有節點擋著（冰系的霜徑在裂冰 → 碎冰之間）時，
+## 從前置下方轉到這一欄右邊的空隙往下，到目標上方再轉回來。
+func _arrow_path(
+	branch: String, before: Dictionary, node: Dictionary, from: Vector2, to: Vector2
+) -> PackedVector2Array:
+	var column: int = int(node.get("col", 1))
+	var blocked: bool = false
+	for row: int in range(int(before.get("row", 1)) + 1, int(node.get("row", 1))):
+		if not tree.node_at(branch, row, column).is_empty():
+			blocked = true
+	if not blocked:
+		return PackedVector2Array([from, to])
+	var side: float = _cell_origin(1, column).x + CELL_SIZE.x + CELL_GAP.x * 0.5
+	var top: float = from.y + CELL_GAP.y * 0.5
+	var bottom: float = to.y - CELL_GAP.y * 0.5
+	return PackedVector2Array(
+		[
+			from,
+			Vector2(from.x, top),
+			Vector2(side, top),
+			Vector2(side, bottom),
+			Vector2(to.x, bottom),
+			to,
+		]
+	)
 
 
 func _style(button: Button, frame: String, learned: bool) -> void:

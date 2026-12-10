@@ -1056,7 +1056,7 @@ TAL_MG_HEAT_WAVE_DESC,技能範圍 +%s
 TAL_MG_MOLTEN_CORE_NAME,熔心
 TAL_MG_MOLTEN_CORE_DESC,對燃燒中的敵人傷害 +%s
 TAL_MG_WILDFIRE_NAME,燎原
-TAL_MG_WILDFIRE_DESC,燃燒中的敵人死亡時，火焰跳到半徑 2.5 公尺內最近的 2 隻敵人（每跳傷害與剩餘時間相同）
+TAL_MG_WILDFIRE_DESC,燃燒中的敵人死亡時，爆燃半徑 +1.5 公尺，並把燃燒（單層跳傷、層數、剩餘時間）跳給半徑 2.5 公尺內最近的 3 隻敵人
 TAL_MG_FROST_BOLT_STUDY_NAME,冰矢鑽研
 TAL_MG_FROST_BOLT_STUDY_DESC,冰矢傷害 +%s
 TAL_MG_FROST_NOVA_NAME,冰霜新星
@@ -1350,3 +1350,11 @@ TAL_SW_FLAME_EDGE_NAME,熾刃共鳴
 TAL_SW_FLAME_EDGE_DESC,烈焰爆斬的冷卻縮減點數 +%s、它的燃燒跳傷 +%s
 TAL_SW_BLEED_EDGE_NAME,嗜血撕裂
 TAL_SW_BLEED_EDGE_DESC,揮砍（含橫掃）與旋風斬爆擊時，有 %s 機率附加 1 層流血
+TAL_MG_FIRE_PATH_NAME,火徑
+TAL_MG_FIRE_PATH_DESC,移動速度 +%s
+TAL_MG_FIRE_BASIC_NAME,火矢普攻
+TAL_MG_FIRE_BASIC_DESC,普攻改成火屬性的火矢：每一下命中都上 1 層燃燒（機率 %s）
+TAL_MG_FROST_BASIC_NAME,冰矢普攻
+TAL_MG_FROST_BASIC_DESC,普攻改成水屬性的冰矢：每一下命中都上 1 層凍傷（機率 %s）
+TAL_MG_STAFF_CHANT_NAME,法杖詠律
+TAL_MG_STAFF_CHANT_DESC,詠唱速度 +%s、急速 +%s

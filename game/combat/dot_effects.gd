@@ -3,7 +3,7 @@ extends RefCounted
 ## 持續傷害的滿層與陣亡效果、普攻上狀態的卡片（03-formulas.md 第 9.1 節，M-37）。參數在 statuses.dots。
 ##
 ## - 燃燒：疊滿或陣亡時爆燃，剩餘總傷 × burst_ratio 打到 burst_radius 內的怪（疊滿時含自己）；
-##   疊滿爆燃後扣 full_stacks_removed 層，繼續燒。
+##   疊滿爆燃後扣 full_stacks_removed 層，繼續燒。金框燎原（K5）的 burst_radius_bonus 只加在陣亡的爆燃。
 ## - 流血：陣亡時血爆，剩餘總傷 × burst_ratio 濺到 burst_radius 內，並附加 burst_stacks 層流血
 ##   （單層跳傷同死掉的那隻、時間是表的時間）。
 ## - 凋零：每層讓怪造成的傷害降低 enemy_damage_per_stack（頭目、災主 × boss_damage_factor）；陣亡時把
@@ -89,20 +89,25 @@ func apply_basic_cards(battle: Battle, first: int, end: int) -> void:
 func after_hits(battle: Battle) -> void:
 	var hits: HitLog = battle.hits
 	var end: int = hits.size()
+	var death_radius_bonus: float = 0.0
+	if battle.talents != null:
+		death_radius_bonus = float(
+			battle.talents.keystone(TalentRuntime.KEYSTONE_WILDFIRE).get("burst_radius_bonus", 0.0)
+		)
 	for k: int in end:
 		if hits.killed[k] != 0:
-			_on_death(battle, hits.indices[k], hits.positions[k])
+			_on_death(battle, hits.indices[k], hits.positions[k], death_radius_bonus)
 	if battle.enemies.statuses.full_pending > 0:
 		_resolve_full(battle)
 
 
-func _on_death(battle: Battle, dead: int, center: Vector2) -> void:
+func _on_death(battle: Battle, dead: int, center: Vector2, burn_radius_bonus: float) -> void:
 	var enemies: EnemyManager = battle.enemies
 	var statuses: EnemyStatuses = enemies.statuses
 	var base: int = dead * EnemyStatuses.DOT_KINDS
 	var burn: Dictionary = statuses.dot_specs[EnemyStatuses.Dot.BURN]
 	if statuses.dot_remaining[base + EnemyStatuses.Dot.BURN] > 0.0:
-		_burst(battle, dead, EnemyStatuses.Dot.BURN, center, burn, -1)
+		_burst(battle, dead, EnemyStatuses.Dot.BURN, center, burn, -1, burn_radius_bonus)
 	var bleed: Dictionary = statuses.dot_specs[EnemyStatuses.Dot.BLEED]
 	if statuses.dot_remaining[base + EnemyStatuses.Dot.BLEED] > 0.0:
 		var targets: PackedInt32Array = _burst(
@@ -125,11 +130,20 @@ func _on_death(battle: Battle, dead: int, center: Vector2) -> void:
 		_spread_poison(battle, dead, center)
 
 
-## 剩餘總傷 × burst_ratio 打到半徑內的怪（include 是要一起打的那隻自己，-1 = 不含）；回傳半徑內的怪。
+## 剩餘總傷 × burst_ratio 打到半徑（burst_radius + radius_bonus）內的怪（include 是要一起打的那隻自己，
+## -1 = 不含）；回傳半徑內的怪。
 func _burst(
-	battle: Battle, owner: int, kind: int, center: Vector2, spec: Dictionary, include: int
+	battle: Battle,
+	owner: int,
+	kind: int,
+	center: Vector2,
+	spec: Dictionary,
+	include: int,
+	radius_bonus: float = 0.0
 ) -> PackedInt32Array:
 	var radius: float = float(spec.get("burst_radius", 0.0))
+	if radius > 0.0:
+		radius += radius_bonus
 	var ratio: float = float(spec.get("burst_ratio", 0.0))
 	if radius <= 0.0 or ratio <= 0.0:
 		return PackedInt32Array()

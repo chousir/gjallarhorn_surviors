@@ -70,8 +70,8 @@
 				["tal_mg_fire_ball", 1], ["tal_mg_ember_heart", 5], ["tal_mg_staff_way", 3], ["tal_mg_fire_wall", 1],
 				["tal_mg_blast", 3], ["tal_mg_fire_ball_study", 2], ["tal_mg_kindle", 3], ["tal_mg_fire_orbit", 1],
 				["tal_mg_lingering_fire", 3], ["tal_mg_fire_ball_study", 3], ["tal_mg_twin_blast", 1], ["tal_mg_scorch", 5],
-				["tal_mg_molten_core", 1], ["tal_mg_wildfire", 1], ["tal_mg_molten_core", 3], ["tal_mg_blazing_ring", 3], ["tal_mg_heat_wave", 5],
-				["tal_mg_flame_barrier", 2], ["tal_mg_fire_bolt_study", 5]
+				["tal_mg_molten_core", 1], ["tal_mg_wildfire", 1], ["tal_mg_molten_core", 3], ["tal_mg_blazing_ring", 3], ["tal_mg_heat_wave", 4],
+				["tal_mg_flame_barrier", 2], ["tal_mg_fire_bolt_study", 5], ["tal_mg_fire_path", 2]
 			]
 		},
 		{
@@ -83,9 +83,9 @@
 			"talents": [
 				["tal_mg_frost_nova", 1], ["tal_mg_frost_bolt_study", 5], ["tal_mg_deep_cold", 3], ["tal_mg_ice_ward", 1],
 				["tal_mg_blizzard", 1], ["tal_mg_ice_heart", 3], ["tal_mg_frost_mail", 1], ["tal_mg_blizzard_study", 3],
-				["tal_mg_crack_ice", 3], ["tal_mg_nova_reach", 2], ["tal_mg_ice_lock", 1], ["tal_mg_deep_winter", 2],
+				["tal_mg_crack_ice", 3], ["tal_mg_nova_reach", 2], ["tal_mg_ice_lock", 1], ["tal_mg_deep_winter", 3],
 				["tal_mg_bitter_frost", 3], ["tal_mg_frost_mail", 2], ["tal_mg_shatter", 1], ["tal_mg_frost_mail", 5], ["tal_mg_ice_ward", 3],
-				["tal_mg_bone_freeze", 3], ["tal_mg_chill", 5], ["tal_mg_biting_cold", 3]
+				["tal_mg_bone_freeze", 3], ["tal_mg_chill", 4], ["tal_mg_biting_cold", 3]
 			]
 		},
 		{
@@ -97,7 +97,7 @@
 			"talents": [
 				["tal_mg_chain_lightning", 1], ["tal_mg_mana_echo", 5], ["tal_mg_bolts_study", 5], ["tal_mg_pierce", 3],
 				["tal_mg_thunderstorm", 1], ["tal_mg_quick_mind", 2], ["tal_mg_arc", 3], ["tal_mg_chain_study", 3],
-				["tal_mg_storm_study", 3], ["tal_mg_twin_chant", 3], ["tal_mg_storm_field", 2], ["tal_mg_bolt_study", 1],
+				["tal_mg_storm_study", 3], ["tal_mg_twin_chant", 5], ["tal_mg_storm_field", 2], ["tal_mg_bolt_study", 1],
 				["tal_mg_overload", 1], ["tal_mg_bolt_study", 3], ["tal_mg_arcane_sigil", 3], ["tal_mg_host_array", 1],
 				["tal_mg_focus", 5], ["tal_mg_quick_mind", 3]
 			]

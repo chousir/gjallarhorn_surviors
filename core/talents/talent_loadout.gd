@@ -11,6 +11,8 @@ extends RefCounted
 ## - skill_affix：某個技能的詞條（M3；和升級卡的詞條相加，但不算張數）。
 ## - on_hit：某個技能命中效果的加成（M4；已有那種狀態就把欄位加上，沒有就新增一筆）。
 ## - crit_status：某個技能（含普攻）的直接命中爆擊時，以這個機率上 1 層持續傷害（嗜血撕裂；TalentRuntime）。
+## - basic_element：普攻改成這個屬性（火矢／冰矢普攻；普攻 ID 不變）。依資料順序後面的蓋掉前面的
+##   （火、冰兩個節點都在第 6 列，各要 26 點，50 點內不會同時點到）。
 ## - keystone：金框（K1～K4），參數原樣交給 TalentRuntime。
 ## 武器限制（M1，S1.3-08）：節點的 weapon 是武器類別（one_hand_sword、two_hand_sword、staff）或 shield
 ## （持盾）；不符合時整個節點不產生任何效果，列在 inactive。
@@ -22,6 +24,7 @@ const TYPE_SKILL_AFFIX: String = "skill_affix"
 const TYPE_ON_HIT: String = "on_hit"
 const TYPE_CRIT_STATUS: String = "crit_status"
 const TYPE_KEYSTONE: String = "keystone"
+const TYPE_BASIC_ELEMENT: String = "basic_element"
 const WEAPON_SHIELD: String = "shield"
 const CONDITION_LOW_HP: String = "low_hp"
 const CONDITION_BUFF_PREFIX: String = "buff:"
@@ -44,6 +47,8 @@ var skill_affixes: Dictionary = {}
 var on_hit: Dictionary = {}
 ## 技能 ID → [{status, chance}]（crit_status）。
 var crit_statuses: Dictionary = {}
+## 普攻的屬性 ID（basic_element；空字串 = 不改）。
+var basic_element: String = ""
 ## 金框：keystone ID → 效果資料。
 var keystones: Dictionary = {}
 ## 因為武器不符而沒有生效的節點（有投入點數的）。
@@ -188,3 +193,5 @@ func _add_effect(node_id: String, effect: Dictionary, level: int) -> void:
 			crit_statuses[by_skill] = procs
 		TYPE_KEYSTONE:
 			keystones[str(effect.get("keystone", ""))] = effect
+		TYPE_BASIC_ELEMENT:
+			basic_element = str(effect.get("element", ""))

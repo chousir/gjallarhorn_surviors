@@ -4,7 +4,7 @@ extends GutTest
 ## 每條分支的列容量夠開下一列、總點數 50 左右、效果引用的技能／數值／被動／詞條都存在、翻譯文字齊全。
 ## 兩個職業都檢查（魔法師：07-talents.md 第 7 節）。
 ## 照 talent_tree_preview.html 的 DATA.t1 改完的職業（PREVIEW_LINES）：節點的 ID、分支、位置、上限、框、前置和 preview
-## 一致，每條分支剛好 50 點、1 個金框（M-44）。
+## 一致，每條分支剛好 50 點、1 個金框（M-44）。preview 以外的改動列在 PREVIEW_EXTRAS、PREVIEW_MAX。
 
 const SWORDSMAN: String = "swordsman"
 const MAGE: String = "mage"
@@ -14,12 +14,17 @@ const PREFIXES: Dictionary = {SWORDSMAN: "tal_sw_", MAGE: "tal_mg_"}
 const FRAMES: PackedStringArray = ["normal", "skill", "core"]
 const WEAPONS: PackedStringArray = ["", "one_hand_sword", "two_hand_sword", "shield", "staff"]
 const TYPES: PackedStringArray = [
-	"stat", "skill", "passive", "skill_affix", "on_hit", "crit_status", "keystone"
+	"stat", "skill", "passive", "skill_affix", "on_hit", "crit_status", "keystone", "basic_element"
 ]
 const PREVIEW_PATH: String = "res://talent_tree_preview.html"
 const PREVIEW_PREFIX: String = "const DATA = "
 ## 職業 → preview 的 DATA 鍵。
-const PREVIEW_LINES: Dictionary = {SWORDSMAN: "swordsman_line"}
+const PREVIEW_LINES: Dictionary = {SWORDSMAN: "swordsman_line", MAGE: "mage_line"}
+## preview 沒有、使用者另外要求的節點：火矢普攻、冰矢普攻（docs/archive/response-2026-12-09.md 第 3 點：
+## 火系、冰系第 6 列各加 1 點，同分支另一個節點上限 −1 維持 50 點）。
+const PREVIEW_EXTRAS: PackedStringArray = ["tal_mg_fire_basic", "tal_mg_frost_basic"]
+## 同上，上限 −1 的節點：節點 ID → 上限。
+const PREVIEW_MAX: Dictionary = {"tal_mg_heat_wave": 4, "tal_mg_chill": 4}
 const BRANCH_POINTS: int = 50
 const KEYSTONES: PackedStringArray = [
 	"break_formation", "blood_rage", "citadel", "wildfire", "shatter", "overload"
@@ -83,12 +88,14 @@ func _check_prerequisites(_tree: TalentTree) -> void:
 		assert_eq(str(before["branch"]), str(node["branch"]), "同一條分支：%s" % node_id)
 		assert_eq(int(before["col"]), int(node["col"]), "同一欄：%s" % node_id)
 		assert_lt(int(before["row"]), int(node["row"]), "前置在上方：%s" % node_id)
+		# 箭頭經過的格子可以有節點（preview 的霜徑在裂冰 → 碎冰之間，classes.md §4.2），但那個節點
+		# 不能和兩端有前置關係，否則畫面上分不出箭頭是誰的（角色面板把箭頭繞到格子右邊）。
 		for row: int in range(int(before["row"]) + 1, int(node["row"])):
-			assert_eq(
-				_tree.node_at(str(node["branch"]), row, int(node["col"])),
-				"",
-				"箭頭經過的格子是空的：%s" % node_id
-			)
+			var between: String = _tree.node_at(str(node["branch"]), row, int(node["col"]))
+			if between.is_empty():
+				continue
+			var linked: String = str(_tree.nodes[between]["requires"])
+			assert_false(linked == requires or linked == node_id, "箭頭經過的節點和兩端無關：%s" % node_id)
 
 
 ## 3.4 節：每條分支第 1～j 列的上限總和 ≥ 5j（第 j + 1 列才開得了），總點數 50 左右。
@@ -155,6 +162,12 @@ func _check_effects(_tree: TalentTree) -> void:
 					var known: bool = (
 						stat_ids.has(StringName(stat))
 						or stat.begins_with(StatIds.SKILL_DAMAGE_PREFIX)
+						or (
+							stat.begins_with(StatIds.BASIC_ON_HIT_PREFIX)
+							and EnemyStatuses.DOT_IDS.has(
+								stat.trim_prefix(StatIds.BASIC_ON_HIT_PREFIX)
+							)
+						)
 						or StatIds.TARGET_STATUSES.has(
 							stat.trim_prefix(StatIds.DAMAGE_VS_STATUS_PREFIX)
 						)
@@ -191,6 +204,8 @@ func _check_effects(_tree: TalentTree) -> void:
 					)
 				"keystone":
 					assert_true(KEYSTONES.has(str(effect["keystone"])), node_id)
+				"basic_element":
+					assert_true(ElementIds.IDS.has(str(effect["element"])), node_id)
 
 
 ## M-44：照 preview 改完的職業，節點和 DATA.t1 一致；每條分支 50 點、1 個金框。
@@ -202,15 +217,21 @@ func test_matches_preview() -> void:
 		var expected: Array = line.get("t1", {}).get("nodes", [])
 		assert_false(expected.is_empty(), "%s 的 t1" % class_id)
 		var tree: TalentTree = _trees[class_id]
-		assert_eq(tree.nodes.size(), expected.size(), "%s 節點數" % class_id)
+		var extras: int = 0
+		for node_id: String in tree.nodes:
+			if PREVIEW_EXTRAS.has(node_id):
+				extras += 1
+		assert_eq(tree.nodes.size() - extras, expected.size(), "%s 節點數" % class_id)
 		for entry: Dictionary in expected:
 			var node_id: String = str(entry["id"])
 			assert_true(tree.nodes.has(node_id), "有節點 %s" % node_id)
 			if not tree.nodes.has(node_id):
 				continue
 			var node: Dictionary = tree.nodes[node_id]
-			for key: String in ["row", "col", "max"]:
+			for key: String in ["row", "col"]:
 				assert_eq(int(node[key]), int(entry[key]), "%s.%s" % [node_id, key])
+			var expected_max: int = int(PREVIEW_MAX.get(node_id, entry["max"]))
+			assert_eq(int(node["max"]), expected_max, "%s.max" % node_id)
 			assert_eq(str(node["branch"]), str(entry["branch"]), node_id)
 			assert_eq(str(node["frame"]), str(entry["frame"]), node_id)
 			assert_eq(str(node["requires"]), str(entry["req"]), "%s 的前置" % node_id)
