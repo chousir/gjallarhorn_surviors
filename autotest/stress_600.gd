@@ -12,6 +12,7 @@ extends AutoTestScenario
 ## - 垂直同步預設關閉（--vsync=on 可開），量的是實際的每幀成本而不是螢幕更新率。
 ## - 「最低 FPS」= 1 ÷ 量測區間內最慢的一幀；另外報告 1% low（最慢 1% 幀的平均）。
 ## - --statuses=on：每幀另外對 STATUS_PER_FRAME 隻隨機的怪施加燃燒與緩速（偶爾凍結、易傷），
+##   燃燒只疊到滿層的前一層（量的是狀態本身的成本；疊滿爆燃一幀打死一片、連帶補怪，不是一般負載）；
 ##   量測異常狀態的成本。預設關閉，讓預設負載與 docs/reports/phase-01-perf.md 可比。
 ## - --skills=on：魔法師另外裝上 4 個常施放的技能（火矢、冰霜新星、連鎖閃電、英靈彈），量測技能與
 ##   施法光源（S1.2-06 的動態點光源）的成本。預設關閉。
@@ -60,6 +61,8 @@ const GOLDEN_ANGLE: float = 2.39996323
 const SIDE_SECONDS: float = 4.0
 const ROUTE: Array[StringName] = [&"move_right", &"move_down", &"move_left", &"move_up"]
 const LOW_PERCENT: float = 0.01
+## perf.json 列出最慢的幾幀。
+const WORST_FRAMES: int = 5
 ## --fog=on 的霧區：相對出生點的中心與半徑（玩家繞的正方形從出生點往右下，兩個霧區蓋住大半）。
 const FOG_PATCHES: Array[Vector3] = [Vector3(5.0, 10.0, 9.0), Vector3(15.0, 10.0, 9.0)]
 const STATUS_PER_FRAME: int = 15
@@ -89,6 +92,8 @@ var _enemy_target: int = 0
 var _projectile_target: int = 0
 var _shot_index: int = 0
 var _frame_times: PackedFloat64Array = []
+## 每幀的邏輯耗時（微秒；和 _frame_times 對齊），找最慢的幀是邏輯還是繪製。
+var _frame_logic: PackedInt64Array = []
 var _battle_sums: PackedFloat64Array = []
 var _battle_max: PackedInt32Array = []
 var _enemy_sums: PackedFloat64Array = []
@@ -353,13 +358,30 @@ func _apply_statuses() -> void:
 	for k: int in STATUS_PER_FRAME:
 		var index: int = _status_rng.randi_range(0, enemies.count - 1)
 		var type_index: int = enemies.types[index]
-		statuses.apply_dot(
-			index, EnemyStatuses.Dot.BURN, PROJECTILE_DAMAGE, STATUS_DURATION, PROJECTILE_SOURCE
-		)
+		var slot: int = index * EnemyStatuses.DOT_KINDS + EnemyStatuses.Dot.BURN
+		if statuses.dot_stacks[slot] < statuses.max_stacks - 1:
+			statuses.apply_dot(
+				index, EnemyStatuses.Dot.BURN, PROJECTILE_DAMAGE, STATUS_DURATION, PROJECTILE_SOURCE
+			)
 		statuses.apply_slow(index, type_index, 0.5, STATUS_DURATION)
 		if k % 5 == 0:
 			statuses.apply_freeze(index, type_index, 1.0)
 			statuses.apply_vulnerable(index, 0.2, STATUS_DURATION)
+
+
+## 最慢的 count 幀：[量測開始後第幾秒, 幀長 ms, 其中邏輯 ms]，由慢到快。
+func _worst_frames(count: int) -> Array:
+	var order: Array[int] = []
+	for k: int in _frame_times.size():
+		order.append(k)
+	order.sort_custom(func(a: int, b: int) -> bool: return _frame_times[a] > _frame_times[b])
+	var result: Array = []
+	for k: int in order.slice(0, count):
+		var at: float = 0.0
+		for n: int in k:
+			at += _frame_times[n]
+		result.append([snappedf(at, 0.01), _frame_times[k] * 1000.0, _frame_logic[k] / 1000.0])
+	return result
 
 
 func _reset_stats() -> void:
@@ -389,6 +411,7 @@ func _sample(frame: float, viewport_rid: RID) -> void:
 		_view_max[stage] = maxi(_view_max[stage], cost)
 		logic += cost
 	_logic_max = maxi(_logic_max, logic)
+	_frame_logic.append(logic)
 	_render_cpu_sum += RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid)
 	var gpu: float = RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid)
 	_render_gpu_sum += gpu
@@ -457,6 +480,7 @@ func _report(duration: float, vsync: bool) -> void:
 		"avg_fps": avg_fps,
 		"min_fps": min_fps,
 		"worst_frame_ms": worst * 1000.0,
+		"worst_frames": _worst_frames(WORST_FRAMES),
 		"one_percent_low_fps": low_fps,
 		"p99_frame_ms": p99_ms,
 		"min_enemies": _min_enemies,

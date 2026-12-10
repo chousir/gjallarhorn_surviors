@@ -6,9 +6,9 @@
 
 ## 目前位置
 
-- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J；2026-12-08 規劃（D-26～D-28）；階段 6L（M-xx 對照表與閘門 `test_gate_modify_trace`、`test_gate_retired_ids`；帳號存檔 v4、角色存檔 v2；轉化神祇 12 位）；WP6M.1～6M.3（溢位爆傷、普攻二詠、4 系 10 層持續傷害、滿層與陣亡效果；帳號存檔 v5）、WP6M.4a～6M.6（兩職業 1 轉技能與天賦，天賦照 preview 各 50 點；護甲／盾 DEF 換算；火矢／冰矢普攻；1 轉神祇與一般神祇雙效）。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
-- **下一個工作包**：**WP6M.7**（戰鬥回歸；`phase-06m-combat-core.md` WP6M.7）。
-  - 順序：6M（7）→ 6N（5）→ 6O（8，含 6O.0）→ 6P（3）→ 6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）。
+- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J；2026-12-08 規劃（D-26～D-28）；階段 6L（M-xx 對照表與閘門 `test_gate_modify_trace`、`test_gate_retired_ids`；帳號存檔 v4、角色存檔 v2；轉化神祇 12 位）；WP6M.1～6M.3（溢位爆傷、普攻二詠、4 系 10 層持續傷害、滿層與陣亡效果；帳號存檔 v5）、WP6M.4a～6M.7（兩職業 1 轉技能與天賦，天賦照 preview 各 50 點；護甲／盾 DEF 換算；火矢／冰矢普攻；1 轉神祇與一般神祇雙效；回歸報告 `phase-06m-combat.md`）。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
+- **下一個工作包**：**WP6N.1**（`phase-06n-gear-economy.md` WP6N.1）。
+  - 順序：6N（5）→ 6O（8，含 6O.0）→ 6P（3）→ 6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）。
   - 玩法凍結點：里程碑 A 結束。
 - **規格優先序**（D-27）：根目錄企劃（`MODIFY.md` 等 6 份）＞ `docs/design` ＞ `docs/plans` ＞ backlog。
   - `docs/design` 的「2026-12-08 取代／修訂」框寫新規則與負責的 WP，框下的舊公式留到那個 WP 改寫。03 第 31 節列里程碑 A 的新系統。
@@ -27,7 +27,7 @@
 - **屬性與種族**（SX-38）：
   - 相剋用 `TypeMultipliers`；新的傷害路徑要給 `HitLog.strike` 屬性（M-26）。
   - 抗性用 `PlayerResists`。
-- **鏡頭**：`ViewFrame`（半寬只經 `ViewFrame.half_from`，有閘門）；生怪讀 `Arena.view_frame()`。
+- **鏡頭**：`ViewFrame`（有閘門）；生怪讀 `Arena.view_frame()`。
 - **閃避**（SX-37）：`DodgeRules`、`PlayerMotor.try_dodge`、`is_invulnerable()`；承傷只有 `Battle._take_hits`、`_take_status_ticks`、`MapHazards.apply_player_hits`（新的扣血路徑要接上）；bot 門檻 `bot_dodge`。
 - **曲線與上限**：`data/stats/curves.json`；新增資料欄位先補 `docs/schema/`（閘門 `test_gate_schema`）。
 - **階段 7**（`phase-07-art-3d.md`，D-19）：
@@ -36,13 +36,14 @@
 - **地圖危險**：`MapHazards`（礦車、落石、軌道、濃霧、水坑）不傷怪；地圖檔的 `hazards`、`rules`。
 - **測試資料分兩種**：凍結快照 `tests/fixtures/data_baseline/`（2026-12-09 重凍；`world/director.json` 刻意留舊版，見 `dev-notes.md` 第 2 節），以及現行資料（`dev-notes.md` 第 2 節）。
 - **`battle.gd` 已 982／1000 行**：新系統一律做成 helper。
-- **持續傷害**（WP6M.2、6M.3）：參數在 `combat.json` 的 `statuses`；技能 `on_hit` 的 `multiplier`、`duration` 是加在表上的量；滿層與陣亡效果在 `DotEffects`。帳號存檔多了 v4→v5，原本規劃的 6N.1、6N.5 順延成 v5→v6、v6→v7。`test_bot_run` 災主登場劍士 Lv.32、魔法師 Lv.34。效能量測在 `phase-06m` 第 7 節。
-- **換算項**（WP6M.4a，03 第 3.2 節）：技能的 `power_terms`（`armor`、`shield_def`）× `SkillInstance.skill_scale`，經 `DamageCalculator.roll` 的 `flat_power`；盾 DEF 是 `CharacterStats.shield_def`（`GearLoadout.apply`）。霸體反震在 `BuffBehavior`（`params.thorns`），盾擊震擊在 `SingleTargetBehavior`（`params.shock_radius`，維達用 `param_add` 加它）；波及（`HitLog.splash`）不套用 on_hit。
+- **持續傷害**：參數在 `combat.json` 的 `statuses`；滿層與陣亡效果在 `DotEffects`。帳號存檔多了 v4→v5，原本規劃的 6N.1、6N.5 順延成 v5→v6、v6→v7。
+- **換算項**（03 第 3.2 節）：技能的 `power_terms` 經 `DamageCalculator.roll` 的 `flat_power`；盾 DEF 是 `CharacterStats.shield_def`。霸體反震在 `BuffBehavior`（`params.thorns`），盾擊震擊在 `SingleTargetBehavior`（`params.shock_radius`，維達用 `param_add` 加它）；波及（`HitLog.splash`）不套用 on_hit。
 - **碎冰、裂冰**：`HitLog.counts_as_frozen`（凍結或凍傷 ≥ 5 層）。
-- **爆擊**（WP6M.1）：一律走 `DamageCalculator.roll`；碎冰在 `HitLog.strike` 換倍率，前提是魔法師技能沒有自己的爆擊加成（`dev-notes.md` 第 5 節）。普攻二重詠唱每次出手都擲，所以有 DEX／LUK 的角色戰鬥亂數序列和 6L 不同。
+- **爆擊**：一律走 `DamageCalculator.roll`；碎冰在 `HitLog.strike` 換倍率（`dev-notes.md` 第 5 節）。
 
 ## 待使用者審稿
 
+- **WP6M.7 要決定**：`stress_600 --statuses=on` 已改成燃燒不疊滿，最低 FPS 仍是 41.4／35.1／42.2（門檻 45）。原因是情境每幀上 15 隻燃燒，跳傷本身 60 秒燒死 4.2 萬隻（預設負載約 3100），補怪跟著多。選項：(a) 情境只上 1 層燃燒；(b) 情境的燃燒傷害改成燒不死；(c) 接受這個模式的門檻不適用。另外預設負載的灰燼最低 FPS 6 次中 1 次 44.7（基準 51.8～56.4），平均沒退步，細節在報告第 3 節。
 - WP6M.6 的【提案】（03 第 14.2 節「每層怎麼讀」與表格）：Lv.1 = 精煉 0（企劃的起跳值），每精煉一層加一次；企劃的 Lv.10 = 精煉 9，精煉上限仍是 10（介面 +10，比企劃多一層）。提爾步階 [10%, 5%]／[30%, 10%]；維達每層範圍 +0.4 公尺（4.0 的 10%）；芬里爾之血範圍每層 +8%、吸血每層 +0.3%；巴德爾、尤彌爾的追加傷害比例每層 +0.12（自己的 20%），巴德爾的二次爆炸另外乘本體的傷害倍率；尤彌爾脈動上限 10 次；絲卡蒂、索爾在 Lv.1 已有一層。
 - WP6M.5b 的【提案】（`07-talents.md` 第 7.7 節）：火矢／冰矢普攻仍是魔力彈（節奏、倍率、數量卡、二詠、衰減照舊，外觀仍是紫色），只換屬性並每一下 100% 上 1 層燃燒／凍傷；不吃火矢鑽研、冰矢鑽研等點名技能的節點；為維持 50 點，熱浪、寒意上限 5 → 4；火冰兩個合計 52 點點不到；和起手技能的火矢（冰矢）並存。
 - WP6M.4b 的【提案】（`07-talents.md` 第 3.6 節）：熾刃共鳴的「燃燒跳傷 +10%」只加烈焰爆斬上的燃燒（不含熔爐監工卡）；嗜血撕裂含橫掃波及的爆擊；狂戰怒吼期間背水、飲血一律成立（HP 剛好 50% 也算）、血怒至少 5 份。
@@ -59,7 +60,7 @@
 
 **情境**：只重跑改到的（全跑基準 2026-11-29）。
 
-**效能量測的雜訊**：`stress_600` 看各段耗時；最低 FPS 每種模式至少跑兩次，每次都記；前後對照要同一天跑（機器狀態可能差 10%）。
+**效能量測的雜訊**：最低 FPS 每種模式至少跑兩次；前後對照要同一天交錯跑（`perf.json` 的 `worst_frames` 記最慢 5 幀）。
 
 **試玩項目（只看過截圖或單元測試）**：
 - 頭目預讀：脈動、起手預告、換階段閃爍；作廢數字。
@@ -73,7 +74,7 @@
 - 6M.4a：盾擊震擊、霸體反震（被打中才放）、烈焰爆斬 2 秒詠唱的手感與辨識度。
 - 6M.4b：讀舊劍士存檔的天賦重置通知；狂戰怒吼開著時滿血也吃背水／血怒；嗜血撕裂疊流血的速度。
 - 6M.5a：低 DEX 時暴風雪、雷霆的長詠唱節奏；新星 2.4 秒詠唱能否保命。
-- 6M.6：維達盾擊 4 公尺震擊、蘇爾特 5 連斬、一般神祇卡兩行效果的辨識度；精煉到 +10 的神祇強度。
+- 6M.6～6M.7：維達盾擊 4 公尺震擊、蘇爾特 5 連斬、一般神祇卡兩行效果；火系法師是否太脆（矩陣最低 HP 2～32%）、盾擊是否太強（守護流派佔 50～63%）。
 - 6M.5b：讀舊法師存檔的天賦重置通知；冰系碎冰的箭頭繞過霜徑看不看得懂；火矢／冰矢普攻的燃燒、凍傷疊層速度（紫色小球分不出來）；燎原 4 公尺爆燃。
 - 6M.3：層數的深淺在明亮的時段（清晨晴朗）分不太出來（跳傷的閃白蓋過去）；爆燃、碎裂波的手感與數字會不會太吵。
 - 完整一局：首殺、精煉成功通知、12 分鐘結算、實際掉落；從主城進礦坑。
