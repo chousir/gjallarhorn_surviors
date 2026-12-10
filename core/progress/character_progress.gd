@@ -15,13 +15,17 @@ const KEY_JOB_TO: String = "job_to"
 const KEY_POINTS: String = "points"
 
 
-## 這一局結算的經驗：{base_xp, job_xp}。run_xp = 本局撿到的經驗總和（含加成）。
-static func rewards(run_xp: float, cleared: bool, config: Dictionary) -> Dictionary:
+## 這一局結算的經驗：{base_xp, job_xp}。run_xp = 本局撿到的經驗總和（含加成）；
+## map_multiplier = 地圖的結算倍率（MapCatalog.settlement_xp_multiplier，M-36）。
+static func rewards(
+	run_xp: float, cleared: bool, config: Dictionary, map_multiplier: float = 1.0
+) -> Dictionary:
 	var base_xp: int = Formulas.expedition_base_xp(
 		run_xp,
 		float(config.get("reward_base_ratio", 0.0)),
 		cleared,
-		float(config.get("clear_bonus", 0.0))
+		float(config.get("clear_bonus", 0.0)),
+		map_multiplier
 	)
 	return {
 		KEY_BASE_XP: base_xp,

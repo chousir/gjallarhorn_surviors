@@ -138,7 +138,10 @@ func settle_expedition(
 	if not has_character():
 		return {}
 	var config: Dictionary = GameData.get_balance_section("character_level")
-	var gained: Dictionary = CharacterProgress.rewards(run_xp, cleared, config)
+	var maps: MapCatalog = MapCatalog.from_data(GameData.expeditions)
+	var gained: Dictionary = CharacterProgress.rewards(
+		run_xp, cleared, config, maps.settlement_multiplier_of(map_id)
+	)
 	var summary: Dictionary = CharacterProgress.apply(
 		character,
 		int(gained[CharacterProgress.KEY_BASE_XP]),

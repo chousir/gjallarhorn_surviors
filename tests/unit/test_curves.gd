@@ -9,8 +9,10 @@ const DEF: Dictionary = {"type": "ratio", "constant": 80.0}
 const COOLDOWN: Dictionary = {"type": "inverse", "base": 100.0}
 const EXP_LEVEL: Dictionary = {"type": "halving", "base": 0.5, "floor": 0.01}
 const OLD_POINTS: Dictionary = {"type": "saturating", "cap": 0.25, "half": 20.0}
+## 寬容線性（M-36）：高 4 級以內 100%，之後每級 −20%，最低 10%。
+const GRACE: Dictionary = {"type": "grace_linear", "grace": 4.0, "step": 0.2, "floor": 0.1}
 const ALL: Array[Dictionary] = [
-	{"type": "linear"}, AREA, RANGE, DEF, COOLDOWN, EXP_LEVEL, OLD_POINTS
+	{"type": "linear"}, AREA, RANGE, DEF, COOLDOWN, EXP_LEVEL, OLD_POINTS, GRACE
 ]
 
 
@@ -26,6 +28,19 @@ func test_anchors() -> void:
 	assert_almost_eq(Curves.apply(EXP_LEVEL, 3.0), 0.125, TOLERANCE, "高 3 級 → 12.5%")
 	assert_almost_eq(Curves.apply(EXP_LEVEL, 20.0), 0.01, TOLERANCE, "高 20 級 → 下限 1%")
 	assert_almost_eq(Curves.apply(EXP_LEVEL, -5.0), 1.0, TOLERANCE, "怪物等級較高 → 100%")
+
+
+## 寬容線性（M-36）的向量：等級差 ≤ 0 → 1、4 → 1、5 → 0.8、8 → 0.2、9 → 0.1（下限）、100 → 0.1。
+func test_grace_linear_vectors() -> void:
+	var cases: Dictionary[float, float] = {
+		-3.0: 1.0, 0.0: 1.0, 4.0: 1.0, 5.0: 0.8, 6.0: 0.6, 8.0: 0.2, 9.0: 0.1, 100.0: 0.1
+	}
+	for x: float in cases:
+		assert_almost_eq(Curves.apply(GRACE, x), cases[x], TOLERANCE, "高 %s 級" % x)
+	var negative_step: Dictionary = {
+		"type": "grace_linear", "grace": 2.0, "step": -0.3, "floor": 0.2
+	}
+	assert_almost_eq(Curves.apply(negative_step, 10.0), 1.0, TOLERANCE, "step 小於 0 當成 0")
 
 
 ## 舊的冷卻縮減點數曲線和 Formulas.cooldown_reduction_ratio 一致（搬家後行為不變）。
@@ -67,7 +82,7 @@ func test_soft_cap_slope_is_continuous() -> void:
 func test_monotonic() -> void:
 	var inputs: Array[float] = [0.0, 0.1, 0.5, 0.7, 0.71, 1.0, 1.33, 3.0, 20.0, 100.0, 1.0e6]
 	for definition: Dictionary in ALL:
-		var decreasing: bool = str(definition["type"]) in ["inverse", "halving"]
+		var decreasing: bool = str(definition["type"]) in ["inverse", "halving", "grace_linear"]
 		var previous: float = Curves.apply(definition, inputs[0])
 		for index: int in range(1, inputs.size()):
 			var value: float = Curves.apply(definition, inputs[index])

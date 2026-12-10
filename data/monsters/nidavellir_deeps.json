@@ -2,7 +2,7 @@
 	"mobs": [
 		{
 			"id": "mob_dvergr_miner",
-			"level": 18,
+			"level": 16,
 			"name": "狂化侏儒礦工",
 			"race": "human",
 			"rank": "normal",
@@ -32,7 +32,7 @@
 		},
 		{
 			"id": "mob_slag_beetle",
-			"level": 18,
+			"level": 16,
 			"name": "熔渣甲蟲",
 			"race": "insect",
 			"rank": "normal",
@@ -64,7 +64,7 @@
 		},
 		{
 			"id": "mob_keg_puppet",
-			"level": 21,
+			"level": 17,
 			"name": "火藥桶傀儡",
 			"race": "formless",
 			"rank": "normal",
@@ -101,7 +101,7 @@
 		},
 		{
 			"id": "mob_chain_catcher",
-			"level": 24,
+			"level": 18,
 			"name": "鐵鏈抓捕手",
 			"race": "human",
 			"rank": "normal",
@@ -140,7 +140,7 @@
 		},
 		{
 			"id": "mob_magma_spitter",
-			"level": 21,
+			"level": 17,
 			"name": "熔岩噴吐蟲",
 			"race": "dragon",
 			"rank": "normal",
@@ -174,7 +174,7 @@
 		},
 		{
 			"id": "mob_scrap_guard",
-			"level": 27,
+			"level": 18,
 			"name": "廢鐵盾衛",
 			"race": "formless",
 			"rank": "normal",
@@ -198,7 +198,7 @@
 	"minibosses": [
 		{
 			"id": "mini_forge_warden",
-			"level": 23,
+			"level": 18,
 			"name": "熔爐監工",
 			"race": "human",
 			"rank": "miniboss",
@@ -358,7 +358,7 @@
 		},
 		{
 			"id": "mini_mad_sapper",
-			"level": 25,
+			"level": 19,
 			"name": "瘋狂爆破師",
 			"race": "human",
 			"rank": "miniboss",
@@ -493,7 +493,7 @@
 		},
 		{
 			"id": "mini_magma_drill",
-			"level": 27,
+			"level": 19,
 			"name": "熔岩鑽探機甲",
 			"race": "formless",
 			"rank": "miniboss",
@@ -635,7 +635,7 @@
 		},
 		{
 			"id": "mini_cartmaster",
-			"level": 29,
+			"level": 20,
 			"name": "失控礦車長",
 			"race": "human",
 			"rank": "miniboss",
@@ -800,7 +800,7 @@
 	"bosses": [
 		{
 			"id": "boss_dvalinn_shade",
-			"level": 30,
+			"level": 20,
 			"name": "赤鐵鍛造主・德瓦林執念",
 			"race": "formless",
 			"rank": "boss",

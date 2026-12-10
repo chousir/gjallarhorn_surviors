@@ -2,7 +2,7 @@
 	"mobs": [
 		{
 			"id": "mob_draugr",
-			"level": 3,
+			"level": 6,
 			"name": "灰燼屍鬼",
 			"race": "demon",
 			"rank": "normal",
@@ -23,7 +23,7 @@
 		},
 		{
 			"id": "mob_cinder_hound",
-			"level": 6,
+			"level": 7,
 			"name": "焦骨獵犬",
 			"race": "demon",
 			"rank": "normal",
@@ -42,7 +42,7 @@
 		},
 		{
 			"id": "mob_ember_thrower",
-			"level": 9,
+			"level": 8,
 			"name": "餘燼投擲者",
 			"race": "human",
 			"rank": "normal",
@@ -75,7 +75,7 @@
 		},
 		{
 			"id": "mob_charwood_walker",
-			"level": 9,
+			"level": 8,
 			"name": "焦木行者",
 			"race": "plant",
 			"rank": "normal",
@@ -108,7 +108,7 @@
 		},
 		{
 			"id": "mob_mud_crawler",
-			"level": 6,
+			"level": 7,
 			"name": "灰泥爬行者",
 			"race": "animal",
 			"rank": "normal",
@@ -129,7 +129,7 @@
 		},
 		{
 			"id": "mob_raven",
-			"level": 3,
+			"level": 6,
 			"name": "焦翅渡鴉",
 			"race": "animal",
 			"rank": "normal",
@@ -276,7 +276,7 @@
 		},
 		{
 			"id": "mini_fog_stalker",
-			"level": 10,
+			"level": 9,
 			"name": "灰霧獵殺者",
 			"race": "demon",
 			"rank": "miniboss",
@@ -378,7 +378,7 @@
 		},
 		{
 			"id": "mini_ash_colossus",
-			"level": 12,
+			"level": 9,
 			"name": "火山灰巨像",
 			"race": "formless",
 			"rank": "miniboss",
@@ -487,7 +487,7 @@
 		},
 		{
 			"id": "mini_ember_priest",
-			"level": 14,
+			"level": 10,
 			"name": "餘燼縱火祭司",
 			"race": "human",
 			"rank": "miniboss",
@@ -596,7 +596,7 @@
 	"bosses": [
 		{
 			"id": "boss_esk",
-			"level": 15,
+			"level": 10,
 			"name": "焦土領主・厄斯克",
 			"race": "demon",
 			"rank": "boss",

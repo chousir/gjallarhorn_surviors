@@ -5,6 +5,9 @@ extends "res://tests/fixtures/baseline_test.gd"
 
 const EPSILON: float = 1e-6
 const HALVING: Dictionary = {"type": "halving", "base": 0.5, "floor": 0.01, "enabled": true}
+const GRACE: Dictionary = {
+	"type": "grace_linear", "grace": 4.0, "step": 0.2, "floor": 0.1, "enabled": true
+}
 const OPEN_MAP: Dictionary = {
 	"bounds": {"min": [-40.0, -40.0], "max": [40.0, 40.0]},
 	"cell_size": 1.0,
@@ -38,6 +41,10 @@ func test_anchors() -> void:
 	assert_almost_eq(BattleLoot.level_factor(HALVING, 30, 10), 0.01, EPSILON, "+20 級 → 1%（下限）")
 	assert_almost_eq(BattleLoot.level_factor(HALVING, 10, 10), 1.0, EPSILON, "同級 → 100%")
 	assert_almost_eq(BattleLoot.level_factor(HALVING, 5, 10), 1.0, EPSILON, "怪物等級較高 → 100%")
+	# 寬容線性（M-36）。
+	assert_almost_eq(BattleLoot.level_factor(GRACE, 14, 10), 1.0, EPSILON, "+4 級 → 100%")
+	assert_almost_eq(BattleLoot.level_factor(GRACE, 15, 10), 0.8, EPSILON, "+5 級 → 80%")
+	assert_almost_eq(BattleLoot.level_factor(GRACE, 30, 10), 0.1, EPSILON, "+20 級 → 10%（下限）")
 	var off: Dictionary = HALVING.duplicate()
 	off["enabled"] = false
 	assert_eq(BattleLoot.level_factor(off, 30, 1), 1.0, "關閉時不打折")
@@ -121,7 +128,7 @@ func test_live_kill_discount() -> void:
 	)
 	var battle: Battle = _battle()
 	assert_true(bool(battle.exp_level["enabled"]), "現行資料開啟")
-	battle.base_level = 6
+	battle.base_level = 12
 	_kill(battle, "mob_draugr")
 	_kill(battle, "mob_mud_crawler")
 	_kill(battle, "mini_pyre_ravager")
@@ -131,8 +138,8 @@ func test_live_kill_discount() -> void:
 	battle.pickups.step(0.1, battle.motor.position)
 	BattleLoot.collect_xp(battle)
 	assert_almost_eq(battle.run.total_xp, draugr + crawler + ravager, EPSILON, "局內經驗不打折")
-	# 灰燼屍鬼 Lv.3：差 3 級 → 12.5%；灰泥爬行者 Lv.6：同級 → 100%；焚村戰鬼 Lv.8：怪物較高 → 100%。
-	var expected: float = draugr * 0.125 + crawler + ravager
+	# 寬容線性（M-36）：灰燼屍鬼 Lv.6 差 6 級 → 60%；灰泥爬行者 Lv.7 差 5 級 → 80%；焚村戰鬼 Lv.8 差 4 級 → 100%。
+	var expected: float = draugr * 0.6 + crawler * 0.8 + ravager
 	assert_almost_eq(battle.run.settlement_xp, expected, EPSILON, "結算經驗依怪物等級打折")
 	assert_almost_eq(battle.run.settlement_full_xp, draugr + crawler + ravager, EPSILON, "未打折")
 

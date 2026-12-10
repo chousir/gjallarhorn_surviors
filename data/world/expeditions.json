@@ -2,19 +2,21 @@
 	"maps": [
 		{
 			"id": "map_ashen_marches",
-			"level_range": [1, 15],
+			"level_range": [1, 10],
 			"calamity": "boss_esk",
 			"recommended_gs": 0,
 			"requires": "",
-			"gear_tiers": [1, 2]
+			"gear_tiers": [1, 1],
+			"settlement_xp_multiplier": 1.0
 		},
 		{
 			"id": "map_nidavellir_deeps",
-			"level_range": [15, 30],
+			"level_range": [11, 20],
 			"calamity": "boss_dvalinn_shade",
 			"recommended_gs": 260,
 			"requires": "map_ashen_marches",
-			"gear_tiers": [3, 4]
+			"gear_tiers": [2, 2],
+			"settlement_xp_multiplier": 1.6
 		}
 	],
 	"proving_grounds": "map_proving_grounds",

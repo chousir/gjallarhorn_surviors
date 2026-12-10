@@ -6,9 +6,9 @@
 
 ## 目前位置
 
-- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J；2026-12-08 規劃（D-26～D-28）；階段 6L（M-xx 對照表與閘門 `test_gate_modify_trace`、`test_gate_retired_ids`；帳號存檔 v4、角色存檔 v2；轉化神祇 12 位）；階段 6M（戰鬥核心、1 轉；報告 `phase-06m-combat.md`）；WP6N.1（四階礦、上限 +6；帳號存檔 v6）、WP6N.2（橘裝 3 槽、插卡計入 GS、礦坑建議 GS 260；帳號存檔 v7）、WP6N.3（災主不掉補給、印記藍裝起、掉落灰盒造型）。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
-- **下一個工作包**：**WP6N.4**（`phase-06n-gear-economy.md` WP6N.4）。
-  - 順序：6N（4～5）→ 6O（8，含 6O.0）→ 6P（3）→ 6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）。
+- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J；2026-12-08 規劃（D-26～D-28）；階段 6L（M-xx 對照表與閘門 `test_gate_modify_trace`、`test_gate_retired_ids`；帳號存檔 v4、角色存檔 v2；轉化神祇 12 位）；階段 6M（戰鬥核心、1 轉；報告 `phase-06m-combat.md`）；WP6N.1～6N.4（精煉階段制、卡槽與 GS、掉落與印記、地圖等級與結算經驗；帳號存檔 v7）。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
+- **下一個工作包**：**WP6N.5**（`phase-06n-gear-economy.md` WP6N.5），之後 6N 收尾（`stress_600` 兩張圖各 2 次）。
+  - 順序：6N.5→ 6O（8，含 6O.0）→ 6P（3）→ 6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）。
   - 玩法凍結點：里程碑 A 結束。
 - **規格優先序**（D-27）：根目錄企劃（`MODIFY.md` 等 6 份）＞ `docs/design` ＞ `docs/plans` ＞ backlog。
   - `docs/design` 的「2026-12-08 取代／修訂」框寫新規則與負責的 WP，框下的舊公式留到那個 WP 改寫。03 第 31 節列里程碑 A 的新系統。
@@ -22,7 +22,7 @@
 - **一般怪**：可略過 `behave`（`type_sleepy`）；新技能種類看 `dev-notes.md` 第 5 節。
 - **頭目對戰**（`boss-duel.md`，6J.4 重跑）：
   - HP 照前身接；**災主 HP 是暫定值**，6P.3 的新基準之後由 6H.5、6H.6 重量。
-  - **厄斯克：會閃的 bot 18 場陣亡 13**。6M.4a 之後 `test_boss_duel`（種子 2）武器流派打得倒，但 10 次預警中 3 次，`KNOWN_GAPS` 改成 `boss_esk/avoid`（6H.5）。
+  - **厄斯克：會閃的 bot 18 場陣亡 13**。6N.4 範本角色降到 Base／Job 10 之後 `test_boss_duel`（種子 2）武器流派又打不倒（28 秒陣亡），`KNOWN_GAPS` 換成霧行者 avoid、巨像 avoid、厄斯克 survive／avoid（6H.5）；火盆戰鬼、祭司的 avoid 變成達到。
 - **階段門檻**：`EnemyManager.hp_floors`，只由 `BossController` 設定；扣怪物 HP 一律走 `EnemyManager.damage`，被擋下的量記在 `HitLog.voided`。
 - **屬性與種族**（SX-38）：
   - 相剋用 `TypeMultipliers`；新的傷害路徑要給 `HitLog.strike` 屬性（M-26）。
@@ -37,14 +37,13 @@
 - **測試資料分兩種**：凍結快照 `tests/fixtures/data_baseline/`（2026-12-09 重凍；`world/director.json` 刻意留舊版，見 `dev-notes.md` 第 2 節），以及現行資料（`dev-notes.md` 第 2 節）。
 - **`battle.gd` 已 982／1000 行**：新系統一律做成 helper。
 - **持續傷害**：參數在 `combat.json` 的 `statuses`；滿層與陣亡效果在 `DotEffects`。 6N.5 的存檔是 v7→v8。
-- **換算項**（03 第 3.2 節）：技能的 `power_terms` 經 `DamageCalculator.roll` 的 `flat_power`；盾 DEF 是 `CharacterStats.shield_def`。霸體反震在 `BuffBehavior`（`params.thorns`），盾擊震擊在 `SingleTargetBehavior`（`params.shock_radius`，維達用 `param_add` 加它）；波及（`HitLog.splash`）不套用 on_hit。
-- **碎冰、裂冰**：`HitLog.counts_as_frozen`（凍結或凍傷 ≥ 5 層）。
-- **爆擊**：一律走 `DamageCalculator.roll`；碎冰在 `HitLog.strike` 換倍率（`dev-notes.md` 第 5 節）。
+- 換算項、碎冰、爆擊的接點在 `dev-notes.md` 第 5 節。
 
 ## 待使用者審稿
 
 - **WP6M.7 要決定**：`stress_600 --statuses=on` 改成燃燒不疊滿後最低 FPS 仍是 41.4／35.1／42.2（門檻 45）：跳傷 60 秒燒死 4.2 萬隻（預設約 3100），補怪跟著多。選項：(a) 情境只上 1 層燃燒；(b) 情境的燃燒傷害改成燒不死；(c) 接受這個模式的門檻不適用。另外預設負載的灰燼最低 FPS 6 次中 1 次 44.7（基準 51.8～56.4），平均沒退步，細節在報告第 3 節。
 - WP6N.1 的【提案】：上限放寬看通關 `map_gallehus_vault`（分支 A 的 ID）；礦石說明文字；限購照本機日期換日。
+- WP6N.4 的【提案】：怪物等級（灰燼一般怪 6～8、頭目 8／9／9／10、災主 10；礦坑 16～18、18／19／19／20、災主 20；03 第 21 節）；範本角色 Base／Job 10（T1 綠 +4）、20（T2 藍 +4）；守護流派的起手技能改成堅忍（Job 10 點不到盾擊）。
 - WP6N.2 的【提案】：已有的橘裝遷移時補成 3 個空槽；賣價不算插卡；卡片 GS 依怪物階級（一般／頭目／災主）。
 - WP6M.6 的【提案】（03 第 14.2 節「每層怎麼讀」與表格）：Lv.1 = 精煉 0（企劃的起跳值），每精煉一層加一次；企劃的 Lv.10 = 精煉 9，精煉上限仍是 10（介面 +10，比企劃多一層）。提爾步階 [10%, 5%]／[30%, 10%]；維達每層範圍 +0.4 公尺（4.0 的 10%）；芬里爾之血範圍每層 +8%、吸血每層 +0.3%；巴德爾、尤彌爾的追加傷害比例每層 +0.12（自己的 20%），巴德爾的二次爆炸另外乘本體的傷害倍率；尤彌爾脈動上限 10 次；絲卡蒂、索爾在 Lv.1 已有一層。
 - WP6M.5b 的【提案】（`07-talents.md` 第 7.7 節）：火矢／冰矢普攻仍是魔力彈（節奏、倍率、數量卡、二詠、衰減照舊，外觀仍是紫色），只換屬性並每一下 100% 上 1 層燃燒／凍傷；不吃火矢鑽研、冰矢鑽研等點名技能的節點；為維持 50 點，熱浪、寒意上限 5 → 4；火冰兩個合計 52 點點不到；和起手技能的火矢（冰矢）並存。

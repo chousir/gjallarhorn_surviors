@@ -392,7 +392,7 @@ func _fill_detail(index: int) -> void:
 	_fill_bosses(map_id)
 	_fill_monsters(map_id)
 	var tiers: Vector2i = catalog.gear_tiers(index)
-	loot_label.text = tr("UI_EXPEDITION_LOOT_TEXT") % [tiers.x, tiers.y]
+	loot_label.text = loot_text(tiers)
 	unlock_label.text = "\n".join(_unlock_lines(index))
 
 
@@ -461,6 +461,13 @@ func _unlock_lines(index: int) -> PackedStringArray:
 	if not state[MapCatalog.KEY_BUILT]:
 		lines.append("✗ " + tr("UI_EXPEDITION_NOT_BUILT"))
 	return lines
+
+
+## 掉落預覽：一張地圖只掉一個階級時寫「Tier n」，否則「Tier n～m」（M-24）。
+static func loot_text(tiers: Vector2i) -> String:
+	if tiers.x == tiers.y:
+		return TranslationServer.translate("UI_EXPEDITION_LOOT_TEXT_ONE") % tiers.x
+	return TranslationServer.translate("UI_EXPEDITION_LOOT_TEXT") % [tiers.x, tiers.y]
 
 
 ## 建議戰備值一行：達到時寫「已達到」，不夠時寫差多少（M-34）。

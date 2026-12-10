@@ -51,6 +51,45 @@ func test_formula_vectors() -> void:
 	assert_eq(int(gained[CharacterProgress.KEY_JOB_XP]), 2247, "結算 Job 經驗（reward_job_ratio 1.0）")
 
 
+## 地圖的結算倍率（M-36）：乘在 floor 裡面；Job = floor(Base × 1.15)。現行資料：灰燼 1.0、礦坑 1.6、試煉場 1。
+func test_settlement_multiplier() -> void:
+	assert_eq(
+		Formulas.expedition_base_xp(5136.0, 0.35, true, 0.25, 1.6), 3595, "2247.0 × 1.6 = 3595.2"
+	)
+	assert_eq(Formulas.expedition_base_xp(20.0, 0.35, false, 0.25, 1.6), 11, "7.0 × 1.6 = 11.2")
+	assert_eq(Formulas.expedition_job_xp(3595, 1.15), 4134, "Job = floor(3595 × 1.15)")
+	use_live_data()
+	var config: Dictionary = GameData.get_balance_section("character_level")
+	assert_almost_eq(float(config["reward_job_ratio"]), 1.15, 0.0001, "reward_job_ratio 1.15")
+	var catalog: MapCatalog = MapCatalog.from_data(GameData.expeditions)
+	assert_almost_eq(catalog.settlement_multiplier_of(ASHEN), 1.0, 0.0001, "灰燼 1.0")
+	assert_almost_eq(catalog.settlement_multiplier_of(DEEPS), 1.6, 0.0001, "礦坑 1.6")
+	assert_almost_eq(catalog.settlement_multiplier_of("map_proving_grounds"), 1.0, 0.0001, "試煉場 1")
+	var deeps: Dictionary = CharacterProgress.rewards(1000.0, false, config, 1.6)
+	var ashen: Dictionary = CharacterProgress.rewards(1000.0, false, config, 1.0)
+	assert_eq(
+		int(deeps[CharacterProgress.KEY_BASE_XP]),
+		floori(1000.0 * float(config["reward_base_ratio"]) * 1.6 + 0.0001),
+		"礦坑的 Base 經驗 × 1.6"
+	)
+	assert_gt(
+		int(deeps[CharacterProgress.KEY_BASE_XP]), int(ashen[CharacterProgress.KEY_BASE_XP]), "比灰燼多"
+	)
+	# 地圖等級（M-24、M-36）：灰燼 Lv.1～10 掉 T1、礦坑 Lv.11～20 掉 T2；怪物等級在該圖後半段。
+	assert_eq(catalog.level_range(0), Vector2i(1, 10), "灰燼 Lv.1～10")
+	assert_eq(catalog.level_range(1), Vector2i(11, 20), "礦坑 Lv.11～20")
+	assert_eq(catalog.gear_tiers(0), Vector2i(1, 1), "灰燼 T1")
+	assert_eq(catalog.gear_tiers(1), Vector2i(2, 2), "礦坑 T2")
+	for i: int in catalog.count():
+		var levels: Vector2i = catalog.level_range(i)
+		var half: int = levels.x + (levels.y - levels.x) / 2
+		for monster: Dictionary in GameData.map_monsters(catalog.map_id(i)):
+			var level: int = int(monster.get("level", 0))
+			assert_true(
+				level >= half and level <= levels.y, "%s Lv.%d 在後半段" % [monster.get("id"), level]
+			)
+
+
 ## 一次結算可以連升好幾級，多的經驗留著；Base 每一級的素質點加到 unspent_points。
 func test_apply_levels_up_several_times() -> void:
 	var character: Dictionary = _character()

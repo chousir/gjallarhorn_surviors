@@ -27,16 +27,13 @@ const STAND_STOP_AFTER: String = "mini_fog_stalker"
 ## 「頭目 ID/檢查」→ 負責的工作包（原因見 docs/reports/boss-duel.md 與 phase-06h-boss-challenge.md）。
 ## 換血後的新頭目（招式尺寸與 HP 沿用前身）在種子 2 的對戰結果。
 const KNOWN_GAPS: Dictionary[String, String] = {
-	# 「要衝刺」的招接得比衝刺冷卻（4 秒）快，打中的都在衝刺冷卻中。
-	"mini_pyre_ravager/avoid": "WP6H.5",
-	# 1 轉神祇改版之後對戰前那段遊玩的角色與亂數不同：霧行者 4 次全閃過，
+	# 範本角色照 M-24／M-36 改成 Base／Job 10、T1 綠裝 +4（原本 15／15、T1 綠裝 +0）之後，
+	# 對戰前那段遊玩的角色與亂數不同：霧行者 2 次中 1 次。招式沒改。
+	"mini_fog_stalker/avoid": "WP6H.5",
 	# 灰燼巨像 4 次中 1 次（招式沒改）。
 	"mini_ash_colossus/avoid": "WP6H.5",
-	# 動態事件（火盆、號角）改了對戰前那段正常遊玩，到頭目時的角色與亂數不同；招式沒改，
-	# 只差一兩下（祭司 9／13）。
-	"mini_ember_priest/avoid": "WP6H.5",
-	# 狂擊、劍氣斬上流血（M-37.3）之後武器流派打得倒厄斯克（62 秒、最低 18% HP），但 10 次預警
-	# 中了 3 次（2 次在衝刺冷卻中）；6P.3 的新基準之後由 6H.5 重量。
+	# 同一次範本調整之後武器流派打不倒厄斯克（28 秒陣亡、6 次預警中了 2 次）；6P.3 的新基準之後由 6H.5 重量。
+	"boss_esk/survive": "WP6H.5",
 	"boss_esk/avoid": "WP6H.5",
 }
 

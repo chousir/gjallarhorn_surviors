@@ -151,7 +151,7 @@
 	"definitions": {
 		"curve_type": {
 			"description": "曲線種類。",
-			"enum": ["linear", "soft_cap", "hyperbolic", "ratio", "inverse", "saturating", "halving"]
+			"enum": ["linear", "soft_cap", "hyperbolic", "ratio", "inverse", "saturating", "halving", "grace_linear"]
 		},
 		"curve": {
 			"description": "一條曲線。",
@@ -159,13 +159,15 @@
 			"additionalProperties": false,
 			"required": ["type"],
 			"properties": {
-				"type": {"description": "種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。", "$ref": "#/definitions/curve_type"},
+				"type": {"description": "種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving、grace_linear。", "$ref": "#/definitions/curve_type"},
 				"threshold": {"description": "soft_cap 開始遞減的門檻（和輸入同單位）。", "type": "number", "minimum": 0},
 				"cap": {"description": "soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。", "type": "number", "minimum": 0},
 				"constant": {"description": "ratio 的常數 K：y = x / (x + K)。", "type": "number", "minimum": 0},
 				"base": {"description": "inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。", "type": "number", "minimum": 0},
 				"half": {"description": "saturating 到上限一半所需的輸入。", "type": "number", "minimum": 0},
-				"floor": {"description": "halving 的下限。", "type": "number", "minimum": 0, "maximum": 1}
+				"floor": {"description": "halving、grace_linear 的下限。", "type": "number", "minimum": 0, "maximum": 1},
+				"grace": {"description": "grace_linear 不打折的範圍（輸入 ≤ 這個值時 y = 1）。", "type": "number", "minimum": 0},
+				"step": {"description": "grace_linear 超過範圍後，輸入每多 1 減少的比例。", "type": "number", "minimum": 0}
 			}
 		},
 		"attribute_curve": {
@@ -198,13 +200,19 @@
 			}
 		},
 		"exp_level_curve": {
-			"description": "經驗等級差曲線（halving，多一個 enabled）。",
+			"description": "經驗等級差曲線（grace_linear，多一個 enabled；M-36）。",
 			"type": "object",
 			"additionalProperties": false,
 			"required": ["type", "enabled"],
 			"properties": {
-				"type": {"description": "種類，固定 halving。", "enum": ["halving"]},
-				"base": {"description": "每高一級的倍率（0.5 = 每高一級減半）。", "type": "number", "minimum": 0, "maximum": 1},
+				"type": {"description": "種類：grace_linear（寬容線性，M-36）；halving 是舊的逐級減半。", "enum": ["grace_linear", "halving"]},
+				"grace": {
+					"description": "Base 比怪物高幾級以內不打折。",
+					"x-impact": "調大 → 高等角色回低等地圖也拿得到完整的結算經驗。",
+					"type": "number", "minimum": 0
+				},
+				"step": {"description": "超過不打折的範圍後，每多高 1 級減少的比例（0.2 = −20%）。", "type": "number", "minimum": 0, "maximum": 1},
+				"base": {"description": "halving：每高一級的倍率（0.5 = 每高一級減半）。", "type": "number", "minimum": 0, "maximum": 1},
 				"floor": {"description": "最少保留的比例。", "type": "number", "minimum": 0, "maximum": 1},
 				"enabled": {"description": "是否套用經驗等級差。", "type": "boolean"}
 			}

@@ -19,6 +19,7 @@
 					"id": {"description": "基底 ID（eq_）。", "type": "string"},
 					"name": {"description": "顯示名稱（同步到翻譯表）。", "type": "string"},
 					"slot": {"description": "部位，固定 weapon。", "enum": ["weapon"]},
+					"tiers": {"description": "這個基底會掉的階級範圍 [最低, 最高]（M-04：第 1 套 T1～T2）；沒有寫 = 每個階級都會掉。掉落只挑範圍和地圖 gear_tiers 重疊的基底。", "type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 2, "maxItems": 2},
 					"class": {"description": "職業。", "enum": ["swordsman", "mage"]},
 					"weapon_class": {"description": "武器類別（balance.weapon_classes 的 ID）。", "type": "string"},
 					"series": {"description": "附加能力的系列（只決定詞條池，和 attack_type 無關）：melee 近距離、ranged 遠距離、magic 魔法（SX-39）。", "enum": ["melee", "ranged", "magic"]},

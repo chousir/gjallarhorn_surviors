@@ -90,7 +90,7 @@ func _map_select() -> void:
 	check(panel.brief_label.visible, "遠征簡介看得到")
 	check_equal(panel.boss_row.get_child_count(), 5, "頭目 4 隻 + 災主")
 	check_equal(panel.monster_flow.get_child_count(), 6, "怪物 6 種")
-	check(panel.loot_label.text.contains("Tier 1"), "掉落預覽：Tier 1～2")
+	check_equal(panel.loot_label.text, ExpeditionPanel.loot_text(Vector2i(1, 1)), "掉落預覽：Tier 1")
 	check(panel.unlock_label.text.contains("✓"), "灰燼原野的條件都打勾")
 	await wait_seconds(0.2)
 	await screenshot("01_map_select")
@@ -188,8 +188,8 @@ func _die_and_return() -> void:
 	for button: Button in panel.restart_buttons:
 		check(not button.visible, "從主城出發時沒有「以〇〇重新開始」")
 	check(panel.reward_labels[0].text.contains("+280"), "Base 經驗 +280")
-	# Job 經驗 = Base 經驗 × reward_job_ratio（現行資料是 1.0）。
-	check(panel.reward_labels[1].text.contains("+280"), "Job 經驗 +280")
+	# Job 經驗 = floor(Base 經驗 × reward_job_ratio)（現行資料是 1.15，M-36）。
+	check(panel.reward_labels[1].text.contains("+322"), "Job 經驗 +322")
 	check(panel.level_up_label.visible, "升級提示")
 	check(panel.level_up_label.text.contains("Lv.1 → Lv.3"), "Base Lv.1 → Lv.3")
 	check(panel.level_up_label.text.contains("+6"), "素質點 +6")

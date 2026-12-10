@@ -44,6 +44,13 @@ const CURVE_PARAMS: Dictionary = {
 		{"base": 1.5, "floor": 0.2},
 		{"base": -0.5, "floor": 0.05},
 	],
+	"grace_linear":
+	[
+		{"grace": 4.0, "step": 0.2, "floor": 0.1},
+		{"grace": 0.0, "step": 0.5, "floor": 0.0},
+		{"grace": 2.0, "step": -0.3, "floor": 0.2},
+		{"grace": 4.0, "step": 0.2, "floor": 1.5},
+	],
 }
 const CURVE_INPUTS: Array = [
 	-1.0e13,

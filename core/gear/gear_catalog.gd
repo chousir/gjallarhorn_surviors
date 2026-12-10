@@ -141,6 +141,14 @@ func tier_count() -> int:
 	return int(config.get("tier_count", 1))
 
 
+## 基底會掉的階級範圍（基底的 tiers；M-04 的套組）。沒有寫 = 1～tier_count。
+func tier_range(base_id: String) -> Vector2i:
+	var values: Variant = base(base_id).get("tiers", [])
+	if values is Array and (values as Array).size() == 2:
+		return Vector2i(int(values[0]), int(values[1]))
+	return Vector2i(1, maxi(1, tier_count()))
+
+
 func quality_count() -> int:
 	return lines_by_quality.size() if has_pools() else quality_structure.size()
 

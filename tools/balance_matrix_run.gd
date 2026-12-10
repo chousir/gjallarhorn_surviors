@@ -16,7 +16,7 @@ const CURVE_LEVELS: PackedInt32Array = [5, 10, 20, 30]
 ## 經驗估算：從這個等級練到範本的等級要幾局（第一張地圖從新角色開始）。
 const START_LEVELS: Dictionary = {
 	"map_ashen_marches": Vector2i(1, 0),
-	"map_nidavellir_deeps": Vector2i(15, 15),
+	"map_nidavellir_deeps": Vector2i(10, 10),
 }
 
 
@@ -555,6 +555,7 @@ static func _xp_table(
 		"| 地圖 | 局數 | 本局經驗 | 結算 Base | 結算 Job | 起點 | 範本 | Base 要幾局 | Job 要幾局 |",
 		"| --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: |",
 	]
+	var catalog: MapCatalog = MapCatalog.from_data(GameData.expeditions)
 	for map_id: String in maps:
 		var runs: Array[Dictionary] = []
 		for record: Dictionary in records:
@@ -570,7 +571,8 @@ static func _xp_table(
 			var reward: Dictionary = CharacterProgress.rewards(
 				float(record.get("settlement_xp", record["total_xp"])),
 				bool(record["cleared"]),
-				level_config
+				level_config,
+				catalog.settlement_multiplier_of(map_id)
 			)
 			base_gain += float(reward[CharacterProgress.KEY_BASE_XP])
 			job_gain += float(reward[CharacterProgress.KEY_JOB_XP])

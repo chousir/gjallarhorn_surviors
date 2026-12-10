@@ -59,8 +59,13 @@ func _init(
 	_tiers = Vector2i(maxi(1, tiers.x), maxi(maxi(1, tiers.x), tiers.y))
 	_rng = rng
 	loot_bonus = maxf(0.0, bonus)
+	# 只挑階級範圍和地圖重疊的基底（M-04 的套組）；亂數的順序不變（部位 → 基底 → 階級）。
 	for slot_type: String in GearSlots.SLOT_TYPES:
-		var bases: PackedStringArray = generator.catalog.bases_for(slot_type, class_id)
+		var bases: PackedStringArray = []
+		for base_id: String in generator.catalog.bases_for(slot_type, class_id):
+			var own: Vector2i = generator.catalog.tier_range(base_id)
+			if own.x <= _tiers.y and _tiers.x <= own.y:
+				bases.append(base_id)
 		if not bases.is_empty():
 			_bases_by_slot[slot_type] = bases
 			_slots.append(slot_type)

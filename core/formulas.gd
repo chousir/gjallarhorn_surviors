@@ -436,11 +436,12 @@ static func character_xp_to_next(
 	return roundi(xp_base + xp_linear * current + xp_quadratic * current * current)
 
 
-## 結算的 Base 經驗 = floor(本局累積經驗 × 比例 × (通關時 1 + 通關加成))。死亡、放棄也照算（S1.1-03）。
+## 結算的 Base 經驗 = floor(本局累積經驗 × 比例 × (通關時 1 + 通關加成) × 地圖的結算倍率)。
+## 死亡、放棄也照算（S1.1-03）。地圖的結算倍率是 M-36 的 settlement_xp_multiplier（局內經驗不變）。
 static func expedition_base_xp(
-	run_xp: float, ratio: float, cleared: bool, clear_bonus: float
+	run_xp: float, ratio: float, cleared: bool, clear_bonus: float, map_multiplier: float = 1.0
 ) -> int:
-	var scale: float = ratio * (1.0 + clear_bonus if cleared else 1.0)
+	var scale: float = ratio * (1.0 + clear_bonus if cleared else 1.0) * maxf(0.0, map_multiplier)
 	return floori(maxf(0.0, run_xp) * scale + XP_EPSILON)
 
 

@@ -37,7 +37,7 @@
 
 	// ==== 曲線（core/curves.gd）====
 
-	const CURVE_TYPES = ["linear", "soft_cap", "hyperbolic", "ratio", "inverse", "saturating", "halving"];
+	const CURVE_TYPES = ["linear", "soft_cap", "hyperbolic", "ratio", "inverse", "saturating", "halving", "grace_linear"];
 	// 每種曲線用到的參數（工作台只讓你切換到「參數都已在資料裡」的種類）。
 	const CURVE_PARAMS = {
 		linear: [],
@@ -47,6 +47,7 @@
 		inverse: ["base"],
 		saturating: ["cap", "half"],
 		halving: ["base", "floor"],
+		grace_linear: ["grace", "step", "floor"],
 	};
 
 	function param(def, key) {
@@ -82,6 +83,11 @@
 		return maxf(floorValue, Math.pow(clampf(base, 0.0, 1.0), maxf(0.0, x)));
 	}
 
+	function graceLinear(x, grace, step, floorValue) {
+		if (x <= grace) return 1.0;
+		return maxf(floorValue, 1.0 - maxf(0.0, step) * (x - grace));
+	}
+
 	function applyCurve(def, x) {
 		if (Number.isNaN(x)) return 0.0;
 		const value = clampf(x, -MAX_INPUT, MAX_INPUT);
@@ -101,6 +107,8 @@
 				return saturating(value, param(def, "cap"), param(def, "half"));
 			case "halving":
 				return halving(value, param(def, "base"), param(def, "floor"));
+			case "grace_linear":
+				return graceLinear(value, param(def, "grace"), param(def, "step"), param(def, "floor"));
 		}
 		return value;
 	}
@@ -123,6 +131,8 @@
 				return `y = ${p("cap")} × x / (x + ${p("half")})`;
 			case "halving":
 				return `y = max(${p("floor")}, ${p("base")}^max(0, x))`;
+			case "grace_linear":
+				return `x ≤ ${p("grace")}：y = 1；之後 y = max(${p("floor")}, 1 − ${p("step")} × (x − ${p("grace")}))`;
 		}
 		return "";
 	}

@@ -14,7 +14,7 @@
 			"base_xp": {"base": 60.0, "linear": 40.0, "quadratic": 4.0},
 			"job_xp": {"base": 100.0, "linear": 60.0, "quadratic": 4.0},
 			"reward_base_ratio": 0.35,
-			"reward_job_ratio": 1.0,
+			"reward_job_ratio": 1.15,
 			"clear_bonus": 0.25
 		}
 	}

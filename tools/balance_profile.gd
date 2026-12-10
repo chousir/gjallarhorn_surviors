@@ -182,6 +182,7 @@ static func _equip_gear(
 			str(entry["class"]),
 			rng
 		)
+		item[GearItem.KEY_REFINE] = int(template.get("gear_refine", 0))
 		item[GearItem.KEY_UID] = uid
 		item[GearItem.KEY_OWNER] = CHARACTER_ID
 		list.append(item)

@@ -397,7 +397,9 @@ func test_arena_builds_drop_table_only_for_expedition_maps() -> void:
 	assert_not_null(drop_list)
 	assert_almost_eq(drop_list.loot_bonus, 0.6, 1e-6, "三項全滿的戰利品加成")
 	var item: Dictionary = drop_list.roll_item(0, true)
-	assert_eq(GearItem.tier(item), 2, "灰燼原野的最高階是 Tier 2")
+	assert_eq(GearItem.tier(item), 1, "灰燼邊疆只掉 Tier 1（M-24）")
+	var deeps: GearDrops = Arena.make_gear_drops("map_nidavellir_deeps", "mage", 0.0, Rng.new())
+	assert_eq(GearItem.tier(deeps.roll_item(0, false)), 2, "礦坑只掉 Tier 2")
 
 
 func test_summary_rows_sort_gear_and_merge_cards() -> void:

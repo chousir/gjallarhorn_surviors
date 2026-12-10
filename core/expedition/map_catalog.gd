@@ -61,6 +61,18 @@ func calamity(index: int) -> String:
 	return str(entries[index].get("calamity", ""))
 
 
+## 結算經驗的地圖倍率（M-36；沒有寫 = 1）。局內經驗不變，只乘在結算的 Base 經驗上。
+func settlement_xp_multiplier(index: int) -> float:
+	if index < 0 or index >= entries.size():
+		return 1.0
+	return float(entries[index].get("settlement_xp_multiplier", 1.0))
+
+
+## 地圖 ID 的結算倍率；不在清單裡的地圖（試煉場、測試地圖）是 1。
+func settlement_multiplier_of(map_id: String) -> float:
+	return settlement_xp_multiplier(index_of(map_id))
+
+
 ## 建議戰備值（M-34；0 = 沒有建議）。
 func recommended_gs(index: int) -> int:
 	return int(entries[index].get("recommended_gs", 0))

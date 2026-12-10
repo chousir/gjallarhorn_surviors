@@ -155,7 +155,7 @@
 - [x] 精煉階段制、T2 限購、存檔 v5→v6（WP6N.1；上限放寬的條件是地圖 `map_gallehus_vault`【提案】ID；情境 `smith_refine` 94 項、`trader_sell` 76 項）
 - [x] 橘裝 3 槽、插卡 GS、礦坑建議值、存檔 v6→v7 補插槽（WP6N.2；workbench 的 JS 沒有 GS 程式，只重產 `wb_data.js`；情境 `card_socket` 69 項、`expedition_flow` 105 項）
 - [x] 災主不掉補給、新印記、掉落外觀（WP6N.3；灰盒造型 `LootShapes`，情境 `loot_showcase` 148 項、三張截圖）
-- [ ] 等級區間、結算倍率、寬容等級差、Job 1.15、範本角色（WP6N.4）
+- [x] 等級區間、結算倍率、寬容等級差、Job 1.15、範本角色（WP6N.4；曲線 `grace_linear`；範本守護流派起手改堅忍；`test_boss_duel` 的 `KNOWN_GAPS` 跟著換；情境 `expedition_flow` 105 項）
 - [ ] 兩階段特權、A 的成就表、存檔 v7→v8（WP6N.5）
 - [ ] `stress_600` 兩張圖各跑 2 次；`check.ps1` 全綠
 

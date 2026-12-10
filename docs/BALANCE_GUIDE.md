@@ -376,7 +376,7 @@ data/stats/curves.json：所有收益遞減曲線（curves）與硬上限（caps
 | `balance` | 物件 | 平衡區段。 |  |  |  |  |
 | `balance.curves` | 物件 | 收益遞減曲線。每條是 {type, 參數…}；所有來源加總後過一次曲線。 |  |  |  |  |
 | `balance.curves.attribute` | 物件 | 素質的有效點數：有效 = 曲線(點數)。linear = 不遞減。 |  |  | 改成 soft_cap 時，超過門檻的素質點收益變小；門檻越低、上限越低，堆單一素質越不划算。 | SX-26 |
-| `balance.curves.attribute.type` | 選項 | 種類（同 curve）。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.attribute.type` | 選項 | 種類（同 curve）。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving`、`grace_linear` |  |  |
 | `balance.curves.attribute.threshold` | 數字 | soft_cap 開始遞減的素質點數。 |  | ≥ 0 |  |  |
 | `balance.curves.attribute.cap` | 數字 | soft_cap 趨近的有效點數上限。 |  | ≥ 0 |  |  |
 | `balance.curves.attribute.source` | 選項 | 曲線套在哪裡：total = 配點 + 加成一起過曲線；allocated = 只有配點過曲線，再加回加成。 |  | `total`、`allocated` |  |  |
@@ -387,75 +387,93 @@ data/stats/curves.json：所有收益遞減曲線（curves）與硬上限（caps
 | `balance.curves.cooldown.separate_cap` | 數字 | separate 模式：冷卻縮減點數最多縮減的比例。 |  | 0～1 |  |  |
 | `balance.curves.cooldown.separate_half` | 數字 | separate 模式：縮減到上限一半所需的點數。 |  | ≥ 0 |  |  |
 | `balance.curves.def` | 物件 | 裝備 DEF% = DEF / (DEF + constant)。 |  |  | constant 調小 → 同樣的 DEF 減傷更多（DEF 堆疊更強）；調大 → DEF 更不值錢。 | S1.7-10 |
-| `balance.curves.def.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.def.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving、grace_linear。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving`、`grace_linear` |  |  |
 | `balance.curves.def.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
 | `balance.curves.def.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
 | `balance.curves.def.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
 | `balance.curves.def.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
 | `balance.curves.def.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
-| `balance.curves.def.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.def.floor` | 數字 | halving、grace_linear 的下限。 |  | 0～1 |  |  |
+| `balance.curves.def.grace` | 數字 | grace_linear 不打折的範圍（輸入 ≤ 這個值時 y = 1）。 |  | ≥ 0 |  |  |
+| `balance.curves.def.step` | 數字 | grace_linear 超過範圍後，輸入每多 1 減少的比例。 |  | ≥ 0 |  |  |
 | `balance.curves.area` | 物件 | 範圍加成（詞條、裝備與道具的 area_bonus、天賦、神祇加總）過的曲線。 |  |  | soft_cap 的 threshold 是開始遞減的加成（0.7 = +70%），cap 是最多能到的加成（2.0 = +200%）。 |  |
-| `balance.curves.area.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.area.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving、grace_linear。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving`、`grace_linear` |  |  |
 | `balance.curves.area.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
 | `balance.curves.area.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
 | `balance.curves.area.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
 | `balance.curves.area.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
 | `balance.curves.area.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
-| `balance.curves.area.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.area.floor` | 數字 | halving、grace_linear 的下限。 |  | 0～1 |  |  |
+| `balance.curves.area.grace` | 數字 | grace_linear 不打折的範圍（輸入 ≤ 這個值時 y = 1）。 |  | ≥ 0 |  |  |
+| `balance.curves.area.step` | 數字 | grace_linear 超過範圍後，輸入每多 1 減少的比例。 |  | ≥ 0 |  |  |
 | `balance.curves.attack_range` | 物件 | 射程加成過的曲線（負值不過曲線）。 |  |  | hyperbolic 的 cap 是射程加成的極限（2.0 = +200%）。 |  |
-| `balance.curves.attack_range.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.attack_range.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving、grace_linear。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving`、`grace_linear` |  |  |
 | `balance.curves.attack_range.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
 | `balance.curves.attack_range.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
 | `balance.curves.attack_range.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
 | `balance.curves.attack_range.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
 | `balance.curves.attack_range.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
-| `balance.curves.attack_range.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.attack_range.floor` | 數字 | halving、grace_linear 的下限。 |  | 0～1 |  |  |
+| `balance.curves.attack_range.grace` | 數字 | grace_linear 不打折的範圍（輸入 ≤ 這個值時 y = 1）。 |  | ≥ 0 |  |  |
+| `balance.curves.attack_range.step` | 數字 | grace_linear 超過範圍後，輸入每多 1 減少的比例。 |  | ≥ 0 |  |  |
 | `balance.curves.move_speed` | 物件 | 移動速度加成過的曲線（緩速等負值不過曲線，另外相乘）。 |  |  | hyperbolic 的 cap 是移速加成的極限（2.0 = +200%）。 |  |
-| `balance.curves.move_speed.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.move_speed.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving、grace_linear。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving`、`grace_linear` |  |  |
 | `balance.curves.move_speed.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
 | `balance.curves.move_speed.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
 | `balance.curves.move_speed.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
 | `balance.curves.move_speed.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
 | `balance.curves.move_speed.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
-| `balance.curves.move_speed.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.move_speed.floor` | 數字 | halving、grace_linear 的下限。 |  | 0～1 |  |  |
+| `balance.curves.move_speed.grace` | 數字 | grace_linear 不打折的範圍（輸入 ≤ 這個值時 y = 1）。 |  | ≥ 0 |  |  |
+| `balance.curves.move_speed.step` | 數字 | grace_linear 超過範圍後，輸入每多 1 減少的比例。 |  | ≥ 0 |  |  |
 | `balance.curves.exp_level` | 物件 | 經驗等級差：結算經驗 × max(floor, base^(Base 等級 − 怪物等級))。enabled = false 時不打折。 |  |  | base 越小，打比自己低等的怪結算經驗掉得越快；floor 是最少保留的比例。 | SX-32 |
-| `balance.curves.exp_level.type` | 選項 | 種類，固定 halving。 |  | `halving` |  |  |
-| `balance.curves.exp_level.base` | 數字 | 每高一級的倍率（0.5 = 每高一級減半）。 |  | 0～1 |  |  |
+| `balance.curves.exp_level.type` | 選項 | 種類：grace_linear（寬容線性，M-36）；halving 是舊的逐級減半。 |  | `grace_linear`、`halving` |  |  |
+| `balance.curves.exp_level.grace` | 數字 | Base 比怪物高幾級以內不打折。 |  | ≥ 0 | 調大 → 高等角色回低等地圖也拿得到完整的結算經驗。 |  |
+| `balance.curves.exp_level.step` | 數字 | 超過不打折的範圍後，每多高 1 級減少的比例（0.2 = −20%）。 |  | 0～1 |  |  |
+| `balance.curves.exp_level.base` | 數字 | halving：每高一級的倍率（0.5 = 每高一級減半）。 |  | 0～1 |  |  |
 | `balance.curves.exp_level.floor` | 數字 | 最少保留的比例。 |  | 0～1 |  |  |
 | `balance.curves.exp_level.enabled` | 布林 | 是否套用經驗等級差。 |  |  |  |  |
 | `balance.curves.by_source` | 物件 | 來源曲線：某個來源（卡片、道具、天賦、藥水）給的某個數值先在來源內加總、過自己的曲線，再和其他來源相加。空 = 不遞減。 |  |  |  |  |
 | `balance.curves.by_source.card` | 物件 | 升級卡給技能的詞條（詞條 ID → 曲線）。 |  |  |  |  |
-| `balance.curves.by_source.card.<鍵>.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.by_source.card.<鍵>.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving、grace_linear。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving`、`grace_linear` |  |  |
 | `balance.curves.by_source.card.<鍵>.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.card.<鍵>.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.card.<鍵>.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.card.<鍵>.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.card.<鍵>.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
-| `balance.curves.by_source.card.<鍵>.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.by_source.card.<鍵>.floor` | 數字 | halving、grace_linear 的下限。 |  | 0～1 |  |  |
+| `balance.curves.by_source.card.<鍵>.grace` | 數字 | grace_linear 不打折的範圍（輸入 ≤ 這個值時 y = 1）。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.card.<鍵>.step` | 數字 | grace_linear 超過範圍後，輸入每多 1 減少的比例。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.run_item` | 物件 | 局內道具給的數值（StatIds → 曲線）。 |  |  |  |  |
-| `balance.curves.by_source.run_item.<鍵>.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.by_source.run_item.<鍵>.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving、grace_linear。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving`、`grace_linear` |  |  |
 | `balance.curves.by_source.run_item.<鍵>.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.run_item.<鍵>.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.run_item.<鍵>.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.run_item.<鍵>.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.run_item.<鍵>.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
-| `balance.curves.by_source.run_item.<鍵>.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.by_source.run_item.<鍵>.floor` | 數字 | halving、grace_linear 的下限。 |  | 0～1 |  |  |
+| `balance.curves.by_source.run_item.<鍵>.grace` | 數字 | grace_linear 不打折的範圍（輸入 ≤ 這個值時 y = 1）。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.run_item.<鍵>.step` | 數字 | grace_linear 超過範圍後，輸入每多 1 減少的比例。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.talent` | 物件 | 天賦給的數值（StatIds → 曲線）。 |  |  |  |  |
-| `balance.curves.by_source.talent.<鍵>.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.by_source.talent.<鍵>.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving、grace_linear。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving`、`grace_linear` |  |  |
 | `balance.curves.by_source.talent.<鍵>.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.talent.<鍵>.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.talent.<鍵>.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.talent.<鍵>.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.talent.<鍵>.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
-| `balance.curves.by_source.talent.<鍵>.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.by_source.talent.<鍵>.floor` | 數字 | halving、grace_linear 的下限。 |  | 0～1 |  |  |
+| `balance.curves.by_source.talent.<鍵>.grace` | 數字 | grace_linear 不打折的範圍（輸入 ≤ 這個值時 y = 1）。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.talent.<鍵>.step` | 數字 | grace_linear 超過範圍後，輸入每多 1 減少的比例。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.potion` | 物件 | 藥水給的數值（藥水的 diminish 開著時才套用）。 |  |  |  |  |
-| `balance.curves.by_source.potion.<鍵>.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving` |  |  |
+| `balance.curves.by_source.potion.<鍵>.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving、grace_linear。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving`、`grace_linear` |  |  |
 | `balance.curves.by_source.potion.<鍵>.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.potion.<鍵>.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.potion.<鍵>.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.potion.<鍵>.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
 | `balance.curves.by_source.potion.<鍵>.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
-| `balance.curves.by_source.potion.<鍵>.floor` | 數字 | halving 的下限。 |  | 0～1 |  |  |
+| `balance.curves.by_source.potion.<鍵>.floor` | 數字 | halving、grace_linear 的下限。 |  | 0～1 |  |  |
+| `balance.curves.by_source.potion.<鍵>.grace` | 數字 | grace_linear 不打折的範圍（輸入 ≤ 這個值時 y = 1）。 |  | ≥ 0 |  |  |
+| `balance.curves.by_source.potion.<鍵>.step` | 數字 | grace_linear 超過範圍後，輸入每多 1 減少的比例。 |  | ≥ 0 |  |  |
 | `balance.caps` | 物件 | 硬上限。數字 0 = 不設上限。 |  |  |  |  |
 | `balance.caps.damage_reduction` | 數字 | 百分比減傷的上限（比例）。 |  | 0～1 |  | S1.7-10（規格值 0.6，閘門鎖住） |
 | `balance.caps.min_damage_taken` | 數字 | 每一下承傷的最低值（點數；這是下限）。 |  | ≥ 0 |  |  |
@@ -1163,6 +1181,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `bases[].id` | 字串 | 基底 ID（eq_）。 |  |  |  |  |
 | `bases[].name` | 字串 | 顯示名稱（同步到翻譯表）。 |  |  |  |  |
 | `bases[].slot` | 選項 | 部位，固定 weapon。 |  | `weapon` |  |  |
+| `bases[].tiers` | 陣列 | 這個基底會掉的階級範圍 [最低, 最高]（M-04：第 1 套 T1～T2）；沒有寫 = 每個階級都會掉。掉落只挑範圍和地圖 gear_tiers 重疊的基底。 |  | 2 筆 |  |  |
 | `bases[].class` | 選項 | 職業。 |  | `swordsman`、`mage` |  |  |
 | `bases[].weapon_class` | 字串 | 武器類別（balance.weapon_classes 的 ID）。 |  |  |  |  |
 | `bases[].series` | 選項 | 附加能力的系列（只決定詞條池，和 attack_type 無關）：melee 近距離、ranged 遠距離、magic 魔法（SX-39）。 |  | `melee`、`ranged`、`magic` |  |  |
