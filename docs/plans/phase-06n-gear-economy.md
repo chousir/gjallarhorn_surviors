@@ -157,7 +157,7 @@
 - [x] 災主不掉補給、新印記、掉落外觀（WP6N.3；灰盒造型 `LootShapes`，情境 `loot_showcase` 148 項、三張截圖）
 - [x] 等級區間、結算倍率、寬容等級差、Job 1.15、範本角色（WP6N.4；曲線 `grace_linear`；範本守護流派起手改堅忍；`test_boss_duel` 的 `KNOWN_GAPS` 跟著換；情境 `expedition_flow` 105 項）
 - [x] 兩階段特權、A 的成就表、存檔 v7→v8（WP6N.5；成就 13 項 27 點（2 節寫「10 項」是筆誤，細項加起來 13 項）；花費沿用公式、參數改；閘門 `test_gate_achievements`；情境 `skald_ui` 45 項、`legacy_rework` 21 項）
-- [ ] `stress_600` 兩張圖各跑 2 次；`check.ps1` 全綠
+- [x] `stress_600` 兩張圖各跑 2 次；`check.ps1` 全綠（報告 `docs/reports/phase-06n-economy.md`；礦坑另和 6M.7 交錯跑，沒有退步）
 
 ## 5. 使用者試玩清單
 

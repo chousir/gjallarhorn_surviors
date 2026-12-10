@@ -6,8 +6,8 @@
 
 ## 目前位置
 
-- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J；2026-12-08 規劃（D-26～D-28）；階段 6L（M-xx 對照表與閘門 `test_gate_modify_trace`、`test_gate_retired_ids`；帳號存檔 v4、角色存檔 v2；轉化神祇 12 位）；階段 6M（戰鬥核心、1 轉；報告 `phase-06m-combat.md`）；WP6N.1～6N.5（精煉階段制、卡槽與 GS、掉落與印記、地圖等級與結算經驗、兩階段特權；帳號存檔 v8）。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
-- **下一個工作包**：**6N 收尾**（`stress_600` 兩張圖各 2 次、`check.ps1`），之後 **WP6O.0**。
+- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J；2026-12-08 規劃（D-26～D-28）；階段 6L（M-xx 對照表與閘門 `test_gate_modify_trace`、`test_gate_retired_ids`；帳號存檔 v4、角色存檔 v2；轉化神祇 12 位）；階段 6M（戰鬥核心、1 轉；報告 `phase-06m-combat.md`）；階段 6N（精煉階段制、卡槽與 GS、掉落與印記、地圖等級與結算經驗、兩階段特權；帳號存檔 v8；報告 `phase-06n-economy.md`）。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
+- **下一個工作包**：**WP6O.0**（`phase-06o-events-interactables.md` WP6O.0）。
   - 順序：6O（8，含 6O.0）→ 6P（3）→ 6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）。
   - 玩法凍結點：里程碑 A 結束。
 - **規格優先序**（D-27）：根目錄企劃（`MODIFY.md` 等 6 份）＞ `docs/design` ＞ `docs/plans` ＞ backlog。
