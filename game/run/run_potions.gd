@@ -4,7 +4,7 @@ extends RefCounted
 ## 不依賴場景樹，也不持有 Battle：Battle（BattleLoot）在擊殺時呼叫 on_kill、每一步呼叫 step。
 ##
 ## 規則：
-## - 菁英、頭目、災主死亡時依 potion_drops.chance（依階級）掉一瓶；種類平均抽。一般怪不掉。
+## - 菁英、頭目死亡時依 potion_drops.chance（依階級）掉一瓶；種類平均抽。一般怪與災主（M-32）不掉。
 ##   災主戰期間的菁英不掉（同寶箱）。
 ## - 地上的藥水沿用 PickupManager（每種一個；values 是瓶數），磁鐵吸得到。
 ## - 撿到立刻生效：StatBlock 一筆 FLAT 修正，來源 "potion:<ID>"、種類 BUFF；持續 duration 秒。

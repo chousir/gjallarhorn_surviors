@@ -32,25 +32,33 @@ func _battle() -> Battle:
 
 
 func test_balance_section() -> void:
+	use_live_data()
 	var config: Dictionary = GameData.get_balance_section("meat")
 	assert_almost_eq(float(config.get("drop_chance", 0.0)), 0.015, EPSILON, "一般怪 1.5%（S1.7-12）")
 	assert_almost_eq(float(config.get("pity_time", 0.0)), 45.0, EPSILON, "保底 45 秒（S1.7-13）")
 	var drop_list: Dictionary = config.get("rank_drops", {})
 	assert_eq(int(drop_list.get("elite", 0)), 1, "菁英必掉 1 塊")
-	assert_eq(int(drop_list.get("boss", 0)), 2, "災主掉 2 塊")
+	assert_eq(int(drop_list.get("boss", -1)), 0, "災主不掉（M-32）")
 	for key: String in ["capacity", "magnet_radius", "collect_radius", "attract_speed"]:
 		assert_gt(float(config.get(key, 0.0)), 0.0, "meat.%s > 0" % key)
 
 
 func test_fixed_drops_by_rank() -> void:
-	var meat: MeatSupply = MeatSupply.new(_config({"drop_chance": 0.0}), Rng.new(SEED))
+	var by_rank: Dictionary = {"elite": 1, "miniboss": 1, "boss": 0}
+	var meat: MeatSupply = MeatSupply.new(
+		_config({"drop_chance": 0.0, "rank_drops": by_rank}), Rng.new(SEED)
+	)
 	assert_eq(meat.on_kill(Vector2.ZERO, EnemyManager.RANK_NORMAL), 0, "機率 0 的一般怪不掉")
 	assert_eq(meat.on_kill(Vector2.ZERO, EnemyManager.RANK_ELITE), 1, "菁英 1 塊")
 	assert_eq(meat.on_kill(Vector2.ZERO, EnemyManager.RANK_MINIBOSS), 1, "頭目 1 塊【提案】")
-	assert_eq(meat.on_kill(Vector2(5.0, 5.0), EnemyManager.RANK_BOSS), 2, "災主 2 塊")
-	assert_eq(meat.pickups.count, 4, "地上 4 塊")
-	assert_ne(meat.pickups.positions[2], meat.pickups.positions[3], "災主的兩塊分開放（看得出是兩塊）")
-	assert_eq(meat.total_dropped, 4, "累計 4 塊")
+	assert_eq(meat.on_kill(Vector2(5.0, 5.0), EnemyManager.RANK_BOSS), 0, "災主不掉（M-32）")
+	assert_eq(meat.pickups.count, 2, "地上 2 塊")
+	assert_eq(meat.total_dropped, 2, "累計 2 塊")
+	var two: MeatSupply = MeatSupply.new(
+		_config({"drop_chance": 0.0, "rank_drops": {"elite": 2}}), Rng.new(SEED)
+	)
+	assert_eq(two.on_kill(Vector2.ZERO, EnemyManager.RANK_ELITE), 2, "一次掉 2 塊")
+	assert_ne(two.pickups.positions[0], two.pickups.positions[1], "兩塊分開放（看得出是兩塊）")
 
 
 func test_normal_drop_rate() -> void:

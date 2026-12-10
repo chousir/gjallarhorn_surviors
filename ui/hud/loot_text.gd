@@ -49,6 +49,13 @@ static func color_of(drop: Dictionary) -> Color:
 	return quality_color(GearItem.quality(drop.get(GearDrops.KEY_ITEM, {})))
 
 
+## 地上造型的發光色（M-33）：裝備依品質，卡片一律橘光（傳說色），寵物蛋固定。
+static func glow_color(drop: Dictionary) -> Color:
+	if str(drop.get(GearDrops.KEY_KIND, "")) == GearDrops.KIND_CARD:
+		return quality_color(GearItem.QUALITY_LEGENDARY)
+	return color_of(drop)
+
+
 static func quality_color(quality: int) -> Color:
 	var colors: Array[Color] = LevelUpPanel.QUALITY_COLORS
 	return colors[clampi(quality, 0, colors.size() - 1)]

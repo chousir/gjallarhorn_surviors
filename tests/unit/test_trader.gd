@@ -85,10 +85,22 @@ func test_item_prices() -> void:
 	assert_eq(_trader.gear_silver(common), 20, "T1 普通 = 20 碎銀")
 	assert_eq(_trader.gear_marks(common), 0, "普通 0 印記")
 	assert_eq(_trader.gear_silver(rare), 78, "T2 稀有 +3：戰備值 (20 + 6) × 1.5 = 39 → 78")
-	assert_eq(_trader.gear_marks(rare), 4, "稀有每階 2 × 2 階")
+	assert_eq(_trader.gear_marks(rare), 4, "稀有每階 2 × 2 階（凍結快照）")
 	assert_eq(_trader.gear_silver(legendary), 600, "T10 傳說 +10：戰備值 (100 + 20) × 2.5 = 300 → 600")
-	assert_eq(_trader.gear_marks(legendary), 80, "傳說每階 8 × 10 階")
+	assert_eq(_trader.gear_marks(legendary), 80, "傳說每階 8 × 10 階（凍結快照）")
 	assert_eq(_trader.gear_silver(two_handed), 40, "佔用盾牌欄的武器戰備值 ×2 → 40")
+
+
+## 現行資料的印記（M-39）：白裝綠裝 0，藍 4、紫 8、橘 12 × 階級；卡片的印記不變。
+func test_live_gear_marks() -> void:
+	use_live_data()
+	var trader: Trader = Trader.from_game_data(_catalog)
+	var account: Dictionary = {}
+	var expected: Array[int] = [0, 0, 8, 16, 24]
+	for quality: int in expected.size():
+		var item: Dictionary = _store(account, "eq_iron_helm", 2, quality)
+		assert_eq(trader.gear_marks(item), expected[quality], "T2 品質 %d 的印記" % quality)
+	assert_eq(trader.card_marks(HOUND), 2, "一般怪卡 2 印記不變")
 
 
 func test_card_prices_by_rank() -> void:

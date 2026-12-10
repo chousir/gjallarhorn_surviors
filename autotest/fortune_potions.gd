@@ -3,7 +3,7 @@ extends AutoTestScenario
 ## 1. 現行資料的寶箱卡池抽得到雙效神祇；為了截圖把三張固定成尼約德（稀有）、芙拉（傳說）、摩迪：
 ##    雙效卡寫「雙效神祇」與兩行效果（截圖）。
 ## 2. 按 1 選尼約德：發現率與碎銀同時增加、神祇列出現「尼約德 ×1」，tooltip 列兩個詞條（截圖）。
-## 3. 災主死亡（100%）在 4 公尺外掉一瓶藥水（地上的菱形，截圖）；磁鐵吸過來撿到：增益列出現藥水名稱與
+## 3. 災主不掉藥水（M-32）；頭目死亡（50%，擲到掉為止）在 4 公尺外掉一瓶藥水（地上的菱形，截圖）；磁鐵吸過來撿到：增益列出現藥水名稱與
 ##    剩餘秒數、對應數值 +50%（截圖）。過 2 秒再撿同一種：重新計時、數值不疊加。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
@@ -12,6 +12,7 @@ const SETTLE_FRAMES: int = 3
 const EPSILON: float = 0.001
 const NATURAL_DRAWS: int = 200
 const DROP_OFFSET: Vector2 = Vector2(4.0, 0.0)
+const POTION_TRIES: int = 20
 
 var _arena: Arena
 var _battle: Battle
@@ -124,8 +125,14 @@ func _fortune_bar() -> void:
 func _potions() -> void:
 	check_equal(_battle.potions.table.size(), 3, "三種藥水")
 	var at: Vector2 = _battle.motor.position + DROP_OFFSET
-	var dropped: String = _battle.potions.on_kill(at, EnemyManager.RANK_BOSS, false)
-	check(not dropped.is_empty(), "災主 100%% 掉一瓶（%s）" % dropped)
+	check(_battle.potions.on_kill(at, EnemyManager.RANK_BOSS, false).is_empty(), "災主不掉（M-32）")
+	# 頭目 50%：同一個種子下擲到掉為止（最多 POTION_TRIES 次）。
+	var dropped: String = ""
+	for i: int in POTION_TRIES:
+		dropped = _battle.potions.on_kill(at, EnemyManager.RANK_MINIBOSS, false)
+		if not dropped.is_empty():
+			break
+	check(not dropped.is_empty(), "頭目掉一瓶（%s）" % dropped)
 	await wait_frames(SETTLE_FRAMES)
 	await screenshot("03_potion_ground")
 	var data: Dictionary = _battle.potions.data_of(dropped)

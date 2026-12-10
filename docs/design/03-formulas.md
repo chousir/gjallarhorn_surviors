@@ -420,7 +420,7 @@ haste_pool 的例子：武器 1.0 秒、急速 0、DEX 0、冷卻卡 6 + 12 點 
 - 自然回復（HP／秒）= 算式 `regen`（VIT 換算 + 裝備／祝福）。
 - 治療量倍率 = 算式 `heal_multiplier`（VIT 換算）。
 - 烤肉 = `max(30, 最大 HP × 15%) × 治療量倍率`（15% 與 30 在 `meat` 的 `heal_ratio`、`heal_min`，閘門鎖住）。
-- 掉落率：一般 1.5%、菁英 100%、災主 2 塊。 **2026-12-08 取代（M-32，WP6N.3）**：災主不掉烤肉（`rank_drops` 的災主改 0），也不掉限時藥水（第 24 節）；一般、菁英、頭目不變。出處 `equipment_cards_items.md` §3.2。
+- 掉落率：一般 1.5%、菁英 1 塊、頭目 1 塊、災主不掉（M-32，WP6N.3：`rank_drops` 的災主 0，也不掉限時藥水；出處 `equipment_cards_items.md` §3.2）。
 - 保底：連續 45 秒未掉落烤肉 → 下一次擊殺必掉。
 - 本局升級回復最大 HP 的 `run_level.heal_ratio`（30%）。
 - **吸血的每秒額度**（SX-25，WP6B.3 起）：角色吸血（`lifesteal`）、嗜血連斬、芬里爾之血共用一個令牌桶，容量與每秒回補都是「目前最大 HP × `caps.lifesteal_per_second`」（3%）；超出的部分不回復。扣的是實際回復的量（滿血時不消耗）。擊殺回復、自然回復、烤肉、升級回復不受限制。值 0 = 不限（凍結快照）。實作：`HealBudget`（`core/stats/heal_budget.gd`），由 `RunState.heal_lifesteal` 申請、`RunState.advance` 回補。測試向量（3%、最大 HP 1000）：一開始一次最多 30；半秒後 15；持續吸血第一秒約 60（滿的 30 + 回補 30），之後每秒 30。
@@ -776,7 +776,6 @@ W_i = W_base_i × (1 + e)^i  i = 0（普通）… 4（傳說），再正規化
 ### 16.2 侏儒行商（WP5.5）【售價、礦石的價格與分段為提案】
 
 > **2026-12-08 取代（M-25、M-29、M-39、M-46、M-47；出處 `equipment_cards_items.md` §3.3A～B）**：
-> - **印記**（M-39，WP6N.3）：白、綠 0；藍 4×階級、紫 8×階級、橘 12×階級（`marks_per_tier` 0／0／4／8／12）。卡片印記不變。
 > - **帳號碎銀的來源**（M-46、M-47，WP6O.4、6O.7）：除了販賣，還有可破壞物的局外碎銀袋與金袋侏儒（120×階級），局外碎銀寫進結算。
 
 實作：`Formulas.gear_sell_silver`／`gear_sell_marks`、`meta/trader/trader.gd`（`Trader`）、`trader_selection.gd`（`TraderSelection`）；參數在 `平衡區段` 的 `trader`，礦石在 `data/economy/refine.json 的 ores`；測試 `test_trader.gd`、`test_data_schema_gear.gd` 的 `test_trader_data`、情境 `trader_sell`。
@@ -786,7 +785,7 @@ W_i = W_base_i × (1 + e)^i  i = 0（普通）… 4（傳說），再正規化
 
 ```
 碎銀 = round(2 × 單件戰備值)              （含精煉與佔用盾牌欄的武器 ×2，第 16 節）
-盟約印記 = 品質的每階印記 × 階級          每階印記：普通 0、優良 1、稀有 2、史詩 4、傳說 8
+盟約印記 = 品質的每階印記 × 階級          每階印記：普通 0、優良 0、稀有 4、史詩 8、傳說 12（M-39，WP6N.3）
 ```
 
 - **卡片的售價**（每張，依怪物的階級）：一般怪 30 碎銀、2 印記；頭目 100、6；災主 250、15。
@@ -805,7 +804,7 @@ W_i = W_base_i × (1 + e)^i  i = 0（普通）… 4（傳說），再正規化
 - 資料：`ores[].for_sale`（false = 不賣、購買頁不列）、`ores[].daily_limit`。限購的 ×10 按鈕停用；當天買完兩個按鈕都停用，說明寫「今天還能買 n 個」。
 - 帳號 v5→v6（`SaveMigrator.account_v5_to_v6`）：沼鐵礦、星隕鐵沿用 ID、個數不變（只改顯示名）；停用的符文鋼錠照當時售價 250 退碎銀。
 
-測試向量：戰備值 10 → 20 碎銀、12.5 → 25、T2 稀有 +3（39）→ 78；T2 史詩 → 8 印記、T10 傳說 → 80 印記；佔用盾牌欄的 T1 普通武器 → 40 碎銀；T10 傳說 +10 飾品（300）→ 600 碎銀。賣價用的戰備值不含插卡（WP6N.2）。
+測試向量：戰備值 10 → 20 碎銀、12.5 → 25、T2 稀有 +3（39）→ 78；T2 史詩 → 8 印記、T10 傳說 → 80 印記；佔用盾牌欄的 T1 普通武器 → 40 碎銀；T10 傳說 +10 飾品（300）→ 600 碎銀。賣價用的戰備值不含插卡（WP6N.2）。印記用現行資料（`test_trader.test_live_gear_marks`）：T2 普通、優良 0，稀有 8、史詩 16、傳說 24；上面的印記向量是凍結快照的舊每階值。
 
 ## 17. 精煉
 
@@ -1073,9 +1072,9 @@ WP6B.1 時資料是舊語意（行為不變）：`attribute`、`area`、`attack_
 - 寶箱卡池：每位一張卡，權重和其他神祇共用 `gods.chest_weight_total`（14.2 節；WP6D.1 起，原本是 `draft.fortune_god_weight` 1）；放逐、專注（×3）照舊。和轉化神祇、一般神祇共用「一局只能一位」（SX-07）；變換神祇時整位拿掉。
 - 測試向量（`tests/unit/test_fortune_gods.gd`）：尼約德稀有 → 發現率 15%、碎銀 20%；弗雷普通 + 傳說 → 經驗 30%、碎銀 40%。
 
-**限時藥水**（`data/economy/potions.json`，`RunPotions`）： **2026-12-08 取代（M-32，WP6N.3）**：災主不掉藥水（`potion_drops.chance` 的災主改 0）；菁英 10%、頭目 50% 不變。
+**限時藥水**（`data/economy/potions.json`，`RunPotions`）：
 
-- 菁英、頭目、災主死亡時擲 `potion_drops.chance`（10%／50%／100%；一般怪不掉；災主戰期間的菁英不掉），中了再平均抽一種。亂數 = 世界種子 + `Battle.POTION_SEED_OFFSET`，機率 0 時不擲。只在戰利品開啟時（`loot_enabled`）。
+- 菁英、頭目死亡時擲 `potion_drops.chance`（10%／50%；一般怪與災主不掉，M-32、WP6N.3；災主戰期間的菁英不掉），中了再平均抽一種。亂數 = 世界種子 + `Battle.POTION_SEED_OFFSET`，機率 0 時不擲。只在戰利品開啟時（`loot_enabled`）。
 - 地上的藥水走 `PickupManager`（磁吸 2.5、拾取 1.0 公尺），磁鐵吸得到。撿到立刻生效：FLAT 修正（`BUFF`，來源 `potion:<ID>`），持續 `duration` 秒；同種再撿從頭計時、**不疊加**。`diminish: true` 時數值 = `Curves.apply(by_source.potion[stat], value)`。
 - 洞察藥水發現率 +50%、歷練藥水經驗 +50%（只加局內經驗）、聚財藥水碎銀 +50%，各 60 秒。
 - 測試向量（`tests/unit/test_run_potions.gd`）：撿到 → 剩 2 秒；過 1 秒剩 1；再撿 → 2 秒、數值仍 +50%；到期移除；diminish 用 soft_cap(0.2, 0.4) → 0.5 變 0.2 + 0.2 × 0.3 / 0.5 = 0.32。

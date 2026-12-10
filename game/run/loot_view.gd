@@ -5,8 +5,8 @@ extends Node3D
 ## 烤肉是橘褐色的大菱形。限時藥水是中型菱形，顏色依加成的數值（發現率青、經驗綠、碎銀橙）。
 ## 碎銀、磁鐵、烤肉沿用 PickupView（MultiMesh）；寶箱最多幾個（balance 的 chests.max_on_field），
 ## 用一般的 MeshInstance3D，需要時才建立、用不到的藏起來。
-## 永久裝備與卡片：品質色的光柱 + 浮動旋轉的小方塊（裝備）或薄板（卡片，米金色），
-## 一局最多約十件，同樣用一般節點。
+## 永久裝備與卡片（M-33）：品質色的光柱 + 浮動旋轉的造型（LootShapes：裝備依類別 9 種、發品質色的光；
+## 卡片一種、發橘光；寵物蛋一種），一局最多約十件，同樣用一般節點。
 
 const SILVER_COLOR: Color = Color(1.0, 0.82, 0.2)
 const MAGNET_COLOR: Color = Color(0.85, 0.35, 1.0)
@@ -34,13 +34,19 @@ const CHEST_BOB_HEIGHT: float = 0.12
 const CHEST_BOB_SPEED: float = 2.5
 const CHEST_SPIN_SPEED: float = 0.6
 const CHEST_PHASE_STEP: float = 1.3
-const DROP_GEAR_SIZE: Vector3 = Vector3(0.55, 0.55, 0.55)
-const DROP_CARD_SIZE: Vector3 = Vector3(0.5, 0.7, 0.06)
-const DROP_HEIGHT: float = 0.9
+const DROP_HEIGHT: float = 1.1
 const DROP_BEAM_HEIGHT: float = 4.0
 const DROP_BEAM_RADIUS: float = 0.14
 const DROP_BEAM_ALPHA: float = 0.45
 const DROP_SPIN_SPEED: float = 1.8
+## 造型的縮放（鏡頭離地遠，原尺寸的造型被光柱蓋住看不清）。
+const DROP_SHAPE_SCALE: float = 1.5
+## 造型的發光強度：依品質（白到橘）遞增，越好的越亮。
+const DROP_GLOW_BY_QUALITY: PackedFloat32Array = [0.35, 0.6, 0.8, 1.0, 1.3]
+## 地上掉落物節點的 meta：目前的造型（LootShapes 的 ID）。
+const META_SHAPE: StringName = &"loot_shape"
+## 地上掉落物節點的 meta：造型共用的材質。
+const META_MATERIAL: StringName = &"loot_material"
 
 var silver_view: PickupView
 var magnet_view: PickupView
@@ -53,11 +59,13 @@ var chest_nodes: Array[Node3D] = []
 var drop_nodes: Array[Node3D] = []
 
 var _battle: Battle
+var _catalog: GearCatalog
 var _time: float = 0.0
 
 
 func setup(battle: Battle, bounds: Rect2) -> void:
 	_battle = battle
+	_catalog = GearCatalog.from_game_data()
 	silver_view = PickupView.new()
 	silver_view.name = "Silver"
 	add_child(silver_view)
@@ -105,7 +113,7 @@ func sync(delta: float) -> void:
 	_sync_drops()
 
 
-## 地上的裝備與卡片：位置、形狀（裝備 = 方塊、卡片 = 薄板）、顏色（LootText.color_of）。
+## 地上的裝備與卡片：位置、造型（LootShapes.shape_of）、顏色（LootText.glow_color）。
 func _sync_drops() -> void:
 	var field: GearDropField = _battle.drop_field
 	var shown: int = field.count()
@@ -117,21 +125,47 @@ func _sync_drops() -> void:
 		if not node.visible:
 			continue
 		var drop: Dictionary = field.drop_list[index]
-		var is_card: bool = str(drop.get(GearDrops.KEY_KIND, "")) == GearDrops.KIND_CARD
-		var color: Color = LootText.color_of(drop)
+		var color: Color = LootText.glow_color(drop)
 		var phase: float = _time + float(index) * CHEST_PHASE_STEP
 		node.position = Vector3(field.positions[index].x, 0.0, field.positions[index].y)
-		var gear: MeshInstance3D = node.get_child(0)
-		var card: MeshInstance3D = node.get_child(1)
-		var beam: MeshInstance3D = node.get_child(2)
-		gear.visible = not is_card
-		card.visible = is_card
-		var shape: MeshInstance3D = card if is_card else gear
+		var shape: Node3D = _shape_node(node, LootShapes.shape_of(drop, _catalog))
 		shape.position.y = DROP_HEIGHT + CHEST_BOB_HEIGHT * sin(phase * CHEST_BOB_SPEED)
 		shape.rotation.y = phase * DROP_SPIN_SPEED
-		(shape.material_override as StandardMaterial3D).albedo_color = color
-		(shape.material_override as StandardMaterial3D).emission = color
+		var material: StandardMaterial3D = node.get_meta(META_MATERIAL)
+		material.albedo_color = color
+		material.emission = color
+		material.emission_energy_multiplier = _glow(drop)
+		var beam: MeshInstance3D = node.get_child(0)
 		(beam.material_override as StandardMaterial3D).albedo_color = Color(color, DROP_BEAM_ALPHA)
+
+
+## 目前地上第 index 件的造型（情境用；沒有畫出時是空字串）。
+func drop_shape(index: int) -> String:
+	if index < 0 or index >= drop_nodes.size() or not drop_nodes[index].visible:
+		return ""
+	return str(drop_nodes[index].get_meta(META_SHAPE, ""))
+
+
+## 節點的造型換成 shape（同一格換了不同的掉落物時才重建）。
+func _shape_node(node: Node3D, shape: String) -> Node3D:
+	if str(node.get_meta(META_SHAPE, "")) == shape and node.get_child_count() > 1:
+		return node.get_child(1)
+	if node.get_child_count() > 1:
+		var old: Node = node.get_child(1)
+		node.remove_child(old)
+		old.queue_free()
+	var holder: Node3D = LootShapes.build(shape, node.get_meta(META_MATERIAL))
+	holder.scale = Vector3.ONE * DROP_SHAPE_SCALE
+	node.add_child(holder)
+	node.set_meta(META_SHAPE, shape)
+	return holder
+
+
+func _glow(drop: Dictionary) -> float:
+	var quality: int = GearItem.QUALITY_LEGENDARY
+	if str(drop.get(GearDrops.KEY_KIND, "")) == GearDrops.KIND_GEAR:
+		quality = GearItem.quality(drop.get(GearDrops.KEY_ITEM, {}))
+	return DROP_GLOW_BY_QUALITY[clampi(quality, 0, DROP_GLOW_BY_QUALITY.size() - 1)]
 
 
 ## 目前畫出幾件裝備與卡片（情境用）。
@@ -147,18 +181,9 @@ func _add_drop() -> Node3D:
 	var node: Node3D = Node3D.new()
 	node.name = "Drop%d" % drop_nodes.size()
 	add_child(node)
-	for size: Vector3 in [DROP_GEAR_SIZE, DROP_CARD_SIZE]:
-		var mesh: BoxMesh = BoxMesh.new()
-		mesh.size = size
-		var shape: MeshInstance3D = MeshInstance3D.new()
-		shape.mesh = mesh
-		var material: StandardMaterial3D = StandardMaterial3D.new()
-		material.emission_enabled = true
-		material.emission_energy_multiplier = 0.8
-		shape.material_override = material
-		if size == DROP_GEAR_SIZE:
-			shape.rotation.x = PI * 0.25
-		node.add_child(shape)
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.emission_enabled = true
+	node.set_meta(META_MATERIAL, material)
 	var beam_mesh: CylinderMesh = CylinderMesh.new()
 	beam_mesh.top_radius = DROP_BEAM_RADIUS * 0.4
 	beam_mesh.bottom_radius = DROP_BEAM_RADIUS

@@ -119,7 +119,7 @@ func test_live_battle_wiring() -> void:
 	var drop_config: Dictionary = GameData.get_balance_section("potion_drops")
 	assert_almost_eq(float(drop_config["chance"]["elite"]), 0.1, EPSILON, "菁英 10%")
 	assert_almost_eq(float(drop_config["chance"]["miniboss"]), 0.5, EPSILON, "頭目 50%")
-	assert_almost_eq(float(drop_config["chance"]["boss"]), 1.0, EPSILON, "災主 100%")
+	assert_almost_eq(float(drop_config["chance"]["boss"]), 0.0, EPSILON, "災主不掉（M-32）")
 	var battle: Battle = Battle.new(
 		ArenaMap.from_layout(OPEN_MAP),
 		GameData.get_class_data("mage"),

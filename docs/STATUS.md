@@ -6,9 +6,9 @@
 
 ## 目前位置
 
-- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J；2026-12-08 規劃（D-26～D-28）；階段 6L（M-xx 對照表與閘門 `test_gate_modify_trace`、`test_gate_retired_ids`；帳號存檔 v4、角色存檔 v2；轉化神祇 12 位）；階段 6M（戰鬥核心、1 轉；報告 `phase-06m-combat.md`）；WP6N.1（四階礦、上限 +6；帳號存檔 v6）、WP6N.2（橘裝 3 槽、插卡計入 GS、礦坑建議 GS 260；帳號存檔 v7）。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
-- **下一個工作包**：**WP6N.3**（`phase-06n-gear-economy.md` WP6N.3）。
-  - 順序：6N（3～5）→ 6O（8，含 6O.0）→ 6P（3）→ 6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）。
+- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J；2026-12-08 規劃（D-26～D-28）；階段 6L（M-xx 對照表與閘門 `test_gate_modify_trace`、`test_gate_retired_ids`；帳號存檔 v4、角色存檔 v2；轉化神祇 12 位）；階段 6M（戰鬥核心、1 轉；報告 `phase-06m-combat.md`）；WP6N.1（四階礦、上限 +6；帳號存檔 v6）、WP6N.2（橘裝 3 槽、插卡計入 GS、礦坑建議 GS 260；帳號存檔 v7）、WP6N.3（災主不掉補給、印記藍裝起、掉落灰盒造型）。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
+- **下一個工作包**：**WP6N.4**（`phase-06n-gear-economy.md` WP6N.4）。
+  - 順序：6N（4～5）→ 6O（8，含 6O.0）→ 6P（3）→ 6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）。
   - 玩法凍結點：里程碑 A 結束。
 - **規格優先序**（D-27）：根目錄企劃（`MODIFY.md` 等 6 份）＞ `docs/design` ＞ `docs/plans` ＞ backlog。
   - `docs/design` 的「2026-12-08 取代／修訂」框寫新規則與負責的 WP，框下的舊公式留到那個 WP 改寫。03 第 31 節列里程碑 A 的新系統。

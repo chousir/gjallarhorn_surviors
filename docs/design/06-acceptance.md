@@ -185,7 +185,7 @@
 | SX-46 | 場地互動物件：戰術機關（敵我雙效）、可破壞資源物 | 6O | 單元測試 + 情境 + 效能 | 未開始 |
 | SX-47 | 逃竄金袋侏儒與局外碎銀 | 6O | 單元測試 + 情境 | 未開始 |
 | SX-48 | 橘裝 3 槽、插卡與精煉計入戰備值 | 6N | 單元測試 + 公式向量 | 已實作（WP6N.2：`card_slots` [0,1,1,2,3]；`Formulas.item_gear_score` 精煉項也乘品質；`GearItem.card_gear_score` 依 `card_gs_by_rank` 加 5／15／30、不乘 ×2；賣價不含插卡；帳號檔 6 → 7 `SaveMigrator.account_v6_to_v7` 補橘裝空插槽。測試 `test_gear_item` 的 `test_item_gear_score_vectors`、`test_card_gear_score`，`test_trader` 的 `test_item_prices`，`test_save_migrator` 的 `test_account_v6_to_v7_pads_legendary_slots`；情境 `card_socket` 的 `04` 傳說護符 3 格、GS 30 = 25 + 渡鴉卡 5） |
-| SX-49 | 掉落外觀：9 種品類造型＋品質光、卡片橘光 | 6N | 情境 | 未開始 |
+| SX-49 | 掉落外觀：9 種品類造型＋品質光、卡片橘光 | 6N | 情境 | 已實作（WP6N.3 灰盒：`LootShapes`（9 種裝備造型、卡片、寵物蛋）、`LootText.glow_color`，`LootView` 依品質調亮度；`test_loot_shapes`；情境 `loot_showcase` 三批截圖：9 類 × 5 品質、卡片發橘光。正式模型在階段 7） |
 | SX-50 | 怪物體型、超速、灰泥亡語泥坑 | 6O | 單元測試 + 公平性閘門 + 情境 | 未開始 |
 | SX-51 | 2 轉介面：雙天賦頁、初始已習得技、1 轉 50/50 檢核、技能欄格數讀資料；不能轉職 | 6P | 單元測試 + 閘門 + 情境 | 未開始 |
 | SX-52 | 1 轉技能、天賦、神祇重做；6 條分支各 50 點 | 6L、6M | 單元測試 + 閘門 + 情境 | 已實作（部分：劍士 1 轉技能 6M.4a、天賦 6M.4b（`test_sw_skills`、`test_talent_sw_tier1`、`test_talent_data.test_matches_preview`）；法師 1 轉技能 6M.5a、天賦 6M.5b（`test_mg_skills`、`test_talent_mg_tier1`、`test_talent_data.test_matches_preview`）；神祇 6M.6（`test_gods`、`test_god_pool`、`test_god_blessings`；情境 `gods_showcase`、`privileges_ui`、`blessings_ui`）） |
@@ -228,14 +228,14 @@
 | M-29 | 精煉 +1～+6 100%、T2 礦限購 | A | 6N.1 | 已實作（`test_smith.test_refine_one_to_six_never_fails`、`test_data_schema_gear.test_refine_data`；T2 350 碎銀、每天 1 個 `test_trader.test_daily_limit`、`test_daily_record_saved`；情境 `trader_sell` 第 6 步） |
 | M-30 | 橘裝 3 槽 | A | 6N.2 | 已實作 |
 | M-31 | 插卡計入戰備值 | A | 6N.2 | 已實作 |
-| M-32 | 災主不掉藥水與烤肉 | A | 6N.3 | 未開始 |
-| M-33 | 掉落外觀 | A：灰盒；正式模型在階段 7 | 6N.3 | 未開始 |
+| M-32 | 災主不掉藥水與烤肉 | A | 6N.3 | 已實作（`potion_drops.chance.boss` 0、`meat.rank_drops.boss` 0；`test_run_potions.test_live_battle_wiring`、`test_meat_supply.test_balance_section`；情境 `fortune_potions` 03） |
+| M-33 | 掉落外觀 | A：灰盒；正式模型在階段 7 | 6N.3 | 已實作（灰盒；見 SX-49） |
 | M-34 | 13 張圖的建議 GS 與 107 隻怪 | A：礦坑建議 GS；B：其餘 | 6N.2 | 已實作（A：礦坑建議 260，`MapCatalog.recommended_gs`、`test_expedition.test_unlock_rules`；情境 `expedition_flow` 08。B：其餘地圖） |
 | M-35 | 2 轉流程（殘卷與試煉） | B | — | 延後 B |
 | M-36 | 結算經驗倍率與寬容等級差 | A；B：2 轉 Job 曲線 | 6N.4 | 未開始 |
 | M-37 | 4 系 DoT 與普攻上狀態卡 | A；另 3 張卡在 B | 6M.2、6M.3 | 已實作（部分，6M.2：第 1 點凍傷一系與緩速、第 2 點的 10 層疊層、跳速吃急速、未爆擊基準 `test_enemy_statuses`、`test_dot_engine`、`test_formulas.test_dot_vectors`；6M.3：第 2 點的滿層與陣亡效果、第 4 點熔爐監工卡（另 3 張在 B）、第 5 點 `dot_bonus` 詞條 `test_dot_effects`、`test_save_migrator.test_account_v4_to_v5_returns_moved_card`；情境 `status_showcase`（1 層與 9 層的顏色、滿層爆燃與碎裂波）。第 3 點技能掛點：劍士的已做（6M.4a：狂擊 2 層、劍氣斬 1 層流血，烈焰爆斬 2 層燃燒，`test_sw_skills.test_bleed_and_burn_stacks`；情境 `sw_skills` 第 3 步），6M.4b：嗜血撕裂（揮砍、旋風斬爆擊上流血）`test_talent_sw_tier1.test_bleed_edge`、`test_bleed_edge_in_battle`；6M.5a：火球爆炸波及也上燃燒 `test_mg_skills.test_fire_ball_explodes_on_others`、冰矢每擊 1 層凍傷 `test_frost_bolt_slows`、冰霜新星 2 層 `test_frost_nova_radius_and_frostbite`、暴風雪每跳 1 層） |
 | M-38 | 一般神祇雙效 | A | 6M.6 | 已實作（6M.6：`test_god_blessings.test_one_card_gives_both_affixes`、`test_card_and_hud_texts`；情境 `blessings_ui`、`fortune_potions`） |
-| M-39 | 盟約印記藍裝以上 | A | 6N.3 | 未開始 |
+| M-39 | 盟約印記藍裝以上 | A | 6N.3 | 已實作（`trader.marks_per_tier_by_quality` [0,0,4,8,12]；`test_trader.test_live_gear_marks`；情境 `trader_sell`） |
 | M-40 | 詠唱時間拉長 | A：1 轉；B：2 轉 | 6M.4、6M.5 | 已實作（1 轉；6M.4a：烈焰爆斬 2.0 秒，`test_sw_skills.test_bleed_and_burn_stacks`；6M.5a：法師 8 招（連鎖 1.6、火冰矢 1.8、火球 2.0、新星 2.4、火牆 2.8、暴風雪 4.5、雷霆 5.0），`test_mg_skills` 各招的詠唱時間；2 轉在 B） |
 | M-41 | 7 隻新寵物 | B | — | 延後 B |
 | M-42 | 兩階段傳頌特權 | A：機制；B：其餘成就 | 6N.5 | 未開始 |
