@@ -1,14 +1,14 @@
 extends AutoTestScenario
 ## card_socket（SV-13 的卡片頁與裝備頁的插槽、S1.9-05）：卡片收藏、依部位鑲嵌與卸除，
 ## 只有穿著中的裝備上的卡片生效。
-## 1. 測試角色（劍士）進入 → 補發初始裝備。倉庫放兩件掉落：T1 優良鐵盔（1 插槽，先穿上）、T1 史詩護符
-##    （2 插槽，在背包）。收藏：灰霧獵殺者 ×1、焦翅渡鴉 ×1、餘燼投擲者 ×2、焚村戰鬼 ×1，再加一張資料裡沒有
+## 1. 測試角色（劍士）進入 → 補發初始裝備。倉庫放兩件掉落：T1 優良鐵盔（1 插槽，先穿上）、T1 傳說護符
+##    （3 插槽，M-30，在背包）。收藏：灰霧獵殺者 ×1、焦翅渡鴉 ×1、餘燼投擲者 ×2、焚村戰鬼 ×1，再加一張資料裡沒有
 ##    的卡（不列出）。
 ## 2. C → 卡片頁（只看）：收藏 4 種 5 張、部位分頁附張數；「頭部」分頁只有投擲者卡；選投擲者卡看詳細資料
 ##    （卡片正面：屬性、種族、不寫效果；張數、沒有鑲）→ 點卡片翻到背面（效果、可插部位）→
 ##    換焚村戰鬼卡回到正面（頭目卡的正面截圖）→ 選回投擲者卡。
 ## 3. 裝備頁 → 頭部 → 點空插槽：挑卡清單只列頭部的卡（投擲者），灰霧獵殺者與渡鴉不列 → 鑲上：收藏 2 → 1、
-##    DEX +3。穿上護符 → 飾品 1 → 第 1 格只列渡鴉 → 鑲上；第 2 格沒有可以鑲的（寫出部位）。
+##    DEX +3。穿上護符 → 飾品 1 → 第 1 格只列渡鴉 → 鑲上；第 2 格沒有可以鑲的（寫出部位）；3 格都看得到（截圖）。
 ## 4. 卡片頁：投擲者卡的詳細資料列出「鐵盔（穿著中・頭部）」。背包選護符：詳細資料列出鑲著的渡鴉卡。
 ## 5. 裝備頁卸下鐵盔上的投擲者卡（免費）→ 回到收藏、DEX 回到原值 → 再鑲回去。
 ## 5b. 狀態頁的「種族與屬性」（SX-38）：暫時把厄斯克卡（對頭目、對災主）鑲進護符第 2 格 → 列出兩行 → 卸下、
@@ -86,7 +86,9 @@ func _setup_save() -> bool:
 				"eq_iron_helm", 1, GearItem.QUALITY_UNCOMMON, "swordsman", Rng.new(21)
 			)
 		),
-		_gear(generator.generate("eq_amulet", 1, GearItem.QUALITY_EPIC, "swordsman", Rng.new(22))),
+		_gear(
+			generator.generate("eq_amulet", 1, GearItem.QUALITY_LEGENDARY, "swordsman", Rng.new(22))
+		),
 	]
 	for card: String in [STALKER, RAVEN, THROWER, THROWER, RAVAGER]:
 		drop_list.append({GearDrops.KEY_KIND: GearDrops.KIND_CARD, GearDrops.KEY_CARD: card})
@@ -99,7 +101,7 @@ func _setup_save() -> bool:
 	check(repo.save_character(created), "存測試角色")
 	check(SaveManager.save_account(), "存帳號檔")
 	check_equal(CardSockets.slots(GearLoadout.find(account, _helm)).size(), 1, "優良：1 插槽")
-	check_equal(CardSockets.slots(GearLoadout.find(account, _amulet)).size(), 2, "史詩：2 插槽")
+	check_equal(CardSockets.slots(GearLoadout.find(account, _amulet)).size(), 3, "傳說：3 插槽")
 	return true
 
 
@@ -198,7 +200,7 @@ func _socket_amulet() -> void:
 	var page: EquipmentPage = panel.equipment_page
 	check_equal(panel.equip_item(_amulet), GearLoadout.OK, "穿上護符")
 	await _click(page.slot_buttons[GearSlots.ACCESSORY_1])
-	if not check_equal(page.sockets.socket_buttons.size(), 2, "護符 2 個插槽"):
+	if not check_equal(page.sockets.socket_buttons.size(), 3, "護符 3 個插槽"):
 		return
 	await _click(page.sockets.socket_buttons[0])
 	check(page.sockets.picker.visible, "點空格：挑卡清單")
@@ -315,7 +317,7 @@ func _saved_and_expedition() -> void:
 	)
 	check_equal(
 		CardSockets.slots(GearLoadout.find(account, _amulet)),
-		PackedStringArray([RAVEN, ""]),
+		PackedStringArray([RAVEN, "", ""]),
 		"帳號檔：護符的卡"
 	)
 	var saved: Dictionary = repo.load_character(_character_id)

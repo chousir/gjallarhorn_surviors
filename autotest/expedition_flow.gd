@@ -1,12 +1,12 @@
 extends AutoTestScenario
 ## expedition_flow（SV-11、S1.8-01～03、SX-08、S1.1-03）：從主城出發到結算回城的完整流程。
-## 1. 主城 → 統領 → 選圖介面：灰燼原野可挑戰、廢棄礦坑未解鎖（GS 40 = 初始裝備、還沒通關），
-##    選礦坑看解鎖條件；選最後一項試煉場看說明（不能調難度）。
+## 1. 主城 → 統領 → 選圖介面：灰燼原野可挑戰、廢棄礦坑未解鎖（還沒通關），
+##    選礦坑看解鎖條件與建議戰備值（GS 40 = 初始裝備，差 220；M-34）；選最後一項試煉場看說明（不能調難度）。
 ## 2. 難度調整：拉滑桿，倍率與戰利品加成即時更新 → 確定 → 出發；遠征的怪物倍率 = 滑桿。
 ## 3. 陣亡 → 結算顯示 Base／Job 經驗與升級提示 → 返回號角堡（等級已更新、已存檔）。
 ## 4. 再找統領：沿用上次的難度 → 出發 → 通關 → 首次通關提示 → 再次遠征（同設定）→ 放棄 → 返回號角堡。
 ##    結算的統計欄有「等級差　經驗 ×n%」（SX-32）：通關那局 100%；放棄那局直接給打 25% 的結算經驗（截圖）。
-## 5. 選圖介面顯示灰燼原野「已通關」，礦坑的鎖定原因只剩戰備值。
+## 5. 選圖介面顯示灰燼原野「已通關」，礦坑解鎖：戰備值不到建議值也能出發，寫出差距。
 ## 存檔放在 user://autotest_save/expedition_flow，每次先清空。戰鬥用灰燼原野，生成先關掉、經驗直接給。
 
 const SAVE_ROOT: String = "user://autotest_save/expedition_flow"
@@ -81,7 +81,7 @@ func _map_select() -> void:
 	check_equal(panel.status_labels[0].text, tr("UI_EXPEDITION_OPEN"), "灰燼原野：可挑戰")
 	check_equal(panel.status_labels[1].text, tr("UI_EXPEDITION_LOCKED"), "廢棄礦坑：未解鎖")
 	check(panel.reason_labels[1].visible, "礦坑寫鎖定原因")
-	check(panel.reason_labels[1].text.contains("150"), "原因：戰備值 150")
+	check(not panel.reason_labels[1].text.contains("260"), "鎖定原因不寫戰備值（M-34）")
 	check(panel.reason_labels[1].text.contains(tr("MAP_MAP_ASHEN_MARCHES_NAME")), "原因：通關灰燼原野")
 	check(not panel.reason_labels[0].visible, "灰燼原野沒有鎖定原因")
 	check(not panel.depart_button.disabled, "灰燼原野可以出發")
@@ -98,7 +98,10 @@ func _map_select() -> void:
 	check_equal(panel.selected, 1, "點礦坑 → 選中礦坑")
 	check(panel.depart_button.disabled, "鎖定的地圖不能出發")
 	check(panel.unlock_label.text.contains("✗"), "解鎖條件有未滿足")
-	check(panel.unlock_label.text.contains("40／150"), "戰備值 40／150")
+	check(
+		panel.unlock_label.text.contains(ExpeditionPanel.recommended_line(260, 40)),
+		"建議戰備值 260、你的 40、還差 220"
+	)
 	check_equal(panel.detail_title.text, tr("MAP_MAP_NIDAVELLIR_DEEPS_NAME"), "右側換成礦坑")
 	check_equal(panel.brief_label.text, tr("MAP_MAP_NIDAVELLIR_DEEPS_BRIEF"), "礦坑的遠征簡介")
 	check(panel.detail_info.text.contains(tr("MONSTER_BOSS_DVALINN_SHADE_NAME")), "礦坑的災主")
@@ -277,14 +280,15 @@ func _cleared_mark() -> void:
 		return
 	var panel: ExpeditionPanel = await _open_panel()
 	check_equal(panel.status_labels[0].text, tr("UI_EXPEDITION_CLEARED"), "灰燼原野：已通關")
-	check(panel.reason_labels[1].text.contains("150"), "礦坑仍缺戰備值")
-	check(not panel.reason_labels[1].text.contains(tr("MAP_MAP_ASHEN_MARCHES_NAME")), "通關條件已滿足")
+	check(not panel.reason_labels[1].visible, "礦坑沒有鎖定原因（戰備值不鎖地圖）")
+	check_equal(panel.status_labels[1].text, tr("UI_EXPEDITION_OPEN"), "礦坑：可挑戰")
 	await _click(panel.map_buttons[1])
 	var clear_line: String = (
 		tr("UI_EXPEDITION_COND_CLEAR") % ["✓", tr("MAP_MAP_ASHEN_MARCHES_NAME")]
 	)
 	check(panel.unlock_label.text.contains(clear_line), "通關條件打勾")
-	check(panel.depart_button.disabled, "礦坑仍不能出發")
+	check(panel.unlock_label.text.contains("220"), "建議戰備值的差距 220")
+	check(not panel.depart_button.disabled, "礦坑可以出發")
 	await wait_seconds(0.2)
 	await screenshot("08_cleared_mark")
 

@@ -149,14 +149,15 @@ static func quality_power(item: Dictionary, catalog: GearCatalog) -> float:
 	return float(values[clampi(quality(item), 0, values.size() - 1)])
 
 
-## 單件戰備值（03-formulas.md 第 16 節）。
-static func gear_score(item: Dictionary, catalog: GearCatalog) -> float:
+## 單件戰備值（03-formulas.md 第 16 節，SX-48）：裝備本身（Formulas.item_gear_score）+ 鑲上的卡片。
+## with_cards = false 時不算卡片（行商的賣價：卡片賣裝備時退回收藏，不算錢）。
+static func gear_score(item: Dictionary, catalog: GearCatalog, with_cards: bool = true) -> float:
 	var multiplier: float = (
 		float(catalog.config.get("blocks_shield_gs_multiplier", 1.0))
 		if catalog.blocks_shield(base_id(item))
 		else 1.0
 	)
-	return Formulas.item_gear_score(
+	var score: float = Formulas.item_gear_score(
 		tier(item),
 		catalog.quality_coefficient(quality(item)),
 		refine(item),
@@ -164,6 +165,22 @@ static func gear_score(item: Dictionary, catalog: GearCatalog) -> float:
 		float(catalog.config.get("gs_per_refine", 0.0)),
 		multiplier
 	)
+	return score + card_gear_score(item, catalog) if with_cards else score
+
+
+## 鑲上的卡片加的戰備值：每張依怪物的階級（gear.card_gs_by_rank）；不認得的卡 0，不乘欄位倍率。
+static func card_gear_score(item: Dictionary, catalog: GearCatalog) -> float:
+	if catalog.cards == null:
+		return 0.0
+	var table: Variant = catalog.config.get("card_gs_by_rank", {})
+	if not table is Dictionary:
+		return 0.0
+	var total: float = 0.0
+	for card_id: Variant in item.get(KEY_CARDS, []):
+		var rank: String = catalog.cards.rank_of(str(card_id))
+		if not rank.is_empty():
+			total += float((table as Dictionary).get(rank, 0.0))
+	return total
 
 
 ## 全身戰備值 GS = 穿著中各件的單件戰備值相加（S1.8-01）。

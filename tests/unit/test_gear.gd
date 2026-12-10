@@ -91,7 +91,7 @@ func _check_structure(item: Dictionary, quality: int, owner: String) -> void:
 		assert_between(value, 0.1 - TOLERANCE, 0.2 + TOLERANCE, "%s：技能傷害 +10%%～20%%" % label)
 	assert_eq(
 		(item.get(GearItem.KEY_CARDS, []) as Array).size(),
-		[0, 1, 1, 2, 2][quality],
+		[0, 1, 1, 2, 3][quality],
 		"%s：卡片插槽數" % label
 	)
 	for affix: Dictionary in GearItem.affixes(item):

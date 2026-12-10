@@ -132,7 +132,8 @@ data/equipment/affixes.json：附加能力的行數與詞條池、舊的詞綴�
 | `balance.gear.gs_per_refine` | 數字 | 戰備值：每精煉等級。 |  | ≥ 0 |  |  |
 | `balance.gear.quality_gs_coefficients` | 陣列 | 戰備值的品質係數（依序普通 … 傳說）。 |  | 5 筆 |  |  |
 | `balance.gear.blocks_shield_gs_multiplier` | 數字 | 佔用盾牌欄的武器的戰備值倍率。 |  | ≥ 0 |  |  |
-| `balance.gear.card_slots` | 陣列 | 各品質的卡片插槽數。 |  | 5 筆 |  |  |
+| `balance.gear.card_slots` | 陣列 | 各品質的卡片插槽數（SX-48：傳說 3）。 |  | 5 筆 |  |  |
+| `balance.gear.card_gs_by_rank` | 物件 | 鑲上的卡片加在單件戰備值上的值，依卡片怪物的階級（normal 一般怪、miniboss 頭目、boss 災主）。不加在賣價上。 |  |  | 調高 → 插卡對 GS 的影響變大。 | SX-48 |
 | `balance.gear.refine_base_bonus` | 數字 | 每精煉等級的基礎數值加成（比例）。 |  | ≥ 0 |  |  |
 | `balance.gear.weapon_power_by_quality` | 陣列 | 武器的 ATK／MATK 依品質乘的倍率（普通 … 傳說）。 |  | 5 筆 | 傳說武器的倍率調高 → 刷高品質武器更值得。 | S1.9-04 |
 | `balance.gear.max_refine` | 整數 | 最高精煉等級。 |  | ≥ 0 |  |  |

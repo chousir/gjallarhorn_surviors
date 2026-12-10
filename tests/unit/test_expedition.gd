@@ -111,7 +111,8 @@ func test_catalog_data() -> void:
 	var catalog: MapCatalog = MapCatalog.from_data(GameData.expeditions)
 	assert_gt(catalog.count(), 0, "至少一張地圖")
 	assert_eq(catalog.map_id(0), ASHEN, "第一張是灰燼原野")
-	assert_eq(catalog.unlock_gs(0), 0, "第一張不需要戰備值")
+	assert_eq(catalog.recommended_gs(0), 0, "第一張沒有建議戰備值")
+	assert_eq(catalog.recommended_gs(catalog.index_of(DEEPS)), 260, "礦坑建議 260（M-34）")
 	assert_eq(catalog.requires(0), "", "第一張沒有前置")
 	var previous_max: int = 0
 	for i: int in catalog.count():
@@ -137,28 +138,50 @@ func test_catalog_data() -> void:
 			assert_eq(calamities, [catalog.calamity(i)], "%s 的災主和地圖本體一致" % id)
 
 
-## SX-08：戰備值門檻與前置通關都要滿足，地圖本體要存在。本階段 GS 為 0，第二張鎖定。
+## SX-08（M-34，使用者 12-08）：只看前置通關與地圖本體；戰備值只回報有沒有達到建議值，不鎖地圖。
 func test_unlock_rules() -> void:
 	var catalog: MapCatalog = MapCatalog.from_data(GameData.expeditions)
 	var built: Dictionary = {ASHEN: {}, DEEPS: {}}
-	var gs: int = catalog.unlock_gs(1)
-	assert_true(catalog.is_unlocked(0, 0, [], GameData.maps), "灰燼原野一開始就能去")
+	var gs: int = catalog.recommended_gs(1)
+	assert_true(catalog.is_unlocked(0, [], GameData.maps), "灰燼原野一開始就能去")
 	var now: Dictionary = catalog.status(1, 0, [], GameData.maps)
-	assert_false(now[MapCatalog.KEY_UNLOCKED], "本階段第二張鎖定")
-	assert_false(now[MapCatalog.KEY_GS_OK], "GS 0 不夠")
+	assert_false(now[MapCatalog.KEY_UNLOCKED], "還沒通關灰燼原野：第二張鎖定")
+	assert_false(now[MapCatalog.KEY_GS_OK], "GS 0 沒達到建議值")
 	assert_false(now[MapCatalog.KEY_REQUIRES_OK], "還沒通關灰燼原野")
-	assert_false(catalog.is_unlocked(1, gs, [], built), "只有 GS 不夠")
-	assert_false(catalog.is_unlocked(1, gs - 1, [ASHEN], built), "只有通關不夠")
-	assert_true(catalog.is_unlocked(1, gs, [ASHEN], built), "兩個都滿足就解鎖")
+	var low: Dictionary = catalog.status(1, 0, [ASHEN], built)
+	assert_true(low[MapCatalog.KEY_UNLOCKED], "GS 0 也能去：通關就解鎖")
+	assert_false(low[MapCatalog.KEY_GS_OK], "但沒達到建議值")
+	assert_true(catalog.status(1, gs, [ASHEN], built)[MapCatalog.KEY_GS_OK], "達到建議值")
+	assert_false(catalog.is_unlocked(1, [], built), "沒通關不能去")
+	assert_true(catalog.is_unlocked(1, [ASHEN], built), "通關就解鎖")
 	var unbuilt: Dictionary = catalog.status(1, gs, [ASHEN], {ASHEN: {}})
-	assert_true(unbuilt[MapCatalog.KEY_GS_OK] and unbuilt[MapCatalog.KEY_REQUIRES_OK], "條件滿足")
+	assert_true(unbuilt[MapCatalog.KEY_REQUIRES_OK], "條件滿足")
 	assert_false(unbuilt[MapCatalog.KEY_UNLOCKED], "地圖本體還沒做就不能去")
 	# 預設選擇：上次的地圖（仍解鎖時）→ 最後一張解鎖的 → 第一張。
-	assert_eq(catalog.default_index(0, [], built, DEEPS), 0, "上次的地圖鎖住了就選解鎖的")
-	assert_eq(catalog.default_index(gs, [ASHEN], built), 1, "沒有上次時選最後一張解鎖的")
-	assert_eq(catalog.default_index(gs, [ASHEN], built, ASHEN), 0, "上次的地圖仍解鎖")
-	assert_eq(catalog.default_index(0, [], {}), 0, "全部鎖住時選第一張")
-	assert_eq(MapCatalog.from_data({}).default_index(0, [], {}), -1, "空清單")
+	assert_eq(catalog.default_index([], built, DEEPS), 0, "上次的地圖鎖住了就選解鎖的")
+	assert_eq(catalog.default_index([ASHEN], built), 1, "沒有上次時選最後一張解鎖的")
+	assert_eq(catalog.default_index([ASHEN], built, ASHEN), 0, "上次的地圖仍解鎖")
+	assert_eq(catalog.default_index([], {}), 0, "全部鎖住時選第一張")
+	assert_eq(MapCatalog.from_data({}).default_index([], {}), -1, "空清單")
+
+
+## 選圖介面的建議戰備值一行：達到時寫已達到，不夠時寫差距（M-34）。
+func test_recommended_line() -> void:
+	assert_eq(
+		ExpeditionPanel.recommended_line(260, 300),
+		tr("UI_EXPEDITION_RECOMMEND_GS_OK") % [260, 300],
+		"達到"
+	)
+	assert_eq(
+		ExpeditionPanel.recommended_line(260, 100),
+		tr("UI_EXPEDITION_RECOMMEND_GS_SHORT") % [260, 100, 160],
+		"差 160"
+	)
+	assert_eq(
+		ExpeditionPanel.recommended_line(0, 0),
+		tr("UI_EXPEDITION_RECOMMEND_GS_OK") % [0, 0],
+		"沒有建議值"
+	)
 
 
 ## 地圖檔標了 work_in_progress 的不算完成（版面先做、怪物與頭目還沒做）。
@@ -167,8 +190,7 @@ func test_work_in_progress_maps_are_not_built() -> void:
 	var built: Dictionary = MapCatalog.built_maps(maps)
 	assert_eq(built.keys(), [ASHEN], "製作中的地圖被濾掉")
 	var catalog: MapCatalog = MapCatalog.from_data(GameData.expeditions)
-	var gs: int = catalog.unlock_gs(1)
-	assert_false(catalog.is_unlocked(1, gs, [ASHEN], built), "條件都滿足也不能去製作中的地圖")
+	assert_false(catalog.is_unlocked(1, [ASHEN], built), "條件都滿足也不能去製作中的地圖")
 	assert_true(GameData.maps.has(DEEPS), "礦坑的地圖檔存在（直接開場景、情境用）")
 	var deeps_built: bool = MapCatalog.built_maps(GameData.maps).has(DEEPS)
 	var deeps_wip: bool = bool(GameData.get_map(DEEPS).get("work_in_progress", false))

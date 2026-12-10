@@ -34,3 +34,4 @@ GodNthHitShock
 GodShatter
 GodChain
 ore_rune_steel
+unlock_gs

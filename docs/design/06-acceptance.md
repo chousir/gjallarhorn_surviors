@@ -109,7 +109,7 @@
 | S1.7-01～08 | 素質、ATK／MATK、急速 | 2 | 單元測試 | 已實作（`core/stats/`，WP6A.5 起算式在 `data/stats/attributes.json`；`test_formulas`、`test_formulas_stats`、`test_stat_block`，WP2.1）；接上角色與技能在 WP2.2～2.3 |
 | S1.7-09～10 | 承傷公式 | 2 | 單元測試 | 已實作（公式 WP2.1；承傷流程與 Miss 為 WP2.2：`test_damage_pipeline`、情境 `status_showcase`）。WP3A.5：玩家受傷時頭上跳紅色數字，0.25 秒內合併（`test_damage_number_manager`、`test_damage_pipeline`、情境 `combat_basic` 的 `04b_player_hit`）。WP6B.3：迴避上限 50%、承傷四捨五入、DEF 常數 80、計入迴避的平均承傷（`test_defense_rules`） |
 | S1.7-11～14 | 四種回復與保底 | 2、3 | 單元測試 | 已實作：S1.7-11 自然回復（WP2.2，`test_damage_pipeline`）；S1.7-12 烤肉回復量的公式（WP2.1）；S1.7-14 升級回復 30%（WP1.3）；回復祝福（每 5 秒回復最大 HP 的比例）已在 WP3.2 實作（`test_run_items`）；S1.7-12 掉肉（一般 1.5%、菁英 1、災主 2）與 S1.7-13 45 秒保底在 WP3.6（`test_meat_supply`；情境 `hud_full` 吃烤肉的回復量）。四項都已實作 |
-| S1.8-01、SX-08 | GS 解鎖地圖 | 4、5 | 單元測試 | 已實作（WP4.4：`MapCatalog` 的 GS 門檻 + 前置通關 + 地圖本體存在，`test_expedition` 的 `test_unlock_rules`；情境 `expedition_flow` 的 `02`、`08` 顯示鎖定原因與逐項打勾）；GS 的來源（裝備）在階段 5：WP5.1 已有單件與全身戰備值（`GearItem.gear_score`／`total_gear_score`，`test_gear_item`）；WP5.3 接到選圖介面（`Hub.gear_score()` = 穿著的全身 GS，有小數時捨去；新角色是初始裝備的 40；情境 `equip_compare` 的 `09`、`expedition_flow` 的 40／150）；**2026-12-08 修訂中**（M-34：GS 改成建議值 → WP6N.2） |
+| S1.8-01、SX-08 | GS 解鎖地圖 | 4、5 | 單元測試 | 已實作（WP4.4：`MapCatalog` 的 GS 門檻 + 前置通關 + 地圖本體存在，`test_expedition` 的 `test_unlock_rules`；情境 `expedition_flow` 的 `02`、`08` 顯示鎖定原因與逐項打勾）；GS 的來源（裝備）在階段 5：WP5.1 已有單件與全身戰備值（`GearItem.gear_score`／`total_gear_score`，`test_gear_item`）；WP5.3 接到選圖介面（`Hub.gear_score()` = 穿著的全身 GS，有小數時捨去；新角色是初始裝備的 40；情境 `equip_compare` 的 `09`）；**WP6N.2 改成建議值**（M-34）：`MapCatalog.recommended_gs`，解鎖只看前置通關與地圖本體，`KEY_GS_OK` 只回報有沒有達到建議值；選圖介面寫「建議戰備值 260：你的 40，還差 220」（`ExpeditionPanel.recommended_line`，`test_expedition` 的 `test_unlock_rules`、`test_recommended_line`；情境 `expedition_flow` 的 `02` 未通關仍鎖、`08` 通關後 GS 40 也能出發） |
 | S1.8-02～03 | 難度滑桿與戰利品加成 | 4 | 單元測試 | 已實作（WP3.5：`DifficultySettings`、`test_spawn_director`、`test_run_director`；WP4.4 滑桿 UI：每一項的倍率與戰利品加成、合計即時顯示，`test_expedition` 的 `test_slider_loot_bonus`、`test_difficulty_round_trip`，情境 `expedition_flow` 的 `03` 與「出發後怪物倍率 = 滑桿」的檢查）；戰利品加成影響的裝備掉落上限在階段 5 |
 | S1.8-04～05 | 裝備與卡片掉落（無上限，戰利品加成乘在機率上） | 5、6A | 單元測試 + 模擬 | 已實作（WP5.2：`GearDrops`；情境 `loot_drops`）。WP6A.8 取消上限（S1.8-04 修訂）：`test_gear_drops` 強制必掉時每隻都掉、每隻災主掉 1 件、加成 0／0.5／1 時掉落數 ≈ 機率 × (1 + 加成) × 擊殺數、超過 1 時必掉；校正後的機率以活到災主戰的擊殺組成擲 1000 局平均 2.70 件、0.77 張（`docs/reports/phase-06a-balance.md`）。WP6D.3 調降：卡片 0.01%／0.01%／0.5%／1%、裝備 0.005%／0.5%／10%／100%；卡片另乘 (1 + min(發現率, `caps.card_discovery` 1.0))（`Formulas.card_drop_chance`、`test_card_drops` 4 項（8 個公式向量、上限、`roll_kill` 帶發現率、Arena 的表帶上限）；工作台「發現率」頁有卡片表，黃金向量 135 項）；`tools/balance_report.gd` 加滿難度與寵物蛋。WP6D.9 每局期望：預設 1.97 件、0.40 張，滿難度 3.86 件、2.78 張，蛋每張圖每局 0.2 顆（`phase-06d-balance.md`） |
 | SV-11 | 選圖介面 | 4 | 截圖 | 已實作（WP4.4：情境 `expedition_flow` 的 `01`、`02`、`08`——地圖清單的等級區間、災主、已通關／可挑戰／未解鎖與原因，右側頭目時間、怪物一覽、掉落預覽、解鎖條件）。WP6J.7：詳細標題只顯示地圖名（刪地區字串）、加遠征簡介 `MAP_<ID>_BRIEF`（試煉場不顯示；`test_expedition` 檢查每張遠征地圖都有翻譯；情境 `expedition_flow` 的 `01`、`02`、`02b`，含 `--scale=canvas_items` 1600×900 看過截圖） |
@@ -184,7 +184,7 @@
 | SX-45 | 溢位爆傷、普攻二重詠唱、魔力彈同目標衰減 | 6M | 單元測試 + 公式向量 | 未開始 |
 | SX-46 | 場地互動物件：戰術機關（敵我雙效）、可破壞資源物 | 6O | 單元測試 + 情境 + 效能 | 未開始 |
 | SX-47 | 逃竄金袋侏儒與局外碎銀 | 6O | 單元測試 + 情境 | 未開始 |
-| SX-48 | 橘裝 3 槽、插卡與精煉計入戰備值 | 6N | 單元測試 + 公式向量 | 未開始 |
+| SX-48 | 橘裝 3 槽、插卡與精煉計入戰備值 | 6N | 單元測試 + 公式向量 | 已實作（WP6N.2：`card_slots` [0,1,1,2,3]；`Formulas.item_gear_score` 精煉項也乘品質；`GearItem.card_gear_score` 依 `card_gs_by_rank` 加 5／15／30、不乘 ×2；賣價不含插卡；帳號檔 6 → 7 `SaveMigrator.account_v6_to_v7` 補橘裝空插槽。測試 `test_gear_item` 的 `test_item_gear_score_vectors`、`test_card_gear_score`，`test_trader` 的 `test_item_prices`，`test_save_migrator` 的 `test_account_v6_to_v7_pads_legendary_slots`；情境 `card_socket` 的 `04` 傳說護符 3 格、GS 30 = 25 + 渡鴉卡 5） |
 | SX-49 | 掉落外觀：9 種品類造型＋品質光、卡片橘光 | 6N | 情境 | 未開始 |
 | SX-50 | 怪物體型、超速、灰泥亡語泥坑 | 6O | 單元測試 + 公平性閘門 + 情境 | 未開始 |
 | SX-51 | 2 轉介面：雙天賦頁、初始已習得技、1 轉 50/50 檢核、技能欄格數讀資料；不能轉職 | 6P | 單元測試 + 閘門 + 情境 | 未開始 |
@@ -226,11 +226,11 @@
 | M-27 | 固定職業套裝（取代 D-17） | A：文件；美術在階段 7 | 6L.2 | 已實作（WP6L.2：04、05、08、`10-agy-props-addendum.md` v3.1、`phase-07` 改成固定職業套裝；模型與 `character_gallery` 在階段 7） |
 | M-28 | 雙手劍 1.00 秒 | A | 6L.3 | 已實作（`test_formulas_stats.test_attack_interval`、`test_sw_skills`） |
 | M-29 | 精煉 +1～+6 100%、T2 礦限購 | A | 6N.1 | 已實作（`test_smith.test_refine_one_to_six_never_fails`、`test_data_schema_gear.test_refine_data`；T2 350 碎銀、每天 1 個 `test_trader.test_daily_limit`、`test_daily_record_saved`；情境 `trader_sell` 第 6 步） |
-| M-30 | 橘裝 3 槽 | A | 6N.2 | 未開始 |
-| M-31 | 插卡計入戰備值 | A | 6N.2 | 未開始 |
+| M-30 | 橘裝 3 槽 | A | 6N.2 | 已實作 |
+| M-31 | 插卡計入戰備值 | A | 6N.2 | 已實作 |
 | M-32 | 災主不掉藥水與烤肉 | A | 6N.3 | 未開始 |
 | M-33 | 掉落外觀 | A：灰盒；正式模型在階段 7 | 6N.3 | 未開始 |
-| M-34 | 13 張圖的建議 GS 與 107 隻怪 | A：礦坑建議 GS；B：其餘 | 6N.2 | 未開始 |
+| M-34 | 13 張圖的建議 GS 與 107 隻怪 | A：礦坑建議 GS；B：其餘 | 6N.2 | 已實作（A：礦坑建議 260，`MapCatalog.recommended_gs`、`test_expedition.test_unlock_rules`；情境 `expedition_flow` 08。B：其餘地圖） |
 | M-35 | 2 轉流程（殘卷與試煉） | B | — | 延後 B |
 | M-36 | 結算經驗倍率與寬容等級差 | A；B：2 轉 Job 曲線 | 6N.4 | 未開始 |
 | M-37 | 4 系 DoT 與普攻上狀態卡 | A；另 3 張卡在 B | 6M.2、6M.3 | 已實作（部分，6M.2：第 1 點凍傷一系與緩速、第 2 點的 10 層疊層、跳速吃急速、未爆擊基準 `test_enemy_statuses`、`test_dot_engine`、`test_formulas.test_dot_vectors`；6M.3：第 2 點的滿層與陣亡效果、第 4 點熔爐監工卡（另 3 張在 B）、第 5 點 `dot_bonus` 詞條 `test_dot_effects`、`test_save_migrator.test_account_v4_to_v5_returns_moved_card`；情境 `status_showcase`（1 層與 9 層的顏色、滿層爆燃與碎裂波）。第 3 點技能掛點：劍士的已做（6M.4a：狂擊 2 層、劍氣斬 1 層流血，烈焰爆斬 2 層燃燒，`test_sw_skills.test_bleed_and_burn_stacks`；情境 `sw_skills` 第 3 步），6M.4b：嗜血撕裂（揮砍、旋風斬爆擊上流血）`test_talent_sw_tier1.test_bleed_edge`、`test_bleed_edge_in_battle`；6M.5a：火球爆炸波及也上燃燒 `test_mg_skills.test_fire_ball_explodes_on_others`、冰矢每擊 1 層凍傷 `test_frost_bolt_slows`、冰霜新星 2 層 `test_frost_nova_radius_and_frostbite`、暴風雪每跳 1 層） |

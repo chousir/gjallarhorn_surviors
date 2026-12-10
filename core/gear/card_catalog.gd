@@ -11,6 +11,8 @@ extends RefCounted
 ## - rank_targets：「對某種怪的傷害」也能指定的階級。
 ## - races：怪物的種族（data/monsters/ 的 race）；遊戲裡由 from_game_data 從平衡區段 races
 ##   （data/combat/elements.json）放進來。
+## - card_ranks：卡片 ID → 怪物的階級（normal／miniboss／boss；插卡的戰備值用）；遊戲裡由 from_game_data
+##   從 data/monsters/ 的 rank 放進來。
 ## 不在資料裡的卡（例如之後刪掉的怪）：has_card 是 false，卡片頁與數值都略過。
 
 const KEY_CARDS: String = "cards"
@@ -20,12 +22,15 @@ const KEY_EFFECTS: String = "effects"
 const KEY_STAT: String = "stat"
 const KEY_VALUE: String = "value"
 const KEY_RACES: String = "races"
+const KEY_CARD_RANKS: String = "card_ranks"
 
 ## 卡片 ID → 資料，依檔案順序。
 var cards: Dictionary[String, Dictionary] = {}
 ## 怪物的種族與可指定的階級（「對某種怪的傷害」的目標）。
 var races: PackedStringArray = []
 var rank_targets: PackedStringArray = []
+## 卡片 ID → 怪物的階級（見檔頭 card_ranks）。
+var card_ranks: Dictionary[String, String] = {}
 
 
 func _init(data: Dictionary) -> void:
@@ -36,12 +41,27 @@ func _init(data: Dictionary) -> void:
 		races.append(str(race))
 	for rank: Variant in data.get("rank_targets", []):
 		rank_targets.append(str(rank))
+	var ranks: Variant = data.get(KEY_CARD_RANKS, {})
+	if ranks is Dictionary:
+		for card_id: Variant in ranks:
+			card_ranks[str(card_id)] = str((ranks as Dictionary)[card_id])
 
 
 static func from_game_data() -> CardCatalog:
 	var data: Dictionary = GameData.cards.duplicate()
 	data[KEY_RACES] = GameData.balance.get(KEY_RACES, [])
+	var ranks: Dictionary = {}
+	for monster: Variant in GameData.monsters:
+		if monster is Dictionary:
+			var entry: Dictionary = monster
+			ranks[GearDrops.card_id(str(entry.get("id", "")))] = str(entry.get("rank", ""))
+	data[KEY_CARD_RANKS] = ranks
 	return CardCatalog.new(data)
+
+
+## 卡片怪物的階級（normal／miniboss／boss）；不認得的卡是空字串。
+func rank_of(card_id: String) -> String:
+	return card_ranks.get(card_id, "")
 
 
 func has_card(card_id: String) -> bool:

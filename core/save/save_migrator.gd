@@ -53,6 +53,8 @@ const RETIRED_PRICE_6L: Dictionary = {
 ## 礦石改成四階（M-25）時停用的礦石 → 停用當時的行商售價（碎銀）。帳號檔 5 → 6 照這個價退款；
 ## 這時 refine.json 已經沒有它，所以不能讀現行資料。這是歷史對照，不跟著資料改。
 const RETIRED_ORES_6N: Dictionary[String, int] = {"ore_rune_steel": 250}
+## 橘裝改成 3 槽（M-30）時的各品質插槽數。帳號檔 6 → 7 照這個補空插槽（只補不減）；歷史對照，不跟著資料改。
+const CARD_SLOTS_6N: Array[int] = [0, 1, 1, 2, 3]
 ## 遷移步驟給玩家看的通知種類（SaveRepository.notices；翻譯表 UI_SAVE_NOTICE_<大寫>）。
 ## gear_retired 的 args：[件數, 碎銀, 印記, 退回的卡片張數]。
 const NOTICE_GEAR_RETIRED: String = "gear_retired"
@@ -77,7 +79,7 @@ func _init(version: int) -> void:
 
 ## 帳號檔或角色檔的遷移器。帳號檔：1 → 2 卡片依部位限制；2 → 3 怪物換血（D-25）的 ID；
 ## 3 → 4 刪除長矛、符文書並退款（D-27）；4 → 5 卡片部位改了（熔爐監工卡從護甲改到飾品，M-37），鑲錯的退回；
-## 5 → 6 礦石改成四階，停用的符文鋼錠退款（M-25）。
+## 5 → 6 礦石改成四階，停用的符文鋼錠退款（M-25）；6 → 7 橘裝補成 3 槽（M-30）。
 ## 角色檔：1 → 2 天賦配置版本（talent_layout）。
 ## 用到資料的步驟在執行時才讀 GameData（autoload 順序 GameData 在 SaveManager 之前）。
 static func for_kind(kind: String) -> SaveMigrator:
@@ -101,6 +103,7 @@ static func for_kind(kind: String) -> SaveMigrator:
 				return account_v1_to_v2(data, GearCatalog.from_game_data())
 		)
 		migrator.add_step(5, account_v5_to_v6.bind(migrator.notices))
+		migrator.add_step(6, account_v6_to_v7)
 	elif kind == SaveSchema.KIND_CHARACTER:
 		migrator.add_step(1, character_v1_to_v2)
 	return migrator
@@ -189,6 +192,23 @@ static func account_v5_to_v6(data: Dictionary, notices: Array[Dictionary]) -> Di
 		ores.erase(ore_id)
 	data[Trader.KEY_SILVER] = int(data.get(Trader.KEY_SILVER, 0)) + silver
 	notices.append({"kind": NOTICE_ORES_CONVERTED, "args": [retired, silver]})
+	return data
+
+
+## 帳號檔 6 → 7（M-30）：倉庫裡插槽比 CARD_SLOTS_6N 少的裝備補上空插槽（橘裝 2 → 3）；已鑲的卡不動。
+static func account_v6_to_v7(data: Dictionary) -> Dictionary:
+	for entry: Variant in GearLoadout.storage(data):
+		if not entry is Dictionary:
+			continue
+		var item: Dictionary = entry
+		var quality: int = GearItem.quality(item)
+		if quality < 0 or quality >= CARD_SLOTS_6N.size():
+			continue
+		if not item.get(GearItem.KEY_CARDS) is Array:
+			item[GearItem.KEY_CARDS] = []
+		var sockets: Array = item[GearItem.KEY_CARDS]
+		while sockets.size() < CARD_SLOTS_6N[quality]:
+			sockets.append("")
 	return data
 
 

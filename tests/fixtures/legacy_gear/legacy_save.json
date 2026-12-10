@@ -441,7 +441,7 @@
 					"haste": 7.0,
 					"move_speed_bonus": 0.043000000000000003
 				},
-				"gear_score": 52.0,
+				"gear_score": 64.0,
 				"name": "迅捷之・古木法杖",
 				"summary": "Tier 2　史詩　法杖",
 				"detail_lines": [
@@ -499,7 +499,7 @@
 					"haste": 8.0,
 					"evasion_bonus": 0.031
 				},
-				"gear_score": 44.0,
+				"gear_score": 48.0,
 				"name": "力量之・鳶盾",
 				"summary": "Tier 2　史詩　盾牌",
 				"detail_lines": [
@@ -598,7 +598,7 @@
 					"hp_flat": 32.0,
 					"skill_damage:sw_whirlwind": 0.18
 				},
-				"gear_score": 336.0,
+				"gear_score": 390.0,
 				"name": "旋風斬之・雙手巨劍",
 				"summary": "Tier 6　傳說　雙手劍",
 				"detail_lines": [
@@ -707,5 +707,5 @@
 			}
 		]
 	},
-	"source": "commit 7067483（附加能力之前）的 GearGenerator 用舊詞綴生成；expected 是當時的程式算出的數值與說明"
+	"source": "commit 7067483（附加能力之前）的 GearGenerator 用舊詞綴生成；expected 是當時的程式算出的數值與說明（gear_score 在 SX-48 精煉項乘品質後改成新公式的值）"
 }

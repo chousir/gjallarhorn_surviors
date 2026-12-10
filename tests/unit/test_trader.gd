@@ -84,9 +84,9 @@ func test_item_prices() -> void:
 	var two_handed: Dictionary = _store(account, "eq_greatsword", 1, GearItem.QUALITY_COMMON)
 	assert_eq(_trader.gear_silver(common), 20, "T1 普通 = 20 碎銀")
 	assert_eq(_trader.gear_marks(common), 0, "普通 0 印記")
-	assert_eq(_trader.gear_silver(rare), 72, "T2 稀有 +3：戰備值 36 → 72")
+	assert_eq(_trader.gear_silver(rare), 78, "T2 稀有 +3：戰備值 (20 + 6) × 1.5 = 39 → 78")
 	assert_eq(_trader.gear_marks(rare), 4, "稀有每階 2 × 2 階")
-	assert_eq(_trader.gear_silver(legendary), 540, "T10 傳說 +10：戰備值 270 → 540")
+	assert_eq(_trader.gear_silver(legendary), 600, "T10 傳說 +10：戰備值 (100 + 20) × 2.5 = 300 → 600")
 	assert_eq(_trader.gear_marks(legendary), 80, "傳說每階 8 × 10 階")
 	assert_eq(_trader.gear_silver(two_handed), 40, "佔用盾牌欄的武器戰備值 ×2 → 40")
 

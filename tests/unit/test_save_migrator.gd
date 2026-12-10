@@ -126,7 +126,7 @@ func test_real_account_migration_uses_live_card_slots() -> void:
 	assert_eq(result["gear_storage"][0]["cards"], [""], "插槽清空")
 
 
-## 舊詞綴裝備的帳號檔（tests/fixtures/legacy_gear）當成第 1 版遷移：裝備一件都不變（遷移不碰詞綴）。
+## 舊詞綴裝備的帳號檔（tests/fixtures/legacy_gear）當成第 1 版遷移：裝備不變（遷移不碰詞綴；6 → 7 只補橘裝的空插槽）。
 func test_legacy_gear_survives_migration() -> void:
 	var fixture: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string("res://tests/fixtures/legacy_gear/legacy_save.json")
@@ -136,10 +136,13 @@ func test_legacy_gear_survives_migration() -> void:
 	var migrator: SaveMigrator = SaveMigrator.for_kind(SaveSchema.KIND_ACCOUNT)
 	var result: Dictionary = migrator.migrate(source)
 	assert_eq(migrator.last_result, SaveMigrator.Result.OK, "成功")
+	var expected: Dictionary = SaveMigrator.account_v6_to_v7(
+		{"gear_storage": (fixture["account"]["gear_storage"] as Array).duplicate(true)}
+	)
 	assert_eq(
 		JSON.stringify(result["gear_storage"], "", true, true),
-		JSON.stringify(fixture["account"]["gear_storage"], "", true, true),
-		"舊裝備不變"
+		JSON.stringify(expected["gear_storage"], "", true, true),
+		"舊裝備不變（只有橘裝補成 3 槽）"
 	)
 
 
@@ -253,7 +256,7 @@ func test_account_v5_to_v6_converts_ores() -> void:
 		"ores": {"ore_bog_iron": 3, "ore_star_iron": 2, retired: 4},
 	}
 	var result: Dictionary = migrator.migrate(source)
-	assert_eq(int(result["version"]), 6)
+	assert_eq(int(result["version"]), SaveSchema.ACCOUNT_VERSION)
 	assert_eq(int(result["silver"]), 100 + 4 * 250, "退 4 × 250")
 	assert_eq(result["ores"], {"ore_bog_iron": 3, "ore_star_iron": 2}, "T1、T2 不變，停用的移除")
 	assert_eq(migrator.notices.size(), 1, "一則通知")
@@ -265,6 +268,29 @@ func test_account_v5_to_v6_converts_ores() -> void:
 	assert_eq(migrator.notices[0]["args"], [0, 0], "仍通知改名")
 	migrator.migrate({"version": 5, "ores": {}})
 	assert_true(migrator.notices.is_empty(), "沒有礦石：不通知")
+
+
+## 帳號檔 6 → 7（M-30）：橘裝 2 槽補成 3 槽，已鑲的卡不動；其他品質已經夠的不變，不會減少。
+func test_account_v6_to_v7_pads_legendary_slots() -> void:
+	var card: String = "card_mob_raven"
+	var source: Dictionary = {
+		"version": 6,
+		"gear_storage":
+		[
+			{"uid": 1, "base": "eq_amulet", "quality": 4, "cards": [card, ""]},
+			{"uid": 2, "base": "eq_amulet", "quality": 3, "cards": ["", ""]},
+			{"uid": 3, "base": "eq_amulet", "quality": 0, "cards": []},
+			{"uid": 4, "base": "eq_amulet", "quality": 4},
+		],
+	}
+	var result: Dictionary = SaveMigrator.for_kind(SaveSchema.KIND_ACCOUNT).migrate(source)
+	assert_eq(int(result["version"]), SaveSchema.ACCOUNT_VERSION, "升版")
+	var storage: Array = result["gear_storage"]
+	assert_eq(storage[0]["cards"], [card, "", ""], "橘裝補成 3 槽，卡片不動")
+	assert_eq(storage[1]["cards"], ["", ""], "紫裝 2 槽不變")
+	assert_eq(storage[2]["cards"], [], "白裝 0 槽")
+	assert_eq(storage[3]["cards"], ["", "", ""], "沒有 cards 的橘裝也補上")
+	assert_eq(SaveMigrator.CARD_SLOTS_6N, [0, 1, 1, 2, 3], "凍結的插槽數")
 
 
 ## 只有 {"version": 3} 的帳號檔：沒有東西可退，不通知。

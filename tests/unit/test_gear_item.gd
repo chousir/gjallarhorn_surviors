@@ -20,36 +20,53 @@ func before_all() -> void:
 
 
 func test_item_gear_score_vectors() -> void:
-	# 單件戰備值 = (10 × 階級 × 品質係數 + 2 × 精煉) × 欄位倍率。
+	# 單件戰備值 = (10 × 階級 + 2 × 精煉) × 品質係數 × 欄位倍率（SX-48：精煉項也乘品質）。
 	assert_almost_eq(Formulas.item_gear_score(1, 1.0, 0, 10.0, 2.0, 1.0), 10.0, TOLERANCE, "T1 普通")
 	assert_almost_eq(
-		Formulas.item_gear_score(2, 1.5, 3, 10.0, 2.0, 1.0), 36.0, TOLERANCE, "T2 稀有 +3"
+		Formulas.item_gear_score(2, 1.5, 3, 10.0, 2.0, 1.0), 39.0, TOLERANCE, "T2 稀有 +3"
 	)
 	assert_almost_eq(
-		Formulas.item_gear_score(10, 2.5, 10, 10.0, 2.0, 1.0), 270.0, TOLERANCE, "T10 傳說 +10"
+		Formulas.item_gear_score(10, 2.5, 10, 10.0, 2.0, 1.0), 300.0, TOLERANCE, "T10 傳說 +10"
 	)
 	assert_almost_eq(Formulas.item_gear_score(1, 1.25, 0, 10.0, 2.0, 1.0), 12.5, TOLERANCE, "T1 優良")
 	assert_almost_eq(
 		Formulas.item_gear_score(1, 1.0, 0, 10.0, 2.0, 2.0), 20.0, TOLERANCE, "雙手 T1 普通"
+	)
+	assert_almost_eq(
+		Formulas.item_gear_score(2, 2.0, 4, 10.0, 2.0, 2.0), 112.0, TOLERANCE, "雙手 T2 史詩 +4"
 	)
 
 
 func test_gear_score_from_catalog() -> void:
 	var sword: Dictionary = _generator.generate("eq_broadsword", 2, 2, "", Rng.new(SEED))
 	sword[GearItem.KEY_REFINE] = 3
-	assert_almost_eq(GearItem.gear_score(sword, _catalog), 36.0, TOLERANCE, "單手劍 T2 稀有 +3")
+	assert_almost_eq(GearItem.gear_score(sword, _catalog), 39.0, TOLERANCE, "單手劍 T2 稀有 +3")
 	var staff: Dictionary = _generator.generate("eq_oak_staff", 1, 0, "", Rng.new(SEED))
 	assert_almost_eq(GearItem.gear_score(staff, _catalog), 10.0, TOLERANCE, "法杖可以持盾（M-03），不 ×2")
 	var ring: Dictionary = _generator.generate("eq_arm_ring", 1, 1, MAGE, Rng.new(SEED))
 	assert_almost_eq(
-		GearItem.total_gear_score([sword, staff, ring], _catalog), 58.5, TOLERANCE, "全身相加"
+		GearItem.total_gear_score([sword, staff, ring], _catalog), 61.5, TOLERANCE, "全身相加"
 	)
 
 
-## 初始裝備的 GS 遠低於第二張地圖的門檻；灰燼原野的掉落（Tier 1～2）能湊到門檻。
+## 插卡加戰備值（SX-48）：一般怪卡 5、頭目卡 15、災主卡 30，不乘雙手劍的 ×2；賣價不算卡片。
+func test_card_gear_score() -> void:
+	var greatsword: Dictionary = _generator.generate("eq_greatsword", 1, 4, "", Rng.new(SEED))
+	assert_eq(CardSockets.slots(greatsword).size(), 3, "橘裝 3 槽（M-30）")
+	var bare: float = GearItem.gear_score(greatsword, _catalog)
+	assert_almost_eq(bare, 50.0, TOLERANCE, "雙手 T1 傳說：10 × 2.5 × 2")
+	greatsword[GearItem.KEY_CARDS] = ["card_mob_raven", "card_mini_pyre_ravager", "card_boss_esk"]
+	assert_almost_eq(GearItem.card_gear_score(greatsword, _catalog), 50.0, TOLERANCE, "5 + 15 + 30")
+	assert_almost_eq(GearItem.gear_score(greatsword, _catalog), 100.0, TOLERANCE, "50 + 50，卡片不 ×2")
+	assert_almost_eq(GearItem.gear_score(greatsword, _catalog, false), 50.0, TOLERANCE, "不算卡片")
+	greatsword[GearItem.KEY_CARDS] = ["card_mob_nothing", "", ""]
+	assert_almost_eq(GearItem.gear_score(greatsword, _catalog), 50.0, TOLERANCE, "不認得的卡 0")
+
+
+## 初始裝備的 GS 遠低於礦坑的建議值（M-34）；灰燼邊疆的掉落（Tier 1～2）T2 稀有 +4 一整套就達到。
 func test_starter_gear_score_below_second_map() -> void:
 	var catalog: MapCatalog = MapCatalog.from_data(GameData.expeditions)
-	var threshold: int = catalog.unlock_gs(catalog.index_of("map_nidavellir_deeps"))
+	var threshold: int = catalog.recommended_gs(catalog.index_of("map_nidavellir_deeps"))
 	# 劍士 4 件（闊劍、鳶盾、鎖甲、護腿）、魔法師 3 件（法杖不再 ×2，M-03），每件 T1 普通 10。
 	var expected: Dictionary[String, float] = {"swordsman": 40.0, "mage": 30.0}
 	for class_data: Dictionary in GameData.classes:
@@ -57,8 +74,8 @@ func test_starter_gear_score_below_second_map() -> void:
 		var score: float = GearItem.total_gear_score(starter, _catalog)
 		var class_id: String = str(class_data.get("id"))
 		assert_almost_eq(score, expected[class_id], TOLERANCE, "%s 的初始裝備 GS" % class_id)
-		assert_lt(score, float(threshold), "初始裝備不夠解鎖第二張地圖")
-	# 7 件（盾牌欄由雙手武器補）Tier 2 普通 = 8 × 20 = 160 ≥ 150。
+		assert_lt(score, float(threshold), "初始裝備不到礦坑的建議值")
+	# 7 件（盾牌欄由雙手劍補）Tier 2 稀有 +4 = 8 × (20 + 8) × 1.5 = 336 ≥ 260。
 	var full: Array[Dictionary] = []
 	for base_id: String in [
 		"eq_greatsword",
@@ -69,8 +86,13 @@ func test_starter_gear_score_below_second_map() -> void:
 		"eq_amulet",
 		"eq_arm_ring"
 	]:
-		full.append(_generator.generate(base_id, 2, 0, SWORDSMAN, Rng.new(SEED)))
-	assert_gte(GearItem.total_gear_score(full, _catalog), float(threshold), "Tier 2 普通一整套可以解鎖")
+		var item: Dictionary = _generator.generate(
+			base_id, 2, GearItem.QUALITY_RARE, SWORDSMAN, Rng.new(SEED)
+		)
+		item[GearItem.KEY_REFINE] = 4
+		full.append(item)
+	assert_almost_eq(GearItem.total_gear_score(full, _catalog), 336.0, TOLERANCE, "T2 稀有 +4 一整套")
+	assert_gte(GearItem.total_gear_score(full, _catalog), float(threshold), "達到礦坑的建議值")
 
 
 # ---- 數值修正與名稱 ----

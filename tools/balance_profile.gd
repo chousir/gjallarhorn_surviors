@@ -77,9 +77,8 @@ static func build(config: Dictionary, profile_id: String, map_id: String) -> Dic
 	for node_id: Variant in talents:
 		if str(tree.nodes.get(node_id, {}).get("frame", "")) == TalentTree.FRAME_CORE:
 			keystone = str(node_id)
+	# 建議戰備值不鎖地圖（M-34），範本角色低於建議值也照樣建得出來；報告裡另外列出。
 	var gear_score: float = GearLoadout.gear_score(account, character, catalog)
-	if gear_score < _unlock_gs(map_id):
-		problems.append("戰備值 %.0f 低於 %s 的門檻" % [gear_score, map_id])
 	return {
 		"account": account,
 		"character": character,
@@ -209,10 +208,3 @@ static func _allocate_talents(
 				problems.append("天賦 %s 加不上：%s" % [node_id, reason])
 				return allocation
 	return allocation
-
-
-static func _unlock_gs(map_id: String) -> float:
-	for entry: Variant in GameData.expeditions.get("maps", []):
-		if str((entry as Dictionary).get("id", "")) == map_id:
-			return float((entry as Dictionary).get("unlock_gs", 0))
-	return 0.0

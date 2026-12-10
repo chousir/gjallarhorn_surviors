@@ -191,12 +191,17 @@ func test_mixed_old_and_new() -> void:
 	assert_false(str(old_rows[1]["text"]).begins_with("1. "), "舊鞋的說明沒有行號")
 
 
-## 讀進來再存回去：舊裝備的內容一模一樣（不補 lines、不重擲）。
+## 讀進來再存回去：舊裝備的內容一模一樣（不補 lines、不重擲；遷移 6 → 7 只補橘裝的空插槽）。
 func test_save_keeps_legacy_items() -> void:
 	var repo: SaveRepository = _open()
 	assert_true(repo.save_account(), "存檔")
 	var reopened: SaveRepository = _open()
-	var original: Array = _fixture["account"]["gear_storage"]
+	var original: Array = (
+		SaveMigrator
+		. account_v6_to_v7(
+			{"gear_storage": (_fixture["account"]["gear_storage"] as Array).duplicate(true)}
+		)["gear_storage"]
+	)
 	for item: Variant in original:
 		var uid: int = int((item as Dictionary)["uid"])
 		var saved: Dictionary = GearLoadout.find(reopened.account, uid)

@@ -1,7 +1,8 @@
 class_name MapCatalog
 extends RefCounted
 ## 統領的地圖清單（SV-11、S1.8-01、SX-08）：data/world/expeditions.json 的順序、等級區間、災主、
-## 解鎖條件（戰備值門檻 + 前置地圖已通關）、掉落階級。不依賴場景樹。
+## 解鎖條件（前置地圖已通關）、建議戰備值、掉落階級。不依賴場景樹。
+## 建議戰備值只是參考（M-34，使用者 12-08）：不夠也能出發，選圖介面寫出差距。
 ##
 ## 地圖本體（data/world/maps/<ID>.json）還沒做的地圖也可以列在清單裡，
 ## 這時視為「尚未開放」：條件都滿足也不能出發。地圖檔標了 "work_in_progress": true 的也一樣
@@ -11,6 +12,7 @@ extends RefCounted
 
 ## 解鎖狀態的鍵。
 const KEY_UNLOCKED: String = "unlocked"
+## 戰備值達到建議值（只是參考，不影響解鎖）。
 const KEY_GS_OK: String = "gs_ok"
 const KEY_REQUIRES_OK: String = "requires_ok"
 const KEY_BUILT: String = "built"
@@ -59,8 +61,9 @@ func calamity(index: int) -> String:
 	return str(entries[index].get("calamity", ""))
 
 
-func unlock_gs(index: int) -> int:
-	return int(entries[index].get("unlock_gs", 0))
+## 建議戰備值（M-34；0 = 沒有建議）。
+func recommended_gs(index: int) -> int:
+	return int(entries[index].get("recommended_gs", 0))
 
 
 ## 前置地圖（要先通關的地圖 ID；沒有時空字串）。
@@ -76,32 +79,32 @@ func gear_tiers(index: int) -> Vector2i:
 	return Vector2i.ZERO
 
 
-## 解鎖狀態（SX-08：戰備值門檻與前置通關都要滿足；地圖本體要存在）。
+## 解鎖狀態（SX-08：前置通關、地圖本體要存在；戰備值只回報有沒有達到建議值）。
 ## gs：角色的戰備值；cleared：帳號已通關的地圖 ID；built：已完成的地圖本體（MapCatalog.built_maps(GameData.maps)）。
 func status(index: int, gs: int, cleared: Array, built: Dictionary) -> Dictionary:
-	var gs_ok: bool = gs >= unlock_gs(index)
+	var gs_ok: bool = gs >= recommended_gs(index)
 	var prerequisite: String = requires(index)
 	var requires_ok: bool = prerequisite.is_empty() or cleared.has(prerequisite)
 	var is_built: bool = built.has(map_id(index))
 	return {
-		KEY_UNLOCKED: gs_ok and requires_ok and is_built,
+		KEY_UNLOCKED: requires_ok and is_built,
 		KEY_GS_OK: gs_ok,
 		KEY_REQUIRES_OK: requires_ok,
 		KEY_BUILT: is_built,
 	}
 
 
-func is_unlocked(index: int, gs: int, cleared: Array, built: Dictionary) -> bool:
-	return bool(status(index, gs, cleared, built)[KEY_UNLOCKED])
+func is_unlocked(index: int, cleared: Array, built: Dictionary) -> bool:
+	return bool(status(index, 0, cleared, built)[KEY_UNLOCKED])
 
 
 ## 打開選圖介面時預設選哪一張：上次出發的地圖（仍解鎖時）→ 最後一張解鎖的地圖 → 第一張。
-func default_index(gs: int, cleared: Array, built: Dictionary, preferred_id: String = "") -> int:
+func default_index(cleared: Array, built: Dictionary, preferred_id: String = "") -> int:
 	var preferred: int = index_of(preferred_id)
-	if preferred >= 0 and is_unlocked(preferred, gs, cleared, built):
+	if preferred >= 0 and is_unlocked(preferred, cleared, built):
 		return preferred
 	for i: int in range(entries.size() - 1, -1, -1):
-		if is_unlocked(i, gs, cleared, built):
+		if is_unlocked(i, cleared, built):
 			return i
 	return 0 if not entries.is_empty() else -1
 

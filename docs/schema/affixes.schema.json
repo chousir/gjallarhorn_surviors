@@ -128,7 +128,14 @@
 						"gs_per_refine": {"description": "戰備值：每精煉等級。", "type": "number", "minimum": 0},
 						"quality_gs_coefficients": {"description": "戰備值的品質係數（依序普通 … 傳說）。", "type": "array", "minItems": 5, "maxItems": 5, "items": {"type": "number", "minimum": 0}},
 						"blocks_shield_gs_multiplier": {"description": "佔用盾牌欄的武器的戰備值倍率。", "type": "number", "minimum": 0},
-						"card_slots": {"description": "各品質的卡片插槽數。", "type": "array", "minItems": 5, "maxItems": 5, "items": {"type": "integer", "minimum": 0}},
+						"card_slots": {"description": "各品質的卡片插槽數（SX-48：傳說 3）。", "type": "array", "minItems": 5, "maxItems": 5, "items": {"type": "integer", "minimum": 0}},
+						"card_gs_by_rank": {
+							"description": "鑲上的卡片加在單件戰備值上的值，依卡片怪物的階級（normal 一般怪、miniboss 頭目、boss 災主）。不加在賣價上。",
+							"x-spec": "SX-48",
+							"x-impact": "調高 → 插卡對 GS 的影響變大。",
+							"type": "object",
+							"additionalProperties": {"type": "number", "minimum": 0}
+						},
 						"refine_base_bonus": {"description": "每精煉等級的基礎數值加成（比例）。", "type": "number", "minimum": 0},
 						"weapon_power_by_quality": {
 							"description": "武器的 ATK／MATK 依品質乘的倍率（普通 … 傳說）。",

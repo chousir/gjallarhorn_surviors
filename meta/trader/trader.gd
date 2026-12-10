@@ -8,7 +8,7 @@ extends RefCounted
 ##   這個角色穿著中、別的角色穿著中（S1.10-03）、初始裝備（不可販賣）。鎖定的照樣列出，標示原因。
 ## - 卡片只能賣收藏中的（CardSockets.count；鑲在裝備上的不算）。
 ## - 賣掉鑲了卡片的裝備：先把卡片卸下放回收藏（不跟著賣掉）【提案】。
-## - 售價（03-formulas.md 第 16.2 節【提案】）：裝備的碎銀依單件戰備值、盟約印記依品質與階級；卡片依怪物的
+## - 售價（03-formulas.md 第 16.2 節【提案】）：裝備的碎銀依單件戰備值（不含插卡）、盟約印記依品質與階級；卡片依怪物的
 ##   階級（一般、頭目、災主）。參數在平衡區段 trader。
 ## - 購買頁：data/economy/refine.json 的 ores 裡行商有賣的礦石（for_sale 不是 false），用碎銀買，一次 1 個或
 ##   bulk_count 個。賣不賣、每天限購的規則在 OreSale（M-29）。
@@ -86,7 +86,7 @@ static func categories() -> PackedStringArray:
 
 func gear_silver(item: Dictionary) -> int:
 	return Formulas.gear_sell_silver(
-		GearItem.gear_score(item, catalog), float(config.get("silver_per_gear_score", 0.0))
+		GearItem.gear_score(item, catalog, false), float(config.get("silver_per_gear_score", 0.0))
 	)
 
 

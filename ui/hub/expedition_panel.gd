@@ -130,11 +130,7 @@ func open(gs: int, cleared: Array, built: Dictionary, last: Dictionary = {}) -> 
 	gs_label.text = tr("UI_EXPEDITION_GS") % gear_score
 	for i: int in catalog.count():
 		_fill_map_button(i)
-	select(
-		catalog.default_index(
-			gear_score, cleared_maps, built_maps, str(last.get(Session.KEY_MAP_ID, ""))
-		)
-	)
+	select(catalog.default_index(cleared_maps, built_maps, str(last.get(Session.KEY_MAP_ID, ""))))
 	_update_loot_bonus()
 	visible = true
 	if depart_button.disabled:
@@ -164,7 +160,7 @@ func select(index: int) -> void:
 		depart_button.disabled = false
 		return
 	_fill_detail(index)
-	depart_button.disabled = not catalog.is_unlocked(index, gear_score, cleared_maps, built_maps)
+	depart_button.disabled = not catalog.is_unlocked(index, cleared_maps, built_maps)
 
 
 ## 清單最後有試煉場（expeditions.json 有寫、地圖檔存在）。
@@ -315,7 +311,7 @@ func _fill_proving_detail() -> void:
 
 
 func _fill_map_button(index: int) -> void:
-	var unlocked: bool = catalog.is_unlocked(index, gear_score, cleared_maps, built_maps)
+	var unlocked: bool = catalog.is_unlocked(index, cleared_maps, built_maps)
 	var status: Label = status_labels[index]
 	if cleared_maps.has(catalog.map_id(index)):
 		status.text = tr("UI_EXPEDITION_CLEARED")
@@ -334,8 +330,6 @@ func _fill_map_button(index: int) -> void:
 func _lock_reasons(index: int) -> PackedStringArray:
 	var state: Dictionary = catalog.status(index, gear_score, cleared_maps, built_maps)
 	var reasons: PackedStringArray = []
-	if not state[MapCatalog.KEY_GS_OK]:
-		reasons.append(tr("UI_EXPEDITION_NEED_GS") % catalog.unlock_gs(index))
 	if not state[MapCatalog.KEY_REQUIRES_OK]:
 		reasons.append(tr("UI_EXPEDITION_NEED_CLEAR") % tr(map_name_key(catalog.requires(index))))
 	if not state[MapCatalog.KEY_BUILT]:
@@ -450,16 +444,10 @@ func _fill_monsters(map_id: String) -> void:
 		_label(chip, BODY_FONT_SIZE, FrontTheme.FONT_COLOR).text = tr(_monster_key(str(monster_id)))
 
 
-## 解鎖條件逐項列出（✓ 已滿足、✗ 未滿足）。
+## 解鎖條件逐項列出（✓ 已滿足、✗ 未滿足），最前面是建議戰備值與差距（只是參考，不影響解鎖）。
 func _unlock_lines(index: int) -> PackedStringArray:
 	var state: Dictionary = catalog.status(index, gear_score, cleared_maps, built_maps)
-	var lines: PackedStringArray = []
-	lines.append(
-		(
-			tr("UI_EXPEDITION_COND_GS")
-			% [_mark(state[MapCatalog.KEY_GS_OK]), gear_score, catalog.unlock_gs(index)]
-		)
-	)
+	var lines: PackedStringArray = [recommended_line(catalog.recommended_gs(index), gear_score)]
 	var prerequisite: String = catalog.requires(index)
 	if prerequisite.is_empty():
 		lines.append(tr("UI_EXPEDITION_COND_NONE"))
@@ -473,6 +461,16 @@ func _unlock_lines(index: int) -> PackedStringArray:
 	if not state[MapCatalog.KEY_BUILT]:
 		lines.append("✗ " + tr("UI_EXPEDITION_NOT_BUILT"))
 	return lines
+
+
+## 建議戰備值一行：達到時寫「已達到」，不夠時寫差多少（M-34）。
+static func recommended_line(recommended: int, gs: int) -> String:
+	if gs >= recommended:
+		return TranslationServer.translate("UI_EXPEDITION_RECOMMEND_GS_OK") % [recommended, gs]
+	return (
+		TranslationServer.translate("UI_EXPEDITION_RECOMMEND_GS_SHORT")
+		% [recommended, gs, recommended - gs]
+	)
 
 
 func _build_start_row(parent: Control) -> void:

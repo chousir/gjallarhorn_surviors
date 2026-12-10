@@ -394,18 +394,18 @@ func test_affix_consumers_in_battle() -> void:
 	assert_almost_eq(bolt.multiplier(), multiplier, EPSILON)
 
 
-## 提升 GS 後第二張地圖的 GS 條件可被滿足（SX-08）。初始裝備不夠；
-## 第一張地圖掉得到的最高階、一般品質（最差的品質）裝備穿滿全身就夠。
-func test_second_map_gs_reachable() -> void:
+## 礦坑的建議戰備值（M-34）：初始裝備遠低於建議值；第一張地圖掉得到的最高階、稀有品質（藍）+4 穿滿全身
+## 就達到（範本角色「礦坑 T2 藍 +4」的前身）。
+func test_second_map_recommended_gs_reachable() -> void:
 	var maps: MapCatalog = MapCatalog.from_data(GameData.expeditions)
-	var need: int = maps.unlock_gs(1)
-	assert_gt(need, 0, "第二張地圖有戰備值門檻")
+	var need: int = maps.recommended_gs(1)
+	assert_gt(need, 0, "第二張地圖有建議戰備值")
 	var top_tier: int = maps.gear_tiers(0).y
 	for class_id: String in [SWORDSMAN, MAGE]:
 		var account: Dictionary = {}
 		var hero: Dictionary = _granted(class_id, account)
 		var starter: float = GearLoadout.gear_score(account, hero, _catalog)
-		assert_lt(starter, float(need), "%s：初始裝備 %.0f 不夠" % [class_id, starter])
+		assert_lt(starter, float(need), "%s：初始裝備 %.0f 不到建議值" % [class_id, starter])
 		var rng: Rng = Rng.new(11)
 		for slot_type: String in GearSlots.SLOT_TYPES:
 			var bases: PackedStringArray = _catalog.bases_for(slot_type, class_id)
@@ -413,13 +413,16 @@ func test_second_map_gs_reachable() -> void:
 				continue  # 魔法師沒有盾牌
 			for k: int in GearSlots.equip_slots_for(slot_type).size():
 				var item: Dictionary = _generator.generate(
-					bases[0], top_tier, GearItem.QUALITY_COMMON, class_id, rng
+					bases[0], top_tier, GearItem.QUALITY_RARE, class_id, rng
 				)
+				item[GearItem.KEY_REFINE] = 4
 				var target: String = GearSlots.equip_slots_for(slot_type)[k]
 				GearLoadout.equip(account, hero, _store(account, item), _catalog, {}, target)
 		var score: int = floori(GearLoadout.gear_score(account, hero, _catalog) + EPSILON)
-		gut.p("%s：初始 %.0f → Tier %d 一般品質穿滿 %d（門檻 %d）" % [class_id, starter, top_tier, score, need])
-		assert_gte(score, need, "%s：Tier %d 一般品質穿滿 %d" % [class_id, top_tier, score])
+		gut.p(
+			"%s：初始 %.0f → Tier %d 稀有 +4 穿滿 %d（建議 %d）" % [class_id, starter, top_tier, score, need]
+		)
+		assert_gte(score, need, "%s：Tier %d 稀有 +4 穿滿 %d" % [class_id, top_tier, score])
 		assert_true(
-			bool(maps.status(1, score, [], {})[MapCatalog.KEY_GS_OK]), "%s：戰備值條件滿足" % class_id
+			bool(maps.status(1, score, [], {})[MapCatalog.KEY_GS_OK]), "%s：達到建議值" % class_id
 		)
