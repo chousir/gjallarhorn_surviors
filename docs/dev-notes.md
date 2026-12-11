@@ -107,6 +107,7 @@
 - **軟碰撞**：核心距離對參數與處理順序很敏感，調參數後重跑 `test_crowd_pressure` 看餘裕；`EnemyManager` 的下一個最佳化點是成對迴圈。
 - **換算項**（03 第 3.2 節）：技能的 `power_terms` 經 `DamageCalculator.roll` 的 `flat_power`；盾 DEF 是 `CharacterStats.shield_def`。霸體反震在 `BuffBehavior`（`params.thorns`），盾擊震擊在 `SingleTargetBehavior`（`params.shock_radius`，維達用 `param_add` 加它）；波及（`HitLog.splash`）不套用 on_hit。
 - **碎冰、裂冰**：`HitLog.counts_as_frozen`（凍結或凍傷 ≥ 5 層）。
+- **死後效果**（WP6O.1）：餘燼與泥坑都經過 `DeathFire.drop`（`Battle` 的擊殺結算只呼叫一次）；泥坑在 `DeathFire.mud`（`MudPools`），倒數在 `EnemyManager.step`。新的清場路徑要呼叫 `DeathFire.clear_ground`（`HazardField.clear` 不會拿掉泥坑）。`puddle_haste` 每幀查泥坑走 4 公尺的格子；改成逐灘比對時 `stress_600` 灰燼的逐隻移動多 0.4 ms。`battle.gd` 已 990／1000 行。
 - **爆擊**（WP6M.1）：擲骰一律走 `DamageCalculator.roll`；這一下的爆擊加成（神祇、必爆 1.0）用參數傳進去，溢位爆傷在那裡算。碎冰是例外：投射物發射時就擲完、不知道會打到誰，所以在 `HitLog.strike` 換成必爆的倍率（`set_frozen_crit` 由 `Battle` 在 `refresh_stats` 時算）。這假設魔法師的技能沒有自己的爆擊加成；給魔法師加這類神祇或詞條時，要改成每顆投射物記住自己的未封頂爆擊率。
 - **持續傷害的滿層與陣亡**（WP6M.3）：`DotEffects.after_hits` 在燎原之後；疊滿的記號是 `EnemyStatuses.dot_full`（只記有滿層效果的燃燒、凍傷），`EnemyManager` 移除怪時要清（`clear_full`），不然 `full_pending` 會一直大於 0、每步多掃一次。新的「怪打玩家」傷害路徑要乘 `DotEffects.enemy_damage_factor`（凋零）。灰盒的 custom.y 從第 16 位元起是層數，加旗標時不要用到那裡。
 - **持續傷害**（WP6M.2）：基準是 `HitLog.plain_amounts`（未爆擊）；新的直擊路徑呼叫 `strike` 時要傳 `calculator.last_crit_multiplier`，投射物用 `set_last_crit_multiplier`。`HitLog` 加新的每筆陣列時，`strike`、`strike_flat`、`clear` 都要補（`test_dot_engine.test_hit_log_arrays_stay_aligned`）。`EnemyStatuses` 已有 19 個公開函式（gdlint 上限 20），唯讀的值用公開變數。旗標 512、1024 是 `EnemyView` 的，凍傷用 2048。
