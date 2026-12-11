@@ -148,6 +148,8 @@ func _abandon() -> void:
 
 
 func _cleared() -> void:
+	# 拾取時間另由 victory_lap 情境驗證，這裡打倒就結算。
+	_arena.victory_seconds = 0.0
 	_battle.combat_enabled = false
 	_arena.debug_panel.set_invincible(true)
 	var boss: BossController = _battle.director.place_boss(

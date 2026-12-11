@@ -279,6 +279,8 @@ func _clear_with_calamity() -> void:
 	if not check(boss != null and boss.calamity, "場上是災主"):
 		return
 	var index: int = boss.index_in(_battle.enemies)
+	# 拾取時間另由 victory_lap 情境驗證，這裡打倒就結算。
+	_arena.victory_seconds = 0.0
 	_battle.enemies.damage(index, 1.0e9)
 	await wait_frames(3)
 	check(_battle.run.cleared, "擊殺災主 = 通關")

@@ -34,7 +34,21 @@
 					"description": "生成導演（波次的節奏）。引擎類。",
 					"type": "object",
 					"required": [],
-					"properties": {}
+					"properties": {
+						"calamity": {
+							"description": "災主戰。",
+							"type": "object",
+							"required": [],
+							"properties": {
+								"victory_pickup_time": {
+									"description": "打倒災主之後的拾取時間（秒；SX-53）：場上的怪全部消失、地圖危險暫停，時間到才出結算畫面。只有玩家操作的遠征用，bot 與頭目對戰不等。0 或沒寫 = 打倒就結算。",
+									"x-impact": "調高 → 有更多時間撿地上的掉落物（時間到時通關照樣全部自動撿起）。",
+									"type": "number",
+									"minimum": 0
+								}
+							}
+						}
+					}
 				},
 				"events": {
 					"description": "波次事件：圍攻潮、菁英小隊、號角低鳴（defense）、火山黑日的古代火盆（brazier）、熔角銘文殘碑（inscription）。圍攻潮與菁英小隊是引擎類；號角與火盆逐欄記載（SX-42），殘碑也是（SX-43）。",

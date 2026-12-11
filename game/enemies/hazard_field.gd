@@ -48,6 +48,9 @@ class Hazard:
 	## 最大 HP 百分比的傷害（地圖危險的落石；0～1）。由 MapHazards 結算，這裡不扣，只讓顯示端畫成
 	## 有傷害的紅色（不是紫色的預告）。
 	var percent: float = 0.0
+	## 發動這一招的怪（EnemyManager.uids；0 = 不屬於任何怪：陣亡爆燃、地圖危險）。發動者死亡時，
+	## 還沒結算的範圍一起取消（cancel_owners）。
+	var owner_uid: int = 0
 
 	## 結算後還在持續中（毒池）。
 	func persisting() -> bool:
@@ -131,6 +134,21 @@ func add_line(
 
 func clear() -> void:
 	hazards.clear()
+
+
+## 發動者死亡（SX-54）：這些怪還沒結算的範圍（預警、召喚標記、蓄力圈）全部取消，圖形一起消失；
+## 已經結算、還在持續的範圍（毒池）照舊。回傳取消了幾個。
+func cancel_owners(owners: PackedInt32Array) -> int:
+	if owners.is_empty() or hazards.is_empty():
+		return 0
+	var kept: Array[Hazard] = []
+	for hazard: Hazard in hazards:
+		if hazard.owner_uid != 0 and not hazard.resolved and owners.has(hazard.owner_uid):
+			continue
+		kept.append(hazard)
+	var cancelled: int = hazards.size() - kept.size()
+	hazards = kept
+	return cancelled
 
 
 ## 前進一步：時間到的範圍結算（碰到玩家就記一下傷害），閃完的移除。

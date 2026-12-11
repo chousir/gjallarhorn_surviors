@@ -59,6 +59,8 @@ var kills_label: Label
 var silver_label: Label
 var price_label: Label
 var ambience_label: Label
+## 打倒災主之後的拾取倒數（VictoryLap）。
+var victory_label: Label
 ## 右上：小地圖與按鈕、地圖名與座標。
 var minimap: MinimapHud
 var zoom_in_button: Button
@@ -198,6 +200,9 @@ func update_from(run: RunState) -> void:
 	# 升級與寶箱面板的標題在畫面上方中央；面板顯示期間戰鬥停止，上方中央整組先藏起來。
 	top_center.visible = not level_up.visible
 	_update_loot(delta)
+	victory_label.visible = _battle.victory.active
+	if victory_label.visible:
+		victory_label.text = tr("UI_HUD_VICTORY_PICKUP") % ceili(_battle.victory.remaining)
 	if event_hud != null:
 		event_hud.sync(delta)
 
@@ -265,6 +270,11 @@ func _build_top_center() -> void:
 	ambience_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ambience_label.visible = false
 	top_center.add_child(ambience_label)
+	victory_label = _make_label(TIME_FONT_SIZE)
+	victory_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	victory_label.add_theme_color_override("font_color", SILVER_COLOR)
+	victory_label.visible = false
+	top_center.add_child(victory_label)
 
 
 func _build_map_corner() -> void:

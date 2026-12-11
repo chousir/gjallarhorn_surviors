@@ -194,14 +194,14 @@ func step(battle: Battle, delta: float, view: ViewFrame) -> void:
 		events.step_inscription(battle, delta)
 
 
-## 頭目與災主的行為（在 EnemyManager.step 之後）。災主死亡 = 通關。
+## 頭目與災主的行為（在 EnemyManager.step 之後）。災主死亡 = 通關（有拾取時間時先清場倒數，VictoryLap）。
 func step_bosses(battle: Battle, delta: float) -> void:
 	var alive: Array[BossController] = []
 	for boss: BossController in bosses:
 		if boss.step(battle, delta):
 			alive.append(boss)
 		elif boss.calamity:
-			battle.run.cleared = true
+			battle.victory.request()
 	bosses = alive
 
 

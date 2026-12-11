@@ -37,8 +37,8 @@ static func drop(battle: Battle, position: Vector2, type_index: int) -> void:
 		battle.silver_pickups.drop(position, battle.chests.overflow_silver)
 
 
-## 碎銀、磁鐵、藥水的拾取，寶箱的接觸。
-static func step(battle: Battle, delta: float) -> void:
+## 碎銀、磁鐵、藥水的拾取，寶箱的接觸（allow_chests false：不開寶箱，打倒災主後的拾取時間）。
+static func step(battle: Battle, delta: float, allow_chests: bool = true) -> void:
 	var player: Vector2 = battle.motor.position
 	battle.silver_pickups.step(delta, player)
 	if battle.silver_pickups.collected_xp > 0.0:
@@ -58,6 +58,8 @@ static func step(battle: Battle, delta: float) -> void:
 	if battle.potions.step(delta, player, battle.stats.block, battle.stats.scales):
 		battle.refresh_stats()
 	battle.drop_field.step(delta, player)
+	if not allow_chests:
+		return
 	var entered: bool = battle.chests.step(player)
 	if battle.chests.touching_index() == ChestField.NONE:
 		return

@@ -151,6 +151,8 @@ var abilities: EnemyAbilities
 var grid: SpatialHash
 var flow: FlowField
 
+## 這一步移除的怪（死亡或回收）的 uid；每次 step 開頭清空（Battle 用來取消它們的預警）。
+var step_removed_uids: PackedInt32Array = []
 ## 下一步想用的速度（朝玩家或沿流場；會在處理成對怪物時被「讓路」修正）。
 var _desired: PackedVector2Array = []
 ## 這一步第一個擋住自己的怪的方向（單位向量；零向量 = 還沒被擋）。
@@ -458,6 +460,7 @@ func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 	step_shots.clear()
 	step_shot_types.clear()
 	step_shot_damage.clear()
+	step_removed_uids.clear()
 	if delta <= 0.0:
 		return
 	var started: int = Time.get_ticks_usec()
@@ -783,6 +786,7 @@ func _flush_removals() -> void:
 	for k: int in range(_dead.size() - 1, -1, -1):
 		var index: int = _dead[k]
 		var last: int = count - 1
+		step_removed_uids.append(uids[index])
 		if not hp_floors.is_empty():
 			hp_floors.erase(uids[index])
 		if statuses.full_pending > 0:

@@ -504,6 +504,8 @@ data/world/director.json：生成、波次事件、菁英、難度滑桿。菁�
 | `balance` | 物件 | 平衡區段。 |  |  |  |  |
 | `balance.spawner` | 物件 | 怪物生成（位置、場上上限、回收）。引擎類。 |  |  |  |  |
 | `balance.director` | 物件 | 生成導演（波次的節奏）。引擎類。 |  |  |  |  |
+| `balance.director.calamity` | 物件 | 災主戰。 |  |  |  |  |
+| `balance.director.calamity.victory_pickup_time` | 數字 | 打倒災主之後的拾取時間（秒；SX-53）：場上的怪全部消失、地圖危險暫停，時間到才出結算畫面。只有玩家操作的遠征用，bot 與頭目對戰不等。0 或沒寫 = 打倒就結算。 |  | ≥ 0 | 調高 → 有更多時間撿地上的掉落物（時間到時通關照樣全部自動撿起）。 |  |
 | `balance.events` | 物件 | 波次事件：圍攻潮、菁英小隊、號角低鳴（defense）、火山黑日的古代火盆（brazier）、熔角銘文殘碑（inscription）。圍攻潮與菁英小隊是引擎類；號角與火盆逐欄記載（SX-42），殘碑也是（SX-43）。 |  |  |  |  |
 | `balance.events.quiet_around_boss` | 數字 | 頭目或災主登場的前後幾秒內不發動圍攻潮與事件（順延）。 | 秒 | ≥ 0 |  |  |
 | `balance.events.min_gap` | 數字 | 圍攻潮、菁英小隊、號角之間至少隔幾秒（沒寫 = 12）。 | 秒 | ≥ 0 | 調高 → 事件更分散、總數變少。 |  |
@@ -1335,21 +1337,6 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `recycle_stall_time` | 數字 |
 | `recycle_per_step` | 數字 |
 | `recycle_check_interval` | 數字 |
-
-### `data/world/director.json` → `balance.director`
-
-| 欄位 | 型別 |
-| --- | --- |
-| `grace_time` | 數字 |
-| `grace_rate_multiplier` | 數字 |
-| `grace_speed_multiplier` | 數字 |
-| `base_max_alive` | 數字 |
-| `normal_share` | 數字 |
-| `boss_extra_margin` | 數字 |
-| `banner_duration` | 數字 |
-| `calamity` | 物件 |
-| `calamity.max_alive` | 數字 |
-| `calamity.elite_share` | 數字 |
 
 ### `data/world/director.json` → `balance.difficulty`
 

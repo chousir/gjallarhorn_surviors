@@ -77,6 +77,8 @@ var director: SpawnDirector = null
 ## 敵方投射物（遠程怪、頭目的彈幕）與頭目的預警範圍。
 var hostile: HostileProjectiles
 var hazards: HazardField = HazardField.new()
+## 打倒災主之後的拾取時間（SX-53）。
+var victory: VictoryLap = VictoryLap.new()
 ## 地圖檔 hazards 的礦車與落石（MapHazards.attach；沒有時是 null）。
 var map_hazards: MapHazards = null
 ## 玩家的異常狀態（怪物招式命中時給，招式的 status 欄位）。
@@ -405,6 +407,9 @@ func step(delta: float, view: ViewFrame) -> void:
 	timings.fill(0)
 	if is_over() or delta <= 0.0 or awaiting_draft():
 		return
+	if victory.active:
+		victory.step(self, delta)
+		return
 	var clock: int = Time.get_ticks_usec()
 	if director != null:
 		director.step(self, delta, view)
@@ -412,7 +417,12 @@ func step(delta: float, view: ViewFrame) -> void:
 		spawner.step(delta, view)
 	clock = _lap(TIMING_SPAWN, clock)
 	enemies.step(delta, motor.position, motor.radius)
+	hazards.cancel_owners(enemies.step_removed_uids)
 	_step_hostile(delta)
+	# 災主在這一步死亡：清場（或直接通關），這一步的接觸、投射物、範圍、持續傷害都不結算（SX-53）。
+	if victory.requested:
+		victory.begin(self)
+		return
 	# 神祇海姆達爾：被挑釁的怪每對玩家出手一次就受到反傷（被迴避、無敵時也算）。
 	if god != null:
 		for enemy: int in enemies.step_hit_indices:

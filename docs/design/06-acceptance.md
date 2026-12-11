@@ -189,6 +189,8 @@
 | SX-50 | 怪物體型、超速、灰泥亡語泥坑 | 6O | 單元測試 + 公平性閘門 + 情境 | 未開始 |
 | SX-51 | 2 轉介面：雙天賦頁、初始已習得技、1 轉 50/50 檢核、技能欄格數讀資料；不能轉職 | 6P | 單元測試 + 閘門 + 情境 | 未開始 |
 | SX-52 | 1 轉技能、天賦、神祇重做；6 條分支各 50 點 | 6L、6M | 單元測試 + 閘門 + 情境 | 已實作（部分：劍士 1 轉技能 6M.4a、天賦 6M.4b（`test_sw_skills`、`test_talent_sw_tier1`、`test_talent_data.test_matches_preview`）；法師 1 轉技能 6M.5a、天賦 6M.5b（`test_mg_skills`、`test_talent_mg_tier1`、`test_talent_data.test_matches_preview`）；神祇 6M.6（`test_gods`、`test_god_pool`、`test_god_blessings`；情境 `gods_showcase`、`privileges_ui`、`blessings_ui`）） |
+| SX-53 | 打倒災主之後的拾取時間：清場、10 秒倒數、時間到才結算 | 6O | 單元測試 + 情境 | 已實作（WP6O.0：`VictoryLap`（偵測到災主死亡的那一步在玩家承傷之前清場、倒數、`finish`；那一步的接觸、投射物、範圍、持續傷害都不結算）；`Arena.abandon` 在拾取時間中 = 提早通關；HUD `victory_label`；資料 `director.calamity.victory_pickup_time` 10；bot（autopilot）與 `boss_duel` 不等。測試 `test_victory_lap`（清場、不生怪、不扣血、計時不走、掉落物撿得到、時間到通關、提早結束照通關；災主死亡那一步同時到期的範圍與貼身的怪不扣血，拾取時間與直接通關都測，拿掉修正時會扣血（已驗證測試抓得到））；情境 `victory_lap` 22 項：`01` 倒數與地上 5 件、`02` 遠征成功列出 5 件） |
+| SX-54 | 怪物死亡後還沒結算的預警作廢 | 6O | 單元測試 | 已實作（WP6O.0：`HazardField.Hazard.owner_uid`（`MonsterCast` 放範圍時記上發動者）、`EnemyManager.step_removed_uids`、`HazardField.cancel_owners`（只取消還沒結算的）；`test_caster_death` 依 `abilities.json` 全部 12 種放範圍的招式逐一「結算前一步打死 → 不扣血、圖形消失」，對照組活著時 7 種有傷害的照常打到；陣亡爆燃、落石沒有發動者；頭目（`BossController`）的招式也經過 `MonsterCast`，另測一隻頭目起手後打死 → 不扣血、活著照常打到。拿掉取消那一行時 7 種會打到（已驗證測試抓得到）。對戰前的遊玩因此走向不同，`test_boss_duel` 的 `KNOWN_GAPS` 換成掠焚者、霧行者、餘燼祭司的閃避（關掉取消時和之前一模一樣，交 WP6H.5）） |
 | S1.10-08～10 | 織髮匠、智者、世界樹之根 | v1.1 | — | 延後 |
 
 ## 6. 企劃差異對照（`MODIFY.md` M-01～M-51）

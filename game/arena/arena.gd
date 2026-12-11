@@ -119,6 +119,8 @@ var enemies: EnemyManager
 var spawner: EnemySpawner
 ## 設定後由它決定移動方向，取代鍵盤輸入（情境與 bot 用）。
 var autopilot: KiteBot = null
+## 打倒災主之後的拾取時間（director.calamity.victory_pickup_time；情境可以改）。
+var victory_seconds: float = 0.0
 ## 上一幀各顯示同步的耗時（微秒），索引見 VIEW_TIMING_*。
 var view_timings: PackedInt32Array = []
 ## 除錯面板（只在開發版建立，否則為 null）。
@@ -212,6 +214,11 @@ func _ready() -> void:
 	if map_data.has("waves"):
 		battle.director = SpawnDirector.new(battle, map_data, GameData.balance, difficulty)
 	MapHazards.attach(battle, map_data)
+	victory_seconds = float(
+		(GameData.get_balance_section("director").get("calamity", {}) as Dictionary).get(
+			"victory_pickup_time", 0.0
+		)
+	)
 	if from_character and battle.director != null:
 		_arm_inscription()
 	proving = ProvingGrounds.is_proving(map_data)
@@ -483,7 +490,10 @@ func abandon() -> void:
 	if proving and Session.has_character():
 		Session.enter_hub()
 		return
-	if not battle.is_over():
+	if battle.victory.active:
+		# 已經打倒災主：放棄 = 提早結束拾取時間，照通關算。
+		battle.victory.finish(battle)
+	elif not battle.is_over():
 		battle.run.abandoned = true
 
 
@@ -530,6 +540,8 @@ func _process(frame_delta: float) -> void:
 	# 暫停選單開著時戰鬥、計時、特效都不前進（畫面照常重畫）。
 	var delta: float = 0.0 if hud.is_paused() else frame_delta
 	camera.controls_enabled = not hud.is_paused() and not battle.is_over()
+	# 打倒災主之後的拾取時間：自動操作（bot 情境）不等。
+	battle.victory.seconds = 0.0 if autopilot != null else victory_seconds
 	if delta > 0.0:
 		var input_direction: Vector2 = (
 			autopilot.decide(battle, delta)

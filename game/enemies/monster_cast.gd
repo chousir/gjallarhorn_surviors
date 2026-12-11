@@ -142,6 +142,7 @@ func begin(
 		enemies.type_ids[enemies.types[index]], str(skill.get("id", ""))
 	)
 	var hazards: HazardField = battle.hazards
+	var first_new: int = hazards.hazards.size()
 	var damage: float = float(skill.get("damage", 0.0)) * damage_scale
 	var hazard: HazardField.Hazard = null
 	match str(skill.get("id", "")):
@@ -214,6 +215,7 @@ func begin(
 	if hazard != null:
 		_main = hazard
 		_mark_damaging(hazard, position)
+	_stamp_owner(battle, index, first_new)
 	# 預備期間原地不動（撲擊與衝鋒到時候另外下指令）。
 	enemies.command(index, Vector2.ZERO, _duration)
 
@@ -240,10 +242,12 @@ func advance(battle: Battle, index: int, delta: float) -> bool:
 	if kind == "slam" and _followups > 0 and _elapsed >= _next_followup:
 		_followups -= 1
 		_next_followup += float(skill.get("spacing", 0.0))
+		var first_new: int = battle.hazards.hazards.size()
 		var followup: HazardField.Hazard = _slam_at(
 			battle, battle.motor.position, float(skill.get("damage", 0.0)) * damage_scale
 		)
 		_mark_damaging(followup, enemies.positions[index])
+		_stamp_owner(battle, index, first_new)
 	if _elapsed < _lock_at:
 		_track(battle, kind)
 	for hazard: HazardField.Hazard in _damaging:
@@ -349,6 +353,13 @@ func _make_pool(
 	hazard.persist = duration
 	hazard.tick = tick
 	hazard.tick_damage = per_second * tick
+
+
+## 這一招剛放的範圍（hazards 陣列 first 之後的）記上發動者，發動者死亡時一起取消。
+static func _stamp_owner(battle: Battle, index: int, first: int) -> void:
+	var placed: Array[HazardField.Hazard] = battle.hazards.hazards
+	for k: int in range(first, placed.size()):
+		placed[k].owner_uid = battle.enemies.uids[index]
 
 
 ## 有傷害的範圍：來源、元素、貼身範圍（環沒有貼身範圍）。

@@ -22,7 +22,7 @@
 			"normal_share": 0.9,
 			"boss_extra_margin": 4.0,
 			"banner_duration": 3.0,
-			"calamity": {"max_alive": 10, "elite_share": 0.7}
+			"calamity": {"max_alive": 10, "elite_share": 0.7, "victory_pickup_time": 10.0}
 		},
 		"events": {
 			"quiet_around_boss": 20.0,
