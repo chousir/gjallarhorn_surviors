@@ -196,7 +196,7 @@ var unlocked_skills: PackedStringArray = []
 var talents: TalentLoadout = null
 var talent_runtime: TalentRuntime = null
 
-## 死後留火（特性 burning_remains；這張地圖沒有這種怪時為 null）。
+## 死後留下的火與泥坑（特性 burning_remains、mud_death_pool；這張地圖沒有這種怪時為 null）。
 var death_fire: DeathFire = null
 ## 持續傷害的滿層與陣亡效果、普攻上狀態的卡片。
 var dot_effects: DotEffects = DotEffects.new()
@@ -269,7 +269,7 @@ func _init(
 		map, roster, _section(balance, "enemies"), _section(balance, "statuses")
 	)
 	damage_taken = DamageTakenLog.new(enemies.type_ids)
-	death_fire = DeathFire.from_roster(roster, damage_taken)
+	death_fire = DeathFire.from_roster(roster, damage_taken, enemies)
 	spawner = EnemySpawner.new(enemies, map, rng, roster, _section(balance, "spawner"))
 	spawner.setup_elites(elite_config if elite_config is Dictionary else {}, loot_rng)
 	projectiles = ProjectileManager.new(map, _section(balance, "projectiles"))
@@ -376,6 +376,8 @@ func move_player(input_direction: Vector2, delta: float, dodge: bool = false) ->
 	motor.speed_scale = player_statuses.speed_multiplier()
 	if map_hazards != null:
 		motor.speed_scale *= map_hazards.speed_multiplier(motor.position)
+	if death_fire != null:
+		motor.speed_scale *= death_fire.player_speed(motor.position)
 	var result: int = _dodge(input_direction) if dodge else PlayerMotor.DodgeResult.UNAVAILABLE
 	motor.step(input_direction, delta)
 	return result

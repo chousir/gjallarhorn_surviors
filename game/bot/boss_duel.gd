@@ -260,7 +260,7 @@ func _measure(boss: BossController, limit: float) -> Dictionary:
 	}
 
 
-## 一般怪、頭目、召喚物直接消失（不算擊殺、不掉落），預警、敵方投射物、招式放的霧與追擊礦車清掉。
+## 一般怪、頭目、召喚物直接消失（不算擊殺、不掉落），預警、敵方投射物、泥坑、招式放的霧與追擊礦車清掉。
 func _clear_field(battle: Battle) -> void:
 	var enemies: EnemyManager = battle.enemies
 	for index: int in enemies.count:
@@ -268,6 +268,7 @@ func _clear_field(battle: Battle) -> void:
 	battle.director.bosses.clear()
 	battle.hazards.clear()
 	battle.hostile.clear()
+	DeathFire.clear_ground(battle)
 	if battle.map_hazards != null:
 		battle.map_hazards.clear_monster_effects()
 

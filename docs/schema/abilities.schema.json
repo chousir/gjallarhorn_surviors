@@ -74,7 +74,7 @@
 								"minimum": 0
 							},
 							"radius": {
-								"description": "圓的半徑：slam、pounce、blink、rockfall、pool 的範圍；cone 的扇形半徑；summon 召喚位置那一圈的半徑；fog 每個霧區的半徑；carts 追擊礦車的車身半徑（撞到玩家的判定）；burning_remains 死後的火。",
+								"description": "圓的半徑：slam、pounce、blink、rockfall、pool 的範圍；cone 的扇形半徑；summon 召喚位置那一圈的半徑；fog 每個霧區的半徑；carts 追擊礦車的車身半徑（撞到玩家的判定）；burning_remains 死後的火；mud_death_pool 死後的泥坑。",
 								"type": "number",
 								"minimum": 0,
 								"x-unit": "公尺"
@@ -91,7 +91,7 @@
 								"x-unit": "公尺"
 							},
 							"duration": {
-								"description": "持續秒數：pool 的毒池、fog 的霧區（再加地圖霧的淡入淡出）、burning_remains 的火。",
+								"description": "持續秒數：pool 的毒池、fog 的霧區（再加地圖霧的淡入淡出）、burning_remains 的火、mud_death_pool 的泥坑。",
 								"type": "number",
 								"minimum": 0,
 								"x-unit": "秒"
@@ -327,6 +327,30 @@
 							"status": {
 								"description": "burning_remains：燒到玩家時給的命中狀態 ID（monsters/statuses.json）。",
 								"type": "string"
+							},
+							"player_speed_factor": {
+								"description": "mud_death_pool：玩家站在泥坑裡的移速倍率（和異常狀態、地圖水坑相乘；衝刺與瞬移的距離不乘）。",
+								"type": "number",
+								"minimum": 0,
+								"maximum": 1,
+								"x-spec": "SX-50、M-48",
+								"x-impact": "越小，踩到泥坑越慢；1 = 不減速。"
+							},
+							"linger": {
+								"description": "mud_death_pool：玩家離開泥坑（或泥坑消失）後，減速再維持幾秒。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒"
+							},
+							"max_pools": {
+								"description": "mud_death_pool：同場最多幾灘（各種怪取最大），滿了蓋掉最舊的。",
+								"type": "integer",
+								"minimum": 1,
+								"x-impact": "效能上限：灰泥爬行者大量陣亡時同場的泥坑數。"
+							},
+							"counts_as_puddle": {
+								"description": "mud_death_pool：泥坑算不算水坑（puddle_haste 的怪在裡面提速）。",
+								"type": "boolean"
 							}
 						}
 					}

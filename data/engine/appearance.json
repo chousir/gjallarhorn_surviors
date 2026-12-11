@@ -87,6 +87,7 @@
 		"transition_width_scale": 2.0
 	},
 	"boss_tell": {"color": "ffd36b", "size": 1.2, "height": 0.8, "flashes": 2},
+	"mud_pool": {"color": "1a140e", "alpha": 0.85, "fade_time": 0.6},
 	"skin_color": "e0b896",
 	"default_hair_color": 1,
 	"default_outfit_color": 0

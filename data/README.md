@@ -193,7 +193,8 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 | | `armored`（堅甲） | 受到玩家的傷害 × (1 − `reduction`) | `reduction`（0～1） |
 | | `stealth`（隱形） | 生成後隱形（打不到、不攻擊），離玩家 `reveal_distance` 以內或過了 `max_time` 秒現身，之後不再隱形 | `reveal_distance`、`max_time` |
 | | `burning_remains`（餘燼） | 被打死時在原地預警 `windup` 秒，之後留下半徑 `radius` 的火 `duration` 秒，玩家在裡面每秒 `damage`（乘這隻怪的傷害倍率），命中給 `element` 的狀態 | `radius`、`windup`、`duration`、`damage`、`element` |
-| | `puddle_haste`（水坑提速） | 站在水坑裡（地圖的 `hazards.puddles`）時追擊的速度 × `speed_multiplier`（招式的移動不乘） | `speed_multiplier` |
+| | `puddle_haste`（水坑提速） | 站在水坑裡（地圖的 `hazards.puddles`，或算水坑的死後泥坑）時追擊的速度 × `speed_multiplier`（招式的移動不乘） | `speed_multiplier` |
+| | `mud_death_pool`（泥坑亡語） | 被打死時在原地留下半徑 `radius` 的泥坑 `duration` 秒：玩家在裡面移速 × `player_speed_factor`（離開後 `linger` 秒才恢復，不影響衝刺與瞬移的距離）；`counts_as_puddle` 時算水坑；同場最多 `max_pools` 灘，滿了蓋掉最舊的 | `radius`、`duration`、`player_speed_factor`、`linger`、`max_pools`、`counts_as_puddle` |
 | | `fog_veil`（霧隱） | 在霧裡（地圖的霧或頭目放的霧，濃度過半的範圍）時追擊的速度 × `speed_multiplier`，模型半透明；照樣打得到、照樣放招 | `speed_multiplier` |
 
 - 重擊到加開礦車是**預警招式**（`fog`、`carts` 只有頭目與災主能用，一般怪寫了載入時報錯）：一般怪在冷卻好了、玩家在 `range` 內、沒被控制時放，預備期間原地不動。傷害乘上難度的敵人傷害倍率（菁英的傷害倍率只乘接觸傷害，不乘招式）。

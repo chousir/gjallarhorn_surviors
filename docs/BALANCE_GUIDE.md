@@ -27,10 +27,10 @@ data/monsters/abilities.json：怪物的移動方式、技能（含頭目的預�
 | `abilities[].params.cooldown` | 數字 | 招式自己的冷卻（頭目 × tempo）。 | 秒 | ≥ 0 | 越短出得越頻繁。 |  |
 | `abilities[].params.range` | 數字 | 玩家在這個距離內才出這招（頭目選招、一般怪開始預備）。 | 公尺 | ≥ 0 |  |  |
 | `abilities[].params.damage` | 數字 | 命中玩家的傷害（× 難度的敵人傷害倍率）。pool 是每秒傷害；burning_remains 是每秒傷害。 |  | ≥ 0 |  |  |
-| `abilities[].params.radius` | 數字 | 圓的半徑：slam、pounce、blink、rockfall、pool 的範圍；cone 的扇形半徑；summon 召喚位置那一圈的半徑；fog 每個霧區的半徑；carts 追擊礦車的車身半徑（撞到玩家的判定）；burning_remains 死後的火。 | 公尺 | ≥ 0 |  |  |
+| `abilities[].params.radius` | 數字 | 圓的半徑：slam、pounce、blink、rockfall、pool 的範圍；cone 的扇形半徑；summon 召喚位置那一圈的半徑；fog 每個霧區的半徑；carts 追擊礦車的車身半徑（撞到玩家的判定）；burning_remains 死後的火；mud_death_pool 死後的泥坑。 | 公尺 | ≥ 0 |  |  |
 | `abilities[].params.count` | 整數 | 個數：slam 的圓數（> 1 時每隔 spacing 秒再補一個）、summon 同時存活上限、barrage 每波發數、volley 發數、rockfall／pool 的圓數、fog 的霧區數、carts 一次加開的台數。 |  | ≥ 1 |  |  |
 | `abilities[].params.spread` | 數字 | rockfall、pool、fog：玩家腳下一個，其餘排在玩家周圍這個距離上。 | 公尺 | ≥ 0 |  |  |
-| `abilities[].params.duration` | 數字 | 持續秒數：pool 的毒池、fog 的霧區（再加地圖霧的淡入淡出）、burning_remains 的火。 | 秒 | ≥ 0 |  |  |
+| `abilities[].params.duration` | 數字 | 持續秒數：pool 的毒池、fog 的霧區（再加地圖霧的淡入淡出）、burning_remains 的火、mud_death_pool 的泥坑。 | 秒 | ≥ 0 |  |  |
 | `abilities[].params.angle_deg` | 數字 | cone 的扇形總角度；flank 包抄時偏離正面的角度。 | 度 | 0～360 |  |  |
 | `abilities[].params.spread_deg` | 數字 | volley 扇形齊射的總角度。 | 度 | 0～360 |  |  |
 | `abilities[].params.rotate_deg` | 數字 | barrage 每一波比上一波多轉的角度。 | 度 | -360～360 |  |  |
@@ -70,6 +70,10 @@ data/monsters/abilities.json：怪物的移動方式、技能（含頭目的預�
 | `abilities[].params.max_time` | 數字 | stealth：最多連續隱形幾秒。 | 秒 | ≥ 0 |  |  |
 | `abilities[].params.element` | 字串 | burning_remains：火的屬性 ID（combat/elements.json）。 |  |  |  |  |
 | `abilities[].params.status` | 字串 | burning_remains：燒到玩家時給的命中狀態 ID（monsters/statuses.json）。 |  |  |  |  |
+| `abilities[].params.player_speed_factor` | 數字 | mud_death_pool：玩家站在泥坑裡的移速倍率（和異常狀態、地圖水坑相乘；衝刺與瞬移的距離不乘）。 |  | 0～1 | 越小，踩到泥坑越慢；1 = 不減速。 | SX-50、M-48 |
+| `abilities[].params.linger` | 數字 | mud_death_pool：玩家離開泥坑（或泥坑消失）後，減速再維持幾秒。 | 秒 | ≥ 0 |  |  |
+| `abilities[].params.max_pools` | 整數 | mud_death_pool：同場最多幾灘（各種怪取最大），滿了蓋掉最舊的。 |  | ≥ 1 | 效能上限：灰泥爬行者大量陣亡時同場的泥坑數。 |  |
+| `abilities[].params.counts_as_puddle` | 布林 | mud_death_pool：泥坑算不算水坑（puddle_haste 的怪在裡面提速）。 |  |  |  |  |
 | `balance` | 物件 | 平衡區段。 |  |  |  |  |
 | `balance.boss_ai` | 物件 | 頭目的出招與公平性（03-formulas.md 第 27～29 節）。 |  |  |  |  |
 | `balance.boss_ai.close_reach` | 數字 | 貼身範圍：有傷害的範圍結算時，玩家中心離頭目在「身體半徑 + close_reach」以內也算命中。 | 公尺 | ≥ 0 | 越大越不能貼著頭目打。 |  |
@@ -199,6 +203,10 @@ data/engine/appearance.json：玩家角色的灰盒外觀選項（建立角色�
 | `boss_tell.size` | 數字 | 符文的邊長。 | 公尺 | 0.1～5 | 調高 → 起手預告更顯眼。 |  |
 | `boss_tell.height` | 數字 | 符文離頭頂的高度。 | 公尺 | 0～5 |  |  |
 | `boss_tell.flashes` | 整數 | 起手預告期間閃幾下（亮度從 0 到 1 再回 0 算一下）。 |  | 1～6 |  |  |
+| `mud_pool` | 物件 | 死後泥坑（特性 mud_death_pool）的灰盒：貼地的深色圓盤，最後 fade_time 秒淡出。 |  |  |  | SX-50 |
+| `mud_pool.color` | 字串 | 泥坑的顏色。 |  |  |  |  |
+| `mud_pool.alpha` | 數字 | 泥坑的不透明度。 |  | 0～1 |  |  |
+| `mud_pool.fade_time` | 數字 | 消失前淡出的秒數。 | 秒 | 0～5 |  |  |
 
 ### 素質與衍生數值
 
@@ -426,6 +434,16 @@ data/stats/curves.json：所有收益遞減曲線（curves）與硬上限（caps
 | `balance.curves.move_speed.floor` | 數字 | halving、grace_linear 的下限。 |  | 0～1 |  |  |
 | `balance.curves.move_speed.grace` | 數字 | grace_linear 不打折的範圍（輸入 ≤ 這個值時 y = 1）。 |  | ≥ 0 |  |  |
 | `balance.curves.move_speed.step` | 數字 | grace_linear 超過範圍後，輸入每多 1 減少的比例。 |  | ≥ 0 |  |  |
+| `balance.curves.enemy_speed` | 物件 | 怪物移速（m/s，乘完難度滑桿的敵人速度倍率之後）過的曲線；沒有這個鍵 = 不限。 |  |  | soft_cap 的 threshold 以下不變（預設 6.5：地圖 1～2 最快的超速怪 5.6、金袋侏儒 6.5 都不受影響），超過的部分遞減、趨近 cap（m/s）。調低 cap，滑桿全開時超速怪比較追得上。 | SX-50、M-45 |
+| `balance.curves.enemy_speed.type` | 選項 | 種類：linear（y = x）、soft_cap、hyperbolic、ratio、inverse、saturating、halving、grace_linear。 |  | `linear`、`soft_cap`、`hyperbolic`、`ratio`、`inverse`、`saturating`、`halving`、`grace_linear` |  |  |
+| `balance.curves.enemy_speed.threshold` | 數字 | soft_cap 開始遞減的門檻（和輸入同單位）。 |  | ≥ 0 |  |  |
+| `balance.curves.enemy_speed.cap` | 數字 | soft_cap／hyperbolic／saturating 趨近的上限（和輸出同單位）。0 = 不設上限。 |  | ≥ 0 |  |  |
+| `balance.curves.enemy_speed.constant` | 數字 | ratio 的常數 K：y = x / (x + K)。 |  | ≥ 0 |  |  |
+| `balance.curves.enemy_speed.base` | 數字 | inverse 的基準 B（1 / (1 + x / B)）或 halving 的底數。 |  | ≥ 0 |  |  |
+| `balance.curves.enemy_speed.half` | 數字 | saturating 到上限一半所需的輸入。 |  | ≥ 0 |  |  |
+| `balance.curves.enemy_speed.floor` | 數字 | halving、grace_linear 的下限。 |  | 0～1 |  |  |
+| `balance.curves.enemy_speed.grace` | 數字 | grace_linear 不打折的範圍（輸入 ≤ 這個值時 y = 1）。 |  | ≥ 0 |  |  |
+| `balance.curves.enemy_speed.step` | 數字 | grace_linear 超過範圍後，輸入每多 1 減少的比例。 |  | ≥ 0 |  |  |
 | `balance.curves.exp_level` | 物件 | 經驗等級差：結算經驗 × max(floor, base^(Base 等級 − 怪物等級))。enabled = false 時不打折。 |  |  | base 越小，打比自己低等的怪結算經驗掉得越快；floor 是最少保留的比例。 | SX-32 |
 | `balance.curves.exp_level.type` | 選項 | 種類：grace_linear（寬容線性，M-36）；halving 是舊的逐級減半。 |  | `grace_linear`、`halving` |  |  |
 | `balance.curves.exp_level.grace` | 數字 | Base 比怪物高幾級以內不打折。 |  | ≥ 0 | 調大 → 高等角色回低等地圖也拿得到完整的結算經驗。 |  |
@@ -1417,7 +1435,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/economy/potions.json` | `_doc`、`potions` | `potion_drops` | potions.schema.json |
 | `data/economy/refine.json` | `ores` | `refine` | refine.schema.json |
 | `data/economy/trader.json` | — | `trader` | trader.schema.json |
-| `data/engine/appearance.json` | `genders`、`hair_colors`、`outfit_colors`、`damage_number_affinity`、`damage_number_voided`、`enemy_outline`、`boss_tell`、`skin_color`、`default_hair_color`、`default_outfit_color` | — | appearance.schema.json |
+| `data/engine/appearance.json` | `genders`、`hair_colors`、`outfit_colors`、`damage_number_affinity`、`damage_number_voided`、`enemy_outline`、`boss_tell`、`mud_pool`、`skin_color`、`default_hair_color`、`default_outfit_color` | — | appearance.schema.json |
 | `data/engine/camera.json` | `_doc` | `camera` | camera.schema.json |
 | `data/engine/crowd.json` | — | `navigation`、`enemies` | — |
 | `data/engine/effects.json` | — | `projectiles`、`damage_numbers` | — |

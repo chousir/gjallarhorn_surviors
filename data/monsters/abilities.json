@@ -244,6 +244,12 @@
 			"params": {"reveal_distance": 5.0, "max_time": 6.0}
 		},
 		{"id": "puddle_haste", "name": "水坑提速", "kind": "trait", "params": {"speed_multiplier": 1.6}},
+		{
+			"id": "mud_death_pool",
+			"name": "泥坑亡語",
+			"kind": "trait",
+			"params": {"radius": 2.0, "duration": 3.0, "player_speed_factor": 0.65, "linger": 0.3, "max_pools": 24, "counts_as_puddle": true}
+		},
 		{"id": "fog_veil", "name": "霧隱", "kind": "trait", "params": {"speed_multiplier": 1.3}}
 	],
 	"balance": {

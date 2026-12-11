@@ -8,6 +8,7 @@ extends RefCounted
 ## 合併覆寫）。特性另外寫成其他程式讀的欄位：heavy → knockback_immune、cc_resistance；
 ## swarm → group_size、group_spread；armored → damage_taken（受到的傷害倍率 = 1 − reduction）；
 ## stealth → stealth_reveal、stealth_time；burning_remains → death_pool（死後留下的火）；
+## mud_death_pool → slow_pool（死後留下的緩速泥坑，MudPools）；
 ## puddle_haste → puddle_haste（在水坑裡的移速倍率）；fog_veil → fog_veil（在霧裡的移速倍率）。
 ## 沒有 heavy 的怪 cc_resistance = 0、knockback_immune = false；沒有 armored 的 damage_taken = 1；
 ## 沒有 puddle_haste、fog_veil 的怪沒有這兩個欄位。
@@ -53,13 +54,16 @@ const TRAIT_SWARM: String = "swarm"
 const TRAIT_ARMORED: String = "armored"
 const TRAIT_STEALTH: String = "stealth"
 const TRAIT_BURNING: String = "burning_remains"
+const TRAIT_MUD_POOL: String = "mud_death_pool"
 const TRAIT_PUDDLE_HASTE: String = "puddle_haste"
 const TRAIT_FOG_VEIL: String = "fog_veil"
-## 展開後的欄位：受到的傷害倍率、隱形的現身距離與最長秒數、死後留下的火、在水坑裡與在霧裡的移速倍率。
+## 展開後的欄位：受到的傷害倍率、隱形的現身距離與最長秒數、死後留下的火與泥坑、
+## 在水坑裡與在霧裡的移速倍率。
 const KEY_DAMAGE_TAKEN: String = "damage_taken"
 const KEY_STEALTH_REVEAL: String = "stealth_reveal"
 const KEY_STEALTH_TIME: String = "stealth_time"
 const KEY_DEATH_POOL: String = "death_pool"
+const KEY_SLOW_POOL: String = "slow_pool"
 const KEY_PUDDLE_HASTE: String = "puddle_haste"
 const KEY_FOG_VEIL: String = "fog_veil"
 const SUMMON: String = "summon"
@@ -385,6 +389,10 @@ static func _apply_traits(monster: Dictionary) -> void:
 				var pool: Dictionary = entry.duplicate()
 				pool.erase("id")
 				monster[KEY_DEATH_POOL] = pool
+			TRAIT_MUD_POOL:
+				var mud: Dictionary = entry.duplicate()
+				mud.erase("id")
+				monster[KEY_SLOW_POOL] = mud
 			TRAIT_PUDDLE_HASTE:
 				monster[KEY_PUDDLE_HASTE] = maxf(0.0, float(entry.get("speed_multiplier", 1.0)))
 			TRAIT_FOG_VEIL:

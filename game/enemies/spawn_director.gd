@@ -19,6 +19,8 @@ extends RefCounted
 
 const SECONDS_PER_MINUTE: float = 60.0
 ## announcements 的種類（HUD 依此顯示橫幅）。
+## 怪物移速的上限曲線在平衡區段 curves 的這個鍵（SX-50）。
+const ENEMY_SPEED_CURVE: String = "enemy_speed"
 const ANNOUNCE_BOSS: String = "boss"
 const ANNOUNCE_CALAMITY: String = "calamity"
 
@@ -88,7 +90,8 @@ func _init(
 	enemies.scale_types(
 		difficulty.multiplier(DifficultySettings.ENEMY_HP),
 		difficulty.multiplier(DifficultySettings.ENEMY_DAMAGE),
-		difficulty.multiplier(DifficultySettings.ENEMY_SPEED)
+		difficulty.multiplier(DifficultySettings.ENEMY_SPEED),
+		_section(balance, "curves").get(ENEMY_SPEED_CURVE, {})
 	)
 	damage_scale = difficulty.multiplier(DifficultySettings.ENEMY_DAMAGE)
 	enemies.abilities.damage_scale = damage_scale

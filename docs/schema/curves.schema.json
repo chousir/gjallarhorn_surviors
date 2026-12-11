@@ -52,6 +52,12 @@
 							"x-impact": "hyperbolic 的 cap 是移速加成的極限（2.0 = +200%）。",
 							"$ref": "#/definitions/curve"
 						},
+						"enemy_speed": {
+							"description": "怪物移速（m/s，乘完難度滑桿的敵人速度倍率之後）過的曲線；沒有這個鍵 = 不限。",
+							"x-spec": "SX-50、M-45",
+							"x-impact": "soft_cap 的 threshold 以下不變（預設 6.5：地圖 1～2 最快的超速怪 5.6、金袋侏儒 6.5 都不受影響），超過的部分遞減、趨近 cap（m/s）。調低 cap，滑桿全開時超速怪比較追得上。",
+							"$ref": "#/definitions/curve"
+						},
 						"exp_level": {
 							"description": "經驗等級差：結算經驗 × max(floor, base^(Base 等級 − 怪物等級))。enabled = false 時不打折。",
 							"x-spec": "SX-32",

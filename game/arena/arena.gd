@@ -97,6 +97,8 @@ var pet_view: PetView = null
 var threat_view: ThreatView
 ## 頭目連續技的起手預告（頭頂符文）。
 var tell_view: BossTellView
+## 死後泥坑的灰盒（這張地圖沒有灰泥爬行者時 null）。
+var mud_view: MudPoolView = null
 ## 靈異礦車（地圖有 hazards.ghost_carts 時；否則 null）。
 var cart_view: GhostCartView = null
 ## 局部濃霧的畫面（地圖有 hazards.fog_patches 時；否則 null）。
@@ -284,6 +286,11 @@ func _ready() -> void:
 	tell_view.name = "BossTells"
 	add_child(tell_view)
 	tell_view.setup(battle)
+	if battle.death_fire != null and battle.death_fire.mud != null:
+		mud_view = MudPoolView.new()
+		mud_view.name = "MudPools"
+		add_child(mud_view)
+		mud_view.setup(battle.death_fire.mud)
 	if battle.map_hazards != null and battle.map_hazards.carts != null:
 		cart_view = GhostCartView.new()
 		cart_view.name = "GhostCarts"
@@ -572,6 +579,8 @@ func _process(frame_delta: float) -> void:
 		pet_view.sync(delta)
 	threat_view.sync()
 	tell_view.sync()
+	if mud_view != null:
+		mud_view.sync()
 	if cart_view != null:
 		cart_view.sync(delta)
 	if fog_view != null:

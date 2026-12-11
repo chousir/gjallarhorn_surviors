@@ -35,6 +35,9 @@ const KNOWN_GAPS: Dictionary[String, String] = {
 	# 冷卻時被打中（hit_kinds 的 /cd）；灰燼巨像這次全閃掉，拿掉。招式沒改。
 	"mini_pyre_ravager/avoid": "WP6H.5",
 	"mini_ember_priest/avoid": "WP6H.5",
+	# 超速怪、灰泥泥坑、擊退每步上限 0.4（SX-50）之後對戰前那段遊玩的走向又不同：灰燼巨像 4 次中 1 次，
+	# 也是閃避還在冷卻時被打中（circle/cd）；三隻超速怪改回舊速度時是 6 次中 1 次，不是單一原因。招式沒改。
+	"mini_ash_colossus/avoid": "WP6H.5",
 	# 同一次範本調整之後武器流派打不倒厄斯克（28 秒陣亡、6 次預警中了 2 次）；6P.3 的新基準之後由 6H.5 重量。
 	"boss_esk/survive": "WP6H.5",
 	"boss_esk/avoid": "WP6H.5",

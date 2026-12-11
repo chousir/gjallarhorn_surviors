@@ -200,6 +200,25 @@
 					"type": "integer", "minimum": 1, "maximum": 6
 				}
 			}
+		},
+		"mud_pool": {
+			"description": "死後泥坑（特性 mud_death_pool）的灰盒：貼地的深色圓盤，最後 fade_time 秒淡出。",
+			"x-spec": "SX-50",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["color", "alpha", "fade_time"],
+			"properties": {
+				"color": {"$ref": "#/definitions/color", "description": "泥坑的顏色。"},
+				"alpha": {
+					"description": "泥坑的不透明度。",
+					"type": "number", "minimum": 0, "maximum": 1
+				},
+				"fade_time": {
+					"description": "消失前淡出的秒數。",
+					"x-unit": "秒",
+					"type": "number", "minimum": 0, "maximum": 5
+				}
+			}
 		}
 	}
 }

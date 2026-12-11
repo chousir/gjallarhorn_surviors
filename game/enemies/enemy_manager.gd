@@ -21,7 +21,8 @@ extends RefCounted
 ## 因此在兩次 step 之間，索引是穩定的，空間雜湊格也與位置一致，可供技能查詢。
 ## 新生成的怪在第一次 step 決定方向、進入空間雜湊格，第二次 step 才開始移動。
 ## 移動方式（追擊以外）與技能在 abilities（EnemyAbilities）。
-## 地形特性（MapHazards.attach 給 puddles、fog；沒有時 null）：puddle_haste 的怪在水坑裡、fog_veil 的怪
+## 地形特性（MapHazards.attach 給 puddles、fog；沒有時 null）：puddle_haste 的怪在水坑裡（含算水坑的
+## 死後泥坑 mud_pools）、fog_veil 的怪
 ## 在霧裡（FogPatches.covers）時，追擊的速度乘上各自的 speed_multiplier（只乘追擊，招式的移動指令不乘），
 ## fog_veil 在霧裡另外記在 veiled（EnemyView 畫成半透明）。只查有這兩個特性的種類。
 ## 顯示由 EnemyView 讀取本物件；本物件不依賴場景樹，可在 headless 測試中直接使用。
@@ -143,6 +144,9 @@ var map: ArenaMap
 ## 地形特性用的水坑與霧（MapHazards.attach；頭目對戰暫停時水坑是 null）。
 var puddles: Puddles = null
 var fog: FogPatches = null
+## 死後的泥坑（DeathFire.from_roster 給；沒有時 null）：算水坑的那幾灘也讓 puddle_haste 的怪提速。
+## 倒數在 step 推進。
+var mud_pools: MudPools = null
 ## 每隻：fog_veil 的怪這一步在霧裡（1）。
 var veiled: PackedByteArray = []
 ## 異常狀態、移動方式與技能（同索引、同容量）。
@@ -327,11 +331,19 @@ func command(index: int, velocity: Vector2, duration: float) -> void:
 
 
 ## 難度倍率（S1.8-02）：所有種類的 HP、傷害、移速乘上倍率。建立後、生成任何怪之前呼叫一次。
-func scale_types(hp_multiplier: float, damage_multiplier: float, speed_multiplier: float) -> void:
+## speed_curve：移速乘完倍率後再過的曲線（平衡區段 curves.enemy_speed，SX-50；空的 = 不限）。
+func scale_types(
+	hp_multiplier: float,
+	damage_multiplier: float,
+	speed_multiplier: float,
+	speed_curve: Dictionary = {}
+) -> void:
 	for type_index: int in type_ids.size():
 		type_max_hp[type_index] *= hp_multiplier
 		type_damage[type_index] *= damage_multiplier
 		type_speed[type_index] *= speed_multiplier
+		if not speed_curve.is_empty():
+			type_speed[type_index] = Curves.apply(speed_curve, type_speed[type_index])
 
 
 func _reset_recycle(index: int) -> void:
@@ -464,6 +476,8 @@ func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 	if delta <= 0.0:
 		return
 	var started: int = Time.get_ticks_usec()
+	if mud_pools != null:
+		mud_pools.step(delta)
 	flow.advance(player_position, delta)
 	var after_flow: int = Time.get_ticks_usec()
 	_resolve_pairs(delta)
@@ -604,7 +618,7 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 	var shooters: PackedInt32Array = abilities.type_shot_slot
 	var walls: PackedByteArray = abilities.type_wall
 	var chase_scale: float = speed_scale
-	var terrain_on: bool = _any_terrain and (puddles != null or fog != null)
+	var terrain_on: bool = _any_terrain and (puddles != null or fog != null or mud_pools != null)
 	for i: int in count:
 		var velocity: Vector2 = _desired[i]
 		var knock: Vector2 = Vector2.ZERO
@@ -721,7 +735,13 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 func _terrain_factor(i: int, type_index: int, position: Vector2) -> float:
 	var terrain: int = type_terrain[type_index]
 	var factor: float = 1.0
-	if (terrain & TERRAIN_PUDDLE) != 0 and puddles != null and puddles.contains(position):
+	if (
+		(terrain & TERRAIN_PUDDLE) != 0
+		and (
+			(puddles != null and puddles.contains(position))
+			or (mud_pools != null and mud_pools.in_puddle(position))
+		)
+	):
 		factor *= type_puddle_haste[type_index]
 	var in_fog: bool = (terrain & TERRAIN_FOG) != 0 and fog != null and fog.covers(position)
 	if in_fog:

@@ -95,12 +95,13 @@ static func free_spot(battle: Battle, angle: float, distance: float, radius: flo
 	return Vector2.INF
 
 
-## 清掉場上所有的怪、頭目、預警範圍、敵方投射物與玩家身上的異常狀態（持續傷害不會在清場後繼續扣）。
+## 清掉場上所有的怪、頭目、預警範圍、敵方投射物、泥坑與玩家身上的異常狀態（持續傷害不會在清場後繼續扣）。
 static func clear(battle: Battle) -> void:
 	battle.enemies.clear()
 	battle.director.bosses.clear()
 	battle.hazards.clear()
 	battle.hostile.clear()
+	DeathFire.clear_ground(battle)
 	battle.player_statuses.clear()
 
 

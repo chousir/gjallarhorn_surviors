@@ -55,13 +55,14 @@ func finish(battle: Battle) -> void:
 	battle.run.cleared = true
 
 
-## 清場：怪物、頭目控制器、預警範圍、敵方投射物、招式留下的霧與追擊礦車；地圖危險暫停。
+## 清場：怪物、頭目控制器、預警範圍、敵方投射物、死後的泥坑、招式留下的霧與追擊礦車；地圖危險暫停。
 static func clear_field(battle: Battle) -> void:
 	battle.enemies.clear()
 	if battle.director != null:
 		battle.director.bosses.clear()
 	battle.hazards.clear()
 	battle.hostile.clear()
+	DeathFire.clear_ground(battle)
 	if battle.map_hazards != null:
 		battle.map_hazards.clear_monster_effects()
 		battle.map_hazards.set_paused(battle, true)
