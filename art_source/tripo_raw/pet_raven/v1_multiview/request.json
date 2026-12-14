@@ -1,0 +1,28 @@
+{
+  "id": "pet_raven",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T09:55:38Z",
+  "idempotency_key": "pet_raven-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/pet/pet_raven_sheet_v1.jpeg",
+  "task_id": "01a273fa-ad12-727d-97f5-47ad264a64e6",
+  "model_id": "01a273fd-cabc-73af-b2f1-288c8ef99d51",
+  "export_task_id": "01a2740b-c594-71f1-aff1-f4521d2b086a",
+  "export_id": "01a2740c-0b6c-7295-a4a7-ddb68bba4654",
+  "reference_credits": 40,
+  "note": "第 2 批寵物本體：幼渡鴉"
+}

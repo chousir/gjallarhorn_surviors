@@ -1,0 +1,28 @@
+{
+  "id": "pet_goat",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T09:55:42Z",
+  "idempotency_key": "pet_goat-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/pet/pet_goat_sheet_v1.jpeg",
+  "task_id": "01a273fa-b8b1-7682-a346-fc7e7eae0c17",
+  "model_id": "01a273fd-94ec-7161-a89b-40f4950fc371",
+  "export_task_id": "01a2740b-c9ec-720e-a10b-cef36746675e",
+  "export_id": "01a2740c-0681-75dc-b4bb-c08bc9b7bd22",
+  "reference_credits": 40,
+  "note": "第 2 批寵物本體：小山羊"
+}

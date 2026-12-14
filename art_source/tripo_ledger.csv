@@ -21,4 +21,8 @@ date,idempotency_key,tool,task_id,model_id,reference_credits,balance_before,bala
 2026-12-14,npc_smith-gen-mv-v1,tripo_multiview_to_model,01a27341-6500-7a5c-ba9b-1d8b266e5af3,01a27343-e8a1-7c25-ba98-a973e3b4d58b,55,,,第 1 批主城 NPC：符文鐵匠・辛德里（hd v3.1-20260211 det/det pbr delight）
 2026-12-14,npc_skald-gen-mv-v1,tripo_multiview_to_model,01a27352-60ce-7e7e-a271-728e95a3fd80,01a27353-f14d-746e-8c74-032abf0c2fdb,55,,,第 1 批主城 NPC：吟遊史官・布拉吉（hd v3.1-20260211 det/det pbr delight）
 2026-12-14,npc_beastmaster-gen-mv-v1,tripo_multiview_to_model,01a27352-67d6-7430-823f-de8b62a6f0b0,01a27354-dc81-7624-9779-050090546a68,55,,,第 1 批主城 NPC：馴獸師・艾拉（hd v3.1-20260211 det/det pbr delight；方案 A front/back/right）
-2026-12-14,npc_beastmaster_wolf-gen-mv-v1,tripo_multiview_to_model,01a27352-6cfc-7730-82b2-9e540b836f41,01a27353-c3cc-72d9-94b4-db56f52b7fdf,40,,,第 1 批主城 NPC 夥伴：馴獸師的灰狼（hd v3.1-20260211 tex=det geo=std pbr delight；本批 6 件參考合計 315）
+2026-12-14,npc_beastmaster_wolf-gen-mv-v1,tripo_multiview_to_model,01a27352-6cfc-7730-82b2-9e540b836f41,01a27353-c3cc-72d9-94b4-db56f52b7fdf,40,,2315,第 1 批主城 NPC 夥伴：馴獸師的灰狼（hd v3.1-20260211 tex=det geo=std pbr delight；本批 6 件實扣合計 315，全數通過）
+2026-12-14,pet_raven-gen-mv-v1,tripo_multiview_to_model,01a273fa-ad12-727d-97f5-47ad264a64e6,01a273fd-cabc-73af-b2f1-288c8ef99d51,40,2315,,第 2 批寵物本體：幼渡鴉（hd v3.1-20260211 tex=det geo=std pbr delight）
+2026-12-14,pet_wolf-gen-mv-v1,tripo_multiview_to_model,01a273fa-b1f8-752e-94ed-4db093f5a018,01a273fd-71e6-7b31-880f-8f4843dda68f,40,,,第 2 批寵物本體：幼狼（hd v3.1-20260211 tex=det geo=std pbr delight）
+2026-12-14,pet_goat-gen-mv-v1,tripo_multiview_to_model,01a273fa-b8b1-7682-a346-fc7e7eae0c17,01a273fd-94ec-7161-a89b-40f4950fc371,40,,,第 2 批寵物本體：小山羊（hd v3.1-20260211 tex=det geo=std pbr delight）
+2026-12-14,pet_squirrel-gen-mv-v1,tripo_multiview_to_model,01a27408-dbfb-7857-9d1c-da9a0fb2e002,01a2740a-dde2-772d-8558-a861248ce6cf,40,,,第 2 批寵物本體：松鼠信使（hd v3.1-20260211 tex=det geo=std pbr delight；本批 4 件參考合計 160，待回報實餘）
