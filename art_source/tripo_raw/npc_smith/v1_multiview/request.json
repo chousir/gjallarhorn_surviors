@@ -1,0 +1,28 @@
+{
+  "id": "npc_smith",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T06:33:16Z",
+  "idempotency_key": "npc_smith-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/npc/npc_smith_sheet_v1.jpeg",
+  "task_id": "01a27341-6500-7a5c-ba9b-1d8b266e5af3",
+  "model_id": "01a27343-e8a1-7c25-ba98-a973e3b4d58b",
+  "export_task_id": "01a27350-a710-75c2-a238-c383efa0e2fd",
+  "export_id": "01a27351-0a69-7ec9-83ab-47f3b00610ad",
+  "reference_credits": 55,
+  "note": "第 1 批主城 NPC：符文鐵匠・辛德里"
+}

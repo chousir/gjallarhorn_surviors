@@ -1,0 +1,29 @@
+{
+  "id": "npc_beastmaster",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "back",
+    "right"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T06:51:50Z",
+  "idempotency_key": "npc_beastmaster-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/npc/npc_beastmaster_sheet_a_v1.jpeg",
+  "task_id": "01a27352-67d6-7430-823f-de8b62a6f0b0",
+  "model_id": "01a27354-dc81-7624-9779-050090546a68",
+  "export_task_id": "01a2735b-a4f2-7a8a-ace3-82a6c216a7a9",
+  "export_id": "01a2735c-293c-7d95-83c8-18fda4d10d2e",
+  "reference_credits": 55,
+  "note": "第 1 批主城 NPC：馴獸師・艾拉（方案 A：A 正面 + B 背面 + B 側面水平翻轉為 right）",
+  "source_sheet_b": "art_source/ref3d/npc/npc_beastmaster_sheet_b_v1.jpeg"
+}
