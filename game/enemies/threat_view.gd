@@ -324,9 +324,10 @@ func _sync_braziers() -> void:
 		_bowls[k].position = Vector3(point.x, BRAZIER_BOWL.z * 0.5, point.y)
 		_flames[k].position = Vector3(point.x, BRAZIER_BOWL.z + FLAME_SIZE.y * 0.5, point.y)
 		_flames[k].visible = lit
-		_brazier_rings[k].visible = not lit
+		# 鎖住時點不了，點燃圈不畫。
+		_brazier_rings[k].visible = not lit and not events.braziers_locked()
 		var ratio: float = clampf(events.brazier_progress[k] / needed, 0.0, 1.0)
-		_brazier_fills[k].visible = not lit and ratio > 0.0
+		_brazier_fills[k].visible = _brazier_rings[k].visible and ratio > 0.0
 		if lit:
 			continue
 		_brazier_rings[k].position = Vector3(point.x, AREA_HEIGHT, point.y)

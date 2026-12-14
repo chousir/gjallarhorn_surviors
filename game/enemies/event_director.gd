@@ -21,10 +21,13 @@ extends RefCounted
 ##   秒內進度凍結，之後每秒倒退 decay_per_second × hold_time；退回 0 就沉寂（算失敗）。進行期間每秒在畫面外
 ##   多生 spawn_rate × 敵人數量倍率 隻。到時若有號角還在場上、或火盆的菁英還活著（高張力互斥），每秒再試；
 ##   再試會碰到頭目登場前後或下一次號角時，這一次就放棄（不累積）。
-## - 火山黑日（古代火盆，SX-42）：brazier.first_time 起每 interval 秒 ÷ 事件倍率，在玩家移動方向前方
-##   fan_deg 的扇形、distance_min～max 處放一座未點燃的火盆（每局最多 max_count 座），lifetime 秒沒點燃
-##   就熄滅。在 light_radius 圈內累計 light_time 秒（進出不歸零）點燃，在 elite_distance_min～max 外
-##   生一隻菁英（HP 再 × elite_hp_multiplier）。玩家在未點燃的火盆 dim_radius 內時天色變暗（darkness_target）。
+## - 火山黑日（古代火盆，SX-42、M-47）：第一步（戰利品開啟時）用 BrazierLayout 在全圖放 brazier.count 座
+##   （兩兩 ≥ min_spacing、離出生點 ≥ spawn_distance；放不下逐步放寬到 spacing_floor），用自己的亂數，不會熄滅。
+##   在 light_radius 圈內累計 light_time 秒（進出不歸零）點燃，在 elite_distance_min～max 外生一隻火盆菁英
+##   （HP 再 × elite_hp_multiplier）。菁英活著時其他火盆鎖住（不累計），災主登場後沒點的也鎖住。
+##   菁英倒下（或生不出來）時在牠的位置必掉一樣東西：reward_gear_share 的機率是 reward_min_quality 以上的
+##   永久裝備（沒有裝備掉落時改掉礦），否則一塊 reward_ore；再直升 instant_levels 級（每級照樣回血、
+##   總傷成長，開升級三選一）。玩家在未點燃的火盆 dim_radius 內時天色變暗（darkness_target；災主戰中不暗）。
 ## - 熔角銘文殘碑（SX-43）：只在 Arena 打開時（arm_inscription：有登入角色、地圖在 inscription.maps、帳號紀錄
 ##   未滿 record_cap）每局放一塊：inscription.first_time 起，落點同火盆（pick_ahead，避開軌道）。在 radius
 ##   圈內累計 read_time 秒（進出不歸零）就讀完，公告 inscription_read（id 是讀完後的塊數）；寫紀錄與存檔由
@@ -44,7 +47,7 @@ const KIND_DEFENSE_FAIL: String = "defense_fail"
 const KIND_DEFENSE_APPEAR: String = "defense_appear"
 const KIND_BRAZIER_APPEAR: String = "brazier_appear"
 const KIND_BRAZIER_LIT: String = "brazier_lit"
-const KIND_BRAZIER_OUT: String = "brazier_out"
+const KIND_BRAZIER_CLEARED: String = "brazier_cleared"
 const KIND_INSCRIPTION_APPEAR: String = "inscription_appear"
 const KIND_INSCRIPTION_READ: String = "inscription_read"
 ## events.min_gap 沒寫時：兩個事件之間至少隔幾秒。
@@ -56,6 +59,7 @@ const DEFENSE_ATTEMPTS: int = 16
 const ELITE_ATTEMPTS: int = 8
 ## 號角亂數的種子差（和世界亂數的種子錯開）。
 const HORN_SEED_OFFSET: int = 70019
+const BRAZIER_SEED_OFFSET: int = 70051
 ## 被擋住或放不下時，幾秒後再試。
 const RETRY_DELAY: float = 1.0
 
@@ -100,15 +104,22 @@ var last_shockwave_at: Vector2 = Vector2.ZERO
 var brazier_points: PackedVector2Array = []
 var brazier_lit: PackedByteArray = []
 var brazier_progress: PackedFloat32Array = []
-var brazier_deadline: PackedFloat32Array = []
-var next_brazier_at: float = INF
+## 每座的菁英打完了沒（打完的圖示移除）。
+var brazier_cleared: PackedByteArray = []
+## 開局要不要放火盆（情境與測試在第一步之前設成 false 就不放；之後用 clear_braziers）。
+var braziers_enabled: bool = true
 ## 累計：放了幾座、點燃幾座、熄滅幾座；火盆生出的菁英數。
 var braziers_placed: int = 0
 var braziers_lit: int = 0
-var braziers_out: int = 0
 var brazier_elites: int = 0
-## 最近一隻火盆菁英的 uid（0 = 沒有；牠活著時不插號角）。
+## 打完菁英、給了獎勵的座數；直升的等級合計。
+var braziers_cleared: int = 0
+var brazier_levels: int = 0
+## 現在這隻火盆菁英的 uid 與牠的火盆（0／−1 = 沒有；同時只會有一隻，牠活著時其他火盆鎖住、不插號角）。
 var brazier_elite_uid: int = 0
+var brazier_elite_of: int = -1
+## 災主登場後沒點的火盆鎖住。
+var braziers_halted: bool = false
 ## 熔角銘文殘碑：是否要放（arm_inscription）、是否在場上、位置、已讀的秒數、讀完了沒有、
 ## 開局時帳號已有的塊數、下一次嘗試放置的時間。
 var inscription_armed: bool = false
@@ -128,6 +139,10 @@ var _brazier: Dictionary = {}
 var _inscription: Dictionary = {}
 var _inscription_rng: Rng
 var _horn_rng: Rng
+var _brazier_rng: Rng
+var _braziers_done_placing: bool = false
+## 火盆菁英最後的位置（倒下那一步已經被移除時用）。
+var _brazier_elite_at: Vector2 = Vector2.INF
 var _defense_backlog: float = 0.0
 var _last_event_at: float = -INF
 var _min_gap: float = DEFAULT_MIN_GAP
@@ -150,8 +165,8 @@ func _init(config: Dictionary, director: SpawnDirector, seed_value: int = 0) -> 
 	_global_gap = float(config.get("global_gap", 0.0))
 	next_siege_at = float(_siege.get("first_time", INF))
 	next_squad_at = float(_squad.get("first_time", INF))
-	next_brazier_at = float(_brazier.get("first_time", INF))
 	_horn_rng = Rng.new(seed_value + HORN_SEED_OFFSET)
+	_brazier_rng = Rng.new(seed_value + BRAZIER_SEED_OFFSET)
 	_horn_segments = EventSchedule.safe_segments(
 		director.boss_times(), director.calamity_time(), float(_defense.get("boss_clearance", 0.0))
 	)
@@ -192,8 +207,12 @@ func step(battle: Battle, delta: float, view: ViewFrame) -> void:
 	_step_siege(battle, director, now, view)
 	if defense_active:
 		_step_defense(battle, director, delta, now, view)
+	if not _braziers_done_placing and battle.loot_enabled:
+		place_braziers(battle)
+	if brazier_elite_uid != 0:
+		_check_brazier_elite(battle)
 	if not brazier_points.is_empty():
-		_step_braziers(battle, director, delta, now, view)
+		_step_braziers(battle, director, delta, view)
 	if inscription_armed:
 		step_inscription(battle, delta)
 	if not battle.loot_enabled:
@@ -210,17 +229,17 @@ func step(battle: Battle, delta: float, view: ViewFrame) -> void:
 			_next_horn()
 		else:
 			_retry_horn(now)
-	if now >= next_brazier_at:
-		if braziers_placed >= int(_brazier.get("max_count", 0)):
-			next_brazier_at = INF
-			return
-		if _place_brazier(battle, director):
-			next_brazier_at = now + _interval(battle, _brazier, director)
-		else:
-			next_brazier_at = now + 1.0
 
 
-## 停掉所有事件（災主戰）：預告中的圍攻潮取消、號角收起（不算成敗）、未點燃的火盆熄滅，之後不再發動。
+## 災主戰中：殘碑照常，火盆菁英倒下照樣給獎勵（沒點的火盆鎖住）。SpawnDirector 在災主戰中呼叫。
+func step_halted(battle: Battle, delta: float) -> void:
+	if inscription_armed:
+		step_inscription(battle, delta)
+	if brazier_elite_uid != 0:
+		_check_brazier_elite(battle)
+
+
+## 停掉所有事件（災主戰）：預告中的圍攻潮取消、號角收起（不算成敗）、沒點的火盆鎖住，之後不再發動。
 func halt() -> void:
 	warning_active = false
 	defense_active = false
@@ -228,10 +247,29 @@ func halt() -> void:
 	next_siege_at = INF
 	next_squad_at = INF
 	next_defense_at = INF
-	next_brazier_at = INF
-	for k: int in range(brazier_points.size() - 1, -1, -1):
-		if brazier_lit[k] == 0:
-			_remove_brazier(k)
+	braziers_halted = true
+
+
+## 拿掉全部火盆、之後不再放（情境與測試用；現在的火盆菁英照樣是一般菁英）。
+func clear_braziers() -> void:
+	brazier_points.clear()
+	brazier_lit.clear()
+	brazier_progress.clear()
+	brazier_cleared.clear()
+	brazier_elite_uid = 0
+	brazier_elite_of = -1
+	braziers_enabled = false
+	_braziers_done_placing = true
+
+
+## 沒點的火盆現在是否鎖住（有火盆菁英活著、或災主戰）。
+func braziers_locked() -> bool:
+	return braziers_halted or brazier_elite_uid != 0
+
+
+## 火盆的圖示要不要畫（沒點的，或點了但菁英還沒打完的）。
+func brazier_marked(k: int) -> bool:
+	return brazier_cleared[k] == 0
 
 
 ## 這一局要放一塊殘碑（Arena 判斷過 wants_inscription 才呼叫）。recorded：帳號已有的塊數；seed_value：放置用的亂數種子。
@@ -265,6 +303,8 @@ func inscription_config() -> Dictionary:
 
 ## 天色該暗多少（0～1）：玩家在未點燃的火盆 dim_radius 內時 1，否則 0。Arena 依此漸變光照。
 func darkness_target(player: Vector2) -> float:
+	if braziers_halted:
+		return 0.0
 	var radius: float = float(_brazier.get("dim_radius", 0.0))
 	for k: int in brazier_points.size():
 		if brazier_lit[k] == 0 and brazier_points[k].distance_to(player) <= radius:
@@ -413,7 +453,7 @@ func _retry_horn(now: float) -> void:
 	_next_horn()
 
 
-## 最近一隻火盆菁英還活著。
+## 現在的火盆菁英還活著。
 func _brazier_elite_alive(battle: Battle) -> bool:
 	if brazier_elite_uid <= 0:
 		return false
@@ -498,32 +538,29 @@ func _shockwave(battle: Battle) -> void:
 	last_shockwave_at = defense_center
 
 
-## 放一座火盆；找不到位置時回傳 false（下一秒再試）。
-func _place_brazier(battle: Battle, director: SpawnDirector) -> bool:
-	var point: Vector2 = pick_ahead(
-		battle,
-		deg_to_rad(float(_brazier.get("fan_deg", 360.0))) * 0.5,
-		float(_brazier.get("distance_min", 0.0)),
-		float(_brazier.get("distance_max", 0.0)),
-		float(_brazier.get("clearance", 1.0))
-	)
-	if not point.is_finite():
-		return false
-	brazier_points.append(point)
-	brazier_lit.append(0)
-	brazier_progress.append(0.0)
-	brazier_deadline.append(director.elapsed + float(_brazier.get("lifetime", 0.0)))
-	braziers_placed += 1
-	director.announce(KIND_BRAZIER_APPEAR, KIND_BRAZIER_APPEAR)
-	return true
+## 開局放火盆（見檔頭；第一步呼叫，之後不再放）。落點規則在 BrazierLayout.spot_ok（閘門共用）。
+func place_braziers(battle: Battle) -> void:
+	_braziers_done_placing = true
+	if not braziers_enabled or _brazier.is_empty():
+		return
+	var points: PackedVector2Array = BrazierLayout.layout(battle.map, _brazier, _brazier_rng)
+	for point: Vector2 in points:
+		brazier_points.append(point)
+		brazier_lit.append(0)
+		brazier_progress.append(0.0)
+		brazier_cleared.append(0)
+	braziers_placed = points.size()
+	if not points.is_empty():
+		var director: SpawnDirector = _director.get_ref()
+		director.announce(KIND_BRAZIER_APPEAR, str(points.size()))
 
 
-func _step_braziers(
-	battle: Battle, director: SpawnDirector, delta: float, now: float, view: ViewFrame
-) -> void:
+func _step_braziers(battle: Battle, director: SpawnDirector, delta: float, view: ViewFrame) -> void:
+	if braziers_locked():
+		return
 	var radius: float = float(_brazier.get("light_radius", 0.0))
 	var needed: float = float(_brazier.get("light_time", 0.0))
-	for k: int in range(brazier_points.size() - 1, -1, -1):
+	for k: int in brazier_points.size():
 		if brazier_lit[k] != 0:
 			continue
 		if battle.motor.position.distance_to(brazier_points[k]) <= radius:
@@ -531,18 +568,61 @@ func _step_braziers(
 		if brazier_progress[k] >= needed:
 			brazier_lit[k] = 1
 			braziers_lit += 1
-			_brazier_elite(battle, director, view, brazier_points[k])
+			brazier_elite_of = k
 			director.announce(KIND_BRAZIER_LIT, KIND_BRAZIER_LIT)
-		elif now >= brazier_deadline[k]:
-			_remove_brazier(k)
-			braziers_out += 1
-			director.announce(KIND_BRAZIER_OUT, KIND_BRAZIER_OUT)
+			if not _brazier_elite(battle, director, view, brazier_points[k]):
+				_brazier_reward(battle, brazier_points[k])
+			return
+
+
+## 火盆菁英倒下了沒有：死掉的怪要到下一步的 EnemyManager.step 才移除，而這裡在它之前，
+## 所以 HP 歸零的那隻還在陣列裡（倒下 → 給獎勵）。整批清掉（災主勝利清場）時不在陣列裡：不給，只放掉牠。
+func _check_brazier_elite(battle: Battle) -> void:
+	var enemies: EnemyManager = battle.enemies
+	for index: int in enemies.count:
+		if enemies.uids[index] != brazier_elite_uid:
+			continue
+		_brazier_elite_at = enemies.positions[index]
+		if enemies.hp[index] <= 0.0:
+			_brazier_reward(battle, _brazier_elite_at)
+		return
+	brazier_elite_uid = 0
+	brazier_elite_of = -1
+
+
+## 火盆菁英的獎勵（見檔頭），at：掉落的位置。
+func _brazier_reward(battle: Battle, at: Vector2) -> void:
+	if brazier_elite_of >= 0 and brazier_elite_of < brazier_cleared.size():
+		brazier_cleared[brazier_elite_of] = 1
+	brazier_elite_uid = 0
+	brazier_elite_of = -1
+	braziers_cleared += 1
+	var drop: Dictionary = {}
+	var gear_share: float = float(_brazier.get("reward_gear_share", 0.0))
+	if battle.gear_drops != null and battle.gear_rng.chance(gear_share):
+		var item: Dictionary = battle.gear_drops.roll_item(
+			int(_brazier.get("reward_min_quality", 0)), false, battle.stats.bonus(StatIds.DISCOVERY)
+		)
+		if not item.is_empty():
+			drop = {GearDrops.KEY_KIND: GearDrops.KIND_GEAR, GearDrops.KEY_ITEM: item}
+	var ore: String = str(_brazier.get("reward_ore", ""))
+	if drop.is_empty() and not ore.is_empty():
+		drop = GearDrops.ore_drop(ore)
+	if not drop.is_empty():
+		battle.drop_field.drop(at, drop, battle.map, battle.gear_rng)
+	var levels: int = battle.run.grant_instant_levels(int(_brazier.get("instant_levels", 0)))
+	brazier_levels += levels
+	if battle.draft_enabled:
+		battle.pending_levels += levels
+	var director: SpawnDirector = _director.get_ref()
+	director.announce(KIND_BRAZIER_CLEARED, str(levels))
 
 
 ## 點燃後的菁英：在火盆外 elite_distance_min～max 的環上找空地（找不到就生在畫面外），HP × elite_hp_multiplier。
+## 生不出來時回傳 false。
 func _brazier_elite(
 	battle: Battle, director: SpawnDirector, view: ViewFrame, center: Vector2
-) -> void:
+) -> bool:
 	var enemies: EnemyManager = battle.enemies
 	var index: int = EnemyManager.NONE
 	for attempt: int in ELITE_ATTEMPTS:
@@ -562,12 +642,14 @@ func _brazier_elite(
 	if index == EnemyManager.NONE:
 		index = director.spawn_elite(battle, view, Vector2.INF)
 	if index == EnemyManager.NONE:
-		return
+		return false
 	var multiplier: float = float(_brazier.get("elite_hp_multiplier", 1.0))
 	enemies.hp[index] *= multiplier
 	enemies.hp_scales[index] *= multiplier
 	brazier_elites += 1
 	brazier_elite_uid = enemies.uids[index]
+	_brazier_elite_at = enemies.positions[index]
+	return true
 
 
 ## 殘碑的放置與解讀（災主戰中其他事件停了，殘碑照常；SpawnDirector 另外呼叫）。
@@ -606,13 +688,6 @@ func step_inscription(battle: Battle, delta: float) -> void:
 		director.announce(KIND_INSCRIPTION_READ, str(total))
 
 
-func _remove_brazier(k: int) -> void:
-	brazier_points.remove_at(k)
-	brazier_lit.remove_at(k)
-	brazier_progress.remove_at(k)
-	brazier_deadline.remove_at(k)
-
-
 ## 玩家移動方向（facing）前方、半角 half_angle 的扇形裡，距離 distance_min～max 的空地：在地圖內留 clearance、
 ## 不壓障礙物、走得到，也不在礦車軌道上。找不到時回傳 Vector2.INF。rng 沒給時用世界亂數。
 static func pick_ahead(
@@ -645,12 +720,7 @@ static func pick_ahead(
 static func _on_rails(battle: Battle, point: Vector2, clearance: float) -> bool:
 	if battle.map_hazards == null or battle.map_hazards.carts == null:
 		return false
-	var network: RailNetwork = battle.map_hazards.carts.network
-	var reach: float = clearance + network.tile_size * 0.5
-	for offset: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-		if network.has(network.cell_of(point + offset * reach)):
-			return true
-	return false
+	return BrazierLayout.on_rails(battle.map_hazards.carts.network, point, clearance)
 
 
 ## 菁英小隊要等到：不在頭目登場前後、沒有別的事件進行中（號角或圍攻潮預告）、離上一個事件與下一波

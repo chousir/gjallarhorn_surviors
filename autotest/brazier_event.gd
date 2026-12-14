@@ -1,9 +1,10 @@
 extends AutoTestScenario
-## brazier_event：536 火山黑日的古代火盆（SX-42）。跳到火盆出現的時間（圍攻潮、菁英小隊、號角、時間表上的頭目
-## 關掉）：火盆放在移動方向前方 18～28 公尺，畫面外時邊緣有橘紅箭頭、小地圖有標記；22 公尺內天色漸暗、
-## 玩家身上亮起燈 → 走進點燃圈累計 2 秒點燃 → 恢復光照、旁邊生一隻 HP ×1.5 的菁英。玩家無敵、照常攻擊。
+## brazier_event：536 火山黑日的古代火盆（SX-42、M-47.2）。圍攻潮、菁英小隊、號角、時間表上的頭目關掉：
+## 開局全圖放 6 座，小地圖與畫面邊緣是綠色標記；22 公尺內天色漸暗、玩家身上亮起燈 → 走進點燃圈累計 2 秒
+## 點燃 → 恢復光照、旁邊生一隻頭上有火冠的菁英（HP ×2.2），其他火盆鎖住（標記轉暗）→ 打倒牠：必掉一樣、
+## 直升 2 級、那座的標記移除。玩家無敵、照常攻擊。
 ## --map=deeps：尼達維勒深淵（室內：漸暗幅度另計，沿用原本的玩家光源）。
-## 截圖：火盆出現、漸暗中、點燃後菁英出現、光照恢復。
+## 截圖：開局的火盆與標記、漸暗中、點燃後的火冠菁英、打倒菁英後。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const MAPS: Dictionary[String, String] = {
@@ -38,22 +39,22 @@ func run() -> void:
 	events.next_defense_at = INF
 	var sun: DirectionalLight3D = _arena.get_node("Sun")
 	var bright: float = sun.light_energy
-	director.elapsed = events.next_brazier_at - 0.1
-	_battle.run.elapsed = director.elapsed
-	if not await _wait_until(func() -> bool: return events.brazier_points.size() > 0, "火盆出現"):
+	var count: int = int(events.brazier_config().get("count", 0))
+	if not await _wait_until(func() -> bool: return events.brazier_points.size() > 0, "火盆放好"):
 		return
-	var point: Vector2 = events.brazier_points[0]
-	var distance: float = point.distance_to(_battle.motor.position)
-	print("[brazier_event] 火盆在 %.1f 公尺外" % distance)
-	check(distance >= 18.0 - 0.5 and distance <= 28.0 + 0.5, "18～28 公尺（%.1f）" % distance)
-	check(_arena.hud.event_hud.banner_text == tr("UI_EVENT_BRAZIER_APPEAR"), "橫幅：火盆出現")
+	check_equal(events.brazier_points.size(), count, "開局放滿")
+	print("[brazier_event] 最近的間距 %.1f 公尺" % BrazierLayout.min_gap(events.brazier_points))
+	check(_kinds(director).has(EventDirector.KIND_BRAZIER_APPEAR), "公告：火盆散落各地")
+	var point: Vector2 = _nearest(events.brazier_points, _battle.motor.position)
+	var k: int = events.brazier_points.find(point)
 	await wait_frames(6)
 	var minimap: MinimapHud = _arena.hud.minimap
 	minimap.collect_markers()
-	check(minimap.brazier_points.size() == 1, "小地圖有火盆標記")
+	check_equal(minimap.brazier_points.size(), count, "小地圖有每一座的標記")
+	check(not minimap.brazier_dim.has(1), "還沒鎖住：都是亮綠")
 	var marker: ChestMarker = _arena.hud.chest_marker
-	print("[brazier_event] 邊緣箭頭 %d 個" % marker.brazier_tips.size())
-	await screenshot("01_brazier_appears")
+	check(marker.brazier_tips.size() > 0, "畫面邊緣有綠色箭頭（%d 個）" % marker.brazier_tips.size())
+	await screenshot("01_braziers_at_start")
 	# 走到火盆 15 公尺處（22 公尺內）等它暗下來。
 	_battle.motor.position = point + (_battle.motor.position - point).normalized() * 15.0
 	await wait_seconds(2.5)
@@ -66,12 +67,54 @@ func run() -> void:
 		return
 	check(director.elites_spawned == elites + 1, "點燃後生一隻菁英")
 	check(events.brazier_elites == 1, "火盆的菁英")
+	check(events.braziers_locked(), "菁英活著時其他火盆鎖住")
+	# 截圖與檢查期間不打牠（最後由情境直接打倒）。
+	_battle.combat_enabled = false
 	await wait_seconds(0.6)
-	await screenshot("03_lit_elite")
+	var enemy_view: EnemyView = _arena.get_node("%Enemies") as EnemyView
+	check(enemy_view != null and enemy_view.crown_index != EnemyManager.NONE, "菁英頭上有火冠")
+	var elite: int = _battle.enemies.index_of_uid(events.brazier_elite_uid)
+	if elite != EnemyManager.NONE:
+		_battle.motor.position = _battle.enemies.positions[elite] + Vector2(-4.0, 3.0)
+	await wait_seconds(0.3)
+	minimap.collect_markers()
+	check(not minimap.brazier_dim.has(0), "鎖住後標記都轉暗")
+	await screenshot("03_lit_elite_crown")
 	await wait_seconds(1.5)
 	check(_arena.darkness < 0.05, "點燃後恢復光照（%.2f）" % _arena.darkness)
 	check(absf(sun.light_energy - bright) < 0.01, "太陽亮度回到原本")
-	await screenshot("04_restored")
+	var level: int = _battle.run.level
+	var on_field: int = _battle.drop_field.count()
+	elite = _battle.enemies.index_of_uid(events.brazier_elite_uid)
+	if not check(elite != EnemyManager.NONE, "火盆菁英還在"):
+		return
+	_battle.enemies.hp[elite] = 0.0
+	if not await _wait_until(func() -> bool: return events.braziers_cleared > 0, "打倒火盆菁英"):
+		return
+	var levels: int = int(events.brazier_config().get("instant_levels", 0))
+	check_equal(_battle.run.level, level + levels, "直升 2 級")
+	check_equal(_battle.drop_field.count(), on_field + 1, "必掉一樣")
+	check(not events.brazier_marked(k), "那座的標記移除")
+	await wait_seconds(0.5)
+	minimap.collect_markers()
+	check_equal(minimap.brazier_points.size(), count - 1, "小地圖少一座")
+	check(not minimap.brazier_dim.has(1), "解鎖：其他的回到亮綠")
+	await screenshot("04_elite_cleared")
+
+
+static func _kinds(director: SpawnDirector) -> PackedStringArray:
+	var kinds: PackedStringArray = []
+	for entry: Dictionary in director.history:
+		kinds.append(str(entry["kind"]))
+	return kinds
+
+
+static func _nearest(points: PackedVector2Array, at: Vector2) -> Vector2:
+	var best: Vector2 = points[0]
+	for point: Vector2 in points:
+		if point.distance_squared_to(at) < best.distance_squared_to(at):
+			best = point
+	return best
 
 
 func _wait_until(condition: Callable, label: String) -> bool:

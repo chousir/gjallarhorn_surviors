@@ -92,7 +92,7 @@ func _depart() -> bool:
 	events.next_siege_at = INF
 	events.next_squad_at = INF
 	events.next_defense_at = INF
-	events.next_brazier_at = INF
+	events.clear_braziers()
 	director.elapsed = events.next_inscription_at - 0.1
 	_battle.run.elapsed = director.elapsed
 	if not await _wait_until(func() -> bool: return events.inscription_active, "殘碑出現"):

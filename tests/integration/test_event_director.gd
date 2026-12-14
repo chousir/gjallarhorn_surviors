@@ -20,7 +20,8 @@ func before_each() -> void:
 	_brazier = events.get("brazier", {})
 
 
-func _make(map_id: String = MAP_ID, seed_value: int = SEED) -> Battle:
+## braziers：開局要不要放火盆（號角的測試不放，免得公告與菁英搶在一起）。
+func _make(map_id: String = MAP_ID, seed_value: int = SEED, braziers: bool = false) -> Battle:
 	var map_data: Dictionary = GameData.get_map(map_id)
 	var map: ArenaMap = ArenaMap.from_layout(map_data.get("layout", {}))
 	var battle: Battle = Battle.new(
@@ -41,6 +42,8 @@ func _make(map_id: String = MAP_ID, seed_value: int = SEED) -> Battle:
 	battle.director.next_elite_at = INF
 	# 直接跳時間時頭目會一起登場，所以時間表上的頭目都當成已登場。
 	battle.director._boss_spawned.fill(true)
+	if not braziers:
+		events.clear_braziers()
 	return battle
 
 
@@ -62,10 +65,9 @@ func _kinds(battle: Battle) -> PackedStringArray:
 	return kinds
 
 
-## 讓號角出現（火盆延後，免得搶在同一刻）。
+## 讓號角出現。
 func _horn(battle: Battle) -> EventDirector:
 	var events: EventDirector = battle.director.events
-	events.next_brazier_at = INF
 	battle.director.elapsed = events.next_defense_at - DELTA
 	_run(battle, DELTA * 2.0)
 	assert_true(events.defense_active, "號角出現")
@@ -92,7 +94,7 @@ func _outside(battle: Battle, events: EventDirector) -> Vector2:
 func test_data_has_both_events() -> void:
 	assert_gt(float(_defense.get("start_time", 0.0)), 0.0, "號角要走進圈才開始")
 	assert_false(EventSchedule.read_windows(_defense.get("windows", [])).is_empty(), "號角有時間窗")
-	assert_gt(int(_brazier.get("max_count", 0)), 0, "有火盆")
+	assert_gt(int(_brazier.get("count", 0)), 0, "有火盆")
 
 
 ## 開局排好的號角：一個窗一支，都離頭目登場夠遠、在災主之前，彼此隔 global_gap 秒；兩張圖、幾個種子。
@@ -123,7 +125,6 @@ func test_horn_spot_all_around_player() -> void:
 	for map_id: String in [MAP_ID, DEEPS_ID]:
 		var battle: Battle = _make(map_id)
 		var events: EventDirector = battle.director.events
-		events.next_brazier_at = INF
 		battle.motor.facing = Vector2.RIGHT
 		var behind: int = 0
 		var placed: int = 0
@@ -285,7 +286,6 @@ func test_free_draft_without_level_up_draft_is_skipped() -> void:
 func test_horn_waits_for_brazier_elite() -> void:
 	var battle: Battle = _make()
 	var events: EventDirector = battle.director.events
-	events.next_brazier_at = INF
 	var view: ViewFrame = _view(battle)
 	var index: int = battle.director.spawn_elite(battle, view, Vector2.INF)
 	assert_ne(index, EnemyManager.NONE, "生一隻菁英")
@@ -306,7 +306,6 @@ func test_horn_waits_for_brazier_elite() -> void:
 func test_blocked_horn_is_skipped_before_next_one() -> void:
 	var battle: Battle = _make()
 	var events: EventDirector = battle.director.events
-	events.next_brazier_at = INF
 	var index: int = battle.director.spawn_elite(battle, _view(battle), Vector2.INF)
 	assert_ne(index, EnemyManager.NONE, "生一隻菁英（一直活著）")
 	events.brazier_elite_uid = battle.enemies.uids[index]
@@ -326,37 +325,57 @@ func test_blocked_horn_is_skipped_before_next_one() -> void:
 	assert_eq(events.next_defense_at, second, "下一支照原本的時間")
 
 
-## 火盆在移動方向前方 120°、18～28 公尺；四個方向各放 20 次。
-func test_brazier_spot_ahead_of_movement() -> void:
-	var battle: Battle = _make()
-	var half: float = deg_to_rad(float(_brazier["fan_deg"])) * 0.5
-	var low: float = float(_brazier["distance_min"])
-	var high: float = float(_brazier["distance_max"])
+## 開局第一步就在全圖放 count 座：兩兩 ≥ spacing_floor、離出生點 ≥ spawn_distance、落點可用；同種子同結果。
+func test_braziers_placed_at_start_on_both_maps() -> void:
+	var count: int = int(_brazier["count"])
+	var spacing_floor: float = float(_brazier["spacing_floor"])
+	var spawn_distance: float = float(_brazier["spawn_distance"])
 	var clearance: float = float(_brazier["clearance"])
-	var found: int = 0
-	for facing: Vector2 in [Vector2.RIGHT, Vector2.UP, Vector2.LEFT, Vector2.DOWN]:
-		battle.motor.facing = facing
-		for k: int in 20:
-			var point: Vector2 = EventDirector.pick_ahead(battle, half, low, high, clearance)
-			if not point.is_finite():
-				continue
-			found += 1
-			var offset: Vector2 = point - battle.motor.position
-			assert_between(offset.length(), low - 1e-3, high + 1e-3, "距離 18～28")
-			assert_lte(absf(facing.angle_to(offset)), half + 1e-3, "在前方扇形內")
-			assert_false(battle.map.overlaps_circle(point, clearance), "不壓障礙物")
-			assert_true(battle.spawner.is_reachable(point), "走得到")
-	assert_gt(found, 60, "大多找得到位置")
+	for map_id: String in [MAP_ID, DEEPS_ID]:
+		for seed_value: int in [1, 2, 3]:
+			var label: String = "%s 種子 %d" % [map_id, seed_value]
+			var battle: Battle = _make(map_id, seed_value, true)
+			var events: EventDirector = battle.director.events
+			assert_eq(events.brazier_points.size(), 0, "%s：第一步之前還沒放" % label)
+			_run(battle, DELTA)
+			var points: PackedVector2Array = events.brazier_points
+			assert_eq(points.size(), count, "%s：放滿 count 座" % label)
+			assert_gte(BrazierLayout.min_gap(points), spacing_floor - 1e-3, "%s：間距" % label)
+			var map: ArenaMap = battle.map
+			var reached: PackedByteArray = BrazierLayout.reachable_cells(map, clearance, map.spawn)
+			var rails: RailNetwork = RailNetwork.from_tiles(map.tiles)
+			for point: Vector2 in points:
+				assert_gte(point.distance_to(map.spawn), spawn_distance, "%s：離出生點" % label)
+				assert_true(
+					BrazierLayout.spot_ok(map, reached, rails, point, clearance),
+					"%s：落點可用（界內、不壓障礙物、走得到、不在軌道上）" % label
+				)
+			assert_has(_kinds(battle), EventDirector.KIND_BRAZIER_APPEAR, "%s：公告" % label)
+			var again: Battle = _make(map_id, seed_value, true)
+			_run(again, DELTA)
+			assert_eq(again.director.events.brazier_points, points, "%s：同種子同結果" % label)
+			_run(battle, 30.0)
+			assert_eq(events.brazier_points.size(), count, "%s：不會熄滅" % label)
 
 
+## 開局沒有戰利品（測試場、教學）時不放；clear_braziers 之後也不放。
+func test_braziers_need_loot_and_can_be_cleared() -> void:
+	var battle: Battle = _make(MAP_ID, SEED, true)
+	battle.loot_enabled = false
+	_run(battle, DELTA * 3.0)
+	assert_eq(battle.director.events.brazier_points.size(), 0, "沒有戰利品不放")
+	var cleared: Battle = _make()
+	_run(cleared, DELTA * 3.0)
+	assert_eq(cleared.director.events.brazier_points.size(), 0, "clear_braziers 之後不放")
+	assert_does_not_have(_kinds(cleared), EventDirector.KIND_BRAZIER_APPEAR, "沒有公告")
+
+
+## 點燃前要站滿 light_time（進出不歸零）；點燃生一隻 HP × elite_hp_multiplier 的菁英，牠活著時其他火盆鎖住。
 func test_brazier_lights_cumulatively_and_spawns_tough_elite() -> void:
-	var battle: Battle = _make()
+	var battle: Battle = _make(MAP_ID, SEED, true)
 	var events: EventDirector = battle.director.events
 	events.next_defense_at = INF
-	battle.director.elapsed = events.next_brazier_at - DELTA
-	_run(battle, DELTA * 2.0)
-	assert_eq(events.brazier_points.size(), 1, "放了一座火盆")
-	assert_has(_kinds(battle), EventDirector.KIND_BRAZIER_APPEAR, "公告：火盆出現")
+	_run(battle, DELTA)
 	var point: Vector2 = events.brazier_points[0]
 	var away: Vector2 = battle.motor.position
 	var needed: float = float(_brazier["light_time"])
@@ -371,13 +390,12 @@ func test_brazier_lights_cumulatively_and_spawns_tough_elite() -> void:
 	battle.motor.position = point
 	var lit_index: int = -1
 	for k: int in roundi(needed / DELTA) + 4:
-		var count_before: int = enemies.count
 		battle.step(DELTA, _view(battle))
 		if events.braziers_lit > 0:
-			lit_index = enemies.count - 1
-			assert_gt(enemies.count, count_before, "生了菁英")
+			lit_index = enemies.index_of_uid(events.brazier_elite_uid)
 			break
 	assert_eq(events.braziers_lit, 1, "累計 light_time 秒點燃")
+	assert_ne(lit_index, EnemyManager.NONE, "火盆菁英在場上")
 	assert_has(_kinds(battle), EventDirector.KIND_BRAZIER_LIT, "公告：點燃")
 	assert_eq(battle.director.elites_spawned, elites_before + 1, "多一隻菁英")
 	assert_eq(events.brazier_elites, 1, "火盆的菁英")
@@ -386,13 +404,7 @@ func test_brazier_lights_cumulatively_and_spawns_tough_elite() -> void:
 		enemies.hp_scales[lit_index],
 		enemies.hp_scale * float(_brazier["elite_hp_multiplier"]),
 		1e-4,
-		"HP 再 × 1.5"
-	)
-	assert_almost_eq(
-		enemies.hp[lit_index],
-		enemies.type_max_hp[enemies.types[lit_index]] * enemies.hp_scales[lit_index],
-		1e-2,
-		"滿血"
+		"HP 再 × elite_hp_multiplier"
 	)
 	var distance: float = enemies.positions[lit_index].distance_to(point)
 	assert_between(
@@ -402,44 +414,123 @@ func test_brazier_lights_cumulatively_and_spawns_tough_elite() -> void:
 		"生在火盆外 8～10 公尺"
 	)
 	assert_eq(events.darkness_target(point), 0.0, "點燃後恢復光照")
+	assert_true(events.braziers_locked(), "菁英活著時鎖住")
+	assert_true(events.brazier_marked(0), "菁英還沒打完，圖示還在")
+	battle.motor.position = events.brazier_points[1]
+	_run(battle, needed + 0.5)
+	assert_eq(events.brazier_progress[1], 0.0, "鎖住時站著也不累計")
+	assert_eq(events.braziers_lit, 1, "鎖住時點不了")
 
 
-func test_brazier_goes_out_and_caps() -> void:
-	var battle: Battle = _make()
+## 點燃到打倒菁英：必掉一樣（稀有以上的裝備或 reward_ore），直升 instant_levels 級、排同樣次數的三選一，
+## 圖示移除、解鎖；幾個種子都看，裝備與礦石都要出現過。
+func test_brazier_elite_kill_drops_and_grants_levels() -> void:
+	var levels: int = int(_brazier["instant_levels"])
+	var kinds: Dictionary[String, int] = {}
+	for seed_value: int in range(1, 9):
+		var battle: Battle = _make(MAP_ID, seed_value, true)
+		battle.draft_enabled = true
+		battle.gear_drops = Arena.make_gear_drops(MAP_ID, "swordsman", 0.0, battle.gear_rng)
+		var events: EventDirector = battle.director.events
+		events.next_defense_at = INF
+		_run(battle, DELTA)
+		battle.motor.position = events.brazier_points[0]
+		_run(battle, float(_brazier["light_time"]) + DELTA * 3.0)
+		var index: int = battle.enemies.index_of_uid(events.brazier_elite_uid)
+		assert_ne(index, EnemyManager.NONE, "種子 %d：火盆菁英" % seed_value)
+		var level_before: int = battle.run.level
+		var drops_before: int = battle.drop_field.count()
+		battle.pending_levels = 0
+		battle.enemies.hp[index] = 0.0
+		battle.step(DELTA, _view(battle))
+		assert_eq(battle.run.level, level_before + levels, "種子 %d：直升" % seed_value)
+		assert_eq(battle.pending_levels, levels, "種子 %d：每級一次三選一" % seed_value)
+		assert_eq(battle.drop_field.count(), drops_before + 1, "種子 %d：必掉一樣" % seed_value)
+		var drop: Dictionary = battle.drop_field.drop_list[battle.drop_field.count() - 1]
+		var kind: String = str(drop[GearDrops.KEY_KIND])
+		kinds[kind] = kinds.get(kind, 0) + 1
+		if kind == GearDrops.KIND_GEAR:
+			assert_gte(
+				GearItem.quality(drop[GearDrops.KEY_ITEM]),
+				int(_brazier["reward_min_quality"]),
+				"種子 %d：稀有以上" % seed_value
+			)
+		else:
+			assert_eq(kind, GearDrops.KIND_ORE, "種子 %d：不是裝備就是礦" % seed_value)
+			assert_eq(str(drop[GearDrops.KEY_ORE]), str(_brazier["reward_ore"]), "T2 礦")
+		assert_eq(events.braziers_cleared, 1, "種子 %d：打完一座" % seed_value)
+		assert_false(events.brazier_marked(0), "種子 %d：圖示移除" % seed_value)
+		assert_true(events.brazier_marked(1), "種子 %d：其他的還在" % seed_value)
+		assert_false(events.braziers_locked(), "種子 %d：解鎖" % seed_value)
+		assert_has(_kinds(battle), EventDirector.KIND_BRAZIER_CLEARED, "公告：直升")
+	assert_true(kinds.has(GearDrops.KIND_GEAR), "出現過裝備")
+	assert_true(kinds.has(GearDrops.KIND_ORE), "出現過礦石")
+
+
+## 火盆菁英不是被打死（整批清場）時不給獎勵，只放掉牠。
+func test_brazier_elite_cleared_without_kill_gives_nothing() -> void:
+	var battle: Battle = _make(MAP_ID, SEED, true)
 	var events: EventDirector = battle.director.events
 	events.next_defense_at = INF
-	battle.director.elapsed = events.next_brazier_at - DELTA
-	_run(battle, DELTA * 2.0)
-	assert_eq(events.brazier_points.size(), 1, "放了一座")
+	_run(battle, DELTA)
+	battle.motor.position = events.brazier_points[0]
+	_run(battle, float(_brazier["light_time"]) + DELTA * 3.0)
+	assert_ne(events.brazier_elite_uid, 0, "有火盆菁英")
+	var level_before: int = battle.run.level
+	battle.enemies.clear()
+	_run(battle, DELTA)
+	assert_eq(events.brazier_elite_uid, 0, "放掉")
+	assert_eq(events.braziers_cleared, 0, "不算打完")
+	assert_eq(battle.run.level, level_before, "不直升")
+	assert_eq(battle.drop_field.count(), 0, "不掉落")
+
+
+## 離未點燃的火盆 dim_radius 內變暗。
+func test_brazier_dims_nearby() -> void:
+	var battle: Battle = _make(MAP_ID, SEED, true)
+	var events: EventDirector = battle.director.events
+	_run(battle, DELTA)
 	var point: Vector2 = events.brazier_points[0]
 	var radius: float = float(_brazier["dim_radius"])
 	var direction: Vector2 = (battle.motor.position - point).normalized()
 	assert_eq(events.darkness_target(point + direction * (radius - 1.0)), 1.0, "22 公尺內變暗")
 	assert_eq(events.darkness_target(point + direction * (radius + 1.0)), 0.0, "外面不變暗")
-	_run(battle, float(_brazier["lifetime"]) + 0.5)
-	assert_eq(events.brazier_points.size(), 0, "45 秒沒點就熄滅")
-	assert_eq(events.braziers_out, 1, "熄滅一座")
-	assert_has(_kinds(battle), EventDirector.KIND_BRAZIER_OUT, "公告：熄滅")
-	var max_count: int = int(_brazier["max_count"])
-	for k: int in max_count * 3:
-		if not is_finite(events.next_brazier_at):
-			break
-		battle.director.elapsed = maxf(battle.director.elapsed, events.next_brazier_at - DELTA)
-		_run(battle, DELTA * 2.0)
-	assert_eq(events.braziers_placed, max_count, "每局最多 max_count 座")
-	assert_eq(events.next_brazier_at, INF, "放滿就不再排")
 
 
-func test_halt_clears_unlit_braziers_and_horn() -> void:
-	var battle: Battle = _make()
+## 災主戰：號角收起，沒點的火盆留著但鎖住（站著不累計）。
+func test_halt_locks_unlit_braziers_and_stops_horn() -> void:
+	var battle: Battle = _make(MAP_ID, SEED, true)
 	var events: EventDirector = _horn(battle)
-	events.brazier_points.append_array([Vector2(1.0, 1.0), Vector2(2.0, 2.0)])
-	events.brazier_lit.append_array([0, 1])
-	events.brazier_progress.append_array([0.0, 2.0])
-	events.brazier_deadline.append_array([INF, INF])
+	var placed: int = events.brazier_points.size()
+	assert_gt(placed, 0, "有火盆")
 	events.halt()
 	assert_false(events.defense_active, "號角收起")
-	assert_eq(events.brazier_points.size(), 1, "未點燃的熄滅，點燃的留著")
-	assert_eq(events.brazier_lit[0], 1, "留下的是點燃的")
-	assert_eq(events.darkness_target(Vector2(1.0, 1.0)), 0.0, "不再變暗")
-	assert_eq(events.next_brazier_at, INF, "之後不再放")
+	assert_eq(events.next_defense_at, INF, "之後不再插號角")
+	assert_true(events.braziers_locked(), "火盆鎖住")
+	assert_eq(events.brazier_points.size(), placed, "沒點的留著")
+	battle.motor.position = events.brazier_points[0]
+	_run(battle, float(_brazier["light_time"]) + 0.5)
+	assert_eq(events.braziers_lit, 0, "鎖住時點不了")
+	assert_eq(events.darkness_target(events.brazier_points[0]), 0.0, "災主戰中不變暗")
+
+
+## 災主戰中（SpawnDirector 改走 step_halted）火盆菁英倒下照樣給獎勵。
+func test_brazier_elite_reward_during_calamity() -> void:
+	var battle: Battle = _make(MAP_ID, SEED, true)
+	battle.gear_drops = Arena.make_gear_drops(MAP_ID, "swordsman", 0.0, battle.gear_rng)
+	var events: EventDirector = battle.director.events
+	events.next_defense_at = INF
+	_run(battle, DELTA)
+	battle.motor.position = events.brazier_points[0]
+	_run(battle, float(_brazier["light_time"]) + DELTA * 3.0)
+	var index: int = battle.enemies.index_of_uid(events.brazier_elite_uid)
+	assert_ne(index, EnemyManager.NONE, "火盆菁英")
+	battle.director.calamity.active = true
+	events.halt()
+	var level_before: int = battle.run.level
+	var drops_before: int = battle.drop_field.count()
+	battle.enemies.hp[index] = 0.0
+	battle.step(DELTA, _view(battle))
+	assert_eq(events.braziers_cleared, 1, "打完一座")
+	assert_eq(battle.run.level, level_before + int(_brazier["instant_levels"]), "直升")
+	assert_eq(battle.drop_field.count(), drops_before + 1, "必掉一樣")

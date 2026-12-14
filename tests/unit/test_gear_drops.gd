@@ -262,6 +262,23 @@ func test_deposit_assigns_uids_and_counts_cards() -> void:
 		result[GearDrops.KEY_CARD_COUNTS], {"card_mob_cinder_hound": 2, "card_mob_mud_crawler": 1}
 	)
 	assert_eq(int(haul[0][GearDrops.KEY_ITEM]["uid"]), 0, "不改到掉落物本身")
+	_check_deposit_adds_ores()
+
+
+## 礦石掉落（火盆菁英）：加到帳號的 ores，回傳這次的個數；不影響裝備與卡片。
+func _check_deposit_adds_ores() -> void:
+	var account: Dictionary = SaveSchema.new_account({})
+	account["ores"] = {"ore_star_iron": 1}
+	var haul: Array[Dictionary] = [
+		GearDrops.ore_drop("ore_star_iron"),
+		GearDrops.ore_drop("ore_star_iron"),
+		GearDrops.ore_drop("ore_bog_iron"),
+	]
+	var result: Dictionary = GearDrops.deposit(account, haul)
+	assert_eq(account["ores"], {"ore_star_iron": 3, "ore_bog_iron": 1}, "累加個數")
+	assert_eq(result[GearDrops.KEY_ORE_COUNTS], {"ore_star_iron": 2, "ore_bog_iron": 1}, "這次的個數")
+	assert_eq((result[GearDrops.KEY_GEAR_LIST] as Array).size(), 0, "沒有裝備")
+	assert_eq(result[GearDrops.KEY_CARD_COUNTS], {}, "沒有卡片")
 
 
 func test_deposit_round_trips_through_save() -> void:

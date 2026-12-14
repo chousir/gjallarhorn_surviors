@@ -301,6 +301,7 @@ func test_balance_statuses() -> void:
 
 func test_balance_chest_and_loot() -> void:
 	_check_loot_sections()
+	_check_brazier_reward_ore()
 	var chest: Dictionary = GameData.get_balance_section("chest_price")
 	for key: String in ["base", "linear", "quadratic"]:
 		assert_true(chest.has(key), "balance.chest_price 有欄位 %s" % key)
@@ -311,6 +312,17 @@ func test_balance_chest_and_loot() -> void:
 		for rank: String in ["normal", "elite", "miniboss", "boss"]:
 			var chance: float = float(table.get(rank, -1.0))
 			assert_between(chance, 0.0, 1.0, "balance.loot.%s.%s 在 0～1" % [key, rank])
+
+
+## 火盆菁英的獎勵礦石是 refine.json 裡的礦（M-47.2）。
+func _check_brazier_reward_ore() -> void:
+	var brazier: Dictionary = GameData.get_balance_section("events").get("brazier", {})
+	var ore: String = str(brazier.get("reward_ore", ""))
+	assert_false(ore.is_empty(), "events.brazier.reward_ore 有寫")
+	var ids: PackedStringArray = []
+	for entry: Variant in GameData.ores.get("ores", []):
+		ids.append(str((entry as Dictionary).get("id", "")))
+	assert_has(ids, ore, "reward_ore 是 refine.json 的礦")
 
 
 func test_classes() -> void:

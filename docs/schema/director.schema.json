@@ -208,64 +208,51 @@
 							}
 						},
 						"brazier": {
-							"description": "536 火山黑日的古代火盆。沒有這一段 = 不放火盆。",
+							"description": "536 火山黑日的古代火盆（SX-42、M-47.2）。開局全圖放 count 座（BrazierLayout）。沒有這一段 = 不放火盆。",
 							"type": "object",
 							"required": [],
 							"properties": {
-								"first_time": {
-									"description": "第一座火盆的時間。",
-									"x-unit": "秒",
-									"type": "number",
-									"minimum": 0
-								},
-								"interval": {
-									"description": "之後的間隔（÷ 事件倍率）。",
-									"x-unit": "秒",
-									"x-impact": "調低 → 火盆更常出現（上限 max_count）。",
-									"type": "number",
-									"minimum": 0
-								},
-								"interval_jitter": {
-									"description": "間隔的隨機浮動（±）。",
-									"x-unit": "秒",
-									"type": "number",
-									"minimum": 0
-								},
-								"max_count": {
-									"description": "每局最多幾座。",
+								"count": {
+									"description": "開局在全圖放幾座（不會熄滅）。",
 									"x-unit": "座",
+									"x-impact": "調高 → 跑圖變強的機會更多。",
 									"type": "integer",
 									"minimum": 0
 								},
-								"fan_deg": {
-									"description": "放在玩家移動方向前方多寬的扇形。",
-									"x-unit": "度",
+								"min_spacing": {
+									"description": "火盆兩兩之間至少多遠。",
+									"x-unit": "公尺",
 									"type": "number",
 									"minimum": 0,
-									"maximum": 360
+									"x-impact": "調高 → 分得更散，要跑更遠。"
 								},
-								"distance_min": {
-									"description": "火盆離玩家的最近距離。",
+								"spacing_floor": {
+									"description": "放不下時間距最低放寬到多少（閘門檢查兩張圖都放得下 count 座）。",
 									"x-unit": "公尺",
 									"type": "number",
 									"minimum": 0
 								},
-								"distance_max": {
-									"description": "火盆離玩家的最遠距離。",
+								"spacing_step": {
+									"description": "一座試 placement_attempts 次都放不下時，間距每次放寬多少。",
 									"x-unit": "公尺",
 									"type": "number",
 									"minimum": 0
+								},
+								"spawn_distance": {
+									"description": "離玩家出生點至少多遠。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"placement_attempts": {
+									"description": "每座（每個間距）最多取樣幾次。",
+									"x-unit": "次",
+									"type": "integer",
+									"minimum": 1
 								},
 								"clearance": {
-									"description": "落點要離地圖邊緣、障礙物、礦車軌道多遠。",
+									"description": "落點要離地圖邊緣、障礙物、礦車軌道多遠（也要從出生點走得到）。",
 									"x-unit": "公尺",
-									"type": "number",
-									"minimum": 0
-								},
-								"lifetime": {
-									"description": "幾秒沒點燃就熄滅。",
-									"x-unit": "秒",
-									"x-impact": "調高 → 更從容去點。",
 									"type": "number",
 									"minimum": 0
 								},
@@ -337,6 +324,30 @@
 									"x-unit": "倍",
 									"x-impact": "調高 → 火盆菁英更難打。",
 									"type": "number",
+									"minimum": 0
+								},
+								"reward_gear_share": {
+									"description": "火盆菁英倒下時掉永久裝備（而不是礦石）的機率；沒有裝備掉落時一律掉礦。",
+									"x-unit": "比例",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								},
+								"reward_min_quality": {
+									"description": "掉裝備時的最低品質（品質序號：2 = 稀有）。",
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 4
+								},
+								"reward_ore": {
+									"description": "掉礦時的礦石 ID（data/economy/refine.json 的 ores）。",
+									"type": "string"
+								},
+								"instant_levels": {
+									"description": "打倒火盆菁英直升幾級（每級照樣回血、總傷成長、開三選一）。",
+									"x-unit": "級",
+									"x-impact": "調高 → 火盆更值得跑。",
+									"type": "integer",
 									"minimum": 0
 								}
 							}

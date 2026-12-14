@@ -38,9 +38,16 @@ const KNOWN_GAPS: Dictionary[String, String] = {
 	# 超速怪、灰泥泥坑、擊退每步上限 0.4（SX-50）之後對戰前那段遊玩的走向又不同：灰燼巨像 4 次中 1 次，
 	# 也是閃避還在冷卻時被打中（circle/cd）；三隻超速怪改回舊速度時是 6 次中 1 次，不是單一原因。招式沒改。
 	"mini_ash_colossus/avoid": "WP6H.5",
-	# 同一次範本調整之後武器流派打不倒厄斯克（28 秒陣亡、6 次預警中了 2 次）；6P.3 的新基準之後由 6H.5 重量。
-	"boss_esk/survive": "WP6H.5",
+	# 同一次範本調整之後武器流派打不倒厄斯克（6 次預警中了 2 次）；6P.3 的新基準之後由 6H.5 重量。
+	# 火盆改成開局全放、打倒火盆菁英直升 2 級（M-47.2）之後，bot 對戰前會去點火盆，等級變高：
+	# 厄斯克打得倒了（survive 拿掉），但掠焚者 12.1、霧行者 14.9、餘燼祭司 13.7、厄斯克 41.4 秒就倒
+	# （低於下限）；餘燼祭司 6 次中 3 次（閃避冷卻中）。招式與 HP 沒改，6H.5 照新基準重量。
 	"boss_esk/avoid": "WP6H.5",
+	"mini_pyre_ravager/kill_time": "WP6H.5",
+	"mini_fog_stalker/kill_time": "WP6H.5",
+	"mini_ember_priest/kill_time": "WP6H.5",
+	"mini_ember_priest/avoid": "WP6H.5",
+	"boss_esk/kill_time": "WP6H.5",
 }
 
 

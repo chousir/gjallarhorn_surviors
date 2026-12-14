@@ -28,7 +28,9 @@ const CHEST_COLOR: Color = Color(1.0, 0.82, 0.2)
 const ELITE_COLOR: Color = Color(1.0, 0.55, 0.15)
 const BOSS_COLOR: Color = Color(1.0, 0.18, 0.2)
 const BEACON_COLOR: Color = Color(1.0, 0.8, 0.4, 0.8)
-const BRAZIER_COLOR: Color = Color(1.0, 0.4, 0.15)
+## 古代火盆：可以點的是亮綠，鎖住或菁英還活著的轉暗。
+const BRAZIER_COLOR: Color = Color(0.35, 0.95, 0.4)
+const BRAZIER_DIM_COLOR: Color = Color(0.2, 0.42, 0.22)
 const VIEW_COLOR: Color = Color(1.0, 1.0, 1.0, 0.55)
 const NORTH_COLOR: Color = Color(0.95, 0.9, 0.75)
 const NORTH_FONT_SIZE: int = 16
@@ -61,8 +63,9 @@ var center: Vector2 = Vector2.ZERO
 var chest_points: PackedVector2Array = []
 var elite_points: PackedVector2Array = []
 var boss_points: PackedVector2Array = []
-## 未點燃的古代火盆。
+## 古代火盆（菁英還沒打完的）與是否轉暗（1 = 鎖住或已點燃）。
 var brazier_points: PackedVector2Array = []
+var brazier_dim: PackedByteArray = []
 ## 號角低鳴（在場上時一個）。
 var horn_points: PackedVector2Array = []
 ## 還沒讀的熔角銘文殘碑（沒有時是空的）。
@@ -170,6 +173,7 @@ func collect_markers() -> void:
 	elite_points.clear()
 	boss_points.clear()
 	brazier_points.clear()
+	brazier_dim.clear()
 	inscription_points.clear()
 	horn_points.clear()
 	if _battle.director != null:
@@ -179,8 +183,11 @@ func collect_markers() -> void:
 		if events.inscription_active:
 			inscription_points.append(events.inscription_point)
 		for k: int in events.brazier_points.size():
-			if events.brazier_lit[k] == 0:
+			if events.brazier_marked(k):
 				brazier_points.append(events.brazier_points[k])
+				brazier_dim.append(
+					1 if events.brazier_lit[k] != 0 or events.braziers_locked() else 0
+				)
 	drop_points.clear()
 	drop_colors.clear()
 	var field: GearDropField = _battle.drop_field
@@ -244,14 +251,14 @@ func _draw() -> void:
 			drop_at + Vector2(-DROP_MARK, 0.0),
 		]
 		draw_colored_polygon(diamond, drop_colors[k])
-	for point: Vector2 in brazier_points:
-		var at: Vector2 = _clamp_inside(_to_map(point))
+	for k: int in brazier_points.size():
+		var at: Vector2 = _clamp_inside(_to_map(brazier_points[k]))
 		var triangle: PackedVector2Array = [
 			at + Vector2(0.0, -BRAZIER_MARK),
 			at + Vector2(BRAZIER_MARK * 0.9, BRAZIER_MARK * 0.7),
 			at + Vector2(-BRAZIER_MARK * 0.9, BRAZIER_MARK * 0.7),
 		]
-		draw_colored_polygon(triangle, BRAZIER_COLOR)
+		draw_colored_polygon(triangle, BRAZIER_DIM_COLOR if brazier_dim[k] != 0 else BRAZIER_COLOR)
 		triangle.append(triangle[0])
 		draw_polyline(triangle, Color.BLACK, 1.5)
 	for point: Vector2 in horn_points:

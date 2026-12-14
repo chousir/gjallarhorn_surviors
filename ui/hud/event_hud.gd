@@ -33,7 +33,7 @@ const TEXT_KEYS: Dictionary[String, String] = {
 	EventDirector.KIND_DEFENSE_APPEAR: "UI_EVENT_DEFENSE_APPEAR",
 	EventDirector.KIND_BRAZIER_APPEAR: "UI_EVENT_BRAZIER_APPEAR",
 	EventDirector.KIND_BRAZIER_LIT: "UI_EVENT_BRAZIER_LIT",
-	EventDirector.KIND_BRAZIER_OUT: "UI_EVENT_BRAZIER_OUT",
+	EventDirector.KIND_BRAZIER_CLEARED: "UI_EVENT_BRAZIER_CLEARED",
 	EventDirector.KIND_INSCRIPTION_APPEAR: "UI_EVENT_INSCRIPTION_APPEAR",
 	EventDirector.KIND_INSCRIPTION_READ: "UI_EVENT_INSCRIPTION_READ",
 }
@@ -175,8 +175,10 @@ func describe(announcement: Dictionary) -> String:
 		# 資料可以指定自己的翻譯鍵；文字裡有 %s 時填頭目名稱。
 		var text: String = tr(str(announcement.get("text", TEXT_KEYS[kind])))
 		return text % tr(monster_name_key(id)) if text.contains("%s") else text
-	if kind == EventDirector.KIND_ELITE_SQUAD:
+	if kind == EventDirector.KIND_ELITE_SQUAD or kind == EventDirector.KIND_BRAZIER_APPEAR:
 		return tr(TEXT_KEYS[kind]) % id
+	if kind == EventDirector.KIND_BRAZIER_CLEARED:
+		return tr(TEXT_KEYS[kind]) % int(id)
 	if kind == EventDirector.KIND_INSCRIPTION_READ:
 		var cap: int = int(_battle.director.events.inscription_config().get("record_cap", 0))
 		return tr(TEXT_KEYS[kind]) % [int(id), cap]

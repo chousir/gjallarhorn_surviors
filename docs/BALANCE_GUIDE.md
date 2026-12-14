@@ -547,16 +547,14 @@ data/world/director.json：生成、波次事件、菁英、難度滑桿。菁�
 | `balance.events.defense.shockwave_knockback` | 數字 | 震波的擊退距離（一般怪與菁英；重型照樣不吃擊退）。 | 公尺 | ≥ 0 |  |  |
 | `balance.events.defense.shockwave_stun` | 數字 | 震波的暈眩秒數（照怪的控制抗性縮短；頭目以上不受影響）。 | 秒 | ≥ 0 |  |  |
 | `balance.events.defense.reward_min_quality` | 整數 | 守成給的免費三選一至少一張這個品質以上（品質序號：0 普通、1 優良、2 稀有、3 史詩、4 傳說）。 |  | 0～4 | 調高 → 號角的獎勵更好。 |  |
-| `balance.events.brazier` | 物件 | 536 火山黑日的古代火盆。沒有這一段 = 不放火盆。 |  |  |  |  |
-| `balance.events.brazier.first_time` | 數字 | 第一座火盆的時間。 | 秒 | ≥ 0 |  |  |
-| `balance.events.brazier.interval` | 數字 | 之後的間隔（÷ 事件倍率）。 | 秒 | ≥ 0 | 調低 → 火盆更常出現（上限 max_count）。 |  |
-| `balance.events.brazier.interval_jitter` | 數字 | 間隔的隨機浮動（±）。 | 秒 | ≥ 0 |  |  |
-| `balance.events.brazier.max_count` | 整數 | 每局最多幾座。 | 座 | ≥ 0 |  |  |
-| `balance.events.brazier.fan_deg` | 數字 | 放在玩家移動方向前方多寬的扇形。 | 度 | 0～360 |  |  |
-| `balance.events.brazier.distance_min` | 數字 | 火盆離玩家的最近距離。 | 公尺 | ≥ 0 |  |  |
-| `balance.events.brazier.distance_max` | 數字 | 火盆離玩家的最遠距離。 | 公尺 | ≥ 0 |  |  |
-| `balance.events.brazier.clearance` | 數字 | 落點要離地圖邊緣、障礙物、礦車軌道多遠。 | 公尺 | ≥ 0 |  |  |
-| `balance.events.brazier.lifetime` | 數字 | 幾秒沒點燃就熄滅。 | 秒 | ≥ 0 | 調高 → 更從容去點。 |  |
+| `balance.events.brazier` | 物件 | 536 火山黑日的古代火盆（SX-42、M-47.2）。開局全圖放 count 座（BrazierLayout）。沒有這一段 = 不放火盆。 |  |  |  |  |
+| `balance.events.brazier.count` | 整數 | 開局在全圖放幾座（不會熄滅）。 | 座 | ≥ 0 | 調高 → 跑圖變強的機會更多。 |  |
+| `balance.events.brazier.min_spacing` | 數字 | 火盆兩兩之間至少多遠。 | 公尺 | ≥ 0 | 調高 → 分得更散，要跑更遠。 |  |
+| `balance.events.brazier.spacing_floor` | 數字 | 放不下時間距最低放寬到多少（閘門檢查兩張圖都放得下 count 座）。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.brazier.spacing_step` | 數字 | 一座試 placement_attempts 次都放不下時，間距每次放寬多少。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.brazier.spawn_distance` | 數字 | 離玩家出生點至少多遠。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.brazier.placement_attempts` | 整數 | 每座（每個間距）最多取樣幾次。 | 次 | ≥ 1 |  |  |
+| `balance.events.brazier.clearance` | 數字 | 落點要離地圖邊緣、障礙物、礦車軌道多遠（也要從出生點走得到）。 | 公尺 | ≥ 0 |  |  |
 | `balance.events.brazier.light_radius` | 數字 | 點燃圈的半徑。 | 公尺 | ≥ 0 |  |  |
 | `balance.events.brazier.light_time` | 數字 | 在點燃圈內累計幾秒點燃（進出不歸零）。 | 秒 | ≥ 0 |  |  |
 | `balance.events.brazier.dim_radius` | 數字 | 玩家離未點燃的火盆多近時天色變暗。 | 公尺 | ≥ 0 |  |  |
@@ -568,6 +566,10 @@ data/world/director.json：生成、波次事件、菁英、難度滑桿。菁�
 | `balance.events.brazier.elite_distance_min` | 數字 | 點燃後菁英離火盆的最近距離。 | 公尺 | ≥ 0 |  |  |
 | `balance.events.brazier.elite_distance_max` | 數字 | 點燃後菁英離火盆的最遠距離。 | 公尺 | ≥ 0 |  |  |
 | `balance.events.brazier.elite_hp_multiplier` | 數字 | 點燃後菁英的 HP 再乘的倍率。 | 倍 | ≥ 0 | 調高 → 火盆菁英更難打。 |  |
+| `balance.events.brazier.reward_gear_share` | 數字 | 火盆菁英倒下時掉永久裝備（而不是礦石）的機率；沒有裝備掉落時一律掉礦。 | 比例 | 0～1 |  |  |
+| `balance.events.brazier.reward_min_quality` | 整數 | 掉裝備時的最低品質（品質序號：2 = 稀有）。 |  | 0～4 |  |  |
+| `balance.events.brazier.reward_ore` | 字串 | 掉礦時的礦石 ID（data/economy/refine.json 的 ores）。 |  |  |  |  |
+| `balance.events.brazier.instant_levels` | 整數 | 打倒火盆菁英直升幾級（每級照樣回血、總傷成長、開三選一）。 | 級 | ≥ 0 | 調高 → 火盆更值得跑。 |  |
 | `balance.events.inscription` | 物件 | 熔角銘文殘碑（SX-43）：有登入角色、地圖在 maps、帳號讀過的塊數未滿 record_cap 時，每局放一塊；讀完寫進帳號紀錄 horn_inscriptions 並立刻存檔。不給戰鬥獎勵、不受戰利品開關與事件間隔影響。沒有這一段 = 不放殘碑。 |  |  |  | SX-43 |
 | `balance.events.inscription.maps` | 陣列 | 會放殘碑的地圖 ID。 |  |  |  |  |
 | `balance.events.inscription.record_cap` | 整數 | 帳號最多記幾塊（讀滿後不再放；NPC 台詞的條件也看這個數）。 | 塊 | ≥ 1 |  |  |

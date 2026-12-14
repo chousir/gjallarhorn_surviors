@@ -31,7 +31,7 @@ func run() -> void:
 	director._boss_spawned.fill(true)
 	events.next_siege_at = INF
 	events.next_squad_at = INF
-	events.next_brazier_at = INF
+	events.clear_braziers()
 	director.elapsed = events.next_defense_at - 0.1
 	_battle.run.elapsed = director.elapsed
 	if not await _wait_until(func() -> bool: return events.defense_active, "號角出現"):

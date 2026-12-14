@@ -49,11 +49,22 @@ const CONCEAL_VEIL: float = 0.5
 const BURROW_SHOW: float = 0.6
 ## 變換矩陣對角線（縮放為 1）的位置。
 const DIAGONAL_OFFSETS: PackedInt32Array = [0, 5, 10]
+## 火盆菁英頭上的火冠（M-47.2）：一圈火舌的半徑、每根的大小、根數、離頭頂多高、顏色與光。
+const CROWN_RADIUS: float = 0.45
+const CROWN_TONGUE: Vector2 = Vector2(0.14, 0.5)
+const CROWN_TONGUES: int = 6
+const CROWN_GAP: float = 0.25
+const CROWN_COLOR: Color = Color(1.0, 0.5, 0.1)
+const CROWN_LIGHT_ENERGY: float = 1.5
+const CROWN_LIGHT_RANGE: float = 5.0
 
 ## 灰燼原野的局部濃霧（沒有時 null）：藏在霧裡的一般怪與菁英不畫。
 var fog: FogPatches = null
 ## 生成導演（沒有時 null）：頭目與災主的出招預備從它的 bosses 取得。
 var director: SpawnDirector = null
+## 火冠戴在哪一隻（EventDirector.brazier_elite_uid；0 = 沒有）；情境用。
+var crown_index: int = EnemyManager.NONE
+var _crown: Node3D
 
 var _manager: EnemyManager
 var _multimeshes: Array[MultiMesh] = []
@@ -109,6 +120,8 @@ func setup(
 		_add_type(monster, aabb, outline_config)
 	for rank: int in manager.type_rank:
 		_concealable.append(1 if rank < EnemyManager.RANK_MINIBOSS else 0)
+	_crown = _make_crown()
+	add_child(_crown)
 
 
 ## 每幀在 EnemyManager.step 之後呼叫：把怪物的位置與閃白寫進各種類的實例緩衝區。
@@ -174,6 +187,48 @@ func sync() -> void:
 		if _cursors[type_index] > 0:
 			multimesh.buffer = _buffers[type_index]
 		multimesh.visible_instance_count = _cursors[type_index]
+	_sync_crown()
+
+
+func _sync_crown() -> void:
+	var uid: int = director.events.brazier_elite_uid if director != null else 0
+	crown_index = _manager.index_of_uid(uid)
+	_crown.visible = crown_index != EnemyManager.NONE
+	if not _crown.visible:
+		return
+	var at: Vector2 = _manager.positions[crown_index]
+	var top: float = _heights[_manager.types[crown_index]]
+	_crown.position = Vector3(at.x, top + CROWN_GAP, at.y)
+	_crown.rotation.y += get_process_delta_time()
+
+
+func _make_crown() -> Node3D:
+	var crown: Node3D = Node3D.new()
+	crown.name = "BrazierCrown"
+	crown.visible = false
+	var mesh: CylinderMesh = CylinderMesh.new()
+	mesh.top_radius = 0.0
+	mesh.bottom_radius = CROWN_TONGUE.x
+	mesh.height = CROWN_TONGUE.y
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = CROWN_COLOR
+	for k: int in CROWN_TONGUES:
+		var tongue: MeshInstance3D = MeshInstance3D.new()
+		tongue.mesh = mesh
+		tongue.material_override = material
+		tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var angle: float = TAU * float(k) / float(CROWN_TONGUES)
+		tongue.position = Vector3(cos(angle), 0.0, sin(angle)) * CROWN_RADIUS
+		tongue.position.y = CROWN_TONGUE.y * 0.5
+		crown.add_child(tongue)
+	var light: OmniLight3D = OmniLight3D.new()
+	light.light_color = CROWN_COLOR
+	light.light_energy = CROWN_LIGHT_ENERGY
+	light.omni_range = CROWN_LIGHT_RANGE
+	light.position = Vector3(0.0, CROWN_TONGUE.y, 0.0)
+	crown.add_child(light)
+	return crown
 
 
 ## 某一種怪目前畫出幾個實例（測試與情境用）。

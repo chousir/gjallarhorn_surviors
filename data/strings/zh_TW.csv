@@ -310,9 +310,9 @@ UI_EVENT_DEFENSE_FAIL,號角沉寂了：守住的進度退光了
 UI_EVENT_DEFENSE_PROGRESS,守住號角 %.1f／%d 秒
 UI_EVENT_DEFENSE_APPEAR,大地傳來號角低鳴：走進光圈迎戰魔潮
 UI_EVENT_DEFENSE_WAITING,號角低鳴：走進光圈開始（%d 秒後沉沒）
-UI_EVENT_BRAZIER_APPEAR,黑日遮天：前方有一座熄滅的古代火盆
+UI_EVENT_BRAZIER_APPEAR,黑日遮天：%s 座熄滅的古代火盆散落各地（綠色標記）
 UI_EVENT_BRAZIER_LIT,火盆燃起，黑霧散去——強敵循火光而來！
-UI_EVENT_BRAZIER_OUT,古代火盆的餘溫散盡了
+UI_EVENT_BRAZIER_CLEARED,火盆的守衛倒下：直升 %d 級！
 UI_EVENT_INSCRIPTION_APPEAR,前方有一塊刻著盧恩的殘碑：走近解讀
 UI_EVENT_INSCRIPTION_READ,讀完熔角銘文（%d／%d）
 UI_EVENT_INSCRIPTION_TEXT_1,「奉主之令，黃金長角今夜入爐。」

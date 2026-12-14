@@ -66,15 +66,13 @@
 				"reward_min_quality": 2
 			},
 			"brazier": {
-				"first_time": 75.0,
-				"interval": 150.0,
-				"interval_jitter": 0.0,
-				"max_count": 4,
-				"fan_deg": 120.0,
-				"distance_min": 18.0,
-				"distance_max": 28.0,
+				"count": 6,
+				"min_spacing": 32.0,
+				"spacing_floor": 24.0,
+				"spacing_step": 2.0,
+				"spawn_distance": 22.0,
+				"placement_attempts": 50,
 				"clearance": 1.5,
-				"lifetime": 45.0,
 				"light_radius": 3.5,
 				"light_time": 2.0,
 				"dim_radius": 22.0,
@@ -85,7 +83,11 @@
 				"lamp_energy": 1.6,
 				"elite_distance_min": 8.0,
 				"elite_distance_max": 10.0,
-				"elite_hp_multiplier": 1.5
+				"elite_hp_multiplier": 2.2,
+				"reward_gear_share": 0.5,
+				"reward_min_quality": 2,
+				"reward_ore": "ore_star_iron",
+				"instant_levels": 2
 			},
 			"inscription": {
 				"maps": ["map_nidavellir_deeps"],

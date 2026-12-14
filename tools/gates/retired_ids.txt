@@ -41,3 +41,9 @@ avoid_bosses
 idle_time
 defense_deadline
 defense_idle_deadline
+# WP6O.3（M-47.2）：火盆改開局放好、不熄滅（fan_deg、max_count、lifetime 等仍是殘碑與其他系統的欄位，不列）
+next_brazier_at
+brazier_deadline
+braziers_out
+brazier_out
+UI_EVENT_BRAZIER_OUT

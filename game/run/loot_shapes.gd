@@ -15,6 +15,7 @@ const BOOTS: String = "boots"
 const ACCESSORY: String = "accessory"
 const CARD: String = "card"
 const EGG: String = "egg"
+const ORE: String = "ore"
 ## 裝備的 9 種造型，依 M-33 的順序。
 const GEAR_SHAPES: PackedStringArray = [
 	SWORD, GREATSWORD, STAFF, SHIELD, HEAD, ARMOR, BOTTOM, BOOTS, ACCESSORY
@@ -91,6 +92,11 @@ const PARTS: Dictionary[String, Array] = {
 	],
 	CARD: [["box", Vector3(0.5, 0.7, 0.04), Vector3.ZERO, Vector3.ZERO]],
 	EGG: [["sphere", Vector3(0.25, 0.6, 0.0), Vector3.ZERO, Vector3.ZERO]],
+	ORE:
+	[
+		["box", Vector3(0.4, 0.3, 0.35), Vector3.ZERO, Vector3(0.0, 25.0, 15.0)],
+		["box", Vector3(0.22, 0.2, 0.2), Vector3(0.2, 0.12, 0.05), Vector3(10.0, -20.0, 30.0)],
+	],
 }
 
 
@@ -101,6 +107,8 @@ static func shape_of(drop: Dictionary, catalog: GearCatalog) -> String:
 		return EGG
 	if kind == GearDrops.KIND_CARD:
 		return CARD
+	if kind == GearDrops.KIND_ORE:
+		return ORE
 	var base_id: String = GearItem.base_id(drop.get(GearDrops.KEY_ITEM, {}))
 	var slot: String = catalog.slot_of(base_id)
 	if slot == GearSlots.WEAPON:

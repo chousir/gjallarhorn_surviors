@@ -99,7 +99,7 @@
 
 - `director.base_max_alive` × `normal_share`：平時同時最多幾隻（再乘難度的敵人數量）；事件生的怪不受這個限制。
 - `director.calamity`：災主戰。`max_alive`（災主登場後同時最多幾隻，超過時不生、少於上限才補；登場時不清場；寫 0 = 關掉這段規則）、`elite_share`（之後新生成的怪是菁英的機率）。
-- `events.defense`（號角低鳴）與 `events.brazier`（古代火盆）：每個欄位的意義與單位見 `docs/BALANCE_GUIDE.md`（`director.schema.json`）；算式在 `03-formulas.md` 第 19 節「事件」。`events.min_gap` 是圍攻潮、菁英小隊之間（以及菁英小隊和號角之間）的最短間隔；`events.global_gap` 是號角、金袋侏儒之間的最短間隔（開局排時間軸時套用）；號角的時間在 `defense.windows`，離頭目登場 `boss_clearance` 秒內會被切掉或平移（閘門 `test_gate_event_schedule` 檢查兩張圖都排得進去）。拿掉 `brazier` 整段就沒有火盆。
+- `events.defense`（號角低鳴）與 `events.brazier`（古代火盆）：每個欄位的意義與單位見 `docs/BALANCE_GUIDE.md`（`director.schema.json`）；算式在 `03-formulas.md` 第 19 節「事件」。`events.min_gap` 是圍攻潮、菁英小隊之間（以及菁英小隊和號角之間）的最短間隔；`events.global_gap` 是號角、金袋侏儒之間的最短間隔（開局排時間軸時套用）；號角的時間在 `defense.windows`，離頭目登場 `boss_clearance` 秒內會被切掉或平移（閘門 `test_gate_event_schedule` 檢查兩張圖都排得進去）。拿掉 `brazier` 整段就沒有火盆；火盆開局全放 `count` 座（閘門 `test_gate_brazier_layout` 檢查兩張圖都放得下），`reward_ore` 要是 `economy/refine.json` 的礦。
 - `elites`：菁英的 `scale`（體型）、`hp_multiplier`、`damage_multiplier`、`xp_multiplier`，都是對原本那種一般怪的倍率。
 
 怪物的傷害（`contact_damage`、招式的 `damage`）寫的就是實際基準，再乘 `damage_scale` 與難度。

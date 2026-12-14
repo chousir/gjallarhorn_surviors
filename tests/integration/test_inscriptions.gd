@@ -43,7 +43,7 @@ func _make(armed: bool) -> Battle:
 	events.next_siege_at = INF
 	events.next_squad_at = INF
 	events.next_defense_at = INF
-	events.next_brazier_at = INF
+	events.clear_braziers()
 	if armed:
 		events.arm_inscription(RECORDED, SEED + 1)
 	return battle

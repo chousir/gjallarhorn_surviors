@@ -11,20 +11,25 @@ extends RefCounted
 ## - 卡片：每種怪一張，ID = CARD_PREFIX + 怪物 ID（菁英用原本那種一般怪的卡）；沒有上限。
 ## 亂數都走建構時給的 Rng（Battle 的 gear_rng，和碎銀、寶箱的 loot_rng 分開）。
 ##
-## 掉落物（drop）是一個字典：{kind: "gear", item: 裝備實例} 或 {kind: "card", card: 卡片 ID}。
-## deposit() 把一局撿到的掉落物寫進帳號檔（裝備發 uid 加入倉庫、卡片加張數）。
+## 掉落物（drop）是一個字典：{kind: "gear", item: 裝備實例}、{kind: "card", card: 卡片 ID} 或
+## {kind: "ore", ore: 礦石 ID}（火盆菁英的獎勵，M-47.2）。
+## deposit() 把一局撿到的掉落物寫進帳號檔（裝備發 uid 加入倉庫、卡片加張數、礦石加到 ores）。
 
 const KIND_GEAR: String = "gear"
 const KIND_CARD: String = "card"
+const KIND_ORE: String = "ore"
 const KEY_KIND: String = "kind"
 const KEY_ITEM: String = "item"
 const KEY_CARD: String = "card"
+const KEY_ORE: String = "ore"
 const CARD_PREFIX: String = "card_"
 ## 災主的階級 ID（data/monsters/ 的 rank）。
 const RANK_CALAMITY: String = "boss"
 ## deposit() 回傳的鍵：存進倉庫的裝備（已發 uid）、卡片 ID → 這次加的張數。
 const KEY_GEAR_LIST: String = "gear"
 const KEY_CARD_COUNTS: String = "cards"
+## deposit() 回傳的鍵：礦石 ID → 這次加的個數。
+const KEY_ORE_COUNTS: String = "ore_gain"
 
 ## 已經掉出來的件數（一般 + 菁英 + 頭目）、災主掉的件數、卡片張數。
 var regular_dropped: int = 0
@@ -69,6 +74,11 @@ func _init(
 		if not bases.is_empty():
 			_bases_by_slot[slot_type] = bases
 			_slots.append(slot_type)
+
+
+## 一塊礦石的掉落物。
+static func ore_drop(ore_id: String) -> Dictionary:
+	return {KEY_KIND: KIND_ORE, KEY_ORE: ore_id}
 
 
 ## 卡片 ID（monster_id 是原本的怪物 ID；菁英要先換成原本那種一般怪）。
@@ -148,13 +158,16 @@ func _rank_value(key: String, rank_id: String, fallback: float) -> float:
 
 
 ## 把一局撿到的掉落物寫進帳號檔（S1.1-03：死亡、放棄、通關都保留）：裝備用 next_gear_uid 發號、
-## 加入 gear_storage；卡片加到 cards 的張數。回傳 {gear: [存進去的裝備], cards: {卡片 ID: 張數}}。
+## 加入 gear_storage；卡片加到 cards 的張數；礦石加到 ores。
+## 回傳 {gear: [存進去的裝備], cards: {卡片 ID: 張數}, ore_gain: {礦石 ID: 個數}}。
 ## 不存檔（呼叫端存）。
 static func deposit(account: Dictionary, drop_list: Array[Dictionary]) -> Dictionary:
 	var stored: Array[Dictionary] = []
 	var card_counts: Dictionary = {}
 	var storage: Array = account.get("gear_storage", [])
 	var cards: Dictionary = account.get("cards", {})
+	var ores: Dictionary = account.get("ores", {})
+	var ore_counts: Dictionary = {}
 	var next_uid: int = maxi(1, int(account.get("next_gear_uid", 1)))
 	for drop: Dictionary in drop_list:
 		var kind: String = str(drop.get(KEY_KIND, ""))
@@ -172,7 +185,14 @@ static func deposit(account: Dictionary, drop_list: Array[Dictionary]) -> Dictio
 				continue
 			cards[card] = int(cards.get(card, 0)) + 1
 			card_counts[card] = int(card_counts.get(card, 0)) + 1
+		elif kind == KIND_ORE:
+			var ore: String = str(drop.get(KEY_ORE, ""))
+			if ore.is_empty():
+				continue
+			ores[ore] = int(ores.get(ore, 0)) + 1
+			ore_counts[ore] = int(ore_counts.get(ore, 0)) + 1
 	account["gear_storage"] = storage
 	account["cards"] = cards
+	account["ores"] = ores
 	account["next_gear_uid"] = next_uid
-	return {KEY_GEAR_LIST: stored, KEY_CARD_COUNTS: card_counts}
+	return {KEY_GEAR_LIST: stored, KEY_CARD_COUNTS: card_counts, KEY_ORE_COUNTS: ore_counts}

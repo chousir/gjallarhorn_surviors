@@ -3,12 +3,13 @@ extends Control
 ## 寶箱方向標記（3A 修訂第 12 項；每個寶箱一個）：寶箱不在畫面內時，在畫面邊緣畫一個
 ## 指向它的黃色箭頭。寶箱在畫面內（含邊距）時不畫；場上有多個時，只畫離玩家最近的 MAX_MARKERS 個
 ## 畫面外的寶箱。座標換算用世界鏡頭的 unproject_position。
-## 未點燃的古代火盆（火山黑日）也一樣：在畫面外時畫橘紅色的箭頭（每座一個，最多 EventDirector 的上限）。
+## 古代火盆（火山黑日）也一樣：菁英還沒打完的每座在畫面外時畫綠色箭頭（鎖住或已點燃的轉暗）。
 ## 還沒讀的熔角銘文殘碑：畫面外時畫淡金色的箭頭。
 ## 號角低鳴在場上（等待中或進行中）：畫面外時畫亮金色的箭頭。
 
 const COLOR: Color = Color(1.0, 0.82, 0.2)
-const BRAZIER_COLOR: Color = Color(1.0, 0.4, 0.15)
+const BRAZIER_COLOR: Color = MinimapHud.BRAZIER_COLOR
+const BRAZIER_DIM_COLOR: Color = MinimapHud.BRAZIER_DIM_COLOR
 const INSCRIPTION_COLOR: Color = Color(1.0, 0.9, 0.6)
 const HORN_COLOR: Color = Color(1.0, 0.84, 0.25)
 const OUTLINE: Color = Color(0.1, 0.07, 0.0, 0.85)
@@ -26,9 +27,10 @@ var tips: PackedVector2Array = []
 var directions: PackedVector2Array = []
 var tip: Vector2 = Vector2.ZERO
 var direction: Vector2 = Vector2.RIGHT
-## 火盆的箭頭（位置與方向）。
+## 火盆的箭頭（位置、方向、是否轉暗）。
 var brazier_tips: PackedVector2Array = []
 var brazier_directions: PackedVector2Array = []
+var brazier_dim: PackedByteArray = []
 ## 殘碑的箭頭（有的話一個）。
 var inscription_tips: PackedVector2Array = []
 var inscription_directions: PackedVector2Array = []
@@ -58,6 +60,7 @@ func update_marker() -> void:
 	directions.clear()
 	brazier_tips.clear()
 	brazier_directions.clear()
+	brazier_dim.clear()
 	inscription_tips.clear()
 	inscription_directions.clear()
 	horn_tips.clear()
@@ -71,13 +74,16 @@ func update_marker() -> void:
 	if _battle.director != null:
 		var events: EventDirector = _battle.director.events
 		for k: int in events.brazier_points.size():
-			if events.brazier_lit[k] != 0:
+			if not events.brazier_marked(k):
 				continue
 			var away: Vector2 = _screen_offset(events.brazier_points[k])
 			if away != Vector2.ZERO:
 				var heading: Vector2 = away.normalized()
 				brazier_tips.append(_edge_point(rect, half, heading))
 				brazier_directions.append(heading)
+				brazier_dim.append(
+					1 if events.brazier_lit[k] != 0 or events.braziers_locked() else 0
+				)
 		if events.inscription_active:
 			var offset: Vector2 = _screen_offset(events.inscription_point)
 			if offset != Vector2.ZERO:
@@ -130,7 +136,8 @@ func _draw() -> void:
 	for k: int in tips.size():
 		_draw_arrow(tips[k], directions[k], COLOR)
 	for k: int in brazier_tips.size():
-		_draw_arrow(brazier_tips[k], brazier_directions[k], BRAZIER_COLOR)
+		var color: Color = BRAZIER_DIM_COLOR if brazier_dim[k] != 0 else BRAZIER_COLOR
+		_draw_arrow(brazier_tips[k], brazier_directions[k], color)
 	for k: int in inscription_tips.size():
 		_draw_arrow(inscription_tips[k], inscription_directions[k], INSCRIPTION_COLOR)
 	for k: int in horn_tips.size():

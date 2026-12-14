@@ -82,3 +82,19 @@ func test_advance_and_record_damage() -> void:
 	run.record_damage("mg_basic", 5.0)
 	assert_almost_eq(run.damage_by_source["sw_basic"], 20.0, EPSILON, "依來源累計")
 	assert_almost_eq(run.damage_by_source["mg_basic"], 5.0, EPSILON, "另一個來源")
+
+
+## 直升（火盆菁英的獎勵）：每級照樣回 30%、最大 HP 與傷害成長，經驗不動；死了不升。
+func test_grant_instant_levels() -> void:
+	var run: RunState = RunState.new(100.0, RUN_LEVEL)
+	run.add_xp(3.0)
+	run.take_hit(60.0)
+	assert_eq(run.grant_instant_levels(2), 2, "升 2 級")
+	assert_eq(run.level, 3, "Lv.3")
+	assert_almost_eq(run.xp, 3.0, EPSILON, "經驗不動")
+	assert_almost_eq(run.damage_multiplier(), 1.06, EPSILON, "傷害 +3% × 2")
+	assert_almost_eq(run.hp, 40.0 + 100.5 * 0.3 + run.max_hp * 0.3, EPSILON, "每級回 30%")
+	assert_eq(run.grant_instant_levels(0), 0, "0 級不升")
+	run.take_hit(run.hp + 1.0)
+	assert_eq(run.grant_instant_levels(2), 0, "死了不升")
+	assert_eq(run.level, 3, "等級不變")

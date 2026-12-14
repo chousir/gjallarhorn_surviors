@@ -100,6 +100,16 @@ func add_xp(amount: float, settlement: float = -1.0, settlement_full: float = -1
 	return gained
 
 
+## 直接升 count 級（火盆菁英的獎勵，M-47.2）：每級照樣回血、總傷與最大 HP 成長，經驗不動。
+## 死亡後不升。回傳升了幾級。
+func grant_instant_levels(count: int) -> int:
+	if not is_alive() or count <= 0:
+		return 0
+	for k: int in count:
+		_level_up()
+	return count
+
+
 ## 經驗等級差的倍率：結算經驗 ÷ 未打折的結算經驗（沒有經驗時是 1）。
 func settlement_ratio() -> float:
 	return settlement_xp / settlement_full_xp if settlement_full_xp > 0.0 else 1.0

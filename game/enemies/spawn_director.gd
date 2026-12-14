@@ -202,8 +202,8 @@ func step(battle: Battle, delta: float, view: ViewFrame) -> void:
 				_boss_spawned[k] = true
 	if not calamity.active:
 		events.step(battle, delta, view)
-	elif events.inscription_armed:
-		events.step_inscription(battle, delta)
+	else:
+		events.step_halted(battle, delta)
 
 
 ## 頭目與災主的行為（在 EnemyManager.step 之後）。災主死亡 = 通關（有拾取時間時先清場倒數，VictoryLap）。

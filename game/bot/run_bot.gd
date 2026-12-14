@@ -24,12 +24,14 @@ const FAR_WEIGHT: float = 0.05
 ## 目標的權重（HP 滿時；HP 越低越在意怪群，目標的權重相對變小）。
 const GOAL_WEIGHT: float = 1.6
 const LOW_HP_GOAL_FACTOR: float = 0.35
-## 撿東西的搜尋半徑：魂晶與碎銀、烤肉、寶箱、號角圈、未點燃的古代火盆。
+## 撿東西的搜尋半徑：魂晶與碎銀、烤肉、寶箱、號角圈（古代火盆不限距離）。
 const LOOT_RADIUS: float = 12.0
 const MEAT_RADIUS: float = 30.0
 const CHEST_RADIUS: float = 60.0
 const BEACON_RADIUS: float = 30.0
-const BRAZIER_RADIUS: float = 35.0
+## 去火盆時沿最短路往前看幾格（BrazierLayout.step_field），以及路網用的單位半徑比玩家多留的邊距。
+const BRAZIER_LOOKAHEAD: int = 4
+const BRAZIER_PATH_MARGIN: float = 0.1
 ## HP 比例低於這個值才去吃烤肉（滿血吃浪費）。
 const MEAT_HP_RATIO: float = 0.8
 ## 往前看多遠判斷「這個方向會撞牆／踩進預警範圍」。
@@ -106,6 +108,8 @@ var dodge: BotDodge = BotDodge.new()
 var _directions: PackedVector2Array = []
 var _scores: PackedFloat32Array = []
 var _sectors: PackedFloat32Array = []
+## 每座火盆的步數場（第一次要去火盆時算；鍵 = 火盆序號）。
+var _brazier_fields: Dictionary[int, PackedInt32Array] = {}
 
 
 func _init() -> void:
@@ -260,16 +264,57 @@ func _beacon(battle: Battle, position: Vector2) -> Vector2:
 	return events.defense_center
 
 
-## 最近的未點燃火盆（BRAZIER_RADIUS 內；HP 夠時才去點，點燃會生菁英）；沒有時 Vector2.INF。
+## 路程最近、還能點的火盆（不限距離；HP 夠時才去，點燃會生菁英；鎖住時不去）：沿最短路往前
+## BRAZIER_LOOKAHEAD 格的位置（站在路網外時直接朝火盆）。沒有時 Vector2.INF。
 func _brazier(battle: Battle, position: Vector2) -> Vector2:
 	if battle.director == null or battle.director.events == null:
 		return Vector2.INF
 	var events: EventDirector = battle.director.events
-	var unlit: PackedVector2Array = []
+	if events.braziers_locked():
+		return Vector2.INF
+	var map: ArenaMap = battle.map
+	var cell: Vector2i = map.cell_of(position)
+	var width: int = map.grid_size().x
+	var best: int = -1
+	var best_steps: int = 0
 	for k: int in events.brazier_points.size():
-		if events.brazier_lit[k] == 0:
-			unlit.append(events.brazier_points[k])
-	return _nearest(unlit, position, BRAZIER_RADIUS)
+		if events.brazier_lit[k] != 0:
+			continue
+		if not _brazier_fields.has(k):
+			var radius: float = battle.motor.radius + BRAZIER_PATH_MARGIN
+			_brazier_fields[k] = BrazierLayout.step_field(map, radius, events.brazier_points[k])
+		var steps: int = _brazier_fields[k][cell.y * width + cell.x]
+		if steps < 0:
+			steps = int(position.distance_to(events.brazier_points[k]) / map.cell_size) * 2
+		if best < 0 or steps < best_steps:
+			best = k
+			best_steps = steps
+	if best < 0:
+		return Vector2.INF
+	return _downhill(map, _brazier_fields[best], cell, events.brazier_points[best])
+
+
+## 從 cell 沿步數場往下走 BRAZIER_LOOKAHEAD 格的格子中心；cell 不在場上時回傳 target。
+static func _downhill(
+	map: ArenaMap, field: PackedInt32Array, cell: Vector2i, target: Vector2
+) -> Vector2:
+	var size: Vector2i = map.grid_size()
+	if field[cell.y * size.x + cell.x] < 0:
+		return target
+	var at: Vector2i = cell
+	for k: int in BRAZIER_LOOKAHEAD:
+		var here: int = field[at.y * size.x + at.x]
+		if here <= 0:
+			return target
+		for step: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			var next: Vector2i = at + step
+			if next.x < 0 or next.y < 0 or next.x >= size.x or next.y >= size.y:
+				continue
+			var value: int = field[next.y * size.x + next.x]
+			if value >= 0 and value < here:
+				at = next
+				break
+	return map.cell_center(at)
 
 
 ## pull：想去的方向，長度是權重（目標 1、離開預警範圍 ESCAPE_FACTOR）。
