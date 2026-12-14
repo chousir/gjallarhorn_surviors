@@ -9,6 +9,58 @@
 		"mob_mud_crawler",
 		"mob_raven"
 	],
+	"interactables": [
+		{
+			"id": "ia_sulfur_vent",
+			"kind": "hazard_prop",
+			"lifecycle": "respawn",
+			"respawn_sec": 40.0,
+			"spawn_count": [6, 8],
+			"hit_count": 2,
+			"telegraph_sec": 0.4,
+			"radius": 4.0,
+			"body_radius": 0.8,
+			"chain_trigger": false,
+			"greybox_color": "d9c23a",
+			"enemy_effect": {
+				"max_hp_ratio": 0.15,
+				"boss_max_hp_ratio": 0.03,
+				"element": "fire",
+				"burn_stacks": 5,
+				"knockback": 3.5
+			},
+			"player_effect": {
+				"max_hp_ratio": 0.08,
+				"status": "burn",
+				"status_time": 2.0
+			}
+		},
+		{
+			"id": "ia_powder_keg",
+			"kind": "hazard_prop",
+			"lifecycle": "one_shot",
+			"spawn_count": [10, 14],
+			"cluster": [2, 3],
+			"hit_count": 2,
+			"telegraph_sec": 0.4,
+			"radius": 3.8,
+			"body_radius": 0.5,
+			"chain_trigger": true,
+			"greybox_color": "8a3b22",
+			"enemy_effect": {
+				"max_hp_ratio": 0.15,
+				"boss_max_hp_ratio": 0.03,
+				"element": "fire",
+				"burn_stacks": 5,
+				"knockback": 3.5
+			},
+			"player_effect": {
+				"max_hp_ratio": 0.08,
+				"status": "burn",
+				"status_time": 2.0
+			}
+		}
+	],
 	"hazards": {
 		"fog_patches": {
 			"first_time": 180.0,

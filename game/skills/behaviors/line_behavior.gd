@@ -17,6 +17,7 @@ func fire(battle: Battle, skill: SkillInstance, target: int, at: Vector2) -> voi
 	var half_width: float = skill.param("width") * 0.5
 	battle.effects.add_line(origin, tip, effect_color(skill))
 	# 直線有寬度，截斷處的寬度仍可能碰到薄牆後面的怪，所以另外要求從玩家看得到。
+	MapInteractables.line(battle, origin, tip, half_width, skill.id)
 	var on_line: PackedInt32Array = targets_on_line(battle.enemies, origin, tip, half_width)
 	var reach: float = origin.distance_to(tip) + half_width
 	for index: int in Targeting.visible_only(battle.enemies, origin, reach, on_line):

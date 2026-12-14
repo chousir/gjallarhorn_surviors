@@ -100,6 +100,7 @@ var tell_view: BossTellView
 ## 死後泥坑的灰盒（這張地圖沒有灰泥爬行者時 null）。
 var mud_view: MudPoolView = null
 var gnome_portal_view: GnomePortalView = null
+var interactable_view: InteractableView = null
 ## 靈異礦車（地圖有 hazards.ghost_carts 時；否則 null）。
 var cart_view: GhostCartView = null
 ## 局部濃霧的畫面（地圖有 hazards.fog_patches 時；否則 null）。
@@ -217,6 +218,7 @@ func _ready() -> void:
 	if map_data.has("waves"):
 		battle.director = SpawnDirector.new(battle, map_data, GameData.balance, difficulty)
 	MapHazards.attach(battle, map_data)
+	MapInteractables.attach(battle, map_data)
 	victory_seconds = float(
 		(GameData.get_balance_section("director").get("calamity", {}) as Dictionary).get(
 			"victory_pickup_time", 0.0
@@ -292,6 +294,11 @@ func _ready() -> void:
 		gnome_portal_view.name = "GnomePortal"
 		add_child(gnome_portal_view)
 		gnome_portal_view.setup(battle.director.events.gnomes)
+	if battle.interactables != null:
+		interactable_view = InteractableView.new()
+		interactable_view.name = "Interactables"
+		add_child(interactable_view)
+		interactable_view.setup(battle.interactables)
 	if battle.death_fire != null and battle.death_fire.mud != null:
 		mud_view = MudPoolView.new()
 		mud_view.name = "MudPools"
@@ -589,6 +596,8 @@ func _process(frame_delta: float) -> void:
 		gnome_portal_view.sync(delta, battle.director.elapsed)
 	if mud_view != null:
 		mud_view.sync()
+	if interactable_view != null:
+		interactable_view.sync(delta)
 	if cart_view != null:
 		cart_view.sync(delta)
 	if fog_view != null:

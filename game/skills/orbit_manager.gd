@@ -72,6 +72,7 @@ func step(battle: Battle, delta: float) -> void:
 		if tick_timers[k] <= 0.0:
 			tick_timers[k] += maxf(skill.param("tick_interval"), 0.05)
 			for orb: int in amount:
+				MapInteractables.circle(battle, positions[start + orb], radius, skill.id)
 				for index: int in battle.enemies.query_circle(positions[start + orb], radius):
 					SkillBehavior.strike(battle, skill, index)
 		k += 1

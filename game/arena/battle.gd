@@ -81,6 +81,8 @@ var hazards: HazardField = HazardField.new()
 var victory: VictoryLap = VictoryLap.new()
 ## 地圖檔 hazards 的礦車與落石（MapHazards.attach；沒有時是 null）。
 var map_hazards: MapHazards = null
+## 地圖檔 interactables 的場地互動物件（MapInteractables.attach；沒有時是 null）。
+var interactables: MapInteractables = null
 ## 玩家的異常狀態（怪物招式命中時給，招式的 status 欄位）。
 var player_statuses: PlayerStatuses = PlayerStatuses.new({})
 ## 閃避按了但沒發動（冷卻中、定身、瞬移被擋）的次數；介面用它的變化提示。
@@ -537,6 +539,8 @@ func _step_hostile(delta: float) -> void:
 	# 地圖危險：礦車撞到、落石砸到的怪直接記進 hits（在玩家的直接命中之前），玩家的由 step 套用。
 	if map_hazards != null:
 		map_hazards.step(self, delta)
+	if interactables != null:
+		interactables.step(self, delta)
 
 
 ## 玩家承受這一步的傷害（接觸、敵方投射物、頭目範圍；03-formulas.md 第 9 節，S1.7-09～10）：

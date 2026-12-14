@@ -181,7 +181,7 @@
 3. **資料**
    - 地圖檔新增 `interactables` 陣列。
    - 欄位：`id`、`kind`（`hazard_prop`／`breakable_loot`）、`lifecycle`（`one_shot`／`respawn`）、`respawn_sec`、`spawn_count`、`hit_count`、`telegraph_sec`、`radius`、`chain_trigger`、`enemy_effect`、`player_effect`。
-   - `test_data_schema` 加上自訂檢查。
+   - `test_data_schema` 加上自訂檢查。（實作：檢查放在閘門 `test_gate_interactables`，`test_data_schema` 已到 1000 行上限）
 4. **暫停**：頭目對戰時要暫停並清掉物件，比照 `MapHazards.set_paused`。
 5. **灰盒外觀**；小地圖不畫。
 6. **驗收**：每一條命中路徑都有測試；情境。
@@ -243,7 +243,7 @@
 | 事件排程：兩張圖的時間窗非空，且符合規則 | 6O.2 |
 | 火盆取樣：兩張圖都放得下 6 座 | 6O.3 |
 | 命名前綴 `evt_` | 6O.4 |
-| 互動物件資料規則：種類、命中次數、半徑、重生秒數 | 6O.5 |
+| 互動物件資料規則：種類、命中次數、半徑、重生秒數；兩張圖都放得下（`test_gate_interactables`） | 6O.5 |
 | 舊事件參數列入已廢止 ID | 6O.2、6O.3 |
 
 ## 4. 階段驗收清單
@@ -253,7 +253,7 @@
 - [x] 排程器 v2、號角三階段；刪除舊參數與相容分支（WP6O.2；SX-42 改寫）
 - [x] 6 座火盆、直升 2 級（WP6O.3）
 - [x] 金袋侏儒、局外碎銀（WP6O.4）
-- [ ] 互動物件的管理器與命中路徑（WP6O.5）
+- [x] 互動物件的管理器與命中路徑（WP6O.5）
 - [ ] 戰術機關（WP6O.6）
 - [ ] 可破壞資源物；回歸報告、`stress_600`、`check.ps1` 全綠（WP6O.7）
 

@@ -1,0 +1,129 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "場地互動物件的共用規則",
+	"description": "data/world/interactables.json：場地互動物件（M-46、SX-46；MapInteractables）的擺放與受擊規則。各地圖有哪些物件、受擊與效果寫在地圖檔的 interactables（由閘門 test_gate_interactables 檢查）。",
+	"x-data": [
+		"data/world/interactables.json"
+	],
+	"x-spec": "SX-46",
+	"type": "object",
+	"additionalProperties": false,
+	"required": [
+		"balance"
+	],
+	"properties": {
+		"_doc": {
+			"description": "檔案說明。",
+			"type": "string"
+		},
+		"balance": {
+			"description": "平衡區段。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"interactables"
+			],
+			"properties": {
+				"interactables": {
+					"description": "擺放與受擊規則。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"min_spacing",
+						"spacing_floor",
+						"spacing_step",
+						"spawn_distance",
+						"placement_attempts",
+						"clearance",
+						"cluster_spread",
+						"cluster_gap",
+						"cluster_attempts",
+						"melee_half_arc_deg"
+					],
+					"properties": {
+						"min_spacing": {
+							"description": "群與群（單獨的物件算一群）之間最近的距離。放不下時每次少 spacing_step，最低到 spacing_floor。",
+							"x-unit": "公尺",
+							"x-impact": "調高 → 分得更開、全圖更平均；太高時大圖以外放不滿。",
+							"type": "number",
+							"minimum": 0,
+							"maximum": 60
+						},
+						"spacing_floor": {
+							"description": "min_spacing 放寬的下限。",
+							"x-unit": "公尺",
+							"x-impact": "調低 → 小地圖也放得滿，但可能擠在一起。",
+							"type": "number",
+							"minimum": 0,
+							"maximum": 60
+						},
+						"spacing_step": {
+							"description": "放不下時 min_spacing 每次放寬多少（0 = 不放寬）。",
+							"x-unit": "公尺",
+							"x-impact": "影響很小；只改放不下時的退讓速度。",
+							"type": "number",
+							"minimum": 0,
+							"maximum": 20
+						},
+						"spawn_distance": {
+							"description": "離玩家出生點至少多遠（開局不會一出生就站在炸桶旁）。",
+							"x-unit": "公尺",
+							"x-impact": "調高 → 開局附近沒有機關。",
+							"type": "number",
+							"minimum": 0,
+							"maximum": 60
+						},
+						"placement_attempts": {
+							"description": "每一群的中心最多試幾個隨機點才放寬間距。",
+							"x-unit": "次",
+							"x-impact": "調高 → 間距比較容易維持，開局多花一點時間。",
+							"type": "number",
+							"minimum": 1,
+							"maximum": 500
+						},
+						"clearance": {
+							"description": "落點離邊界、障礙物、礦車軌道至少多遠。",
+							"x-unit": "公尺",
+							"x-impact": "調高 → 物件離牆更遠，但窄的地方放不下。",
+							"type": "number",
+							"minimum": 0,
+							"maximum": 5
+						},
+						"cluster_spread": {
+							"description": "成群的物件（地圖檔 cluster）離群中心最遠多遠。",
+							"x-unit": "公尺",
+							"x-impact": "調高 → 一群散得更開，連鎖引爆比較難一次炸完。",
+							"type": "number",
+							"minimum": 0,
+							"maximum": 10
+						},
+						"cluster_gap": {
+							"description": "同一群裡兩個物件至少隔多遠（也是離中心最近的距離）。",
+							"x-unit": "公尺",
+							"x-impact": "調高 → 群內更分散。",
+							"type": "number",
+							"minimum": 0,
+							"maximum": 10
+						},
+						"cluster_attempts": {
+							"description": "每個群內成員最多試幾次落點（試不到就少放一個）。",
+							"x-unit": "次",
+							"x-impact": "調高 → 一群比較容易放滿。",
+							"type": "number",
+							"minimum": 1,
+							"maximum": 100
+						},
+						"melee_half_arc_deg": {
+							"description": "近戰普攻的揮砍打物件時的扇形半角（有橫掃被動時取較大的）。",
+							"x-unit": "度",
+							"x-impact": "調高 → 揮刀時旁邊的物件也打得到。",
+							"type": "number",
+							"minimum": 0,
+							"maximum": 180
+						}
+					}
+				}
+			}
+		}
+	}
+}

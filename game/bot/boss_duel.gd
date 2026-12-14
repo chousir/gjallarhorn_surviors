@@ -5,7 +5,7 @@ extends RefCounted
 ## 1. 一局的導演不生頭目（_boss_spawned 全部標成已生）；時間到時進入對戰。
 ## 2. 對戰：停止一般生成、菁英與事件，一般怪與前一隻頭目直接消失（不算擊殺、不掉落），清掉預警與
 ##    敵方投射物，地圖危險（礦車、落石、霧、水坑）暫停（MapHazards.set_paused：當作不存在，頭目的
-##    招式放的霧與追擊礦車照常）；玩家補滿 HP；頭目放在玩家旁 DUEL_DISTANCE 公尺
+##    招式放的霧與追擊礦車照常），場地互動物件暫停（打不到、不觸發）；玩家補滿 HP；頭目放在玩家旁 DUEL_DISTANCE 公尺
 ##    （SpawnDirector.place_boss：不吃隨時間成長的倍率、災主也不開災主戰的生怪）。召喚照常。
 ## 3. 打到頭目死亡、玩家死亡或逾時（擊殺時間目標上限 × TIMEOUT_FACTOR）；一局被放棄（選卡失敗）也停。
 ## 4. 收尾：剩下的頭目與召喚物、招式放的霧與追擊礦車消失，恢復生成與地圖危險、導演的時間退回對戰前
@@ -99,6 +99,8 @@ func duel(monster_id: String, is_calamity: bool) -> Dictionary:
 	director.spawning_enabled = false
 	if battle.map_hazards != null:
 		battle.map_hazards.set_paused(battle, true)
+	if battle.interactables != null:
+		battle.interactables.set_paused(true)
 	battle.run.hp = battle.run.max_hp
 	var boss: BossController = director.place_boss(battle, monster_id, _place_point(battle))
 	var record: Dictionary = {
@@ -283,6 +285,8 @@ func _restore(battle: Battle, saved_elapsed: float) -> void:
 	battle.director.elapsed = saved_elapsed
 	if battle.map_hazards != null:
 		battle.map_hazards.set_paused(battle, false)
+	if battle.interactables != null:
+		battle.interactables.set_paused(false)
 	battle.run.cleared = false
 	if not battle.run.is_alive():
 		battle.run.hp = battle.run.max_hp

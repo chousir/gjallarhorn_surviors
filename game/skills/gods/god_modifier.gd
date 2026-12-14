@@ -144,6 +144,7 @@ static func strike_circle(
 	exclude: int = -1
 ) -> PackedInt32Array:
 	var struck: PackedInt32Array = []
+	MapInteractables.circle(battle, center, radius, source)
 	var inside: PackedInt32Array = battle.enemies.query_circle(center, radius)
 	for index: int in Targeting.visible_only(battle.enemies, center, radius, inside):
 		if index == exclude:

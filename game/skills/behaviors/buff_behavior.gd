@@ -77,6 +77,7 @@ func _thorns(battle: Battle, skill: SkillInstance, spec: Dictionary) -> void:
 	var flat: float = PowerTerms.flat(battle.stats, spec.get(PowerTerms.KEY), skill.skill_scale)
 	battle.effects.add_ring(center, radius, effect_color(skill))
 	var calculator: DamageCalculator = battle.calculator
+	MapInteractables.circle(battle, center, radius, skill.id)
 	var inside: PackedInt32Array = enemies.query_circle(center, radius)
 	for index: int in Targeting.visible_only(enemies, center, radius, inside):
 		var amount: float = calculator.roll(

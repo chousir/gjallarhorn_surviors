@@ -100,6 +100,9 @@ var quality_damage: float = 0.0
 ## 金框堅城（K4，M-51.2）：近戰普攻每個主目標多算的換算項傷害（固定護甲 × basic_armor_bonus；
 ## 第 3.2 節，吃爆擊與傷害加成）。橫掃的波及不加。TalentRuntime.step 每一步設定；沒有堅城時 0。
 var armor_power: float = 0.0
+## 場地互動物件（MapInteractables.attach 接上；沒有時 null）：揮砍的扇形打得到物件；射程內沒有怪時
+## 改打射程內最近的物件（自動索敵不選物件，這只在沒有怪可打時才發生）。
+var interactables: MapInteractables = null
 
 
 ## 由技能資料（data/skills/swordsman/sw_basic.json 等，behavior = basic_attack）建立。
@@ -301,7 +304,7 @@ func step(
 	if target == EnemyManager.NONE:
 		# 沒有目標時停在就緒，不累積欠下的出手次數。
 		cooldown = 0.0
-		return false
+		return _attack_object(player_position, player_radius, calculator, projectiles)
 	var offset: Vector2 = enemies.positions[target] - player_position
 	if offset.length() > MIN_DISTANCE:
 		aim = offset.normalized()
@@ -345,6 +348,8 @@ func _attack(
 			)
 		if cleave_ratio > 0.0:
 			_cleave(player_position, player_radius, calculator, enemies, hit_log, struck)
+		if interactables != null:
+			interactables.hit_swing(player_position, player_radius, aim, reach, cleave_half_arc, id)
 	elif kind == KIND_PROJECTILE:
 		# 全部打同一個目標：以 aim 為中線扇形散開，各自判定爆擊。
 		var origin: Vector2 = player_position + aim * player_radius
@@ -381,6 +386,47 @@ func _attack(
 				projectiles.set_last_homing(
 					enemies.uids[target], turn_rate, shot_delay(angle, distance), homing_gain
 				)
+
+
+## 射程內沒有怪：打射程內最近的物件（近戰揮一刀，投射物朝它射一輪，不追蹤）。回傳是否出手。
+func _attack_object(
+	player_position: Vector2,
+	player_radius: float,
+	calculator: DamageCalculator,
+	projectiles: ProjectileManager
+) -> bool:
+	if interactables == null:
+		return false
+	var prop: int = interactables.nearest(player_position, reach)
+	if prop < 0:
+		return false
+	var offset: Vector2 = interactables.positions[prop] - player_position
+	if offset.length() > MIN_DISTANCE:
+		aim = offset.normalized()
+	cooldown += interval
+	attack_count += 1
+	if kind == KIND_MELEE_SINGLE:
+		last_targets = [interactables.positions[prop]]
+		interactables.strike(prop, id)
+		interactables.hit_swing(player_position, player_radius, aim, reach, cleave_half_arc, id)
+		return true
+	var origin: Vector2 = player_position + aim * player_radius
+	var amount: int = count()
+	for k: int in amount:
+		var damage: float = calculator.roll(scaling, multiplier)
+		projectiles.fire(
+			origin,
+			aim.rotated(shot_angle(k, amount)),
+			projectile_speed,
+			projectile_radius,
+			damage,
+			reach,
+			id,
+			calculator.last_crit,
+			calculator.last_type,
+			element
+		)
+	return true
 
 
 ## 橫掃被動：朝 aim 的扇形內看得到、這一刀還沒打過的怪，各受普攻傷害 × cleave_ratio（標成波及）。

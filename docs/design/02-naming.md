@@ -315,8 +315,8 @@ WP5.1 的實作【名稱為提案】（`data/equipment/ 的 bases`，顯示文�
 | 地圖（分支 A）【提案】 | `map_gallehus_vault` | 加勒胡斯失落金庫（精煉上限放寬的條件；地圖本身在里程碑 B） | 6N.1 |
 | 地圖（主線 5） | `map_jotunheim_crags` | 約頓巨石階（抽選特權階段二的條件；地圖本身在里程碑 B） | 6N.5 |
 | 事件怪 | `evt_greed_gnome` | 逃竄金袋侏儒（前綴 `evt_`，6O.4 加進閘門） | 6O.4 |
-| 場地互動（灰燼邊疆）【提案】 | `ia_sulfur_vent`、`ia_powder_keg`、`ia_supply_crate`、`ia_ration_barrel` | 硫磺燃氣裂口、廢棄火藥桶、焦黑補給木箱、裂開的戰場軍糧桶 | 6O.6、6O.7 |
-| 場地互動（尼達維勒深淵）【提案】 | `ia_blast_kegs`、`ia_magma_vent`、`ia_ore_crate`、`ia_tool_crate`、`ia_ore_sack` | 爆破火藥桶群、高壓岩漿噴發口、廢棄小礦石箱、侏儒工具木箱、碎礦袋 | 6O.6、6O.7 |
+| 場地互動（灰燼邊疆）【提案】 | `ia_sulfur_vent`、`ia_powder_keg`、`ia_supply_crate`、`ia_ration_barrel` | 硫磺燃氣裂口、廢棄火藥桶、焦黑補給木箱、裂開的戰場軍糧桶（機關兩種 6O.5 進地圖檔；前綴 `ia_` 由資料檢查擋） | 6O.5～6O.7 |
+| 場地互動（尼達維勒深淵）【提案】 | `ia_blast_kegs`、`ia_magma_vent`、`ia_ore_crate`、`ia_tool_crate`、`ia_ore_sack` | 爆破火藥桶群、高壓岩漿噴發口、廢棄小礦石箱、侏儒工具木箱、碎礦袋（機關兩種 6O.5 進地圖檔） | 6O.5～6O.7 |
 | 2 轉職業 | `rune_blade`、`archmage` | 盧恩劍士、世界樹大賢者（里程碑 A 只有資料與介面） | 6P.1 |
 | 2 轉天賦分支 | `rb_rune`、`rb_blade`、`rb_aegis`、`am_cataclysm`、`am_helheim`、`am_astral` | 盧恩銘刃、極速劍影、聖誓重裝、災厄元素、冥界咒術、星界秘術（前綴 `rb_`、`am_`，6P.1 加進閘門） | 6P.1 |
 | 2 轉技能、2 轉神祇 | 見 `classes.md` §4.1.3、§4.2.3 | 里程碑 B | — |

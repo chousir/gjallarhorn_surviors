@@ -104,6 +104,8 @@ var step_hit_sources: PackedInt32Array = []
 var step_hit_statuses: PackedStringArray = []
 var step_hit_attackers: PackedInt32Array = []
 var step_hit_elements: PackedByteArray = []
+## 這一步結算、有傷害的範圍（場地互動物件查怪物的攻擊用）；每次 step 開頭清空。
+var step_resolved: Array[Hazard] = []
 ## 累計結算數、打中玩家的次數。
 var total_resolved: int = 0
 var total_hits: int = 0
@@ -158,6 +160,7 @@ func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 	step_hit_statuses.clear()
 	step_hit_attackers.clear()
 	step_hit_elements.clear()
+	step_resolved.clear()
 	if delta <= 0.0:
 		return
 	var kept: Array[Hazard] = []
@@ -166,6 +169,8 @@ func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 		if not hazard.resolved and hazard.elapsed >= hazard.windup:
 			hazard.resolved = true
 			total_resolved += 1
+			if hazard.damage > 0.0:
+				step_resolved.append(hazard)
 			if (
 				hazard.damage > 0.0
 				and (

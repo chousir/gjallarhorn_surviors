@@ -69,6 +69,7 @@ func _shock(
 	var enemies: EnemyManager = battle.enemies
 	var ratio: float = skill.param("shock_ratio", 1.0)
 	battle.effects.add_ring(center, radius, effect_color(skill))
+	MapInteractables.circle(battle, center, radius, skill.id)
 	var inside: PackedInt32Array = enemies.query_circle(center, radius)
 	for index: int in Targeting.visible_only(enemies, center, radius, inside):
 		if skip.has(enemies.uids[index]):

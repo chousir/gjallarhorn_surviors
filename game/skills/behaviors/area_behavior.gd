@@ -20,6 +20,7 @@ func fire(battle: Battle, skill: SkillInstance, _target: int, at: Vector2) -> vo
 	var center: Vector2 = center_of(battle, skill, at)
 	var radius: float = skill.area()
 	battle.effects.add_ring(center, radius, effect_color(skill))
+	MapInteractables.circle(battle, center, radius, skill.id)
 	var inside: PackedInt32Array = battle.enemies.query_circle(center, radius)
 	for index: int in Targeting.visible_only(battle.enemies, center, radius, inside):
 		if skill.multiplier() > 0.0:

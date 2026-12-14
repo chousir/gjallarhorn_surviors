@@ -106,6 +106,7 @@ gdformat <檔案或目錄>                        # 自動排版（check.ps1 只
 .\tools\run_scenario.ps1 horn_event                                    # 號角低鳴：等待中的光圈、走進圈開始、守住的進度、守成震波與寶箱
 .\tools\run_scenario.ps1 brazier_event                                 # 古代火盆：前方落點、小地圖與邊緣標記、漸暗與玩家燈、點燃後的菁英；--map=deeps 用礦坑
 .\tools\run_scenario.ps1 greed_gnome                                    # 金袋侏儒：現身、逃竄灑碎銀、5 格金色血條、第 25 秒傳送門、打倒的局外碎銀與裝備、逃走；--map=deeps 用礦坑
+.\tools\run_scenario.ps1 interactables                                  # 場地互動物件：開局擺放、打一下預備（警示圈）、觸發與充能、沒有怪時普攻改打物件、頭目對戰暫停；--map=deeps 用礦坑
 .\tools\run_scenario.ps1 deeps_inscription                             # 熔角銘文殘碑：出現、解讀、讀完當下存檔、陣亡後仍在；主城鐵匠與史官的台詞；讀滿 3 塊不再出現
 
 # 只做匯入檢查

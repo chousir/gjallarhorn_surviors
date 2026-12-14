@@ -314,6 +314,7 @@ func _explode(
 		var spec: Dictionary = entry
 		var radius: float = float(spec.get("radius", 0.0)) * skill.area_multiplier()
 		battle.effects.add_ring(center, radius, SkillBehavior.effect_color(skill))
+		MapInteractables.circle(battle, center, radius, skill.id)
 		var inside: PackedInt32Array = battle.enemies.query_circle(center, radius)
 		# 視線（D-10【提案】）：從爆炸中心看不到的怪不受影響。
 		var ratio: float = float(spec.get("multiplier", 0.0))

@@ -782,6 +782,29 @@ data/world/hub.json：號角堡・盟誓廣場的版面、NPC 站位與外觀、
 | `npcs[].lines[].when.record_min.count` | 整數 | 至少多少。 |  | ≥ 1 |  |  |
 | `npcs[].lines[].text` | 字串 | 台詞的翻譯鍵（zh_TW.csv）。 |  |  |  |  |
 
+### 場地互動物件的共用規則
+
+data/world/interactables.json：場地互動物件（M-46、SX-46；MapInteractables）的擺放與受擊規則。各地圖有哪些物件、受擊與效果寫在地圖檔的 interactables（由閘門 test_gate_interactables 檢查）。
+
+- 資料檔：`data/world/interactables.json`；schema：`docs/schema/interactables.schema.json`
+- 規格：SX-46
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `_doc` | 字串 | 檔案說明。 |  |  |  |  |
+| `balance` | 物件 | 平衡區段。 |  |  |  |  |
+| `balance.interactables` | 物件 | 擺放與受擊規則。 |  |  |  |  |
+| `balance.interactables.min_spacing` | 數字 | 群與群（單獨的物件算一群）之間最近的距離。放不下時每次少 spacing_step，最低到 spacing_floor。 | 公尺 | 0～60 | 調高 → 分得更開、全圖更平均；太高時大圖以外放不滿。 |  |
+| `balance.interactables.spacing_floor` | 數字 | min_spacing 放寬的下限。 | 公尺 | 0～60 | 調低 → 小地圖也放得滿，但可能擠在一起。 |  |
+| `balance.interactables.spacing_step` | 數字 | 放不下時 min_spacing 每次放寬多少（0 = 不放寬）。 | 公尺 | 0～20 | 影響很小；只改放不下時的退讓速度。 |  |
+| `balance.interactables.spawn_distance` | 數字 | 離玩家出生點至少多遠（開局不會一出生就站在炸桶旁）。 | 公尺 | 0～60 | 調高 → 開局附近沒有機關。 |  |
+| `balance.interactables.placement_attempts` | 數字 | 每一群的中心最多試幾個隨機點才放寬間距。 | 次 | 1～500 | 調高 → 間距比較容易維持，開局多花一點時間。 |  |
+| `balance.interactables.clearance` | 數字 | 落點離邊界、障礙物、礦車軌道至少多遠。 | 公尺 | 0～5 | 調高 → 物件離牆更遠，但窄的地方放不下。 |  |
+| `balance.interactables.cluster_spread` | 數字 | 成群的物件（地圖檔 cluster）離群中心最遠多遠。 | 公尺 | 0～10 | 調高 → 一群散得更開，連鎖引爆比較難一次炸完。 |  |
+| `balance.interactables.cluster_gap` | 數字 | 同一群裡兩個物件至少隔多遠（也是離中心最近的距離）。 | 公尺 | 0～10 | 調高 → 群內更分散。 |  |
+| `balance.interactables.cluster_attempts` | 數字 | 每個群內成員最多試幾次落點（試不到就少放一個）。 | 次 | 1～100 | 調高 → 一群比較容易放滿。 |  |
+| `balance.interactables.melee_half_arc_deg` | 數字 | 近戰普攻的揮砍打物件時的扇形半角（有橫掃被動時取較大的）。 | 度 | 0～180 | 調高 → 揮刀時旁邊的物件也打得到。 |  |
+
 ### 升級卡
 
 data/draft/level_up.json：技能類型的合法詞條（tags）、技能行為的清單、升級卡的詞條數值、卡池設定。
@@ -1520,7 +1543,8 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/world/director.json` | — | `spawner`、`director`、`events`、`elites`、`difficulty` | director.schema.json |
 | `data/world/expeditions.json` | `maps`、`proving_grounds` | `expedition` | — |
 | `data/world/hub.json` | `_doc`、`id`、`interact_radius`、`npc_radius`、`camera`、`ground`、`layout`、`npcs` | — | hub.schema.json |
-| `data/world/maps/map_ashen_marches.json` | `id`、`name`、`monsters`、`hazards`、`bosses`、`waves`、`layout` | — | — |
-| `data/world/maps/map_nidavellir_deeps.json` | `id`、`name`、`rules`、`hazards`、`monsters`、`bosses`、`waves`、`lighting`、`greybox_colors`、`layout` | — | — |
+| `data/world/interactables.json` | `_doc` | `interactables` | interactables.schema.json |
+| `data/world/maps/map_ashen_marches.json` | `id`、`name`、`monsters`、`interactables`、`hazards`、`bosses`、`waves`、`layout` | — | — |
+| `data/world/maps/map_nidavellir_deeps.json` | `id`、`name`、`rules`、`interactables`、`hazards`、`monsters`、`bosses`、`waves`、`lighting`、`greybox_colors`、`layout` | — | — |
 | `data/world/maps/map_proving_grounds.json` | `id`、`name`、`proving_grounds`、`proving`、`lighting`、`layout` | — | — |
 | `data/world/maps/map_test_arena.json` | `id`、`name`、`rules_exempt`、`monsters`、`layout` | — | — |

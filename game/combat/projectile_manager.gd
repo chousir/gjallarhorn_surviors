@@ -63,6 +63,8 @@ var rng: Rng
 var total_fired: int = 0
 var total_hits: int = 0
 var total_dropped: int = 0
+## 場地互動物件（MapInteractables.attach 接上；沒有時 null）。
+var interactables: MapInteractables = null
 
 var _map: ArenaMap
 ## 射程換算飛行時間時多給的比例（飛到射程邊緣的怪還在移動）。
@@ -211,6 +213,9 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 		var radius: float = radii[i]
 		var chance: float = pierce_chances[i]
 		var target: int = EnemyManager.NONE
+		# 場地互動物件：飛進物件身體的那一步算一下，不擋下、不消耗投射物。
+		if interactables != null:
+			interactables.hit_entering(from, to, radius, sources[i])
 		# 穿過一隻之後還在牠身體裡：必定穿透用完的那幾顆也要跳過記住的怪。
 		if chance > 0.0 or sure_pierces[i] > 0 or pierced_counts[i] > 0:
 			target = enemies.query_segment(

@@ -1,0 +1,17 @@
+{
+	"_doc": "場地互動物件（M-46、SX-46；MapInteractables）的共用規則。各地圖的物件寫在地圖檔的 interactables。",
+	"balance": {
+		"interactables": {
+			"min_spacing": 7.0,
+			"spacing_floor": 4.0,
+			"spacing_step": 1.0,
+			"spawn_distance": 10.0,
+			"placement_attempts": 40,
+			"clearance": 1.0,
+			"cluster_spread": 2.2,
+			"cluster_gap": 1.3,
+			"cluster_attempts": 12,
+			"melee_half_arc_deg": 60.0
+		}
+	}
+}

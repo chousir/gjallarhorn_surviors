@@ -59,6 +59,7 @@ func step(battle: Battle, delta: float) -> void:
 		tick_timers[k] -= delta
 		if tick_timers[k] <= 0.0:
 			tick_timers[k] += maxf(skill.param("tick_interval"), 0.05)
+			MapInteractables.line(battle, starts[k], ends[k], half_thickness[k], skill.id)
 			for index: int in touching:
 				SkillBehavior.strike(battle, skill, index)
 		remaining[k] -= delta
