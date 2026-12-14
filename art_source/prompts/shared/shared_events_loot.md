@@ -186,23 +186,24 @@ Design details:
 ### EV-6. 逃竄金袋侏儒（`evt_greed_gnome`） 【Tripo】
 
 > `monster.md` 第四節：高 1.3 m、矮胖狡猾；戴塞滿金幣的破尖帽，背後扛一顆比身體大兩倍、快撐破的布金袋（金光由引擎做）。骨架 `SK_HUM_L`，`08-asset-pipeline.md` P3 一般怪：一體成形、VAT。動作要逃跑、回頭拍屁股嘲諷、跳進傳送門（EV-5）。金袋要和手腳分開，綁在脊椎上當剛體。
+> 2026-12-14（第 5 批前依第 1～4 批 Tripo 實測微調）：明定尖帽尾端**往後彎**維持左右對稱、巨型金袋高背於上背且與外展 A-Pose 雙臂及分開雙腿保留清晰空隙（避免 Tripo 將金袋與手肘／大腿黏連、方便 `SK_HUM_L` 綁骨與拍屁股嘲諷動作）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
 FRONT view, SIDE view (facing left edge), BACK view. Same scale, same ground line, evenly spaced, orthographic look.
-Left-right symmetric. Plain flat light-grey background (#d9d9d9). Flat shadowless studio lighting, no cast shadows, no text, no labels, no watermark.
+Left-right symmetric. Plain flat light-grey background (#d9d9d9). Flat shadowless studio lighting, no cast shadows, no ground shadow, no pedestal, no text, no labels, no watermark.
 Wide 16:9 image, highest resolution available.
 Realistic dark-fantasy Norse style, intricate weathered PBR materials, matte surfaces, original design.
 
-Subject: Greed Gnome, a sly, stout little treasure gnome about 1.3 meters tall who runs away from the hero carrying a huge sack of gold. Clean A-pose, empty hands with separated fingers, short legs apart, flat boots on the ground.
+Subject: Greed Gnome, a sly, stout little treasure gnome about 1.3 meters tall who flees from the hero carrying an oversized bulging sack of gold. Clean 45-degree A-pose with both arms extended clearly outward away from the torso and sack, empty open hands with separated fingers, short stout legs standing wide apart with clear gap between thighs, flat heavy boots planted firmly on the ground.
 Design details:
-- Short and round-bellied, a big crooked nose, small mischievous eyes and a sly grin, a bushy grey-brown beard tucked into his belt.
-- A battered, tall pointed felt hat with a bent tip; gold coins are stuffed into its hatband.
-- A patched brown wool tunic, a leather belt with a brass buckle, baggy trousers tucked into thick-soled leather boots.
-- On his back, a giant bulging cloth sack about twice the size of his body, held by rope straps over both shoulders; the sack is patched and stretched tight, with a few gold coins poking out of a split seam.
-- The sack sits high on the back and stays clearly separate from the arms and legs.
-- Bold silhouette readable from high above: the huge sack and the pointed hat.
-- No weapon, no shield, no lantern, no glow, no light rays, no particles.
+- Short, stout and round-bellied dwarven proportions; oversized crooked nose, small mischievous narrowed eyes, a wide sly grin, and a thick braided grey-brown beard tucked neatly under his belt (beard stays flush on chest, not hanging below waist).
+- A battered, tall pointed felt hat whose bent tip droops straight backward (keeping strict left-right symmetry in front and back views); gleaming tarnished gold coins are stuffed visibly around the leather hatband.
+- A heavily patched brown wool tunic, a thick worn leather belt with a chunky brass buckle and small coin pouches at the hips, baggy dark wool trousers tucked into thick-soled iron-toed leather boots.
+- Strapped high onto his upper back, a giant bulging burlap-and-leather treasure sack much wider and taller than his torso, bound tightly with thick crossed hemp ropes over both shoulders and cinched with a rope neck at the top; the overstuffed cloth is patched, stretched tight, and splitting along an upper seam with several thick gold coins poking out.
+- Crucial geometry separation for 3D rigging: the giant sack sits high behind his upper back and bulges far backward in the SIDE view, leaving clear empty background gaps between the sack and both extended arms/elbows, and leaving his buttocks and wide-set legs completely visible below the sack in the BACK view.
+- Bold, unmistakable silhouette readable from high 55-degree isometric camera: the tall pointed hat and the massive bulging sack behind his back.
+- No weapon, no shield, no lantern, no floating coins, no glow, no light rays, no sparkles, no particles.
 ```
 
 ### EV-7. 前世殘影（`evt_past_echo`） 【不用生圖：玩家模型＋猩紅 Shader】

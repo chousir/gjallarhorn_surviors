@@ -1,0 +1,28 @@
+{
+  "id": "hair_f_02",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T15:42:13Z",
+  "idempotency_key": "hair_f_02-gen-mv-v2",
+  "source_sheet": "art_source/ref3d/player/hair_f_02_sheet_v1.jpeg",
+  "task_id": "01a27537-f9af-702b-9a16-30a2a3693abb",
+  "model_id": "01a2753a-d6fe-7028-9d2b-30939d1a4c1b",
+  "export_task_id": "01a2753b-b962-7bf8-910f-b48ce45ef4db",
+  "export_id": "01a2753c-7f3d-7756-8e02-7f5762fa8cf4",
+  "reference_credits": 40,
+  "note": "第 4 批補抽：女髮型 02 中分齊肩 v2（將正視圖純白臉部替換為深色陰影中空內壁並清掉左視圖游離雜點；內腔已深凹中空、游離塊已消除，僅左右各殘留小薄白耳片留待 Blender 削除，依停損規則不再三抽）"
+}
