@@ -1,0 +1,28 @@
+{
+  "id": "bottom_plate_f",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T13:44:32Z",
+  "idempotency_key": "bottom_plate_f-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/bottom_plate_f_sheet_v1.jpeg",
+  "task_id": "01a274cc-39e1-7b7e-bd29-7f8a02a215ca",
+  "model_id": "01a274ce-53c2-774b-9900-31ef1a5d1b7a",
+  "export_task_id": "01a274d5-bec5-71ca-aa26-775aaec1ad6e",
+  "export_id": "01a274d6-2eb2-7a47-a8f2-a364093c8cd3",
+  "reference_credits": 55,
+  "note": "第 4 批玩家核心部件：女板甲下身（hd v3.1-20260211 det/det pbr delight；check_pose 通過）"
+}

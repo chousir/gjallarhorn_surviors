@@ -1,0 +1,28 @@
+{
+  "id": "bottom_robe_m",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T13:54:51Z",
+  "idempotency_key": "bottom_robe_m-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/bottom_robe_m_sheet_v1.jpeg",
+  "task_id": "01a274d5-b125-7f13-a3a5-a0b9080fa967",
+  "model_id": "01a274d8-4075-715a-9e88-3104c72abe7c",
+  "export_task_id": "01a274df-34c8-7906-97bc-46383e3be3ce",
+  "export_id": "01a274df-9a7b-7a0e-bfdb-c670c089097f",
+  "reference_credits": 55,
+  "note": "第 4 批玩家核心部件：男法袍下身（hd v3.1-20260211 det/det pbr delight；check_pose 通過）"
+}

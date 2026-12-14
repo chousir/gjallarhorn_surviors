@@ -1,0 +1,28 @@
+{
+  "id": "body_m",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T13:36:53Z",
+  "idempotency_key": "body_m-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/body_m_sheet_v1.jpeg",
+  "task_id": "01a274c5-39f4-7c4d-93ad-bd24142ec3ab",
+  "model_id": "01a274c7-13b1-7243-9f22-93f194c854a9",
+  "export_task_id": "01a274cc-40d2-7611-a972-d1e51c81db51",
+  "export_id": "01a274cc-ccf2-7b2f-b179-f2214c31ce6d",
+  "reference_credits": 55,
+  "note": "第 4 批玩家核心部件：男素體（hd v3.1-20260211 det/det pbr delight）"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "bottom_plate_m",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T13:44:28Z",
+  "idempotency_key": "bottom_plate_m-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/bottom_plate_m_sheet_v1.jpeg",
+  "task_id": "01a274cc-2b9e-7079-a6d9-c7f3b0b8ed37",
+  "model_id": "01a274ce-b314-7617-8413-e66f6a6c50b3",
+  "export_task_id": "01a274d5-ba7b-7a42-a683-4ffdc8207c11",
+  "export_id": "01a274d6-2ced-7d51-b304-c652d2de1ccf",
+  "reference_credits": 55,
+  "note": "第 4 批玩家核心部件：男板甲下身（hd v3.1-20260211 det/det pbr delight；check_pose 通過）"
+}
