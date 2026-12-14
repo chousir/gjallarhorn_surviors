@@ -243,8 +243,9 @@ func test_elites_in_range_and_squads_add_more() -> void:
 	assert_eq(director.elites_spawned, scheduled + squad_elites, "總數 = 照表 + 小隊")
 
 
-func test_defense_event_rewards_a_chest() -> void:
+func test_defense_event_rewards_a_free_draft() -> void:
 	var battle: Battle = _make(null)
+	battle.draft_enabled = true
 	var events: EventDirector = battle.director.events
 	events.next_siege_at = INF
 	events.next_squad_at = INF
@@ -253,9 +254,9 @@ func test_defense_event_rewards_a_chest() -> void:
 	var chests_before: int = battle.chests.count()
 	for k: int in 3:
 		battle.step(DELTA, _view(battle))
-	assert_true(events.defense_active, "定點防守開始")
+	assert_true(events.defense_active, "號角插下")
 	var hold: float = events.defense_hold_time
-	# 走進烽火圈站著。
+	# 走進號角圈站著。
 	for k: int in roundi(10.0 / DELTA):
 		var to_center: Vector2 = events.defense_center - battle.motor.position
 		battle.move_player(
@@ -268,17 +269,21 @@ func test_defense_event_rewards_a_chest() -> void:
 			break
 	assert_false(events.defense_active, "守滿就結束")
 	assert_eq(events.defenses_won, 1, "成功")
-	assert_eq(battle.chests.count(), chests_before + 1, "烽火處掉一個寶箱")
+	assert_eq(battle.chests.count(), chests_before, "不掉寶箱")
+	assert_eq(battle.bonus_drafts.size(), 1, "一次免費三選一")
+	assert_true(battle.awaiting_draft(), "停下來選卡")
 
 
-func test_defense_fails_when_ignored() -> void:
+func test_defense_sinks_when_ignored() -> void:
 	var battle: Battle = _make(null)
 	var events: EventDirector = battle.director.events
 	events.next_siege_at = INF
 	events.next_squad_at = INF
 	battle.director.elapsed = events.next_defense_at - DELTA
-	var limit: float = float(_events["defense"]["time_limit"])
-	for k: int in roundi((limit + 1.0) / DELTA):
+	var sink: float = float(_events["defense"]["sink_time"])
+	for k: int in roundi((sink + 1.0) / DELTA):
 		battle.step(DELTA, _view(battle))
-	assert_eq(events.defenses_lost, 1, "沒去守就失敗")
+	assert_false(events.defense_active, "沒去就沉沒")
+	assert_eq(events.defenses_ignored, 1, "算一次沒人理")
+	assert_eq(events.defenses_lost, 0, "不算失敗")
 	assert_eq(events.defenses_won, 0, "沒有獎勵")

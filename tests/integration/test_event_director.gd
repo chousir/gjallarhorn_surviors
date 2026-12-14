@@ -1,9 +1,10 @@
 extends "res://tests/fixtures/baseline_test.gd"
-## 號角低鳴與火山黑日（SX-42；03-formulas.md 第 19 節「事件」）：讀現行資料（快照裡沒有這兩個事件
-## 的新欄位），灰燼邊疆、固定種子；不攻擊、不受傷，圍攻潮、菁英小隊、計時菁英、時間表上的頭目都關掉，
-## 玩家直接搬位置。
+## 號角低鳴與火山黑日（SX-42、M-47；03-formulas.md 第 19 節「事件」）：讀現行資料，灰燼邊疆（號角的
+## 時間與落點另外跑尼達維勒深淵）、固定種子；不攻擊、不受傷，圍攻潮、菁英小隊、計時菁英、時間表上的
+## 頭目都關掉，玩家直接搬位置。
 
 const MAP_ID: String = "map_ashen_marches"
+const DEEPS_ID: String = "map_nidavellir_deeps"
 const SEED: int = 20261208
 const DELTA: float = 1.0 / 30.0
 
@@ -19,15 +20,15 @@ func before_each() -> void:
 	_brazier = events.get("brazier", {})
 
 
-func _make() -> Battle:
-	var map_data: Dictionary = GameData.get_map(MAP_ID)
+func _make(map_id: String = MAP_ID, seed_value: int = SEED) -> Battle:
+	var map_data: Dictionary = GameData.get_map(map_id)
 	var map: ArenaMap = ArenaMap.from_layout(map_data.get("layout", {}))
 	var battle: Battle = Battle.new(
 		map,
 		GameData.get_class_data("swordsman"),
-		GameData.map_monsters(MAP_ID),
+		GameData.map_monsters(map_id),
 		GameData.balance,
-		Rng.new(SEED),
+		Rng.new(seed_value),
 		GameData.skills
 	)
 	battle.combat_enabled = false
@@ -38,7 +39,7 @@ func _make() -> Battle:
 	events.next_siege_at = INF
 	events.next_squad_at = INF
 	battle.director.next_elite_at = INF
-	# 直接跳時間時頭目會一起登場（號角在頭目戰中不出現），所以時間表上的頭目都當成已登場。
+	# 直接跳時間時頭目會一起登場，所以時間表上的頭目都當成已登場。
 	battle.director._boss_spawned.fill(true)
 	return battle
 
@@ -79,12 +80,75 @@ func _start_horn(battle: Battle) -> EventDirector:
 	return events
 
 
+## 號角圈外的一點（不壓障礙物）。
+func _outside(battle: Battle, events: EventDirector) -> Vector2:
+	for direction: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+		var point: Vector2 = events.defense_center + direction * (events.defense_radius + 3.0)
+		if not battle.map.overlaps_circle(point, battle.motor.radius):
+			return point
+	return events.defense_center + Vector2.RIGHT * (events.defense_radius + 3.0)
+
+
 func test_data_has_both_events() -> void:
 	assert_gt(float(_defense.get("start_time", 0.0)), 0.0, "號角要走進圈才開始")
+	assert_false(EventSchedule.read_windows(_defense.get("windows", [])).is_empty(), "號角有時間窗")
 	assert_gt(int(_brazier.get("max_count", 0)), 0, "有火盆")
 
 
-func test_horn_waits_then_fades_without_penalty() -> void:
+## 開局排好的號角：一個窗一支，都離頭目登場夠遠、在災主之前，彼此隔 global_gap 秒；兩張圖、幾個種子。
+func test_horn_schedule_follows_rules() -> void:
+	var clearance: float = float(_defense["boss_clearance"])
+	var gap: float = float(GameData.get_balance_section("events")["global_gap"])
+	var windows: int = EventSchedule.read_windows(_defense["windows"]).size()
+	for map_id: String in [MAP_ID, DEEPS_ID]:
+		for seed_value: int in [1, 2, 3]:
+			var battle: Battle = _make(map_id, seed_value)
+			var events: EventDirector = battle.director.events
+			var times: PackedFloat32Array = events.horn_times
+			var label: String = "%s 種子 %d" % [map_id, seed_value]
+			assert_eq(times.size(), windows, "%s：一個窗一支" % label)
+			assert_eq(events.next_defense_at, times[0], "%s：第一支" % label)
+			for k: int in times.size():
+				for boss_time: float in battle.director.boss_times():
+					assert_gte(absf(times[k] - boss_time), clearance, "%s：離頭目夠遠" % label)
+				assert_lt(times[k], battle.director.calamity_time(), "%s：在災主之前" % label)
+				if k > 0:
+					assert_gte(times[k] - times[k - 1], gap, "%s：彼此隔 global_gap" % label)
+
+
+## 號角插在玩家周圍 360°、distance_min～max 的空地（不只前方）；兩張圖。
+func test_horn_spot_all_around_player() -> void:
+	var low: float = float(_defense["distance_min"])
+	var high: float = float(_defense["distance_max"])
+	for map_id: String in [MAP_ID, DEEPS_ID]:
+		var battle: Battle = _make(map_id)
+		var events: EventDirector = battle.director.events
+		events.next_brazier_at = INF
+		battle.motor.facing = Vector2.RIGHT
+		var behind: int = 0
+		var placed: int = 0
+		for k: int in 12:
+			events.defense_active = false
+			events.next_defense_at = battle.director.elapsed
+			_run(battle, DELTA)
+			if not events.defense_active:
+				continue
+			placed += 1
+			var offset: Vector2 = events.defense_center - battle.motor.position
+			assert_between(offset.length(), low - 1e-3, high + 1e-3, "%s：距離" % map_id)
+			assert_false(
+				battle.map.overlaps_circle(events.defense_center, float(_defense["clearance"])),
+				"%s：不壓障礙物" % map_id
+			)
+			assert_true(battle.spawner.is_reachable(events.defense_center), "%s：走得到" % map_id)
+			if offset.dot(battle.motor.facing) < 0.0:
+				behind += 1
+		assert_gte(placed, 10, "%s：大多放得下" % map_id)
+		assert_gt(behind, 0, "%s：也會在身後（360°）" % map_id)
+		assert_eq(events.defense_radius, float(_defense["radius"]), "圈半徑")
+
+
+func test_horn_waits_then_sinks_without_penalty() -> void:
 	var battle: Battle = _make()
 	var events: EventDirector = _horn(battle)
 	assert_false(events.defense_started, "還沒開始")
@@ -93,11 +157,15 @@ func test_horn_waits_then_fades_without_penalty() -> void:
 	assert_gt(
 		battle.motor.position.distance_to(events.defense_center), events.defense_radius, "玩家在圈外"
 	)
-	_run(battle, float(_defense["idle_time"]) + 0.5)
-	assert_false(events.defense_active, "沒人理就消失")
+	_run(battle, float(_defense["sink_time"]) - 1.0)
+	assert_true(events.defense_active, "沉沒前還在")
+	_run(battle, 1.5)
+	assert_false(events.defense_active, "sink_time 秒沒人理就沉沒")
 	assert_eq(events.defenses_ignored, 1, "算一次沒人理")
 	assert_eq(events.defenses_lost, 0, "不算失敗")
 	assert_eq(events.defenses_won, 0, "沒有獎勵")
+	assert_eq(events.horn_stage, 1, "這一次用掉了（不留到下一次）")
+	assert_eq(events.next_defense_at, events.horn_times[1], "下一支照排好的時間")
 
 
 func test_horn_needs_one_second_inside() -> void:
@@ -110,23 +178,14 @@ func test_horn_needs_one_second_inside() -> void:
 	_run(battle, start * 0.5 + DELTA * 2.0)
 	assert_true(events.defense_started, "累計 start_time 秒開始")
 	assert_has(_kinds(battle), EventDirector.KIND_DEFENSE_START, "公告：開始")
-	assert_almost_eq(
-		events.defense_deadline,
-		battle.director.elapsed + float(_defense["time_limit"]),
-		0.2,
-		"開始後才起算 time_limit"
-	)
 
 
 ## 向量：hold_time 10、leave_grace 1.5、decay 0.15：站 4 秒 → 離圈 1.5 秒仍是 4 → 再 1 秒是 4 − 0.15 × 10 = 2.5。
 func test_horn_grace_then_decay() -> void:
 	var battle: Battle = _make()
 	var events: EventDirector = _start_horn(battle)
-	var outside: Vector2 = events.defense_center + Vector2.RIGHT * (events.defense_radius + 3.0)
-	if battle.map.overlaps_circle(outside, battle.motor.radius):
-		outside = events.defense_center + Vector2.LEFT * (events.defense_radius + 3.0)
 	events.defense_held = 4.0
-	battle.motor.position = outside
+	battle.motor.position = _outside(battle, events)
 	_run(battle, float(_defense["leave_grace"]) - DELTA)
 	assert_almost_eq(events.defense_held, 4.0, 1e-4, "緩衝內凍結")
 	_run(battle, 1.0 + DELTA)
@@ -139,8 +198,25 @@ func test_horn_grace_then_decay() -> void:
 	assert_gt(events.defense_held, expected, "回到圈裡繼續累計")
 
 
-func test_horn_success_shockwave() -> void:
+## 開始後離開，進度退回 0 就沉寂（算失敗；沒有開始後的時限）。
+func test_horn_fails_when_progress_drains() -> void:
 	var battle: Battle = _make()
+	var events: EventDirector = _start_horn(battle)
+	events.defense_held = 1.0
+	battle.motor.position = _outside(battle, events)
+	var per_second: float = float(_defense["decay_per_second"]) * float(_defense["hold_time"])
+	_run(battle, float(_defense["leave_grace"]) + 1.0 / per_second - 0.2)
+	assert_true(events.defense_active, "還有進度就還在")
+	_run(battle, 0.4)
+	assert_false(events.defense_active, "退光就沉寂")
+	assert_eq(events.defenses_lost, 1, "算失敗")
+	assert_has(_kinds(battle), EventDirector.KIND_DEFENSE_FAIL, "公告：沉寂")
+	assert_true(battle.bonus_drafts.is_empty(), "沒有獎勵")
+
+
+func test_horn_success_shockwave_and_free_draft() -> void:
+	var battle: Battle = _make()
+	battle.draft_enabled = true
 	var events: EventDirector = _start_horn(battle)
 	var enemies: EnemyManager = battle.enemies
 	var normal_type: int = -1
@@ -160,6 +236,7 @@ func test_horn_success_shockwave() -> void:
 	assert_gte(mini_type, 0, "有頭目")
 	var center: Vector2 = events.defense_center
 	var chests_before: int = battle.chests.count()
+	var levels_before: int = battle.pending_levels
 	events.defense_held = events.defense_hold_time - DELTA * 0.5
 	var mob: int = enemies.spawn(normal_type, center + Vector2(2.0, 0.0))
 	var far_mob: int = enemies.spawn(normal_type, center + Vector2(0.0, 9.0))
@@ -171,13 +248,21 @@ func test_horn_success_shockwave() -> void:
 	assert_eq(events.defenses_won, 1, "守滿就成功")
 	assert_false(events.defense_active, "號角收起")
 	assert_eq(events.shockwaves, 1, "放一次震波")
-	assert_eq(battle.chests.count(), chests_before + 1, "號角處掉一個寶箱")
+	assert_eq(battle.chests.count(), chests_before, "不再掉寶箱")
+	assert_eq(
+		battle.bonus_drafts,
+		PackedInt32Array([int(_defense["reward_min_quality"])]),
+		"給一次免費三選一（保底品質）"
+	)
+	assert_eq(battle.pending_levels, levels_before, "不佔升級的次數")
 	assert_has(_kinds(battle), EventDirector.KIND_DEFENSE_SUCCESS, "公告：成功")
 	var statuses: EnemyStatuses = enemies.statuses
 	var mob_now: int = enemies.uids.find(mob_uid)
 	var far_now: int = enemies.uids.find(far_uid)
 	var boss_now: int = enemies.uids.find(boss_uid)
-	assert_gt(statuses.stun_remaining[mob_now], 0.0, "一般怪暈眩")
+	assert_almost_eq(
+		statuses.stun_remaining[mob_now], float(_defense["shockwave_stun"]), 0.3, "一般怪暈眩"
+	)
 	assert_gt(statuses.knock_remaining[mob_now], 0.0, "一般怪被擊退")
 	assert_gt(
 		statuses.knock_direction[mob_now].dot(enemies.positions[mob_now] - center), 0.0, "往外推"
@@ -187,26 +272,58 @@ func test_horn_success_shockwave() -> void:
 	assert_eq(statuses.knock_remaining[boss_now], 0.0, "頭目不被擊退")
 
 
-func test_horn_waits_for_boss_fight() -> void:
+func test_free_draft_without_level_up_draft_is_skipped() -> void:
+	var battle: Battle = _make()
+	var events: EventDirector = _start_horn(battle)
+	events.defense_held = events.defense_hold_time
+	battle.step(DELTA, _view(battle))
+	assert_eq(events.defenses_won, 1, "守成")
+	assert_true(battle.bonus_drafts.is_empty(), "沒開升級三選一就不排")
+
+
+## 火盆的菁英還活著時號角等著（每秒再試）；菁英死了就出來。
+func test_horn_waits_for_brazier_elite() -> void:
 	var battle: Battle = _make()
 	var events: EventDirector = battle.director.events
 	events.next_brazier_at = INF
-	var mini_id: String = ""
-	for type_index: int in battle.enemies.type_ids.size():
-		if battle.enemies.type_rank[type_index] == EnemyManager.RANK_MINIBOSS:
-			mini_id = battle.enemies.type_ids[type_index]
-			break
-	var boss: BossController = battle.director.place_boss(
-		battle, mini_id, battle.motor.position + Vector2(15.0, 0.0)
-	)
-	assert_not_null(boss, "放一隻頭目")
+	var view: ViewFrame = _view(battle)
+	var index: int = battle.director.spawn_elite(battle, view, Vector2.INF)
+	assert_ne(index, EnemyManager.NONE, "生一隻菁英")
+	events.brazier_elite_uid = battle.enemies.uids[index]
 	var due: float = events.next_defense_at
 	battle.director.elapsed = due - DELTA
-	_run(battle, 3.0)
-	assert_false(events.defense_active, "頭目戰中不插號角")
-	battle.director.bosses.clear()
-	_run(battle, 2.0)
-	assert_true(events.defense_active, "頭目戰結束後就出現")
+	_run(battle, 2.5)
+	assert_false(events.defense_active, "火盆菁英活著時不插號角")
+	assert_gt(events.next_defense_at, due, "延後再試")
+	var now_index: int = battle.enemies.index_of_uid(events.brazier_elite_uid)
+	battle.enemies.hp[now_index] = 0.0
+	_run(battle, 1.5)
+	assert_true(events.defense_active, "菁英死了就出現")
+	assert_eq(events.horn_stage, 1, "算第一支")
+
+
+## 一直被擋住、再試會碰到下一支號角時，這一次放棄（不累積）。
+func test_blocked_horn_is_skipped_before_next_one() -> void:
+	var battle: Battle = _make()
+	var events: EventDirector = battle.director.events
+	events.next_brazier_at = INF
+	var index: int = battle.director.spawn_elite(battle, _view(battle), Vector2.INF)
+	assert_ne(index, EnemyManager.NONE, "生一隻菁英（一直活著）")
+	events.brazier_elite_uid = battle.enemies.uids[index]
+	var second: float = events.horn_times[1]
+	var gap: float = float(GameData.get_balance_section("events")["global_gap"])
+	battle.director.elapsed = events.next_defense_at - DELTA
+	_run(battle, DELTA * 2.0)
+	for k: int in 600:
+		if events.horn_stage > 0:
+			break
+		battle.director.elapsed = events.next_defense_at - DELTA
+		_run(battle, DELTA * 2.0)
+	assert_eq(events.horn_stage, 1, "第一支放棄")
+	assert_eq(events.horns_skipped, 1, "算一次放棄")
+	assert_false(events.defense_active, "沒有插號角")
+	assert_lt(battle.director.elapsed, second - gap + 2.0, "再試到離下一支不到 global_gap 就放棄")
+	assert_eq(events.next_defense_at, second, "下一支照原本的時間")
 
 
 ## 火盆在移動方向前方 120°、18～28 公尺；四個方向各放 20 次。
@@ -311,21 +428,6 @@ func test_brazier_goes_out_and_caps() -> void:
 		_run(battle, DELTA * 2.0)
 	assert_eq(events.braziers_placed, max_count, "每局最多 max_count 座")
 	assert_eq(events.next_brazier_at, INF, "放滿就不再排")
-
-
-## 號角與火盆同時到期時只出一個，另一個至少等 dynamic_gap 秒。
-func test_horn_and_brazier_keep_apart() -> void:
-	var battle: Battle = _make()
-	var events: EventDirector = battle.director.events
-	var due: float = 200.0
-	events.next_defense_at = due
-	events.next_brazier_at = due
-	battle.director.elapsed = due - DELTA
-	_run(battle, DELTA * 2.0)
-	var gap: float = float(GameData.get_balance_section("events")["dynamic_gap"])
-	assert_true(events.defense_active, "號角先出")
-	assert_eq(events.brazier_points.size(), 0, "火盆同一刻不出")
-	assert_gte(events.next_brazier_at, due + gap - DELTA * 2.0, "火盆等 dynamic_gap 秒")
 
 
 func test_halt_clears_unlit_braziers_and_horn() -> void:

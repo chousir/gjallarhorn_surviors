@@ -153,15 +153,14 @@ func sync(delta: float) -> void:
 	if events.defense_active and not events.defense_started:
 		defense_label.text = (
 			tr("UI_EVENT_DEFENSE_WAITING")
-			% maxi(0, ceili(events.defense_idle_deadline - director.elapsed))
+			% maxi(0, ceili(events.defense_sink_at - director.elapsed))
 		)
 	elif events.defense_active:
 		defense_label.text = (
 			tr("UI_EVENT_DEFENSE_PROGRESS")
 			% [
 				minf(events.defense_held, events.defense_hold_time),
-				roundi(events.defense_hold_time),
-				maxi(0, ceili(events.defense_deadline - director.elapsed)),
+				roundi(events.defense_hold_time)
 			]
 		)
 

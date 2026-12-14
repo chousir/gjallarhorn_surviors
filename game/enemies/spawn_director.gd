@@ -112,7 +112,7 @@ func _init(
 	_read_waves(battle, map_data.get("waves", {}))
 	_read_bosses(battle, map_data.get("bosses", []))
 	battle.spawner.auto_spawn = false
-	events = EventDirector.new(_section(balance, "events"), self)
+	events = EventDirector.new(_section(balance, "events"), self, battle.rng.seed)
 
 
 ## 目前的生成率（隻／秒，已乘敵人數量倍率與緩和期倍率）。
@@ -157,6 +157,15 @@ func siege_weights(segment: int) -> PackedFloat32Array:
 ## 各頭目的登場秒數（事件避開頭目登場前後用）。
 func boss_times() -> PackedFloat32Array:
 	return _boss_times
+
+
+## 第一隻災主的登場秒數（沒有災主時 INF；事件的時間軸到這裡為止）。
+func calamity_time() -> float:
+	var result: float = INF
+	for k: int in _boss_times.size():
+		if _boss_calamity[k]:
+			result = minf(result, _boss_times[k])
+	return result
 
 
 ## 前進一步（取代 EnemySpawner.step 的生成；回收仍由 EnemySpawner 做）。

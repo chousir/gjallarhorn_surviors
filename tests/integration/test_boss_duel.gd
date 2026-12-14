@@ -32,9 +32,9 @@ const KNOWN_GAPS: Dictionary[String, String] = {
 	"mini_fog_stalker/avoid": "WP6H.5",
 	# SX-54（發動者死亡時預警作廢）之後，對戰前那段遊玩的走向不同，角色與亂數又不同（關掉作廢時
 	# 結果和之前一模一樣）：掠焚者 6 次中 4 次、霧行者 5 次中 3 次、餘燼祭司 16 次中 3 次，都是閃避還在
-	# 冷卻時被打中（hit_kinds 的 /cd）；灰燼巨像這次全閃掉，拿掉。招式沒改。
+	# 冷卻時被打中（hit_kinds 的 /cd）；灰燼巨像這次全閃掉，拿掉。招式沒改。號角改成開局時間軸
+	# （M-47）之後餘燼祭司 13 次中 12 次（0.92），拿掉。
 	"mini_pyre_ravager/avoid": "WP6H.5",
-	"mini_ember_priest/avoid": "WP6H.5",
 	# 超速怪、灰泥泥坑、擊退每步上限 0.4（SX-50）之後對戰前那段遊玩的走向又不同：灰燼巨像 4 次中 1 次，
 	# 也是閃避還在冷卻時被打中（circle/cd）；三隻超速怪改回舊速度時是 6 次中 1 次，不是單一原因。招式沒改。
 	"mini_ash_colossus/avoid": "WP6H.5",

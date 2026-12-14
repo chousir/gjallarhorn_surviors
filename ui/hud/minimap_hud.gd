@@ -2,7 +2,7 @@ class_name MinimapHud
 extends Control
 ## 小地圖（S1.4-10）：右上角的正方形，以玩家為中心、北方（−Z）朝上，和戰鬥鏡頭的方向一致。
 ## 畫出地圖範圍與地圖外（較暗）、障礙物的輪廓（室內地圖反過來：通道亮、岩壁暗）、玩家位置與朝向（箭頭）、寶箱（金色方塊，每一個都畫）、
-## 菁英（橘點）、頭目與災主（紅色大點）、號角低鳴的圈、未點燃的古代火盆（橘紅三角，範圍外夾在邊緣）、
+## 菁英（橘點）、頭目與災主（紅色大點）、號角低鳴的圈與金色號角圖示（範圍外夾在邊緣）、未點燃的古代火盆（橘紅三角，範圍外夾在邊緣）、
 ## 地上的裝備與卡片（品質色的菱形）。地圖名與座標、＋／－ 與統計按鈕由 BattleHud
 ## 排在旁邊。小地圖不跟著鏡頭轉（維持北朝上）：另外畫出鏡頭照到的地面（旋轉後的梯形外框）與上緣的北方標記，
 ## 對照得出畫面朝哪個方向。縮放：平衡區段 minimap.spans 是各級顯示的世界寬度（單位），＋ 放大（看得較小範圍）。
@@ -38,6 +38,11 @@ const ELITE_MARK: float = 4.0
 const BOSS_MARK: float = 8.0
 const DROP_MARK: float = 6.0
 const BRAZIER_MARK: float = 7.0
+const HORN_COLOR: Color = Color(1.0, 0.84, 0.25)
+const HORN_MARK: float = 9.0
+## 號角圖示的弧：從角口到角尖的角度範圍與取樣段數。
+const HORN_ARC: Vector2 = Vector2(PI * 1.1, PI * 1.9)
+const HORN_SEGMENTS: int = 8
 ## 熔角銘文殘碑：金色直立長方形（碑形）。
 const INSCRIPTION_COLOR: Color = Color(1.0, 0.8, 0.35)
 const INSCRIPTION_MARK: Vector2 = Vector2(6.0, 11.0)
@@ -58,6 +63,8 @@ var elite_points: PackedVector2Array = []
 var boss_points: PackedVector2Array = []
 ## 未點燃的古代火盆。
 var brazier_points: PackedVector2Array = []
+## 號角低鳴（在場上時一個）。
+var horn_points: PackedVector2Array = []
 ## 還沒讀的熔角銘文殘碑（沒有時是空的）。
 var inscription_points: PackedVector2Array = []
 ## 地上的裝備與卡片（位置與顏色）。
@@ -164,8 +171,11 @@ func collect_markers() -> void:
 	boss_points.clear()
 	brazier_points.clear()
 	inscription_points.clear()
+	horn_points.clear()
 	if _battle.director != null:
 		var events: EventDirector = _battle.director.events
+		if events.defense_active:
+			horn_points.append(events.defense_center)
 		if events.inscription_active:
 			inscription_points.append(events.inscription_point)
 		for k: int in events.brazier_points.size():
@@ -244,6 +254,11 @@ func _draw() -> void:
 		draw_colored_polygon(triangle, BRAZIER_COLOR)
 		triangle.append(triangle[0])
 		draw_polyline(triangle, Color.BLACK, 1.5)
+	for point: Vector2 in horn_points:
+		var horn: PackedVector2Array = horn_icon(_clamp_inside(_to_map(point)), HORN_MARK)
+		draw_colored_polygon(horn, HORN_COLOR)
+		horn.append(horn[0])
+		draw_polyline(horn, Color.BLACK, 1.5)
 	for point: Vector2 in inscription_points:
 		var stele: Rect2 = Rect2(
 			_clamp_inside(_to_map(point)) - INSCRIPTION_MARK * 0.5, INSCRIPTION_MARK
@@ -307,6 +322,22 @@ func _draw_player() -> void:
 
 func _to_map(point: Vector2) -> Vector2:
 	return world_to_map(point, center, span(), MAP_SIZE)
+
+
+## 號角圖示（彎角：角口寬、往角尖收窄）的多邊形，中心在 at、大小 size。
+static func horn_icon(at: Vector2, size: float) -> PackedVector2Array:
+	var pivot: Vector2 = at + Vector2(0.0, size * 0.6)
+	var outer: PackedVector2Array = []
+	var inner: PackedVector2Array = []
+	for k: int in HORN_SEGMENTS + 1:
+		var t: float = float(k) / HORN_SEGMENTS
+		var normal: Vector2 = Vector2.from_angle(lerpf(HORN_ARC.x, HORN_ARC.y, t))
+		var half: float = lerpf(size * 0.45, size * 0.05, t)
+		outer.append(pivot + normal * (size + half))
+		inner.append(pivot + normal * (size - half))
+	inner.reverse()
+	outer.append_array(inner)
+	return outer
 
 
 func _clamp_inside(at: Vector2) -> Vector2:

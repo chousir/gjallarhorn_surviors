@@ -275,14 +275,44 @@ static func draw_items(
 ## 抽中之後擲品質與數值：強化卡依詞條、道具卡依道具的最小最大值、一般神祇卡依那個詞條的最小最大值、
 ## 新技能卡依品質加成表；（轉化）神祇卡不用。
 static func finish(context: DraftContext, rng: Rng, card: DraftCard) -> void:
-	if card.kind == DraftCard.Kind.NEW_SKILL:
-		card.quality = roll_quality(context, rng)
-		card.value = new_skill_bonus(context.config, card.quality)
-	elif card.kind == DraftCard.Kind.AFFIX:
-		card.quality = roll_quality(context, rng)
+	if card.kind == DraftCard.Kind.GOD:
+		return
+	card.quality = roll_quality(context, rng)
+	if card.kind == DraftCard.Kind.AFFIX:
 		var spec: Dictionary = context.affix_table.get(card.affix_id, {})
 		if spec.has(FIXED_QUALITY):
 			card.quality = int(spec[FIXED_QUALITY])
+	set_value(context, card)
+
+
+## 保底品質（號角守成的免費三選一，SX-42）：cards 裡沒有一張達到 floor 時，隨機挑一張品質可變的卡
+## （不是 fixed_quality 的詞條、不是轉化神祇卡）改成 floor 品質並重算數值。已有一張達到、或沒有可改的卡時不動，也不用亂數。
+static func raise_to_floor(
+	context: DraftContext, rng: Rng, cards: Array[DraftCard], floor_quality: int
+) -> void:
+	var eligible: Array[DraftCard] = []
+	for card: DraftCard in cards:
+		if card.quality >= floor_quality:
+			return
+		if card.kind == DraftCard.Kind.GOD:
+			continue
+		if (
+			card.kind != DraftCard.Kind.AFFIX
+			or not context.affix_table.get(card.affix_id, {}).has(FIXED_QUALITY)
+		):
+			eligible.append(card)
+	if eligible.is_empty():
+		return
+	var chosen: DraftCard = eligible[rng.randi_range(0, eligible.size() - 1)]
+	chosen.quality = floor_quality
+	set_value(context, chosen)
+
+
+## 依卡片目前的品質算數值（finish 擲完品質之後、raise_to_floor 改品質之後）。
+static func set_value(context: DraftContext, card: DraftCard) -> void:
+	if card.kind == DraftCard.Kind.NEW_SKILL:
+		card.value = new_skill_bonus(context.config, card.quality)
+	elif card.kind == DraftCard.Kind.AFFIX:
 		card.value = affix_value(context, card.affix_id, card.quality)
 		var room: float = count_room(context, card.skill_id, card.affix_id)
 		if room >= 0.0:
@@ -293,12 +323,10 @@ static func finish(context: DraftContext, rng: Rng, card: DraftCard) -> void:
 			if str(entry.get("id", "")) == card.item_id:
 				data = entry
 				break
-		card.quality = roll_quality(context, rng)
 		card.value = Formulas.quality_value(
 			float(data.get("min", 0.0)), float(data.get("max", 0.0)), card.quality
 		)
 	elif card.kind == DraftCard.Kind.GOD_BLESSING or card.kind == DraftCard.Kind.GOD_FORTUNE:
-		card.quality = roll_quality(context, rng)
 		card.values.clear()
 		var table: Array[Dictionary] = (
 			context.blessings if card.kind == DraftCard.Kind.GOD_BLESSING else context.fortune_gods

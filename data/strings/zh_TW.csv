@@ -128,6 +128,8 @@ AFFIX_SPEED,速度
 AFFIX_TARGETS,目標
 AFFIX_PIERCE,貫穿
 UI_LEVELUP_TITLE,升級！
+UI_HORN_DRAFT_TITLE,號角的獎勵
+UI_HORN_DRAFT_FLOOR,免費三選一・至少一張%s以上
 UI_LEVELUP_BONUS,Lv %d：傷害 +%s%%・最大 HP +%s%%
 UI_CARD_CAST,詠唱 %s 秒
 UI_CARD_COOLDOWN,冷卻 %s 秒
@@ -303,11 +305,11 @@ UI_CALAMITY_ARRIVES,災主降臨：%s
 UI_SIEGE_WARNING,圍攻潮即將來襲！
 UI_EVENT_ELITE_SQUAD,菁英小隊出現（%s 隻）
 UI_EVENT_DEFENSE_START,號角低鳴：守住號角，撐過魔潮！
-UI_EVENT_DEFENSE_SUCCESS,號角長鳴！震波逼退群魔，號角旁留下寶箱
-UI_EVENT_DEFENSE_FAIL,號角沉寂了
-UI_EVENT_DEFENSE_PROGRESS,守住號角 %.1f／%d 秒（剩 %d 秒）
+UI_EVENT_DEFENSE_SUCCESS,號角長鳴！震波逼退群魔，獲得一次免費三選一
+UI_EVENT_DEFENSE_FAIL,號角沉寂了：守住的進度退光了
+UI_EVENT_DEFENSE_PROGRESS,守住號角 %.1f／%d 秒
 UI_EVENT_DEFENSE_APPEAR,大地傳來號角低鳴：走進光圈迎戰魔潮
-UI_EVENT_DEFENSE_WAITING,號角低鳴：走進光圈開始（%d 秒後沉寂）
+UI_EVENT_DEFENSE_WAITING,號角低鳴：走進光圈開始（%d 秒後沉沒）
 UI_EVENT_BRAZIER_APPEAR,黑日遮天：前方有一座熄滅的古代火盆
 UI_EVENT_BRAZIER_LIT,火盆燃起，黑霧散去——強敵循火光而來！
 UI_EVENT_BRAZIER_OUT,古代火盆的餘溫散盡了

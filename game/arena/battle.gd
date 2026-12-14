@@ -129,6 +129,8 @@ var step_levels_gained: int = 0
 var draft_enabled: bool = false
 ## 還沒處理的升級次數（連續升多級時依序處理），以及目前顯示的三張卡（空 = 還沒抽）。
 var pending_levels: int = 0
+## 事件給的免費三選一（不算升級；每筆是保底品質，BattleDraft.grant_free）。
+var bonus_drafts: PackedInt32Array = []
 var draft_cards: Array[DraftCard] = []
 ## 每個技能（含普攻）已取得各詞條的張數（卡池的張數上限用）。
 var affix_stacks: Dictionary = {}
@@ -353,12 +355,12 @@ func is_over() -> bool:
 
 ## 正在等玩家選卡（升級或寶箱；戰鬥停止）。
 func awaiting_draft() -> bool:
-	return (pending_levels > 0 or not chest_cards.is_empty()) and not is_over()
+	return (BattleDraft.drafts_left(self) > 0 or not chest_cards.is_empty()) and not is_over()
 
 
 ## 目前的三選一是升級（DRAFT_LEVEL）還是寶箱（DRAFT_CHEST）。升級優先。
 func draft_mode() -> int:
-	return DRAFT_LEVEL if pending_levels > 0 else DRAFT_CHEST
+	return DRAFT_LEVEL if BattleDraft.drafts_left(self) > 0 else DRAFT_CHEST
 
 
 ## 設定道具表（data/draft/run_items.json；Arena 給 GameData.run_items，測試可以給自己的表）。
@@ -713,14 +715,14 @@ func learn_skill(data: Dictionary) -> SkillInstance:
 # ---- 升級三選一 ----
 
 
-## 目前要顯示的卡：有待處理的升級時是升級卡（還沒抽就先抽；候選不到一張時跳過這次升級），
+## 目前要顯示的卡：有待處理的升級或免費三選一時是升級卡（還沒抽就先抽；候選不到一張時跳過這次），
 ## 否則是寶箱卡（打開寶箱時已經抽好）。
 func current_draft() -> Array[DraftCard]:
-	while pending_levels > 0 and not is_over() and draft_cards.is_empty():
-		draft_cards = DraftPool.draw(draft_context(), draft_rng, int(_draft_config.get("cards", 3)))
+	while BattleDraft.drafts_left(self) > 0 and not is_over() and draft_cards.is_empty():
+		draft_cards = BattleDraft.draw(self, int(_draft_config.get("cards", 3)))
 		if draft_cards.is_empty():
-			pending_levels -= 1
-	if pending_levels > 0:
+			BattleDraft.consume(self)
+	if BattleDraft.drafts_left(self) > 0:
 		return draft_cards
 	return chest_cards
 
@@ -740,7 +742,7 @@ func choose_card(index: int) -> bool:
 		return false
 	apply_card(draft_cards[index])
 	draft_cards = []
-	pending_levels -= 1
+	BattleDraft.consume(self)
 	return true
 
 

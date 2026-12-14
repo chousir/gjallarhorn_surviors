@@ -26,6 +26,7 @@
 		},
 		"events": {
 			"quiet_around_boss": 20.0,
+			"global_gap": 35.0,
 			"siege": {
 				"first_time": 120.0,
 				"interval": 90.0,
@@ -46,15 +47,22 @@
 				"spread": 3.0
 			},
 			"defense": {
-				"first_time": 275.0,
-				"interval": 150.0,
-				"interval_jitter": 30.0,
-				"radius": 4.0,
-				"distance_min": 9.0,
-				"distance_max": 13.0,
-				"hold_time": 12.0,
-				"time_limit": 40.0,
-				"spawn_rate": 1.5
+				"windows": [[90.0, 135.0], [285.0, 330.0], [480.0, 525.0]],
+				"boss_clearance": 40.0,
+				"radius": 7.5,
+				"distance_min": 18.0,
+				"distance_max": 26.0,
+				"clearance": 1.5,
+				"start_time": 1.0,
+				"sink_time": 60.0,
+				"hold_time": 10.0,
+				"spawn_rate": 1.5,
+				"leave_grace": 1.5,
+				"decay_per_second": 0.15,
+				"shockwave_radius": 6.0,
+				"shockwave_knockback": 4.0,
+				"shockwave_stun": 1.2,
+				"reward_min_quality": 2
 			}
 		},
 		"elites": {

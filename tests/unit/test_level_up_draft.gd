@@ -351,3 +351,90 @@ func test_level_and_death_in_same_step() -> void:
 	_gain_levels(_battle, 1)
 	assert_true(_battle.is_over(), "死亡")
 	assert_false(_battle.awaiting_draft(), "死亡後不進選卡")
+
+
+## 號角守成的免費三選一（SX-42）：排在升級之後、不佔升級次數、至少一張保底品質以上。
+func test_free_draft_after_levels_with_quality_floor() -> void:
+	_battle = _make("swordsman")
+	_battle.draft_enabled = true
+	_gain_levels(_battle, 1)
+	BattleDraft.grant_free(_battle, QualityModel.QUALITY_RARE)
+	assert_eq(_battle.pending_levels, 1, "升級的次數不變")
+	assert_eq(BattleDraft.drafts_left(_battle), 2, "升級加免費共兩次")
+	assert_false(BattleDraft.is_free(_battle), "先選升級的")
+	_battle.current_draft()
+	_battle.choose_card(0)
+	assert_eq(_battle.pending_levels, 0, "升級選完")
+	assert_true(BattleDraft.is_free(_battle), "輪到免費的")
+	assert_eq(_battle.draft_mode(), Battle.DRAFT_LEVEL, "畫面同升級三選一")
+	var cards: Array[DraftCard] = _battle.current_draft()
+	assert_eq(cards.size(), 3, "三張卡")
+	assert_true(_has_quality(cards, QualityModel.QUALITY_RARE), "至少一張稀有以上")
+	var level: int = _battle.run.level
+	_battle.choose_card(0)
+	assert_false(_battle.awaiting_draft(), "選完")
+	assert_eq(_battle.run.level, level, "不升級")
+
+
+## 保底：不論種子，每次免費三選一都至少有一張保底品質；畫面上的卡被重抽後照樣保底。
+func test_free_draft_floor_holds_across_seeds_and_reroll() -> void:
+	for seed_value: int in 12:
+		_battle = _make("mage")
+		_battle.draft_enabled = true
+		_battle.draft_rng.seed = 100 + seed_value
+		BattleDraft.grant_free(_battle, QualityModel.QUALITY_EPIC)
+		assert_true(
+			_has_quality(_battle.current_draft(), QualityModel.QUALITY_EPIC), "種子 %d" % seed_value
+		)
+		var rerolled: Array[DraftCard] = DraftPool.draw(
+			_battle.draft_context(), _battle.draft_rng, 3
+		)
+		for card: DraftCard in rerolled:
+			card.quality = 0
+		DraftActions._set_cards(_battle, rerolled)
+		assert_true(
+			_has_quality(_battle.current_draft(), QualityModel.QUALITY_EPIC),
+			"種子 %d：重抽後照樣保底" % seed_value
+		)
+
+
+func test_raise_to_floor_recomputes_value_and_skips_fixed_quality() -> void:
+	_battle = _make("swordsman")
+	var context: DraftContext = _battle.draft_context()
+	var cards: Array[DraftCard] = DraftPool.draw(context, _battle.draft_rng, 3)
+	assert_gt(cards.size(), 0, "抽得到卡")
+	for card: DraftCard in cards:
+		card.quality = 0
+		DraftPool.set_value(context, card)
+	DraftPool.raise_to_floor(context, Rng.new(5), cards, QualityModel.QUALITY_RARE)
+	var raised: Array[DraftCard] = []
+	for card: DraftCard in cards:
+		if card.quality == QualityModel.QUALITY_RARE:
+			raised.append(card)
+	assert_eq(raised.size(), 1, "只改一張")
+	var expected: DraftCard = DraftCard.new()
+	expected.kind = raised[0].kind
+	expected.skill_id = raised[0].skill_id
+	expected.affix_id = raised[0].affix_id
+	expected.quality = QualityModel.QUALITY_RARE
+	DraftPool.set_value(context, expected)
+	assert_almost_eq(raised[0].value, expected.value, EPSILON, "數值照新品質重算")
+	var before: int = Rng.new(5).randi_range(0, 1000)
+	var rng: Rng = Rng.new(5)
+	DraftPool.raise_to_floor(context, rng, cards, QualityModel.QUALITY_RARE)
+	assert_eq(rng.randi_range(0, 1000), before, "已有一張達標時不動、不用亂數")
+	var fixed: Dictionary = context.affix_table.duplicate()
+	var fixed_card: DraftCard = DraftCard.affix("sw_basic", "fixed_probe", 1.0)
+	fixed["fixed_probe"] = {"fixed_quality": 0}
+	context.affix_table = fixed
+	fixed_card.quality = 0
+	var only_fixed: Array[DraftCard] = [fixed_card]
+	DraftPool.raise_to_floor(context, Rng.new(1), only_fixed, QualityModel.QUALITY_RARE)
+	assert_eq(fixed_card.quality, 0, "固定品質的詞條不改")
+
+
+func _has_quality(cards: Array[DraftCard], at_least: int) -> bool:
+	for card: DraftCard in cards:
+		if card.quality >= at_least:
+			return true
+	return false

@@ -526,28 +526,27 @@ data/world/director.json：生成、波次事件、菁英、難度滑桿。菁�
 | `balance.director.calamity.victory_pickup_time` | 數字 | 打倒災主之後的拾取時間（秒；SX-53）：場上的怪全部消失、地圖危險暫停，時間到才出結算畫面。只有玩家操作的遠征用，bot 與頭目對戰不等。0 或沒寫 = 打倒就結算。 |  | ≥ 0 | 調高 → 有更多時間撿地上的掉落物（時間到時通關照樣全部自動撿起）。 |  |
 | `balance.events` | 物件 | 波次事件：圍攻潮、菁英小隊、號角低鳴（defense）、火山黑日的古代火盆（brazier）、熔角銘文殘碑（inscription）。圍攻潮與菁英小隊是引擎類；號角與火盆逐欄記載（SX-42），殘碑也是（SX-43）。 |  |  |  |  |
 | `balance.events.quiet_around_boss` | 數字 | 頭目或災主登場的前後幾秒內不發動圍攻潮與事件（順延）。 | 秒 | ≥ 0 |  |  |
-| `balance.events.min_gap` | 數字 | 圍攻潮、菁英小隊、號角之間至少隔幾秒（沒寫 = 12）。 | 秒 | ≥ 0 | 調高 → 事件更分散、總數變少。 |  |
-| `balance.events.dynamic_gap` | 數字 | 號角與火盆的出現彼此至少隔幾秒（story.md 的全域冷卻；沒寫 = 0）。 | 秒 | ≥ 0 | 調高 → 號角與火盆更少重疊，也可能被擠到更晚。 |  |
+| `balance.events.min_gap` | 數字 | 圍攻潮、菁英小隊之間，以及菁英小隊和號角之間至少隔幾秒（沒寫 = 12）。 | 秒 | ≥ 0 | 調高 → 事件更分散、總數變少。 |  |
+| `balance.events.global_gap` | 數字 | 號角低鳴、金袋侏儒（里程碑 B 再加前世殘影）的出現彼此至少隔幾秒（story.md 的全域冷卻；開局排時間軸時套用）。 | 秒 | ≥ 0 | 調高 → 限時事件更分散，時間窗窄時可能排不進去。 |  |
 | `balance.events.siege` | 物件 | 圍攻潮（D-11）。引擎類。 |  |  |  |  |
 | `balance.events.elite_squad` | 物件 | 菁英小隊。引擎類。 |  |  |  |  |
-| `balance.events.defense` | 物件 | 號角低鳴（升級的定點防守，ID 沿用 defense）。沒寫的欄位照 WP6J.5 之前的行為。 |  |  |  |  |
-| `balance.events.defense.first_time` | 數字 | 第一支號角的時間。 | 秒 | ≥ 0 |  |  |
-| `balance.events.defense.interval` | 數字 | 之後的間隔（÷ 事件倍率）。 | 秒 | ≥ 0 | 調低 → 號角更常出現，寶箱更多。 |  |
-| `balance.events.defense.interval_jitter` | 數字 | 間隔的隨機浮動（±）。 | 秒 | ≥ 0 |  |  |
+| `balance.events.defense` | 物件 | 號角低鳴（升級的定點防守，ID 沿用 defense；SX-42、M-47）。沒有 windows = 不出號角。 |  |  |  |  |
+| `balance.events.defense.windows` | 陣列 | 每局號角的時間窗 [[開始, 結束], …]（秒，由早到晚；一個窗一支）。離頭目登場不到 boss_clearance 秒的部分切掉，整個窗都不安全就平移到最近的安全時段；災主之後的不排（EventSchedule）。 | 秒 |  | 窗變寬 → 號角時間更隨機；加一個窗 → 每局多一支號角。 |  |
+| `balance.events.defense.boss_clearance` | 數字 | 號角離任何頭目（含災主）登場至少幾秒（剛好等於算安全）。 | 秒 | ≥ 0 | 調高 → 號角離頭目戰更遠，時間窗被切得更多（閘門檢查兩張圖的窗不會被切光）。 |  |
 | `balance.events.defense.radius` | 數字 | 號角圈的半徑。 | 公尺 | ≥ 0 | 調大 → 更好站住，也更容易被怪擠在圈裡。 |  |
-| `balance.events.defense.distance_min` | 數字 | 號角離玩家的最近距離。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.defense.distance_min` | 數字 | 號角離玩家的最近距離（玩家周圍 360°）。 | 公尺 | ≥ 0 |  |  |
 | `balance.events.defense.distance_max` | 數字 | 號角離玩家的最遠距離。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.defense.clearance` | 數字 | 號角落點離地圖邊緣、障礙物、礦車軌道至少多遠。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.defense.start_time` | 數字 | 在圈內累計幾秒才開始（自願接戰；開始前不多生怪）。 | 秒 | ≥ 0 |  |  |
+| `balance.events.defense.sink_time` | 數字 | 插下後幾秒沒開始就沉沒（不算失敗、沒有懲罰，也不留到下一次）。 | 秒 | ≥ 0 |  |  |
 | `balance.events.defense.hold_time` | 數字 | 開始後要在圈內累計待滿幾秒。 | 秒 | ≥ 0 | 調高 → 更難守成。 |  |
-| `balance.events.defense.time_limit` | 數字 | 開始後幾秒內沒守滿就失敗。 | 秒 | ≥ 0 |  |  |
 | `balance.events.defense.spawn_rate` | 數字 | 進行中每秒在畫面外多生幾隻（× 敵人數量倍率）。 | 隻／秒 | ≥ 0 | 調高 → 守號角時怪更多。 |  |
-| `balance.events.defense.start_time` | 數字 | 在圈內累計幾秒才開始（自願接戰；開始前不多生怪）。0 = 一出現就開始。 | 秒 | ≥ 0 |  |  |
-| `balance.events.defense.idle_time` | 數字 | 沒人開始時，幾秒後號角消失（不算失敗、沒有懲罰）。 | 秒 | ≥ 0 |  |  |
-| `balance.events.defense.leave_grace` | 數字 | 進行中離圈幾秒內進度凍結。 | 秒 | ≥ 0 | 調高 → 閃招離圈更寬容。 |  |
-| `balance.events.defense.decay_per_second` | 數字 | 超過緩衝後每秒倒退的進度（× hold_time）。0 = 只暫停不倒退。 | 比例 | 0～1 | 調高 → 離圈的代價更大。 |  |
-| `balance.events.defense.avoid_bosses` | 布林 | 場上有頭目或災主時不插新的號角（高張力互斥）。 |  |  |  |  |
+| `balance.events.defense.leave_grace` | 數字 | 進行中離圈幾秒內進度凍結；超過後進度退回 0 就沉寂（算失敗）。 | 秒 | ≥ 0 | 調高 → 閃招離圈更寬容。 |  |
+| `balance.events.defense.decay_per_second` | 數字 | 超過緩衝後每秒倒退的進度（× hold_time）。 | 比例 | 0～1 | 調高 → 離圈的代價更大。 |  |
 | `balance.events.defense.shockwave_radius` | 數字 | 守成時以號角為中心的震波半徑；0 = 沒有震波。 | 公尺 | ≥ 0 |  |  |
 | `balance.events.defense.shockwave_knockback` | 數字 | 震波的擊退距離（一般怪與菁英；重型照樣不吃擊退）。 | 公尺 | ≥ 0 |  |  |
 | `balance.events.defense.shockwave_stun` | 數字 | 震波的暈眩秒數（照怪的控制抗性縮短；頭目以上不受影響）。 | 秒 | ≥ 0 |  |  |
+| `balance.events.defense.reward_min_quality` | 整數 | 守成給的免費三選一至少一張這個品質以上（品質序號：0 普通、1 優良、2 稀有、3 史詩、4 傳說）。 |  | 0～4 | 調高 → 號角的獎勵更好。 |  |
 | `balance.events.brazier` | 物件 | 536 火山黑日的古代火盆。沒有這一段 = 不放火盆。 |  |  |  |  |
 | `balance.events.brazier.first_time` | 數字 | 第一座火盆的時間。 | 秒 | ≥ 0 |  |  |
 | `balance.events.brazier.interval` | 數字 | 之後的間隔（÷ 事件倍率）。 | 秒 | ≥ 0 | 調低 → 火盆更常出現（上限 max_count）。 |  |

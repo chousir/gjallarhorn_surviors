@@ -62,16 +62,16 @@
 							"minimum": 0
 						},
 						"min_gap": {
-							"description": "圍攻潮、菁英小隊、號角之間至少隔幾秒（沒寫 = 12）。",
+							"description": "圍攻潮、菁英小隊之間，以及菁英小隊和號角之間至少隔幾秒（沒寫 = 12）。",
 							"x-unit": "秒",
 							"x-impact": "調高 → 事件更分散、總數變少。",
 							"type": "number",
 							"minimum": 0
 						},
-						"dynamic_gap": {
-							"description": "號角與火盆的出現彼此至少隔幾秒（story.md 的全域冷卻；沒寫 = 0）。",
+						"global_gap": {
+							"description": "號角低鳴、金袋侏儒（里程碑 B 再加前世殘影）的出現彼此至少隔幾秒（story.md 的全域冷卻；開局排時間軸時套用）。",
 							"x-unit": "秒",
-							"x-impact": "調高 → 號角與火盆更少重疊，也可能被擠到更晚。",
+							"x-impact": "調高 → 限時事件更分散，時間窗窄時可能排不進去。",
 							"type": "number",
 							"minimum": 0
 						},
@@ -88,26 +88,29 @@
 							"properties": {}
 						},
 						"defense": {
-							"description": "號角低鳴（升級的定點防守，ID 沿用 defense）。沒寫的欄位照 WP6J.5 之前的行為。",
+							"description": "號角低鳴（升級的定點防守，ID 沿用 defense；SX-42、M-47）。沒有 windows = 不出號角。",
 							"type": "object",
 							"required": [],
 							"properties": {
-								"first_time": {
-									"description": "第一支號角的時間。",
+								"windows": {
+									"description": "每局號角的時間窗 [[開始, 結束], …]（秒，由早到晚；一個窗一支）。離頭目登場不到 boss_clearance 秒的部分切掉，整個窗都不安全就平移到最近的安全時段；災主之後的不排（EventSchedule）。",
 									"x-unit": "秒",
-									"type": "number",
-									"minimum": 0
+									"x-impact": "窗變寬 → 號角時間更隨機；加一個窗 → 每局多一支號角。",
+									"type": "array",
+									"items": {
+										"type": "array",
+										"minItems": 2,
+										"maxItems": 2,
+										"items": {
+											"type": "number",
+											"minimum": 0
+										}
+									}
 								},
-								"interval": {
-									"description": "之後的間隔（÷ 事件倍率）。",
+								"boss_clearance": {
+									"description": "號角離任何頭目（含災主）登場至少幾秒（剛好等於算安全）。",
 									"x-unit": "秒",
-									"x-impact": "調低 → 號角更常出現，寶箱更多。",
-									"type": "number",
-									"minimum": 0
-								},
-								"interval_jitter": {
-									"description": "間隔的隨機浮動（±）。",
-									"x-unit": "秒",
+									"x-impact": "調高 → 號角離頭目戰更遠，時間窗被切得更多（閘門檢查兩張圖的窗不會被切光）。",
 									"type": "number",
 									"minimum": 0
 								},
@@ -119,7 +122,7 @@
 									"minimum": 0
 								},
 								"distance_min": {
-									"description": "號角離玩家的最近距離。",
+									"description": "號角離玩家的最近距離（玩家周圍 360°）。",
 									"x-unit": "公尺",
 									"type": "number",
 									"minimum": 0
@@ -130,16 +133,28 @@
 									"type": "number",
 									"minimum": 0
 								},
+								"clearance": {
+									"description": "號角落點離地圖邊緣、障礙物、礦車軌道至少多遠。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"start_time": {
+									"description": "在圈內累計幾秒才開始（自願接戰；開始前不多生怪）。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"sink_time": {
+									"description": "插下後幾秒沒開始就沉沒（不算失敗、沒有懲罰，也不留到下一次）。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
 								"hold_time": {
 									"description": "開始後要在圈內累計待滿幾秒。",
 									"x-unit": "秒",
 									"x-impact": "調高 → 更難守成。",
-									"type": "number",
-									"minimum": 0
-								},
-								"time_limit": {
-									"description": "開始後幾秒內沒守滿就失敗。",
-									"x-unit": "秒",
 									"type": "number",
 									"minimum": 0
 								},
@@ -150,36 +165,20 @@
 									"type": "number",
 									"minimum": 0
 								},
-								"start_time": {
-									"description": "在圈內累計幾秒才開始（自願接戰；開始前不多生怪）。0 = 一出現就開始。",
-									"x-unit": "秒",
-									"type": "number",
-									"minimum": 0
-								},
-								"idle_time": {
-									"description": "沒人開始時，幾秒後號角消失（不算失敗、沒有懲罰）。",
-									"x-unit": "秒",
-									"type": "number",
-									"minimum": 0
-								},
 								"leave_grace": {
-									"description": "進行中離圈幾秒內進度凍結。",
+									"description": "進行中離圈幾秒內進度凍結；超過後進度退回 0 就沉寂（算失敗）。",
 									"x-unit": "秒",
 									"x-impact": "調高 → 閃招離圈更寬容。",
 									"type": "number",
 									"minimum": 0
 								},
 								"decay_per_second": {
-									"description": "超過緩衝後每秒倒退的進度（× hold_time）。0 = 只暫停不倒退。",
+									"description": "超過緩衝後每秒倒退的進度（× hold_time）。",
 									"x-unit": "比例",
 									"x-impact": "調高 → 離圈的代價更大。",
 									"type": "number",
 									"minimum": 0,
 									"maximum": 1
-								},
-								"avoid_bosses": {
-									"description": "場上有頭目或災主時不插新的號角（高張力互斥）。",
-									"type": "boolean"
 								},
 								"shockwave_radius": {
 									"description": "守成時以號角為中心的震波半徑；0 = 沒有震波。",
@@ -198,6 +197,13 @@
 									"x-unit": "秒",
 									"type": "number",
 									"minimum": 0
+								},
+								"reward_min_quality": {
+									"description": "守成給的免費三選一至少一張這個品質以上（品質序號：0 普通、1 優良、2 稀有、3 史詩、4 傳說）。",
+									"x-impact": "調高 → 號角的獎勵更好。",
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 4
 								}
 							}
 						},

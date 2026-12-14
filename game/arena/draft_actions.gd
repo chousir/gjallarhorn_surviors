@@ -162,6 +162,7 @@ static func _set_cards(battle: Battle, cards: Array[DraftCard]) -> void:
 	if _chest(battle):
 		battle.chest_cards = cards
 	else:
+		BattleDraft.keep_floor(battle, cards)
 		battle.draft_cards = cards
 
 

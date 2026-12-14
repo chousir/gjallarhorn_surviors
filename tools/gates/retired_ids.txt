@@ -35,3 +35,9 @@ GodShatter
 GodChain
 ore_rune_steel
 unlock_gs
+# WP6O.2（M-47.1）：號角的舊參數（first_time、interval、interval_jitter、distance_min 等仍是圍攻潮、菁英小隊、火盆、殘碑的欄位；time_limit 的大寫是測試常數；都不列）
+dynamic_gap
+avoid_bosses
+idle_time
+defense_deadline
+defense_idle_deadline

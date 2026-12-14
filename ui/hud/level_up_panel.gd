@@ -146,6 +146,12 @@ func _show() -> void:
 		title.text = tr("UI_CHEST_TITLE")
 		bonus_label.text = tr("UI_CHEST_COST") % battle.last_chest_price
 		item_bar.refresh()
+	elif BattleDraft.is_free(battle):
+		title.text = tr("UI_HORN_DRAFT_TITLE")
+		bonus_label.text = (
+			tr("UI_HORN_DRAFT_FLOOR")
+			% tr(QUALITY_KEYS[clampi(battle.bonus_drafts[0], 0, QUALITY_KEYS.size() - 1)])
+		)
 	else:
 		title.text = tr("UI_LEVELUP_TITLE")
 		_show_level_bonus()

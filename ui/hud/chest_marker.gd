@@ -5,10 +5,12 @@ extends Control
 ## 畫面外的寶箱。座標換算用世界鏡頭的 unproject_position。
 ## 未點燃的古代火盆（火山黑日）也一樣：在畫面外時畫橘紅色的箭頭（每座一個，最多 EventDirector 的上限）。
 ## 還沒讀的熔角銘文殘碑：畫面外時畫淡金色的箭頭。
+## 號角低鳴在場上（等待中或進行中）：畫面外時畫亮金色的箭頭。
 
 const COLOR: Color = Color(1.0, 0.82, 0.2)
 const BRAZIER_COLOR: Color = Color(1.0, 0.4, 0.15)
 const INSCRIPTION_COLOR: Color = Color(1.0, 0.9, 0.6)
+const HORN_COLOR: Color = Color(1.0, 0.84, 0.25)
 const OUTLINE: Color = Color(0.1, 0.07, 0.0, 0.85)
 ## 箭頭離畫面邊緣的距離，以及「算在畫面內」的邊距。
 const EDGE_MARGIN: float = 48.0
@@ -30,6 +32,9 @@ var brazier_directions: PackedVector2Array = []
 ## 殘碑的箭頭（有的話一個）。
 var inscription_tips: PackedVector2Array = []
 var inscription_directions: PackedVector2Array = []
+## 號角的箭頭（有的話一個）。
+var horn_tips: PackedVector2Array = []
+var horn_directions: PackedVector2Array = []
 
 var _battle: Battle
 var _camera: Camera3D
@@ -55,6 +60,8 @@ func update_marker() -> void:
 	brazier_directions.clear()
 	inscription_tips.clear()
 	inscription_directions.clear()
+	horn_tips.clear()
+	horn_directions.clear()
 	if _battle == null or _camera == null:
 		return
 	if not _battle.loot_enabled or _battle.awaiting_draft():
@@ -77,6 +84,12 @@ func update_marker() -> void:
 				var toward: Vector2 = offset.normalized()
 				inscription_tips.append(_edge_point(rect, half, toward))
 				inscription_directions.append(toward)
+		if events.defense_active:
+			var horn_offset: Vector2 = _screen_offset(events.defense_center)
+			if horn_offset != Vector2.ZERO:
+				var horn_toward: Vector2 = horn_offset.normalized()
+				horn_tips.append(_edge_point(rect, half, horn_toward))
+				horn_directions.append(horn_toward)
 	# 畫面外的寶箱依離玩家的距離排序，取最近的幾個。
 	var player: Vector2 = _battle.motor.position
 	var offscreen: Array[Vector3] = []
@@ -120,6 +133,8 @@ func _draw() -> void:
 		_draw_arrow(brazier_tips[k], brazier_directions[k], BRAZIER_COLOR)
 	for k: int in inscription_tips.size():
 		_draw_arrow(inscription_tips[k], inscription_directions[k], INSCRIPTION_COLOR)
+	for k: int in horn_tips.size():
+		_draw_arrow(horn_tips[k], horn_directions[k], HORN_COLOR)
 
 
 func _draw_arrow(at: Vector2, toward: Vector2, color: Color) -> void:
