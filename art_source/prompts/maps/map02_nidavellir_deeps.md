@@ -34,19 +34,19 @@
 ### 方位與座標
 
 - **畫面上方＝北（遊戲座標 −Z）**，右方＝東（+X）；地圖和灰燼邊疆一樣 **180 × 180 m**，原點在正中（高台頂）。
-- 座標是我從定稿地圖量的概略值（地圖 1 px 約 0.09 m），搭場景時以地圖為準。
+- 座標是我從定稿地圖量的概略值（2026-12-14 用整張圖 = 180 m 重新量過，誤差約 ±3 m），搭場景時以地圖為準。
 
 | 區域 | 概略座標（x, z，單位 m） | 有什麼（第二部段落） |
 | --- | --- | --- |
-| **中央・熔爐高台頂** | x −25～+25、z −25～+25，高出地面約 8 m | 巨型鍛爐 (+11, −11)（E-1），爐口朝西南；符文砧台 (−1, +2)（E-2），工匠殘影站在砧台旁 (+1, −3)（E-5）；鑲金爐渣堆 3 堆：(−14, −11)、(−14, +13)、(+11, +13)（E-3）；零星木箱、木桶（C-1） |
-| **高台四座大石階** | 正北 x −6～+6、z −46～−25；正南 x −6～+6、z +25～+46；正西 x −46～−25、z −6～+6；正東 x +25～+46、z −6～+6 | 高台石階（D-3），寬約 12 m、長約 21 m，兩側有石砌護牆；怪物可從四面一起湧上高台 |
-| **高台斷崖** | 四座石階之間的四個斜角，從 ±25 m 降到 ±46 m | 斷崖模組（D-2），層狀岩、深陰影；四個斜角都有熔岩從崖頂裂縫往下流（E-4），西南、東南兩角在崖腳積成熔岩池 (−29, +29)、(+29, +29) |
-| **四條主幹道** | 從四座石階往北、南、西、東直通到地圖邊緣，寬約 10 m | 土石路面（H-1 地面材質＋H-4 車轍貼花）；路口放礦燈（G-3） |
-| **環狀道路** | 繞高台一圈，離中心約 55～60 m；另有幾條彎路連到各區與牆邊 | 同上；車轍較淺 |
-| **西北・水晶礦區** | x −90～−5、z −90～−5 | 藍紫水晶叢約 15 處（A-2）、岩漿噴發口約 10 個（B-2）、起伏地形與岩塊（D-4）；西北角沿岩壁有一條凹進去的暗色岩溝，水晶最密；岩壁邊有坑道木框（D-5） |
-| **東北・軌道調度場** | x +5～+90、z −90～−5 | 鐵軌（F-1）：一條從北邊進場、往東彎，4～5 條平行軌接到東北、東側岩壁的車擋；轉車台 (+22, −56)（F-3）；裝卸吊車 2 座 (+25, −68)、(+20, −45)（F-4）；一列 5 輛滿載礦車沿高台東北崖邊的彎軌停放 (+22, −43)～(+40, −18)（F-2）；散落木箱、枕木堆、翻倒礦車 |
-| **西南・礦工村** | x −90～−5、z +5～+90 | 無頂的侏儒石屋殘牆約 12 間（G-1）、倒塌木棚約 4 座（G-2）、火藥桶群約 8 組（B-1）、碎石與木料 |
-| **東南・熔岩窪地** | x +5～+90、z +5～+90 | 不規則熔岩池約 9 處（H-3），大小不一、邊緣有暗色岩塊、冒薄煙；岩壁邊有坑道木框（D-5）；東路旁有木箱與木桶 |
+| **中央・熔爐高台頂** | x −25～+30、z −28～+20（中心約 (+2, −4)），高出地面約 8 m | 頂面中間是十字形的踩實土路（連到四座石階），四個斜角是碎裂的大岩板。巨型鍛爐 (+14, −14)（E-1，含附屋約 14 × 14 m，附屋在西北角和東南角），爐口朝西南、對著砧台；符文砧台 (+2, −3)（E-2），工匠殘影站在砧台北邊 (+5, −6)（E-5）；鑲金爐渣堆 3 堆：(−9, −15)、(−10, +7)、(+14, +7)（E-3）；鍛爐東南角旁幾個木箱 (+17, −3)（C-1） |
+| **高台四座大石階** | 正北 x −4～+9、z −49～−29；正南 x −4～+9、z +20～+43；正西 x −47～−31、z −10～+1；正東 x +32～+52、z −10～+1 | 高台石階（D-3），寬約 12 m、長約 20 m，兩側有石砌護牆；怪物可從四面一起湧上高台 |
+| **高台斷崖** | 四座石階之間的四個斜角 | 斷崖模組（D-2），碎裂的大岩板一層層降到地面、深陰影；四個斜角都有熔岩沿岩縫往外流（E-4）：西北 (−14, −20)→(−30, −29)、東北 (+23, −24)→(+30, −31)，這兩角的岩縫裡是冒煙的熔岩坑；西南 (−17, +10)→崖腳熔岩池 (−26, +27)、東南 (+20, +12)→崖腳熔岩池 (+30, +26) |
+| **四條主幹道** | 北路、南路 x −4～+9；西路、東路 z −10～+1；從石階直通到地圖邊緣，寬約 12 m | 土石路面（H-1 地面材質＋H-4 車轍貼花）；四座石階腳下各一盞礦燈（G-3）：(−6, −51)、(+10, +45)、(−51, +2)、(+54, −12)；北路靠北邊界另有一盞 (+9, −86) |
+| **環狀道路** | 繞高台一圈，離中心約 55～65 m：西北段 z ≈ −62 往西、在 x ≈ −62 轉南；西南段 x ≈ −62 往南到 z ≈ +35 再往東南；東南段從 (+60, 0) 斜向西南經 (+50, +42) 接到南路 (+10, +55)；東北段從 (+55, −40) 往南接東路 | 同上；車轍較淺；東南段跨過熔岩流的地方鋪兩段木板 (+46, +40)、(+55, +44) |
+| **西北・水晶礦區** | x −90～−5、z −90～−5 | 藍紫水晶叢約 17 處（A-2）；岩漿噴發口 8 個（B-2）：(−35, −76)、(−70, −58)、(−68, −47)、(−23, −49)、(−40, −38)、(−50, −24)、(−72, −22)、(−76, −17)，都是小岩丘頂上發橘光的火口；起伏地形與岩丘（D-4）；西側岩壁邊 x −90～−75 有一條凹進去的暗色岩溝，水晶最密；坑道木框 (−75, −79)、(−81, −37)、(−36, −87)（D-5）；木箱 (−13, −71)，木料堆與木箱 (−14, −53) |
+| **東北・軌道調度場** | x +5～+90、z −90～−5 | 鐵軌（F-1）：一條從北邊 (+3, −90) 進場、在 z ≈ −70 往東彎；z ≈ −70、−60、−46 三條東西向平行軌接到東側岩壁的木車擋 (+85, −60)、(+84, −25)，x ≈ +70 另有一條南北向彎軌；轉車台 (+24, −61)（F-3）；裝卸吊車 2 座 (+33, −76)、(+24, −50)（F-4）；一列 5 輛滿載礦車沿往東南彎的軌道停放 (+34, −47)～(+50, −29)（F-2）；零散礦車 (+41, −80)、(+55, −76)；木箱 (+15, −82)、(+13, −48)、(+77, −68)、(+76, −17)；坑道口 (+88, −46)（D-6）；坑道木框 (+50, −87)、(+78, −80)（D-5） |
+| **西南・礦工村** | x −90～−5、z +5～+90 | 無頂的侏儒石屋殘牆約 9 間（G-1）：(−74, +18)、(−48, +17)、(−76, +39)、(−63, +47)、(−76, +58)、(−43, +62)、(−59, +74)、(−19, +70)、(−19, +45)；倒塌木棚 3 座（G-2）：(−45, +28)、(−35, +39)、(−40, +75)；火藥桶群約 7 組（B-1）：(−72, +8)、(−53, +8)、(−68, +25)、(−45, +40)、(−53, +63)、(−9, +72)、(−10, +46)；碎石與木料 |
+| **東南・熔岩窪地** | x +5～+90、z +5～+90 | 不規則熔岩池約 8 處（H-3）：(+24, +49)、(+43, +37)、(+55, +18)、(+77, +29)、(+62～+79, +45～+57 最大一池)、(+32, +68)、(+61, +75)，加高台東南角崖腳 (+30, +26)；大小不一、邊緣有暗色岩塊、冒薄煙；坑道木框 (+88, +31)、(+82, +75)、(+38, +79)（D-5）；東路旁木箱木桶 (+77～+80, +5～+11)；翻倒小礦車 (+14, +68) |
 | **外圍岩壁** | 邊緣 5～12 m | 岩壁模組（D-1）、坑道木框（D-5）、坑道口（D-6） |
 
 ### 玩法設定（搭場景與生場景圖時照這個）
@@ -93,137 +93,170 @@ Overall: the same realistic, muted, cold look as the reference map, clean, reada
 ### 1-2. 場景圖共用風格段（每張都先貼）
 
 > **用法**：Gemini 影像生成選 16:9；**每張先貼這段，再貼該場景的段落**（合成一則訊息）。同一個對話連續生，第二張起加一句 `Match the art style of the previous image exactly.`
-> **可附圖**：在最前面加 `Use the attached images only to see which objects belong in this area, where they stand and what they look like; render everything as one realistic 3D game scene, not a map.`，然後附 1-1 定稿地圖和該區用到的物件三視圖定稿（見各場景的「可附圖」）。
-> **主角**沿用 `player_samples.md` 的劍士與法師；怪物照第三部的設計。
+> **只畫環境**（2026-12-14，同灰燼邊疆）：不畫主角、怪物、頭目、災主、經驗水晶、錢幣、技能特效和預警圈；機關（幽靈礦車、噴發口、火藥桶）畫成靜止的樣子。場景只看各區物件怎麼擺、比例多大。
+> **物件位置**（2026-12-14 照定稿地圖重寫）：每張都寫了鏡頭中心座標，畫面範圍約 38 m 寬、26 m 深（上方＝北）；物件位置照「方位與座標」表和 1-1 地圖量的。範圍外的東西不寫進畫面。
+> **可附圖**：在最前面加 `Use the attached map crop as the exact LAYOUT reference for this view: keep every object in the same place relative to the others, as seen from the game camera. Use the other attached images only to see what the objects look like. Render one realistic 3D scene, not a painted map.`，然後附 1-1 地圖**裁出該區**（裁切範圍見各場景，地圖整張 180 m，每 10 m 約佔圖寬 1/18）和該區用到的物件三視圖定稿。
 
 ```text
-SCENE STYLE — in-game screenshot of an original PC horde-survival action roguelite (not based on any existing game).
+SCENE STYLE — environment reference screenshot of an original PC horde-survival action roguelite (not based on any existing game), showing an empty game level before any characters are placed.
 World: Norse-mythology dark fantasy, fully 3D, realistic proportions and physically based materials (forged and riveted iron, brass, soot-black basalt, old timber, coal dust, glassy slag, molten rock, blue-violet crystal).
-Camera: fixed high-angle game camera looking down at 55 degrees with a narrow field of view (near-isometric). No horizon, no sky and no cave ceiling visible. The hero is small, about 1/12 of the screen height, standing near the center of the screen.
-Lighting: deep underground, cold and gloomy, with a thin cold grey-blue haze over everything; still readable: warm amber pools of light under the mine lamps, a soft warm light carried by the hero lighting the ground around them, dull orange glow from lava and forge, cold blue-violet glow from crystals; everything outside the light falls off into near-black.
-Horde-survival look:
-- The hero is surrounded by a dense horde of enemies pressing in from every side, far more enemies than in a normal action game.
-- Many small glowing experience crystals (mostly blue, some green, a few purple) and small silver coins lie scattered on the ground where enemies have fallen.
-- Several of the hero's automatic skills are active at the same time and cast colored light on the ground and on nearby enemies.
-- Elite enemies are larger and have a thin glowing gold outline.
-Foreground bursting out of the screen: the objects closest to the camera, along the bottom and side edges of the frame, are tall and much larger than everything else; they are cut off by the image border and lean outward past the edge, their tops leaving the screen as if they are bursting out toward the viewer. They frame the scene but never cover the hero or the middle of the screen.
-Readability first: clean silhouettes, soft rim light on the hero and enemies, the ground near the hero stays readable, the scene is never murky.
-No HUD, no UI, no health bars, no text, no damage numbers, no minimap, no watermark.
+Camera: fixed high-angle game camera looking down at 55 degrees with a narrow field of view (near-isometric). No horizon, no sky and no cave ceiling visible. The top of the image is north. The view covers an area of ground about 38 meters wide and 26 meters deep; an adult person would be about 1/12 of the screen height, so every object keeps its true real-world size.
+Lighting: deep underground, cold and gloomy, with a thin cold grey-blue haze over everything; still readable: warm amber pools of light under the mine lamps, a soft warm light over the middle of the screen, dull orange glow from lava and forge, cold blue-violet glow from crystals; everything outside the light falls off into near-black.
+The level is completely empty: no people, no hero, no monsters, no animals, no corpses, no glowing experience crystals or coins, no spell or skill effects, no explosions, no warning circles or red warning glow.
+Foreground bursting out of the screen: the objects closest to the camera, along the bottom and side edges of the frame, are tall and much larger than everything else; they are cut off by the image border and lean outward past the edge, their tops leaving the screen as if they are bursting out toward the viewer. They frame the scene but never cover the middle of the screen.
+Readability first: clean shapes, the ground and every object clearly readable, the scene is never murky.
+No HUD, no UI, no text, no labels, no minimap, no watermark.
 Output: 16:9, 1920x1080 or larger.
 ```
 
 ### 場景 01　軌道調度場（`deeps_scene_01_railyard_v1.png`）
 
-> 可附圖：1-1 地圖、F-1 鐵軌、F-2 礦車與幽靈礦車、F-3 轉車台、F-4 裝卸吊車、第三部 10 失控礦車長。幽靈礦車資料：時速 6.5 m/s、顏色 `7fe0ff`、進場前軌道亮紅光；**只撞玩家，不傷怪物**。
+> 鏡頭中心：(+30, −56)；範圍 x +11～+49、z −69～−43。地圖裁切：右上區，轉車台和南邊那座吊車一帶。
+> 可附圖：1-1 地圖裁切、F-1 鐵軌、F-2 礦車、F-3 轉車台、F-4 裝卸吊車。
 
 ```text
 Location: the rail yard in the north-east of the Nidavellir Deeps, a vast abandoned dwarven lava mine.
-Area layout: several parallel mine-cart rail tracks of plain iron rails on dark wooden sleepers cross the screen diagonally, joined by simple switches. On the left, a round rail turntable of iron-banded timber set into the floor; behind it, a tall timber-and-iron loading crane with a hanging hook. A line of small rusted ore carts heaped with ore stands on a curving side track, one tipped over with spilled ore. Crates, stacked sleepers, gravel and coal dust between the tracks. Two mine lamps on iron posts cast warm amber pools; the rest falls into cold grey-blue gloom. One track ahead of the hero is glowing red as a warning.
-Hero: a male swordsman in steel plate over chainmail with a blue cloak, broadsword and round shield, leaping off the glowing track.
-Hazards: three ghostly mine carts racing along that track, rusted broken carts glowing pale cyan from inside and along every seam, cyan light trailing behind them. They pass straight through the enemy horde without harming it; the danger is only to the hero.
-Enemies: the Runaway Cartmaster mini-boss (a cackling stocky dwarf in a conductor's cap riding a truck-sized armored iron ore cart heaped with glowing coal) charging along a parallel track, with a gold outline. About 120 Berserk Dvergr Miners (short, extremely stocky dwarf miners with huge braided beards, dented helmets with glowing red lamps, swinging heavy pickaxes) streaming across the tracks from every side, their red helmet lamps forming streams of red dots in the dark.
-Active skills: a ring of spinning sword blades around the hero and a wide sword wave lighting up the front rank.
-Foreground (cut off by the frame): along the right edge, the loading crane's timber tower and jib very close to the camera, leaning out past the edge with its top out of the screen; at the lower left, a tipped-over ore cart cut off by the frame.
-Mood: cold, dark and crowded; amber lamp pools, cold cyan ghost light, red helmet lamps and golden skill light.
+Object placement in this view (top of the image is north):
+- Left of center, upper half: a round rail turntable about 7 meters across, made of iron-banded timber set flush into the floor.
+- Across the upper half: a straight east-west rail track of plain iron rails on dark wooden sleepers runs over the turntable and out of the right edge. Along the top edge, a second parallel track, partly cut off by the frame.
+- From the turntable, a third track curves down toward the lower right and leaves the bottom edge right of center; simple switches where the tracks split right of the turntable.
+- Lower left of center: a timber-and-iron loading crane on a square timber base, its slanted jib reaching up toward the upper right over the tracks.
+- Lower center: two small rusted ore carts heaped with ore stand on the curving track, the first of a longer line that continues out of the bottom edge.
+- Right of center, on the east-west track: one ghostly mine cart standing still, a rusted broken cart glowing pale cyan from inside and along every seam.
+- Lower left corner: a stack of wooden crates.
+- Stacked sleepers, loose gravel and coal dust between the tracks.
+Foreground (cut off by the frame): at the lower right corner, the next loaded ore cart of the line, very close to the camera and cut off by the frame; at the lower left corner, the stack of crates leaning out past the left edge.
+Mood: cold, dark and abandoned; cold grey-blue haze, the cyan ghost-cart glow as the only bright accent.
 ```
 
 ### 場景 02　熔爐高台頂（`deeps_scene_02_forge_v1.png`）
 
-> 可附圖：1-1 地圖、E-1 巨型鍛爐、E-2 符文砧台、E-3 爐渣堆、E-5 工匠殘影、第三部 7 熔爐監工。
+> 鏡頭中心：(+5, −13)；範圍 x −14～+24、z −26～0。地圖裁切：正中央，鍛爐、砧台和西北那堆爐渣。四座石階都在範圍外，這張看不到石階。
+> 可附圖：1-1 地圖裁切、E-1 廢棄鍛爐、E-2 符文砧台、E-3 爐渣堆。
 
 ```text
 Location: the flat top of the Forge Plateau in the center of the Nidavellir Deeps, about 8 meters above the mine floor.
-Area layout: at the upper right of the screen, an abandoned dwarven forge building of dark stone and riveted iron plates with a pyramid-shaped iron-clad roof, a thick round chimney and low side annexes; its arched furnace mouth glows dull orange-red deep inside. In front of it, on packed dark ground, a dwarven rune anvil on a stone block, its gold runes faintly lit, and beside it the faint, semi-transparent ghost of an old dwarf smith with a long white braided beard, glowing pale cyan, looking at the furnace. Two heaps of black glassy slag glinting with gold flecks. At the edges of the plateau the ground breaks off into dark cliff edges, with thin streams of orange lava trickling over the edge; at the bottom of the screen, the top of a wide stone staircase with low stone side walls leads down.
-Hero: a male mage in a deep-blue hooded robe with fur trim, holding a wooden staff topped with a glowing crystal.
-Enemies: the Forge Warden mini-boss (a 4-meter brutal overseer with a welding iron mask, a riveted iron apron, a red-hot forging greathammer in one hand and a great chain hook-claw in the other) stepping out of the furnace glow with a gold outline; a red circle on the ground marks his hammer slam. About 100 Berserk Dvergr Miners pouring up the staircase onto the plateau, and three Scrap Shield Guards (3-meter welded scrap automatons with huge riveted tower shields) forming a moving wall.
-Active skills: a curved wall of fire, three orbiting fireballs, and chain lightning jumping between miners.
-Foreground (cut off by the frame): the forge's thick round chimney rises past the top edge of the image and out of the screen; at the lower left, a jagged cliff-edge rock with a lava crack very close to the camera, cut off by the frame.
-Mood: heavy and oppressive; soot black and rusted iron lit by the furnace's dull orange-red, cold haze around the plateau, the ghost's pale glow as a quiet accent.
+Object placement in this view (top of the image is north):
+- Right half, from near the top down to the lower right: an abandoned dwarven forge house about 14 meters across, a square block of dark dressed stone wrapped in riveted iron plates, with a pyramid-shaped iron-clad roof and a thick round chimney in the middle of the roof. Two low square side annexes are attached at its north-west corner (upper left) and its south-east corner (lower right). Its arched furnace mouth is on the south-west face, glowing dull orange-red deep inside, facing toward the lower left of the image.
+- Bottom edge, slightly left of center: a dwarven rune anvil on a low stone block, its gold runes faintly lit, standing in front of the furnace mouth.
+- Left part, slightly above the middle: a heap of black glassy slag glinting with gold flecks, about 4 meters across.
+- Lower right, beside the forge's south-east annex: a few wooden crates.
+- Ground: packed dark dirt with coal dust. A worn path runs from the top edge, slightly left of center, down to the anvil; another runs left to right along the bottom of the image.
+- Upper left corner and upper right corner: big cracked slabs of dark rock where the plateau top breaks into its corners, with thin glowing orange lava cracks running out toward the corners.
+Foreground (cut off by the frame): at the lower left corner, the jagged top of a broken rock slab very close to the camera, cut off by the frame; at the right edge, the forge's south-east annex wall rising close to the camera past the edge.
+Mood: heavy and oppressive; soot black and rusted iron lit by the furnace's dull orange-red, cold haze over the plateau.
 ```
 
-### 場景 03　高台石階與熔岩瀑（`deeps_scene_03_stairs_v1.png`）
+### 場景 03　南石階與熔岩池（`deeps_scene_03_stairs_v1.png`）
 
-> 可附圖：1-1 地圖、D-2 高台斷崖模組、D-3 高台石階、E-4 熔岩瀑與崖腳熔岩池、第三部 6 廢鐵盾衛。
+> 鏡頭中心：(+10, +32)；範圍 x −9～+29、z +19～+45。地圖裁切：正中偏下，南石階和右邊的東南角熔岩池。
+> 可附圖：1-1 地圖裁切、D-2 高台斷崖模組、D-3 高台石階、E-4 熔岩瀑與崖腳熔岩池、G-3 礦燈。
 
 ```text
-Location: the foot of the south staircase of the Forge Plateau in the Nidavellir Deeps.
-Area layout: a very wide stone staircase, about 12 meters wide, with low stone side walls, climbs from the mine floor in the lower part of the screen up to the plateau top at the upper edge. On both sides of the staircase rise sheer cliffs of layered dark rock with deep shadows; on the right cliff, a stream of orange lava pours down the rock face and spreads into an irregular glowing lava pool with dark crusted edges at the cliff base, thin smoke rising. A wide worn dirt road leads away from the bottom of the stairs. One mine lamp at the foot of the stairs.
-Hero: a female swordsman in steel plate over chainmail with a blue cloak, broadsword and round shield, standing halfway up the staircase, holding the high ground.
-Enemies: about 150 enemies filling the whole width of the staircase and the road below: Berserk Dvergr Miners, Slag Beetles (giant armored cave beetles with white-hot glowing seams) and two Scrap Shield Guards with huge riveted tower shields pushing up the steps. One elite miner with a gold outline.
-Active skills: a whirlwind of sword slashes and a golden war-cry shockwave rolling down the stairs.
-Foreground (cut off by the frame): at the lower right, the lava-streaked cliff corner very close to the camera, leaning out past the right and bottom edges; at the lower left, the end of the staircase's stone side wall cut off by the frame.
-Mood: a desperate last stand on the steps; cold grey rock and haze, the lava's dull orange glow, golden skill light.
+Location: the south staircase of the Forge Plateau in the Nidavellir Deeps.
+Object placement in this view (top of the image is north):
+- Left of center, from the top edge down to near the bottom: a very wide straight stone staircase, about 12 meters wide, with low stone side walls, descending from the plateau top at the top edge toward the viewer.
+- Right of the staircase: big broken slabs of dark rock stepping down from the plateau's south-east corner. A stream of dull orange lava runs down through the rock cracks from the upper right and spreads into an irregular glowing lava pool with dark crusted edges at the right edge, upper third, partly cut off by the frame; thin smoke rises from it.
+- Lower right: a thin lava stream running down through dark rocks and out of the bottom edge.
+- Left edge: a narrow strip of broken rock slabs from the plateau's south-west corner.
+- Bottom: the foot of the staircase opens onto a wide worn dirt road that runs out of the bottom edge.
+- Bottom edge, just right of the stair foot: a mine lamp on an iron post casting a warm amber pool.
+Foreground (cut off by the frame): the mine lamp post very close to the camera, rising past the bottom edge; at the lower right corner, a dark rock with a glowing lava crack cut off by the frame.
+Mood: vast and imposing; cold grey rock and haze, the lava's dull orange glow, one warm mine lamp.
 ```
 
 ### 場景 04　水晶礦區（`deeps_scene_04_crystal_v1.png`）
 
-> 可附圖：1-1 地圖、A-2 發光深淵礦脈（水晶叢）、D-4 岩塊、第三部 9 熔岩鑽探機甲。
+> 鏡頭中心：(−40, −54)；範圍 x −59～−21、z −67～−41。地圖裁切：左上區中段，環狀道路下方的水晶和岩丘。
+> 可附圖：1-1 地圖裁切、A-2 發光深淵礦脈（水晶叢）、B-2 高壓岩漿噴發口、第一章 F-0e 巨石或 F-0f 邊緣岩塊定稿（當岩塊外觀參考）。
 
 ```text
 Location: the crystal fields in the north-west of the Nidavellir Deeps.
-Area layout: gently rolling, uneven dark rock ground with low ridges and wide open passages between obstacles. Many clusters of thick six-sided crystals glowing cold blue-violet grow out of rock lumps and from the ground; the nearest one is already cracked by the hero's attacks, with crystal chips and a few red-iron ore nuggets on the ground. Scattered dark rock outcrops and boulders. In the background, the outer cliff wall with a dark sunken rock trench full of glowing crystals and an old timber shoring frame.
-Hero: a male swordsman in steel plate over chainmail with a blue cloak, broadsword and round shield, striking the crystal cluster.
-Enemies: the Magma Drill Mech mini-boss (a giant 4.5-meter dwarven steam-powered tracked drilling machine with a red-hot spiral drill bit) bursting out through a rock ridge in a spray of rock chunks, with a gold outline; a long red rectangle on the ground marks its charge path. About 100 Slag Beetles and Berserk Dvergr Miners swarm through the passages.
-Active skills: sword waves cutting through the beetles and a ring of spinning blades.
-Foreground (cut off by the frame): at the lower left, a big glowing blue-violet crystal cluster on a rock very close to the camera, cut off by the bottom and left edges; at the right edge, a tall jagged rock ridge leaning out of the screen.
-Mood: cold and eerie; dark rock in cold haze, blue-violet crystal glow as the main light, the drill's orange heat as the contrast.
+Object placement in this view (top of the image is north):
+- Upper part: a wide worn dirt road with shallow cart ruts enters from the right edge and runs left across the upper part of the image, starting to bend downward at the left edge.
+- Upper left of center, just below the road: a cluster of thick six-sided crystals glowing cold blue-violet, growing out of a rock lump.
+- Top right corner, beyond the road: two small crystal clusters, partly cut off.
+- Right of center: another crystal cluster on dark rock.
+- Lower center: a big crystal cluster with crystal chips and a few red-iron ore nuggets on the ground around it.
+- Right edge, lower half: a low mound of cracked dark basalt with a magma vent on top, its crater glowing dull orange, quiet.
+- Everywhere else below the road: low rolling mounds and ridges of dark rock with wide open passages of dark ground between them.
+Foreground (cut off by the frame): at the lower left corner, the edge of a low dark rock ridge very close to the camera; at the right edge, the vent mound partly cut off by the frame.
+Mood: cold and eerie; dark rock in cold haze, blue-violet crystal glow as the main light, the vent's orange glow as the contrast.
 ```
 
-### 場景 05　岩漿噴發口群（`deeps_scene_05_vents_v1.png`）
+### 場景 05　西側岩溝與噴發口（`deeps_scene_05_vents_v1.png`）
 
-> 可附圖：1-1 地圖、B-2 高壓岩漿噴發口、A-2 水晶叢、第三部 5 熔岩噴吐蟲。噴發口**只傷玩家，不傷怪物**。
+> 鏡頭中心：(−62, −24)；範圍 x −81～−43、z −37～−11。地圖裁切：左側中段偏上，西側岩溝、環狀道路和三個噴發口。噴發口只傷玩家。
+> 可附圖：1-1 地圖裁切、B-2 高壓岩漿噴發口、A-2 水晶叢、D-5 坑道木框。
 
 ```text
-Location: a cluster of magma vents in the western crystal fields of the Nidavellir Deeps.
-Area layout: uneven dark rock ground with several low cracked basalt cones, each with a broken riveted iron collar around its crater. The nearest vent is erupting: a column of molten rock bursting up and a glowing red circle around it on the ground; two others glow orange in their cracks, about to blow. A few blue-violet crystal clusters and boulders between them, a wide dirt road along one side.
-Hero: a male mage in a deep-blue hooded robe with fur trim, holding a wooden staff topped with a glowing crystal, stepping back out of the red circle.
-Enemies: about 100 Magma Spitters (wingless fire-lizards with huge glowing orange throat sacs) and Slag Beetles walking straight through the erupting vents unharmed, closing in from every side. One elite Magma Spitter with a gold outline.
-Active skills: an icy blizzard area with a golden edge on the ground, and white-blue chain lightning.
-Foreground (cut off by the frame): along the bottom edge, a big cracked vent cone very close to the camera, glowing in its cracks, cut off at both ends; at the upper right, a tall crystal-studded rock leaning out past the top and right edges.
-Mood: scorching inside the cold; dull orange eruptions and blue-violet crystals in grey haze, the blizzard's cold blue as the contrast.
+Location: the western edge of the crystal fields in the Nidavellir Deeps, near the outer wall.
+Object placement in this view (top of the image is north):
+- Slightly left of center, from the top edge to the bottom edge: a wide worn dirt road with shallow cart ruts, curving gently.
+- Right of center: a low mound of cracked dark basalt with a magma vent on top, its crater glowing dull orange with thin heat haze above it, quiet.
+- Left of the road, middle: a second vent mound; lower left, a third vent mound.
+- Crystal clusters glowing cold blue-violet: one at the top, left of center; one at the upper right; one at the lower right; one at the left edge, upper part; one in the lower left corner.
+- Left edge strip: a dark sunken rock trench along the outer cliff wall, in deep shadow, lit only by the crystal glow; an old timber shoring frame against the wall in the top left corner.
+- Right edge: raised rough rock outcrops.
+Foreground (cut off by the frame): at the lower left corner, a glowing crystal cluster in the trench very close to the camera, cut off by the frame; at the right edge, a tall rock outcrop leaning out past the edge.
+Mood: scorching inside the cold; dull orange vent glow and blue-violet crystals in grey haze.
 ```
 
 ### 場景 06　礦工村（`deeps_scene_06_village_v1.png`）
 
-> 可附圖：1-1 地圖、G-1 侏儒石屋殘牆、G-2 倒塌木棚、B-1 爆破火藥桶群、第三部 8 瘋狂爆破師、4 鐵鏈抓捕手、3 火藥桶傀儡。
+> 鏡頭中心：(−58, +40)；範圍 x −77～−39、z +27～+53。地圖裁切：左下區中段，兩間石屋、兩座倒塌木棚和街道。
+> 可附圖：1-1 地圖裁切、G-1 侏儒石屋殘牆、G-2 倒塌木棚、B-1 爆破火藥桶群。
 
 ```text
 Location: Miners' Hollow, the ruined dwarf village in the south-west of the Nidavellir Deeps.
-Area layout: roofless ruins of small square dwarf stone houses, only their thick stone walls standing, with broken timber and rubble inside; a collapsed timber work shed; narrow dirt streets between them opening into small yards. Several groups of dark oak black-powder kegs stand in the streets; the nearest group is exploding in a big orange fireball that throws a whole crowd of enemies into the air. A mine lamp on a post at a street corner.
-Hero: a female swordsman in steel plate over chainmail with a blue cloak, broadsword and round shield, just out of the blast.
-Enemies: the Mad Sapper mini-boss (a 3-meter hunchbacked dwarf demolition maniac with mismatched glowing goggles and a back-rack of six powder kegs) on a ruined wall throwing lit kegs, with a gold outline; small red circles mark where the kegs will land. Chain Catchers (sly stocky dwarf slavers with an iron chain-wheel gauntlet) throwing hooked chains from behind the walls, Powder-Keg Puppets running with burning fuses, and about 100 Berserk Dvergr Miners filling the streets.
-Active skills: a golden shield-bash shockwave ring and sword waves.
-Foreground (cut off by the frame): at the lower right, a tall broken stone house wall very close to the camera, leaning out past the edges with its top out of the screen; at the lower left, a stack of powder kegs and a broken cart cut off by the frame.
-Mood: chaotic and explosive; cold grey stone and haze, warm lamp light, the orange blast as the brightest point.
+Object placement in this view (top of the image is north):
+- Left edge, middle: a roofless square dwarf stone house ruin about 6 meters across, only its thick stone walls standing, with broken timber inside, cut off by the left edge.
+- Center left, lower half: a second roofless square stone house ruin, turned slightly at an angle, with rubble and a broken beam inside.
+- Top edge, right of center: a collapsed timber work shed, a heap of fallen beams and planks.
+- Right edge, middle: a group of four or five dark oak black-powder kegs standing intact, and beyond them the corner of a second collapsed shed cut off by the right edge.
+- A worn dirt street comes down from the top edge, slightly left of center, and bends toward the lower right, opening into small yards between the ruins.
+- Scattered rubble, loose stones and broken planks on the ground.
+Foreground (cut off by the frame): at the lower left corner, the top of a broken stone house wall very close to the camera, leaning out past the edges; at the right edge, the powder kegs partly cut off by the frame.
+Mood: silent and abandoned; cold grey stone and haze, dark timber, no lamp in this view.
 ```
 
 ### 場景 07　熔岩窪地與熔角銘文殘碑（`deeps_scene_07_lavaflats_v1.png`）
 
-> 可附圖：1-1 地圖、H-3 熔岩池、A-1 熔角銘文殘碑、D-4 岩塊、第三部 2 熔渣甲蟲、5 熔岩噴吐蟲。熔岩池踩上去緩速並受傷；殘碑每局隨機刷在一處，這張放在熔岩池之間的岩地上。
+> 鏡頭中心：(+60, +40)；範圍 x +41～+79、z +27～+53。地圖裁切：右下區中段，道路兩側的兩股熔岩流和木板、右下最大那池。熔岩池踩上去緩速並受傷；殘碑每局隨機刷在一處，這張放在右邊熔岩池之間的岩島上。
+> 可附圖：1-1 地圖裁切、H-3 熔岩池、A-1 熔角銘文殘碑、第一章 F-0e 巨石或 F-0f 邊緣岩塊定稿（當岩塊外觀參考）。
 
 ```text
 Location: the lava flats in the south-east of the Nidavellir Deeps.
-Area layout: gently uneven dark rock ground broken by many irregular pools of dull orange lava of different sizes, with blobby uneven outlines and dark crusted edges, dark rocks around them and thin smoke drifting over them; wide rock paths wind between the pools. On a rock island between two pools stands a broken slab of dark basalt about 1.6 meters tall, the fragment of a dwarven memorial carved with a long curved golden horn being lowered into a furnace and lines of angular runes; its gold-inlaid carving glows warm gold. An old timber shoring frame against the cliff in the background.
-Hero: a male swordsman in steel plate over chainmail with a blue cloak, broadsword and round shield, wading out of the edge of a lava pool toward the stele, heat shimmer around his boots.
-Enemies: about 120 Slag Beetles and Magma Spitters crossing the lava pools and the paths from every side. One elite Slag Beetle with a gold outline.
-Active skills: a ring of fire around the hero and a sword wave.
-Foreground (cut off by the frame): along the bottom edge, the crusted rim of a big lava pool very close to the camera, glowing, cut off at both ends; at the upper left, a tall dark rock leaning out past the top and left edges.
+Object placement in this view (top of the image is north):
+- A wide worn dirt road crosses the view diagonally, from the top edge left of center curving down to the left edge in the lower half.
+- Left of the road, middle height: a stream of dull orange lava runs up to the road's left edge, where a short bridge of thick timber planks lies across it.
+- Right of the road, a little lower: a second lava stream starts at the road's right edge under another short timber plank bridge and flows to the right into the big pool.
+- Upper right corner: an irregular lava pool with blobby outlines and dark crusted edges, partly cut off by the frame.
+- Lower right: the biggest lava pool, a long blobby shape filling the lower right quarter, thin smoke drifting over it.
+- Right of center, on a rock island between the pools: a broken slab of dark basalt about 1.6 meters tall, the fragment of a dwarven memorial carved with a long curved golden horn being lowered into a furnace and lines of angular runes; its gold-inlaid carving glows warm gold.
+- Dark rocks and cracked basalt between the pools.
+Foreground (cut off by the frame): along the bottom edge, the crusted rim of the big lava pool very close to the camera, glowing, cut off; at the upper left corner, a tall dark rock leaning out past the edges.
 Mood: hot and dangerous under a cold haze; dull orange lava, black rock, the stele's warm gold glow as the focal point.
 ```
 
-### 場景 08　災主戰：赤鐵鍛造主・德瓦林執念（`deeps_scene_08_boss_v1.png`）
+### 場景 08　西側主幹道與礦工村交界（`deeps_scene_08_westroad_v1.png`）
 
-> 可附圖：1-1 地圖、第三部 11 德瓦林執念三個部件定稿。**災主隨機出現在角色周邊**，這張示範在西側主幹道與礦工村交界處出現。
+> 鏡頭中心：(−55, +5)；範圍 x −74～−36、z −8～+18。地圖裁切：左側正中，西路和環狀道路交叉、礦燈、兩間石屋。原本是災主戰示範，2026-12-14 改成只畫環境；德瓦林執念的造型看第三部 11。
+> 可附圖：1-1 地圖裁切、G-1 侏儒石屋殘牆、B-1 爆破火藥桶群、G-3 礦燈。
 
 ```text
-Location: the wide main road on the west side of the Nidavellir Deeps, where it meets the ruined dwarf village: a broad worn dirt-and-gravel road with cart ruts, roofless stone house ruins and a few powder kegs at its edges, a mine lamp on a post.
-Boss: Dvalinn's Shade, a towering 5.5-meter colossus of a legendary dwarf master smith, dwarf proportions scaled up to giant size, its body made of flowing molten gold glowing through heavy dark red-iron armor, a molten-gold master's crown helm and huge pauldrons, raising a 2.6-meter master forging war hammer inlaid with glowing gold rune circles. He has just appeared out of a burst of molten gold close to the hero, standing in the upper middle of the screen; the raised hammer and his crown rise past the top edge of the image, leaving the screen.
-On the ground, a large red translucent circle marks where the hammer will slam, and a ring of smaller red circles marks falling molten gold. The hero's incoming skill is marked by a golden circle.
-Hero: a male mage in a deep-blue hooded robe with fur trim and a glowing crystal staff, small in the lower middle of the screen.
-Enemies: about 40 Berserk Dvergr Miners and Slag Beetles at the edges of the road.
-Active skills: three orbiting fireballs, chain lightning and a blizzard area.
+Location: the wide main road on the west side of the Nidavellir Deeps, where it meets the ruined dwarf village.
+Object placement in this view (top of the image is north):
+- Upper part: the west main road, about 12 meters wide, worn dirt and gravel with deep cart ruts, running left to right across the upper third of the image.
+- Left of center: a narrower ring road crosses it, coming in from the top edge and leaving through the bottom edge.
+- Center, just below the main road: a mine lamp on an iron post casting a warm amber pool.
+- Center, lower half: a group of four or five black-powder kegs, intact.
+- Left edge, middle: another group of powder kegs.
+- Bottom edge, right of center: a roofless square dwarf stone house ruin with a doorway gap, cut off by the bottom edge.
+- Lower left corner: the corner of another stone house ruin, cut off by the frame.
+- Top edge: the first low rock mounds of the crystal fields beyond the road.
 Foreground (cut off by the frame): at the lower left and lower right corners, broken stone house walls very close to the camera, leaning outward past the edges with their tops out of the screen.
-Mood: grand and overwhelming; molten gold and red iron in the cold dark, the hero's blue robe and blue spells as the cool contrast.
+Mood: wide, silent and abandoned; worn road and grey stone in the cold dark, the mine lamp as the only warm accent.
 ```
 
 ---
@@ -238,7 +271,7 @@ Mood: grand and overwhelming; molten gold and red iron in the cold dark, the her
 | --- | --- | --- |
 | **事件物件、戰術機關、可破壞物、熔爐高台、軌道調度場、礦工村** | **AGY** 在 Blender 建高細節源檔 → 專案腳本降面、烘焙 ORM（`10-agy-props-addendum.md`） | 本檔三視圖、`spec_packet.json`（尺寸、`bottom_center`、正面朝 −Y、`variants`） |
 | **外圍岩壁、高台斷崖、高台石階、坑道木框、坑道口** | AGY；岩石表面可改用 ambientCG 可平鋪材質 | 本檔三視圖 |
-| **岩塊、小岩塊、地面、道路** | 先找 **Poly Haven、ambientCG 的 CC0**（`05-art-direction.md` 第 4 節）；找不到合用的，才用本檔的參考圖交 AGY | 本檔 H-1 搜尋詞、D-4 三視圖 |
+| **岩塊、小岩塊、地面、道路** | 岩塊沿用第一章 F-0e、F-0f 的模型換玄武岩貼圖；地面、道路先找 **Poly Haven、ambientCG 的 CC0**（`05-art-direction.md` 第 4 節），找不到才用本檔的貼圖 | 本檔 D-4、H-1 搜尋詞 |
 | **熔岩、水晶、銘文的發光** | 模型只做發光部件，用 `mat_crystal_emissive`；熔岩流動與熔岩池表面用 Shader | — |
 | **火焰、煙、火星、落石、幽靈礦車的拖尾** | 一律引擎做（粒子、Shader） | — |
 
@@ -274,7 +307,7 @@ Mood: grand and overwhelming; molten gold and red iron in the cold dark, the her
 | D-1 | 外圍岩壁模組（直段、外角、內角、高崖段） | `kit_mine_cliff_*` | `support` | 每件 2k～4k／1K 或 Tile | `art_source/ref3d/prop/kit_mine_cliff_sheet_v1.png` |
 | D-2 | 高台斷崖模組（直段、外角、熔岩裂縫段） | `kit_plateau_cliff_*` | `support` | 每件 3k～6k／1K 或 Tile | `art_source/ref3d/prop/kit_plateau_cliff_sheet_v1.png` |
 | D-3 | 高台石階 | `prop_plateau_stairs` | `support`（可走坡道） | 4k～8k／2K | `art_source/ref3d/prop/prop_plateau_stairs_sheet_v1.png` |
-| D-4 | 大岩塊、小岩塊 | `env_mine_rock_large`、`env_mine_rock_small` | CC0 優先 | 各 1k～3k／1K | `art_source/ref3d/env/env_mine_rock_sheet_v1.png` |
+| D-4 | 大岩塊、小岩塊 | `env_mine_rock_large`、`env_mine_rock_small` | 沿用第一章 F-0e、F-0f | 各 1k～3k／1K | 不生圖（可參考第一章 F-0e、F-0f） |
 | D-5 | 坑道木框 | `prop_timber_shoring_frame` | `support` | 0.5k～1.5k／512 | `art_source/ref3d/prop/prop_timber_shoring_frame_sheet_v1.png` |
 | D-6 | 坑道口 | `prop_tunnel_mouth` | `support` | 3k～6k／1K | `art_source/ref3d/prop/prop_tunnel_mouth_sheet_v1.png` |
 | E-1 | 廢棄鍛爐 | `bld_giant_forge` | `support` | 8k～15k／2K | `art_source/ref3d/prop/bld_giant_forge_sheet_v1.png` |
@@ -335,7 +368,7 @@ Realistic dark-fantasy Norse style, weathered PBR materials, matte surfaces, ori
 
 #### A-2. 發光深淵礦脈・水晶叢（`prop_abyss_ore_vein`） 【素材庫：下載庫 01】
 
-> **做法**：不生圖。用下載庫 01 礦石水晶叢（71,946 面）大幅降到 3k～6k 面，水晶換成冷藍紫色、做成 `mat_crystal_emissive` 發光部件，底座岩石換成礦坑的暗色岩。定稿地圖上是西北礦區的藍紫水晶叢（約 15 處），可擊破、掉落基礎精煉礦石。
+> **做法**：不生圖。用下載庫 01 礦石水晶叢（71,946 面）大幅降到 3k～6k 面，水晶換成冷藍紫色、做成 `mat_crystal_emissive` 發光部件，底座岩石換成礦坑的暗色岩。定稿地圖上是西北礦區的藍紫水晶叢（約 17 處），可擊破、掉落基礎精煉礦石。
 
 **A-2b. 三態【改樣本：A-2】**：不生圖。AGY 用 A-2 的模型改：
 
@@ -357,7 +390,7 @@ Realistic dark-fantasy Norse style, weathered PBR materials, original design.
 
 > **做法**：不生圖。用第一章 B-2 火藥桶（下載庫 20 改的那個）複製 4～5 桶堆成一堆、大小略有差，換成侏儒做工的鐵箍與鉚釘，照下面英文補細節。
 
-> 一次性、觸發半徑 4.0 m，可連鎖引爆（`story.md`）；**爆炸可一次清掉一大群怪**。定稿地圖上是礦工村街道和空地上的火藥桶堆（約 8 組，另有零星散在全圖）。和灰燼邊疆的單桶火藥桶做出區別：侏儒做工、四五桶一堆。
+> 一次性、觸發半徑 4.0 m，可連鎖引爆（`story.md`）；**爆炸可一次清掉一大群怪**。定稿地圖上是礦工村街道和空地上的火藥桶堆（約 7 組，位置見方位表）。和灰燼邊疆的單桶火藥桶做出區別：侏儒做工、四五桶一堆。
 
 ```text
 AGY variant brief (no reference image). Do NOT model from scratch: start from the existing base model named in the note above, keep its shape, proportions and materials, and change only what is listed below.
@@ -388,7 +421,7 @@ Realistic dark-fantasy Norse style, weathered PBR materials, matte surfaces, ori
 
 > **做法**：不生圖。用第一章 B-1 硫磺燃氣裂口的土丘改：岩石換成玄武岩與冷卻熔岩殼、裂縫改暗紅發光部件，再在 Blender 加黑鐵套環、斷壓力管和黃銅錶。
 
-> 可重生（35 秒）、半徑 3.5 m、持續 4 秒，踏入灼燒並緩速（`story.md`）；**只傷玩家，不傷怪物**。定稿地圖上主要在西北礦區（約 10 個），另有零星散在全圖。
+> 可重生（35 秒）、半徑 3.5 m、持續 4 秒，踏入灼燒並緩速（`story.md`）；**只傷玩家，不傷怪物**。定稿地圖上只在西北礦區（8 個，位置見方位表），每個都在小岩丘頂上。
 
 ```text
 AGY variant brief (no reference image). Do NOT model from scratch: start from the existing base model named in the note above, keep its shape, proportions and materials, and change only what is listed below.
@@ -422,7 +455,7 @@ Realistic dark-fantasy Norse style, weathered PBR materials, matte surfaces, ori
 
 #### C-1. 小礦石箱、侏儒工具木箱、碎礦袋 【素材庫：下載庫 10＋改樣本】
 
-> **做法**：不生圖。**小礦石箱**、**侏儒工具木箱**都從下載庫 10 補給木箱改（降面、縮小、換侏儒做工的鐵角）；**碎礦袋**從主城 D-12 的麻袋改。照下面英文補細節。
+> **做法**：不生圖。**小礦石箱**、**侏儒工具木箱**都從下載庫 10 補給木箱改（降面、縮小、換侏儒做工的鐵角）；可參考第一章 C-1 已降好面的焦黑補給木箱 `prop_charred_crate`，直接拿來改比較快（去掉燒焦）；**碎礦袋**從主城 D-12 的麻袋改。照下面英文補細節。
 
 > 碎裂由粒子做，只交完整模型。
 
@@ -498,23 +531,12 @@ Design details:
 - No people, no particles.
 ```
 
-#### D-4. 大岩塊、小岩塊（`env_mine_rock_large`、`env_mine_rock_small`） 【CC0，找不到才用備案圖】
+#### D-4. 大岩塊、小岩塊（`env_mine_rock_large`、`env_mine_rock_small`） 【改樣本：第一章 F-0e 巨石、F-0f 邊緣岩塊】
 
-> 先用 H-1 的搜尋詞找 CC0；找不到才用這張交 AGY。散在全圖，西北礦區的起伏地形和東南熔岩池邊最多。
-
-```text
-Reference sheet for 3D modeling. Two separate objects side by side on the same sheet: on the left a large rock outcrop, on the right a small rock pile. Each object shown three times (FRONT, SIDE, BACK), upright, same scale for all views, same ground line, orthographic look.
-Plain flat light-grey background (#d9d9d9). Flat shadowless studio lighting, no cast shadows, no text, no labels, no watermark.
-Wide 16:9 image, highest resolution available.
-Realistic dark-fantasy Norse style, dark layered basalt PBR materials, matte surfaces, original design.
-
-Use the attached map image ONLY as the mood and color reference (dark basalt rock, soot-black stone, rusted iron, old timber, cold grey-blue haze, warm amber lamp light, dull orange lava glow). Keep the object fully realistic. Do NOT draw the map.
-
-Objects:
-- Large Rock Outcrop: a low jagged outcrop of dark grey-black layered basalt, about 8 meters long, 6 meters wide and 2.5 meters tall, broken into tilted slabs with sharp edges, pick marks on one face, a broken pickaxe handle wedged in a crack.
-- Small Rock Pile: a heap of broken basalt chunks about 2 meters across and 1 meter tall.
-- Coal dust settled on the upward faces; no moss, no plants, no water.
-```
+> **做法**（2026-12-14 改）：不生圖。可參考第一章 `map01_ashen_marches.md` 的 F-0e 巨石、F-0f 邊緣岩塊（CC0 找到的或備案圖做出的那批模型），AGY 換成暗灰黑層狀玄武岩貼圖、朝上的面撒煤灰、不要青苔：
+> - **大岩塊** `env_mine_rock_large` ← F-0f 邊緣岩塊：拉成約 8 × 6 m、高 2.5 m 的低矮岩丘，碎成幾塊斜岩板，一面加鶴嘴鋤鑿痕。
+> - **小岩塊** `env_mine_rock_small` ← F-0e 巨石 C（三顆小石頭那款）：放大成約 2 m 寬、1 m 高的碎岩堆。
+> 散在全圖，西北礦區的起伏地形和東南熔岩池邊最多。
 
 #### D-5. 坑道木框（`prop_timber_shoring_frame`） 【Blender】
 
@@ -562,9 +584,9 @@ Design details:
 
 #### E-1. 廢棄鍛爐（`bld_giant_forge`） 【Blender＋參考圖】
 
-> 下載庫 52 石造熔爐只有約 1 m，和這座 13 m 的鍛爐差太多，所以要生圖。
+> 下載庫 52 石造熔爐只有約 1 m，和這座約 14 m 的鍛爐差太多，所以要生圖。
 
-> 高台頂偏東北 (+11, −11)，爐口朝西南、對著砧台。定稿地圖上約 13 × 13 m（含兩側附屋），照這個比例做，不要放大。爐口的暗紅光是「熔爐光源」（引擎補燈）。
+> 高台頂偏東北 (+14, −14)，爐口朝西南、對著砧台；附屋在西北角和東南角。定稿地圖上約 14 × 14 m（含兩側附屋），照這個比例做，不要放大。爐口的暗紅光是「熔爐光源」（引擎補燈）。
 
 ```text
 Reference sheet for 3D modeling. One single object shown exactly three times in a row, from left to right:
@@ -589,7 +611,7 @@ Design details:
 
 > **做法**：不生圖。用下載庫 03 鐵砧放大、刻符文（符文槽做發光部件），底座在 Blender 做，照下面英文。和主城鐵匠的鐵砧（hub_npcs 3-1）同一個來源。
 
-> 高台頂正中 (−1, +2)，在鍛爐爐口前；工匠殘影（E-5）站在旁邊。
+> 高台頂中央偏東 (+2, −3)，在鍛爐爐口西南方；工匠殘影（E-5）站在砧台北邊 (+5, −6)。
 
 ```text
 AGY variant brief (no reference image). Do NOT model from scratch: start from the existing base model named in the note above, keep its shape, proportions and materials, and change only what is listed below.
@@ -626,7 +648,7 @@ Objects:
 
 > **做法**：不生圖，熔岩流動用 Shader，模型只是崖面上的流道和池緣，AGY 照下面英文建。
 
-> 高台四個斜角的斷崖上都有熔岩從崖頂裂縫往下流；西南、東南兩角在崖腳積成熔岩池 (−29, +29)、(+29, +29)。熔岩瀑只當裝飾，崖腳熔岩池和東南熔岩池一樣：玩家踩上去緩速並受傷。熔岩流動用 Shader，池面可用 H-3 貼圖。
+> 高台四個斜角的斷崖上都有熔岩從崖頂裂縫往下流；西南、東南兩角在崖腳積成熔岩池 (−26, +27)、(+30, +26)；西北、東北兩角的岩縫裡是冒煙的熔岩坑。熔岩瀑只當裝飾，崖腳熔岩池和東南熔岩池一樣：玩家踩上去緩速並受傷。熔岩流動用 Shader，池面可用 H-3 貼圖。
 
 ```text
 AGY Blender brief (no reference image). Build this directly in Blender from the text below; origin, facing and budget follow 10-agy-props-addendum.md and the table in this file.
@@ -669,7 +691,7 @@ Design details:
 
 > **做法**：不生圖，鐵軌是規則模組，AGY 程序化建，照下面英文。
 
-> 東北調度場：一條從北邊進場往東彎，4～5 條平行軌接到東北、東側岩壁的車擋；轉轍器把平行軌分出去；一條彎軌沿高台東北崖邊停一列礦車。鐵軌不擋路，做低一點，避免角色腳穿進枕木。**只畫素的鐵軌，不加花紋或標記**。
+> 東北調度場：一條從北邊進場往東彎，3 條東西向平行軌接到東側岩壁的木車擋，另有一條南北向彎軌；轉轍器把平行軌分出去；一條從轉車台往東南彎的軌道上停一列礦車 (+34, −47)～(+50, −29)。鐵軌不擋路，做低一點，避免角色腳穿進枕木。**只畫素的鐵軌，不加花紋或標記**。
 
 ```text
 AGY Blender brief (no reference image). Build this directly in Blender from the text below; origin, facing and budget follow 10-agy-props-addendum.md and the table in this file.
@@ -703,7 +725,7 @@ Realistic dark-fantasy Norse style, weathered PBR materials, original design.
 
 > **做法**：不生圖，轉車台是圓盤加軌道，AGY 照下面英文建，鐵軌用 F-1 的零件。
 
-> 調度場西側 (+22, −56)，嵌在地面、和鐵軌同高；不擋路。
+> 調度場西側 (+24, −61)，嵌在地面、和鐵軌同高；不擋路。
 
 ```text
 AGY Blender brief (no reference image). Build this directly in Blender from the text below; origin, facing and budget follow 10-agy-props-addendum.md and the table in this file.
@@ -722,7 +744,7 @@ Design details:
 
 #### F-4. 裝卸吊車（`prop_loading_crane`） 【Blender＋參考圖】
 
-> 調度場 2 座：(+25, −68)、(+20, −45)，站在鐵軌旁吊礦石上礦車。
+> 調度場 2 座：(+33, −76)、(+24, −50)，站在鐵軌旁吊礦石上礦車。
 
 ```text
 Reference sheet for 3D modeling. One single object shown exactly three times in a row, from left to right:
@@ -750,7 +772,7 @@ Design details:
 
 > **做法**：不生圖。用第一章 D-1 農舍殘牆模組改：牆加厚、換成侏儒方石材、門口改方楣，照下面英文。
 
-> 西南礦工村約 12 間，都是沒有屋頂、只剩厚石牆的方形小屋（約 6 × 6 m），牆內有斷木和碎石；有的背靠外圍岩壁。可用直牆、轉角、門口段拼出不同缺口。
+> 西南礦工村約 9 間，都是沒有屋頂、只剩厚石牆的方形小屋（約 6 × 6 m），牆內有斷木和碎石；有的背靠外圍岩壁。可用直牆、轉角、門口段拼出不同缺口。
 
 ```text
 AGY variant brief (no reference image). Do NOT model from scratch: start from the existing base model named in the note above, keep its shape, proportions and materials, and change only what is listed below.
@@ -766,9 +788,9 @@ Objects:
 
 #### G-2. 倒塌木棚（`prop_collapsed_shed`） 【改樣本：D-5】
 
-> **做法**：不生圖。用 D-5 坑道木框的柱樑零件拼成塌掉的木棚，照下面英文。
+> **做法**：不生圖。用 D-5 坑道木框的柱樑零件拼成塌掉的木棚，照下面英文。礦工村地上零散的木料堆可參考第一章 D-2 焦木樑堆 `prop_charred_beams`，換成沒燒焦的舊木貼圖，不另做。
 
-> 礦工村約 4 座，夾在石屋之間；整座塌成一堆木架和木板。
+> 礦工村約 3 座，夾在石屋之間；整座塌成一堆木架和木板。
 
 ```text
 AGY variant brief (no reference image). Do NOT model from scratch: start from the existing base model named in the note above, keep its shape, proportions and materials, and change only what is listed below.
@@ -788,7 +810,7 @@ Design details:
 
 > **做法**：不生圖。用下載庫 28 尼達維勒壁掛火把（或 31 石燈籠）的燈頭，裝到 Blender 做的立柱上，玻璃做發光部件，照下面英文。
 
-> 約 12 盞，擺在主幹道、環狀道路的路口和調度場；燈高 2.2 m、暖光 `ffb26a`（`lighting`）。玻璃做發光部件。
+> 定稿地圖上看得到 5 盞：四座石階腳下各一盞 (−6, −51)、(+10, +45)、(−51, +2)、(+54, −12)，北路北端一盞 (+9, −86)；搭場景時可沿道路和調度場再補到約 12 盞；燈高 2.2 m、暖光 `ffb26a`（`lighting`）。玻璃做發光部件。
 
 ```text
 AGY variant brief (no reference image). Do NOT model from scratch: start from the existing base model named in the note above, keep its shape, proportions and materials, and change only what is listed below.
@@ -834,7 +856,7 @@ Design details:
 
 #### H-3. 熔岩池俯視貼圖（`tex_lava_pool`） 【2D 貼圖】
 
-> 存至：`art_source/ref3d/env/tex_lava_pool_v1.png`。東南熔岩窪地約 9 處、高台崖腳 2 處，形狀都像灰燼邊疆的水坑一樣不規則；池面用這張貼圖加 Shader 流動，發光部分另存一張遮罩。玩家踩上去緩速並受傷。
+> 存至：`art_source/ref3d/env/tex_lava_pool_v1.png`。東南熔岩窪地約 8 處、高台崖腳 2 處，形狀都像灰燼邊疆的水坑一樣不規則；池面用這張貼圖加 Shader 流動，發光部分另存一張遮罩。玩家踩上去緩速並受傷。
 
 ```text
 Top-down texture for a game ground surface. Square 1:1 image, highest resolution available. Orthographic 90-degree view from directly above, no perspective, flat even lighting, no shadows, no text, no watermark.
@@ -850,7 +872,7 @@ Design details:
 
 #### H-4. 車轍土石路貼花（`decal_rutted_road`） 【2D 貼圖】
 
-> 存至：`art_source/ref3d/env/decal_rutted_road_v1.png`。四條主幹道（寬約 10 m）和環狀道路用；直向可平鋪，左右兩側淡出到礦坑地面。
+> 存至：`art_source/ref3d/env/decal_rutted_road_v1.png`。四條主幹道（寬約 12 m）和環狀道路用；直向可平鋪，左右兩側淡出到礦坑地面。
 
 ```text
 Top-down texture for a game ground decal. Square 1:1 image, highest resolution available. Orthographic 90-degree view from directly above, no perspective, flat even lighting, no shadows, no text, no watermark.

@@ -1,0 +1,28 @@
+{
+  "id": "mob_dvergr_miner",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T12:32:49Z",
+  "idempotency_key": "mob_dvergr_miner-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/mob/mob_dvergr_miner_sheet_v1.jpeg",
+  "task_id": "01a2748a-94fe-79c8-bf85-a8ef23d92785",
+  "model_id": "01a2748c-9298-70af-86cb-125456afffac",
+  "export_task_id": "01a27490-5867-7797-9846-4e3d136b654c",
+  "export_id": "01a27490-d511-797a-9860-f3d4ed8e7719",
+  "reference_credits": 30,
+  "note": "第 3 批第二章小怪：狂化侏儒礦工（hd v3.1-20260211 std/std pbr delight）"
+}

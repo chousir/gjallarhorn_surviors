@@ -1,0 +1,30 @@
+{
+  "id": "mini_mad_sapper",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back",
+    "right"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T12:46:33Z",
+  "idempotency_key": "mini_mad_sapper-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/boss/mini_mad_sapper_sheet_a_v1.jpeg",
+  "task_id": "01a27497-268f-7f12-ada3-23c91b42efd1",
+  "model_id": "01a2749a-1b3f-7bb7-8276-a1530fb29ce4",
+  "export_task_id": "01a2749c-f111-762a-8afe-602f54778123",
+  "export_id": "01a2749d-972d-7e8c-8201-a0de198659ae",
+  "reference_credits": 55,
+  "note": "第 3 批第二章頭目：瘋狂爆破師（hd v3.1-20260211 det/det pbr delight；A+B 四視角）",
+  "source_sheet_b": "art_source/ref3d/boss/mini_mad_sapper_sheet_b_v1.jpeg"
+}
