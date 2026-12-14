@@ -1,3 +1,5 @@
+新版（含地圖、場景、物件、怪物）在 art_source/prompts/maps/map01_ashen_marches.md
+
 # 第一章《灰燼邊疆（`map_ashen_marches`）》怪物參考圖 Prompt 總表
 
 > **世界觀與視覺基準（對齊 `story.md` 與 `05-art-direction.md`）**：

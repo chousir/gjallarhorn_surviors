@@ -383,8 +383,32 @@
 pipelines/<類別>.json            管線設定（第 2.1 節）
 art_source/                      不進遊戲、Godot 不匯入
 ├─ assets.csv                    資產清單（第 3 節第 1 站）
-├─ ref3d/<類別>/<ID>_sheet_v<版次>.<副檔名>   參考圖；類別：player、mob、boss、pet、npc、prop
-├─ prompts/                      每張定稿圖當時的提示詞
+├─ ref3d/<類別>/<ID>_sheet_v<版次>.<副檔名>   3D 三視圖參考圖（不進版控）；類別：player、mob、boss、pet、npc、prop、env、weapon
+├─ concept/                      2D 概念與場景參考圖（不進版控）
+│  ├─ hub/                       主城鳥瞰、廣場俯視與手繪配置圖（不進版控）
+│  ├─ maps/                      各章手繪地圖與 55° 場景參考圖（不進版控）
+│  └─ screens/                   標題主視覺、選角背景、各章載入圖與遊戲圖示原圖（不進版控）
+├─ cards_raw/                    怪物卡片直式 3:4 插畫原圖（不進版控）
+├─ ui_raw/                       UI 底紋與九宮格零件原圖（不進版控）
+├─ icons_raw/                    4×4 圖示表原圖（不進版控）
+├─ mockups/                      介面定稿與畫面展示圖（不進版控）
+├─ audio/
+│  └─ bgm_raw/                   配樂試作與原始 MP3（不進版控）
+├─ vfx/
+│  ├─ inbox/                     特效貼圖原圖與單件提示詞（不進版控）
+│  └─ video/                     Veo 序列幀原始黑底影片（不進版控）
+├─ prompts/                      每批資產的提示詞規劃書與總表（進版控）
+│  ├─ 00_資產製作分類總表.md      全案資產做法分類總表（進版控）
+│  ├─ maps/                      各章地圖、場景、物件與怪物提示詞（進版控）
+│  ├─ hub/                       主城場景、建築與 NPC 提示詞（進版控）
+│  ├─ characters/                玩家樣品部件與寵物提示詞（進版控）
+│  ├─ shared/                    全地圖共用事件、事件怪與掉落物提示詞（進版控）
+│  ├─ cards/                     怪物卡片插畫提示詞（進版控）
+│  ├─ icons/                     全部 4×4 圖示表提示詞（進版控）
+│  ├─ ui/                        UI 主題零件與標題／載入畫面提示詞（進版控）
+│  ├─ audio/                     配樂生成提示詞（進版控）
+│  ├─ vfx/                       特效管線規劃與貼圖／影片提示詞（進版控）
+│  └─ monsters/                  舊版第一章怪物提示詞（保留備查，進版控）
 ├─ spec_packets/<ID>.json        發給 AGY 的規格（第 2.2 節）
 ├─ tripo_raw/<ID>/               Tripo 下載的原始模型與輸入圖（不進版控）；`request.json` 記工具、參數、idempotency_key、task／model ID（進版控）
 ├─ tripo_ledger.csv              Tripo 積分帳（每筆的工具、參數、參考積分；每批前後的 Studio 餘額）
