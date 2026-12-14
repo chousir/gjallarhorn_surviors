@@ -24,7 +24,8 @@ extends RefCounted
 ##   不會少推（只是多花幾步）。被擊退時照樣受障礙物與地圖邊界阻擋。
 ## - 易傷：受到的傷害 × (1 + 易傷%)；重複施加取較高者、較長的時間。
 ## - 控制抗性：怪物資料的 cc_resistance（0～1）縮短緩速、凍結、暈眩的時間；1 = 免疫。
-##   knockback_immune 為 true 的怪不會被擊退（頭目、災主用）。
+##   knockback_immune 為 true 的怪不會被擊退（頭目、災主用）；hard_cc_immune 為 true 的怪（特性 unstoppable）
+##   不會被凍結、暈眩（緩速照吃，金袋侏儒用）。
 ## - 木樁（試煉場的靜止木樁）：不移動、不攻擊、不放招、不被擊退，直到被移除；其他狀態照常。
 ## 不依賴場景樹。
 
@@ -103,6 +104,7 @@ var _max_knock_step: float = 0.0
 ## 種類索引 → 控制抗性、是否免疫擊退。
 var _type_resistance: PackedFloat32Array = []
 var _type_knock_immune: PackedByteArray = []
+var _type_hard_cc_immune: PackedByteArray = []
 
 
 ## monsters：data/monsters/ 的清單（順序同 EnemyManager）；config：平衡區段 的 "statuses" 區段；
@@ -145,6 +147,8 @@ func _init(size: int, monsters: Array[Dictionary], config: Dictionary, cell_size
 	for monster: Dictionary in monsters:
 		_type_resistance.append(clampf(float(monster.get("cc_resistance", 0.0)), 0.0, 1.0))
 		_type_knock_immune.append(1 if bool(monster.get("knockback_immune", false)) else 0)
+		var hard_cc: bool = bool(monster.get(MonsterAbilities.KEY_HARD_CC_IMMUNE, false))
+		_type_hard_cc_immune.append(1 if hard_cc else 0)
 	dot_remaining.resize(capacity * DOT_KINDS)
 	dot_damage.resize(capacity * DOT_KINDS)
 	dot_tick.resize(capacity * DOT_KINDS)
@@ -293,6 +297,8 @@ func apply_slow(index: int, type_index: int, factor: float, duration: float) -> 
 
 
 func apply_freeze(index: int, type_index: int, duration: float) -> void:
+	if _type_hard_cc_immune[type_index] != 0:
+		return
 	var time: float = _resisted(type_index, duration)
 	if time > 0.0:
 		freeze_remaining[index] = maxf(freeze_remaining[index], time)
@@ -300,6 +306,8 @@ func apply_freeze(index: int, type_index: int, duration: float) -> void:
 
 
 func apply_stun(index: int, type_index: int, duration: float) -> void:
+	if _type_hard_cc_immune[type_index] != 0:
+		return
 	var time: float = _resisted(type_index, duration)
 	if time > 0.0:
 		stun_remaining[index] = maxf(stun_remaining[index], time)

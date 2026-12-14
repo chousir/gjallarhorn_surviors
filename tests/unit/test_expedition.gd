@@ -75,7 +75,7 @@ func test_settlement_multiplier() -> void:
 	assert_gt(
 		int(deeps[CharacterProgress.KEY_BASE_XP]), int(ashen[CharacterProgress.KEY_BASE_XP]), "比灰燼多"
 	)
-	# 地圖等級（M-24、M-36）：灰燼 Lv.1～10 掉 T1、礦坑 Lv.11～20 掉 T2；怪物等級在該圖後半段。
+	# 地圖等級（M-24、M-36）：灰燼 Lv.1～10 掉 T1、礦坑 Lv.11～20 掉 T2；怪物等級在該圖後半段（事件怪除外）。
 	assert_eq(catalog.level_range(0), Vector2i(1, 10), "灰燼 Lv.1～10")
 	assert_eq(catalog.level_range(1), Vector2i(11, 20), "礦坑 Lv.11～20")
 	assert_eq(catalog.gear_tiers(0), Vector2i(1, 1), "灰燼 T1")
@@ -84,6 +84,9 @@ func test_settlement_multiplier() -> void:
 		var levels: Vector2i = catalog.level_range(i)
 		var half: int = levels.x + (levels.y - levels.x) / 2
 		for monster: Dictionary in GameData.map_monsters(catalog.map_id(i)):
+			# 事件怪每張圖都有、不給經驗（等級只用在經驗），不看。
+			if str(monster.get("id", "")).begins_with(GameData.EVENT_MONSTER_PREFIX):
+				continue
 			var level: int = int(monster.get("level", 0))
 			assert_true(
 				level >= half and level <= levels.y, "%s Lv.%d 在後半段" % [monster.get("id"), level]
@@ -343,4 +346,9 @@ func test_session_settlement_saves() -> void:
 	assert_false(bool(died[Session.KEY_FIRST_CLEAR]), "陣亡不算通關")
 	assert_eq(int(died[CharacterProgress.KEY_BASE_XP]), 35, "陣亡也有經驗（S1.1-03）")
 	assert_eq(SaveManager.account()["cleared_maps"], [ASHEN], "陣亡不記通關")
+	assert_eq(int(died[Session.KEY_HOME_SILVER]), 0, "沒有帶回碎銀")
+	var silver_before: int = int(SaveManager.account().get("silver", 0))
+	var rich: Dictionary = Session.settle_expedition(100.0, false, DEEPS, [], 0, [], 240)
+	assert_eq(int(rich[Session.KEY_HOME_SILVER]), 240, "摘要寫帶回的碎銀")
+	assert_eq(int(SaveManager.account()["silver"]), silver_before + 240, "陣亡也帶回局外碎銀")
 	Session.clear_character()

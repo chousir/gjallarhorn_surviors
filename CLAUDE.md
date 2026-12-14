@@ -105,6 +105,7 @@ gdformat <檔案或目錄>                        # 自動排版（check.ps1 只
 .\tools\run_scenario.ps1 dodge_basic                                   # 閃避的特效（殘影、光柱）與 HUD 冷卻格（閃紅、說明），撞牆貼邊滑、瞬移被擋
 .\tools\run_scenario.ps1 horn_event                                    # 號角低鳴：等待中的光圈、走進圈開始、守住的進度、守成震波與寶箱
 .\tools\run_scenario.ps1 brazier_event                                 # 古代火盆：前方落點、小地圖與邊緣標記、漸暗與玩家燈、點燃後的菁英；--map=deeps 用礦坑
+.\tools\run_scenario.ps1 greed_gnome                                    # 金袋侏儒：現身、逃竄灑碎銀、5 格金色血條、第 25 秒傳送門、打倒的局外碎銀與裝備、逃走；--map=deeps 用礦坑
 .\tools\run_scenario.ps1 deeps_inscription                             # 熔角銘文殘碑：出現、解讀、讀完當下存檔、陣亡後仍在；主城鐵匠與史官的台詞；讀滿 3 塊不再出現
 
 # 只做匯入檢查
@@ -170,7 +171,7 @@ D:\blender\blender.exe --background --factory-startup --python tools\blender\<�
 
 - GDScript 全面靜態型別（變數、參數、回傳值）。
 - 檔名與節點名 `snake_case`，類別 `PascalCase`，常數 `UPPER_SNAKE_CASE`。
-- 資料 ID 依 `02-naming.md` 的英文 ID，前綴表示類別（`sw_`、`mg_`、`mob_`、`mini_`、`boss_`、`god_`、`pet_`、`npc_`、`map_`）。
+- 資料 ID 依 `02-naming.md` 的英文 ID，前綴表示類別（`sw_`、`mg_`、`mob_`、`mini_`、`boss_`、`evt_`、`god_`、`pet_`、`npc_`、`map_`）。
 - 新增主動技能照 `.claude/skills/add-skill` 的檢查表。
 - Godot 4.7 的 API 不確定時先查官方文件，不憑記憶。
 - 能用程式檢查的規則一律做成 `tests/gates` 的閘門（`check.ps1` 會跑）；文件新增這類規則時，同一個工作包就補閘門。

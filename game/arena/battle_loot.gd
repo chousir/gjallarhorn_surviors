@@ -7,7 +7,10 @@ extends RefCounted
 
 ## 怪物死亡時（loot_enabled）：依機率掉碎銀與磁鐵；菁英另外在原地掉一個寶箱（D-13），場上的寶箱已滿或
 ## 在災主戰期間改掉一筆碎銀。永久裝備與卡片另外擲（gear_rng）；藥水用自己的亂數（potion_rng）。
+## 事件怪（evt_，金袋侏儒）不走這裡：獎勵由 GreedGnomes 給。
 static func drop(battle: Battle, position: Vector2, type_index: int) -> void:
+	if battle.enemies.type_ids[type_index].begins_with(GameData.EVENT_MONSTER_PREFIX):
+		return
 	if battle.gear_drops != null:
 		for entry: Dictionary in battle.gear_drops.roll_kill(
 			battle.type_rank_ids[type_index],

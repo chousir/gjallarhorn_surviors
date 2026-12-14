@@ -246,6 +246,9 @@ func level_up_lines(settlement: Dictionary) -> PackedStringArray:
 	var job_to: int = int(settlement.get(CharacterProgress.KEY_JOB_TO, 0))
 	if job_to > job_from:
 		lines.append(tr("UI_RESULT_JOB_UP") % [job_from, job_to])
+	var home_silver: int = int(settlement.get(Session.KEY_HOME_SILVER, 0))
+	if home_silver > 0:
+		lines.append(tr("UI_RESULT_HOME_SILVER") % home_silver)
 	if bool(settlement.get(Session.KEY_FIRST_CLEAR, false)):
 		var map_key: String = "MAP_%s_NAME" % str(settlement.get(KEY_MAP_ID, "")).to_upper()
 		lines.append(tr("UI_RESULT_FIRST_CLEAR") % tr(map_key))

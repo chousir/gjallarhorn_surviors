@@ -166,7 +166,7 @@ func strike(
 	damage_types.append(damage_type)
 	splash.append(0)
 	affinities.append(affinity)
-	_apply(enemies, index, amount)
+	_apply(enemies, index, amount, direct)
 	return true
 
 
@@ -185,14 +185,15 @@ func strike_flat(enemies: EnemyManager, index: int, amount: float, source_id: St
 	damage_types.append(TYPE_HAZARD)
 	splash.append(0)
 	affinities.append(AFFINITY_NORMAL)
-	_apply(enemies, index, amount)
+	_apply(enemies, index, amount, false)
 	return true
 
 
 ## 扣怪物的 HP（頭目的 HP 下限在 EnemyManager.damage 裡夾），記下實際打掉的、被擋掉的、有沒有打死。
-func _apply(enemies: EnemyManager, index: int, amount: float) -> void:
+## direct：直擊（持續傷害、地圖危險是 false；命中次數制的怪只算直擊）。
+func _apply(enemies: EnemyManager, index: int, amount: float, direct: bool = true) -> void:
 	var before: float = enemies.hp[index]
-	var died: bool = enemies.damage(index, amount)
+	var died: bool = enemies.damage(index, amount, direct)
 	var lost: float = enemies.last_voided
 	voided.append(lost)
 	dealt.append(minf(amount - lost, before))

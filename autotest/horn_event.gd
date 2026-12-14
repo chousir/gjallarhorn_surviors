@@ -1,5 +1,5 @@
 extends AutoTestScenario
-## horn_event：灰燼邊疆的號角低鳴（SX-42、M-47）。跳到開局排好的第一支號角（圍攻潮、菁英小隊、火盆、時間表上的
+## horn_event：灰燼邊疆的號角低鳴（SX-42、M-47）。跳到開局排好的第一支號角（圍攻潮、菁英小隊、計時菁英、火盆、金袋侏儒、時間表上的
 ## 頭目關掉），號角插在玩家周圍 18～26 公尺：等待中（圈在脈動、沒有開始；小地圖的金色號角、畫面外時邊緣的金色箭頭）
 ## → 玩家走進圈裡站滿 start_time 秒開始 → 守滿 hold_time 秒，震波擊退、暈眩圈附近的怪，給一次免費三選一
 ## （至少一張稀有以上；不掉寶箱）。玩家無敵、照常攻擊；升級三選一只在快守成時打開（免得一路停在升級）。
@@ -31,7 +31,9 @@ func run() -> void:
 	director._boss_spawned.fill(true)
 	events.next_siege_at = INF
 	events.next_squad_at = INF
+	director.next_elite_at = INF
 	events.clear_braziers()
+	events.clear_gnomes()
 	director.elapsed = events.next_defense_at - 0.1
 	_battle.run.elapsed = director.elapsed
 	if not await _wait_until(func() -> bool: return events.defense_active, "號角出現"):
@@ -61,6 +63,9 @@ func run() -> void:
 		func() -> bool: return events.defense_held >= events.defense_hold_time - 0.5, "快守成"
 	):
 		return
+	# 先清掉排隊中的升級、停止吸經驗：打開三選一時若有升級的選卡會先開、遊戲暫停，守不滿。
+	_battle.xp_enabled = false
+	_battle.pending_levels = 0
 	_battle.draft_enabled = true
 	if not await _wait_until(func() -> bool: return events.defenses_won > 0, "守滿"):
 		return

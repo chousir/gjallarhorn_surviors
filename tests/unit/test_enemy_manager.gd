@@ -321,9 +321,14 @@ func test_horde_surrounds_player_without_stacking() -> void:
 	var player: Vector2 = map.spawn
 	var player_radius: float = float(GameData.get_balance_section("player").get("radius", 0.0))
 	var rng: Rng = Rng.new(20261112)
-	var kinds: int = manager.type_ids.size()
+	# 事件怪（金袋侏儒）不會混在怪群裡。
+	var horde: PackedInt32Array = []
+	for type_index: int in manager.type_ids.size():
+		if not manager.type_ids[type_index].begins_with(GameData.EVENT_MONSTER_PREFIX):
+			horde.append(type_index)
+	var kinds: int = horde.size()
 	while manager.count < 200:
-		var kind: int = rng.randi_range(0, kinds - 1)
+		var kind: int = horde[rng.randi_range(0, kinds - 1)]
 		var point: Vector2 = (
 			player + Vector2.RIGHT.rotated(rng.randf() * TAU) * rng.randf_range(24.0, 34.0)
 		)

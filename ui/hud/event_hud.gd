@@ -8,6 +8,7 @@ extends Control
 ## - 頭目血條：場上有頭目或災主時，在上方計時下面顯示名稱與 HP（災主優先）。不寫屬性與種族
 ##   （2026-12-04 使用者：保留神秘感；在卡片正面揭露，CardFace）。
 ## - 號角低鳴：等待中寫「走進光圈」與消失前的秒數；進行中寫已守住的秒數與剩餘時間。
+## - 金袋侏儒：現身、打倒（寫帶回的碎銀）、逃走的橫幅；在場時頭目血條下面是金色格子（GnomeBar）。
 
 const BANNER_FONT_SIZE: int = 44
 const BOSS_FONT_SIZE: int = 26
@@ -36,6 +37,9 @@ const TEXT_KEYS: Dictionary[String, String] = {
 	EventDirector.KIND_BRAZIER_CLEARED: "UI_EVENT_BRAZIER_CLEARED",
 	EventDirector.KIND_INSCRIPTION_APPEAR: "UI_EVENT_INSCRIPTION_APPEAR",
 	EventDirector.KIND_INSCRIPTION_READ: "UI_EVENT_INSCRIPTION_READ",
+	GreedGnomes.KIND_APPEAR: "UI_EVENT_GNOME_APPEAR",
+	GreedGnomes.KIND_KILLED: "UI_EVENT_GNOME_KILLED",
+	GreedGnomes.KIND_ESCAPED: "UI_EVENT_GNOME_ESCAPED",
 }
 ## 第 n 塊殘碑的碑文（n 從 1 起）。
 const INSCRIPTION_TEXT_KEY: String = "UI_EVENT_INSCRIPTION_TEXT_%d"
@@ -59,6 +63,7 @@ var defense_label: Label
 var detail_label: Label
 var detail_text: String = ""
 var edge_flash: ColorRect
+var gnome_bar: GnomeBar
 ## 目前橫幅的文字（測試與情境用）。
 var banner_text: String = ""
 
@@ -111,6 +116,9 @@ func setup(battle: Battle) -> void:
 	detail_label = _label(BOSS_FONT_SIZE, BANNER_COLOR)
 	detail_label.visible = false
 	add_child(detail_label)
+	gnome_bar = GnomeBar.new()
+	add_child(gnome_bar)
+	gnome_bar.setup(battle)
 
 
 func sync(delta: float) -> void:
@@ -142,6 +150,7 @@ func sync(delta: float) -> void:
 		var pulse: float = 0.5 + 0.5 * sin(_clock * TAU * FLASH_RATE)
 		_edge_material.set_shader_parameter("strength", FLASH_ALPHA * pulse)
 	_sync_boss(director)
+	gnome_bar.sync(boss_bar.visible)
 	defense_label.visible = events.defense_active
 	# 號角的進度也在橫幅下面時，碑文再往下一行。
 	detail_label.offset_top = (
@@ -177,7 +186,7 @@ func describe(announcement: Dictionary) -> String:
 		return text % tr(monster_name_key(id)) if text.contains("%s") else text
 	if kind == EventDirector.KIND_ELITE_SQUAD or kind == EventDirector.KIND_BRAZIER_APPEAR:
 		return tr(TEXT_KEYS[kind]) % id
-	if kind == EventDirector.KIND_BRAZIER_CLEARED:
+	if kind == EventDirector.KIND_BRAZIER_CLEARED or kind == GreedGnomes.KIND_KILLED:
 		return tr(TEXT_KEYS[kind]) % int(id)
 	if kind == EventDirector.KIND_INSCRIPTION_READ:
 		var cap: int = int(_battle.director.events.inscription_config().get("record_cap", 0))

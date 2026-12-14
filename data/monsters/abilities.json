@@ -20,6 +20,7 @@
 			"kind": "move",
 			"params": {"surface_distance": 4.0, "speed_multiplier": 1.8, "surface_time": 3.0}
 		},
+		{"id": "flee", "name": "逃竄", "kind": "move", "params": {}},
 		{
 			"id": "charge",
 			"name": "衝撞",
@@ -250,7 +251,9 @@
 			"kind": "trait",
 			"params": {"radius": 2.0, "duration": 3.0, "player_speed_factor": 0.65, "linger": 0.3, "max_pools": 24, "counts_as_puddle": true}
 		},
-		{"id": "fog_veil", "name": "霧隱", "kind": "trait", "params": {"speed_multiplier": 1.3}}
+		{"id": "fog_veil", "name": "霧隱", "kind": "trait", "params": {"speed_multiplier": 1.3}},
+		{"id": "unstoppable", "name": "不受控", "kind": "trait", "params": {}},
+		{"id": "hit_count", "name": "計次", "kind": "trait", "params": {"hits": 5, "interval": 0.25}}
 	],
 	"balance": {
 		"boss_ai": {"close_reach": 1.2, "fairness_reaction": 0.25, "fairness_min_gap": 0.3, "fairness_dash_margin": 0.5, "sequence_tell": 0.4, "phase_transition": 1.5, "kill_time_miniboss_min": 30.0, "kill_time_miniboss_max": 45.0, "kill_time_boss_min": 90.0, "kill_time_boss_max": 150.0}

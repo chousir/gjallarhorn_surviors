@@ -8,6 +8,8 @@ extends RefCounted
 ##   （移動距離最小的那一邊，一樣近時往後），超出那個時段的部分切掉。
 ## - 在可用的範圍裡均勻取一個時間（各段依長度加權）；和已排的事件不到 gap 秒就往後推，
 ##   推到不安全的地方就再推到下一個安全時段的開頭；推過災主就不排。
+## - 金袋侏儒另有規則（plan_pushed）：在場上的 life 秒碰到頭目登場就往後延 push 秒，離其他事件不到 gap 秒
+##   就推到那一個之後 gap 秒，推到 cutoff（災主登場前 45 秒）以後就不排。
 
 ## 往後推的最多次數（每次至少前進一點，實際上幾次就停）。
 const MAX_PUSHES: int = 64
@@ -123,6 +125,60 @@ static func plan(
 		result.append(at)
 		used.append(at)
 	return result
+
+
+## 金袋侏儒的時間軸（見檔頭）：每個窗均勻取一點，再照規則往後推。boss_times：頭目（含災主）登場秒數。
+## taken：其他已排的事件（號角；不會改動它）。結果可能比窗少。
+static func plan_pushed(
+	windows: Array[Vector2],
+	boss_times: PackedFloat32Array,
+	life: float,
+	push: float,
+	cutoff: float,
+	taken: PackedFloat32Array,
+	gap: float,
+	rng: Rng
+) -> PackedFloat32Array:
+	var result: PackedFloat32Array = []
+	var used: PackedFloat32Array = taken.duplicate()
+	for window: Vector2 in windows:
+		var at: float = pushed(
+			rng.randf_range(window.x, window.y), boss_times, life, push, used, gap
+		)
+		if at >= cutoff:
+			continue
+		result.append(at)
+		used.append(at)
+	return result
+
+
+## t 照金袋侏儒的規則往後推到哪裡（見檔頭；推不停時 INF）。
+static func pushed(
+	t: float,
+	boss_times: PackedFloat32Array,
+	life: float,
+	push: float,
+	taken: PackedFloat32Array,
+	gap: float
+) -> float:
+	var at: float = t
+	for k: int in MAX_PUSHES:
+		var moved: bool = false
+		for boss_at: float in boss_times:
+			if boss_at >= at and boss_at <= at + life:
+				at += push
+				moved = true
+				break
+		if moved:
+			continue
+		for other: float in taken:
+			if absf(at - other) < gap:
+				at = other + gap
+				moved = true
+				break
+		if not moved:
+			return at
+	return INF
 
 
 ## 資料的時間窗（[[開始, 結束], …]）轉成 Vector2 陣列；格式不對的略過。

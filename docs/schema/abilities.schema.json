@@ -302,6 +302,18 @@
 								"minimum": 0,
 								"maximum": 1
 							},
+							"hits": {
+								"description": "hit_count：要打幾下（直擊每次扣 1 格，持續傷害、地圖危險不算；不看 HP）。",
+								"type": "integer",
+								"minimum": 1,
+								"x-impact": "金袋侏儒有多難抓：越多越難在 30 秒內打倒。"
+							},
+							"interval": {
+								"description": "hit_count：扣一格後幾秒內的直擊不算。",
+								"type": "number",
+								"minimum": 0,
+								"x-unit": "秒"
+							},
 							"reduction": {
 								"description": "armored：受到玩家傷害的減免比例（受到的傷害 × (1 − reduction)）。",
 								"type": "number",

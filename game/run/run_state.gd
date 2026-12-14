@@ -31,6 +31,8 @@ var shield: float = 0.0
 ## 已進行的時間（秒）；死亡後停止。
 var elapsed: float = 0.0
 var kills: int = 0
+## 這一局要帶回主城的碎銀（局外，金袋侏儒等；結算時加進帳號的 silver，M-47.3）。
+var home_silver: int = 0
 ## 這一局擊敗的頭目與災主 ID（依擊殺順序，可重複；成就的首殺）。
 var slain: PackedStringArray = []
 ## 擊殺災主 = 通關（SV-12）；之後戰鬥停止、顯示結算。

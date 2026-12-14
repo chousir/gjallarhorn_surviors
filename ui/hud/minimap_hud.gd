@@ -45,6 +45,11 @@ const HORN_MARK: float = 9.0
 ## 號角圖示的弧：從角口到角尖的角度範圍與取樣段數。
 const HORN_ARC: Vector2 = Vector2(PI * 1.1, PI * 1.9)
 const HORN_SEGMENTS: int = 8
+## 金袋侏儒：金色錢袋（圓袋身＋束口），上下跳動（每秒 GNOME_BOUNCE_RATE 次、振幅 GNOME_BOUNCE 像素）。
+const GNOME_COLOR: Color = Color(1.0, 0.78, 0.2)
+const GNOME_MARK: float = 7.0
+const GNOME_BOUNCE: float = 3.0
+const GNOME_BOUNCE_RATE: float = 2.0
 ## 熔角銘文殘碑：金色直立長方形（碑形）。
 const INSCRIPTION_COLOR: Color = Color(1.0, 0.8, 0.35)
 const INSCRIPTION_MARK: Vector2 = Vector2(6.0, 11.0)
@@ -68,6 +73,8 @@ var brazier_points: PackedVector2Array = []
 var brazier_dim: PackedByteArray = []
 ## 號角低鳴（在場上時一個）。
 var horn_points: PackedVector2Array = []
+## 金袋侏儒（在場上時一個；不畫成菁英點）。
+var gnome_points: PackedVector2Array = []
 ## 還沒讀的熔角銘文殘碑（沒有時是空的）。
 var inscription_points: PackedVector2Array = []
 ## 地上的裝備與卡片（位置與顏色）。
@@ -98,9 +105,12 @@ func setup(battle: Battle, config: Dictionary) -> void:
 		spans.append(battle.map.bounds.size.x)
 	zoom_index = clampi(int(config.get("default_zoom", 0)), 0, spans.size() - 1)
 	_refresh_interval = float(config.get("refresh_interval", 0.0))
-	for rank: int in battle.enemies.type_rank:
+	for type_index: int in battle.enemies.type_rank.size():
+		var rank: int = battle.enemies.type_rank[type_index]
 		var mark: int = MARK_NONE
-		if rank == EnemyManager.RANK_ELITE:
+		if battle.enemies.type_ids[type_index].begins_with(GameData.EVENT_MONSTER_PREFIX):
+			mark = MARK_NONE
+		elif rank == EnemyManager.RANK_ELITE:
 			mark = MARK_ELITE
 		elif rank >= EnemyManager.RANK_MINIBOSS:
 			mark = MARK_BOSS
@@ -176,10 +186,13 @@ func collect_markers() -> void:
 	brazier_dim.clear()
 	inscription_points.clear()
 	horn_points.clear()
+	gnome_points.clear()
 	if _battle.director != null:
 		var events: EventDirector = _battle.director.events
 		if events.defense_active:
 			horn_points.append(events.defense_center)
+		if events.gnomes.active():
+			gnome_points.append(events.gnomes.position)
 		if events.inscription_active:
 			inscription_points.append(events.inscription_point)
 		for k: int in events.brazier_points.size():
@@ -266,6 +279,11 @@ func _draw() -> void:
 		draw_colored_polygon(horn, HORN_COLOR)
 		horn.append(horn[0])
 		draw_polyline(horn, Color.BLACK, 1.5)
+	for point: Vector2 in gnome_points:
+		var bounce: float = (
+			absf(sin(_battle.director.elapsed * PI * GNOME_BOUNCE_RATE)) * GNOME_BOUNCE
+		)
+		_draw_bag(_clamp_inside(_to_map(point)) - Vector2(0.0, bounce), GNOME_MARK)
 	for point: Vector2 in inscription_points:
 		var stele: Rect2 = Rect2(
 			_clamp_inside(_to_map(point)) - INSCRIPTION_MARK * 0.5, INSCRIPTION_MARK
@@ -278,6 +296,22 @@ func _draw() -> void:
 	_draw_player()
 	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), BORDER, false, 3.0)
 	_draw_north()
+
+
+## 錢袋：圓袋身、上面一個束口的小梯形。
+func _draw_bag(at: Vector2, size: float) -> void:
+	var body: Vector2 = at + Vector2(0.0, size * 0.25)
+	draw_circle(body, size * 0.8, Color.BLACK)
+	draw_circle(body, size * 0.8 - 1.5, GNOME_COLOR)
+	var neck: PackedVector2Array = [
+		at + Vector2(-size * 0.35, -size * 0.35),
+		at + Vector2(size * 0.35, -size * 0.35),
+		at + Vector2(size * 0.6, -size * 0.85),
+		at + Vector2(-size * 0.6, -size * 0.85),
+	]
+	draw_colored_polygon(neck, GNOME_COLOR)
+	neck.append(neck[0])
+	draw_polyline(neck, Color.BLACK, 1.5)
 
 
 func _draw_view() -> void:

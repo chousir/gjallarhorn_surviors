@@ -99,6 +99,7 @@ var threat_view: ThreatView
 var tell_view: BossTellView
 ## 死後泥坑的灰盒（這張地圖沒有灰泥爬行者時 null）。
 var mud_view: MudPoolView = null
+var gnome_portal_view: GnomePortalView = null
 ## 靈異礦車（地圖有 hazards.ghost_carts 時；否則 null）。
 var cart_view: GhostCartView = null
 ## 局部濃霧的畫面（地圖有 hazards.fog_patches 時；否則 null）。
@@ -286,6 +287,11 @@ func _ready() -> void:
 	tell_view.name = "BossTells"
 	add_child(tell_view)
 	tell_view.setup(battle)
+	if battle.director != null:
+		gnome_portal_view = GnomePortalView.new()
+		gnome_portal_view.name = "GnomePortal"
+		add_child(gnome_portal_view)
+		gnome_portal_view.setup(battle.director.events.gnomes)
 	if battle.death_fire != null and battle.death_fire.mud != null:
 		mud_view = MudPoolView.new()
 		mud_view.name = "MudPools"
@@ -579,6 +585,8 @@ func _process(frame_delta: float) -> void:
 		pet_view.sync(delta)
 	threat_view.sync()
 	tell_view.sync()
+	if gnome_portal_view != null:
+		gnome_portal_view.sync(delta, battle.director.elapsed)
 	if mud_view != null:
 		mud_view.sync()
 	if cart_view != null:
@@ -696,7 +704,8 @@ func settle() -> Dictionary:
 		map_id,
 		battle.drop_field.collected,
 		battle.run.kills,
-		battle.run.slain
+		battle.run.slain,
+		battle.run.home_silver
 	)
 	if not summary.is_empty():
 		summary[ResultPanel.KEY_LOOT_BONUS] = difficulty.loot_bonus()

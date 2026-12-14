@@ -261,10 +261,11 @@ func _measure(boss: BossController, limit: float) -> Dictionary:
 
 
 ## 一般怪、頭目、召喚物直接消失（不算擊殺、不掉落），預警、敵方投射物、泥坑、招式放的霧與追擊礦車清掉。
-## 火盆一併拿掉（消失的火盆菁英 HP 也是 0，不拿掉會被當成打倒而給獎勵）。
+## 火盆一併拿掉（消失的火盆菁英 HP 也是 0，不拿掉會被當成打倒而給獎勵）；之後不再出金袋侏儒。
 func _clear_field(battle: Battle) -> void:
 	var enemies: EnemyManager = battle.enemies
 	battle.director.events.clear_braziers()
+	battle.director.events.clear_gnomes()
 	for index: int in enemies.count:
 		enemies.despawn(index)
 	battle.director.bosses.clear()

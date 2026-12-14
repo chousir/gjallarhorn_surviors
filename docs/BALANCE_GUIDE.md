@@ -65,6 +65,8 @@ data/monsters/abilities.json：怪物的移動方式、技能（含頭目的預�
 | `abilities[].params.group_size` | 整數 | swarm：一次生成幾隻一群。 |  | ≥ 1 |  |  |
 | `abilities[].params.group_spread` | 數字 | swarm：一群散開的半徑。 | 公尺 | ≥ 0 |  |  |
 | `abilities[].params.cc_resistance` | 數字 | heavy：控制效果的抗性（0～1；擊退免疫另外判定）。 |  | 0～1 |  |  |
+| `abilities[].params.hits` | 整數 | hit_count：要打幾下（直擊每次扣 1 格，持續傷害、地圖危險不算；不看 HP）。 |  | ≥ 1 | 金袋侏儒有多難抓：越多越難在 30 秒內打倒。 |  |
+| `abilities[].params.interval` | 數字 | hit_count：扣一格後幾秒內的直擊不算。 | 秒 | ≥ 0 |  |  |
 | `abilities[].params.reduction` | 數字 | armored：受到玩家傷害的減免比例（受到的傷害 × (1 − reduction)）。 |  | 0～1 |  |  |
 | `abilities[].params.reveal_distance` | 數字 | stealth：玩家在這個距離內就現身。 | 公尺 | ≥ 0 |  |  |
 | `abilities[].params.max_time` | 數字 | stealth：最多連續隱形幾秒。 | 秒 | ≥ 0 |  |  |
@@ -570,6 +572,39 @@ data/world/director.json：生成、波次事件、菁英、難度滑桿。菁�
 | `balance.events.brazier.reward_min_quality` | 整數 | 掉裝備時的最低品質（品質序號：2 = 稀有）。 |  | 0～4 |  |  |
 | `balance.events.brazier.reward_ore` | 字串 | 掉礦時的礦石 ID（data/economy/refine.json 的 ores）。 |  |  |  |  |
 | `balance.events.brazier.instant_levels` | 整數 | 打倒火盆菁英直升幾級（每級照樣回血、總傷成長、開三選一）。 | 級 | ≥ 0 | 調高 → 火盆更值得跑。 |  |
+| `balance.events.gnome` | 物件 | 逃竄金袋侏儒（SX-47、M-47.3）：GreedGnomes。每局 windows 各一隻，命中次數制（怪物的 hit_count 特性）、不攻擊、逃竄與嘲諷，在場 life 秒內打倒給局內與局外碎銀、裝備與機率掉卡。沒有這一段 = 不出現。 |  |  |  | SX-47 |
+| `balance.events.gnome.monster` | 字串 | 侏儒的怪物 ID（data/monsters/events.json；這張圖的種類表沒有時不出現）。 |  |  |  |  |
+| `balance.events.gnome.windows` | 陣列 | 每局各一隻的時間窗 [[開始, 結束], …]（秒），在窗裡均勻取一點再照規則往後推（EventSchedule.plan_pushed）。 | 秒 |  |  |  |
+| `balance.events.gnome.boss_push` | 數字 | 在場上的 life 秒碰到頭目登場就往後延多少。 | 秒 | ≥ 0 |  |  |
+| `balance.events.gnome.calamity_cutoff` | 數字 | 災主登場前多少秒起不再排。 | 秒 | ≥ 0 |  |  |
+| `balance.events.gnome.life` | 數字 | 在場上多久（滿了跳進傳送門消失，沒有懲罰；打倒要在這之內）。 | 秒 | ≥ 0 | 調高 → 更好抓。 |  |
+| `balance.events.gnome.portal_at` | 數字 | 在場多久時開傳送門並衝過去。 | 秒 | ≥ 0 |  |  |
+| `balance.events.gnome.portal_distance` | 數字 | 傳送門開在遠離玩家的方向多遠。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.gnome.spawn_distance_min` | 數字 | 從玩家周圍（360°）多遠的傳送門跳出來：最近。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.gnome.spawn_distance_max` | 數字 | 同上：最遠。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.gnome.clearance` | 數字 | 落點與傳送門離障礙物、地圖邊至少多遠。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.gnome.retry_time` | 數字 | 落點找不到時每秒再試，最多試多久就放棄這一隻。 | 秒 | ≥ 0 |  |  |
+| `balance.events.gnome.min_slowed_speed` | 數字 | 緩速最多把牠壓到多慢（免疫凍結、暈眩、擊退）。 | m/s | ≥ 0 | 調低 → 緩速流派更好抓。 |  |
+| `balance.events.gnome.flee_spread_deg` | 數字 | 逃竄時在遠離玩家方向的左右多大的扇形內挑方向（全角）。 | 度 | 0～360 |  |  |
+| `balance.events.gnome.flee_directions` | 整數 | 扇形內取幾個方向評分。 | 個 | ≥ 1 |  |  |
+| `balance.events.gnome.flee_lookahead` | 數字 | 每個方向往前看多遠（那裡要走得過）。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.gnome.density_radius` | 數字 | 評分時數那一點附近多大範圍內的怪。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.gnome.density_weight` | 數字 | 每多一隻怪加多少分（cos(偏離角) 之外；越大越往怪堆裡鑽）。 | 分 | ≥ 0 | 調高 → 更常躲進怪堆。 |  |
+| `balance.events.gnome.taunt_distance` | 數字 | 離玩家至少多遠才會停下來嘲諷。 | 公尺 | ≥ 0 |  |  |
+| `balance.events.gnome.taunt_cooldown` | 數字 | 嘲諷的冷卻（生成後也要等這麼久）。 | 秒 | ≥ 0 |  |  |
+| `balance.events.gnome.taunt_time` | 數字 | 每次嘲諷停多久。 | 秒 | ≥ 0 | 調高 → 更好追上。 |  |
+| `balance.events.gnome.trail_interval` | 數字 | 跑的時候每隔多久在腳下灑一次局內碎銀（嘲諷時不灑）。 | 秒 | ≥ 0 |  |  |
+| `balance.events.gnome.trail_silver` | 數字 | 每次沿路灑的局內碎銀。 | 碎銀 | ≥ 0 |  |  |
+| `balance.events.gnome.hit_silver` | 數字 | 每被扣一格噴出的局內碎銀。 | 碎銀 | ≥ 0 |  |  |
+| `balance.events.gnome.reward_run_silver` | 數字 | 打倒時噴出的局內碎銀合計（8 隻菁英的量：寶箱滿了的換算 15 × 8）。 | 碎銀 | ≥ 0 |  |  |
+| `balance.events.gnome.reward_silver_pieces` | 整數 | 上面那些分成幾份噴出來。 | 份 | ≥ 1 |  |  |
+| `balance.events.gnome.reward_home_silver_per_tier` | 整數 | 打倒時帶回主城的碎銀（局外）＝ 這個 × 地圖的最高裝備階級；結算時加進帳號。 | 碎銀 | ≥ 0 | 調高 → 局外碎銀來得更快。 |  |
+| `balance.events.gnome.reward_gear_min` | 整數 | 打倒時掉幾件永久裝備：最少（地圖的最高階）。 | 件 | ≥ 0 |  |  |
+| `balance.events.gnome.reward_gear_max` | 整數 | 同上：最多。 | 件 | ≥ 0 |  |  |
+| `balance.events.gnome.reward_quality_base` | 陣列 | 侏儒掉的裝備的五種品質權重（普通、優良、稀有、史詩、傳說；照樣吃發現率，至少稀有）。 | 百分點 | 5 筆 |  |  |
+| `balance.events.gnome.reward_card_chance` | 數字 | 打倒時掉一張這張地圖魔物卡的機率。 | 機率 | 0～1 |  |  |
+| `balance.events.gnome.reward_card_ranks` | 物件 | 掉卡時各階級的權重（normal 一般怪、miniboss 頭目、boss 災主；同階級的怪均勻）。 |  |  |  |  |
+| `balance.events.gnome.burst_radius` | 數字 | 噴碎銀的範圍半徑。 | 公尺 | ≥ 0 |  |  |
 | `balance.events.inscription` | 物件 | 熔角銘文殘碑（SX-43）：有登入角色、地圖在 maps、帳號讀過的塊數未滿 record_cap 時，每局放一塊；讀完寫進帳號紀錄 horn_inscriptions 並立刻存檔。不給戰鬥獎勵、不受戰利品開關與事件間隔影響。沒有這一段 = 不放殘碑。 |  |  |  | SX-43 |
 | `balance.events.inscription.maps` | 陣列 | 會放殘碑的地圖 ID。 |  |  |  |  |
 | `balance.events.inscription.record_cap` | 整數 | 帳號最多記幾塊（讀滿後不再放；NPC 台詞的條件也看這個數）。 | 塊 | ≥ 1 |  |  |
@@ -1447,6 +1482,7 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/equipment/weapons.json` | `bases` | `weapon_classes` | weapons.schema.json |
 | `data/monsters/abilities.json` | `abilities` | `boss_ai` | abilities.schema.json |
 | `data/monsters/ashen_marches.json` | `mobs`、`minibosses`、`bosses` | — | — |
+| `data/monsters/events.json` | `mobs` | — | — |
 | `data/monsters/nidavellir_deeps.json` | `mobs`、`minibosses`、`bosses` | — | — |
 | `data/monsters/statuses.json` | — | `hit_statuses`、`player_statuses` | statuses.schema.json |
 | `data/monsters/test.json` | `mobs` | — | — |

@@ -18,6 +18,7 @@
 | 檔案 | 內容 |
 | --- | --- |
 | `monsters/<地圖>.json` | 怪物：`mobs`（一般怪）、`minibosses`（頭目）、`bosses`（災主）。`level` 是怪物等級（結算的經驗等級差用，`curves.exp_level`：`enabled` 開關、Base 等級每高怪物一級 × `base`，最低 `floor`）。`test.json` 是測試地圖用的怪 |
+| `monsters/events.json` | 事件怪（ID 前綴 `evt_`）：每張地圖的種類表都有、`spawn_weight` 0，由事件生成（金袋侏儒 `evt_greed_gnome`，參數在 `world/director.json` 的 `events.gnome`）。階級寫 `elite`、不必有技能、沒有自己的卡片；`contact_damage`、`xp` 為 0。特性 `unstoppable`（免疫擊退、凍結、暈眩）、`hit_count`（命中次數制：`hits` 下打倒、`interval` 秒受擊間隔，只算直擊） |
 | `monsters/abilities.json` | 怪物技能庫：移動方式、技能、特性與它們的預設參數（見下方「怪物技能」） |
 | `monsters/statuses.json` | 命中狀態表（招式的 `status` → 預警顏色與給玩家的異常狀態）與玩家異常狀態的參數（見下方「怪物技能」） |
 | `combat/elements.json` | 七屬性（ID 與顏色）、八種族（SX-38）；怪物的 `race`、`element`，技能與招式的 `element` 都要是這裡的 ID |
@@ -174,6 +175,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 | | `flank`（包抄） | 離玩家遠時從側面繞，`distance` 以內直接衝 | `distance`、`angle_deg`（偏多少度） |
 | | `hop`（跳躍） | 以 `speed_multiplier` 倍速走 `hop_time` 秒、停 `pause` 秒 | `hop_time`、`pause`、`speed_multiplier` |
 | | `burrow`（鑽地） | 離玩家超過 `surface_distance` 時鑽進地下、以 `speed_multiplier` 倍速前進（打不到、不攻擊）；到 `surface_distance` 以內鑽出來，至少待 `surface_time` 秒 | `surface_distance`、`speed_multiplier`、`surface_time` |
+| | `flee`（逃竄） | 遠離玩家（事件怪用；金袋侏儒平常由事件下移動指令） | — |
 | 技能 | `charge`（衝撞） | 玩家在 `range` 內時停 `windup` 秒，朝玩家衝 `dash_time` 秒 | `range`、`windup`、`dash_time`、`speed_multiplier`、`cooldown` |
 | | `shoot`（遠程射擊） | 攻擊改成射箭（傷害 = `contact_damage`，間隔 = `attack_interval`）；太近就後退 | `range`（射程）、`keep_distance`、`retreat_distance`、`projectile_speed`、`projectile_radius` |
 | | `slam`（重擊） | 地上的圓形預警，`windup` 秒後結算。`target`：`self`（自己腳下）或 `player`（玩家的位置）；`count` > 1 時每隔 `spacing` 秒在玩家位置補一個。`inner_radius` > 0 是環（內圈安全）；`pool_duration` > 0 時每個圓結算後留下毒池（每秒 `pool_damage`） | `windup`、`radius`、`damage`、`target`、`count`、`spacing`、`inner_radius`、`pool_duration`、`pool_damage`、`range`、`cooldown` |
@@ -196,6 +198,8 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 | | `puddle_haste`（水坑提速） | 站在水坑裡（地圖的 `hazards.puddles`，或算水坑的死後泥坑）時追擊的速度 × `speed_multiplier`（招式的移動不乘） | `speed_multiplier` |
 | | `mud_death_pool`（泥坑亡語） | 被打死時在原地留下半徑 `radius` 的泥坑 `duration` 秒：玩家在裡面移速 × `player_speed_factor`（離開後 `linger` 秒才恢復，不影響衝刺與瞬移的距離）；`counts_as_puddle` 時算水坑；同場最多 `max_pools` 灘，滿了蓋掉最舊的 | `radius`、`duration`、`player_speed_factor`、`linger`、`max_pools`、`counts_as_puddle` |
 | | `fog_veil`（霧隱） | 在霧裡（地圖的霧或頭目放的霧，濃度過半的範圍）時追擊的速度 × `speed_multiplier`，模型半透明；照樣打得到、照樣放招 | `speed_multiplier` |
+| | `unstoppable`（不受控） | 免疫擊退、凍結、暈眩（緩速照吃） | — |
+| | `hit_count`（計次） | 命中次數制：直擊每次扣 1 格、`hits` 下打倒，扣一格後 `interval` 秒內的直擊不算；持續傷害與地圖危險不算，HP 跟著格數等比例 | `hits`、`interval` |
 
 - 重擊到加開礦車是**預警招式**（`fog`、`carts` 只有頭目與災主能用，一般怪寫了載入時報錯）：一般怪在冷卻好了、玩家在 `range` 內、沒被控制時放，預備期間原地不動。傷害乘上難度的敵人傷害倍率（菁英的傷害倍率只乘接觸傷害，不乘招式）。
 - 全場同時預備中的一般怪招式最多 `engine/crowd.json` 的 `enemies.cast_limit` 個；超過時那一招這次不放，冷卻照算。

@@ -125,6 +125,27 @@ func roll_item(min_quality: int, top_tier: bool, discovery: float = 0.0) -> Dict
 	return _generator.generate(base_id, tier, quality, _class_id, _rng)
 
 
+## 擲一件指定品質權重的裝備（金袋侏儒的獎勵，M-47.3）：quality_base 換成 weights（照樣吃發現率），
+## 低於 min_quality 的排除；階級一律是地圖的最高階。這個職業沒有任何基底時回傳空字典。
+func roll_item_weighted(weights: Array, min_quality: int, discovery: float = 0.0) -> Dictionary:
+	if _slots.is_empty():
+		return {}
+	var bases: PackedStringArray = _bases_by_slot[_slots[_rng.randi_range(0, _slots.size() - 1)]]
+	var base_id: String = bases[_rng.randi_range(0, bases.size() - 1)]
+	var config: Dictionary = _config.duplicate()
+	config["quality_base"] = weights
+	config["min_quality_mode"] = QualityModel.MIN_MODE_EXCLUDE
+	var quality: int = QualityModel.roll(
+		config, loot_bonus + maxf(0.0, discovery), _rng, min_quality
+	)
+	return _generator.generate(base_id, _tiers.y, quality, _class_id, _rng)
+
+
+## 地圖的最高裝備階級（金袋侏儒的局外碎銀照這個算）。
+func top_tier() -> int:
+	return _tiers.y
+
+
 ## 階級：top 或擲中 top_tier_chance 時是地圖的最高階，否則最低階到最高階減一之間均勻。
 func roll_tier(top: bool) -> int:
 	if top or _tiers.x == _tiers.y or _rng.chance(float(_config.get("top_tier_chance", 0.0))):

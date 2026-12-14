@@ -25,6 +25,8 @@ extends RefCounted
 ## 死後泥坑 mud_pools）、fog_veil 的怪
 ## 在霧裡（FogPatches.covers）時，追擊的速度乘上各自的 speed_multiplier（只乘追擊，招式的移動指令不乘），
 ## fog_veil 在霧裡另外記在 veiled（EnemyView 畫成半透明）。只查有這兩個特性的種類。
+## 命中次數制（hit_count > 0 的種類，金袋侏儒，M-47.3）：不看傷害，直擊每次扣 1 格、扣完就死；扣一格後
+## hit_interval 秒內的直擊不算；持續傷害不算。HP 跟著剩下的格數等比例走（血條照用）。
 ## 顯示由 EnemyView 讀取本物件；本物件不依賴場景樹，可在 headless 測試中直接使用。
 
 ## HP 是 32 位元浮點數，夾在下限上的值可能比下限多一點點：HP ≤ 下限 × (1 + 這個比例) 都算停在下限上
@@ -105,6 +107,9 @@ var type_puddle_haste: PackedFloat32Array = []
 var type_fog_veil: PackedFloat32Array = []
 ## 各種怪的菁英版的種類索引（EliteRoster；沒有菁英版時為 NONE）。
 var type_elite: PackedInt32Array = []
+## 命中次數制：每種怪要打幾下（0 = 照 HP）、兩下之間的受擊間隔（秒）。
+var type_hit_count: PackedInt32Array = []
+var type_hit_interval: PackedFloat32Array = []
 ## 目前出現過的最大怪物半徑（範圍查詢與成對處理的粗篩用）。一開始是一般怪的最大半徑；
 ## 菁英比較大，生成第一隻時才調高（spawn），所以沒有菁英的戰鬥查詢範圍不受影響。
 var max_radius: float = 0.0
@@ -123,6 +128,11 @@ var boss_wall_radius: float = 0.0
 var hp_floors: Dictionary = {}
 ## 上一次 damage 被下限擋掉的傷害（沒擋時 0）。
 var last_voided: float = 0.0
+## 命中次數制的怪：唯一識別碼 → 還要打幾下、下一下最早何時算（abilities.clock）。
+var hits_left: Dictionary[int, int] = {}
+var hit_ready_at: Dictionary[int, float] = {}
+## 命中次數制被打完最後一格的唯一識別碼（使用者取走後自己刪；despawn、清場不會進來）。
+var hit_count_kills: PackedInt32Array = []
 
 ## 這一步對玩家造成的每一次接觸傷害（未經護甲與減傷的原始值）；每次 step 開頭清空。
 var step_hits: PackedFloat32Array = []
@@ -214,6 +224,8 @@ func _init(
 		type_fog_veil.append(float(monster.get(MonsterAbilities.KEY_FOG_VEIL, 1.0)))
 		_any_terrain = _any_terrain or terrain != 0
 		type_elite.append(NONE)
+		type_hit_count.append(maxi(0, int(monster.get(MonsterAbilities.KEY_HIT_COUNT, 0))))
+		type_hit_interval.append(float(monster.get(MonsterAbilities.KEY_HIT_INTERVAL, 0.0)))
 		# 流場外擴與障礙物索引以「一般怪」的最大半徑為準；菁英、頭目比較大，另外處理。
 		if not EliteRoster.is_elite(monster) and type_rank[type_rank.size() - 1] == RANK_NORMAL:
 			_base_radius = maxf(_base_radius, radius)
@@ -300,6 +312,9 @@ func spawn(type_index: int, position: Vector2) -> int:
 	statuses.reset(index)
 	_reset_recycle(index)
 	abilities.reset(index)
+	if type_hit_count[type_index] > 0:
+		hits_left[_next_uid] = type_hit_count[type_index]
+		hit_ready_at[_next_uid] = -INF
 	if type_rank[type_index] >= RANK_MINIBOSS:
 		_has_big = true
 	count += 1
@@ -355,6 +370,9 @@ func _reset_recycle(index: int) -> void:
 ## 移除所有怪物。
 func clear() -> void:
 	count = 0
+	hits_left.clear()
+	hit_ready_at.clear()
+	hit_count_kills.clear()
 	max_radius = _base_radius
 	_dead.clear()
 	hp_floors.clear()
@@ -384,11 +402,13 @@ func is_alive(index: int) -> bool:
 
 
 ## 對一隻怪造成傷害並觸發受擊閃白；回傳這一下是否把它打死。被 hp_floors 擋掉的部分記在 last_voided。
-## 死掉的怪在下一次 step 才真正移除，在那之前索引不變。
-func damage(index: int, amount: float) -> bool:
+## 死掉的怪在下一次 step 才真正移除，在那之前索引不變。direct：直擊（持續傷害是 false；命中次數制用）。
+func damage(index: int, amount: float, direct: bool = true) -> bool:
 	last_voided = 0.0
 	if not is_alive(index):
 		return false
+	if not hits_left.is_empty() and hits_left.has(uids[index]):
+		return _count_hit(index, amount, direct)
 	flash_timers[index] = hit_flash_time
 	if not hp_floors.is_empty():
 		var floor_hp: float = float(hp_floors.get(uids[index], 0.0))
@@ -404,6 +424,28 @@ func damage(index: int, amount: float) -> bool:
 		return false
 	_dead.append(index)
 	total_kills += 1
+	return true
+
+
+## 命中次數制的一下（見檔頭）：不算的那一下整個作廢（last_voided = amount）。
+func _count_hit(index: int, amount: float, direct: bool) -> bool:
+	var uid: int = uids[index]
+	if not direct or abilities.clock < hit_ready_at[uid]:
+		last_voided = amount
+		return false
+	flash_timers[index] = hit_flash_time
+	var type_index: int = types[index]
+	var left: int = hits_left[uid] - 1
+	hits_left[uid] = left
+	hit_ready_at[uid] = abilities.clock + type_hit_interval[type_index]
+	var full: float = type_max_hp[type_index] * hp_scales[index]
+	hp[index] = full * float(left) / float(type_hit_count[type_index])
+	if left > 0:
+		return false
+	hp[index] = 0.0
+	_dead.append(index)
+	total_kills += 1
+	hit_count_kills.append(uid)
 	return true
 
 
@@ -684,6 +726,7 @@ func _advance_all(delta: float, player_position: Vector2, player_radius: float) 
 			distance_sq <= attack_reach * attack_reach
 			and attack_timers[i] <= 0.0
 			and hp[i] > 0.0
+			and type_damage[type_index] > 0.0
 			and can_act
 			and abilities.hidden[i] == 0
 			and (
@@ -809,6 +852,9 @@ func _flush_removals() -> void:
 		step_removed_uids.append(uids[index])
 		if not hp_floors.is_empty():
 			hp_floors.erase(uids[index])
+		if not hits_left.is_empty():
+			hits_left.erase(uids[index])
+			hit_ready_at.erase(uids[index])
 		if statuses.full_pending > 0:
 			for kind: int in EnemyStatuses.DOT_KINDS:
 				statuses.clear_full(index * EnemyStatuses.DOT_KINDS + kind)

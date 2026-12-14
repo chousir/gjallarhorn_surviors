@@ -30,7 +30,8 @@ const MOVE_FLYING: int = 1
 const MOVE_FLANK: int = 2
 const MOVE_HOP: int = 3
 const MOVE_BURROW: int = 4
-const MOVE_IDS: PackedStringArray = ["chase", "flying", "flank", "hop", "burrow"]
+const MOVE_FLEE: int = 5
+const MOVE_IDS: PackedStringArray = ["chase", "flying", "flank", "hop", "burrow", "flee"]
 const SKILL_CHARGE: int = 0
 const SKILL_SHOOT: int = 1
 const SKILL_CAST: int = 2
@@ -296,10 +297,12 @@ func _move(
 ) -> Vector2:
 	var base: int = type_index * PARAM_STRIDE
 	match type_move[type_index]:
-		MOVE_FLYING:
-			# 不看流場（流場會繞過障礙物），直線朝玩家飛。
+		MOVE_FLYING, MOVE_FLEE:
+			# 飛行：不看流場（流場會繞過障礙物），直線朝玩家飛。逃竄：直接遠離玩家（金袋侏儒平常由
+			# GreedGnomes 下移動指令，這是沒有指令時的退路）。
 			if desired != Vector2.ZERO and distance_sq > 0.0:
-				return to_player * (desired.length() / sqrt(distance_sq))
+				var away: float = -1.0 if type_move[type_index] == MOVE_FLEE else 1.0
+				return to_player * (away * desired.length() / sqrt(distance_sq))
 		MOVE_FLANK:
 			# 離玩家遠時往側面偏（左右依識別碼的奇偶），越近偏得越少，到 distance 以內直接衝。
 			var reach: float = type_move_params[base]

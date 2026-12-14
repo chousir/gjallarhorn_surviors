@@ -24,11 +24,12 @@ const FAR_WEIGHT: float = 0.05
 ## 目標的權重（HP 滿時；HP 越低越在意怪群，目標的權重相對變小）。
 const GOAL_WEIGHT: float = 1.6
 const LOW_HP_GOAL_FACTOR: float = 0.35
-## 撿東西的搜尋半徑：魂晶與碎銀、烤肉、寶箱、號角圈（古代火盆不限距離）。
+## 撿東西的搜尋半徑：魂晶與碎銀、烤肉、寶箱、號角圈、金袋侏儒（古代火盆不限距離）。
 const LOOT_RADIUS: float = 12.0
 const MEAT_RADIUS: float = 30.0
 const CHEST_RADIUS: float = 60.0
 const BEACON_RADIUS: float = 30.0
+const GNOME_RADIUS: float = 25.0
 ## 去火盆時沿最短路往前看幾格（BrazierLayout.step_field），以及路網用的單位半徑比玩家多留的邊距。
 const BRAZIER_LOOKAHEAD: int = 4
 const BRAZIER_PATH_MARGIN: float = 0.1
@@ -234,9 +235,11 @@ func _pick_goal(battle: Battle, position: Vector2, hp_ratio: float) -> Vector2:
 		return beacon
 	if hp_ratio < LOOT_HP_RATIO:
 		return Vector2.INF
-	var brazier: Vector2 = _brazier(battle, position)
-	if brazier != Vector2.INF:
-		return brazier
+	var chase: Vector2 = _gnome(battle, position)
+	if chase == Vector2.INF:
+		chase = _brazier(battle, position)
+	if chase != Vector2.INF:
+		return chase
 	var shard: Vector2 = _nearest_pickup(battle.pickups, position, LOOT_RADIUS)
 	if battle.loot_enabled:
 		var coin: Vector2 = _nearest_pickup(battle.silver_pickups, position, LOOT_RADIUS)
@@ -262,6 +265,16 @@ func _beacon(battle: Battle, position: Vector2) -> Vector2:
 	if events.defense_center.distance_to(position) > BEACON_RADIUS:
 		return Vector2.INF
 	return events.defense_center
+
+
+## 金袋侏儒在場上而且不遠時（HP 夠時才追）回傳牠的位置，否則 Vector2.INF。
+func _gnome(battle: Battle, position: Vector2) -> Vector2:
+	if battle.director == null or battle.director.events == null:
+		return Vector2.INF
+	var gnomes: GreedGnomes = battle.director.events.gnomes
+	if not gnomes.active() or gnomes.position.distance_to(position) > GNOME_RADIUS:
+		return Vector2.INF
+	return gnomes.position
 
 
 ## 路程最近、還能點的火盆（不限距離；HP 夠時才去，點燃會生菁英；鎖住時不去）：沿最短路往前
@@ -376,6 +389,8 @@ func _fill_sectors(battle: Battle, position: Vector2) -> void:
 		var weight: float = FAR_WEIGHT / sqrt(distance_sq)
 		if distance_sq < NEAR_RADIUS * NEAR_RADIUS:
 			weight += NEAR_WEIGHT / distance_sq
+		if enemies.type_damage[type_index] <= 0.0:
+			continue
 		var rank: int = enemies.type_rank[type_index]
 		if rank >= EnemyManager.RANK_MINIBOSS:
 			weight *= BOSS_WEIGHT

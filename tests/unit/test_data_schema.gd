@@ -289,9 +289,11 @@ func test_balance_statuses() -> void:
 	for key: String in ["dot_tick_interval", "knockback_duration", "max_knock_step_ratio"]:
 		_assert_positive(statuses, key, "balance.statuses")
 	# 擊退每一步的位移加上最快的怪一幀（0.1 秒）走的距離，要小於一格（障礙物索引與流場的前提）。
+	# 免疫擊退的怪（金袋侏儒）不會被擊退，不算。
 	var fastest: float = 0.0
 	for monster: Dictionary in GameData.monsters:
-		fastest = maxf(fastest, float(monster.get("move_speed", 0.0)))
+		if not bool(monster.get("knockback_immune", false)):
+			fastest = maxf(fastest, float(monster.get("move_speed", 0.0)))
 	assert_lt(
 		float(statuses.get("max_knock_step_ratio", 1.0)) + fastest * 0.1,
 		1.0,
@@ -589,6 +591,9 @@ func test_monsters() -> void:
 	for monster: Dictionary in GameData.monsters:
 		var monster_id: String = str(monster.get("id", ""))
 		var rank: String = str(monster.get("rank", "normal"))
+		if monster_id.begins_with(GameData.EVENT_MONSTER_PREFIX):
+			_check_event_monster(monster)
+			continue
 		assert_true(MONSTER_ID_PREFIX.has(rank), "%s 的階級是 normal／miniboss／boss" % monster_id)
 		assert_true(
 			monster_id.begins_with(MONSTER_ID_PREFIX.get(rank, "?")),
@@ -637,6 +642,19 @@ func _check_abilities(monster: Dictionary) -> void:
 				_assert_positive(data, str(key), "%s.%s" % [monster_id, ability_id])
 
 
+## 事件怪（evt_，金袋侏儒）：階級是菁英（索敵比照菁英、不會被搬走），不生成、不攻擊、不給經驗，
+## 由計次特性決定打幾下。
+func _check_event_monster(monster: Dictionary) -> void:
+	var monster_id: String = str(monster.get("id", ""))
+	assert_eq(str(monster.get("rank", "")), "elite", "%s 的階級是 elite" % monster_id)
+	for key: String in ["max_hp", "move_speed", "radius", "height"]:
+		_assert_positive(monster, key, monster_id)
+	for key: String in ["spawn_weight", "contact_damage", "xp"]:
+		assert_eq(float(monster.get(key, -1.0)), 0.0, "%s.%s 是 0" % [monster_id, key])
+	assert_gt(int(monster.get(MonsterAbilities.KEY_HIT_COUNT, 0)), 0, "%s 有計次" % monster_id)
+	_check_abilities(monster)
+
+
 ## 頭目：每一張招式表（登場時與每一段）都有一招從距離 0 起、範圍蓋到貼身（身體半徑 + close_reach），
 ## 玩家貼著時不會一招都放不出來；招式的命中狀態在 hit_statuses 平衡區段裡；異常狀態都有顯示名稱。
 func test_boss_skill_tables_cover_close_range() -> void:
@@ -647,6 +665,8 @@ func test_boss_skill_tables_cover_close_range() -> void:
 	for monster: Dictionary in GameData.monsters:
 		var monster_id: String = str(monster.get("id", ""))
 		if str(monster.get("rank", "normal")) == "normal":
+			continue
+		if monster_id.begins_with(GameData.EVENT_MONSTER_PREFIX):
 			continue
 		var tables: Array = [monster.get("skills", [])]
 		for phase: Variant in monster.get("phases", []):

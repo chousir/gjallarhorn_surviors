@@ -5,6 +5,8 @@ extends Node
 ## 測試檢查檔名與 ID 一致時用的目錄。
 const SKILLS_DIR: String = "res://data/skills"
 const MAPS_DIR: String = "res://data/world/maps"
+## 事件怪（EventDirector 依規則生成、每張地圖都有）的 ID 前綴（M-47.3）。
+const EVENT_MONSTER_PREFIX: String = MonsterAbilities.EVENT_PREFIX
 
 ## 目前讀的資料目錄（load_from 的 root）。
 var data_root: String = ""
@@ -109,7 +111,8 @@ func get_monster(monster_id: String) -> Dictionary:
 
 
 ## 一張地圖會出現的怪物：地圖的 monsters（一般怪）+ bosses 裡各頭目與災主的 ID，
-## 依 GameData.monsters 的順序。這就是 Battle 的怪物種類表（再加上菁英版），所以種類索引只看這張地圖。
+## 再加上事件怪（evt_），依 GameData.monsters 的順序。這就是 Battle 的怪物種類表（再加上菁英版），
+## 所以種類索引只看這張地圖。
 ## 地圖沒有 monsters 欄位時回傳全部怪物。
 func map_monsters(map_id: String) -> Array[Dictionary]:
 	var map_data: Dictionary = get_map(map_id)
@@ -123,7 +126,8 @@ func map_monsters(map_id: String) -> Array[Dictionary]:
 			wanted[str((entry as Dictionary).get("id", ""))] = true
 	var result: Array[Dictionary] = []
 	for monster: Dictionary in monsters:
-		if wanted.has(str(monster.get("id", ""))):
+		var id: String = str(monster.get("id", ""))
+		if wanted.has(id) or id.begins_with(EVENT_MONSTER_PREFIX):
 			result.append(monster)
 	return result
 

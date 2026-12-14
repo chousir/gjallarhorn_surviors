@@ -352,6 +352,226 @@
 								}
 							}
 						},
+						"gnome": {
+							"description": "逃竄金袋侏儒（SX-47、M-47.3）：GreedGnomes。每局 windows 各一隻，命中次數制（怪物的 hit_count 特性）、不攻擊、逃竄與嘲諷，在場 life 秒內打倒給局內與局外碎銀、裝備與機率掉卡。沒有這一段 = 不出現。",
+							"x-spec": "SX-47",
+							"type": "object",
+							"required": [],
+							"properties": {
+								"monster": {
+									"description": "侏儒的怪物 ID（data/monsters/events.json；這張圖的種類表沒有時不出現）。",
+									"type": "string"
+								},
+								"windows": {
+									"description": "每局各一隻的時間窗 [[開始, 結束], …]（秒），在窗裡均勻取一點再照規則往後推（EventSchedule.plan_pushed）。",
+									"x-unit": "秒",
+									"type": "array",
+									"items": {
+										"type": "array",
+										"items": {
+											"type": "number",
+											"minimum": 0
+										},
+										"minItems": 2,
+										"maxItems": 2
+									}
+								},
+								"boss_push": {
+									"description": "在場上的 life 秒碰到頭目登場就往後延多少。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"calamity_cutoff": {
+									"description": "災主登場前多少秒起不再排。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"life": {
+									"description": "在場上多久（滿了跳進傳送門消失，沒有懲罰；打倒要在這之內）。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0,
+									"x-impact": "調高 → 更好抓。"
+								},
+								"portal_at": {
+									"description": "在場多久時開傳送門並衝過去。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"portal_distance": {
+									"description": "傳送門開在遠離玩家的方向多遠。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"spawn_distance_min": {
+									"description": "從玩家周圍（360°）多遠的傳送門跳出來：最近。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"spawn_distance_max": {
+									"description": "同上：最遠。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"clearance": {
+									"description": "落點與傳送門離障礙物、地圖邊至少多遠。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"retry_time": {
+									"description": "落點找不到時每秒再試，最多試多久就放棄這一隻。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"min_slowed_speed": {
+									"description": "緩速最多把牠壓到多慢（免疫凍結、暈眩、擊退）。",
+									"x-unit": "m/s",
+									"type": "number",
+									"minimum": 0,
+									"x-impact": "調低 → 緩速流派更好抓。"
+								},
+								"flee_spread_deg": {
+									"description": "逃竄時在遠離玩家方向的左右多大的扇形內挑方向（全角）。",
+									"x-unit": "度",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 360
+								},
+								"flee_directions": {
+									"description": "扇形內取幾個方向評分。",
+									"x-unit": "個",
+									"type": "integer",
+									"minimum": 1
+								},
+								"flee_lookahead": {
+									"description": "每個方向往前看多遠（那裡要走得過）。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"density_radius": {
+									"description": "評分時數那一點附近多大範圍內的怪。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"density_weight": {
+									"description": "每多一隻怪加多少分（cos(偏離角) 之外；越大越往怪堆裡鑽）。",
+									"x-unit": "分",
+									"type": "number",
+									"minimum": 0,
+									"x-impact": "調高 → 更常躲進怪堆。"
+								},
+								"taunt_distance": {
+									"description": "離玩家至少多遠才會停下來嘲諷。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								},
+								"taunt_cooldown": {
+									"description": "嘲諷的冷卻（生成後也要等這麼久）。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"taunt_time": {
+									"description": "每次嘲諷停多久。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0,
+									"x-impact": "調高 → 更好追上。"
+								},
+								"trail_interval": {
+									"description": "跑的時候每隔多久在腳下灑一次局內碎銀（嘲諷時不灑）。",
+									"x-unit": "秒",
+									"type": "number",
+									"minimum": 0
+								},
+								"trail_silver": {
+									"description": "每次沿路灑的局內碎銀。",
+									"x-unit": "碎銀",
+									"type": "number",
+									"minimum": 0
+								},
+								"hit_silver": {
+									"description": "每被扣一格噴出的局內碎銀。",
+									"x-unit": "碎銀",
+									"type": "number",
+									"minimum": 0
+								},
+								"reward_run_silver": {
+									"description": "打倒時噴出的局內碎銀合計（8 隻菁英的量：寶箱滿了的換算 15 × 8）。",
+									"x-unit": "碎銀",
+									"type": "number",
+									"minimum": 0
+								},
+								"reward_silver_pieces": {
+									"description": "上面那些分成幾份噴出來。",
+									"x-unit": "份",
+									"type": "integer",
+									"minimum": 1
+								},
+								"reward_home_silver_per_tier": {
+									"description": "打倒時帶回主城的碎銀（局外）＝ 這個 × 地圖的最高裝備階級；結算時加進帳號。",
+									"x-unit": "碎銀",
+									"type": "integer",
+									"minimum": 0,
+									"x-impact": "調高 → 局外碎銀來得更快。"
+								},
+								"reward_gear_min": {
+									"description": "打倒時掉幾件永久裝備：最少（地圖的最高階）。",
+									"x-unit": "件",
+									"type": "integer",
+									"minimum": 0
+								},
+								"reward_gear_max": {
+									"description": "同上：最多。",
+									"x-unit": "件",
+									"type": "integer",
+									"minimum": 0
+								},
+								"reward_quality_base": {
+									"description": "侏儒掉的裝備的五種品質權重（普通、優良、稀有、史詩、傳說；照樣吃發現率，至少稀有）。",
+									"x-unit": "百分點",
+									"type": "array",
+									"items": {
+										"type": "number",
+										"minimum": 0
+									},
+									"minItems": 5,
+									"maxItems": 5
+								},
+								"reward_card_chance": {
+									"description": "打倒時掉一張這張地圖魔物卡的機率。",
+									"x-unit": "機率",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								},
+								"reward_card_ranks": {
+									"description": "掉卡時各階級的權重（normal 一般怪、miniboss 頭目、boss 災主；同階級的怪均勻）。",
+									"type": "object",
+									"additionalProperties": {
+										"type": "number",
+										"minimum": 0
+									}
+								},
+								"burst_radius": {
+									"description": "噴碎銀的範圍半徑。",
+									"x-unit": "公尺",
+									"type": "number",
+									"minimum": 0
+								}
+							}
+						},
 						"inscription": {
 							"description": "熔角銘文殘碑（SX-43）：有登入角色、地圖在 maps、帳號讀過的塊數未滿 record_cap 時，每局放一塊；讀完寫進帳號紀錄 horn_inscriptions 並立刻存檔。不給戰鬥獎勵、不受戰利品開關與事件間隔影響。沒有這一段 = 不放殘碑。",
 							"x-spec": "SX-43",

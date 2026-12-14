@@ -57,6 +57,14 @@ const TRAIT_BURNING: String = "burning_remains"
 const TRAIT_MUD_POOL: String = "mud_death_pool"
 const TRAIT_PUDDLE_HASTE: String = "puddle_haste"
 const TRAIT_FOG_VEIL: String = "fog_veil"
+## 不受控：免疫擊退、凍結、暈眩（緩速照吃）。計次：命中次數制（EnemyManager 檔頭）。
+const TRAIT_UNSTOPPABLE: String = "unstoppable"
+const TRAIT_HIT_COUNT: String = "hit_count"
+const KEY_HARD_CC_IMMUNE: String = "hard_cc_immune"
+const KEY_HIT_COUNT: String = "hit_count"
+const KEY_HIT_INTERVAL: String = "hit_interval"
+## 事件怪（EventDirector 依規則生成，M-47.3）的 ID 前綴：不必有技能（由事件下移動指令）。
+const EVENT_PREFIX: String = "evt_"
 ## 展開後的欄位：受到的傷害倍率、隱形的現身距離與最長秒數、死後留下的火與泥坑、
 ## 在水坑裡與在霧裡的移速倍率。
 const KEY_DAMAGE_TAKEN: String = "damage_taken"
@@ -369,6 +377,7 @@ func _entry(raw: Variant, kind: String, where: String) -> Dictionary:
 static func _apply_traits(monster: Dictionary) -> void:
 	monster["cc_resistance"] = 0.0
 	monster["knockback_immune"] = false
+	monster[KEY_HARD_CC_IMMUNE] = false
 	monster[KEY_DAMAGE_TAKEN] = 1.0
 	for entry: Dictionary in monster["traits"]:
 		match str(entry["id"]):
@@ -397,6 +406,12 @@ static func _apply_traits(monster: Dictionary) -> void:
 				monster[KEY_PUDDLE_HASTE] = maxf(0.0, float(entry.get("speed_multiplier", 1.0)))
 			TRAIT_FOG_VEIL:
 				monster[KEY_FOG_VEIL] = maxf(0.0, float(entry.get("speed_multiplier", 1.0)))
+			TRAIT_UNSTOPPABLE:
+				monster["knockback_immune"] = true
+				monster[KEY_HARD_CC_IMMUNE] = true
+			TRAIT_HIT_COUNT:
+				monster[KEY_HIT_COUNT] = maxi(1, int(entry.get("hits", 1)))
+				monster[KEY_HIT_INTERVAL] = maxf(0.0, float(entry.get("interval", 0.0)))
 
 
 func _check_skills(
@@ -405,7 +420,7 @@ func _check_skills(
 	var boss: bool = str(monster.get("rank", "normal")) != "normal"
 	if not boss and skills.size() > MAX_SKILLS:
 		problems.append("%s: at most %d skills" % [where, MAX_SKILLS])
-	if boss and skills.is_empty():
+	if boss and skills.is_empty() and not where.begins_with(EVENT_PREFIX):
 		problems.append("%s: a boss needs at least one skill" % where)
 	for entry: Dictionary in skills:
 		var skill_id: String = str(entry["id"])

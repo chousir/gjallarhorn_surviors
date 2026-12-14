@@ -6,12 +6,14 @@ extends Control
 ## 古代火盆（火山黑日）也一樣：菁英還沒打完的每座在畫面外時畫綠色箭頭（鎖住或已點燃的轉暗）。
 ## 還沒讀的熔角銘文殘碑：畫面外時畫淡金色的箭頭。
 ## 號角低鳴在場上（等待中或進行中）：畫面外時畫亮金色的箭頭。
+## 金袋侏儒在場上：畫面外時畫金色的箭頭。
 
 const COLOR: Color = Color(1.0, 0.82, 0.2)
 const BRAZIER_COLOR: Color = MinimapHud.BRAZIER_COLOR
 const BRAZIER_DIM_COLOR: Color = MinimapHud.BRAZIER_DIM_COLOR
 const INSCRIPTION_COLOR: Color = Color(1.0, 0.9, 0.6)
 const HORN_COLOR: Color = Color(1.0, 0.84, 0.25)
+const GNOME_COLOR: Color = MinimapHud.GNOME_COLOR
 const OUTLINE: Color = Color(0.1, 0.07, 0.0, 0.85)
 ## 箭頭離畫面邊緣的距離，以及「算在畫面內」的邊距。
 const EDGE_MARGIN: float = 48.0
@@ -37,6 +39,9 @@ var inscription_directions: PackedVector2Array = []
 ## 號角的箭頭（有的話一個）。
 var horn_tips: PackedVector2Array = []
 var horn_directions: PackedVector2Array = []
+## 金袋侏儒的箭頭（有的話一個）。
+var gnome_tips: PackedVector2Array = []
+var gnome_directions: PackedVector2Array = []
 
 var _battle: Battle
 var _camera: Camera3D
@@ -65,6 +70,8 @@ func update_marker() -> void:
 	inscription_directions.clear()
 	horn_tips.clear()
 	horn_directions.clear()
+	gnome_tips.clear()
+	gnome_directions.clear()
 	if _battle == null or _camera == null:
 		return
 	if not _battle.loot_enabled or _battle.awaiting_draft():
@@ -96,6 +103,12 @@ func update_marker() -> void:
 				var horn_toward: Vector2 = horn_offset.normalized()
 				horn_tips.append(_edge_point(rect, half, horn_toward))
 				horn_directions.append(horn_toward)
+		if events.gnomes.active():
+			var gnome_offset: Vector2 = _screen_offset(events.gnomes.position)
+			if gnome_offset != Vector2.ZERO:
+				var gnome_toward: Vector2 = gnome_offset.normalized()
+				gnome_tips.append(_edge_point(rect, half, gnome_toward))
+				gnome_directions.append(gnome_toward)
 	# 畫面外的寶箱依離玩家的距離排序，取最近的幾個。
 	var player: Vector2 = _battle.motor.position
 	var offscreen: Array[Vector3] = []
@@ -142,6 +155,8 @@ func _draw() -> void:
 		_draw_arrow(inscription_tips[k], inscription_directions[k], INSCRIPTION_COLOR)
 	for k: int in horn_tips.size():
 		_draw_arrow(horn_tips[k], horn_directions[k], HORN_COLOR)
+	for k: int in gnome_tips.size():
+		_draw_arrow(gnome_tips[k], gnome_directions[k], GNOME_COLOR)
 
 
 func _draw_arrow(at: Vector2, toward: Vector2, color: Color) -> void:

@@ -19,7 +19,7 @@ const NAMING_PATH: String = "res://docs/design/02-naming.md"
 const DATA_ROOT: String = "res://data"
 ## 命名表要列出的資料 ID 前綴（CLAUDE.md 的程式慣例）；卡片 card_ 由怪物 ID 組成，不另列。
 const NAMED_PREFIXES: PackedStringArray = [
-	"sw_", "mg_", "mob_", "mini_", "boss_", "god_", "pet_", "npc_", "map_", "hub_"
+	"sw_", "mg_", "mob_", "mini_", "boss_", "evt_", "god_", "pet_", "npc_", "map_", "hub_"
 ]
 const TEST_ID_MARK: String = "_test_"
 const SAMPLE_MAPS: Dictionary = {

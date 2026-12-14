@@ -22,6 +22,8 @@ const KEY_ACHIEVEMENTS: String = "achievements"
 ## 沒帶寵物時空字典）。
 const KEY_PETS_HATCHED: String = "pets_hatched"
 const KEY_PET_GAIN: String = "pet_gain"
+## 結算摘要：帶回主城的碎銀（局外，加進帳號的 silver）。
+const KEY_HOME_SILVER: String = "home_silver"
 
 ## 目前的角色（角色檔的內容）；還沒選角時是空字典。
 var character: Dictionary = {}
@@ -125,7 +127,8 @@ func retry_expedition() -> void:
 ## 遠征結算（S1.1-03：死亡、放棄、通關都會結算）：把 Base／Job 經驗加到目前的角色、通關時記下
 ## 已通關的地圖、撿到的裝備與卡片寫進帳號檔（GearDrops.deposit），存角色檔與帳號檔。
 ## 回傳 CharacterProgress.apply 的摘要，另加 first_clear、deposit 的 gear、cards 與剛達成的成就（achievements）；
-## kills、slain 是這一局的擊殺數與擊敗的頭目、災主（成就的紀錄）。
+## kills、slain 是這一局的擊殺數與擊敗的頭目、災主（成就的紀錄）；home_silver 是帶回主城的碎銀
+## （RunState.home_silver，加進帳號的 silver，摘要的 home_silver）。
 ## 沒有登入角色（直接開遠征場景、情境）時不結算、回傳空字典。
 func settle_expedition(
 	run_xp: float,
@@ -133,7 +136,8 @@ func settle_expedition(
 	map_id: String,
 	drop_list: Array[Dictionary] = [],
 	kills: int = 0,
-	slain: PackedStringArray = []
+	slain: PackedStringArray = [],
+	home_silver: int = 0
 ) -> Dictionary:
 	if not has_character():
 		return {}
@@ -158,6 +162,8 @@ func settle_expedition(
 		cleared_maps.append(map_id)
 		account["cleared_maps"] = cleared_maps
 	summary.merge(GearDrops.deposit(account, drop_list))
+	summary[KEY_HOME_SILVER] = maxi(0, home_silver)
+	account["silver"] = int(account.get("silver", 0)) + maxi(0, home_silver)
 	# 寵物：出戰的寵物加親密度（先算，剛孵化的不會是出戰的）、撿到的寵物蛋孵化。
 	var keeper: PetKeeper = PetKeeper.from_game_data()
 	var active_pet: String = PetKeeper.active_of(character, account)

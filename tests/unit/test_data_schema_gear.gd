@@ -170,7 +170,10 @@ func test_cards_data() -> void:
 		var monster_id: String = str(monster.get("id", ""))
 		monster_ids.append(monster_id)
 		assert_has(cards.races, str(monster.get("race", "")), "%s 的種族合法" % monster_id)
-		if monster_id.begins_with("mob_test_"):
+		if (
+			monster_id.begins_with("mob_test_")
+			or monster_id.begins_with(GameData.EVENT_MONSTER_PREFIX)
+		):
 			continue
 		assert_true(cards.has_card(GearDrops.card_id(monster_id)), "%s 有對應的卡片" % monster_id)
 	for card_id: String in cards.ids():
@@ -223,7 +226,11 @@ func test_trader_data() -> void:
 			assert_true(int(marks[k]) >= int(marks[k - 1]), "品質越高印記不減")
 	var prices: Dictionary = config.get("card_prices", {})
 	for monster: Dictionary in GameData.monsters:
-		if str(monster.get("id", "")).begins_with("mob_test_"):
+		var card_owner: String = str(monster.get("id", ""))
+		if (
+			card_owner.begins_with("mob_test_")
+			or card_owner.begins_with(GameData.EVENT_MONSTER_PREFIX)
+		):
 			continue
 		var rank: String = str(monster.get("rank", ""))
 		assert_true(prices.has(rank), "卡片售價有 %s 階級" % rank)

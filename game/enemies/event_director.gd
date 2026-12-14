@@ -28,6 +28,7 @@ extends RefCounted
 ##   菁英倒下（或生不出來）時在牠的位置必掉一樣東西：reward_gear_share 的機率是 reward_min_quality 以上的
 ##   永久裝備（沒有裝備掉落時改掉礦），否則一塊 reward_ore；再直升 instant_levels 級（每級照樣回血、
 ##   總傷成長，開升級三選一）。玩家在未點燃的火盆 dim_radius 內時天色變暗（darkness_target；災主戰中不暗）。
+## - 逃竄金袋侏儒（SX-47、M-47.3）：GreedGnomes（events.gnome），時間軸和號角一起算 global_gap。
 ## - 熔角銘文殘碑（SX-43）：只在 Arena 打開時（arm_inscription：有登入角色、地圖在 inscription.maps、帳號紀錄
 ##   未滿 record_cap）每局放一塊：inscription.first_time 起，落點同火盆（pick_ahead，避開軌道）。在 radius
 ##   圈內累計 read_time 秒（進出不歸零）就讀完，公告 inscription_read（id 是讀完後的塊數）；寫紀錄與存檔由
@@ -60,6 +61,7 @@ const ELITE_ATTEMPTS: int = 8
 ## 號角亂數的種子差（和世界亂數的種子錯開）。
 const HORN_SEED_OFFSET: int = 70019
 const BRAZIER_SEED_OFFSET: int = 70051
+const GNOME_SEED_OFFSET: int = 70081
 ## 被擋住或放不下時，幾秒後再試。
 const RETRY_DELAY: float = 1.0
 
@@ -130,6 +132,9 @@ var inscription_read: bool = false
 var inscriptions_before: int = 0
 var next_inscription_at: float = INF
 
+## 逃竄金袋侏儒。
+var gnomes: GreedGnomes
+
 var _director: WeakRef
 var _quiet: float = 0.0
 var _siege: Dictionary = {}
@@ -179,6 +184,9 @@ func _init(config: Dictionary, director: SpawnDirector, seed_value: int = 0) -> 
 		director.calamity_time()
 	)
 	next_defense_at = horn_times[0] if not horn_times.is_empty() else INF
+	gnomes = GreedGnomes.new(
+		_sub(config, "gnome"), director, horn_times, _global_gap, seed_value + GNOME_SEED_OFFSET
+	)
 
 
 ## 這一波圍攻潮的數量（已乘敵人數量與事件倍率）。
@@ -229,10 +237,12 @@ func step(battle: Battle, delta: float, view: ViewFrame) -> void:
 			_next_horn()
 		else:
 			_retry_horn(now)
+	gnomes.step(battle, director, delta)
 
 
-## 災主戰中：殘碑照常，火盆菁英倒下照樣給獎勵（沒點的火盆鎖住）。SpawnDirector 在災主戰中呼叫。
+## 災主戰中：殘碑照常，火盆菁英倒下照樣給獎勵（沒點的火盆鎖住），金袋侏儒消失。SpawnDirector 在災主戰中呼叫。
 func step_halted(battle: Battle, delta: float) -> void:
+	gnomes.halt(battle)
 	if inscription_armed:
 		step_inscription(battle, delta)
 	if brazier_elite_uid != 0:
@@ -260,6 +270,11 @@ func clear_braziers() -> void:
 	brazier_elite_of = -1
 	braziers_enabled = false
 	_braziers_done_placing = true
+
+
+## 這一局不出金袋侏儒（測試、情境、頭目對戰清場用）。
+func clear_gnomes() -> void:
+	gnomes.disable()
 
 
 ## 沒點的火盆現在是否鎖住（有火盆菁英活著、或災主戰）。
