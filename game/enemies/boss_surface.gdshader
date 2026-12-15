@@ -1,6 +1,10 @@
 shader_type spatial;
 // 頭目／災主獨立骨架材質（render_mode = skeleton_node）：2048^2 單圖集 PBR/ORM +
 // 冰藍／餘燼自發光色域 + 異常狀態染色 + 受擊閃白 + 蓄力紅圈脈動與頭目微邊光。
+// status_flags 是 EnemyView 寫給這隻怪的整數（旗標與層數，enemy_status.gdshaderinc）；
+// veil > 0 = 在霧裡（特性 fog_veil），用抖動圖案畫成半透明。
+
+#include "res://game/enemies/enemy_status.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -17,6 +21,8 @@ uniform float rim_power : hint_range(1.0, 6.0) = 2.8;
 
 uniform float flash_amount : hint_range(0.0, 1.0) = 0.0;
 uniform int status_flags = 0;
+uniform float veil : hint_range(0.0, 1.0) = 0.0;
+uniform float veil_visible = 0.5;
 uniform float telegraph_glow : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 telegraph_color : source_color = vec3(1.0, 0.24, 0.08);
 
@@ -25,26 +31,10 @@ uniform float flash_emission = 1.05;
 uniform float status_mix = 0.68;
 uniform float status_emission = 0.42;
 
-const int FLAG_BURN = 1;
-const int FLAG_BLEED = 2;
-const int FLAG_POISON = 4;
-const int FLAG_SLOW = 8;
-const int FLAG_FREEZE = 16;
-const int FLAG_STUN = 32;
-const int FLAG_VULNERABLE = 64;
-
-vec4 status_tint(int flags) {
-	if ((flags & FLAG_FREEZE) != 0) return vec4(0.55, 0.9, 1.0, 1.0);
-	if ((flags & FLAG_STUN) != 0) return vec4(1.0, 0.9, 0.2, 1.0);
-	if ((flags & FLAG_BURN) != 0) return vec4(1.0, 0.45, 0.1, 1.0);
-	if ((flags & FLAG_POISON) != 0) return vec4(0.35, 0.85, 0.2, 1.0);
-	if ((flags & FLAG_BLEED) != 0) return vec4(0.65, 0.05, 0.08, 1.0);
-	if ((flags & FLAG_SLOW) != 0) return vec4(0.45, 0.6, 0.95, 1.0);
-	if ((flags & FLAG_VULNERABLE) != 0) return vec4(0.7, 0.3, 0.9, 1.0);
-	return vec4(0.0);
-}
-
 void fragment() {
+	if (veil > 0.0 && dither_cut(FRAGCOORD.xy, veil_visible)) {
+		discard;
+	}
 	vec3 alb = texture(albedo_tex, UV).rgb;
 	vec3 orm = texture(orm_tex, UV).rgb;
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
@@ -54,12 +44,10 @@ void fragment() {
 	ROUGHNESS = clamp(orm.g, 0.08, 1.0);
 	METALLIC = clamp(orm.b, 0.0, 1.0);
 
-	vec4 tint = status_tint(status_flags);
-	float amount = tint.a * status_mix;
-	if ((status_flags & FLAG_STUN) != 0 && (status_flags & FLAG_FREEZE) == 0) {
-		amount *= 0.6 + 0.4 * sin(TIME * 12.0);
-	}
-	vec3 color = mix(alb, tint.rgb, amount);
+	int status = unpack_flags(status_flags);
+	vec4 tint = status_tint(status);
+	float stack_scale = status_stack_scale(status, unpack_stacks(status_flags));
+	vec3 color = mix(alb, tint.rgb, tint.a * status_mix * stack_scale * status_blink(status));
 	ALBEDO = mix(color, flash_color, flash_amount);
 
 	float eye_mask = 0.0;
@@ -83,6 +71,6 @@ void fragment() {
 		eye_glow_color * (eye_mask * eye_glow_strength) +
 		rim_color * rim +
 		telegraph_color * tele +
-		tint.rgb * (tint.a * status_emission) +
+		tint.rgb * (tint.a * status_emission * stack_scale * stack_scale) +
 		flash_color * (flash_amount * flash_emission);
 }

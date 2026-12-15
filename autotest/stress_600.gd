@@ -39,6 +39,9 @@ extends AutoTestScenario
 ## - --extra-count=N：搭配 --skills=on，每個技能與普攻各多 N 發投射物（夾到卡片的上限
 ##   caps.card_projectiles，0 = 不夾：正式遊玩最多拿得到的量）；
 ##   perf.json 多記同時存在的投射物最多幾顆、池子滿而丟掉幾顆。搭配 --projectiles=0 量技能自己的投射物。
+## - --mob-vat=on｜all｜mob_<ID>：怪改用正式模型（EnemyVat；檢視模型要先複製進 assets/models/review）。
+##   on = 有模型的種類才用，all = 沒有模型的借用 mob_draugr，寫 ID = 借用那一隻。預設關閉（灰盒）。
+##   --mob-shadow=csm｜blob｜off：模型的陰影（太陽的即時陰影、貼地圓影、沒有；預設 csm）。
 ## - --yaw=度、--pitch=度：載入後把鏡頭轉到這個姿勢（距離維持預設，受依俯角的上限限制）。
 ##   邏輯視野跟著轉，正方形路線的方向鍵也相對鏡頭，所以繞行方向跟著轉。預設 yaw 0、預設俯角。
 ## 結果寫進 <輸出目錄>/perf.json，供 docs/reports/phase-01-perf.md 引用。
@@ -131,6 +134,8 @@ var _hazards_on: bool = true
 var _max_hazards: int = 0
 var _extra_count: int = 0
 var _max_projectiles: int = 0
+var _mob_vat: String = "off"
+var _max_corpses: int = 0
 
 
 func run() -> void:
@@ -152,6 +157,10 @@ func run() -> void:
 	_hazards_on = get_arg("hazards", "on") == "on"
 	var fog_on: bool = get_arg("fog", "off") == "on"
 	var puddles_on: bool = get_arg("puddles", "on") == "on"
+	_mob_vat = get_arg("mob-vat", "off")
+	EnemyVat.enabled = _mob_vat != "off"
+	EnemyVat.fallback_id = {"on": "", "off": "", "all": "mob_draugr"}.get(_mob_vat, _mob_vat)
+	EnemyVat.shadow_mode = get_arg("mob-shadow", EnemyVat.SHADOW_CSM)
 	if _mob_skills_on:
 		_give_mob_skills()
 	DisplayServer.window_set_vsync_mode(
@@ -424,6 +433,9 @@ func _sample(frame: float, viewport_rid: RID) -> void:
 	var view: SkillView = _arena.get_node("%SkillView") as SkillView
 	_max_lights = maxi(_max_lights, view.visible_counts()["lights"])
 	_max_hazards = maxi(_max_hazards, _battle.hazards.hazards.size())
+	var enemy_view: EnemyView = _arena.get_node("%Enemies") as EnemyView
+	if enemy_view.vat != null:
+		_max_corpses = maxi(_max_corpses, enemy_view.vat.corpse_count())
 	if _statuses_on:
 		var statused: int = 0
 		for index: int in _battle.enemies.count:
@@ -469,6 +481,9 @@ func _report(duration: float, vsync: bool) -> void:
 		"puddles": _battle.map_hazards != null and _battle.map_hazards.puddles != null,
 		"talents": _talents_on,
 		"mob_skills": _mob_skills_on,
+		"mob_vat": _mob_vat,
+		"mob_shadow": EnemyVat.shadow_mode,
+		"max_corpses": _max_corpses,
 		"max_hazards": _max_hazards,
 		"hazards_resolved": _battle.hazards.total_resolved,
 		"max_silver_pickups": _max_silver,

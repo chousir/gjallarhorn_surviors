@@ -3,6 +3,7 @@ shader_type spatial;
 // 不寫 ALPHA、不用 discard，保留完整早期深度測試與硬體快速路徑。
 
 #include "res://game/enemies/enemy_vat_core.gdshaderinc"
+#include "res://game/enemies/enemy_status.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -22,32 +23,16 @@ uniform float flash_emission = 1.05;
 uniform float status_mix = 0.72;
 uniform float status_emission = 0.45;
 
-const int FLAG_BURN = 1;
-const int FLAG_BLEED = 2;
-const int FLAG_POISON = 4;
-const int FLAG_SLOW = 8;
-const int FLAG_FREEZE = 16;
-const int FLAG_STUN = 32;
-const int FLAG_VULNERABLE = 64;
-
 varying float flash;
 varying flat int status;
+varying float stack_level;
 
 void vertex() {
 	flash = clamp(INSTANCE_CUSTOM.x, 0.0, 1.0);
-	status = int(INSTANCE_CUSTOM.y + 0.5);
+	int packed = int(INSTANCE_CUSTOM.y + 0.5);
+	status = unpack_flags(packed);
+	stack_level = unpack_stacks(packed);
 	apply_vat_vertex(VERTEX, NORMAL, UV2, INSTANCE_CUSTOM.w);
-}
-
-vec4 status_tint(int flags) {
-	if ((flags & FLAG_FREEZE) != 0) return vec4(0.55, 0.9, 1.0, 1.0);
-	if ((flags & FLAG_STUN) != 0) return vec4(1.0, 0.9, 0.2, 1.0);
-	if ((flags & FLAG_BURN) != 0) return vec4(1.0, 0.45, 0.1, 1.0);
-	if ((flags & FLAG_POISON) != 0) return vec4(0.35, 0.85, 0.2, 1.0);
-	if ((flags & FLAG_BLEED) != 0) return vec4(0.65, 0.05, 0.08, 1.0);
-	if ((flags & FLAG_SLOW) != 0) return vec4(0.45, 0.6, 0.95, 1.0);
-	if ((flags & FLAG_VULNERABLE) != 0) return vec4(0.7, 0.3, 0.9, 1.0);
-	return vec4(0.0);
 }
 
 void fragment() {
@@ -62,11 +47,8 @@ void fragment() {
 	METALLIC = clamp(orm.b, 0.0, 1.0);
 
 	vec4 tint = status_tint(status);
-	float amount = tint.a * status_mix;
-	if ((status & FLAG_STUN) != 0 && (status & FLAG_FREEZE) == 0) {
-		amount *= 0.6 + 0.4 * sin(TIME * 12.0);
-	}
-	vec3 color = mix(alb, tint.rgb, amount);
+	float stack_scale = status_stack_scale(status, stack_level);
+	vec3 color = mix(alb, tint.rgb, tint.a * status_mix * stack_scale * status_blink(status));
 	ALBEDO = mix(color, flash_color, flash);
 
 	// 自發光色域偵測（0=關閉、1=冰藍眼、2=炙橘餘燼眼與胸骨裂紋，不額外佔用貼圖槽）
@@ -88,6 +70,6 @@ void fragment() {
 	EMISSION =
 		eye_glow_color * (eye_mask * eye_glow_strength) +
 		rim_color * rim +
-		tint.rgb * (tint.a * status_emission) +
+		tint.rgb * (tint.a * status_emission * stack_scale * stack_scale) +
 		flash_color * (flash * flash_emission);
 }

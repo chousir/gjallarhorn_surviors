@@ -3,13 +3,19 @@ extends AutoTestScenario
 ## 在灰燼原野固定晴朗正午光照下，驗證 BossView 載入 Skeleton3D + AnimationPlayer、
 ## 隱藏灰盒膠囊、為所有攻擊片段注入 on_attack_windup／on_hitbox_enable／on_hitbox_disable
 ## Method Call Track、驗證死亡末幀貼地，並於實時 BossController 戰鬥中捕捉紅圈預警與出招同步截圖。
+## 體型照 data/monsters 的 height。參數：--boss=<頭目 ID>、--boss-id=<借用哪一隻的模型>、--time=、--weather=。
+## 檢視模型不進版控，要先複製進 assets/models/review（docs/design/08-asset-pipeline.md 第 7 節）。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const MAP_ID: String = "map_ashen_marches"
-const DEFAULT_BOSS_ID: String = "mini_boar_king"
+const DEFAULT_BOSS_ID: String = "mini_pyre_ravager"
 const DEFAULT_TIME: String = "noon"
 const DEFAULT_WEATHER: String = "clear"
 const WAIT_LIMIT_SEC: float = 12.0
+## 死亡片段播完後多久拍照（秒；屍體停留 BossView.DEATH_HOLD_SEC 之後才沉下去）。
+const DEATH_SHOT_DELAY: float = 0.6
+## 每個攻擊片段要有的事件（BossView 寫入）。
+const EVENTS: PackedStringArray = ["on_attack_windup", "on_hitbox_enable", "on_hitbox_disable"]
 
 var _arena: Arena
 var _boss_view: BossView
@@ -19,12 +25,12 @@ var _close_camera: Camera3D
 
 func run() -> void:
 	var boss_id: String = get_arg("boss", DEFAULT_BOSS_ID)
-	var asset_id: String = get_arg("boss-id", str(BossView.BOSS_ID_ALIASES.get(boss_id, boss_id)))
-	if not check(not BossView.boss_asset_dir(asset_id).is_empty(), "找得到頭目骨架資產：%s" % asset_id):
+	var asset_id: String = get_arg("boss-id", boss_id)
+	var found: bool = not MonsterModels.dir_of(asset_id, MonsterModels.BOSS_META).is_empty()
+	if not check(found, "找得到頭目骨架資產：%s" % asset_id):
 		return
-	BossView.boss_model_enabled = true
-	BossView.boss_fallback_id = asset_id
-	EnemyView.vat_enabled = false
+	BossView.enabled = true
+	BossView.fallback_id = asset_id
 	Arena.map_override = MAP_ID
 	Arena.requested_class_id = "mage"
 	Arena.level_up_draft = false
@@ -35,12 +41,14 @@ func run() -> void:
 	_arena = get_tree().current_scene as Arena
 	if not check(_arena != null, "已載入灰燼原野"):
 		return
-	_boss_view = _arena.boss_view
+	_boss_view = _arena.models.boss_view
 	_enemy_view = _arena.get_node("%Enemies") as EnemyView
 	_arena.spawner.enabled = false
 	if _arena.battle.director != null:
 		_arena.battle.director.spawning_enabled = false
 	_arena.battle.combat_enabled = false
+	# 關掉戰鬥之前的那幾幀，普攻可能已經朝附近的資源物射出一發。
+	_arena.battle.projectiles.clear()
 	_arena.battle.test_invincible = true
 	_arena.enemies.clear()
 	_arena.set_ambience(get_arg("time", DEFAULT_TIME), get_arg("weather", DEFAULT_WEATHER))
@@ -58,9 +66,9 @@ func run() -> void:
 	var actor: BossView.BossActor = _boss_view.actor_of(ctrl.uid)
 	if not check(actor != null, "BossView 已建立獨立節點"):
 		return
-	check(actor.skeleton != null, "頭目含 Skeleton3D 骨架")
+	check(not actor.find_children("*", "Skeleton3D", true, false).is_empty(), "頭目含 Skeleton3D 骨架")
 	check(actor.anim != null, "頭目含 AnimationPlayer")
-	check(_enemy_view.visible_count(type_idx) == 0, "EnemyView 已隱藏頭目灰盒膠囊")
+	check(not _enemy_view.draws_type(type_idx), "EnemyView 已隱藏頭目灰盒膠囊")
 	check(
 		actor.find_children("*", "SpringBoneSimulator3D", true, false).is_empty(),
 		"頭目節點不含任何 SpringBoneSimulator3D"
@@ -110,7 +118,7 @@ func run() -> void:
 	_close_camera.queue_free()
 	_arena.camera.current = true
 	if PilotAvatar.available():
-		_arena._build_pilot_avatar()
+		_arena.models.build_pilot_avatar()
 	actor.manual_pose = false
 	actor.event_log.clear()
 	_arena.set_process(true)
@@ -140,6 +148,18 @@ func run() -> void:
 	check(fired_methods.has("on_attack_windup"), "實戰觸發 on_attack_windup 事件")
 	check(fired_methods.has("on_hitbox_enable"), "實戰觸發 on_hitbox_enable 事件")
 
+	# 3. 打倒：原地播死亡片段，屍體沒有外框
+	_arena.enemies.hp_floors.clear()
+	var killed: bool = _arena.enemies.damage(_arena.enemies.index_of_uid(ctrl.uid), INF)
+	check(killed, "打倒頭目")
+	await wait_seconds(actor.anim.get_animation("death").length + DEATH_SHOT_DELAY)
+	check(_boss_view.actor_of(ctrl.uid) == null, "打倒後不再是活著的頭目")
+	if check(is_instance_valid(actor), "屍體還留在場上"):
+		check(actor.clip == "death", "屍體播的是死亡片段")
+		for material: ShaderMaterial in actor.materials:
+			check(material.next_pass == null, "屍體沒有外框")
+	await screenshot("07_live_death")
+
 
 func _verify_attack_method_tracks(actor: BossView.BossActor) -> bool:
 	var found_atk: int = 0
@@ -155,7 +175,7 @@ func _verify_attack_method_tracks(actor: BossView.BossActor) -> bool:
 				continue
 			for ki: int in anim_res.track_get_key_count(ti):
 				methods[str(anim_res.method_track_get_name(ti, ki))] = true
-		for req: String in BossView.METHOD_NAMES:
+		for req: String in EVENTS:
 			if not methods.has(req):
 				return false
 	return found_atk >= 1

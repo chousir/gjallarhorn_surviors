@@ -13,6 +13,9 @@ extends Node3D
 ## 正在出招預備時，狀態旗標多一個 FLAG_WINDUP，外框變亮變粗；頭目與災主預備時身體另外縮放脈動
 ## （1 ～ windup_scale，週期 windup_pulse_period 秒，從 1 開始）。頭目換階段站定演出時旗標多一個
 ## FLAG_TRANSITION，外框往 transition_color 強烈閃爍、更粗。
+##
+## 正式模型（階段 7，預設關閉）：一般怪與菁英由 vat 把同一個緩衝區補上朝向與動畫、網格換成模型；
+## 頭目與災主由 BossView 用骨架模型畫，這裡照算、只是不顯示。
 
 const SHADER: Shader = preload("res://game/enemies/enemy_greybox.gdshader")
 ## 外框（05-art-direction.md 的灰盒色碼）：第二道材質，把模型沿法線放大一點、只畫背面。
@@ -64,9 +67,12 @@ var fog: FogPatches = null
 var director: SpawnDirector = null
 ## 火冠戴在哪一隻（EventDirector.brazier_elite_uid；0 = 沒有）；情境用。
 var crown_index: int = EnemyManager.NONE
+## 一般怪與菁英的正式模型；null = 全部照灰盒畫（EnemyVat.enabled 沒開時）。
+var vat: EnemyVat = null
 var _crown: Node3D
 
 var _manager: EnemyManager
+var _instances: Array[MultiMeshInstance3D] = []
 var _multimeshes: Array[MultiMesh] = []
 var _buffers: Array[PackedFloat32Array] = []
 var _cursors: PackedInt32Array = []
@@ -116,6 +122,8 @@ func setup(
 		Vector3(bounds.position.x, 0.0, bounds.position.y),
 		Vector3(bounds.size.x, max_height, bounds.size.y)
 	)
+	if EnemyVat.enabled:
+		vat = EnemyVat.new(manager, self, aabb)
 	for monster: Dictionary in monsters:
 		_add_type(monster, aabb, outline_config)
 	for rank: int in manager.type_rank:
@@ -125,7 +133,8 @@ func setup(
 
 
 ## 每幀在 EnemyManager.step 之後呼叫：把怪物的位置與閃白寫進各種類的實例緩衝區。
-func sync() -> void:
+## delta（這一幀戰鬥前進的時間）與 player_pos 只有正式模型用：動畫與朝向。
+func sync(delta: float = 0.0, player_pos: Vector2 = Vector2.ZERO) -> void:
 	_cursors.fill(0)
 	var positions: PackedVector2Array = _manager.positions
 	var types: PackedInt32Array = _manager.types
@@ -182,6 +191,8 @@ func sync() -> void:
 		elif _veils[type_index] != 0 and veiled[index] != 0:
 			conceal = CONCEAL_VEIL
 		buffer[base + OFFSET_CONCEAL] = conceal
+	if vat != null:
+		vat.sync(_buffers, delta, player_pos, fog)
 	for type_index: int in _multimeshes.size():
 		var multimesh: MultiMesh = _multimeshes[type_index]
 		if _cursors[type_index] > 0:
@@ -234,6 +245,11 @@ func _make_crown() -> Node3D:
 ## 某一種怪目前畫出幾個實例（測試與情境用）。
 func visible_count(type_index: int) -> int:
 	return _multimeshes[type_index].visible_instance_count
+
+
+## 這種怪是不是由這裡顯示（頭目與災主有骨架模型時由 BossView 畫；測試與情境用）。
+func draws_type(type_index: int) -> bool:
+	return _instances[type_index].visible
 
 
 ## 某一種怪第 slot 個畫出的實例寫進 custom.y 的旗標（測試與情境用）。
@@ -322,9 +338,15 @@ func _add_type(monster: Dictionary, aabb: AABB, outline_config: Dictionary) -> v
 	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	instance.name = str(monster.get("id", "enemy"))
 	instance.multimesh = multimesh
+	instance.visible = BossView.asset_id_of(monster).is_empty()
 	add_child(instance)
+	_instances.append(instance)
 	_multimeshes.append(multimesh)
 	_buffers.append(buffer)
+	if vat != null and vat.add_type(monster, instance, buffer, outline):
+		# 模型的原點在腳底（膠囊在中心）。
+		_center_heights[-1] = 0.0
+		_sunk_heights[-1] = -height * EnemyVat.BURROW_DEPTH if burrows else 0.0
 
 
 ## 這個階級的外框材質；設定裡沒有這個階級時 null（不畫外框）。

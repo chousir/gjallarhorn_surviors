@@ -288,8 +288,8 @@ func _play() -> void:
 func _attach_model() -> bool:
 	var player: Node3D = _arena.get_node("%Player") as Node3D
 	# 和 arena --pilot_model 走同一段程式（部件缺少時 arena 會 push_warning，情境因此失敗）
-	_arena._build_pilot_avatar()
-	_avatar = _arena.pilot_avatar
+	_arena.models.build_pilot_avatar()
+	_avatar = _arena.models.pilot_avatar
 	if not check(_avatar != null, "arena 建出 PilotAvatar"):
 		return false
 	var skeleton: Skeleton3D = _avatar.skeleton
