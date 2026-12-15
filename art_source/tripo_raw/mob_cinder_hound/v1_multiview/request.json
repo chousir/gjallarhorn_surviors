@@ -1,0 +1,16 @@
+{
+  "id": "mob_cinder_hound",
+  "idempotency_key": "mob_charred_hound-gen-mv-v1",
+  "task_id": "01a24b3e-7100-749b-a16e-839041bf358c",
+  "operation": "tripo_multiview_to_model",
+  "family": "hd",
+  "model_version": "v3.1-20260211",
+  "texture": true,
+  "texture_quality": "detailed",
+  "geometry_quality": "standard",
+  "pbr": true,
+  "delight": true,
+  "views": ["front", "left", "back"],
+  "ref_credits": 40,
+  "submitted_at": "2026-12-06T20:05:13+08:00"
+}

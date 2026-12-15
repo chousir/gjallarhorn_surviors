@@ -1,0 +1,16 @@
+{
+  "id": "hair_f_long_black",
+  "idempotency_key": "hair_f_long_black-gen-mv-v1",
+  "task_id": "01a240bf-804c-7773-82c3-a78a02ccd629",
+  "operation": "tripo_multiview_to_model",
+  "family": "hd",
+  "model_version": "v3.1-20260211",
+  "texture": true,
+  "texture_quality": "detailed",
+  "geometry_quality": "standard",
+  "pbr": true,
+  "delight": true,
+  "views": ["front", "left", "back"],
+  "ref_credits": 40,
+  "submitted_at": "2026-12-04T19:10:21+08:00"
+}

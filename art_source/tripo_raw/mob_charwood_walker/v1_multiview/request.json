@@ -1,0 +1,17 @@
+{
+  "monster_id": "mob_charwood_walker",
+  "idempotency_key": "mob_charred_walker_v1_multiview_std_20261207",
+  "task_id": "01a24f08-e853-7087-8942-84564b8d01d3",
+  "model_id": "01a24f0a-2db5-7472-a9e8-b7a43aafc8b8",
+  "operation": "tripo_multiview_to_model",
+  "family": "hd",
+  "model_version": "v3.1-20260211",
+  "texture": true,
+  "texture_quality": "standard",
+  "geometry_quality": "standard",
+  "pbr": true,
+  "delight": true,
+  "views": ["front", "left", "back"],
+  "ref_sheet": "art_source/ref3d/mob/mob_charwood_walker.jpg",
+  "created_utc": "2026-12-07T05:45:13Z"
+}

@@ -1,10 +1,10 @@
 {
   "schema_version": "2.0",
   "kind": "monster",
-  "id": "mob_ember_hurler",
+  "id": "mob_charwood_walker",
   "profile": {
     "schema_version": "2.0",
-    "monster_id": "mob_ember_hurler",
+    "monster_id": "mob_charwood_walker",
     "map_id": "map_ashen_marches",
     "archetype": "humanoid",
     "poly_budget": {
@@ -18,21 +18,22 @@
     "render_mode": "multimesh_vat",
     "motion_source": "mixamo",
     "video_mode": "none",
-    "height_m": 1.7,
-    "logic_radius_m": 0.45,
-    "move_speed_m_s": 2.4,
-    "attack_interval_s": 2.5,
+    "height_m": 1.8,
+    "scale_ref_height_m": 1.8,
+    "visual_scale": 1.0,
+    "logic_radius_m": 0.75,
+    "move_speed_m_s": 1.7,
+    "attack_interval_s": 2.0,
     "emissive_mode": "ember_orange",
     "tags": [
       "use_vat",
       "uses_corpse_pool",
-      "has_emissive_eyes",
       "has_emissive_embers"
     ]
   },
   "source": {
-    "glb": "${ART_SOURCE}/tripo_raw/mob_ember_hurler/v1_multiview/model.glb",
-    "ref_sheet": "${ART_SOURCE}/ref3d/mob/mob_ember_hurler.jpg",
+    "glb": "${ART_SOURCE}/tripo_raw/mob_charwood_walker/v1_multiview/model.glb",
+    "ref_sheet": "${ART_SOURCE}/ref3d/mob/mob_charwood_walker.jpg",
     "front": "+x"
   },
   "conform": {
@@ -51,7 +52,7 @@
     "keep_scale": 0.01,
     "max_influences": 4,
     "clean_min_weight": 0.01,
-    "has_backpack": true
+    "body_height_ratio": 0.89
   },
   "animations": {
     "fps": 24,
@@ -68,12 +69,12 @@
         "strip_root_xy": true
       },
       "attack": {
-        "path": "${ART_SOURCE}/mixamo/packs/pro_magic_pack/Standing 1H Magic Attack 02.fbx",
+        "path": "${ART_SOURCE}/mixamo/packs/pro_magic_pack/Standing 2H Magic Area Attack 01.fbx",
         "loop": false,
         "strip_root_xy": true
       },
       "death": {
-        "path": "${ART_SOURCE}/mixamo/packs/pro_magic_pack/Standing React Death Forward.fbx",
+        "path": "${ART_SOURCE}/mixamo/packs/pro_sword_and_shield_pack/sword and shield death (2).fbx",
         "loop": false,
         "strip_root_xy": false,
         "ground_snap": true
@@ -89,7 +90,7 @@
     "corpse_fade_duration_s": 0.8
   },
   "export": {
-    "out_dir": "${PROJECT}/assets/models/review/monsters/mob_ember_hurler",
+    "out_dir": "${PROJECT}/assets/models/review/monsters/mob_charwood_walker",
     "image_format": "WEBP",
     "image_quality": 90
   }

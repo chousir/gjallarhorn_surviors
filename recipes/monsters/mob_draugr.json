@@ -19,7 +19,7 @@
     "motion_source": "mixamo",
     "video_mode": "single_480p",
     "height_m": 1.7,
-    "logic_radius_m": 0.5,
+    "logic_radius_m": 0.45,
     "move_speed_m_s": 2.6,
     "attack_interval_s": 1.5,
     "tags": [

@@ -1,10 +1,10 @@
 {
   "schema_version": "2.0",
   "kind": "monster",
-  "id": "mini_pyre_raider",
+  "id": "mini_pyre_ravager",
   "profile": {
     "schema_version": "2.0",
-    "monster_id": "mini_pyre_raider",
+    "monster_id": "mini_pyre_ravager",
     "map_id": "map_ashen_marches",
     "archetype": "boss",
     "poly_budget": {
@@ -20,7 +20,7 @@
     "video_mode": "none",
     "height_m": 2.2,
     "scale_ref_height_m": 2.2,
-    "visual_scale": 1.7,
+    "visual_scale": 1.0,
     "logic_radius_m": 1.2,
     "move_speed_m_s": 2.4,
     "attack_interval_s": 1.5,
@@ -31,8 +31,8 @@
     ]
   },
   "source": {
-    "glb": "${ART_SOURCE}/tripo_raw/mini_pyre_raider/v1_multiview/model.glb",
-    "ref_sheet": "${ART_SOURCE}/ref3d/boss/mini_pyre_raider.jpg",
+    "glb": "${ART_SOURCE}/tripo_raw/mini_pyre_ravager/v1_multiview/model.glb",
+    "ref_sheet": "${ART_SOURCE}/ref3d/boss/mini_pyre_ravager.jpg",
     "front": "+x"
   },
   "conform": {
@@ -105,7 +105,7 @@
     }
   },
   "export": {
-    "out_dir": "${PROJECT}/assets/models/review/monsters/mini_pyre_raider",
+    "out_dir": "${PROJECT}/assets/models/review/monsters/mini_pyre_ravager",
     "image_format": "WEBP",
     "image_quality": 90
   }

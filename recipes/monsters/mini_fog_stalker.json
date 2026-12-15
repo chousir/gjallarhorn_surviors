@@ -1,10 +1,10 @@
 {
   "schema_version": "2.0",
   "kind": "monster",
-  "id": "mini_cinder_priest",
+  "id": "mini_fog_stalker",
   "profile": {
     "schema_version": "2.0",
-    "monster_id": "mini_cinder_priest",
+    "monster_id": "mini_fog_stalker",
     "map_id": "map_ashen_marches",
     "archetype": "boss",
     "poly_budget": {
@@ -20,19 +20,19 @@
     "video_mode": "none",
     "height_m": 2.6,
     "scale_ref_height_m": 2.6,
-    "visual_scale": 1.46,
-    "logic_radius_m": 1.1,
-    "move_speed_m_s": 2.8,
+    "visual_scale": 1.0,
+    "logic_radius_m": 1.2,
+    "move_speed_m_s": 2.4,
     "attack_interval_s": 1.5,
-    "emissive_mode": "ember_orange",
+    "emissive_mode": "ice_blue",
     "tags": [
       "use_skeleton_node",
       "has_emissive_eyes"
     ]
   },
   "source": {
-    "glb": "${ART_SOURCE}/tripo_raw/mini_cinder_priest/v1_multiview/model.glb",
-    "ref_sheet": "${ART_SOURCE}/ref3d/boss/mini_cinder_priest.jpg",
+    "glb": "${ART_SOURCE}/tripo_raw/mini_fog_stalker/v1_multiview/model.glb",
+    "ref_sheet": "${ART_SOURCE}/ref3d/boss/mini_fog_stalker.jpg",
     "front": "+x"
   },
   "conform": {
@@ -51,19 +51,17 @@
     "keep_scale": 0.01,
     "max_influences": 4,
     "clean_min_weight": 0.01,
-    "body_height_ratio": 0.86,
-    "torso_width_scale": 0.96,
-    "crotch_split_ratio": 0.09
+    "body_height_ratio": 0.84,
+    "torso_width_scale": 0.92
   },
   "animations": {
     "fps": 24,
     "skill_clip_map": {
-      "barrage": "attack_barrage",
-      "volley": "attack_volley",
       "summon": "attack_summon",
-      "rockfall": "attack_summon",
-      "blink": "attack_blink",
-      "slam": "attack_blink"
+      "cone": "attack_cone",
+      "line_charge": "attack_charge",
+      "slam": "attack_slam",
+      "fog": "attack_summon"
     },
     "clips": {
       "idle": {
@@ -73,36 +71,36 @@
         "strip_root_xy": true
       },
       "move": {
-        "path": "${ART_SOURCE}/mixamo/packs/pro_sword_and_shield_pack/sword and shield walk.fbx",
+        "path": "${ART_SOURCE}/mixamo/packs/pro_sword_and_shield_pack/sword and shield run.fbx",
         "loop": true,
         "strip_root_xy": true
       },
-      "attack_volley": {
-        "path": "${ART_SOURCE}/mixamo/packs/pro_magic_pack/Standing 2H Magic Attack 01.fbx",
+      "attack_cone": {
+        "path": "${ART_SOURCE}/mixamo/packs/pro_sword_and_shield_pack/sword and shield slash.fbx",
         "loop": false,
         "strip_root_xy": true,
-        "telegraph_windup_s": 0.6,
+        "telegraph_windup_s": 0.7,
         "windup_hold_ease_power": 1.8
       },
-      "attack_barrage": {
-        "path": "${ART_SOURCE}/mixamo/packs/pro_magic_pack/Standing 2H Magic Area Attack 02.fbx",
+      "attack_charge": {
+        "path": "${ART_SOURCE}/mixamo/packs/pro_sword_and_shield_pack/sword and shield slash (3).fbx",
         "loop": false,
         "strip_root_xy": true,
         "telegraph_windup_s": 0.8,
+        "windup_hold_ease_power": 1.8
+      },
+      "attack_slam": {
+        "path": "${ART_SOURCE}/mixamo/packs/pro_magic_pack/Standing 2H Magic Area Attack 01.fbx",
+        "loop": false,
+        "strip_root_xy": true,
+        "telegraph_windup_s": 1.0,
         "windup_hold_ease_power": 1.8
       },
       "attack_summon": {
         "path": "${ART_SOURCE}/mixamo/packs/pro_magic_pack/Standing 2H Cast Spell 01.fbx",
         "loop": false,
         "strip_root_xy": true,
-        "telegraph_windup_s": 0.8,
-        "windup_hold_ease_power": 1.8
-      },
-      "attack_blink": {
-        "path": "${ART_SOURCE}/mixamo/packs/pro_magic_pack/Standing 2H Magic Area Attack 01.fbx",
-        "loop": false,
-        "strip_root_xy": true,
-        "telegraph_windup_s": 0.5,
+        "telegraph_windup_s": 1.0,
         "windup_hold_ease_power": 1.8
       },
       "death": {
@@ -114,7 +112,7 @@
     }
   },
   "export": {
-    "out_dir": "${PROJECT}/assets/models/review/monsters/mini_cinder_priest",
+    "out_dir": "${PROJECT}/assets/models/review/monsters/mini_fog_stalker",
     "image_format": "WEBP",
     "image_quality": 90
   }

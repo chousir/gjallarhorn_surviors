@@ -1,0 +1,17 @@
+{
+  "monster_id": "mini_ash_colossus",
+  "idempotency_key": "mini_ash_colossus_v1_multiview_std_20261208",
+  "task_id": "01a2538f-627c-7d3d-8cfa-027e2cbdcfef",
+  "model_id": "01a25391-0c92-76a9-a5f7-b7317de5a4b5",
+  "operation": "tripo_multiview_to_model",
+  "family": "hd",
+  "model_version": "v3.1-20260211",
+  "texture": true,
+  "texture_quality": "standard",
+  "geometry_quality": "standard",
+  "pbr": true,
+  "delight": true,
+  "views": ["front", "left", "back"],
+  "ref_sheet": "art_source/ref3d/boss/mini_ash_colossus.jpg",
+  "created_utc": "2026-12-08T02:50:36Z"
+}

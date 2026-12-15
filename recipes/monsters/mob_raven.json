@@ -1,10 +1,10 @@
 {
   "schema_version": "2.0",
   "kind": "monster",
-  "id": "mob_scorched_raven",
+  "id": "mob_raven",
   "profile": {
     "schema_version": "2.0",
-    "monster_id": "mob_scorched_raven",
+    "monster_id": "mob_raven",
     "map_id": "map_ashen_marches",
     "archetype": "winged",
     "poly_budget": {
@@ -22,7 +22,7 @@
     "hover_z_m": 0.85,
     "scale_ref_height_m": 1.2,
     "logic_radius_m": 0.35,
-    "move_speed_m_s": 4.2,
+    "move_speed_m_s": 5.6,
     "attack_interval_s": 1.2,
     "emissive_mode": "ember_orange",
     "tags": [
@@ -34,8 +34,8 @@
     ]
   },
   "source": {
-    "glb": "${ART_SOURCE}/tripo_raw/mob_scorched_raven/v1_multiview/model.glb",
-    "ref_sheet": "${ART_SOURCE}/ref3d/mob/mob_scorched_raven_sheet_v1.jpg",
+    "glb": "${ART_SOURCE}/tripo_raw/mob_raven/v1_multiview/model.glb",
+    "ref_sheet": "${ART_SOURCE}/ref3d/mob/mob_raven_sheet_v1.jpg",
     "front": "+x"
   },
   "conform": {
@@ -87,7 +87,7 @@
     "corpse_fade_duration_s": 0.8
   },
   "export": {
-    "out_dir": "${PROJECT}/assets/models/review/monsters/mob_scorched_raven",
+    "out_dir": "${PROJECT}/assets/models/review/monsters/mob_raven",
     "image_format": "WEBP",
     "image_quality": 90
   }

@@ -1,0 +1,17 @@
+{
+  "monster_id": "mob_ember_thrower",
+  "idempotency_key": "mob_ember_hurler_v1_multiview_std_20261207",
+  "task_id": "01a24ed1-55f7-7854-a147-305484420493",
+  "model_id": "01a24ed2-986a-7000-a44f-1250a225adf6",
+  "operation": "tripo_multiview_to_model",
+  "family": "hd",
+  "model_version": "v3.1-20260211",
+  "texture": true,
+  "texture_quality": "standard",
+  "geometry_quality": "standard",
+  "pbr": true,
+  "delight": true,
+  "views": ["front", "left", "back"],
+  "ref_sheet": "art_source/ref3d/mob/mob_ember_thrower.jpg",
+  "created_utc": "2026-12-07T04:44:31Z"
+}

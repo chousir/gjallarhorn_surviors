@@ -15,16 +15,16 @@
 | 類別 | 怪物名稱（`story.md`） | 建議英文 ID | 體型分流 (`archetype`) | 預算（面／貼圖） | 參考圖放置路徑 |
 | --- | --- | --- | --- | --- | --- |
 | 小怪 1 | **灰燼屍鬼** | `mob_draugr` | `humanoid`（VAT） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_draugr_sheet_v1.jpg` *(已有現成圖)* |
-| 小怪 2 | **焦骨獵犬** | `mob_charred_hound` | `quadruped_arachnid`（VAT） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_charred_hound_sheet_v1.png` |
-| 小怪 3 | **餘燼投擲者** | `mob_ember_hurler` | `humanoid`（VAT） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_ember_hurler_sheet_v1.png` |
-| 小怪 4 | **焦木行者** | `mob_charred_walker` | `humanoid`（VAT） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_charred_walker_sheet_v1.png` |
-| 小怪 5 | **灰泥爬行者** | `mob_ash_crawler` | `floating_slime`（0～3 骨／Shader） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_ash_crawler_sheet_v1.png` |
-| 小怪 6 | **焦翅渡鴉** | `mob_scorched_raven` | `winged`（VAT） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_scorched_raven_sheet_v1.png` |
-| 頭目 1 | **焚村戰鬼** | `mini_pyre_raider` | `boss`（`humanoid` 骨架） | 25k～40k／2K | `art_source/ref3d/boss/mini_pyre_raider_sheet_v1.png` |
-| 頭目 2 | **灰霧獵殺者** | `mini_ashmist_stalker` | `boss`（迅捷掠食者骨架） | 25k～40k／2K | `art_source/ref3d/boss/mini_ashmist_stalker_sheet_v1.png` |
+| 小怪 2 | **焦骨獵犬** | `mob_cinder_hound` | `quadruped_arachnid`（VAT） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_cinder_hound_sheet_v1.png` |
+| 小怪 3 | **餘燼投擲者** | `mob_ember_thrower` | `humanoid`（VAT） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_ember_thrower_sheet_v1.png` |
+| 小怪 4 | **焦木行者** | `mob_charwood_walker` | `humanoid`（VAT） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_charwood_walker_sheet_v1.png` |
+| 小怪 5 | **灰泥爬行者** | `mob_mud_crawler` | `floating_slime`（0～3 骨／Shader） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_mud_crawler_sheet_v1.png` |
+| 小怪 6 | **焦翅渡鴉** | `mob_raven` | `winged`（VAT） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_raven_sheet_v1.png` |
+| 頭目 1 | **焚村戰鬼** | `mini_pyre_ravager` | `boss`（`humanoid` 骨架） | 25k～40k／2K | `art_source/ref3d/boss/mini_pyre_ravager_sheet_v1.png` |
+| 頭目 2 | **灰霧獵殺者** | `mini_fog_stalker` | `boss`（迅捷掠食者骨架） | 25k～40k／2K | `art_source/ref3d/boss/mini_fog_stalker_sheet_v1.png` |
 | 頭目 3 | **火山灰巨像** | `mini_ash_colossus` | `boss`（巨像剛體骨架） | 25k～40k／2K | `art_source/ref3d/boss/mini_ash_colossus_sheet_v1.png` |
-| 頭目 4 | **餘燼縱火祭司** | `mini_cinder_priest` | `boss`（`humanoid` 骨架） | 25k～40k／2K | `art_source/ref3d/boss/mini_cinder_priest_sheet_v1.png` |
-| 災主 1 | **焦土領主・厄斯克** | `boss_scorch_lord_askr` | `boss` + `is_multipart_boss`（**分件組裝**） | 30k～45k／2K | `art_source/ref3d/boss/boss_scorch_lord_askr_<part>_sheet_v1.png` |
+| 頭目 4 | **餘燼縱火祭司** | `mini_ember_priest` | `boss`（`humanoid` 骨架） | 25k～40k／2K | `art_source/ref3d/boss/mini_ember_priest_sheet_v1.png` |
+| 災主 1 | **焦土領主・厄斯克** | `boss_esk` | `boss` + `is_multipart_boss`（**分件組裝**） | 30k～45k／2K | `art_source/ref3d/boss/boss_esk_<part>_sheet_v1.png` |
 
 ---
 
@@ -52,9 +52,9 @@ Design details:
 
 ---
 
-### 2. 焦骨獵犬（`mob_charred_hound`）— 四足 `quadruped_arachnid`
+### 2. 焦骨獵犬（`mob_cinder_hound`）— 四足 `quadruped_arachnid`
 
-> 存至：`art_source/ref3d/mob/mob_charred_hound_sheet_v1.png`（四足清楚分開立姿，方便 Tripo `quadruped` 綁骨與 `video2rig` 首幀）。
+> 存至：`art_source/ref3d/mob/mob_cinder_hound_sheet_v1.png`（四足清楚分開立姿，方便 Tripo `quadruped` 綁骨與 `video2rig` 首幀）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -74,9 +74,9 @@ Design details:
 
 ---
 
-### 3. 餘燼投擲者（`mob_ember_hurler`）— 人形遠程 `humanoid`
+### 3. 餘燼投擲者（`mob_ember_thrower`）— 人形遠程 `humanoid`
 
-> 存至：`art_source/ref3d/mob/mob_ember_hurler_sheet_v1.png`（A-Pose 空手，投擲火石由投射物系統產生）。
+> 存至：`art_source/ref3d/mob/mob_ember_thrower_sheet_v1.png`（A-Pose 空手，投擲火石由投射物系統產生）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -96,9 +96,9 @@ Design details:
 
 ---
 
-### 4. 焦木行者（`mob_charred_walker`）— 樹人人形 `humanoid`
+### 4. 焦木行者（`mob_charwood_walker`）— 樹人人形 `humanoid`
 
-> 存至：`art_source/ref3d/mob/mob_charred_walker_sheet_v1.png`（A-Pose 空手，厚實樹幹枝塊避免細枝斷裂）。
+> 存至：`art_source/ref3d/mob/mob_charwood_walker_sheet_v1.png`（A-Pose 空手，厚實樹幹枝塊避免細枝斷裂）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -118,9 +118,9 @@ Design details:
 
 ---
 
-### 5. 灰泥爬行者（`mob_ash_crawler`）— 軟體泥怪 `floating_slime`（0～3 骨／Shader 蠕動）
+### 5. 灰泥爬行者（`mob_mud_crawler`）— 軟體泥怪 `floating_slime`（0～3 骨／Shader 蠕動）
 
-> 存至：`art_source/ref3d/mob/mob_ash_crawler_sheet_v1.png`（無複雜四肢，靠低伏寬體塊＋發光裂縫與 Shader 蠕動表現）。
+> 存至：`art_source/ref3d/mob/mob_mud_crawler_sheet_v1.png`（無複雜四肢，靠低伏寬體塊＋發光裂縫與 Shader 蠕動表現）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -138,9 +138,9 @@ Design details:
 
 ---
 
-### 6. 焦翅渡鴉（`mob_scorched_raven`）— 飛禽 `winged`
+### 6. 焦翅渡鴉（`mob_raven`）— 飛禽 `winged`
 
-> 存至：`art_source/ref3d/mob/mob_scorched_raven_sheet_v1.png`（雙翼平展與身體分離，方便 Tripo `bird` 綁骨與免費飛行動畫）。
+> 存至：`art_source/ref3d/mob/mob_raven_sheet_v1.png`（雙翼平展與身體分離，方便 Tripo `bird` 綁骨與免費飛行動畫）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -161,9 +161,9 @@ Design details:
 
 ## 二、頭目（4 隻｜獨立 `BossView` `Skeleton3D`，25k～40k 面、2K 單圖集）
 
-### 7. 焚村戰鬼（`mini_pyre_raider`）— 重裝人形頭目（不對稱武器另掛或一體）
+### 7. 焚村戰鬼（`mini_pyre_ravager`）— 重裝人形頭目（不對稱武器另掛或一體）
 
-> 存至：`art_source/ref3d/boss/mini_pyre_raider_sheet_v1.png`（A-Pose 空手，重型焚村巨斧建議另走 `pipelines/prop/` 掛 `socket_hand_r` 以利精準對齊揮擊前搖）。
+> 存至：`art_source/ref3d/boss/mini_pyre_ravager_sheet_v1.png`（A-Pose 空手，重型焚村巨斧建議另走 `pipelines/prop/` 掛 `socket_hand_r` 以利精準對齊揮擊前搖）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -183,9 +183,9 @@ Design details:
 
 ---
 
-### 8. 灰霧獵殺者（`mini_ashmist_stalker`）— 迅捷彎腰掠食者頭目
+### 8. 灰霧獵殺者（`mini_fog_stalker`）— 迅捷彎腰掠食者頭目
 
-> 存至：`art_source/ref3d/boss/mini_ashmist_stalker_sheet_v1.png`（雙足略前傾長臂掠食者；適合 Mixamo／Tripo 或 `video2rig` 撲擊動作）。
+> 存至：`art_source/ref3d/boss/mini_fog_stalker_sheet_v1.png`（雙足略前傾長臂掠食者；適合 Mixamo／Tripo 或 `video2rig` 撲擊動作）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -226,9 +226,9 @@ Design details:
 
 ---
 
-### 10. 餘燼縱火祭司（`mini_cinder_priest`）— 人形施法頭目
+### 10. 餘燼縱火祭司（`mini_ember_priest`）— 人形施法頭目
 
-> 存至：`art_source/ref3d/boss/mini_cinder_priest_sheet_v1.png`（A-Pose 空手，火盆權杖另掛 `socket_hand_r`；下襬分片同女法袍便於裙片骨防穿模）。
+> 存至：`art_source/ref3d/boss/mini_ember_priest_sheet_v1.png`（A-Pose 空手，火盆權杖另掛 `socket_hand_r`；下襬分片同女法袍便於裙片骨防穿模）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -249,15 +249,15 @@ Design details:
 
 ## 三、第一章災主（1 隻｜複雜災主採「分部件生成再組裝」`is_multipart_boss`）
 
-### 11. 焦土領主・厄斯克（`boss_scorch_lord_askr`）
+### 11. 焦土領主・厄斯克（`boss_esk`）
 
 > **災主背景（對齊 `story.md`）**：盤踞於灰燼邊疆盡頭、守護第 1 頁【盧恩殘頁】與【裂紋號角拓片】的焚界巨王——身披焦黑北歐王鎧與燒融神火裂痕，威嚴而悲劇的末日守關者（身高約 `3.2 m`）。  
 > **分部件組裝策略（借鏡角色管線）**：為避免單次 Tripo 糊掉複雜甲冑、角冠與巨兵細節，拆分為 **3 個部件各自生成三視圖 → Blender ICP 對齊 → 綁定至同一骨架**：
-> 1. **主軀體與基礎鎧甲**（`art_source/ref3d/boss/boss_scorch_lord_askr_body_sheet_v1.png`）
-> 2. **焦鐵角冠頭盔＋肩部神火鐵環甲**（`art_source/ref3d/boss/boss_scorch_lord_askr_crown_pauldrons_sheet_v1.png` — 上傳主軀體圖作為比例參考）
-> 3. **焦土斷裂巨劍／焚界巨斧**（`art_source/ref3d/boss/boss_scorch_lord_askr_weapon_sheet_v1.png` — 掛於 `socket_hand_r`）
+> 1. **主軀體與基礎鎧甲**（`art_source/ref3d/boss/boss_esk_body_sheet_v1.png`）
+> 2. **焦鐵角冠頭盔＋肩部神火鐵環甲**（`art_source/ref3d/boss/boss_esk_crown_pauldrons_sheet_v1.png` — 上傳主軀體圖作為比例參考）
+> 3. **焦土斷裂巨劍／焚界巨斧**（`art_source/ref3d/boss/boss_esk_weapon_sheet_v1.png` — 掛於 `socket_hand_r`）
 
-#### 部件 11-A：主軀體與基礎王鎧（`boss_scorch_lord_askr_body_sheet_v1.png`）
+#### 部件 11-A：主軀體與基礎王鎧（`boss_esk_body_sheet_v1.png`）
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -274,9 +274,9 @@ Design details:
 - Solid, thick geometry throughout; NO cape, NO floating fire, NO weapon, NO helmet.
 ```
 
-#### 部件 11-B：焦鐵角冠與巨型神火肩甲（`boss_scorch_lord_askr_crown_pauldrons_sheet_v1.png`）
+#### 部件 11-B：焦鐵角冠與巨型神火肩甲（`boss_esk_crown_pauldrons_sheet_v1.png`）
 
-> 生成時請同時上傳 `boss_scorch_lord_askr_body_sheet_v1.png` 作為比例對齊依據。
+> 生成時請同時上傳 `boss_esk_body_sheet_v1.png` 作為比例對齊依據。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -293,9 +293,9 @@ Design details:
 - Solid, thick sculpted metal suitable for clean 3D reconstruction; NO thin spikes, NO chains, NO flame particles.
 ```
 
-#### 部件 11-C：災主巨兵「焦土裂界巨劍」（`boss_scorch_lord_askr_weapon_sheet_v1.png`）
+#### 部件 11-C：災主巨兵「焦土裂界巨劍」（`boss_esk_weapon_sheet_v1.png`）
 
-> 存至 `art_source/ref3d/boss/boss_scorch_lord_askr_weapon_sheet_v1.png`（匯出為獨立武器道具，原點設於 `grip_center`，掛載於 `socket_hand_r`）。
+> 存至 `art_source/ref3d/boss/boss_esk_weapon_sheet_v1.png`（匯出為獨立武器道具，原點設於 `grip_center`，掛載於 `socket_hand_r`）。
 
 ```text
 Reference sheet for 3D modeling. One single weapon shown three times in a row, from left to right:

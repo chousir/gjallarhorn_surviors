@@ -1,0 +1,18 @@
+{
+  "monster_id": "boss_esk",
+  "part": "weapon",
+  "idempotency_key": "boss_scorch_lord_askr_weapon_v1_multiview_std_20261208",
+  "task_id": "01a2542e-8019-7a06-990d-eec16ce16d2a",
+  "model_id": "01a2542f-4ef9-7449-a282-ab8e0eedf0c5",
+  "operation": "tripo_multiview_to_model",
+  "family": "hd",
+  "model_version": "v3.1-20260211",
+  "texture": true,
+  "texture_quality": "standard",
+  "geometry_quality": "standard",
+  "pbr": true,
+  "delight": true,
+  "views": ["front", "left", "back"],
+  "ref_sheet": "art_source/ref3d/boss/boss_esk_weapon_sheet_v1.jpg",
+  "created_utc": "2026-12-08T05:44:23Z"
+}

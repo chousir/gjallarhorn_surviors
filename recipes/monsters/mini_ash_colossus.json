@@ -20,7 +20,7 @@
     "video_mode": "none",
     "height_m": 2.8,
     "scale_ref_height_m": 2.8,
-    "visual_scale": 1.86,
+    "visual_scale": 1.0,
     "logic_radius_m": 1.4,
     "move_speed_m_s": 2.0,
     "attack_interval_s": 1.5,

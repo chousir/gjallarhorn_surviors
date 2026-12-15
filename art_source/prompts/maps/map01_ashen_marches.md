@@ -632,21 +632,21 @@ Design details:
 >
 > 灰燼屍鬼、焦骨獵犬、餘燼投擲者、焦翅渡鴉和 `monster.md` 大致相符，維持專案原文。
 
-> **（已完成）第一章 11 隻怪的模型都已經做好**（`phase07-scene` 分支，2026-12-06～12-08；專案裡用的是美術 ID，遊戲用 main 的 ID）：
+> **（已完成）第一章 11 隻怪的模型都已經做好**（2026-12-06～12-08；模型、配方、參考圖都用遊戲 ID，2026-12-16 前的舊美術 ID 對照在 `docs/reports/phase07-merge.md`）：
 >
-> | 怪物 | 遊戲 ID（本檔） | 專案模型 ID | 完成 | 和本檔 prompt 的關係 |
-> | --- | --- | --- | --- | --- |
-> | 灰燼屍鬼 | `mob_draugr` | `mob_draugr` | 12-06 | 相同 |
-> | 焦骨獵犬 | `mob_cinder_hound` | `mob_charred_hound` | 12-07 | 相同 |
-> | 餘燼投擲者 | `mob_ember_thrower` | `mob_ember_hurler` | 12-07 | 相同 |
-> | 焦木行者 | `mob_charwood_walker` | `mob_charred_walker` | 12-07 | 照舊稿做，本檔是新版 |
-> | 灰泥爬行者 | `mob_mud_crawler` | `mob_ash_crawler` | 12-07 | 照舊稿做（無腳泥怪），本檔是八足新版 |
-> | 焦翅渡鴉 | `mob_raven` | `mob_scorched_raven` | 12-07 | 相同 |
-> | 焚村戰鬼 | `mini_pyre_ravager` | `mini_pyre_raider` | 12-07 | 照舊稿做（空手），本檔是新版 |
-> | 灰霧獵殺者 | `mini_fog_stalker` | `mini_ashmist_stalker` | 12-08 | 照舊稿做，本檔是新版 |
-> | 火山灰巨像 | `mini_ash_colossus` | `mini_ash_colossus` | 12-08 | 高度已同新版 5.2 m |
-> | 餘燼縱火祭司 | `mini_ember_priest` | `mini_cinder_priest` | 12-08 | 照舊稿做，本檔是新版 |
-> | 焦土領主・厄斯克 | `boss_esk` | `boss_scorch_lord_askr` | 12-08 | 高度已同新版 5.2 m，三件（含巨劍）都做了 |
+> | 怪物 | ID | 完成 | 和本檔 prompt 的關係 |
+> | --- | --- | --- | --- |
+> | 灰燼屍鬼 | `mob_draugr` | 12-06 | 相同 |
+> | 焦骨獵犬 | `mob_cinder_hound` | 12-07 | 相同 |
+> | 餘燼投擲者 | `mob_ember_thrower` | 12-07 | 相同 |
+> | 焦木行者 | `mob_charwood_walker` | 12-07 | 照舊稿做，本檔是新版 |
+> | 灰泥爬行者 | `mob_mud_crawler` | 12-07 | 照舊稿做（無腳泥怪），本檔是八足新版 |
+> | 焦翅渡鴉 | `mob_raven` | 12-07 | 相同 |
+> | 焚村戰鬼 | `mini_pyre_ravager` | 12-07 | 照舊稿做（空手），本檔是新版 |
+> | 灰霧獵殺者 | `mini_fog_stalker` | 12-08 | 照舊稿做，本檔是新版 |
+> | 火山灰巨像 | `mini_ash_colossus` | 12-08 | 高度已同新版 5.2 m |
+> | 餘燼縱火祭司 | `mini_ember_priest` | 12-08 | 照舊稿做，本檔是新版 |
+> | 焦土領主・厄斯克 | `boss_esk` | 12-08 | 高度已同新版 5.2 m，三件（含巨劍）都做了 |
 >
 > 頭目的另掛武器 7-1 巨斧、8-1 彎刀、10-1 長杖**還沒做**（專案的頭目配方裡沒有武器件）。標「本檔是新版」的，**使用者 2026-12-12 決定沿用已做的模型，不重做**；本檔的新版 prompt 留著備查。
 
@@ -704,7 +704,7 @@ Design details:
 
 #### 2. 焦骨獵犬（`mob_cinder_hound`）— 四足 `quadruped_arachnid` 【Tripo】（已完成）
 
-> **（已完成）** 模型 `mob_charred_hound`（2026-12-07 完成，四足自動綁骨）。專案裡用美術 ID `mob_charred_hound`，遊戲 ID 是 `mob_cinder_hound`。
+> **（已完成）** 模型 `mob_cinder_hound`（2026-12-07 完成，四足自動綁骨）。
 
 > 存至：`art_source/ref3d/mob/mob_cinder_hound_sheet_v1.png`（四足清楚分開立姿，方便 Tripo `quadruped` 綁骨與 `video2rig` 首幀）。
 
@@ -728,7 +728,7 @@ Design details:
 
 #### 3. 餘燼投擲者（`mob_ember_thrower`）— 人形遠程 `humanoid` 【Tripo】（已完成）
 
-> **（已完成）** 模型 `mob_ember_hurler`（2026-12-07 完成）。專案美術 ID `mob_ember_hurler`，遊戲 ID `mob_ember_thrower`。
+> **（已完成）** 模型 `mob_ember_thrower`（2026-12-07 完成）。
 
 > 存至：`art_source/ref3d/mob/mob_ember_thrower_sheet_v1.png`（A-Pose 空手，投擲火石由投射物系統產生）。
 
@@ -752,7 +752,7 @@ Design details:
 
 #### 4. 焦木行者（`mob_charwood_walker`）— 巨型人形 `SK_GIANT`（2026-12-11 照 `monster.md` 改） 【Tripo】（已完成）
 
-> **（已完成）** 模型 `mob_charred_walker`（2026-12-07 完成，人形 VAT，放大 1.95 倍）。這隻是照專案 12-06 的舊提示詞做的；這段是 12-11 照 `monster.md` 改的新版，要照新版重做才生。
+> **（已完成）** 模型 `mob_charwood_walker`（2026-12-07 完成，人形 VAT；體型照 `data/monsters` 的高度 3.0 m 縮放）。這隻是照專案 12-06 的舊提示詞做的；這段是 12-11 照 `monster.md` 改的新版，要照新版重做才生。
 
 > 存至：`art_source/ref3d/mob/mob_charwood_walker_sheet_v1.png`。高 3.0 m、極寬壯；A-Pose 空手，拳頭要大（舉拳砸地的招式）。枝幹全部做粗，避免細枝。
 
@@ -777,7 +777,7 @@ Design details:
 
 #### 5. 灰泥爬行者（`mob_mud_crawler`）— 八足伏地爬行 `SK_CRAWL`（2026-12-11 照 `monster.md` 改） 【Tripo】（已完成）
 
-> **（已完成）** 模型 `mob_ash_crawler`（2026-12-07 完成）。這隻照舊提示詞做成無腳泥怪（`floating_slime`），和這段 12-11 的八足爬蟲新版不同；要照新版重做才生。
+> **（已完成）** 模型 `mob_mud_crawler`（2026-12-07 完成）。這隻照舊提示詞做成無腳泥怪（`floating_slime`），和這段 12-11 的八足爬蟲新版不同；要照新版重做才生。
 
 > 存至：`art_source/ref3d/mob/mob_mud_crawler_sheet_v1.png`。高 0.7 m、長 1.5 m；八隻腳清楚分開、貼地站，方便綁骨。死亡時腹部炸開是特效，模型做鼓脹的腹部即可。
 
@@ -802,7 +802,7 @@ Design details:
 
 #### 6. 焦翅渡鴉（`mob_raven`）— 飛禽 `winged` 【Tripo】（已完成）
 
-> **（已完成）** 模型 `mob_scorched_raven`（2026-12-07 完成，飛禽 VAT）。專案美術 ID `mob_scorched_raven`，遊戲 ID `mob_raven`。
+> **（已完成）** 模型 `mob_raven`（2026-12-07 完成，飛禽 VAT）。
 
 > 存至：`art_source/ref3d/mob/mob_raven_sheet_v1.png`（雙翼平展與身體分離，方便 Tripo `bird` 綁骨與免費飛行動畫）。
 
@@ -827,7 +827,7 @@ Design details:
 
 #### 7. 焚村戰鬼（`mini_pyre_ravager`）— 重裝人形頭目 `SK_HUM_H`（2026-12-11 照 `monster.md` 改） 【Tripo】（已完成）
 
-> **（已完成）** 模型 `mini_pyre_raider`（2026-12-07 完成，頭目骨架管線）。照舊提示詞做、空手，沒有另做巨斧；這段是 12-11 新版，要照新版重做才生。7-1 巨斧還沒做。
+> **（已完成）** 模型 `mini_pyre_ravager`（2026-12-07 完成，頭目骨架管線）。照舊提示詞做、空手，沒有另做巨斧；這段是 12-11 新版，要照新版重做才生。7-1 巨斧還沒做。
 
 > 存至：`art_source/ref3d/boss/mini_pyre_ravager_sheet_v1.png`。高 3.8 m、魁梧重裝；A-Pose 空手，3.5 m 燃焰巨戰斧另做（7-1），掛 `socket_hand_r`。
 
@@ -874,7 +874,7 @@ Design details:
 
 #### 8. 灰霧獵殺者（`mini_fog_stalker`）— 修長人形頭目 `SK_HUM_L`（2026-12-11 照 `monster.md` 改） 【Tripo】（已完成）
 
-> **（已完成）** 模型 `mini_ashmist_stalker`（2026-12-08 完成）。照舊提示詞做；這段是 12-11 新版，要照新版重做才生。8-1 彎刀還沒做。
+> **（已完成）** 模型 `mini_fog_stalker`（2026-12-08 完成）。照舊提示詞做；這段是 12-11 新版，要照新版重做才生。8-1 彎刀還沒做。
 
 > 存至：`art_source/ref3d/boss/mini_fog_stalker_sheet_v1.png`。高 3.4 m、極度修長；A-Pose 空手，2 m 鋸齒彎刀另做一把（8-1），左右手共用、反握。斗篷做成實心分片，飄動用骨架。
 
@@ -942,7 +942,7 @@ Design details:
 
 #### 10. 餘燼縱火祭司（`mini_ember_priest`）— 懸浮施法頭目 `SK_HUM_C`（2026-12-11 照 `monster.md` 改） 【Tripo】（已完成）
 
-> **（已完成）** 模型 `mini_cinder_priest`（2026-12-08 完成，3.8 m，長袍權重穩定）。照舊提示詞做；這段是 12-11 新版，要照新版重做才生。10-1 長杖還沒做。
+> **（已完成）** 模型 `mini_ember_priest`（2026-12-08 完成，長袍權重穩定；體型照 `data/monsters` 的高度 3.5 m 縮放）。照舊提示詞做；這段是 12-11 新版，要照新版重做才生。10-1 長杖還沒做。
 
 > 存至：`art_source/ref3d/boss/mini_ember_priest_sheet_v1.png`。高 3.5 m、懸浮高挑；鹿角骨冠的火焰用粒子，模型只做發光的冠緣。枯骨長杖另做（10-1），掛 `socket_hand_r`。
 
@@ -988,7 +988,7 @@ Design details:
 
 #### 11. 焦土領主・厄斯克（`boss_esk`）— 災主 `SK_GIANT`（2026-12-11 照 `monster.md` 改） 【Tripo 分件，大劍走 Blender】（已完成）
 
-> **（已完成）** 模型 `boss_scorch_lord_askr`（2026-12-08 完成，5.2 m 分件災主：主軀體＋角冠＋巨劍三件）。高度已和新版一致；王冠、黑甲和 6.0 m 大劍的新設計是否重做由你決定。
+> **（已完成）** 模型 `boss_esk`（2026-12-08 完成，5.2 m 分件災主：主軀體＋角冠＋巨劍三件）。高度已和新版一致；王冠、黑甲和 6.0 m 大劍的新設計是否重做由你決定。
 
 > **災主背景**：盤踞於灰燼邊疆盡頭、守護第 1 頁【盧恩殘頁】與【裂紋號角拓片】的焦土惡魔領主。`monster.md`：高 5.2 m（近玩家 3 倍高），頭戴熔鐵王冠、披裂焰黑甲，拖持 6.0 m 焦黑熔岩大劍，劍尖拖地刮出火花。
 > **分部件組裝**：3 個部件各自生成三視圖 → Blender 對齊 → 綁到同一骨架：
@@ -998,7 +998,7 @@ Design details:
 
 ##### 部件 11-A：主軀體與裂焰黑甲（`boss_esk_body_sheet_v1.png`） 【Tripo】（已完成）
 
-> **（已完成）** 已做成 `boss_scorch_lord_askr` 主軀體（舊稿「主軀體與基礎王鎧」）。
+> **（已完成）** 已做成 `boss_esk` 主軀體（舊稿「主軀體與基礎王鎧」）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -1018,7 +1018,7 @@ Design details:
 
 ##### 部件 11-B：熔鐵王冠與巨型肩甲（`boss_esk_crown_pauldrons_sheet_v1.png`） 【Tripo】（已完成）
 
-> **（已完成）** 已做成 `boss_scorch_lord_askr_crown`（舊稿「焦鐵角冠與巨型神火肩甲」）。
+> **（已完成）** 已做成 `boss_esk_crown`（舊稿「焦鐵角冠與巨型神火肩甲」）。
 
 > 生成時上傳 `boss_esk_body_sheet_v1.png` 當比例對齊依據。
 
