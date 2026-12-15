@@ -1,8 +1,8 @@
 {
-	"_doc": "平衡矩陣的 bot 設定（tools/balance_matrix.gd）。templates：每張地圖的進度範本（Base、Job 等級、裝備階級與品質）；profiles：六個流派（天賦依 talents 的順序一點一點加到目標等級，點數用完為止）。素質從職業的 default_attributes 起，升級得到的點依 attribute_weights 的比例分配。都是 bot 的設定，不是遊戲數值。",
+	"_doc": "平衡矩陣的 bot 設定（tools/balance_matrix.gd）。templates：每張地圖的進度範本（Base、Job 等級、裝備階級、品質與精煉 gear_refine）；profiles：六個流派（天賦依 talents 的順序一點一點加到目標等級，點數用完為止）。素質從職業的 default_attributes 起，升級得到的點依 attribute_weights 的比例分配。都是 bot 的設定，不是遊戲數值。",
 	"templates": {
-		"map_ashen_marches": {"base_level": 15, "job_level": 15, "gear_tier": 1, "gear_quality": 1},
-		"map_nidavellir_deeps": {"base_level": 25, "job_level": 35, "gear_tier": 2, "gear_quality": 1}
+		"map_ashen_marches": {"base_level": 10, "job_level": 10, "gear_tier": 1, "gear_quality": 1, "gear_refine": 4},
+		"map_nidavellir_deeps": {"base_level": 20, "job_level": 20, "gear_tier": 2, "gear_quality": 2, "gear_refine": 4}
 	},
 	"attribute_weights": {
 		"swordsman": {"str": 10, "vit": 14, "agi": 4},
@@ -50,7 +50,7 @@
 			"id": "sw_guard",
 			"class": "swordsman",
 			"gear": ["eq_broadsword", "eq_kite_shield", "eq_iron_helm", "eq_chain_mail", "eq_chain_greaves", "eq_iron_boots", "eq_amulet", "eq_arm_ring"],
-			"start_skill": "sw_shield_slam",
+			"start_skill": "sw_endure",
 			"preferred": ["sw_provoke", "sw_endure", "sw_shield_slam"],
 			"talents": [
 				["tal_sw_endure", 1], ["tal_sw_sturdy", 5], ["tal_sw_shield_wall", 3], ["tal_sw_mending", 2],

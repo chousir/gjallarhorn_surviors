@@ -85,9 +85,9 @@ func test_item_prices() -> void:
 	assert_eq(_trader.gear_silver(common), 20, "T1 普通 = 20 碎銀")
 	assert_eq(_trader.gear_marks(common), 0, "普通 0 印記")
 	assert_eq(_trader.gear_silver(rare), 78, "T2 稀有 +3：戰備值 (20 + 6) × 1.5 = 39 → 78")
-	assert_eq(_trader.gear_marks(rare), 4, "稀有每階 2 × 2 階（凍結快照）")
+	assert_eq(_trader.gear_marks(rare), 8, "稀有每階 4 × 2 階（凍結快照）")
 	assert_eq(_trader.gear_silver(legendary), 600, "T10 傳說 +10：戰備值 (100 + 20) × 2.5 = 300 → 600")
-	assert_eq(_trader.gear_marks(legendary), 80, "傳說每階 8 × 10 階（凍結快照）")
+	assert_eq(_trader.gear_marks(legendary), 120, "傳說每階 12 × 10 階（凍結快照）")
 	assert_eq(_trader.gear_silver(two_handed), 40, "佔用盾牌欄的武器戰備值 ×2 → 40")
 
 
@@ -240,16 +240,16 @@ func test_sell_updates_account() -> void:
 	selection.set_card(HOUND, 5)
 	selection.set_card(RAVAGER, 1)
 	var preview: Dictionary = _trader.totals(selection, account, hero, worn_by_others)
-	# 頭盔 12.5 × 2 = 25 碎銀、1 印記；護符 T2 史詩：戰備值 40 → 80 碎銀、8 印記；
+	# 頭盔 12.5 × 2 = 25 碎銀、0 印記；護符 T2 史詩：戰備值 40 → 80 碎銀、16 印記；
 	# 獵犬卡 2 張（標了 5 張，收藏只有 2）60 碎銀、4 印記；頭目卡 100 碎銀、6 印記。
 	assert_eq(preview[Trader.KEY_SILVER], 25 + 80 + 60 + 100, "碎銀合計（鎖定的、不存在的不算）")
-	assert_eq(preview[Trader.KEY_MARKS], 1 + 8 + 4 + 6, "印記合計")
+	assert_eq(preview[Trader.KEY_MARKS], 0 + 16 + 4 + 6, "印記合計")
 	assert_eq(preview[Trader.KEY_GEAR_COUNT], 2, "裝備 2 件")
 	assert_eq(preview[Trader.KEY_CARD_COUNT], 3, "卡片 3 張")
 	var summary: Dictionary = _trader.sell(selection, account, hero, worn_by_others)
 	assert_eq(summary[Trader.KEY_SILVER], preview[Trader.KEY_SILVER], "成交 = 預覽")
 	assert_eq(account["silver"], 5 + 265, "碎銀加上")
-	assert_eq(account["marks"], 1 + 19, "印記加上")
+	assert_eq(account["marks"], 1 + 26, "印記加上")
 	assert_true(GearLoadout.find(account, _uid(helm)).is_empty(), "頭盔從倉庫移除")
 	assert_true(GearLoadout.find(account, _uid(ring)).is_empty(), "護符從倉庫移除")
 	assert_false(GearLoadout.find(account, _uid(other_ring)).is_empty(), "別人穿著的還在")

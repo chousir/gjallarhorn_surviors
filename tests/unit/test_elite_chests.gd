@@ -35,6 +35,16 @@ func _chests() -> Dictionary:
 	return GameData.get_balance_section("chests")
 
 
+## 測試地圖的一般怪在種類表裡的索引（名單裡還有事件怪金袋侏儒，牠沒有菁英版）。
+func _normal_types() -> PackedInt32Array:
+	var types: PackedInt32Array = []
+	var roster: Array[Dictionary] = GameData.map_monsters("map_test_arena")
+	for index: int in roster.size():
+		if str(roster[index].get("rank", "normal")) == "normal":
+			types.append(index)
+	return types
+
+
 ## 在玩家旁邊放一隻只剩 1 HP 的怪，走到牠被普攻打死為止。回傳牠死亡時的位置。
 func _kill_next_to_player(battle: Battle, type_index: int) -> Vector2:
 	var index: int = battle.enemies.spawn(type_index, battle.motor.position + Vector2(1.6, 0.0))
@@ -62,16 +72,18 @@ func test_elite_variants_scale_base_types() -> void:
 		GameData.map_monsters("map_test_arena"), config
 	)
 	var base_count: int = GameData.map_monsters("map_test_arena").size()
-	assert_eq(roster.size(), base_count * 2, "每種一般怪各多一個菁英版")
+	var normals: PackedInt32Array = _normal_types()
+	assert_eq(roster.size(), base_count + normals.size(), "每種一般怪各多一個菁英版")
 	var map: ArenaMap = ArenaMap.from_layout(GameData.get_map("map_test_arena").get("layout", {}))
 	var enemies: EnemyManager = EnemyManager.new(
 		map, roster, GameData.get_balance_section("enemies")
 	)
-	for base: int in base_count:
+	for order: int in normals.size():
+		var base: int = normals[order]
 		var data: Dictionary = GameData.map_monsters("map_test_arena")[base]
 		assert_eq(roster[base], data, "原本的種類排在前面、內容不變")
 		var elite: int = enemies.type_elite[base]
-		assert_eq(elite, base_count + base, "%s 的菁英版索引" % data["id"])
+		assert_eq(elite, base_count + order, "%s 的菁英版索引" % data["id"])
 		assert_eq(enemies.type_ids[elite], str(data["id"]) + "_elite", "ID")
 		assert_eq(enemies.type_rank[elite], EnemyManager.RANK_ELITE, "階級是菁英")
 		assert_eq(enemies.type_rank[base], EnemyManager.RANK_NORMAL, "原本的仍是一般")
@@ -208,9 +220,9 @@ func test_elite_death_drops_chest_where_it_died() -> void:
 
 func test_normal_death_drops_no_chest() -> void:
 	var battle: Battle = _battle()
-	for type_index: int in GameData.map_monsters("map_test_arena").size():
+	for type_index: int in _normal_types():
 		_kill_next_to_player(battle, type_index)
-	assert_eq(battle.run.kills, GameData.map_monsters("map_test_arena").size(), "三種一般怪各打死一隻")
+	assert_eq(battle.run.kills, 3, "三種一般怪各打死一隻")
 	assert_eq(battle.chests.count(), 0, "一般怪不掉寶箱")
 	assert_eq(battle.chests.dropped_total, 0, "累計 0")
 

@@ -78,6 +78,7 @@ func test_difficulty_scales_monster_types() -> void:
 	settings.set_position(DifficultySettings.ENEMY_DAMAGE, 1.0)
 	settings.set_position(DifficultySettings.ENEMY_SPEED, 1.0)
 	var hard: Battle = _make(settings)
+	var speed_curve: Dictionary = GameData.get_balance_section("curves")["enemy_speed"]
 	for type_index: int in plain.enemies.type_ids.size():
 		var label: String = plain.enemies.type_ids[type_index]
 		assert_almost_eq(
@@ -94,9 +95,9 @@ func test_difficulty_scales_monster_types() -> void:
 		)
 		assert_almost_eq(
 			hard.enemies.type_speed[type_index],
-			plain.enemies.type_speed[type_index] * 1.5,
+			Curves.apply(speed_curve, plain.enemies.type_speed[type_index] * 1.5),
 			1e-4,
-			"%s 移速 ×1.5" % label
+			"%s 移速 ×1.5，再過移速上限曲線" % label
 		)
 	assert_almost_eq(hard.director.damage_scale, 1.5, 1e-6, "頭目範圍與投射物的傷害 ×1.5")
 

@@ -68,6 +68,9 @@ var rng: Rng = Rng.new(0)
 var total_hits: int = 0
 var total_triggered: int = 0
 var paused: bool = false
+## 投射物查物件用的格子（CELL 公尺）：格 → 身體外 CELL_MARGIN 內碰得到這一格的物件（不拿掉消失的）。
+## ProjectileManager 每顆先直接查這裡，絕大多數的格子沒有物件，省下一次函式呼叫。
+var cells: Dictionary[Vector2i, PackedInt32Array] = {}
 
 var _config: Dictionary = {}
 ## 這一步已經算過的（物件, 來源）。
@@ -75,8 +78,6 @@ var _struck: Dictionary[String, bool] = {}
 var _max_body: float = 0.0
 ## 玩家 ACTIVE_RANGE 公尺內的物件（每次 step 重算，新放的直接加入）：命中檢查只看這些。
 var _near: PackedInt32Array = []
-## 投射物查物件用的格子（CELL 公尺）：格 → 身體外 CELL_MARGIN 內碰得到這一格的物件（不拿掉消失的）。
-var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 ## 地圖與可達格、軌道（place 記下來，補充時用）。
 var _map: ArenaMap = null
 var _reached: PackedByteArray = []
@@ -250,9 +251,9 @@ func _add(point: Vector2, type: int) -> void:
 	for x: int in range(low.x, high.x + 1):
 		for y: int in range(low.y, high.y + 1):
 			var cell: Vector2i = Vector2i(x, y)
-			var members: PackedInt32Array = _cells.get(cell, PackedInt32Array())
+			var members: PackedInt32Array = cells.get(cell, PackedInt32Array())
 			members.append(positions.size() - 1)
-			_cells[cell] = members
+			cells[cell] = members
 
 
 ## 物件數（含消失的）。
@@ -368,9 +369,9 @@ func hit_entering(from: Vector2, to: Vector2, radius: float, source: String) -> 
 	var candidates: PackedInt32Array = _near
 	if absf(to.x - from.x) + absf(to.y - from.y) + radius <= CELL_MARGIN:
 		var cell: Vector2i = Vector2i((from / CELL).floor())
-		if not _cells.has(cell):
+		if not cells.has(cell):
 			return
-		candidates = _cells[cell]
+		candidates = cells[cell]
 	for k: int in candidates:
 		if not is_live(k):
 			continue
@@ -487,6 +488,8 @@ func _monster_hits(battle: Battle) -> void:
 		for k: int in _near:
 			if is_live(k) and hazard.touches(positions[k], type_body[types[k]]):
 				strike(k, "%s#%d" % [SOURCE_MONSTER, h])
+	if _near.is_empty():
+		return
 	# 衝刺中的怪很少：先挑出來再對物件查距離。
 	var enemies: EnemyManager = battle.enemies
 	var phases: PackedInt32Array = enemies.abilities.phases

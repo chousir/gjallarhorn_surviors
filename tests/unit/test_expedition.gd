@@ -48,7 +48,7 @@ func test_formula_vectors() -> void:
 	assert_eq(CharacterProgress.job_xp_to_next(0, _config), 100, "平衡區段的 Job 曲線")
 	var gained: Dictionary = CharacterProgress.rewards(5136.0, true, _config)
 	assert_eq(int(gained[CharacterProgress.KEY_BASE_XP]), 2247, "結算 Base 經驗")
-	assert_eq(int(gained[CharacterProgress.KEY_JOB_XP]), 2247, "結算 Job 經驗（reward_job_ratio 1.0）")
+	assert_eq(int(gained[CharacterProgress.KEY_JOB_XP]), 2584, "結算 Job 經驗（reward_job_ratio 1.15）")
 
 
 ## 地圖的結算倍率（M-36）：乘在 floor 裡面；Job = floor(Base × 1.15)。現行資料：灰燼 1.0、礦坑 1.6、試煉場 1。
@@ -344,7 +344,7 @@ func test_session_settlement_saves() -> void:
 	assert_false(bool(again[Session.KEY_FIRST_CLEAR]), "第二次不是首次")
 	var died: Dictionary = Session.settle_expedition(100.0, false, DEEPS)
 	assert_false(bool(died[Session.KEY_FIRST_CLEAR]), "陣亡不算通關")
-	assert_eq(int(died[CharacterProgress.KEY_BASE_XP]), 35, "陣亡也有經驗（S1.1-03）")
+	assert_eq(int(died[CharacterProgress.KEY_BASE_XP]), 56, "陣亡也有經驗（S1.1-03）；礦坑的結算倍率 1.6")
 	assert_eq(SaveManager.account()["cleared_maps"], [ASHEN], "陣亡不記通關")
 	assert_eq(int(died[Session.KEY_HOME_SILVER]), 0, "沒有帶回碎銀")
 	var silver_before: int = int(SaveManager.account().get("silver", 0))

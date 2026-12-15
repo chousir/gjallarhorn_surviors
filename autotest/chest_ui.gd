@@ -215,9 +215,10 @@ func _real_drops() -> void:
 	_battle.draft_enabled = false
 	var silver: float = _battle.silver
 	var dropped: int = _battle.silver_pickups.total_dropped
+	var grunt: int = _battle.enemies.type_index_of("mob_test_grunt")
 	for k: int in 4:
 		var angle: float = TAU * k / 4.0
-		_battle.enemies.spawn(0, _player() + Vector2.from_angle(angle) * 1.6)
+		_battle.enemies.spawn(grunt, _player() + Vector2.from_angle(angle) * 1.6)
 	var drawn: int = 0
 	var kills: int = _battle.run.kills
 	var start: float = _battle.run.elapsed

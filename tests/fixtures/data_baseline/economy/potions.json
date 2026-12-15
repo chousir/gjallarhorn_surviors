@@ -1,5 +1,5 @@
 {
-	"_doc": "局內的限時藥水（SX-31）。菁英與頭目掉落，撿到立刻生效、顯示在增益列、不佔道具欄；同種再撿重新計時、不疊加。diminish 開時數值先過 curves.by_source.potion。",
+	"_doc": "局內的限時藥水（SX-31）。菁英與頭目掉落（災主不掉，M-32），撿到立刻生效、顯示在增益列、不佔道具欄；同種再撿重新計時、不疊加。diminish 開時數值先過 curves.by_source.potion。",
 	"potions": [
 		{"id": "pot_discovery", "name": "洞察藥水", "stat": "discovery", "value": 0.5, "duration": 60.0, "diminish": false},
 		{"id": "pot_xp", "name": "歷練藥水", "stat": "xp_gain", "value": 0.5, "duration": 60.0, "diminish": false},
@@ -7,7 +7,7 @@
 	],
 	"balance": {
 		"potion_drops": {
-			"chance": {"elite": 0.1, "miniboss": 0.5, "boss": 1.0},
+			"chance": {"elite": 0.1, "miniboss": 0.5, "boss": 0.0},
 			"capacity": 8,
 			"magnet_radius": 2.5,
 			"collect_radius": 1.0,

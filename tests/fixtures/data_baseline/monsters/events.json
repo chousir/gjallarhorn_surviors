@@ -1,0 +1,22 @@
+{
+	"mobs": [
+		{
+			"id": "evt_greed_gnome",
+			"level": 1,
+			"name": "逃竄金袋侏儒",
+			"race": "human",
+			"rank": "elite",
+			"element": "neutral",
+			"move": "flee",
+			"max_hp": 5.0,
+			"move_speed": 6.5,
+			"radius": 0.45,
+			"height": 1.3,
+			"contact_damage": 0.0,
+			"spawn_weight": 0.0,
+			"greybox_color": "e0b02a",
+			"xp": 0.0,
+			"traits": ["unstoppable", "hit_count"]
+		}
+	]
+}

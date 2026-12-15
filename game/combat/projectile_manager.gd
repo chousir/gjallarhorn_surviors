@@ -204,6 +204,11 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 		return
 	var near: PackedByteArray = _map.obstacle_near_cells()
 	var size: Vector2i = _map.grid_size()
+	var prop_cells: Dictionary[Vector2i, PackedInt32Array] = {}
+	if interactables != null:
+		prop_cells = interactables.cells
+	var origin: Vector2 = _map.bounds.position
+	var cell_size: float = _map.cell_size
 	var i: int = 0
 	while i < count:
 		if homing_uids[i] > 0:
@@ -214,7 +219,14 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 		var chance: float = pierce_chances[i]
 		var target: int = EnemyManager.NONE
 		# 場地互動物件：飛進物件身體的那一步算一下，不擋下、不消耗投射物。
-		if interactables != null:
+		# 這一步飛得短（比格子的餘裕小）而且起點那一格附近沒有物件：不必查。
+		if (
+			interactables != null
+			and (
+				prop_cells.has(Vector2i((from / MapInteractables.CELL).floor()))
+				or absf(to.x - from.x) + absf(to.y - from.y) + radius > MapInteractables.CELL_MARGIN
+			)
+		):
 			interactables.hit_entering(from, to, radius, sources[i])
 		# 穿過一隻之後還在牠身體裡：必定穿透用完的那幾顆也要跳過記住的怪。
 		if chance > 0.0 or sure_pierces[i] > 0 or pierced_counts[i] > 0:
@@ -245,7 +257,17 @@ func step(delta: float, enemies: EnemyManager, hit_log: HitLog) -> void:
 				if uid == homing_uids[i]:
 					homing_uids[i] = 0
 		if not gone:
-			if _maybe_blocked(near, size, to) and not _map.segment_clear_indexed(from, to, radius):
+			# 終點那一格附近沒有障礙物或地圖邊界就不必查線段（同 ArenaMap.cell_of，展開省下每顆三次函式呼叫）。
+			# 索引的範圍（最大怪物半徑 + 一格）遠大於一步的移動距離加半徑，只看終點就夠；地圖外的點落在邊緣格，
+			# 邊緣格一律算「附近有邊界」。沒有建立索引時一律要查。
+			var local: Vector2 = (to - origin) / cell_size
+			var cell: int = (
+				clampi(int(local.y), 0, size.y - 1) * size.x + clampi(int(local.x), 0, size.x - 1)
+			)
+			if (
+				(near.is_empty() or near[cell] != 0)
+				and not _map.segment_clear_indexed(from, to, radius)
+			):
 				gone = true
 			else:
 				lifetimes[i] -= delta
@@ -304,16 +326,6 @@ func _steer(i: int, delta: float, enemies: EnemyManager) -> void:
 		)
 	var limit: float = rate * delta
 	velocities[i] = velocity.rotated(clampf(wanted, -limit, limit))
-
-
-## 終點所在的格附近有沒有障礙物或地圖邊界（沒有建立障礙物索引時一律當作有）。
-## 索引的範圍（最大怪物半徑 + 一格，由 EnemyManager 建立）遠大於投射物一幀的移動距離加半徑，
-## 只看終點就夠。地圖外的點會落在邊緣格，邊緣格一律標記為「附近有邊界」。
-func _maybe_blocked(near: PackedByteArray, size: Vector2i, point: Vector2) -> bool:
-	if near.is_empty():
-		return true
-	var cell: Vector2i = _map.cell_of(point)
-	return near[cell.y * size.x + cell.x] != 0
 
 
 func _remove(index: int) -> void:

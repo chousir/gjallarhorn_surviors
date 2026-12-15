@@ -9,6 +9,86 @@
 		"mob_mud_crawler",
 		"mob_raven"
 	],
+	"interactables": [
+		{
+			"id": "ia_sulfur_vent",
+			"name": "硫磺燃氣裂口",
+			"kind": "hazard_prop",
+			"lifecycle": "respawn",
+			"respawn_sec": 40.0,
+			"spawn_count": [6, 8],
+			"hit_count": 2,
+			"telegraph_sec": 0.4,
+			"radius": 4.0,
+			"body_radius": 0.8,
+			"chain_trigger": false,
+			"greybox_color": "d9c23a",
+			"enemy_effect": {
+				"max_hp_ratio": 0.15,
+				"boss_max_hp_ratio": 0.03,
+				"element": "fire",
+				"burn_stacks": 5,
+				"knockback": 3.5
+			},
+			"player_effect": {
+				"max_hp_ratio": 0.08,
+				"status": "burn",
+				"status_time": 2.0
+			}
+		},
+		{
+			"id": "ia_powder_keg",
+			"name": "廢棄火藥桶",
+			"kind": "hazard_prop",
+			"lifecycle": "one_shot",
+			"spawn_count": [10, 14],
+			"cluster": [2, 3],
+			"hit_count": 2,
+			"telegraph_sec": 0.4,
+			"radius": 3.8,
+			"body_radius": 0.5,
+			"chain_trigger": true,
+			"greybox_color": "8a3b22",
+			"enemy_effect": {
+				"max_hp_ratio": 0.15,
+				"boss_max_hp_ratio": 0.03,
+				"element": "fire",
+				"burn_stacks": 5,
+				"knockback": 3.5
+			},
+			"player_effect": {
+				"max_hp_ratio": 0.08,
+				"status": "burn",
+				"status_time": 2.0
+			}
+		},
+		{
+			"id": "ia_scorched_crate",
+			"name": "焦黑補給木箱",
+			"kind": "breakable_loot",
+			"lifecycle": "one_shot",
+			"spawn_count": [8, 10],
+			"hit_count": 1,
+			"telegraph_sec": 0.0,
+			"radius": 0.9,
+			"body_radius": 0.45,
+			"chain_trigger": false,
+			"greybox_color": "4a3526"
+		},
+		{
+			"id": "ia_ration_barrel",
+			"name": "裂開的軍糧桶",
+			"kind": "breakable_loot",
+			"lifecycle": "one_shot",
+			"spawn_count": [8, 10],
+			"hit_count": 1,
+			"telegraph_sec": 0.0,
+			"radius": 0.9,
+			"body_radius": 0.45,
+			"chain_trigger": false,
+			"greybox_color": "8b6a3c"
+		}
+	],
 	"hazards": {
 		"fog_patches": {
 			"first_time": 180.0,

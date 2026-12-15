@@ -10,6 +10,7 @@ const EPSILON: float = 0.0001
 const MINER: String = "card_mob_dvergr_miner"
 const RAVEN: String = "card_mob_raven"
 const ANY_SLOT: String = "card_mob_t_any_slot"
+const GRUNT: String = "mob_test_grunt"
 
 var _catalog: GearCatalog
 var _cards: CardCatalog
@@ -362,10 +363,11 @@ func test_damage_vs_target_in_battle() -> void:
 		battle.roster.size() * ElementIds.COUNT,
 		"每個屬性 × 每種怪一個倍率"
 	)
-	var index: int = battle.enemies.spawn(0, Vector2(3.0, 3.0))
+	var grunt: int = battle.enemies.type_index_of(GRUNT)
+	var index: int = battle.enemies.spawn(grunt, Vector2(3.0, 3.0))
 	assert_true(battle.hits.strike(battle.enemies, index, 10.0, "mg_basic"), "命中")
-	assert_eq(str(battle.roster[0].get("race", "")), "human", "前提：測試怪是人類型")
-	assert_eq(str(battle.roster[0].get("rank", "normal")), "normal", "前提：一般怪")
+	assert_eq(str(battle.roster[grunt].get("race", "")), "human", "前提：測試怪是人類型")
+	assert_eq(str(battle.roster[grunt].get("rank", "normal")), "normal", "前提：一般怪")
 	assert_almost_eq(battle.hits.amounts[0], 10.0 * 1.25, EPSILON, "種族與階級的加成相加")
 	battle.stats.block.remove_by_source_prefix(CardSockets.SOURCE_PREFIX)
 	battle.refresh_stats()
@@ -380,7 +382,8 @@ func test_kill_heal_in_battle() -> void:
 	battle.refresh_stats()
 	battle.run.hp = battle.run.max_hp - 10.0
 	for k: int in 3:
-		var index: int = battle.enemies.spawn(0, Vector2(3.0 + k, 3.0))
+		var grunt: int = battle.enemies.type_index_of(GRUNT)
+		var index: int = battle.enemies.spawn(grunt, Vector2(3.0 + k, 3.0))
 		battle.hits.strike(battle.enemies, index, 99999.0, "sw_basic")
 	battle._resolve_hits()
 	assert_eq(battle.run.kills, 3, "擊殺 3 隻")

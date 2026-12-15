@@ -1,7 +1,6 @@
 extends "res://tests/fixtures/baseline_test.gd"
-## 整局驗收：RunBot 帶練過的角色（灰燼原野的進度範本：Base 15／Job 15／Tier 1 優良一整套，
-## 審稿第 48 項 2026-11-27 定案）在灰燼原野、預設難度、正式遊玩的設定（三選一、寶箱、烤肉、神祇）
-## 下玩一局，headless、固定種子與 delta。兩個職業都要打倒災主，而且升級速度在範圍內。
+## 整局驗收：RunBot 帶練過的角色（灰燼原野的進度範本：Base 10／Job 10／Tier 1 優良 +4 一整套）
+## 在灰燼原野、預設難度、正式遊玩的設定（三選一、寶箱、烤肉、神祇）下玩一局，headless、固定種子與 delta。兩個職業都要打倒災主，而且升級速度在範圍內。
 ## 角色由 tools/balance_profile.gd 照凍結的 tests/fixtures/balance_profiles.json 建（和平衡矩陣同一條路）；
 ## 流派選起手技能等於職業預設的那一個（劍士狂擊、魔法師火矢）。
 ## bot 對種子很敏感；改了戰鬥數值或 bot 之後這裡翻盤，先用 tools/balance_matrix.gd 掃多個種子。
@@ -14,7 +13,8 @@ const PROFILES: Dictionary[String, String] = {"swordsman": "sw_weapon", "mage": 
 const SEED: int = 2
 ## 打倒災主後的上限：災主登場後再玩這麼多秒。
 const AFTER_CALAMITY: float = 300.0
-const LV5_RANGE: Vector2 = Vector2(40.0, 80.0)
+## 開局的火盆菁英直升 2 級（M-47.2），bot 在前 35 秒點兩座，Lv.5 比經驗曲線的目標（1:10）早。
+const LV5_RANGE: Vector2 = Vector2(25.0, 60.0)
 const CALAMITY_LEVEL_RANGE: Vector2i = Vector2i(26, 36)
 
 

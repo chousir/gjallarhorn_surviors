@@ -89,12 +89,14 @@ func run() -> void:
 
 
 ## 災主以外還活著的怪（含頭目與災主的召喚物）。
+## 活著的一般怪與菁英。金袋侏儒不算：災主登場時牠照規則直接離場。
 func _alive_non_boss() -> int:
 	var alive: int = 0
 	for index: int in _battle.enemies.count:
 		if (
 			_battle.enemies.is_alive(index)
 			and _battle.enemies.type_rank[_battle.enemies.types[index]] < EnemyManager.RANK_BOSS
+			and _battle.enemies.uids[index] != _battle.director.events.gnomes.uid
 		):
 			alive += 1
 	return alive

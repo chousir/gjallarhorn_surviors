@@ -394,8 +394,8 @@ func test_affix_consumers_in_battle() -> void:
 	assert_almost_eq(bolt.multiplier(), multiplier, EPSILON)
 
 
-## 礦坑的建議戰備值（M-34）：初始裝備遠低於建議值；第一張地圖掉得到的最高階、稀有品質（藍）+4 穿滿全身
-## 就達到（範本角色「礦坑 T2 藍 +4」的前身）。
+## 礦坑的建議戰備值（M-34）：初始裝備遠低於建議值；第一張地圖掉得到的最高階、稀有品質（藍）+6 穿滿全身
+## 就達到（建議值的算法：全藍裝 +6、未插卡）。
 func test_second_map_recommended_gs_reachable() -> void:
 	var maps: MapCatalog = MapCatalog.from_data(GameData.expeditions)
 	var need: int = maps.recommended_gs(1)
@@ -415,14 +415,14 @@ func test_second_map_recommended_gs_reachable() -> void:
 				var item: Dictionary = _generator.generate(
 					bases[0], top_tier, GearItem.QUALITY_RARE, class_id, rng
 				)
-				item[GearItem.KEY_REFINE] = 4
+				item[GearItem.KEY_REFINE] = 6
 				var target: String = GearSlots.equip_slots_for(slot_type)[k]
 				GearLoadout.equip(account, hero, _store(account, item), _catalog, {}, target)
 		var score: int = floori(GearLoadout.gear_score(account, hero, _catalog) + EPSILON)
 		gut.p(
-			"%s：初始 %.0f → Tier %d 稀有 +4 穿滿 %d（建議 %d）" % [class_id, starter, top_tier, score, need]
+			"%s：初始 %.0f → Tier %d 稀有 +6 穿滿 %d（建議 %d）" % [class_id, starter, top_tier, score, need]
 		)
-		assert_gte(score, need, "%s：Tier %d 稀有 +4 穿滿 %d" % [class_id, top_tier, score])
+		assert_gte(score, need, "%s：Tier %d 稀有 +6 穿滿 %d" % [class_id, top_tier, score])
 		assert_true(
 			bool(maps.status(1, score, [], {})[MapCatalog.KEY_GS_OK]), "%s：達到建議值" % class_id
 		)

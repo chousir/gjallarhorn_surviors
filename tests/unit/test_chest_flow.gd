@@ -210,7 +210,8 @@ func test_level_up_and_chest_in_same_step() -> void:
 
 func test_kill_drops_silver() -> void:
 	var battle: Battle = _battle()
-	battle.enemies.spawn(0, battle.motor.position + Vector2(1.5, 0.0))
+	var grunt: int = battle.enemies.type_index_of("mob_test_grunt")
+	battle.enemies.spawn(grunt, battle.motor.position + Vector2(1.5, 0.0))
 	var steps: int = 0
 	while battle.run.kills == 0 and steps < 400:
 		battle.step(0.05, ViewFrame.from_rect(VIEW))

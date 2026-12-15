@@ -72,7 +72,7 @@ func test_levels_from_balance() -> void:
 	var config: Dictionary = GameData.get_balance_section("privileges")
 	var privileges: DraftPrivileges = DraftPrivileges.new(config)
 	var expected_max: Dictionary = {
-		"reroll_all": 5, "reroll_card": 10, "banish": 4, "focus": 2, "swap_god": 1
+		"reroll_all": 5, "reroll_card": 10, "banish": 5, "focus": 3, "swap_god": 2
 	}
 	var expected_initial: Dictionary = {
 		"reroll_all": 1, "reroll_card": 2, "banish": 1, "focus": 0, "swap_god": 0
@@ -83,9 +83,9 @@ func test_levels_from_balance() -> void:
 		assert_eq(privileges.levels[id], expected_initial[id], "%s 的初始等級（第 18 節）" % id)
 		assert_eq(privileges.uses(id), expected_initial[id], "本局次數 = 等級")
 	privileges.set_level(DraftPrivileges.FOCUS, 9)
-	assert_eq(privileges.uses(DraftPrivileges.FOCUS), 2, "等級夾在上限")
-	assert_true(privileges.spend(DraftPrivileges.FOCUS), "用一次")
-	assert_true(privileges.spend(DraftPrivileges.FOCUS), "再用一次")
+	assert_eq(privileges.uses(DraftPrivileges.FOCUS), 3, "等級夾在上限")
+	for k: int in 3:
+		assert_true(privileges.spend(DraftPrivileges.FOCUS), "用第 %d 次" % (k + 1))
 	assert_false(privileges.spend(DraftPrivileges.FOCUS), "沒有次數了")
 	assert_eq(privileges.uses(DraftPrivileges.FOCUS), 0, "不會變負數")
 

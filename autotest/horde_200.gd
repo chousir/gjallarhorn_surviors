@@ -110,8 +110,12 @@ func _spawn_and_check_offscreen(count: int) -> void:
 		):
 			_tracked.append(index)
 			_trail_points.append(Vector2.INF)
-	# 只看一般怪：菁英版的種類（EliteRoster）不由一般的生成產生。
-	for type_index: int in GameData.map_monsters("map_test_arena").size():
+	# 只看一般怪：菁英版的種類（EliteRoster）與事件怪不由一般的生成產生。
+	for type_index: int in _enemies.type_ids.size():
+		if not _enemies.type_ids[type_index].begins_with("mob_test_"):
+			continue
+		if _enemies.type_rank[type_index] != EnemyManager.RANK_NORMAL:
+			continue
 		check(per_type[type_index] > 0, "有生成 %s" % _enemies.type_ids[type_index])
 	check(_tracked.size() > 0, "有怪從長牆的正右方出發（追蹤 %d 隻）" % _tracked.size())
 	print("[horde_200] 生成 %d 隻，各種類：%s" % [count, per_type])

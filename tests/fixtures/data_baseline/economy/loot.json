@@ -36,7 +36,7 @@
 			"heal_min": 30.0,
 			"drop_chance": 0.015,
 			"pity_time": 45.0,
-			"rank_drops": {"elite": 1, "miniboss": 1, "boss": 2},
+			"rank_drops": {"elite": 1, "miniboss": 1, "boss": 0},
 			"drop_spread": 0.7,
 			"capacity": 32,
 			"magnet_radius": 1.5,

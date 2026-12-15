@@ -18,6 +18,9 @@ var _bodies: Array[MeshInstance3D] = []
 var _materials: Array[StandardMaterial3D] = []
 var _colors: Array[Color] = []
 var _warnings: Array[MeshInstance3D] = []
+## 充能底座共用的半透明材質，一直留著：沒有材質使用時 Godot 會釋放那份 shader，下一次切成半透明就要
+## 當場重新編譯（一幀多 25 ms 以上），所以換材質、不切換 transparency。
+var _charge_material: StandardMaterial3D
 ## 上一次畫的狀態（−1 = 還沒畫、藏起來）：完好的物件不會動，畫過就跳過。
 var _drawn: PackedInt32Array = []
 var _clock: float = 0.0
@@ -25,6 +28,16 @@ var _clock: float = 0.0
 
 func setup(props: MapInteractables) -> void:
 	_props = props
+	_charge_material = StandardMaterial3D.new()
+	_charge_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_charge_material.albedo_color = CHARGE_COLOR
+	# 第一次用到才會編譯 shader：先掛在一個藏起來的節點上，讓它落在載入時。
+	var keeper: MeshInstance3D = MeshInstance3D.new()
+	keeper.name = "ChargeShaderKeeper"
+	keeper.mesh = CylinderMesh.new()
+	keeper.material_override = _charge_material
+	keeper.visible = false
+	add_child(keeper)
 	_grow()
 
 
@@ -80,7 +93,12 @@ func sync(delta: float) -> void:
 	_clock += delta
 	if _bodies.size() < _props.count():
 		_grow()
+	var states: PackedInt32Array = _props.states
+	var paused: bool = _props.paused
 	for k: int in _bodies.size():
+		# 完好而且畫過的不會動，大部分的物件都在這裡跳過。
+		if states[k] == MapInteractables.STATE_IDLE and _drawn[k] == states[k] and not paused:
+			continue
 		_sync_one(k)
 
 
@@ -108,15 +126,14 @@ func _sync_one(k: int) -> void:
 		var progress: float = clampf(1.0 - _props.timers[k] / total, 0.0, 1.0)
 		body.scale = Vector3(1.0, BASE_HEIGHT / height, 1.0)
 		body.position = ground + Vector3(0.0, BASE_HEIGHT * 0.5, 0.0)
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.albedo_color = CHARGE_COLOR
+		body.material_override = _charge_material
 		warning.visible = true
 		warning.scale = Vector3(progress, 1.0, progress)
 		warning.position = ground + Vector3(0.0, GROUND_HEIGHT, 0.0)
 		(warning.material_override as StandardMaterial3D).albedo_color = CHARGE_COLOR
 		return
 	var swell: float = 1.0
-	material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	body.material_override = material
 	material.albedo_color = _colors[k]
 	if state == MapInteractables.STATE_ARMED:
 		var flash: float = 0.5 + 0.5 * sin(_clock * FLASH_RATE)

@@ -54,6 +54,7 @@
 - 要測「空白鍵和介面確認（`ui_accept`）會不會衝突」時，按鍵事件的 `keycode` 與 `physical_keycode` 都要設（`tap_action` 複製的登記事件只有 physical，對不到 `ui_accept` 用 keycode 登記的空白鍵）；`Input.parse_input_event` 的事件下一幀開頭才送出，按下後至少等一幀再檢查（`dodge_input._key`）。
 - **主城**：站到 NPC 前 `_hub.motor.position = _hub.layout.npc_front(索引, 1.4)` 再 `tap_action(&"interact")`。
 - 暫停是 `Arena` 不推進戰鬥（不是 `get_tree().paused`），`wait_seconds` 照樣會等。時段與天氣每局隨機，要固定就 `arena.set_ambience("noon", "clear")`。
+- **執行中切換材質的 `transparency`、`shading_mode` 會卡**：`StandardMaterial3D` 的某種 shader 沒有材質在用時會被釋放，下次切過去要當場重新編譯（25 ms 以上，每次都會，不只第一次）。改成備一份常駐的材質、換 `material_override`，並在載入時掛到一個藏起來的節點（`InteractableView._charge_material`）。`stress_600` 的 `worst_frames` 裡「幀長 30 ms、邏輯只有 6 ms」就是這種，不要當成雜訊。
 - 效能比較：同一時段交替跑改動前後（另一個 worktree 或 `git stash`），不要只拿舊報告比；垂直同步要關；HUD 加每幀邏輯時用 `stress_600` 前後對照。
 - 跑過 `tools/sync_strings.gd` 之後，情境要先 `--import`（或 `check.ps1`）才讀得到新的翻譯鍵；否則 `tr()` 回傳鍵本身。
 - 要給測試怪加特性（`fog_veil` 這類在 `EnemyManager`、`EnemyView` 建立時讀的）：載入場景**之前**改 `GameData.monsters` 裡那一筆（見 `boss_mechanics._add_fog_veil`）；載入後才改 `battle.roster` 只換得到招式表。

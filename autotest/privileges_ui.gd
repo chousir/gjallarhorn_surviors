@@ -1,6 +1,6 @@
 extends AutoTestScenario
 ## privileges_ui：抽選特權的介面（S1.6-08、SV-08）。等級由除錯面板設定。
-## 0. 按 F1 打開除錯面板，在「抽選特權等級」的欄位輸入：專注 2、變換神祇 9（欄位夾在上限 1）；面板在畫面內（截圖）。
+## 0. 按 F1 打開除錯面板，在「抽選特權等級」的欄位輸入：專注 2、變換神祇 9（欄位夾在上限 2）再改成 1；面板在畫面內（截圖）。
 ## 1. 升級：每張卡下方「重抽」「專注」「放逐」與剩餘次數，卡片組下方「重抽全部」（截圖）。
 ## 2. 滑鼠點第一張卡下方的「專注」：介面不關閉（沒有選到卡）、卡上標示 ×3、次數 −1（截圖）。
 ## 3. 點第二張的「重抽」、第三張的「放逐」、再點「重抽全部」：每次面板上的卡都和 Battle 目前的卡一致，
@@ -58,7 +58,9 @@ func _debug_panel() -> void:
 	boxes[DraftPrivileges.BANISH].value = 2
 	await wait_frames(2)
 	check_equal(_battle.privileges.uses(DraftPrivileges.FOCUS), 2, "欄位設專注 2：本局 2 次")
-	check_equal(int(boxes[DraftPrivileges.SWAP_GOD].value), 1, "變換神祇輸入 9，欄位夾在上限 1")
+	check_equal(int(boxes[DraftPrivileges.SWAP_GOD].value), 2, "變換神祇輸入 9，欄位夾在上限 2")
+	boxes[DraftPrivileges.SWAP_GOD].value = 1
+	await wait_frames(2)
 	check_equal(_battle.privileges.uses(DraftPrivileges.SWAP_GOD), 1, "變換神祇 1 次")
 	check_equal(_battle.privileges.uses(DraftPrivileges.REROLL_CARD), 3, "重抽卡片 3 次")
 	var height: float = get_viewport().get_visible_rect().size.y

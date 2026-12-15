@@ -1,0 +1,22 @@
+{
+	"order": 3,
+	"class": {
+		"id": "rune_blade",
+		"name": "盧恩劍士",
+		"desc": "把盧恩刻進劍身與血肉的老兵，劍氣、殘影與聖盾都聽他號令。劍士的 2 轉，承襲 1 轉的技能、天賦與武器，物理與魔法並重。",
+		"job_tier": 2,
+		"parent_class": "swordsman",
+		"available": false,
+		"active_slots": 5,
+		"promotion_bonuses": {
+			"base_hp": 300.0,
+			"base_armor": 10.0,
+			"attributes": {"str": 10, "agi": 5, "vit": 10, "int": 10, "dex": 0, "luk": 0}
+		},
+		"innate_skills": [
+			{"branch": "rb_rune", "id": "rb_rune_slash", "name": "銘文裂空斬", "desc": "揮出三道寬幅貫穿的風之盧恩月牙劍氣，同時受物理與魔法攻擊力加成。"},
+			{"branch": "rb_blade", "id": "rb_sword_dance", "name": "劍舞千影", "desc": "綻放三段超廣域高速劍影風暴，大範圍割裂周圍所有敵人並疊加流血。"},
+			{"branch": "rb_aegis", "id": "rb_holy_shield", "name": "迴旋聖盾", "desc": "（限持盾）擲出聖光盾於敵群間彈跳七次；單挑強敵時自動折返玩家與目標間連環撞擊。"}
+		]
+	}
+}

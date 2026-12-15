@@ -2,6 +2,96 @@
 	"id": "map_nidavellir_deeps",
 	"name": "尼達維勒深淵",
 	"rules": {"max_detour_p95": 2.6, "max_detour": 4.0},
+	"interactables": [
+		{
+			"id": "ia_blast_kegs",
+			"name": "爆破火藥桶",
+			"kind": "hazard_prop",
+			"lifecycle": "one_shot",
+			"spawn_count": [10, 14],
+			"cluster": [2, 3],
+			"hit_count": 2,
+			"telegraph_sec": 0.4,
+			"radius": 4.0,
+			"body_radius": 0.5,
+			"chain_trigger": true,
+			"greybox_color": "7a2f1c",
+			"enemy_effect": {
+				"max_hp_ratio": 0.18,
+				"boss_max_hp_ratio": 0.03,
+				"element": "fire",
+				"ignore_armor": true
+			},
+			"player_effect": {
+				"max_hp_ratio": 0.1
+			}
+		},
+		{
+			"id": "ia_magma_vent",
+			"name": "高壓岩漿噴發口",
+			"kind": "hazard_prop",
+			"lifecycle": "respawn",
+			"respawn_sec": 35.0,
+			"spawn_count": [6, 8],
+			"hit_count": 2,
+			"telegraph_sec": 0.4,
+			"radius": 3.5,
+			"body_radius": 0.8,
+			"chain_trigger": false,
+			"duration": 4.0,
+			"greybox_color": "e0561c",
+			"enemy_effect": {
+				"element": "fire",
+				"burn_stacks": 1,
+				"burn_max_hp_ratio": 0.01,
+				"boss_burn_max_hp_ratio": 0.002,
+				"vulnerable": 0.3
+			},
+			"player_effect": {
+				"tick_max_hp_ratio": 0.01,
+				"slow": 0.2
+			}
+		},
+		{
+			"id": "ia_ore_box",
+			"name": "廢棄小礦石箱",
+			"kind": "breakable_loot",
+			"lifecycle": "one_shot",
+			"spawn_count": [5, 7],
+			"hit_count": 1,
+			"telegraph_sec": 0.0,
+			"radius": 0.9,
+			"body_radius": 0.45,
+			"chain_trigger": false,
+			"greybox_color": "5f6f7d"
+		},
+		{
+			"id": "ia_tool_crate",
+			"name": "侏儒工具木箱",
+			"kind": "breakable_loot",
+			"lifecycle": "one_shot",
+			"spawn_count": [5, 7],
+			"hit_count": 1,
+			"telegraph_sec": 0.0,
+			"radius": 0.9,
+			"body_radius": 0.45,
+			"chain_trigger": false,
+			"greybox_color": "8a6b45"
+		},
+		{
+			"id": "ia_gravel_sack",
+			"name": "碎礦袋",
+			"kind": "breakable_loot",
+			"lifecycle": "one_shot",
+			"spawn_count": [5, 6],
+			"hit_count": 1,
+			"telegraph_sec": 0.0,
+			"radius": 0.9,
+			"body_radius": 0.45,
+			"chain_trigger": false,
+			"greybox_color": "9a8f7c"
+		}
+	],
 	"hazards": {
 		"ghost_carts": {
 			"count": 5,
