@@ -1,0 +1,53 @@
+{
+  "schema_version": "2.0",
+  "kind": "part",
+  "id": "hair_f_long_black",
+  "slot": "hair",
+  "gender": "f",
+  "source": {
+    "type": "tripo_multiview",
+    "ref_sheet": "${ART_SOURCE}/ref3d/player/hair_f_long_black_sheet_v1.jpg",
+    "raw_glb": "${ART_SOURCE}/tripo_raw/hair_f_long_black/v1_multiview/model.glb",
+    "front_axis": "+x",
+    "tripo_params": {
+      "model_version": "v3.1-20260211",
+      "texture_quality": "detailed",
+      "geometry_quality": "standard",
+      "pbr": true,
+      "delight": true
+    }
+  },
+  "fit": {
+    "method": "hair_scale_sweep",
+    "scale_range": [1.0, 1.35],
+    "steps": 15,
+    "offset_m": 0.003
+  },
+  "lod0": {
+    "tris_budget": [4000, 8000],
+    "tris_target": 7000,
+    "tex_px": 1024,
+    "bake_margin_px": 16,
+    "ao_floor": 0.4
+  },
+  "skin": {
+    "mode": "hair_long",
+    "rigid_bone": "mixamorig:Head",
+    "long_start_below_neck_m": 0.02,
+    "secondary_bones": ["HairBackUpper", "HairBackLower", "HairFrontL", "HairFrontR"]
+  },
+  "masks": {
+    "scalp_mask": { "enabled": true, "out_m": 0.028, "inset_m": 0.013, "fade_m": 0.004 },
+    "cap_line_mask": {
+      "enabled": true,
+      "hat_line_below_head_top_m": 0.135,
+      "forehead_offset_m": 0.120,
+      "back_drop_m": 0.250,
+      "soft_band_m": 0.014
+    }
+  },
+  "shader": {
+    "default_tint": "#23222a",
+    "dyeable": true
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "hair_m_03",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T16:25:12Z",
+  "idempotency_key": "hair_m_03-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/hair_m_03_sheet_v1.jpeg",
+  "task_id": "01a2755f-5469-7912-a2da-2116276ebdba",
+  "model_id": "01a27561-938b-70d9-92f5-4a8e2342b858",
+  "export_task_id": "01a27564-3b0a-740f-92b5-13e5efcf4a1b",
+  "export_id": "01a27565-a6bd-7461-97f7-7c1fde993d78",
+  "reference_credits": 40,
+  "note": "第 5 批玩家髮型：男髮型 03 及下巴後梳（hd v3.1-20260211 tex=det geo=std pbr delight；來源圖已由原誤植 hair_m_05 更正歸檔；中空內腔乾淨）"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "mini_forge_warden",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T12:46:32Z",
+  "idempotency_key": "mini_forge_warden-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/boss/mini_forge_warden_sheet_v1.jpeg",
+  "task_id": "01a27497-1f94-7daa-a77d-de34ad7d9bcf",
+  "model_id": "01a2749a-122b-773c-9ace-e53a9d9f7045",
+  "export_task_id": "01a2749c-ef13-775b-8751-03795b82aff5",
+  "export_id": "01a2749d-38b2-7551-94c6-c5f6e093bd8a",
+  "reference_credits": 55,
+  "note": "第 3 批第二章頭目：熔爐監工（hd v3.1-20260211 det/det pbr delight）"
+}

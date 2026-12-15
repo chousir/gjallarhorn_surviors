@@ -1,0 +1,28 @@
+{
+  "id": "mob_keg_puppet",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T12:32:52Z",
+  "idempotency_key": "mob_keg_puppet-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/mob/mob_keg_puppet_sheet_v1.jpeg",
+  "task_id": "01a2748a-9ee1-75bf-a0c9-a7e1f5b41dc8",
+  "model_id": "01a2748c-465f-721a-bd61-accaa79f0620",
+  "export_task_id": "01a27490-5d49-7da9-9fc1-d5d48129a47a",
+  "export_id": "01a27490-a68a-7a33-8c21-04f49cfac09f",
+  "reference_credits": 30,
+  "note": "第 3 批第二章小怪：火藥桶傀儡（hd v3.1-20260211 std/std pbr delight）"
+}

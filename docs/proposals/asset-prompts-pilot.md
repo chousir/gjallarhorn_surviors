@@ -20,12 +20,13 @@
   2. A2 頭的特寫（上傳該性別的身體圖）。
   3. A3 髮型（上傳該性別的頭的圖當合身依據）、A4 服裝（上傳該性別的身體圖當合身依據）。女性先各生一張當樣品，其餘等 WP7.6 的結果。
 - 生出來的圖請檢查：三個視角是同一個設計、沒有多出來的東西、沒有文字。不合就重生，不用修圖。
+- **送 Tripo 前我會再跑兩個檢查**（2026-11-28 試作後加的）：`tools/tripo/split_sheet.py` 裁成三個視角，`tools/tripo/check_pose.py` 比較服裝和身體的手臂（袖子）、腿（褲管）角度。差超過 5° 就先給你看疊圖，建議重生那張圖；你也可以選擇不重生，組裝時由腳本把袖子轉過去（試作的法袍上衣就是這樣，效果可以，但布料會被稍微扭到）。
 - 放置位置：`art_source/ref3d/<類別>/<檔名>`，檔名寫在每一段的標題下面。重生的版本把 `v1` 改成 `v2`，舊的留著。
 - 圖生好就可以放進去，不佔我的工作包；Tripo 與 Blender 的部分排在階段 7。
 
 ### A0. 已生成的圖的檢視（2026-11-15）
 
-> **2026-11-28 註**：本節的檔名是 2026-11-15 的舊名稱。`art_source/ref3d/` 目前的 12 張（含鞋子獨立的參考圖、`prob/` 已改成 `prop/`）列在 `08-asset-pipeline.md` 第 7 節，WP7.0 開頭重新檢視。鞋子已是獨立部件，服裝圖切成上衣、下衣、鞋子三件（A4 的「兩個部件」以此為準）。
+> **2026-11-28 註**：本節的檔名是 2026-11-15 的舊名稱。`art_source/ref3d/` 目前的 12 張（含鞋子獨立的參考圖、`prob/` 已改成 `prop/`）列在 `08-asset-pipeline.md` 第 7 節，WP7.0 開頭重新檢視。鞋子已是獨立部件。2026-11-28 起服裝改成每個部件一張圖（A4 改版），舊的服裝圖不用。
 
 你放在 `art_source/ref3d/` 的十張我都打開看過了。結論先講：**身體可以當樣品的基底；髮型 `hair_f_03` 與服裝要照下面的問題重生一版之後，各送一件到 Tripo 驗證「只畫部件」生不生得出可用的模型**。
 
@@ -135,6 +136,8 @@ empty, and through it only the inside of the hair piece is visible.
 Hair rules: the hair is one neutral light ash-grey color (#b8b8b8) with visible strand detail, matte,
 with no highlights of any other color (it will be tinted later). The hair is made of solid, clumped,
 sculpted-looking volumes: no loose flyaway strands, no thin wisps, no transparency.
+The hair covers the whole top and back of the skull: no bare scalp, no visible skin along the parting or
+at the crown.
 The hair stays close to the skull and inside these limits: nothing hangs below the base of the neck,
 nothing covers the eyebrows or the eyes, and nothing spreads sideways further than a hand's width past
 the ears (so that collars, shoulder armor and headgear never pass through it).
@@ -155,66 +158,143 @@ Hairstyle:
 
 髮型的款式是我提的【提案】，想換成別的直接改那一行就好；限制只有「不遮眉眼、不低於脖子根部、兩側不超過耳朵外一個手掌寬、不要細碎的髮絲」（太長會穿過衣領與肩甲，髮絲生不成模型）。先生女性的四張（`hair_f_*`），其中 `hair_f_03` 先送 Tripo。
 
-### A4. 服裝（4 張，只畫衣服；上傳該性別定稿的身體圖當合身依據）
+### A4. 服裝（2026-11-28 改版：每個部件一張圖；上傳該性別定稿的身體圖當合身依據）
 
-一張圖是一整套，我會切成上衣（裝備的護甲欄，到腰帶）、下衣（裝備的下衣欄，到腳踝）、鞋子（裝備的鞋子欄）三個部件，之後可以和別套混搭（2026-11-24 鞋子獨立；原本這裡寫在腰帶切成兩件）。這兩套起始服裝都是長袖、全包的；之後要做無袖或露肚子的服裝，把那一套的描述寫成那樣就好（露出的皮膚由基底身體顯示）。圖上只有衣服，沒有身體（2026-11-15）。每張都先貼共用段，再貼下面的「服裝共用段」，最後貼那一套的描述。
+使用者 2026-11-28 決定：上衣、下衣、鞋子**各畫一張、各自送 Tripo**；原本「一張整套服裝圖切成三件」的做法和 11-16 生的服裝圖（紅、藍法袍、板甲、靴子）都不用了。
 
-服裝共用段：
+- 先做女性的兩套：板甲（劍士可穿）與法袍（魔法師可穿），共 6 張。P1 首筆閘門（WP7.6）只送其中一套，通過後再送另一套與男性版。
+- 每張的組成：**共用段**（前面那段）→ **部件共用段**（下面）→ **該部件的規則**（上衣、下衣或鞋子三選一）→ **該部件的描述**。
+- 每張都上傳 `body_f` 的身體圖當合身依據（男性版上傳 `body_m`），建議放在第一張（再附風格參考圖時，提示詞用「first attached image」指身體圖）。
+- **姿勢要和身體圖一模一樣**（2026-11-28 試作的教訓）：法袍上衣的袖子和垂直線夾 22°，身體的手臂是 33°，差了 11°，組裝時要把袖子轉過去。**那次生成時已經附了 `body_f_sheet_v2`**（使用者 2026-11-29 確認），姿勢還是跑掉：附身體圖不保證姿勢一樣。下面的部件共用段已加上手臂與腿的角度要求，但效果未驗證；**生好之後一律先用 `check_pose.py` 量，這是送 Tripo 前的必要關卡**，差超過 5° 先給你看疊圖再決定。
+- 檔名：`art_source/ref3d/player/<部件 ID>_sheet_v1.png`，部件 ID 寫在每段描述的標題。
+- 生好請檢查：三個視角是同一件、圖上只有這一個部件、沒有身體或半透明的人形、沒有文字。不合就重生。
+- 這兩套都是長袖、全包的；之後要做無袖、露肚子的，把描述寫成那樣就好（露出的皮膚由基底身體顯示）。
 
-```text
-Use the attached image only as the fit reference: the outfit must fit this exact body in this exact
-A-pose, and it is drawn in the same three views, at the same framing and the same scale as the attached
-image.
-Subject: ONLY the clothing, shown as empty garments on an invisible mannequin (a "ghost mannequin"
-product shot). The garments keep exactly the shape they have when worn on that body, but no body is
-drawn: no head, no neck, no hands, no feet, no skin anywhere, and no faint, ghosted or semi-transparent
-body. The openings (neck, cuffs, hems, boot tops) are empty; through them only the inside of the garment
-or the plain background is visible. Pieces that do not touch each other (for example bracers on bare
-arms) stay exactly where they would be on the body.
-Outfit rules (the outfit will be cut into a separate upper piece and lower piece at the belt):
-- There is a clearly visible belt at the natural waist. Everything above the belt is the upper piece and
-  everything below it is the lower piece. Nothing from the upper piece hangs below the belt, and nothing
-  from the lower piece rises above it.
-- No cloak, no cape, no capelet, no hood, no helmet, no weapon, no shield, no bags, no pouches.
-- The collar ends at the middle of the neck or lower; nothing rises behind the head or the nape.
-- Boots and shoes have flat soles with no raised heels (the body stands flat-footed).
-- Nothing loose or flowing that hides the outline of the arms or legs; the legs stay clearly separated.
-- All dyeable cloth is one solid mid-blue color (#3f6fa8). No other blue anywhere. Metal, leather and fur
-  keep their natural colors.
-Outfit:
-```
-
-**set_plate（板甲套裝，劍士可穿）**
-檔名：`art_source/ref3d/player/set_plate_m_sheet_v1.png`、`set_plate_f_sheet_v1.png`
+**部件共用段**
 
 ```text
-Upper piece: a forged steel breastplate and backplate with layered steel pauldrons, worn over a riveted
-chainmail shirt whose mail sleeves reach the wrists; leather bracers over the forearms; a mid-blue cloth
-collar and mid-blue cloth visible at the upper arms under the pauldrons. Slightly worn steel with simple
-engraved knotwork along the edges of the breastplate.
-Belt: a wide dark leather belt with a square iron buckle.
-Lower piece: a short chainmail skirt reaching mid-thigh, split at the front and back, over dark-grey wool
-trousers; steel greaves over the shins; flat-soled steel-capped leather boots.
+Use the first attached image only as the fit reference: the garment must fit this exact body in this
+exact A-pose, and it is drawn in the same three views, at the same framing and the same scale as the
+attached image.
+Copy the pose exactly: the sleeves hang away from the body at exactly the same angle as the arms in the
+attached image (the same distance between wrist and hip), and the trouser legs stand exactly as wide
+apart as the legs. Do not bring the sleeves closer to the body and do not straighten the legs.
+Subject: ONLY ONE garment piece, shown empty on an invisible mannequin (a "ghost mannequin" product
+shot). It keeps exactly the shape it has when worn on that body, but no body is drawn: no head, no neck,
+no hands, no feet, no skin anywhere, and no faint, ghosted or semi-transparent body. The openings are
+empty; through them only the inside of the garment or the plain background is visible.
+Draw nothing except this one piece: no other clothing and no parts that belong to other pieces.
+General rules:
+- No cloak, no cape, no capelet, no shoulder cape, no hood, no helmet, no weapon, no shield, no bags,
+  no pouches, nothing hanging from the belt.
+- Nothing loose or flowing that hides the outline of the arms or legs.
+- All dyeable cloth is one solid mid-blue color (#3f6fa8). No other blue anywhere. Metal, leather and
+  fur keep their natural colors.
+Style: fantasy-realistic, elegant and lively rather than stiff, plain or purely historical: layered
+cloth panels, fine filigree embroidery, delicate lace or fur trims, ornate metal clasps and buckles,
+visible stitching, leather straps and lacing, subtle wear. Realistic materials and proportions; no
+cartoon or anime look.
 ```
 
-**set_robe（符文法袍套裝，魔法師可穿）**
-檔名：`art_source/ref3d/player/set_robe_m_sheet_v1.png`、`set_robe_f_sheet_v1.png`
+（可選）再上傳一張你喜歡的舊服裝圖當風格參考時，在部件共用段後面多貼這一句：
 
 ```text
-Upper piece: a fitted robe bodice of heavy mid-blue linen with a low standing collar and long narrow
-sleeves that reach the wrists (not wide bell sleeves); dark-gold rune embroidery along the collar, down
-the centre of the chest and around the cuffs; a narrow band of dark fur along the collar and the shoulder seams.
-Belt: a wide woven sash in dark gold with a round bronze clasp.
-Lower piece: a robe skirt made of a front panel and a back panel in the same mid-blue linen, reaching the
-knees and open at both sides, with a band of dark-gold rune embroidery along the hem, worn over fitted
-dark-grey trousers; soft flat-soled dark leather boots reaching below the knee.
+The second attached image is only a style and detail reference (ornament, embroidery, trims, color
+mood). Do not copy its capelet, its shoulder cape, its heels or any part that belongs to a different
+garment piece.
 ```
 
-法袍下襬做成前後兩片、長度到膝蓋，是因為整圈的長裙綁在兩條腿上跑步時會被撕開（見管線文件 4.2）。
+**部件規則：上衣**（三選一，貼在部件共用段後面）
+
+```text
+This is the UPPER piece only. It covers the body from the middle of the neck down to the natural waist,
+and the arms down to the wrists. A wide belt sits at the natural waist and is the bottom edge of this
+piece; nothing hangs below the belt. The collar ends at the middle of the neck or lower; nothing rises
+behind the head or the nape. No trousers, no skirt, no leg armor, no boots.
+```
+
+**部件規則：下衣**
+
+```text
+This is the LOWER piece only. It covers the body from the natural waist down to the ankle bones.
+Its top edge is a slim, flat, plain waistband at the natural waist, with no belt, no buckle and nothing
+above it (the belt belongs to the upper piece and will cover this waistband). The hem ends at the ankle
+bones; nothing covers the feet. The two legs stay clearly separated; no full skirt that wraps both legs
+together. No shirt, no armor above the waist, no boots or shoes.
+```
+
+**部件規則：鞋子**
+
+```text
+This is the SHOES piece only: one pair, left and right, standing exactly where the feet of the reference
+body stand and the same distance apart. They cover the feet up to just above the ankle bones and no
+higher. Flat soles with no raised heel; the feet stand flat on the ground exactly like the reference
+body. No trousers, no legs, no socks; the boot openings are empty.
+```
+
+**板甲套裝的描述**（每段貼在對應的部件規則後面）
+
+`top_plate_f` — 上衣：
+
+```text
+Piece: an elegant fitted steel cuirass shaped to the reference body, with fine engraved knotwork scrolls
+inlaid with gold along its edges; layered steel pauldrons with curled, engraved rims; a mid-blue quilted
+arming jacket showing at the collar and at the upper arms under the pauldrons; long fitted mail sleeves
+that reach the wrists; leather bracers set with small steel plates and buckled straps. A wide dark
+leather belt with an ornate brass buckle and decorative studs at the natural waist.
+```
+
+`bottom_plate_f` — 下衣：
+
+```text
+Piece: fitted dark-grey trousers. From the waistband hang four overlapping tassets (front, back and both
+sides): engraved steel plates riveted onto mid-blue cloth panels with embroidered gold edges, reaching
+mid-thigh and split between each other so the legs move freely. Engraved steel knee guards with small
+fan-shaped side wings; slim steel greaves over the shins, held with leather straps. The trouser hems end
+at the ankle bones.
+```
+
+`shoes_plate_f` — 鞋子：
+
+```text
+Piece: flat-soled dark leather ankle boots with articulated steel plates over the top of each foot, an
+engraved steel toe cap, and small brass-buckled straps around the ankle.
+```
+
+**法袍套裝的描述**
+
+`top_robe_f` — 上衣：
+
+```text
+Piece: an elegant corset-shaped bodice in mid-blue linen with a cream inner front panel closed by small
+brass buttons, dark leather lacing down both sides, and a low standing collar fastened at the throat with
+a small ornate gold clasp. Long fitted sleeves that widen slightly into embroidered cuffs at the wrists.
+Dark-gold filigree embroidery along the seams, the collar and the cuffs; thin cream lace edging at the
+neckline. A wide brown leather belt with an ornate brass buckle at the natural waist.
+```
+
+`bottom_robe_f` — 下衣：
+
+```text
+Piece: a layered skirt worn over fitted dark-grey trousers. At the front, a cream apron panel with
+dark-gold floral embroidery and a lace hem, reaching the knees. At the back and at each side, a separate
+longer mid-blue panel with a pointed, dagger-cut hem reaching mid-calf, bordered with dark-gold
+embroidery. The panels are separate from each other and open between them, so the legs stay clearly
+separated. The trouser hems end at the ankle bones.
+```
+
+`shoes_robe_f` — 鞋子：
+
+```text
+Piece: flat-soled dark brown leather ankle boots with a folded mid-blue cuff, small brass buckles and
+fine gold filigree trim on the toe.
+```
+
+法袍下衣做成分開的幾片（前片到膝蓋、後面與兩側到小腿中段），不是整圈的長裙：整圈的長裙綁在兩條腿上跑步時會被撕開（管線文件 4.2）。風格參考使用者 11-16 的紅、藍法袍（束腰、金色花紋刺繡、蕾絲邊、尖角下襬），但拿掉短披肩與高跟（2026-11-28）。鞋子都只到腳踝：高筒靴會蓋到下衣的範圍，兩件一起穿時會互相穿過（管線文件 4.4）。
 
 ### A5. 怪物（一體成形，不分部件，不用上傳參考圖）
 
-動物類（野豬、狼、渡鴉、蟾蜍、蝙蝠、甲蟲）先由我找免費的現成模型，找不到合用的才生圖。下面兩張是樣品：屍鬼一定要生；野豬的圖是備案，**先不用生**。
+2026-11-28 起非人形一般怪也用 Tripo 生成（使用者：免費的動物太普通，要有本案的特色、不是現實長相）。下面兩張是樣品；屍鬼已經生好。野豬的提示詞是舊版的寫實動物，WP7.4 前我改寫成有特色的設計，連同其餘 8 隻一起給你。
 
 **mob_draugr — 屍鬼遊卒（人形，之後上 Mixamo）**
 檔名：`art_source/ref3d/mob/mob_draugr_sheet_v1.png`

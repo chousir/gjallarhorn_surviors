@@ -1,0 +1,28 @@
+{
+  "id": "head_m",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T13:36:55Z",
+  "idempotency_key": "head_m-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/head_m_sheet_v1.jpeg",
+  "task_id": "01a274c5-4159-73b2-9947-80da3ae26bf7",
+  "model_id": "01a274c8-c74e-7795-97b1-b17a676a729b",
+  "export_task_id": "01a274cc-42d8-7e68-aa5a-fcb765d4600c",
+  "export_id": "01a274cc-e6fa-7455-92f5-c1ef8b513471",
+  "reference_credits": 55,
+  "note": "第 4 批玩家核心部件：男頭模（hd v3.1-20260211 det/det pbr delight）"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "hair_f_02",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T14:15:40Z",
+  "idempotency_key": "hair_f_02-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/hair_f_02_sheet_v1.jpeg",
+  "task_id": "01a274e8-bd28-79e6-9680-6157cf6f4ae1",
+  "model_id": "01a274eb-2070-7844-bafa-bb6c2cc2c27d",
+  "export_task_id": "01a274ed-3372-7383-9d9c-e8c51e7eaa1e",
+  "export_id": "01a274ed-6f56-71ce-b8ef-7eb1db0e76a4",
+  "reference_credits": 40,
+  "note": "第 4 批玩家核心部件：女髮型 02 中分齊肩（hd v3.1-20260211 tex=det geo=std pbr delight；原圖純白臉耳區域被建為實心面片與左下小游離塊，待確認是否改底重抽或 Blender 布林挖空）"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "hair_f_07",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T16:44:57Z",
+  "idempotency_key": "hair_f_07-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/hair_f_07_sheet_v1.jpeg",
+  "task_id": "01a27571-68d4-7cec-a82c-570f61b851af",
+  "model_id": "01a27575-0745-7e1a-8980-4e419bbf1cbb",
+  "export_task_id": "01a2757a-0d20-7de5-bd73-42b4cf60435f",
+  "export_id": "01a2757b-bf8e-7e51-b9f1-f28fb2b02277",
+  "reference_credits": 40,
+  "note": "第 5 批玩家髮型：女髮型 07 單條背後粗辮（hd v3.1-20260211 tex=det geo=std pbr delight；中空內腔乾淨）"
+}

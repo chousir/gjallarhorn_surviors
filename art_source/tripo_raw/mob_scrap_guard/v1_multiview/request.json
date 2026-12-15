@@ -1,0 +1,29 @@
+{
+  "id": "mob_scrap_guard",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T12:39:06Z",
+  "idempotency_key": "mob_scrap_guard-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/mob/mob_scrap_guard_sheet_a_v1.jpeg",
+  "task_id": "01a27490-5165-7b95-9878-576d0a50782b",
+  "model_id": "01a27492-af9f-7f0e-a2fd-838f6ad6ae93",
+  "export_task_id": "01a27497-3569-72e9-a557-fa8b5ece20f1",
+  "export_id": "01a27497-a149-7032-aadc-94063414ded1",
+  "reference_credits": 30,
+  "note": "第 3 批第二章小怪：廢鐵盾衛（hd v3.1-20260211 std/std pbr delight；A 正左 + B 背，略過 B 錯向側面）",
+  "source_sheet_b": "art_source/ref3d/mob/mob_scrap_guard_sheet_b_v1.jpeg"
+}

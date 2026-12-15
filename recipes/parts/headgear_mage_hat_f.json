@@ -1,0 +1,45 @@
+{
+  "schema_version": "2.0",
+  "kind": "part",
+  "id": "headgear_mage_hat_f",
+  "slot": "headgear",
+  "gender": "f",
+  "source": {
+    "type": "tripo_multiview",
+    "ref_sheet": "${ART_SOURCE}/ref3d/player/headgear_mage_hat_f_sheet_v1.jpg",
+    "raw_glb": "${ART_SOURCE}/tripo_raw/headgear_mage_hat_f/v1_multiview/model.glb",
+    "front_axis": "+x",
+    "tripo_params": {
+      "model_version": "v3.1-20260211",
+      "texture_quality": "detailed",
+      "geometry_quality": "standard",
+      "pbr": true,
+      "delight": true
+    }
+  },
+  "fit": {
+    "method": "headgear_crown_fit",
+    "head_clearance_m": 0.018,
+    "seat_below_head_top_m": 0.074,
+    "pitch_deg": -6.0,
+    "scale_range": [1.0, 1.35]
+  },
+  "lod0": {
+    "tris_budget": [1500, 4000],
+    "tris_target": 3000,
+    "tex_px": 1024,
+    "bake_margin_px": 16,
+    "ao_floor": 0.4
+  },
+  "skin": {
+    "mode": "rigid",
+    "rigid_bone": "mixamorig:Head"
+  },
+  "headgear_rule": {
+    "hair_mode": "cap",
+    "dye_channel": "cloth_blue"
+  },
+  "masks": {
+    "dye_mask": { "enabled": true, "source_hex": "#3f6fa8", "hue_tol_deg": 28.0 }
+  }
+}

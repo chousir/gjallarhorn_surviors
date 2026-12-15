@@ -1,0 +1,402 @@
+{
+  "schema_version": "2.1",
+  "domain": "monster",
+  "description": "怪物／頭目／災主條件觸發修復規則庫（v2.1：mob_draugr 試作實戰後 9/12 張規則升級為 active，其餘 3 張保留為 draft_v2_unverified 待四足 video2rig 與首隻頭目實戰驗證）",
+  "global_policy": {
+    "default_max_retries": 3,
+    "default_rollback_on_regression": true,
+    "require_archetype_and_tag_match": true,
+    "disallow_hardcoded_single_monster_coords": true,
+    "qa_manifest_ref": "${PROJECT}/pipelines/monster/Godot_Monster_QA.json"
+  },
+  "rules": [
+    {
+      "rule_id": "RULE_MOB_REMOVE_DOUBLES_AND_DECIMATE_PRESERVE",
+      "stage": "conform_bake",
+      "status": "active",
+      "verified_on": ["mob_draugr"],
+      "required_archetypes": ["humanoid", "floating_slime", "quadruped_arachnid", "winged", "boss"],
+      "required_profile_tags": [],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_MOB_POLY_OVER_BUDGET",
+          "QA_MOB_MESH_SEAM_SPLIT",
+          "QA_MOB_TRUE_NONMANIFOLD_NONZERO"
+        ],
+        "vlm_visual_symptoms": [
+          "減面後怪物沿 UV 接縫撕裂或四肢剪影塌陷",
+          "匯入 Godot 後面數超過 poly_budget（一般怪 > 3,500 或頭目 > 45,000）"
+        ]
+      },
+      "original_vague_intent": "彙整面數超標自動減面（Decimate）與角色管線經驗：Tripo 高模必須先 remove_doubles 再分段保形減面，禁止體素重建，並讓 Horde 低模由已展 UV 的 LOD0 保 UV 減面以共用單圖集。",
+      "parameters": {
+        "merge_distance_m": { "default": 0.00001, "min": 0.00001, "max": 0.0010, "unit": "m" },
+        "max_decimate_ratio_per_pass": { "default": 0.15, "min": 0.10, "max": 0.35 },
+        "normal_mob_lod0_tris_target": { "default": 3000, "min": 2500, "max": 3500, "unit": "tris" },
+        "normal_mob_horde_tris_target": { "default": 1200, "min": 900, "max": 1500, "unit": "tris" },
+        "horde_preserve_uv_shared_atlas": { "default": true, "type": "boolean" },
+        "boss_lod0_tris_target": { "default": 35000, "min": 25000, "max": 45000, "unit": "tris" },
+        "apply_mesh_unit_scale": { "default": true, "type": "boolean" }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": ["tools/blender/monster_conform.py"],
+        "summary": "先 remove_doubles(1e-5) 與清理 >2 面真非流形 fin 面，分段保形減面至 LOD0 3,000 面並展 Smart UV 烘焙 1024² ORM，再由 LOD0 保 UV 減面出 1,200 面 Horde 共用單圖集。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_MOB_TRIPO_RIG_NORMALIZE_CLEANUP",
+      "stage": "rig_skin",
+      "status": "active",
+      "verified_on": ["mob_draugr"],
+      "required_archetypes": ["humanoid", "quadruped_arachnid", "winged", "boss"],
+      "required_profile_tags": [],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_MOB_FORBIDDEN_ICOSPHERE_NODE",
+          "QA_MOB_HEIGHT_MISMATCH",
+          "QA_MOB_RIG_SCALE_MISMATCH",
+          "QA_MOB_FORBIDDEN_NODE_SUFFIX"
+        ],
+        "vlm_visual_symptoms": [
+          "Tripo 綁骨輸出多出無權重 Icosphere 雜物、節點殘留 .001 後綴或整體被縮成 1.0 m 高",
+          "模型高度與 data/monsters/*.json 偏差超過 5% 或骨架縮放偏離預期"
+        ]
+      },
+      "original_vague_intent": "08-asset-pipeline.md §4.5 & §8.2：正規化身高貼齊 data/monsters/*.json、腳底歸零 Z=0、清除雜項節點與 .001 命名衝突；Mixamo 骨架保留 0.01 並以軀幹前後包圍盒中點對齊脊椎。",
+      "parameters": {
+        "delete_node_patterns": { "default": ["Icosphere"], "type": "string_array" },
+        "height_tol_pct": { "default": 5.0, "min": 2.0, "max": 8.0, "unit": "pct" },
+        "mixamo_expected_scale": { "default": 0.01, "min": 0.01, "max": 0.01 },
+        "non_mixamo_expected_scale": { "default": 1.0, "min": 1.0, "max": 1.0 },
+        "torso_y_center_mode": { "default": "p05_p95_midpoint", "type": "string" }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": ["tools/blender/monster_conform.py", "tools/blender/monster_rig_anim.py", "tools/blender/bake_vat.py"],
+        "summary": "正規化高度與 Z=0 原點，以左右對稱中軸線自動適配 Mixamo 65 骨（保留 0.01），匯出靜態 GLB 前暫更名原綁骨網格杜絕 .001 後綴。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_MOB_ASYMMETRIC_WEIGHT_CLEANUP",
+      "stage": "rig_skin",
+      "status": "active",
+      "verified_on": ["mob_draugr"],
+      "required_archetypes": ["humanoid", "quadruped_arachnid", "winged", "boss"],
+      "required_profile_tags": [],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_MOB_WEIGHT_HYGIENE_FAIL",
+          "QA_MOB_CROSS_LIMB_WEIGHT_POLLUTION"
+        ],
+        "vlm_visual_symptoms": [
+          "非對稱肢體、手臂／下軀幹或左右腿跨中線拉扯變形（單頂點超過 4 骨或對側肢體權重滲漏）"
+        ]
+      },
+      "original_vague_intent": "非對稱肢體權重污染清理：執行解剖區域跨肢清零、最近表面重心轉移至 Horde、鄰域平滑，並嚴格執行 Limit Total (4) + Clean (0.01) + Normalize (1.0)。",
+      "parameters": {
+        "max_influences": { "default": 4, "min": 1, "max": 4, "unit": "bones" },
+        "weight_clean_min": { "default": 0.01, "min": 0.005, "max": 0.02 },
+        "weight_smooth_iters_lod0": { "default": 2, "min": 1, "max": 8, "unit": "iterations" },
+        "weight_smooth_iters_horde": { "default": 1, "min": 1, "max": 4, "unit": "iterations" },
+        "weight_sum_tol": { "default": 0.005, "min": 0.001, "max": 0.01 }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": ["tools/blender/monster_rig_anim.py::_clean_and_enforce_weights"],
+        "summary": "清除手臂對下軀幹與左右肢體跨中線污染，回填漏綁頂點並平滑後執行 Limit Total (4) → Clean (0.01) → Normalize All (1.0)，再以 BVH 重心轉移同步至 Horde 低模。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_MOB_BAKE_DARK_HOLE_AND_AO_FLOOR",
+      "stage": "conform_bake",
+      "status": "active",
+      "verified_on": ["player_f_pilot", "mob_draugr"],
+      "required_archetypes": ["humanoid", "floating_slime", "quadruped_arachnid", "winged", "boss"],
+      "required_profile_tags": [],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_MOB_BAKE_PURE_BLACK_HOLES",
+          "QA_MOB_AO_BELOW_FLOOR",
+          "QA_MOB_NORMAL_NOT_OPENGL"
+        ],
+        "vlm_visual_symptoms": [
+          "怪物嘴部、甲縫或凹處出現烘焙純黑裂點或全黑死影"
+        ]
+      },
+      "original_vague_intent": "直接繼承角色管線 Step 1 已驗證之漏烤純黑洞修補與 AO >= 0.40、OpenGL +Y 法線規範（mob_draugr 實測修補 49,971 px，AO 均值 0.695，Normal B 均值 0.882）。",
+      "parameters": {
+        "dark_luma_thresh": { "default": 0.015, "min": 0.008, "max": 0.025, "unit": "linear_rgb_max" },
+        "inpaint_iters": { "default": 16, "min": 8, "max": 32, "unit": "iterations" },
+        "ao_floor": { "default": 0.40, "min": 0.35, "max": 0.50 },
+        "bake_margin_px": { "default": 16, "min": 8, "max": 24, "unit": "px" },
+        "cage_extrusion_m": { "default": 0.018, "min": 0.010, "max": 0.030, "unit": "m" }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": ["tools/blender/conform.py::_inpaint_black_bake_holes", "tools/blender/monster_conform.py"],
+        "summary": "以 8 鄰域有效像素迭代填補 Cycles 烘焙純黑洞並同步修補 ORM／Normal，強制 AO >= 0.40 與 OpenGL +Y 法線。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_MOB_VIDEO2RIG_JITTER_SMOOTH_OR_REJECT",
+      "stage": "anim_build",
+      "status": "draft_v2_unverified",
+      "required_archetypes": ["quadruped_arachnid", "winged", "boss"],
+      "required_profile_tags": ["uses_video2rig"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_MOB_ANIM_ANGULAR_JITTER_HIGH",
+          "QA_MOB_LOOP_SEAM_JUMP",
+          "QA_VIDEO2RIG_CAMERA_SHAKE_DETECTED"
+        ],
+        "vlm_visual_symptoms": [
+          "video2rig 解算出的四足或頭目動作出現高頻骨架抖動、異常跳幀或頭尾僵直",
+          "源影片發生鏡頭晃動／推拉運鏡導致解算骨架扭曲崩壞"
+        ]
+      },
+      "original_vague_intent": "video2rig 骨架抖動／跳幀平滑（F-Curve Smooth／去頭尾僵直幀／循環接縫）；若源片運鏡嚴重直接退件並產出更嚴格的靜態三腳架 I2V 重拍 Prompt。",
+      "parameters": {
+        "trim_head_tail_still_thresh_deg": { "default": 0.4, "min": 0.1, "max": 1.0, "unit": "deg_per_frame" },
+        "fcurve_smooth_passes": { "default": 4, "min": 2, "max": 10, "unit": "passes" },
+        "max_angular_step_deg_per_frame": { "default": 18.0, "min": 10.0, "max": 30.0, "unit": "deg_per_frame" },
+        "reject_camera_drift_px_thresh": { "default": 12.0, "min": 6.0, "max": 24.0, "unit": "px" },
+        "loop_seam_max_deg": { "default": 0.1, "min": 0.05, "max": 0.5, "unit": "deg" }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": ["tools/blender/pose_fix.py"],
+        "summary": "先檢核源影片背景穩定度；若運鏡超標直接退件並輸出強化版 static locked tripod camera 重拍 Prompt；否則執行頭尾僵直裁切、循環 3-tap F-Curve 降噪與首尾縫合。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_MOB_QUADRUPED_FOOT_SLIDING_SYNC",
+      "stage": "anim_build",
+      "status": "active",
+      "verified_on": ["mob_draugr"],
+      "required_archetypes": ["humanoid", "quadruped_arachnid", "boss"],
+      "required_profile_tags": [],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_MOB_TRAVEL_YAW_EXCEEDS_LIMIT",
+          "QA_MOB_FOOT_SLIDING_RATIO_HIGH",
+          "QA_MOB_STANDING_FEET_SUNK"
+        ],
+        "vlm_visual_symptoms": [
+          "雙足或四足怪物在移動循環中腳掌打滑（步頻與 move_speed 脫節）、靴底沉入地面 2～6 cm 或出現空手舉杖姿勢"
+        ]
+      },
+      "original_vague_intent": "移動滑步與腳底貼地修正：量測 stride_m 寫入 .meta.json 由 EnemyView 按實際速度推進相位（delta * speed / stride_m），去水平根位移、循環 4 幀平滑閉合，並以第 10 百分位 min_z 補償靴底高度。",
+      "parameters": {
+        "travel_yaw_warn_deg": { "default": 15.0, "min": 10.0, "max": 20.0, "unit": "deg" },
+        "travel_yaw_fail_deg": { "default": 30.0, "min": 25.0, "max": 35.0, "unit": "deg" },
+        "strip_root_xz_on_move": { "default": true, "type": "boolean" },
+        "loop_seam_blend_frames": { "default": 4, "min": 2, "max": 8, "unit": "frames" },
+        "standing_foot_ground_percentile": { "default": 10, "min": 5, "max": 20, "unit": "pct" }
+      },
+      "execution_action": {
+        "executor": "blender_python_and_godot",
+        "scripts": ["tools/blender/monster_rig_anim.py", "game/enemies/enemy_view.gd"],
+        "summary": "去水平根位移前量測 stride_m 寫入 vat.meta.json，執行第 10 百分位靴底貼地補償與 4 幀循環縫合（mob_draugr 實測 yaw=0.0°、seam=0.0°、stride=2.5078m）。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_MOB_DEATH_GROUND_SNAP",
+      "stage": "anim_build",
+      "status": "active",
+      "verified_on": ["mob_draugr"],
+      "required_archetypes": ["humanoid", "quadruped_arachnid", "winged", "boss"],
+      "required_profile_tags": [],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_MOB_DEATH_FINAL_FRAME_FLOATING",
+          "QA_MOB_DEATH_FINAL_FRAME_SUNK"
+        ],
+        "vlm_visual_symptoms": [
+          "死亡動畫最終幀怪物屍體懸浮於地面上方，或半個身體穿進地面以下"
+        ]
+      },
+      "original_vague_intent": "死亡動畫最終幀浮空或半身穿地修正（Ground Snap）：計算 Hips 局部 Z 軸單位向量時切記 rig.matrix_world.to_3x3() 已內含 Mixamo 0.01 縮放，嚴禁重複除以 rig.scale；平滑補償使末幀緊貼 Z=0。",
+      "parameters": {
+        "final_frame_min_z_tol_m": { "default": 0.020, "min": 0.005, "max": 0.035, "unit": "m", "relative_to": "ground Z=0" },
+        "snap_ramp_start_ratio": { "default": 0.30, "min": 0.20, "max": 0.50, "unit": "clip_ratio" },
+        "intermediate_floor_clamp_m": { "default": -0.005, "min": -0.015, "max": 0.0, "unit": "m" },
+        "preserve_root_xz_on_death": { "default": true, "type": "boolean" }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": ["tools/blender/monster_rig_anim.py::_apply_death_ground_snap"],
+        "summary": "透過 (rig.matrix_world.to_3x3() @ hips.bone.matrix_local.to_3x3()).inverted() 精準換算世界公尺至 Hips 局部位移，smoothstep 補償末幀貼地並抬升穿地影格（mob_draugr 實測 -0.0816m → 0.0000m / Horde 0.0115m）。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_MOB_VAT_UV2_AND_LOD_SYNC",
+      "stage": "bake_vat",
+      "status": "active",
+      "verified_on": ["mob_draugr"],
+      "required_archetypes": ["humanoid", "floating_slime", "quadruped_arachnid", "winged"],
+      "required_profile_tags": ["use_vat"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_MOB_VAT_UV2_MISSING",
+          "QA_MOB_VAT_IMPORT_COMPRESSED",
+          "QA_MOB_VAT_SHADOW_FROZEN"
+        ],
+        "vlm_visual_symptoms": [
+          "MultiMesh 怪群網格頂點錯位爆炸、位移被截斷成正數或地面陰影停在靜止姿"
+        ]
+      },
+      "original_vague_intent": "04-architecture.md §5.5 實戰驗證：glTF 會沿 UV 縫拆頂點（1,445→4,007），必用 UV2 定址；Godot PNG 會降 8-bit，必用 Raw Half-Float EXR（FORMAT_RGBAH）＋ texelFetch 雙列手動 mix ＋ 關閉 create_shadow_meshes。",
+      "parameters": {
+        "vat_fps": { "default": 24, "min": 15, "max": 30, "unit": "fps" },
+        "vat_format": { "default": "OPEN_EXR_16_ZIP_RAW", "type": "string" },
+        "vat_address_channel": { "default": "UV2", "type": "string" },
+        "disable_create_shadow_meshes": { "default": true, "type": "boolean" },
+        "emit_paired_horde_lod_vat": { "default": true, "type": "boolean" },
+        "corpse_pool_capacity": { "default": 96, "min": 32, "max": 160, "unit": "instances" }
+      },
+      "execution_action": {
+        "executor": "blender_python_and_godot",
+        "scripts": ["tools/blender/bake_vat.py", "game/enemies/enemy_vat.gdshader", "game/enemies/enemy_view.gd"],
+        "summary": "以 Blender Raw 色彩管理輸出 16-bit Half-Float EXR（pos delta + nrm），UV2.x=(vi+0.5)/W、關閉 create_shadow_meshes 與 mipmap，Godot 以 texelFetch 雙幀插值並透過 EnemyManager._flush_removals 同步死亡屍體池。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_MOB_HORDE_SHADOW_STRATEGY",
+      "stage": "qa_godot",
+      "status": "active",
+      "verified_on": ["mob_draugr"],
+      "required_archetypes": ["humanoid", "floating_slime", "quadruped_arachnid", "winged"],
+      "required_profile_tags": ["use_vat"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_MOB_STRESS_600_FPS_DROP",
+          "QA_MOB_STRESS_600_GPU_MS_HIGH"
+        ],
+        "vlm_visual_symptoms": [
+          "600 隻正式模型進場後平均 FPS < 60 或 GPU 時間 > 8 ms"
+        ]
+      },
+      "original_vague_intent": "05-art-direction.md §5 實測定案：RTX 4060 Forward+ 上 600 隻 1,200 面 VAT 搭配 tuned_csm 僅 1.83 ms GPU（94.4 FPS，反優於額外填緩衝區的 blob 86.4 FPS）；低階 GPU 可切 ground_blob_multimesh 省 0.5 ms GPU；CPU 熱迴圈必採零三角函式 (dir_x, dir_z) 與 O(hits) 攻擊觸發。",
+      "parameters": {
+        "shadow_mode": { "default": "csm", "allowed": ["csm", "blob", "off"], "type": "enum" },
+        "horde_lod_switch_count": { "default": 120, "min": 60, "max": 200, "unit": "instances" },
+        "zero_trig_facing_vector": { "default": true, "type": "boolean" },
+        "gpu_fallback_to_blob_ms": { "default": 6.5, "min": 5.0, "max": 8.0, "unit": "ms" }
+      },
+      "execution_action": {
+        "executor": "godot_scene_and_shader",
+        "scripts": ["game/enemies/enemy_view.gd", "game/enemies/enemy_blob_shadow.gdshader"],
+        "summary": "預設於 120 隻切換 1,200 面 Horde LOD 並保留實時 CSM 陰影，CPU 熱迴圈零三角函式；低階 GPU 可透過 --mob_shadow=blob 切換貼地圓影。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_MOB_55DEG_SILHOUETTE_CONTRAST",
+      "stage": "godot_material",
+      "status": "active",
+      "verified_on": ["mob_draugr"],
+      "required_archetypes": ["humanoid", "floating_slime", "quadruped_arachnid", "winged", "boss"],
+      "required_profile_tags": ["has_emissive_eyes"],
+      "trigger_condition": {
+        "assertion_fail_codes": ["QA_MOB_55DEG_LOW_CONTRAST", "QA_MOB_ELITE_OUTLINE_INTERIOR_STREAK"],
+        "vlm_visual_symptoms": [
+          "55° 戰鬥鏡頭（50 px/m）下灰黑怪物融入灰燼地表、難辨朝向與菁英個體",
+          "菁英怪 cull_front 外框厚度過寬（>0.03m）在薄布／胸甲摺痕處穿出鋸齒黃斑"
+        ]
+      },
+      "original_vague_intent": "05-art-direction.md §1 實戰修正：以線性色相遮罩內建冰藍眼自發光（0 額外貼圖）、主材質微邊光 0.14；菁英外框改採薄外擴 width=0.018m 搭配金色菲涅爾邊光 0.58，消除薄衣層穿面黃裂紋。",
+      "parameters": {
+        "eye_glow_strength": { "default": 1.6, "min": 0.8, "max": 3.5 },
+        "base_rim_strength": { "default": 0.14, "min": 0.0, "max": 0.30 },
+        "elite_outline_width_m": { "default": 0.018, "min": 0.012, "max": 0.028, "unit": "m" },
+        "elite_rim_strength": { "default": 0.58, "min": 0.35, "max": 0.85 }
+      },
+      "execution_action": {
+        "executor": "godot_shader",
+        "scripts": ["game/enemies/enemy_vat.gdshader", "game/enemies/enemy_vat_elite_outline.gdshader"],
+        "summary": "主材質內建眼部發光與微邊光；菁英共用同模型但收薄 VAT 外框至 18 mm 並疊加金色菲涅爾邊光。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_BOSS_TELEGRAPH_CURVE_REMAP",
+      "stage": "anim_build",
+      "status": "draft_v2_unverified",
+      "required_archetypes": ["boss"],
+      "required_profile_tags": ["use_skeleton_node"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_BOSS_WINDUP_DESYNC",
+          "QA_BOSS_ATTACK_EVENT_TRACK_MISSING"
+        ],
+        "vlm_visual_symptoms": [
+          "頭目／災主攻擊前搖過快缺乏蓄力停頓（Telegraphing），或揮擊峰值與地面紅圈結算脫節"
+        ]
+      },
+      "original_vague_intent": "頭目攻擊前搖蓄力停頓曲線重映射（Telegraphing）並自動寫入 on_attack_windup／on_hitbox_enable／on_hitbox_disable 三事件對齊 data/monsters windup 秒數。",
+      "parameters": {
+        "max_windup_sync_error_sec": { "default": 0.05, "min": 0.02, "max": 0.08, "unit": "sec" },
+        "windup_hold_ease_power": { "default": 1.8, "min": 1.2, "max": 2.5 },
+        "required_event_methods": {
+          "default": ["on_attack_windup", "on_hitbox_enable", "on_hitbox_disable"],
+          "type": "string_array"
+        }
+      },
+      "execution_action": {
+        "executor": "blender_python_and_godot",
+        "scripts": ["tools/blender/pose_fix.py", "game/enemies/boss_view.gd"],
+        "summary": "對頭目攻擊前搖段重映射蓄力停頓曲線（預留人工確認點），並自動在 Godot AnimationLibrary 建立三組 Method Call 事件同步視覺與紅圈預警。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    },
+    {
+      "rule_id": "RULE_CALAMITY_BOSS_MULTIPART_ASSEMBLY",
+      "stage": "normalize",
+      "status": "draft_v2_unverified",
+      "required_archetypes": ["boss"],
+      "required_profile_tags": ["is_multipart_boss"],
+      "trigger_condition": {
+        "assertion_fail_codes": [
+          "QA_BOSS_MULTIPART_SEAM_GAP",
+          "QA_BOSS_PART_WEIGHT_DETACH"
+        ],
+        "vlm_visual_symptoms": [
+          "複雜災主單次 Tripo 生成細節糊成一團，或分件組裝後甲冑／角冠／巨兵接縫錯位穿模"
+        ]
+      },
+      "original_vague_intent": "使用者規範：複雜災主（如焦土領主・厄斯克）比照角色管線採分部件生成，再於 Blender 對齊並綁定至同一骨架。",
+      "parameters": {
+        "part_fit_icp_tol_m": { "default": 0.005, "min": 0.002, "max": 0.012, "unit": "m" },
+        "hard_armor_rigid_bone_bind": { "default": true, "type": "boolean" },
+        "merge_or_shared_skeleton_export": { "default": "shared_skeleton_single_glb", "type": "string" }
+      },
+      "execution_action": {
+        "executor": "blender_python",
+        "scripts": ["tools/blender/fit_part.py", "tools/blender/skin_transfer.py"],
+        "summary": "借鏡角色管線分件對齊與混合權重轉移（硬甲與武器剛體綁單骨），組裝後合烘或共用同一 Skeleton3D 匯出至 BossView。"
+      },
+      "max_retries": 3,
+      "rollback_on_regression": true
+    }
+  ]
+}

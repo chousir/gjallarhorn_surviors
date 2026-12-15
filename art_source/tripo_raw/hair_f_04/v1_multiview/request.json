@@ -1,0 +1,28 @@
+{
+  "id": "hair_f_04",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T16:36:43Z",
+  "idempotency_key": "hair_f_04-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/hair_f_04_sheet_v1.jpeg",
+  "task_id": "01a27569-de0c-7326-a4c2-e810f07d39fb",
+  "model_id": "01a2756b-f975-7f01-a7f0-225989c2dd2d",
+  "export_task_id": "01a27571-77f6-72cb-814b-520af0087f06",
+  "export_id": "01a27571-ebff-7569-901c-957eb2a6a660",
+  "reference_credits": 40,
+  "note": "第 5 批玩家髮型：女髮型 04 雙側粗辮匯合後頸髮髻（hd v3.1-20260211 tex=det geo=std pbr delight；送前已將原圖白底臉孔補為深色凹面中空內壁，一次通過無假耳殘片）"
+}

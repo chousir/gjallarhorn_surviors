@@ -1,0 +1,28 @@
+{
+  "id": "hair_m_06",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T16:30:30Z",
+  "idempotency_key": "hair_m_06-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/hair_m_06_sheet_v1.jpeg",
+  "task_id": "01a27564-2de6-76bf-a14f-a6a89a15f8bd",
+  "model_id": "01a27567-21fe-7c1d-8153-628f65f8c7ed",
+  "export_task_id": "01a27569-ed74-7cd3-9c8e-d9dad038736b",
+  "export_id": "01a2756b-8c37-76c0-9383-b35e209d5751",
+  "reference_credits": 40,
+  "note": "第 5 批玩家髮型：男髮型 06 及肩散髮與雙小辮（hd v3.1-20260211 tex=det geo=std pbr delight；中空內腔乾淨）"
+}

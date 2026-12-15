@@ -1,0 +1,28 @@
+{
+  "id": "shoes_plate",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T13:54:53Z",
+  "idempotency_key": "shoes_plate-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/shoes_plate_sheet_v1.jpeg",
+  "task_id": "01a274d5-b5d2-7e7f-b095-453dfb5c3d88",
+  "model_id": "01a274d7-ebcd-7051-9ddd-f2fdc253b627",
+  "export_task_id": "01a274df-37e3-79ce-82cf-d9178a8277f0",
+  "export_id": "01a274df-9720-768c-b78c-70aa145a40a8",
+  "reference_credits": 40,
+  "note": "第 4 批玩家核心部件：板甲靴（hd v3.1-20260211 tex=det geo=std pbr delight）"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "mob_magma_spitter",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T12:39:04Z",
+  "idempotency_key": "mob_magma_spitter-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/mob/mob_magma_spitter_sheet_v1.jpeg",
+  "task_id": "01a27490-4c86-7a41-ab9b-946dcf0254b8",
+  "model_id": "01a27494-036c-71b9-9368-5154e01e4fb5",
+  "export_task_id": "01a27497-3312-7ec0-92c1-68a389c844f4",
+  "export_id": "01a27497-a0c7-7b1e-92ef-fffc291a021c",
+  "reference_credits": 30,
+  "note": "第 3 批第二章小怪：熔岩噴吐蟲（hd v3.1-20260211 std/std pbr delight）"
+}

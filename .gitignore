@@ -16,9 +16,28 @@ art_source/mockups/
 art_source/ref3d/
 art_source/icons_raw/
 art_source/audio/
+art_source/concept/
+art_source/cards_raw/
+art_source/ui_raw/
+art_source/vfx/inbox/
+art_source/vfx/video/
 
 # 使用者下載的免費 3D 模型（每個資料夾附來源.txt）：原始檔不進版控，WP7.0 檢視後再登記（2026-11-24 決定）
 art_source/downloads/
+
+# Tripo 下載的原始模型與輸入圖不進版控；同一個資料夾的 request.json（工具、參數、任務編號）要進版控（2026-11-28，D-20）
+art_source/tripo_raw/**/*
+!art_source/tripo_raw/**/
+!art_source/tripo_raw/**/request.json
+# Mixamo 的原始檔不能再散布，不進版控（2026-11-28 角色試作）
+art_source/mixamo/**/*.fbx
+art_source/mixamo/**/*.zip
+
+# video2rig 首幀與原始參考影片（檔案較大，不進版控）
+art_source/monster_videos/
+
+# 檢視用的試作資產（角色試作的 .glb 與遮罩，約 9 MB）：資產的版控方式在 WP7.0／7.1 定案前不進版控（2026-11-29）
+assets/models/review/
 
 # 匯出產物
 build/
@@ -30,3 +49,6 @@ export/
 # 個人化設定
 .claude/settings.local.json
 .vscode/
+
+# Python 位元碼
+__pycache__/

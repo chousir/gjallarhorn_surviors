@@ -1,0 +1,28 @@
+{
+  "id": "boss_dvalinn_shade_body",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T12:52:49Z",
+  "idempotency_key": "boss_dvalinn_shade_body-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/boss/boss_dvalinn_shade_body_sheet_v1.jpeg",
+  "task_id": "01a2749c-e21a-7dc4-804a-732f2ce41453",
+  "model_id": "01a2749f-5d12-74d4-9fe4-f33707263e66",
+  "export_task_id": "01a274a1-8d2f-76ad-80e3-53f43c5b2556",
+  "export_id": "01a274a1-e063-774d-8060-cbc4b68710d5",
+  "reference_credits": 55,
+  "note": "第 3 批第二章災主：赤鐵鍛造主・德瓦林執念主軀體（hd v3.1-20260211 det/det pbr delight）"
+}

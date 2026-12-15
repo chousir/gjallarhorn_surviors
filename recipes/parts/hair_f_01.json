@@ -1,0 +1,51 @@
+{
+  "schema_version": "2.0",
+  "kind": "part",
+  "id": "hair_f_01",
+  "slot": "hair",
+  "gender": "f",
+  "source": {
+    "type": "tripo_multiview",
+    "ref_sheet": "${ART_SOURCE}/ref3d/player/hair_f_01_sheet_v2.jpg",
+    "raw_glb": "${ART_SOURCE}/tripo_raw/hair_f_01/v2_multiview/model.glb",
+    "front_axis": "+x",
+    "tripo_params": {
+      "model_version": "v3.1-20260211",
+      "texture_quality": "detailed",
+      "geometry_quality": "standard",
+      "pbr": true,
+      "delight": true
+    }
+  },
+  "fit": {
+    "method": "hair_scale_sweep",
+    "scale_range": [1.0, 1.35],
+    "steps": 15,
+    "offset_m": 0.003
+  },
+  "lod0": {
+    "tris_budget": [4000, 8000],
+    "tris_target": 7000,
+    "tex_px": 1024,
+    "bake_margin_px": 16,
+    "ao_floor": 0.4
+  },
+  "skin": {
+    "mode": "rigid",
+    "rigid_bone": "mixamorig:Head"
+  },
+  "masks": {
+    "scalp_mask": { "enabled": true, "out_m": 0.04, "close_rings": 3, "face_trim_m": 0.035 },
+    "cap_line_mask": {
+      "enabled": true,
+      "hat_line_below_head_top_m": 0.095,
+      "forehead_offset_m": 0.085,
+      "back_drop_m": 0.125,
+      "soft_band_m": 0.012
+    }
+  },
+  "shader": {
+    "default_tint": "#6b4a32",
+    "dyeable": true
+  }
+}

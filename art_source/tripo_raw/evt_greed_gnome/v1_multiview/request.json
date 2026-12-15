@@ -1,0 +1,28 @@
+{
+  "id": "evt_greed_gnome",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T16:25:10Z",
+  "idempotency_key": "evt_greed_gnome-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/mob/evt_greed_gnome_sheet_v1.jpeg",
+  "task_id": "01a2755f-4bb9-731f-9290-c60e5dbc6209",
+  "model_id": "01a27562-95fb-7d73-aabd-6cb870d023e6",
+  "export_task_id": "01a27564-38bc-7408-991f-6c7484349d2e",
+  "export_id": "01a27565-a598-7817-8d39-45c42a684094",
+  "reference_credits": 30,
+  "note": "第 5 批事件怪：逃竄金袋侏儒（hd v3.1-20260211 std/std pbr delight；A-pose 雙臂與巨型金袋清晰分離，手指腳掌分明）"
+}

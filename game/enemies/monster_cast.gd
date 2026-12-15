@@ -225,6 +225,15 @@ func elapsed() -> float:
 	return _elapsed
 
 
+## 這一招的預備秒數（已乘節奏）與瞄準方向（頭目模型對齊動作與朝向用）。
+func windup_duration() -> float:
+	return _windup
+
+
+func aim_direction() -> Vector2:
+	return _aim
+
+
 ## 這一招的終點（連續技下一步的 at = end）：會移動自己的招（衝撞、撲擊、閃離）是施放者當下的位置，
 ## 其他有圓心的招是第一個範圍的圓心，再其次是施放者當下的位置。出完（而且移動停下）後呼叫。
 func end_point(enemies: EnemyManager, index: int) -> Vector2:

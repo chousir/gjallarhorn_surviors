@@ -1,0 +1,296 @@
+{
+  "schema_version": "2.1",
+  "domain": "monster",
+  "description": "怪物／頭目／災主自動化驗收、固定攝影機截圖清單與強制回歸／回滾規範（v2.1：已於 mob_draugr 實機驗證並寫入實測基準與自動化檢查腳本）",
+  "runners": {
+    "static_and_vat_qa": "python -B tools/asset_check/check_monster.py <recipes/monsters/mob_xxx.json>",
+    "godot_visual_qa": "Godot --path . -- --autotest=monster_review --monster=<id>",
+    "perf_gate_qa": "Godot --path . -- --autotest=stress_600 --map=<deeps|ashen> --mob-vat=all --mob-shadow=csm"
+  },
+  "verified_pilot_baseline_2026_12_06": {
+    "monster_id": "mob_draugr",
+    "hardware": "RTX 4060 Laptop / Ryzen 5 7535HS / Godot 4.7.2 Forward+",
+    "check_monster_score": "10/10 PASS",
+    "monster_review_score": "7/7 PASS (9 shots, 0 errors)",
+    "stress_600_3run_median_30s": {
+      "deeps_greybox": { "avg_fps": 95.0, "min_fps": 41.6, "one_percent_low_fps": 54.9, "gpu_avg_ms": 2.30, "gpu_max_ms": 4.58, "view_mob_ms": 0.338 },
+      "deeps_vat_csm": { "avg_fps": 94.4, "min_fps": 49.5, "one_percent_low_fps": 58.9, "gpu_avg_ms": 1.83, "gpu_max_ms": 2.83, "view_mob_ms": 0.898, "delta_vs_greybox_pct": -0.68 },
+      "ashen_greybox": { "avg_fps": 100.9, "min_fps": 53.0, "one_percent_low_fps": 60.0, "gpu_avg_ms": 2.19, "gpu_max_ms": 3.05, "view_mob_ms": 0.328 },
+      "ashen_vat_csm": { "avg_fps": 92.5, "min_fps": 52.9, "one_percent_low_fps": 61.8, "gpu_avg_ms": 1.94, "gpu_max_ms": 2.95, "view_mob_ms": 0.935, "delta_vs_greybox_pct": -8.29 },
+      "deeps_vat_blob_20s_ab": { "avg_fps": 86.4, "min_fps": 53.5, "one_percent_low_fps": 58.3, "gpu_avg_ms": 1.35, "gpu_max_ms": 2.38, "view_mob_ms": 1.246 }
+    }
+  },
+  "regression_and_rollback_policy": {
+    "snapshot_before_any_rule": true,
+    "snapshot_targets": [
+      "${WORK}/lod/",
+      "${WORK}/rig/",
+      "${WORK}/anim/",
+      "${WORK}/vat/",
+      "${EXPORT_OUT_DIR}/"
+    ],
+    "rerun_scope_after_rule": "current_stage_and_all_upstream_passed_assertions",
+    "rollback_on_regression": true,
+    "max_retries_per_rule": 3,
+    "on_regression_action": "立即還原至修改前快照、將失敗規則與退步指標寫入 qa_regression_error.json 並暫停管線回報開發者。"
+  },
+  "checkpoints": [
+    {
+      "checkpoint_id": "CP1_RAW_SILHOUETTE",
+      "stage": "review_raw",
+      "required": true,
+      "checks": ["ref_sheet_overlay_similarity", "limb_separation_check"]
+    },
+    {
+      "checkpoint_id": "CP2_STATIC_GLB_AND_RIG",
+      "stage": "qa_static",
+      "required": true,
+      "checks": [
+        "QA_MOB_HEIGHT_SCALE_AND_RADIUS_ALIGN",
+        "QA_MOB_POLY_AND_MATERIAL_BUDGET",
+        "QA_MOB_TRUE_NONMANIFOLD_ZERO",
+        "QA_MOB_WEIGHT_HYGIENE_STANDARD",
+        "QA_MOB_NO_SPRINGBONE_AND_NO_COLLIDERS",
+        "QA_MOB_ORIGINALITY_AND_LICENSE"
+      ]
+    },
+    {
+      "checkpoint_id": "CP3_ANIM_EVENTS_GROUND_AND_VAT",
+      "stage": "anim_build",
+      "required": true,
+      "checks": [
+        "QA_MOB_FOUR_CLIPS_ONLY_NO_HIT",
+        "QA_MOB_ANIM_TRAVEL_AND_LOOP_SEAM",
+        "QA_MOB_DEATH_GROUND_SNAP_CHECK",
+        "QA_MOB_VAT_UV2_AND_IMPORT_LOSSLESS",
+        "QA_BOSS_ATTACK_METHOD_CALL_TRACK_AND_WINDUP"
+      ]
+    },
+    {
+      "checkpoint_id": "CP4_GODOT_VISUAL_AND_STRESS_600",
+      "stage": "qa_godot",
+      "required": true,
+      "checks": [
+        "QA_MOB_GODOT_ZERO_ERRORS",
+        "QA_MOB_STRESS_600_PERF_GATE"
+      ]
+    }
+  ],
+  "deterministic_assertions": [
+    {
+      "id": "QA_MOB_HEIGHT_SCALE_AND_RADIUS_ALIGN",
+      "stage": "qa_static",
+      "severity": "FAIL",
+      "required_archetypes": ["humanoid", "floating_slime", "quadruped_arachnid", "winged", "boss"],
+      "criteria": {
+        "height_tol_pct": 5.0,
+        "origin_bottom_z_tol_m": 0.005,
+        "mesh_scale_unit": [1.0, 1.0, 1.0],
+        "skeleton_scale_match_profile_expected": true,
+        "biped_footprint_vs_data_radius_ratio": [0.40, 1.15],
+        "quadruped_footprint_vs_data_radius_ratio": [0.65, 1.35],
+        "note": "Mixamo 人形保留 expected_rig_scale=0.01，Tripo/自建骨架為 1.0；雙足怪（如 mob_draugr 實測 0.471）腳掌落地半徑自然小於邏輯碰撞半徑 0.50m"
+      }
+    },
+    {
+      "id": "QA_MOB_POLY_AND_MATERIAL_BUDGET",
+      "stage": "qa_static",
+      "severity": "FAIL",
+      "required_archetypes": ["humanoid", "floating_slime", "quadruped_arachnid", "winged", "boss"],
+      "criteria": {
+        "normal_mob_lod0_tris": [2500, 3500],
+        "normal_mob_horde_tris": [900, 1500],
+        "boss_lod0_tris": [25000, 45000],
+        "max_materials_default": 1,
+        "max_materials_with_special": 2,
+        "allowed_special_materials": ["mat_crystal_emissive", "mat_glass_liquid"],
+        "tex_px_mob_max": 1024,
+        "tex_px_boss_max": 2048
+      }
+    },
+    {
+      "id": "QA_MOB_TRUE_NONMANIFOLD_ZERO",
+      "stage": "qa_static",
+      "severity": "FAIL",
+      "required_archetypes": ["humanoid", "floating_slime", "quadruped_arachnid", "winged", "boss"],
+      "criteria": {
+        "true_non_manifold_edges_gt2_faces": 0,
+        "isolated_verts": 0,
+        "nan_coords": 0,
+        "flipped_face_max_pct": 0.5
+      }
+    },
+    {
+      "id": "QA_MOB_WEIGHT_HYGIENE_STANDARD",
+      "stage": "rig_skin",
+      "severity": "FAIL",
+      "required_archetypes": ["humanoid", "quadruped_arachnid", "winged", "boss"],
+      "criteria": {
+        "unweighted_verts": 0,
+        "max_influences_per_vertex": 4,
+        "min_nonzero_weight": 0.01,
+        "weight_sum_target": 1.0,
+        "weight_sum_tol": 0.005
+      }
+    },
+    {
+      "id": "QA_MOB_NO_SPRINGBONE_AND_NO_COLLIDERS",
+      "stage": "qa_static",
+      "severity": "FAIL",
+      "required_archetypes": ["humanoid", "floating_slime", "quadruped_arachnid", "winged", "boss"],
+      "criteria": {
+        "spring_bone_simulator_nodes_allowed": 0,
+        "slime_max_bones": 3,
+        "normal_space": "opengl_y_plus",
+        "normal_blue_mean_min": 0.70,
+        "ao_floor": 0.40,
+        "forbidden_node_regex": ["(?i)(-col(?:only)?$|_col$|^ucx_|\\.\\d{3}$|^icosphere$)"],
+        "cameras_allowed": 0,
+        "lights_allowed": 0
+      }
+    },
+    {
+      "id": "QA_MOB_ORIGINALITY_AND_LICENSE",
+      "stage": "qa_static",
+      "severity": "FAIL",
+      "required_archetypes": ["humanoid", "floating_slime", "quadruped_arachnid", "winged", "boss"],
+      "criteria": {
+        "forbidden_names_hits": 0,
+        "license_csv_registered": true
+      }
+    },
+    {
+      "id": "QA_MOB_FOUR_CLIPS_ONLY_NO_HIT",
+      "stage": "anim_build",
+      "severity": "FAIL",
+      "required_archetypes": ["humanoid", "floating_slime", "quadruped_arachnid", "winged"],
+      "criteria": {
+        "required_clips": ["idle", "move", "attack", "death"],
+        "forbidden_clips": ["hit", "hit_react", "hurt"],
+        "note": "一般小怪固定只產出 4 支動作，嚴禁獨立受擊動畫（受擊由 Godot 閃白＋擊退統一處理）"
+      }
+    },
+    {
+      "id": "QA_MOB_ANIM_TRAVEL_AND_LOOP_SEAM",
+      "stage": "anim_build",
+      "severity": "FAIL",
+      "required_archetypes": ["humanoid", "quadruped_arachnid", "winged", "boss"],
+      "criteria": {
+        "travel_yaw_deg_pass": 15.0,
+        "travel_yaw_deg_fail": 30.0,
+        "move_loop_seam_max_deg": 0.1,
+        "idle_loop_seam_max_deg": 0.1
+      }
+    },
+    {
+      "id": "QA_MOB_DEATH_GROUND_SNAP_CHECK",
+      "stage": "anim_build",
+      "severity": "FAIL",
+      "required_archetypes": ["humanoid", "quadruped_arachnid", "winged", "boss"],
+      "fail_code_links": ["RULE_MOB_DEATH_GROUND_SNAP"],
+      "criteria": {
+        "death_final_frame_min_z_range_m": [-0.02, 0.02],
+        "note": "死亡末幀全網格最低點必貼合 Z=0 地面（不浮空、不半身穿地）"
+      }
+    },
+    {
+      "id": "QA_MOB_VAT_UV2_AND_IMPORT_LOSSLESS",
+      "stage": "bake_vat",
+      "severity": "FAIL",
+      "required_archetypes": ["humanoid", "floating_slime", "quadruped_arachnid", "winged"],
+      "fail_code_links": ["RULE_MOB_VAT_UV2_AND_LOD_SYNC"],
+      "criteria": {
+        "uv2_present": true,
+        "vat_image_format_godot": "FORMAT_RGBAH",
+        "vat_signed_negative_preserved": true,
+        "vat_import_compress_mode": 0,
+        "vat_import_mipmaps": false,
+        "vat_import_detect_3d_compress_to": 0,
+        "glb_create_shadow_meshes": false,
+        "vat_meta_attack_peak_frame_present": true
+      }
+    },
+    {
+      "id": "QA_BOSS_ATTACK_METHOD_CALL_TRACK_AND_WINDUP",
+      "stage": "anim_build",
+      "severity": "FAIL",
+      "required_archetypes": ["boss"],
+      "fail_code_links": ["RULE_BOSS_TELEGRAPH_CURVE_REMAP"],
+      "criteria": {
+        "required_attack_method_calls": ["on_attack_windup", "on_hitbox_enable", "on_hitbox_disable"],
+        "windup_vs_data_max_error_sec": 0.05,
+        "note": "方法呼叫軌僅驅動視覺與音效同步；實際傷害判定維持在 core/ 與 BossController 純邏輯"
+      }
+    },
+    {
+      "id": "QA_MOB_GODOT_ZERO_ERRORS",
+      "stage": "qa_godot",
+      "severity": "FAIL",
+      "required_archetypes": ["humanoid", "floating_slime", "quadruped_arachnid", "winged", "boss"],
+      "criteria": {
+        "godot_script_errors": 0,
+        "godot_warnings": 0,
+        "autotest_failures": 0
+      }
+    },
+    {
+      "id": "QA_MOB_STRESS_600_PERF_GATE",
+      "stage": "qa_godot",
+      "severity": "FAIL",
+      "required_archetypes": ["humanoid", "floating_slime", "quadruped_arachnid", "winged"],
+      "fail_code_links": ["RULE_MOB_HORDE_SHADOW_STRATEGY"],
+      "criteria": {
+        "scenario": "stress_600",
+        "maps": ["deeps", "ashen"],
+        "runs": 3,
+        "min_avg_fps": 60.0,
+        "max_avg_fps_drop_pct_vs_same_machine_baseline": 10.0,
+        "max_gpu_avg_ms": 8.0,
+        "max_gpu_max_ms": 14.0,
+        "warn_min_fps": 45.0,
+        "note": "已實測 RTX 4060 600 隻全 VAT 怪群 GPU 僅 1.83～1.94 ms，瓶頸在 CPU 熱迴圈與筆電持續功耗波動，因此將同機降幅容忍依實測訂為 <=10% 並鎖死 avg>=60、GPU<=8ms"
+      }
+    }
+  ],
+  "camera_shot_manifest": {
+    "capture_runner": "autotest/monster_review.gd（確定性輸出至 .artifacts/monster_review/）",
+    "fixed_lighting": { "time": "noon", "weather": "clear" },
+    "shots": [
+      {
+        "shot_id": "01_idle_oblique_side",
+        "pose": { "clip": "idle", "ratio": 0.30 },
+        "camera": { "yaw_deg": 42.0, "distance_scale_of_height": 2.0 },
+        "vlm_inspect": ["造型與原稿還原度 >= 80%", "無接縫破洞、翻面或純黑漏烤點", "比例貼合體型設定"]
+      },
+      {
+        "shot_id": "02..05_move_loop_keyframes",
+        "pose": { "clip": "move", "ratios": [0.0, 0.25, 0.5, 0.75] },
+        "camera": { "yaw_deg": 72.0 },
+        "vlm_inspect": ["無腳掌打滑（滑步）或靴底陷地", "無骨架高頻抖動或空手舉杖異常", "循環接縫無跳格"]
+      },
+      {
+        "shot_id": "06_attack_peak",
+        "pose": { "clip": "attack", "at_meta_key": "attack_peak_ratio" },
+        "camera": { "yaw_deg": 40.0 },
+        "vlm_inspect": ["攻擊峰值張力與揮砍姿態清晰", "頭目出招與地面紅圈預警 100% 同步"]
+      },
+      {
+        "shot_id": "07_death_final_ground",
+        "pose": { "clip": "death", "ratio": 0.999 },
+        "camera": { "yaw_deg": 82.0 },
+        "vlm_inspect": ["屍體完整貼地 Z=0，無懸浮、無半身穿地"]
+      },
+      {
+        "shot_id": "08_status_elite_flash",
+        "pose": { "clip": "idle", "ratio": 0.25, "variants": ["normal", "burn", "freeze", "poison", "flash", "elite"] },
+        "camera": { "yaw_deg": 8.0 },
+        "vlm_inspect": ["狀態染色與受擊閃白一眼可辨", "菁英 VAT 金框貼合動作且胸甲無穿面黃裂紋"]
+      },
+      {
+        "shot_id": "09_combat_55deg_horde_200",
+        "camera": { "pitch_deg": 55.0, "distance_m": 40.0, "fov_deg": 30.0 },
+        "vlm_inspect": ["50 px/m 剪影與朝向一眼可辨", "200 隻群聚自動切 1,200 面 Horde LOD、死亡屍體池正常運作且陰影跟隨動作"]
+      }
+    ]
+  }
+}

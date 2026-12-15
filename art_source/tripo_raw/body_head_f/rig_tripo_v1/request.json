@@ -1,0 +1,27 @@
+{
+  "tools": [
+    "tripo_create_model_upload_grant",
+    "tripo_import_model",
+    "tripo_rig_model"
+  ],
+  "source_file": "art_source/tripo_raw/_assembly_f/robe_v5/lod_v1/body_head.glb（10,002,016 bytes）",
+  "import": {
+    "idempotency_key": "body_head_f-import-lod0-v1",
+    "use_original_uv": true,
+    "task_id": "01a22568-1cb8-7ad9-aad7-de090b3fa1dc",
+    "model_id": "01a22568-3877-7dcd-a3a2-b3fe834b2a96",
+    "reference_credits": 0,
+    "duration_s": 7
+  },
+  "rig": {
+    "idempotency_key": "body_head_f-rig-mixamo-v1",
+    "topology": "biped",
+    "spec": "mixamo",
+    "task_id": "01a22569-b7a3-7144-a4ce-34d26e9f64bc",
+    "model_id": "01a22569-f851-7933-b791-6cbd75a3c30b",
+    "model_version": "v3.0-20260909",
+    "reference_credits": 20,
+    "duration_s": 17
+  },
+  "date": "2026-11-29"
+}
