@@ -1626,3 +1626,12 @@ TAL_RB_SHIELD_REFLECT_NAME,反擊聖印
 TAL_RB_SHIELD_REFLECT_DESC,受擊時回復 0.6% / 1.2% / 1.8% MaxHP（內置冷卻 1.0s）
 TAL_RB_IMMORTAL_AEGIS_NAME,不朽聖軀
 TAL_RB_IMMORTAL_AEGIS_DESC,每 2.0s（或放聖技時）自動生 固定護甲×8 聖光護盾（上限 35% MaxHP）；持盾聖傷 +40% 免擊退、每 1 護甲額外給聖技傷 +1.2%；破盾爆 5.0m 聖波（1.5×ATK + 護甲×35）並回 8% MaxHP
+UI_TALENT_TIER_TAB,%d 轉・%s
+UI_TALENT_INNATE,✓ 已習得（不耗點）：%s
+UI_TALENT_INNATE_NOTE,初始已習得，不耗天賦點
+UI_TALENT_LOCK_PROMOTION,通關主線 5 取得殘卷、Base 50／Job 50 後轉職（尚未開放）
+UI_TALENT_LOCK_PROGRESS,1 轉進度 %d／%d
+UI_TALENT_LOCK_FILL,需先點滿 1 轉 %d／%d
+UI_TALENT_LOCKED,還不能加點：%s
+UI_TALENT_DENY_TIER,2 轉天賦還不能加點。
+UI_CHARPANEL_CLASS_TIER,%s（%d 轉）

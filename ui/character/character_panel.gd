@@ -224,13 +224,23 @@ func open(target: Dictionary, gear_account: Dictionary = {}, worn: Dictionary = 
 		tr("UI_CHARPANEL_TITLE")
 		% [
 			display_name if not display_name.is_empty() else tr("UI_HUD_DEFAULT_NAME"),
-			tr(CharacterSelect.class_name_key(str(character.get(CharacterSheet.KEY_CLASS_ID, "")))),
+			_class_title(),
 		]
 	)
 	reset_dialog.close()
 	select_tab(TAB_STATUS)
 	refresh()
 	visible = true
+
+
+## 職業與階段，例如「劍士（1 轉）」；2 轉的角色用 2 轉職業的名稱。
+func _class_title() -> String:
+	var class_id: String = str(character.get(CharacterSheet.KEY_CLASS_ID, ""))
+	var tier: int = JobTier.of(character)
+	var promotion: Dictionary = GameData.get_promotion(class_id)
+	if tier >= JobTier.SECOND and not promotion.is_empty():
+		class_id = str(promotion["id"])
+	return tr("UI_CHARPANEL_CLASS_TIER") % [tr(CharacterSelect.class_name_key(class_id)), tier]
 
 
 ## 目前穿著的裝備算出的數值（天賦頁的武器限制用：裝備頁換了武器之後切到天賦頁要跟著變）。

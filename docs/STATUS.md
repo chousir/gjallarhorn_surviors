@@ -6,9 +6,9 @@
 
 ## 目前位置
 
-- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J、6L（M-xx 對照表與閘門；轉化神祇 12 位）、6M（報告 `phase-06m-combat.md`）、6N（帳號存檔 v8；報告 `phase-06n-economy.md`）；6O（報告 `phase-06o.md`）、6P.1。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
-- **下一個工作包**：**WP6P.2**（`phase-06p-job2-ui-baseline.md`）。使用者 12-15：做到 6P 結束不停。
-  - 順序：6P（2）→ 6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）；里程碑 A 結束時玩法凍結。
+- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J、6L（M-xx 對照表與閘門；轉化神祇 12 位）、6M（報告 `phase-06m-combat.md`）、6N（帳號存檔 v8；報告 `phase-06n-economy.md`）；6O（報告 `phase-06o.md`）、6P.1、6P.2。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
+- **下一個工作包**：**WP6P.3**（`phase-06p-job2-ui-baseline.md`）。使用者 12-15：做到 6P 結束不停。
+  - 順序：6P（1）→ 6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）；里程碑 A 結束時玩法凍結。
 - **規格優先序**（D-27）：根目錄企劃（`MODIFY.md` 等 6 份）＞ `docs/design` ＞ `docs/plans` ＞ backlog。
   - `docs/design` 的「2026-12-08 取代／修訂」框寫新規則與負責的 WP，框下的舊公式留到那個 WP 改寫。03 第 31 節列里程碑 A 的新系統。
   - M-xx 的進度在 `06-acceptance.md` 第 6 節；負責的 WP 完成時改狀態。

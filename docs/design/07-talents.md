@@ -488,6 +488,7 @@ WP5.8 的對照：
 - 12 條分支（1 轉 6、2 轉 6）各 50 點、各 1 個金框；2 轉的節點在 `data/talents/rune_blade.json`、`archmage.json`，ID、位置、上限、框、前置、名稱、說明都照 `talent_tree_preview.html` 的 `DATA.t2`（`test_talent_data.test_matches_preview` 逐節點比對）。前置可以跨欄。
 - 里程碑 A 只供預覽：節點的 `effects` 是空的、`desc` 直接寫每級的數值。職業檔的 `available` 改成 true 時，閘門 `test_gate_promotions` 要求每個節點有效果、綠框與 `innate_skills` 的技能都有資料。
 - 規則和 1 轉相同（`TalentTree`）；差別在 `TalentTiers`：配點存在角色檔的 `talents_t2`；點數池是 Job 等級（上限 50），但要角色是 2 轉（`job_tier` 2）而且 1 轉投滿 50 點，否則 0。1 轉重置或配置版本改變時，2 轉一起清空【提案】。
+- 介面（`TalentPage`，WP6P.2）：「1 轉」「2 轉」分頁，兩頁各有暫存，確定、取消、重置只管目前的分頁；每條分支標題下是初始已習得的基礎技能、右上是普攻；2 轉鎖住時整棵變灰、點節點只顯示原因，點數的位置寫轉職條件與 1 轉進度。跨欄的前置箭頭走格子之間的空隙。
 - 2 轉的 Job 經驗曲線、轉職後 Job 等級怎麼算，等里程碑 B 做轉職時定。
 
 ## 9. 出發前選起手技能（2026-11-22 定案，WP5.8 實作）

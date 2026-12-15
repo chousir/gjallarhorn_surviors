@@ -1,13 +1,16 @@
 class_name TalentPage
 extends VBoxContainer
 ## 角色面板的「天賦」頁（S1.3-01～08、SX-04；07-talents.md 第 5 節）：
-## - 上方：剩餘點數（可用 = Job 等級，上限 50）、「取消」「確定」「重置（花費 n 碎銀）」。
+## - 上方：「1 轉」「2 轉」兩個分頁（M-44；兩棵樹各有自己的暫存，確定、取消、重置只管目前的分頁）、「取消」
+##   「確定」「重置（花費 n 碎銀）」；下一行是剩餘點數與普攻（已習得，不耗點）。
+## - 2 轉分頁在能投點之前（tier_locked）整棵變灰、不能加點，點數的位置改寫轉職條件與 1 轉的進度。
+## - 每條分支的標題下面是初始已習得的基礎技能（「✓ 已習得」，職業資料的 innate_skills），停留時看說明。
 ## - 中間：三條分支並列。每條分支上方是名稱、說明、已投入點數；左側是各列的開列門檻（0／5／10…）與
 ##   橫線；節點是 7 列 × 4 欄的格子，框色分一般（灰）、綠框（綠）、金框（金），右下角「目前／上限」，
 ##   左上角武器限制；前置用直線箭頭（前置點滿時亮起）。節點依狀態（node_state）分樣式：可以加點正常、
 ##   沒開的列或前置沒滿變暗、只差點數時不變暗但等級字變橘、已滿級等級字變金；穿著的武器不符的節點寫
 ##   「未生效」。剩餘點數是 0 時頁首的點數變紅。
-## - 下方：上一次被拒絕的原因（沒有時不佔高度），與滑鼠停在節點上（或剛點過的節點）的說明（沒有時是
+## - 分頁與按鈕之間：上一次被拒絕的原因。下方：滑鼠停在節點上（或剛點過的節點）的說明（沒有時是
 ##   操作說明）：目前效果、下一級效果、加點的各項條件
 ##   （TalentConditions.of：剩餘點數、列門檻、前置、未滿級，逐項 ✓／✗）、武器限制；
 ##   綠框另外列出技能說明。
@@ -18,7 +21,7 @@ extends VBoxContainer
 signal talents_changed
 
 const COLUMN_WIDTH: float = 560.0
-const CELL_SIZE: Vector2 = Vector2(118.0, 62.0)
+const CELL_SIZE: Vector2 = Vector2(118.0, 58.0)
 const CELL_GAP: Vector2 = Vector2(12.0, 12.0)
 ## 左側門檻數字的寬度。
 const GUTTER: float = 36.0
@@ -43,6 +46,10 @@ const ARROW_DIM: Color = Color(0.4, 0.41, 0.45)
 const ARROW_LIT: Color = Color(0.95, 0.75, 0.3)
 const ROW_LINE_COLOR: Color = Color(0.3, 0.31, 0.35)
 const LOCKED_MODULATE: Color = Color(1.0, 1.0, 1.0, 0.4)
+const LOCKED_TIER_MODULATE: Color = Color(0.7, 0.72, 0.78, 0.72)
+const INNATE_COLOR: Color = Color(0.45, 0.82, 0.95)
+const TIERS: Array[int] = [JobTier.FIRST, JobTier.SECOND]
+const TIER_BUTTON_SIZE: Vector2 = Vector2(250.0, 50.0)
 ## 除錯按鈕一次加的 Job 等級。
 const DEBUG_JOB_STEP: int = 5
 ## 節點的狀態（node_state）：可以加點、已滿級、只差點數、沒開的列或前置沒滿。
@@ -50,13 +57,19 @@ const STATE_AVAILABLE: String = "available"
 const STATE_MAXED: String = "maxed"
 const STATE_NO_POINTS: String = "no_points"
 const STATE_LOCKED: String = "locked"
+## 2 轉分頁鎖住時點節點的拒絕原因。
+const DENY_TIER: String = "UI_TALENT_DENY_TIER"
 
 var character: Dictionary = {}
 var account: Dictionary = {}
+## 目前的分頁（JobTier.FIRST、SECOND）與它的樹。
+var tier: int = JobTier.FIRST
 var tree: TalentTree
 ## 已確定的配點與暫存中的配點（節點 ID → 等級）。
 var saved: Dictionary = {}
 var pending: Dictionary = {}
+## 各分頁的樹（各自的暫存在 _pending_by_tier，切換分頁時留著）。
+var trees: Dictionary[int, TalentTree] = {}
 ## 目前穿著的武器類別與是否持盾（武器限制的「未生效」）。
 var weapon_class: String = ""
 var has_shield: bool = false
@@ -65,7 +78,11 @@ var focused_node: String = ""
 ## 重置的確認視窗（角色面板指定；沒有時直接重置，給單獨測試這一頁用）。
 var confirm_dialog: ConfirmDialog
 
+var tier_buttons: Dictionary[int, Button] = {}
 var points_label: Label
+## 普攻（已習得）與各分支的基礎技能（技能 ID → 標籤；停留時看說明）。
+var basic_label: Label
+var innate_labels: Dictionary[String, Label] = {}
 var detail_label: Label
 ## 上一次加點或拿回被拒絕的原因（沒有時空白）。
 var message_label: Label
@@ -75,6 +92,7 @@ var reset_button: Button
 var debug_button: Button
 ## 節點 ID → 格子按鈕與其中的文字（情境點選、截圖用）。
 var node_buttons: Dictionary[String, Button] = {}
+var _pending_by_tier: Dictionary[int, Dictionary] = {}
 var _level_labels: Dictionary[String, Label] = {}
 var _tag_labels: Dictionary[String, Label] = {}
 ## 分支 ID → 標題、畫箭頭的畫布。
@@ -84,26 +102,37 @@ var _branch_row: HBoxContainer
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 10)
+	add_theme_constant_override("separation", 8)
 	var header: HBoxContainer = HBoxContainer.new()
 	header.add_theme_constant_override("separation", 16)
 	add_child(header)
-	points_label = _label(header, HEADER_FONT_SIZE)
-	points_label.add_theme_color_override("font_color", FrontTheme.GOLD_COLOR)
-	points_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for value: int in TIERS:
+		var tab: Button = _button(header, "", select_tier.bind(value))
+		tab.toggle_mode = true
+		tab.custom_minimum_size = TIER_BUTTON_SIZE
+		tier_buttons[value] = tab
+	# 拒絕的原因寫在分頁與按鈕之間，有沒有字都不影響下面的版面。
+	message_label = _label(header, NOTE_FONT_SIZE)
+	message_label.add_theme_color_override("font_color", INACTIVE_COLOR)
+	message_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	message_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	debug_button = _button(header, "UI_TALENT_DEBUG_JOB", _on_debug_job)
 	debug_button.visible = OS.is_debug_build()
 	cancel_button = _button(header, "UI_TALENT_CANCEL", cancel)
 	confirm_button = _button(header, "UI_TALENT_CONFIRM", _on_confirm_pressed)
 	reset_button = _button(header, "", _on_reset_pressed)
 	reset_button.custom_minimum_size = Vector2(320.0, BUTTON_SIZE.y)
+	var summary: HBoxContainer = HBoxContainer.new()
+	summary.add_theme_constant_override("separation", 16)
+	add_child(summary)
+	points_label = _label(summary, HEADER_FONT_SIZE)
+	points_label.add_theme_color_override("font_color", FrontTheme.GOLD_COLOR)
+	points_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	basic_label = _innate_label(summary)
 	_branch_row = HBoxContainer.new()
 	_branch_row.add_theme_constant_override("separation", 18)
 	add_child(_branch_row)
-	# 拒絕的原因放在說明區正上方，沒有時不佔高度（上面的節點不會跳動）。
-	message_label = _label(self, NOTE_FONT_SIZE)
-	message_label.add_theme_color_override("font_color", INACTIVE_COLOR)
-	message_label.visible = false
 	detail_label = _label(self, DETAIL_FONT_SIZE)
 	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail_label.custom_minimum_size = Vector2(0.0, 112.0)
@@ -117,17 +146,59 @@ func open(target: Dictionary, gear_account: Dictionary, weapon: String, shield: 
 	weapon_class = weapon
 	has_shield = shield
 	var class_id: String = str(character.get(CharacterSheet.KEY_CLASS_ID, ""))
-	if tree == null or tree.class_id != class_id:
-		tree = TalentTree.from_game_data(class_id)
-		_build_branches()
-	if tree.sanitize(character):
+	if not trees.has(JobTier.FIRST) or trees[JobTier.FIRST].class_id != class_id:
+		trees.clear()
+		trees[JobTier.FIRST] = TalentTree.from_game_data(class_id)
+		var promotion: Dictionary = GameData.get_promotion(class_id)
+		if not promotion.is_empty():
+			trees[JobTier.SECOND] = TalentTiers.second_tree(
+				GameData.talents, promotion, trees[JobTier.FIRST]
+			)
+	var changed: bool = false
+	for value: int in trees:
+		changed = trees[value].sanitize(character) or changed
+	if changed:
 		talents_changed.emit()
-	saved = TalentTree.talents_of(character)
-	pending = saved.duplicate()
+	_pending_by_tier.clear()
+	tree = null
+	select_tier(JobTier.FIRST)
+
+
+## 切換分頁；各分頁的暫存留著。沒有 2 轉資料的職業不能切過去。
+func select_tier(value: int) -> void:
+	for id: int in tier_buttons:
+		tier_buttons[id].set_pressed_no_signal(id == (value if trees.has(value) else tier))
+	if not trees.has(value):
+		return
+	if tree != null:
+		_pending_by_tier[tier] = pending
+	tier = value
+	if tree != trees[value]:
+		tree = trees[value]
+		_build_branches()
+	saved = TalentTiers.stored(tree, character)
+	pending = _pending_by_tier.get(tier, saved.duplicate())
 	focused_node = ""
 	message_label.text = ""
-	message_label.visible = false
 	refresh()
+
+
+## 2 轉分頁還不能投點：沒轉職，或 1 轉還沒投滿。
+func tier_locked() -> bool:
+	return TalentTiers.locked(tree, character)
+
+
+## 2 轉分頁鎖住時的說明：轉職條件（還沒開放）、1 轉的進度；1 轉沒投滿時加「需先點滿」。
+func lock_text() -> String:
+	var base: TalentTree = tree.base_tree
+	var spent: int = base.total(TalentTiers.stored(base, character))
+	var parts: PackedStringArray = []
+	if JobTier.of(character) < JobTier.SECOND:
+		parts.append(tr("UI_TALENT_LOCK_PROMOTION"))
+	parts.append(tr("UI_TALENT_LOCK_PROGRESS") % [spent, base.max_points])
+	if spent < base.max_points:
+		parts.append(tr("UI_TALENT_LOCK_FILL") % [base.max_points, base.max_points])
+	return "　".join(parts)
 
 
 ## 換了穿著的武器（角色面板切到這頁時呼叫）：更新「未生效」。
@@ -147,13 +218,18 @@ func has_tree() -> bool:
 	return tree != null and not tree.nodes.is_empty()
 
 
-func job_level() -> int:
+func _job_level() -> int:
 	return int(character.get(TalentTree.KEY_JOB_LEVEL, 0))
 
 
 ## 剩餘可分配的點數（含暫存）。
 func remaining() -> int:
-	return tree.available_points(job_level()) - tree.total(pending)
+	return points() - tree.total(pending)
+
+
+## 這一頁的點數池（1 轉 = Job 等級；2 轉見 TalentTiers.points）。
+func points() -> int:
+	return TalentTiers.points(tree, character)
 
 
 func has_pending() -> bool:
@@ -163,7 +239,10 @@ func has_pending() -> bool:
 ## 左鍵：加 1 點（暫存）。回傳 TalentTree.OK 或拒絕的原因。
 func raise_node(node_id: String) -> String:
 	focused_node = node_id
-	var reason: String = tree.raise(pending, node_id, job_level())
+	if tier_locked():
+		_show_reason(DENY_TIER)
+		return DENY_TIER
+	var reason: String = tree.raise(pending, node_id, points())
 	_show_reason(reason)
 	return reason
 
@@ -178,7 +257,6 @@ func lower_node(node_id: String) -> String:
 
 func _show_reason(reason: String) -> void:
 	message_label.text = "" if reason == TalentTree.OK else tr(reason)
-	message_label.visible = not message_label.text.is_empty()
 	refresh()
 
 
@@ -192,7 +270,7 @@ func cancel() -> void:
 func confirm() -> bool:
 	if not has_pending() or tree.commit(character, pending) != TalentTree.OK:
 		return false
-	saved = TalentTree.talents_of(character)
+	saved = TalentTiers.stored(tree, character)
 	pending = saved.duplicate()
 	refresh()
 	talents_changed.emit()
@@ -226,9 +304,10 @@ func confirm_reset() -> String:
 		_show_reason(reason)
 		return reason
 	message_label.text = ""
-	message_label.visible = false
 	saved = {}
 	pending = {}
+	# 1 轉清空時 2 轉的配點也清空了，另一頁的暫存不再有意義。
+	_pending_by_tier.clear()
 	refresh()
 	talents_changed.emit()
 	return reason
@@ -238,20 +317,27 @@ func confirm_reset() -> String:
 func refresh() -> void:
 	if tree == null:
 		return
-	points_label.text = (
-		tr("UI_TALENT_POINTS")
-		% [remaining(), tree.available_points(job_level()), job_level(), tree.max_points]
-	)
+	var locked: bool = tier_locked()
+	if locked:
+		points_label.text = lock_text()
+	else:
+		points_label.text = (
+			tr("UI_TALENT_POINTS") % [remaining(), points(), _job_level(), tree.max_points]
+		)
 	points_label.add_theme_color_override(
 		"font_color", FrontTheme.GOLD_COLOR if remaining() > 0 else INACTIVE_COLOR
 	)
+	for value: int in tier_buttons:
+		tier_buttons[value].text = _tier_text(value)
+		tier_buttons[value].disabled = not trees.has(value)
+	_branch_row.modulate = LOCKED_TIER_MODULATE if locked else Color.WHITE
 	cancel_button.disabled = not has_pending()
 	confirm_button.disabled = not has_pending()
 	var cost: int = tree.reset_cost(saved)
 	reset_button.text = tr("UI_TALENT_RESET") % cost
 	reset_button.disabled = tree.can_reset(character, account) != TalentTree.OK or has_pending()
 	debug_button.disabled = (
-		job_level() >= int(GameData.get_balance_section("character_level").get("job_max_level", 0))
+		_job_level() >= int(GameData.get_balance_section("character_level").get("job_max_level", 0))
 	)
 	for branch: String in tree.branches:
 		_branch_labels[branch].text = (
@@ -288,9 +374,15 @@ func detail_text(node_id: String) -> String:
 		)
 	]
 	var passives: Dictionary = GameData.passives
-	if level > 0:
+	if (node.get("effects", []) as Array).is_empty():
+		# 只供預覽的節點：說明直接寫每級的數值，沒有「目前／下一級」。
+		lines.append(TalentText.describe(node_id, node, 1, passives))
+		if tier_locked():
+			lines.append(tr("UI_TALENT_LOCKED") % lock_text())
+			return "\n".join(lines)
+	elif level > 0:
 		lines.append(tr("UI_TALENT_NOW") % TalentText.describe(node_id, node, level, passives))
-	if level < maximum:
+	if level < maximum and not (node.get("effects", []) as Array).is_empty():
 		lines.append(tr("UI_TALENT_NEXT") % TalentText.describe(node_id, node, level + 1, passives))
 	lines.append(tr("UI_TALENT_CONDITIONS") % "　".join(condition_texts(node_id)))
 	var weapon: String = str(node.get("weapon", ""))
@@ -309,10 +401,25 @@ func detail_text(node_id: String) -> String:
 	return "\n".join(lines)
 
 
+## 基礎技能的說明（停在「✓ 已習得」上）。
+func _innate_text(skill_id: String) -> String:
+	var key: String = "SKILL_%s" % skill_id.to_upper()
+	return "%s　%s\n%s" % [tr(key + "_NAME"), tr("UI_TALENT_INNATE_NOTE"), tr(key + "_DESC")]
+
+
+func _tier_text(value: int) -> String:
+	if not trees.has(value):
+		return ""
+	return (
+		tr("UI_TALENT_TIER_TAB")
+		% [value, tr(CharacterSelect.class_name_key(trees[value].class_id))]
+	)
+
+
 ## 加點的各項條件，每項「✓ 文字」或「✗ 文字」（TalentConditions.of 的順序）。
 func condition_texts(node_id: String) -> PackedStringArray:
 	var result: PackedStringArray = []
-	for condition: Dictionary in TalentConditions.of(tree, pending, node_id, job_level()):
+	for condition: Dictionary in TalentConditions.of(tree, pending, node_id, points()):
 		var ok: bool = bool(condition[TalentConditions.KEY_OK])
 		var text: String = ""
 		match str(condition[TalentConditions.KEY_KIND]):
@@ -343,7 +450,7 @@ func node_state(node_id: String) -> String:
 	if tree.is_maxed(pending, node_id):
 		return STATE_MAXED
 	var no_points: bool = false
-	for condition: Dictionary in TalentConditions.of(tree, pending, node_id, job_level()):
+	for condition: Dictionary in TalentConditions.of(tree, pending, node_id, points()):
 		if bool(condition[TalentConditions.KEY_OK]):
 			continue
 		var kind: String = str(condition[TalentConditions.KEY_KIND])
@@ -367,10 +474,12 @@ func _refresh_node(node_id: String) -> void:
 		level_color = PENDING_COLOR
 	elif state == STATE_MAXED:
 		level_color = MAXED_COLOR
-	elif state == STATE_NO_POINTS:
+	elif state == STATE_NO_POINTS and not tier_locked():
 		level_color = NO_POINTS_COLOR
 	label.add_theme_color_override("font_color", level_color)
-	button.modulate = LOCKED_MODULATE if state == STATE_LOCKED and level == 0 else Color.WHITE
+	# 2 轉鎖住時整棵已經變灰，不再疊「列沒開」的變暗，名稱才看得清楚。
+	var dimmed: bool = state == STATE_LOCKED and level == 0 and not tier_locked()
+	button.modulate = LOCKED_MODULATE if dimmed else Color.WHITE
 	var inactive: bool = level > 0 and not TalentLoadout.node_active(node, weapon_class, has_shield)
 	var tag: Label = _tag_labels[node_id]
 	var weapon: String = str(node.get("weapon", ""))
@@ -393,6 +502,17 @@ func _build_branches() -> void:
 	_tag_labels.clear()
 	_branch_labels.clear()
 	_canvases.clear()
+	innate_labels.clear()
+	var class_data: Dictionary = GameData.get_class_data(
+		str(character[CharacterSheet.KEY_CLASS_ID])
+	)
+	var basic_id: String = str(class_data.get("basic_attack", ""))
+	_set_innate(basic_label, basic_id)
+	if tier == JobTier.SECOND:
+		class_data = GameData.get_promotion(str(class_data.get("id", "")))
+	var innate: Dictionary[String, String] = {}
+	for entry: Dictionary in class_data.get("innate_skills", []):
+		innate[str(entry["branch"])] = str(entry["id"])
 	for branch: String in tree.branches:
 		var column: VBoxContainer = VBoxContainer.new()
 		column.custom_minimum_size = Vector2(COLUMN_WIDTH, 0.0)
@@ -401,6 +521,8 @@ func _build_branches() -> void:
 		var title: Label = _label(column, BRANCH_FONT_SIZE)
 		title.add_theme_color_override("font_color", FrontTheme.GOLD_COLOR)
 		_branch_labels[branch] = title
+		if innate.has(branch):
+			_set_innate(_innate_label(column), innate[branch])
 		var canvas: Control = Control.new()
 		canvas.custom_minimum_size = Vector2(
 			COLUMN_WIDTH, tree.rows * (CELL_SIZE.y + CELL_GAP.y) - CELL_GAP.y
@@ -415,6 +537,27 @@ func _build_branches() -> void:
 			threshold.position = Vector2(0.0, _cell_origin(row, 1).y + CELL_SIZE.y * 0.3)
 		for node_id: String in tree.branch_nodes(branch):
 			_build_cell(canvas, node_id)
+
+
+## 「✓ 已習得」的標籤：滑鼠停留時說明區換成這個技能。
+func _innate_label(parent: Control) -> Label:
+	var label: Label = _label(parent, NOTE_FONT_SIZE)
+	label.add_theme_color_override("font_color", INNATE_COLOR)
+	label.mouse_filter = Control.MOUSE_FILTER_STOP
+	return label
+
+
+func _set_innate(label: Label, skill_id: String) -> void:
+	label.text = tr("UI_TALENT_INNATE") % tr("SKILL_%s_NAME" % skill_id.to_upper())
+	for connection: Dictionary in label.mouse_entered.get_connections():
+		label.mouse_entered.disconnect(connection["callable"])
+	label.mouse_entered.connect(_on_innate_hover.bind(skill_id))
+	innate_labels[skill_id] = label
+
+
+func _on_innate_hover(skill_id: String) -> void:
+	focused_node = ""
+	detail_label.text = _innate_text(skill_id)
 
 
 func _build_cell(canvas: Control, node_id: String) -> void:
@@ -434,7 +577,7 @@ func _build_cell(canvas: Control, node_id: String) -> void:
 	name_label.position = Vector2(0.0, 18.0)
 	name_label.size = Vector2(CELL_SIZE.x, 24.0)
 	var tag: Label = _label(button, SMALL_FONT_SIZE)
-	tag.position = Vector2(6.0, 1.0)
+	tag.position = Vector2(6.0, -2.0)
 	var level: Label = _label(button, SMALL_FONT_SIZE)
 	level.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	level.position = Vector2(0.0, CELL_SIZE.y - 21.0)
@@ -459,7 +602,7 @@ func _draw_branch(branch: String, canvas: Control) -> void:
 		var y: float = _cell_origin(row, 1).y - CELL_GAP.y * 0.5
 		var lit: bool = tree.row_open(pending, branch, row)
 		canvas.draw_line(
-			Vector2(0.0, y), Vector2(COLUMN_WIDTH, y), ARROW_LIT if lit else ROW_LINE_COLOR, 1.0
+			Vector2(0.0, y), Vector2(COLUMN_WIDTH, y), ARROW_LIT if lit else ROW_LINE_COLOR, 2.0
 		)
 	for node_id: String in tree.branch_nodes(branch):
 		var node: Dictionary = tree.nodes[node_id]
@@ -482,19 +625,22 @@ func _draw_branch(branch: String, canvas: Control) -> void:
 		)
 
 
-## 前置箭頭的路徑：中間的格子都空著時是直線；有節點擋著（冰系的霜徑在裂冰 → 碎冰之間）時，
-## 從前置下方轉到這一欄右邊的空隙往下，到目標上方再轉回來。
+## 前置箭頭的路徑：同一欄而且中間的格子都空著時是直線；有節點擋著（冰系的霜徑在裂冰 → 碎冰之間）或
+## 跨欄（2 轉）時，從前置下方轉到目標那一欄旁邊的空隙往下，到目標上方再轉回來（跨欄走靠近前置的那一側）。
 func _arrow_path(
 	branch: String, before: Dictionary, node: Dictionary, from: Vector2, to: Vector2
 ) -> PackedVector2Array:
 	var column: int = int(node.get("col", 1))
-	var blocked: bool = false
+	var from_column: int = int(before.get("col", 1))
+	var blocked: bool = from_column != column
 	for row: int in range(int(before.get("row", 1)) + 1, int(node.get("row", 1))):
 		if not tree.node_at(branch, row, column).is_empty():
 			blocked = true
 	if not blocked:
 		return PackedVector2Array([from, to])
 	var side: float = _cell_origin(1, column).x + CELL_SIZE.x + CELL_GAP.x * 0.5
+	if from_column < column:
+		side = _cell_origin(1, column).x - CELL_GAP.x * 0.5
 	var top: float = from.y + CELL_GAP.y * 0.5
 	var bottom: float = to.y - CELL_GAP.y * 0.5
 	return PackedVector2Array(
@@ -557,7 +703,7 @@ func _on_reset_pressed() -> void:
 ## 除錯：Job 等級 +5（上限 job_max_level），存檔。只在除錯版顯示。
 func _on_debug_job() -> void:
 	var maximum: int = int(GameData.get_balance_section("character_level").get("job_max_level", 0))
-	character[TalentTree.KEY_JOB_LEVEL] = mini(maximum, job_level() + DEBUG_JOB_STEP)
+	character[TalentTree.KEY_JOB_LEVEL] = mini(maximum, _job_level() + DEBUG_JOB_STEP)
 	refresh()
 	talents_changed.emit()
 

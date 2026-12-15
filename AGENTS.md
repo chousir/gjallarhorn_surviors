@@ -112,6 +112,9 @@ gdformat <檔案或目錄>                        # 自動排版（check.ps1 只
 .\tools\run_scenario.ps1 interactables                                  # 場地互動物件：開局擺放、打一下預備（警示圈）、觸發與充能、沒有怪時普攻改打物件、頭目對戰暫停；--map=deeps 用礦坑
 .\tools\run_scenario.ps1 deeps_inscription                             # 熔角銘文殘碑：出現、解讀、讀完當下存檔、陣亡後仍在；主城鐵匠與史官的台詞；讀滿 3 塊不再出現
 
+.\tools\run_scenario.ps1 talent_tiers                                  # 天賦頁的 1 轉／2 轉分頁、初始已習得技能、2 轉鎖住的樣子；加 --scale=canvas_items 看 1600×900
+.\tools\run_scenario.ps1 job2_ui_preview                               # 把測試存檔強制成 2 轉：2 轉分頁可以加點、5 格技能欄（遊戲裡不能轉職）
+
 # 只做匯入檢查
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
 
