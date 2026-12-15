@@ -20,7 +20,7 @@ var card_counts: Dictionary = {}
 var caps: StatCaps = StatCaps.new()
 ## 技能欄已用幾格、上限幾格（S1.5-03）。
 var slots_used: int = 0
-var max_slots: int = 4
+var max_slots: int = JobTier.DEFAULT_ACTIVE_SLOTS
 ## 不需天賦就能進卡池的技能以外，已解鎖的技能 ID（SX-03：天賦的綠框；沒有天賦資料的職業由職業資料給）。
 var unlocked: PackedStringArray = []
 ## 目前的武器類別與是否持盾（不能施放的技能不出新技能卡）。

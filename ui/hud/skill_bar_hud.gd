@@ -1,12 +1,11 @@
 class_name SkillBarHud
 extends HBoxContainer
-## 技能列（SV-04）：普攻 + 4 格主動技能，顯示圖示（灰盒佔位圖）、冷卻（由下往上變暗 + 剩餘秒數），
+## 技能列（SV-04）：普攻 + 主動技能欄（SkillCaster.max_slots 格），顯示圖示（灰盒佔位圖）、冷卻（由下往上變暗 + 剩餘秒數），
 ## 名稱與等級寫在格子下面（寫在格子裡會和置中的冷卻秒數重疊）。
 ## 滑鼠停在格子上時顯示拆解 tooltip（SV-05，內容由 SkillTooltip 產生）。tooltip 是 HUD 自己畫的面板，
 ## 不用引擎的浮動提示，截圖與情境才看得到。介面在程式中建立（灰盒），文字走翻譯表。
 ## 升級畫面（LevelUpPanel）也用同一個元件顯示技能欄（tooltip 改在格子下方）。
 
-const SLOT_COUNT: int = 1 + SkillCaster.MAX_SLOTS
 const SLOT_SIZE: Vector2 = Vector2(80.0, 80.0)
 const ICON: Texture2D = preload("res://assets/icons/skill_placeholder.png")
 const COOLDOWN_SHADE: Color = Color(0.0, 0.0, 0.0, 0.65)
@@ -38,7 +37,7 @@ var _name_labels: Array[Label] = []
 func setup(owner_battle: Battle, tooltip_parent: Node) -> void:
 	battle = owner_battle
 	add_theme_constant_override("separation", SEPARATION)
-	for index: int in SLOT_COUNT:
+	for index: int in 1 + battle.skills.max_slots:
 		_add_slot(index)
 	tooltip = PanelContainer.new()
 	tooltip.visible = false
@@ -58,10 +57,15 @@ func setup(owner_battle: Battle, tooltip_parent: Node) -> void:
 	tooltip_parent.add_child(tooltip)
 
 
+## 整列的寬度（setup 之後才有格子）。
+func bar_width() -> float:
+	return slots.size() * SLOT_SIZE.x + (slots.size() - 1) * SEPARATION
+
+
 ## 每幀更新：各格的名稱、等級、冷卻；tooltip 顯示中就重算內容。
 func refresh() -> void:
 	var skills: Array[SkillInstance] = battle.skills.skills
-	for index: int in SLOT_COUNT:
+	for index: int in slots.size():
 		var name_text: String = ""
 		var level_text: String = ""
 		var remaining: float = 0.0

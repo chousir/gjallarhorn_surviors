@@ -145,4 +145,5 @@ func test_real_data_loads_like_game_data() -> void:
 	assert_eq(loader.balance.keys().size(), GameData.balance.keys().size())
 	assert_eq(loader.monsters, GameData.monsters)
 	assert_eq(loader.classes.size(), 2)
+	assert_eq(loader.promotions.size(), 2, "2 轉職業另外放，不在選角清單")
 	assert_eq(str(loader.classes[0]["id"]), "swordsman", "選角順序：劍士在前")

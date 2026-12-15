@@ -263,6 +263,7 @@ func _init(
 	meat_rng = Rng.new(rng.seed + MEAT_SEED_OFFSET)
 	gear_rng = Rng.new(rng.seed + GEAR_SEED_OFFSET)
 	_class_data = class_data
+	skills.max_slots = JobTier.active_slots(class_data)
 	_skill_table = skill_table
 	unlocked_skills = PackedStringArray(class_data.get("pre_talent_unlocked_skills", []))
 	_draft_config = _section(balance, "draft").merged(_section(balance, "quality"))
@@ -796,7 +797,7 @@ func draft_context() -> DraftContext:
 	context.pierce_cap = stats.caps.limit_or(StatCaps.PIERCE_CHANCE, 1.0)
 	BattleDraft.fill_counts(self, context)
 	context.slots_used = skills.skills.size()
-	context.max_slots = SkillCaster.MAX_SLOTS
+	context.max_slots = skills.max_slots
 	context.affix_stacks = affix_stacks
 	context.unlocked = unlocked_skills
 	context.weapon_class = stats.weapon_class

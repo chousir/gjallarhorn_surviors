@@ -379,3 +379,59 @@ static func achievement_problems(
 		if int(data.get("goal", 0)) < 1 or int(data.get("points", 0)) < 1:
 			problems.append("%s：goal、points 至少 1" % id)
 	return problems
+
+
+## 2 轉職業（M-21、M-44）：parent_class 是 1 轉職業、innate_skills 剛好對到它的三條天賦分支。
+## available 是 true（能轉職）時：每個天賦節點都有效果、綠框剛好學一個這個職業的技能，這些技能與
+## innate_skills 都有技能資料；false 時樹只供預覽，不檢查效果與技能。
+static func promotion_problems(
+	promotions: Array, class_ids: PackedStringArray, talents: Dictionary, skills: Dictionary
+) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	for entry: Dictionary in promotions:
+		var class_id: String = str(entry.get("id", "?"))
+		if not class_ids.has(str(entry.get("parent_class", ""))):
+			problems.append("%s 的 parent_class 不是 1 轉職業" % class_id)
+		var branches: Array = []
+		for branch: Dictionary in talents.get("branches", []):
+			if str(branch.get("class", "")) == class_id:
+				branches.append(str(branch.get("id", "")))
+		var covered: Array = []
+		for skill: Dictionary in entry.get("innate_skills", []):
+			covered.append(str(skill.get("branch", "")))
+		branches.sort()
+		covered.sort()
+		if branches.is_empty() or branches != covered:
+			problems.append("%s 的 innate_skills 要每條天賦分支一個" % class_id)
+		if bool(entry.get("available", false)):
+			problems.append_array(_open_promotion_problems(entry, talents, skills))
+	return problems
+
+
+static func _open_promotion_problems(
+	entry: Dictionary, talents: Dictionary, skills: Dictionary
+) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var class_id: String = str(entry.get("id", "?"))
+	var needed: PackedStringArray = []
+	for skill: Dictionary in entry.get("innate_skills", []):
+		needed.append(str(skill.get("id", "")))
+	for node: Dictionary in talents.get("nodes", []):
+		if str(node.get("class", "")) != class_id:
+			continue
+		var effects: Array = node.get("effects", [])
+		if effects.is_empty():
+			problems.append("%s 已開放轉職，天賦 %s 沒有效果" % [class_id, node.get("id", "?")])
+		if str(node.get("frame", "")) == "skill":
+			var learned: Array = effects.filter(
+				func(effect: Dictionary) -> bool: return str(effect.get("type", "")) == "skill"
+			)
+			if learned.size() != 1:
+				problems.append("%s 的綠框 %s 要剛好學一個技能" % [class_id, node.get("id", "?")])
+			for effect: Dictionary in learned:
+				needed.append(str(effect.get("skill", "")))
+	for skill_id: String in needed:
+		var data: Dictionary = skills.get(skill_id, {})
+		if str(data.get("class", "")) != class_id:
+			problems.append("%s 已開放轉職，沒有技能資料 %s" % [class_id, skill_id])
+	return problems

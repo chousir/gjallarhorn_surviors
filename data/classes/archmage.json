@@ -1,0 +1,22 @@
+{
+	"order": 4,
+	"class": {
+		"id": "archmage",
+		"name": "世界樹大賢者",
+		"desc": "在世界樹殘根上聽懂九界低語的學者，天災、冥界與星界都是他的詞句。魔法師的 2 轉，承襲 1 轉的技能、天賦與武器，詠唱更長、威力也更大。",
+		"job_tier": 2,
+		"parent_class": "mage",
+		"available": false,
+		"active_slots": 5,
+		"promotion_bonuses": {
+			"base_hp": 150.0,
+			"base_armor": 4.0,
+			"attributes": {"str": 0, "agi": 0, "vit": 0, "int": 15, "dex": 15, "luk": 5}
+		},
+		"innate_skills": [
+			{"branch": "am_cataclysm", "id": "am_earth_spike", "name": "約頓裂地崩岩", "desc": "長詠唱後在目標區域引發三段直徑達 18 公尺的巨岩晶刺隆起，重創並震暈整片敵群。"},
+			{"branch": "am_helheim", "id": "am_soul_lance", "name": "噬魂幽槍", "desc": "齊射三道高速貫穿的冥界幽槍，疊加暗影凋零並將傷害轉為暗影護盾。"},
+			{"branch": "am_astral", "id": "am_bifrost_starfall", "name": "彩虹橋星落", "desc": "引導彩虹橋極光降下三段蔽天七彩光柱，以星界聖光淨化整片戰場。"}
+		]
+	}
+}

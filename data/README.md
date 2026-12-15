@@ -30,9 +30,11 @@
 | `world/expeditions.json` | 遠征的地圖清單（順序、建議等級、解鎖條件、掉落的裝備階級）；`proving_grounds`（清單最後一項的試煉場）；`balance.expedition`（`settlement_uses_xp_gain`：經驗加成要不要算進結算的 Base／Job 經驗，false = 只加局內經驗；鍵缺少時 true） |
 | `world/hub.json` | 主城版面與 NPC；NPC 的進度台詞 `npcs[].lines`（每句 `{when, text}`，text 是翻譯鍵；條件 `cleared`：地圖 ID、`record_min`：`{key, count}`；取最後一個符合的，照劇情進度排；欄位在 `docs/schema/hub.schema.json`） |
 | `classes/<職業>.json` | 職業：`class`（基礎生命、防禦、初始素質、初始裝備、預設武器、普攻、天賦前可用的技能、頭上要不要顯示施法條 `cast_bars`）與 `passives`（普攻的被動，例如橫掃的扇形角度 `arc_deg`） |
+| `classes/rune_blade.json`、`classes/archmage.json` | 2 轉職業（`job_tier` 2）：`parent_class`、`available`（false = 不能轉職，天賦樹只供預覽；改成 true 時閘門要求天賦效果與技能資料齊全）、`active_slots`、`promotion_bonuses`、`innate_skills`。讀進 `GameData.promotions`，不在選角清單 |
 | `classes/player.json` | `balance.player`：移動速度、碰撞半徑、轉身速度（兩職業共用） |
 | `skills/<職業>/<技能 ID>.json` | 技能：倍率 `base_multiplier`、冷卻 `base_cooldown`、詠唱 `base_cast`、射程 `range`、數量、詞條池 `affix_pool`、新技能卡的品質加成加在哪裡 `quality_stat`（`damage` 倍率、`duration` 持續時間與命中時的異常狀態時間、`strength` 增益的數值）等 |
 | `talents/<職業>.json` | 天賦樹：`branches`（分支）、`nodes`（節點：位置、上限、前置、`effects`） |
+| `talents/rune_blade.json`、`talents/archmage.json` | 2 轉的天賦樹（照 `talent_tree_preview.html` 的 `DATA.t2` 匯入；`desc` 直接寫每級的數值，`effects` 是空的） |
 | `talents/rules.json` | 天賦的共用規則（點數、列解鎖門檻） |
 | `stats/attributes.json` | 素質的算式（見「算式」）：`balance.attributes`（加點消耗、每級點數、上限、創角點數、重置素質一次收的碎銀 `reset_silver`）、`balance.attribute_formulas`（ATK、急速、爆擊、最大 HP、普攻間隔、詠唱……）；`balance.combat_stats`（爆傷基礎）。爆擊、二重詠唱、迴避的上限不寫在算式裡（`stats/curves.json` 的 `caps`） |
 | `stats/curves.json` | 收益遞減曲線與硬上限（SX-25）：`balance.curves`（素質、冷卻〔急速基準 100、冷卻縮減點數的 `separate_cap`／`separate_half`〕、DEF%〔常數〕、範圍、射程、移速、經驗等級差、來源曲線 `by_source`）、`balance.caps`（減傷上限 60%、最低傷害 1、承傷取整、迴避／爆擊／二重詠唱上限、貫穿上限 75%、吸血額度、數量卡上限……；0 = 不設上限）。曲線種類見 `core/curves.gd`，每個欄位的說明在 `docs/schema/curves.schema.json` |

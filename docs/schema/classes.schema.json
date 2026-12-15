@@ -1,7 +1,7 @@
 {
 	"$schema": "http://json-schema.org/draft-07/schema#",
 	"title": "職業",
-	"description": "data/classes/ 的職業檔（劍士、魔法師）：職業本身的基礎數值、初始配置、灰盒外觀、閃避（衝刺／瞬移），以及普攻的被動。同資料夾的 player.json 是玩家共用的平衡區段，不歸這個 schema。閃避的跨欄位規則（距離、冷卻 > 0；衝刺的時間 > 0、瞬移的時間 = 0）在 tests/gates/data_rules.gd。",
+	"description": "data/classes/ 的 1 轉職業檔（劍士、魔法師；2 轉職業見 promotions.schema.json）：職業本身的基礎數值、初始配置、灰盒外觀、閃避（衝刺／瞬移），以及普攻的被動。同資料夾的 player.json 是玩家共用的平衡區段，不歸這個 schema。閃避的跨欄位規則（距離、冷卻 > 0；衝刺的時間 > 0、瞬移的時間 = 0）在 tests/gates/data_rules.gd。",
 	"x-data": ["data/classes/swordsman.json", "data/classes/mage.json"],
 	"type": "object",
 	"additionalProperties": false,
@@ -13,13 +13,35 @@
 			"type": "object",
 			"additionalProperties": false,
 			"required": [
-				"id", "name", "desc", "attack_type", "default_weapon", "base_hp", "hp_per_base_level", "base_armor",
+				"id", "name", "desc", "job_tier", "active_slots", "innate_skills", "attack_type", "default_weapon", "base_hp", "hp_per_base_level", "base_armor",
 				"default_attributes", "starter_gear", "pre_talent_unlocked_skills", "basic_attack", "dodge"
 			],
 			"properties": {
 				"id": {"description": "職業 ID。", "type": "string"},
 				"name": {"description": "顯示名稱（同步到翻譯表）。", "type": "string"},
 				"desc": {"description": "選角畫面的說明（同步到翻譯表）。", "type": "string"},
+				"job_tier": {"description": "職業階段：1 轉職業固定是 1。", "type": "integer", "enum": [1]},
+				"active_slots": {
+					"description": "主動技能欄的格數（普攻另計；S1.5-03）。",
+					"x-unit": "格",
+					"x-impact": "調大 → 一局能帶更多技能，強化卡會分散到更多技能。",
+					"type": "integer", "minimum": 1
+				},
+				"innate_skills": {
+					"description": "初始已習得的基礎技能（不耗天賦點），一條天賦分支一個；天賦頁頂端顯示用。",
+					"type": "array",
+					"minItems": 3,
+					"maxItems": 3,
+					"items": {
+						"type": "object",
+						"additionalProperties": false,
+						"required": ["branch", "id"],
+						"properties": {
+							"branch": {"description": "天賦分支 ID。", "type": "string"},
+							"id": {"description": "技能 ID（is_basic_skill）。", "type": "string"}
+						}
+					}
+				},
 				"attack_type": {"description": "沒有武器時的近戰／遠程（有武器時依武器類別，weapons.json 的 weapon_classes）。", "type": "string", "enum": ["melee", "ranged"]},
 				"default_weapon": {"description": "沒有裝備武器時的武器類別（weapons.json 的 weapon_classes 的鍵）。", "type": "string"},
 				"base_hp": {

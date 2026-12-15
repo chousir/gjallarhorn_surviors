@@ -141,6 +141,14 @@
 | 魔法師 | 火系 | `mg_fire` |
 | 魔法師 | 冰系 | `mg_frost` |
 | 魔法師 | 奧術 | `mg_arcane` |
+| 盧恩劍士（2 轉） | 盧恩銘刃 | `rb_rune` |
+| 盧恩劍士（2 轉） | 極速劍影 | `rb_blade` |
+| 盧恩劍士（2 轉） | 聖誓重裝 | `rb_aegis` |
+| 世界樹大賢者（2 轉） | 災厄元素 | `am_cataclysm` |
+| 世界樹大賢者（2 轉） | 冥界咒術 | `am_helheim` |
+| 世界樹大賢者（2 轉） | 星界秘術 | `am_astral` |
+
+2 轉基礎技能（職業檔的 `innate_skills`，只有名稱與說明；前綴 `rb_`、`am_`，名稱照 `classes.md` §4.1.3、§4.2.3）：`rb_rune_slash` 銘文裂空斬、`rb_sword_dance` 劍舞千影、`rb_holy_shield` 迴旋聖盾、`am_earth_spike` 約頓裂地崩岩、`am_soul_lance` 噬魂幽槍、`am_bifrost_starfall` 彩虹橋星落。2 轉天賦節點（`tal_rb_`、`tal_am_`）的名稱在 `data/talents/rune_blade.json`、`archmage.json`，照 `talent_tree_preview.html`。
 
 ## 屬性與種族（SX-38，WP6F.1）
 
@@ -318,7 +326,7 @@ WP5.1 的實作【名稱為提案】（`data/equipment/ 的 bases`，顯示文�
 | 場地互動（灰燼邊疆）【提案】 | `ia_sulfur_vent`、`ia_powder_keg`、`ia_supply_crate`、`ia_ration_barrel` | 硫磺燃氣裂口、廢棄火藥桶、焦黑補給木箱、裂開的戰場軍糧桶（機關兩種 6O.5 進地圖檔；前綴 `ia_` 由資料檢查擋） | 6O.5～6O.7 |
 | 場地互動（尼達維勒深淵）【提案】 | `ia_blast_kegs`、`ia_magma_vent`、`ia_ore_crate`、`ia_tool_crate`、`ia_ore_sack` | 爆破火藥桶群、高壓岩漿噴發口、廢棄小礦石箱、侏儒工具木箱、碎礦袋（機關兩種 6O.5 進地圖檔） | 6O.5～6O.7 |
 | 2 轉職業 | `rune_blade`、`archmage` | 盧恩劍士、世界樹大賢者（里程碑 A 只有資料與介面） | 6P.1 |
-| 2 轉天賦分支 | `rb_rune`、`rb_blade`、`rb_aegis`、`am_cataclysm`、`am_helheim`、`am_astral` | 盧恩銘刃、極速劍影、聖誓重裝、災厄元素、冥界咒術、星界秘術（前綴 `rb_`、`am_`，6P.1 加進閘門） | 6P.1 |
+| 2 轉天賦分支 | `rb_rune`、`rb_blade`、`rb_aegis`、`am_cataclysm`、`am_helheim`、`am_astral` | 盧恩銘刃、極速劍影、聖誓重裝、災厄元素、冥界咒術、星界秘術（前綴 `rb_`、`am_` 由資料閘門檢查） | 6P.1 |
 | 2 轉技能、2 轉神祇 | 見 `classes.md` §4.1.3、§4.2.3 | 里程碑 B | — |
 
 屬性與種族的對照（M-26）：`monster.md` 的「光」＝ `holy`（聖），亡靈、屍骸、骨骸、幽魂＝`demon`（邪惡型），甲蟲、幼蟲＝`insect`（昆蟲型）。

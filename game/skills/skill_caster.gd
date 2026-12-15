@@ -1,6 +1,6 @@
 class_name SkillCaster
 extends RefCounted
-## 本局持有的主動技能（S1.5-03：最多 4 格，普攻另計）與施放流程（04-architecture.md 第 7 節）：
+## 本局持有的主動技能（S1.5-03：最多 max_slots 格，普攻另計）與施放流程（04-architecture.md 第 7 節）：
 ## 冷卻 → 索敵 → 詠唱與鎖定 → 發動 → 二重詠唱 → 冷卻。
 ##
 ## - 自動施放（S1.4-06）：冷卻完成且行為找得到目標（射程內看得到的敵人，D-10）才出手；
@@ -13,8 +13,6 @@ extends RefCounted
 ##   （含投射物、區域、環繞）統一套用。
 ## 由 Battle 在怪物移動之後呼叫，所以索引在這一步內穩定。不依賴場景樹。
 
-## S1.5-03【規格】：主動技能欄最多 4 格。
-const MAX_SLOTS: int = 4
 const STATUS_BURN: String = "burn"
 const STATUS_BLEED: String = "bleed"
 const STATUS_POISON: String = "poison"
@@ -30,6 +28,8 @@ const DOT_STATUSES: Dictionary[String, int] = {
 const PULL_GAP: float = 0.2
 
 var skills: Array[SkillInstance] = []
+## 主動技能欄的格數（職業資料的 active_slots：1 轉 4 格、2 轉 5 格）。
+var max_slots: int = JobTier.DEFAULT_ACTIVE_SLOTS
 
 var _by_id: Dictionary[String, SkillInstance] = {}
 
@@ -37,7 +37,7 @@ var _by_id: Dictionary[String, SkillInstance] = {}
 ## 學會一個技能；已滿或已經有了就回傳 null。
 func add_skill(data: Dictionary) -> SkillInstance:
 	var skill_id: String = str(data.get("id", ""))
-	if skills.size() >= MAX_SLOTS or _by_id.has(skill_id) or skill_id.is_empty():
+	if skills.size() >= max_slots or _by_id.has(skill_id) or skill_id.is_empty():
 		return null
 	var behavior: SkillBehavior = create_behavior(str(data.get("behavior", "")))
 	if behavior == null:

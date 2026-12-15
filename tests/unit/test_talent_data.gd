@@ -3,8 +3,9 @@ extends GutTest
 ## 欄位與型別、位置不重複、前置在同一欄的上方且中間沒有別的節點、金框在第 7 列、綠框剛好是非基礎技能、
 ## 每條分支的列容量夠開下一列、總點數 50 左右、效果引用的技能／數值／被動／詞條都存在、翻譯文字齊全。
 ## 兩個職業都檢查（魔法師：07-talents.md 第 7 節）。
-## 照 talent_tree_preview.html 的 DATA.t1 改完的職業（PREVIEW_LINES）：節點的 ID、分支、位置、上限、框、前置和 preview
-## 一致，每條分支剛好 50 點、1 個金框（M-44）。preview 以外的改動列在 PREVIEW_EXTRAS、PREVIEW_MAX。
+## talent_tree_preview.html 的 DATA：1 轉（t1）與 2 轉（t2）12 條分支的節點 ID、分支、位置、上限、框、前置和 preview
+## 一致，每條分支剛好 50 點、1 個金框（M-44）；2 轉的樹只供預覽，另外比對名稱與說明，效果不檢查
+## （開放轉職時由 test_gate_data_rules 的 promotion_problems 要求）。preview 以外的改動列在 PREVIEW_EXTRAS、PREVIEW_MAX。
 
 const SWORDSMAN: String = "swordsman"
 const MAGE: String = "mage"
@@ -208,42 +209,78 @@ func _check_effects(_tree: TalentTree) -> void:
 					assert_true(ElementIds.IDS.has(str(effect["element"])), node_id)
 
 
-## M-44：照 preview 改完的職業，節點和 DATA.t1 一致；每條分支 50 點、1 個金框。
+## M-44：節點和 preview 一致；每條分支 50 點、1 個金框。
 func test_matches_preview() -> void:
 	var data: Dictionary = _preview_data()
 	assert_false(data.is_empty(), "讀得到 %s 的 DATA" % PREVIEW_PATH)
 	for class_id: String in PREVIEW_LINES:
 		var line: Dictionary = data.get(str(PREVIEW_LINES[class_id]), {})
-		var expected: Array = line.get("t1", {}).get("nodes", [])
-		assert_false(expected.is_empty(), "%s 的 t1" % class_id)
-		var tree: TalentTree = _trees[class_id]
-		var extras: int = 0
-		for node_id: String in tree.nodes:
-			if PREVIEW_EXTRAS.has(node_id):
-				extras += 1
-		assert_eq(tree.nodes.size() - extras, expected.size(), "%s 節點數" % class_id)
-		for entry: Dictionary in expected:
-			var node_id: String = str(entry["id"])
-			assert_true(tree.nodes.has(node_id), "有節點 %s" % node_id)
-			if not tree.nodes.has(node_id):
-				continue
-			var node: Dictionary = tree.nodes[node_id]
-			for key: String in ["row", "col"]:
-				assert_eq(int(node[key]), int(entry[key]), "%s.%s" % [node_id, key])
-			var expected_max: int = int(PREVIEW_MAX.get(node_id, entry["max"]))
-			assert_eq(int(node["max"]), expected_max, "%s.max" % node_id)
-			assert_eq(str(node["branch"]), str(entry["branch"]), node_id)
-			assert_eq(str(node["frame"]), str(entry["frame"]), node_id)
-			assert_eq(str(node["requires"]), str(entry["req"]), "%s 的前置" % node_id)
-		for branch: String in tree.branches:
-			var points: int = 0
-			var cores: int = 0
-			for node_id: String in tree.branch_nodes(branch):
-				points += int(tree.nodes[node_id]["max"])
-				if str(tree.nodes[node_id]["frame"]) == TalentTree.FRAME_CORE:
-					cores += 1
-			assert_eq(points, BRANCH_POINTS, "%s 剛好 50 點" % branch)
-			assert_eq(cores, 1, "%s 1 個金框" % branch)
+		_check_preview(_trees[class_id], line.get("t1", {}).get("nodes", []))
+		var second: TalentTree = TalentTiers.second_tree(
+			GameData.talents, GameData.get_promotion(class_id), _trees[class_id]
+		)
+		_check_preview(second, line.get("t2", {}).get("nodes", []))
+		_check_node_places(second)
+		_check_capacity(second.class_id, second)
+		_check_strings(second)
+		for entry: Dictionary in line.get("t2", {}).get("nodes", []):
+			var node: Dictionary = second.nodes.get(str(entry["id"]), {})
+			assert_eq(str(node.get("name", "")), str(entry["name"]), "%s 的名稱" % entry["id"])
+			assert_eq(
+				str(node.get("desc", "")),
+				str(entry["desc"]).replace("`", ""),
+				"%s 的說明" % entry["id"]
+			)
+
+
+## 2 轉的節點：位置在格子內而且不重複、前置在同一條分支的上方列（可以跨欄）。
+func _check_node_places(tree: TalentTree) -> void:
+	var positions: Dictionary = {}
+	for node_id: String in tree.nodes:
+		var node: Dictionary = tree.nodes[node_id]
+		assert_between(int(node["row"]), 1, tree.rows, "列：%s" % node_id)
+		assert_between(int(node["col"]), 1, tree.columns, "欄：%s" % node_id)
+		var key: String = "%s/%d/%d" % [node["branch"], int(node["row"]), int(node["col"])]
+		assert_false(positions.has(key), "位置重複：%s" % node_id)
+		positions[key] = true
+		var requires: String = str(node["requires"])
+		if requires.is_empty():
+			continue
+		var before: Dictionary = tree.nodes.get(requires, {})
+		assert_eq(str(before.get("branch", "")), str(node["branch"]), "前置在同一條分支：%s" % node_id)
+		assert_lt(int(before.get("row", 99)), int(node["row"]), "前置在上方：%s" % node_id)
+
+
+func _check_preview(tree: TalentTree, expected: Array) -> void:
+	assert_false(expected.is_empty(), "%s 的 preview" % tree.class_id)
+	var class_id: String = tree.class_id
+	var extras: int = 0
+	for node_id: String in tree.nodes:
+		if PREVIEW_EXTRAS.has(node_id):
+			extras += 1
+	assert_eq(tree.nodes.size() - extras, expected.size(), "%s 節點數" % class_id)
+	for entry: Dictionary in expected:
+		var node_id: String = str(entry["id"])
+		assert_true(tree.nodes.has(node_id), "有節點 %s" % node_id)
+		if not tree.nodes.has(node_id):
+			continue
+		var node: Dictionary = tree.nodes[node_id]
+		for key: String in ["row", "col"]:
+			assert_eq(int(node[key]), int(entry[key]), "%s.%s" % [node_id, key])
+		var expected_max: int = int(PREVIEW_MAX.get(node_id, entry["max"]))
+		assert_eq(int(node["max"]), expected_max, "%s.max" % node_id)
+		assert_eq(str(node["branch"]), str(entry["branch"]), node_id)
+		assert_eq(str(node["frame"]), str(entry["frame"]), node_id)
+		assert_eq(str(node["requires"]), str(entry["req"]), "%s 的前置" % node_id)
+	for branch: String in tree.branches:
+		var points: int = 0
+		var cores: int = 0
+		for node_id: String in tree.branch_nodes(branch):
+			points += int(tree.nodes[node_id]["max"])
+			if str(tree.nodes[node_id]["frame"]) == TalentTree.FRAME_CORE:
+				cores += 1
+		assert_eq(points, BRANCH_POINTS, "%s 剛好 50 點" % branch)
+		assert_eq(cores, 1, "%s 1 個金框" % branch)
 
 
 static func _preview_data() -> Dictionary:

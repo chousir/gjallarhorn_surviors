@@ -74,12 +74,16 @@ const CHARACTER_FIELDS: Dictionary = {
 	"base_xp": 0,
 	"job_level": 0,
 	"job_xp": 0,
+	## 職業階段（JobTier）：1 = 1 轉、2 = 2 轉。新欄位，讀檔時補上，不需要遷移。
+	"job_tier": 1,
 	## 六項素質的已分配值（StatIds.ATTRIBUTES 的字串 → 值；初始值見 平衡區段 attributes）。
 	"attributes": {},
 	## 還沒分配的素質點（創角剩下的與 Base 升級取得的）。
 	"unspent_points": 0,
 	## 天賦節點 ID → 等級。
 	"talents": {},
+	## 2 轉天賦節點 ID → 等級（TalentTree 的 2 轉樹）。新欄位，讀檔時補上，不需要遷移。
+	"talents_t2": {},
 	## 天賦配置版本：存檔時的 data/talents/rules.json layouts[職業]。不符時讀檔會重置天賦、退回點數。
 	"talent_layout": 0,
 	## 裝備欄 → 裝備實例 ID。
@@ -102,6 +106,7 @@ const INT_MAP_FIELDS: PackedStringArray = [
 	"records",
 	"attributes",
 	"talents",
+	"talents_t2",
 	"equipped",
 ]
 

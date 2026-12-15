@@ -1382,3 +1382,247 @@ INTERACTABLE_IA_RATION_BARREL_NAME,裂開的軍糧桶
 INTERACTABLE_IA_ORE_BOX_NAME,廢棄小礦石箱
 INTERACTABLE_IA_TOOL_CRATE_NAME,侏儒工具木箱
 INTERACTABLE_IA_GRAVEL_SACK_NAME,碎礦袋
+CLASS_RUNE_BLADE_NAME,盧恩劍士
+CLASS_RUNE_BLADE_DESC,把盧恩刻進劍身與血肉的老兵，劍氣、殘影與聖盾都聽他號令。劍士的 2 轉，承襲 1 轉的技能、天賦與武器，物理與魔法並重。
+SKILL_RB_RUNE_SLASH_NAME,銘文裂空斬
+SKILL_RB_RUNE_SLASH_DESC,揮出三道寬幅貫穿的風之盧恩月牙劍氣，同時受物理與魔法攻擊力加成。
+SKILL_RB_SWORD_DANCE_NAME,劍舞千影
+SKILL_RB_SWORD_DANCE_DESC,綻放三段超廣域高速劍影風暴，大範圍割裂周圍所有敵人並疊加流血。
+SKILL_RB_HOLY_SHIELD_NAME,迴旋聖盾
+SKILL_RB_HOLY_SHIELD_DESC,（限持盾）擲出聖光盾於敵群間彈跳七次；單挑強敵時自動折返玩家與目標間連環撞擊。
+CLASS_ARCHMAGE_NAME,世界樹大賢者
+CLASS_ARCHMAGE_DESC,在世界樹殘根上聽懂九界低語的學者，天災、冥界與星界都是他的詞句。魔法師的 2 轉，承襲 1 轉的技能、天賦與武器，詠唱更長、威力也更大。
+SKILL_AM_EARTH_SPIKE_NAME,約頓裂地崩岩
+SKILL_AM_EARTH_SPIKE_DESC,長詠唱後在目標區域引發三段直徑達 18 公尺的巨岩晶刺隆起，重創並震暈整片敵群。
+SKILL_AM_SOUL_LANCE_NAME,噬魂幽槍
+SKILL_AM_SOUL_LANCE_DESC,齊射三道高速貫穿的冥界幽槍，疊加暗影凋零並將傷害轉為暗影護盾。
+SKILL_AM_BIFROST_STARFALL_NAME,彩虹橋星落
+SKILL_AM_BIFROST_STARFALL_DESC,引導彩虹橋極光降下三段蔽天七彩光柱，以星界聖光淨化整片戰場。
+TALENT_BRANCH_AM_CATACLYSM_NAME,災厄元素
+TALENT_BRANCH_AM_CATACLYSM_DESC,地屬性、火天災、元素聯動
+TALENT_BRANCH_AM_HELHEIM_NAME,冥界咒術
+TALENT_BRANCH_AM_HELHEIM_DESC,暗屬性、凋零瘟疫、吸魂護盾
+TALENT_BRANCH_AM_ASTRAL_NAME,星界秘術
+TALENT_BRANCH_AM_ASTRAL_DESC,聖屬性、自動詠唱、混傷星刃
+TALENT_BRANCH_RB_RUNE_NAME,盧恩銘刃
+TALENT_BRANCH_RB_RUNE_DESC,物魔混傷、風地火劍氣彈幕
+TALENT_BRANCH_RB_BLADE_NAME,極速劍影
+TALENT_BRANCH_RB_BLADE_DESC,高攻速、瞬移背刺、多段脈衝
+TALENT_BRANCH_RB_AEGIS_NAME,聖誓重裝
+TALENT_BRANCH_RB_AEGIS_DESC,聖屬性、持盾彈射、護盾反傷
+TAL_AM_PRIMORDIAL_NAME,原初元素
+TAL_AM_PRIMORDIAL_DESC,魔法傷害 +4% / 級
+TAL_AM_SPIKE_STUDY_NAME,崩岩鑽研
+TAL_AM_SPIKE_STUDY_DESC,約頓裂地崩岩傷害 +10% / 級
+TAL_AM_FAST_CHANT_NAME,災厄急詠
+TAL_AM_FAST_CHANT_DESC,詠唱速度 +8 / 級
+TAL_AM_EARTH_FIRE_NAME,岩漿親和
+TAL_AM_EARTH_FIRE_DESC,地屬性與火屬性傷害 +5% / 級
+TAL_AM_METEOR_STORM_NAME,焚天隕石雨
+TAL_AM_METEOR_STORM_DESC,學會焚天隕石雨（進入本局升級卡池）
+TAL_AM_SPIKE_STUN_NAME,地裂震懾
+TAL_AM_SPIKE_STUN_DESC,約頓裂地崩岩暈眩 +0.25s / 級、範圍 +8% / 級
+TAL_AM_METEOR_STUDY_NAME,隕石鑽研
+TAL_AM_METEOR_STUDY_DESC,焚天隕石雨傷害 +12% / 級
+TAL_AM_CATACLYSM_AREA_NAME,天災擴域
+TAL_AM_CATACLYSM_AREA_DESC,技能範圍 +5% / 級
+TAL_AM_DOT_MASTERY_NAME,焦土餘燼
+TAL_AM_DOT_MASTERY_DESC,燃燒與凍傷跳傷 +10% / 級
+TAL_AM_METEOR_WAVE_NAME,星火連墜
+TAL_AM_METEOR_WAVE_DESC,焚天隕石雨基礎波數 +1 / 級（不佔升級卡上限）
+TAL_AM_GRAVITY_WELL_NAME,重力塌縮場
+TAL_AM_GRAVITY_WELL_DESC,學會重力塌縮場（進入本局升級卡池）
+TAL_AM_FROST_IGNITE_NAME,冰火共鳴
+TAL_AM_FROST_IGNITE_DESC,對燃燒或凍傷目標傷害 +5% / 級
+TAL_AM_METEOR_CD_NAME,焚天再臨
+TAL_AM_METEOR_CD_DESC,焚天隕石雨冷卻點數 +8 / 級、爆炸半徑 +0.4m / 級
+TAL_AM_GRAVITY_STUDY_NAME,重力鑽研
+TAL_AM_GRAVITY_STUDY_DESC,重力塌縮場跳傷與結束內爆傷害 +12% / 級
+TAL_AM_ARMOR_CRUSH_NAME,碎甲引力
+TAL_AM_ARMOR_CRUSH_DESC,重力場內敵人無視堅甲減傷 25% / 50%、易傷 +10% / +20%
+TAL_AM_DOUBLE_CAST_NAME,災厄雙詠
+TAL_AM_DOUBLE_CAST_DESC,二重詠唱率 +3% / 級
+TAL_AM_GRAVITY_EXT_NAME,黑洞延展
+TAL_AM_GRAVITY_EXT_DESC,重力塌縮場半徑 +8% / 級、持續 +12% / 級
+TAL_AM_ELEMENTAL_CLASH_NAME,元素災變
+TAL_AM_ELEMENTAL_CLASH_DESC,對「凍結／凍傷 5 層+」造火／地傷，或對「燃燒」造地／水／風傷時，引爆 5.0m 震波（2.4×MATK＋立即結算 30% 剩餘燃燒／凍傷＋元素易傷 +15% 3s）
+TAL_AM_DARK_PACT_NAME,冥界契約
+TAL_AM_DARK_PACT_DESC,暗屬性傷害 +5% / 級、最大 HP +3% / 級
+TAL_AM_LANCE_STUDY_NAME,幽槍鑽研
+TAL_AM_LANCE_STUDY_DESC,噬魂幽槍傷害 +10% / 級
+TAL_AM_WITHER_POWER_NAME,凋零加深
+TAL_AM_WITHER_POWER_DESC,暗影凋零跳傷 +12% / 級
+TAL_AM_SOUL_SHIELD_NAME,噬魂障壁
+TAL_AM_SOUL_SHIELD_DESC,噬魂幽槍傷害轉護盾比例 +3% / 級、護盾上限 +5% MaxHP / 級
+TAL_AM_PLAGUE_SIGIL_NAME,冥河疫病印
+TAL_AM_PLAGUE_SIGIL_DESC,學會冥河疫病印（進入本局升級卡池）
+TAL_AM_LANCE_PIERCE_NAME,穿魂貫刺
+TAL_AM_LANCE_PIERCE_DESC,噬魂幽槍每穿透 1 隻敵人後續傷害 +8% / 級
+TAL_AM_PLAGUE_STUDY_NAME,疫印鑽研
+TAL_AM_PLAGUE_STUDY_DESC,冥河疫病印傷害 +12% / 級
+TAL_AM_CURSE_VUL_NAME,弱魂詛咒
+TAL_AM_CURSE_VUL_DESC,冥河疫病印易傷再 +5% / 級、凋零持續 +0.5s / 級
+TAL_AM_PLAGUE_JUMP_NAME,瘟疫蔓延
+TAL_AM_PLAGUE_JUMP_DESC,冥河疫病印跳數 +2 / 級、陣亡傳染數 +1 / 級
+TAL_AM_DARK_HASTE_NAME,亡靈疾詠
+TAL_AM_DARK_HASTE_DESC,急速 +5 / 級、詠唱速度 +5 / 級
+TAL_AM_PLAGUE_BOOM_NAME,死印爆裂
+TAL_AM_PLAGUE_BOOM_DESC,掛有凋零之敵人陣亡時額外爆出 2.5m 暗傷（0.6× / 1.1× / 1.6× MATK）
+TAL_AM_HEL_VORTEX_NAME,赫爾暗影渦流
+TAL_AM_HEL_VORTEX_DESC,學會赫爾暗影渦流（進入本局升級卡池）
+TAL_AM_VORTEX_STUDY_NAME,渦流鑽研
+TAL_AM_VORTEX_STUDY_DESC,赫爾暗影渦流傷害 +12% / 級
+TAL_AM_DRAIN_LIFE_NAME,吸魂續命
+TAL_AM_DRAIN_LIFE_DESC,擊殺受凋零敵人回復 1.5 HP / 級、百分比減傷 +2% / 級
+TAL_AM_VORTEX_EXT_NAME,無盡冥渦
+TAL_AM_VORTEX_EXT_DESC,渦流內每擊殺 1 隻怪延長持續 0.15s / 級（單次上限 +3s）
+TAL_AM_WITHER_AMP_NAME,極致腐蝕
+TAL_AM_WITHER_AMP_DESC,對暗影凋零 5 層以上目標傷害 +10% / +18% / +26%
+TAL_AM_ANTI_HOLY_NAME,噬神咒力
+TAL_AM_ANTI_HOLY_DESC,對神聖型與聖屬性傷害 +10% / 級
+TAL_AM_SOUL_HARVEST_NAME,萬魂收割
+TAL_AM_SOUL_HARVEST_DESC,場上每存在 1 隻受暗影凋零敵人 MATK +1.5%、急速 +1.5（上限 25 層）；對頭目／災主時每 1 層暗影凋零額外視同 2 層收割（單王亦穩疊 20 層）
+TAL_AM_STAR_FOCUS_NAME,星界專注
+TAL_AM_STAR_FOCUS_DESC,詠唱速度 +8 / 級、急速 +3 / 級
+TAL_AM_STARFALL_STUDY_NAME,星落鑽研
+TAL_AM_STARFALL_STUDY_DESC,彩虹橋星落傷害 +10% / 級
+TAL_AM_HOLY_LIGHT_NAME,星光淨化
+TAL_AM_HOLY_LIGHT_DESC,聖屬性傷害 +6% / 級
+TAL_AM_DOUBLE_STAR_NAME,雙星詠唱
+TAL_AM_DOUBLE_STAR_DESC,二重詠唱率 +3% / 級、爆擊率 +2% / 級
+TAL_AM_AUTO_CAST_NAME,秘法自動詠唱
+TAL_AM_AUTO_CAST_DESC,【常駐被動｜不佔主動格】身後展開旋轉金色多重魔法陣；每次主體魔力彈 100% 依普攻發數同步傾瀉火／冰／英靈矢，並有 3% 機率免費瞬發本局主動技（二詠不重複觸發）
+TAL_AM_STARFALL_AREA_NAME,極光擴散
+TAL_AM_STARFALL_AREA_DESC,彩虹橋星落範圍 +8% / 級、爆擊率 +6% / 級
+TAL_AM_AUTOCAST_RATE_NAME,狂潮詠陣
+TAL_AM_AUTOCAST_RATE_DESC,秘法自動詠唱觸發本局主動技能機率 +1.5% / 級（最高 7.5%）、自動基礎矢傷害 +10% / 級
+TAL_AM_BOLT_BARRAGE_NAME,連射魔彈
+TAL_AM_BOLT_BARRAGE_DESC,魔力彈傷害 +10% / 級、魔力彈冷卻點數 +5 / 級
+TAL_AM_BLINK_STEP_NAME,星界瞬步
+TAL_AM_BLINK_STEP_DESC,瞬移冷卻 -0.35s / 級、瞬移後 2 秒內詠唱速度 +18 / 級
+TAL_AM_AUTOCAST_EXT_NAME,法陣超載
+TAL_AM_AUTOCAST_EXT_DESC,常駐強化多重魔法陣：急速 +8 / 級、詠唱速度 +10 / 級
+TAL_AM_ASTRAL_BLADES_NAME,浮空星刃陣
+TAL_AM_ASTRAL_BLADES_DESC,學會浮空星刃陣（進入本局升級卡池）
+TAL_AM_STARFALL_PULSE_NAME,星橋連落
+TAL_AM_STARFALL_PULSE_DESC,彩虹橋星落脈衝段數 +1 / 級（不佔升級卡上限）
+TAL_AM_BLADES_STUDY_NAME,星刃鑽研
+TAL_AM_BLADES_STUDY_DESC,浮空星刃陣傷害 +12% / 級、爆傷 +10% / 級
+TAL_AM_BLADES_COUNT_NAME,萬劍星列
+TAL_AM_BLADES_COUNT_DESC,浮空星刃陣基礎把數 +1 / 級（最高 9 把）、貫穿率 +8% / 級
+TAL_AM_DEX_MASTERY_NAME,瞬詠秘訣
+TAL_AM_DEX_MASTERY_DESC,DEX +5 / 級、二重詠唱率 +2% / 級
+TAL_AM_CRIT_STAR_NAME,星界爆星
+TAL_AM_CRIT_STAR_DESC,爆擊傷害 +12% / 級
+TAL_AM_HYBRID_STAR_NAME,星刃魔武
+TAL_AM_HYBRID_STAR_DESC,浮空星刃陣流血跳傷 +15% / 級、冷卻點數 +6 / 級
+TAL_AM_ETERNAL_ORBIT_NAME,星環永動
+TAL_AM_ETERNAL_ORBIT_DESC,觸發二重詠唱或秘法自動詠唱之「主動技能聯動」時，下一次主動技能免詠唱直接瞬發且必定爆擊（內置冷卻 1.5s）
+TAL_RB_HYBRID_CORE_NAME,盧恩同調
+TAL_RB_HYBRID_CORE_DESC,物理與魔法傷害各 +3% / 級
+TAL_RB_SLASH_STUDY_NAME,裂空鑽研
+TAL_RB_SLASH_STUDY_DESC,銘文裂空斬傷害 +10% / 級
+TAL_RB_RUNE_CHANT_NAME,符文蓄能
+TAL_RB_RUNE_CHANT_DESC,詠唱速度 +6 / 級、急速 +3 / 級
+TAL_RB_RUNE_STATUS_NAME,銘刃附蝕
+TAL_RB_RUNE_STATUS_DESC,銘文裂空斬附加異常（Lv.1 附 1 層流血／Lv.2 再附 1 層凍傷／Lv.3 兩者跳傷 +15%）
+TAL_RB_EARTH_QUAKER_NAME,地脈裂震
+TAL_RB_EARTH_QUAKER_DESC,學會地脈裂震（進入本局升級卡池）
+TAL_RB_INT_POWER_NAME,魔劍轉化
+TAL_RB_INT_POWER_DESC,裝備 ATK 的 15% / 30% / 45% 同步賦予 MATK；每 1 INT 給 +0.8 ATK / 級、每 1 STR 給 +0.8 MATK / 級
+TAL_RB_SLASH_ARRAY_NAME,風刃齊發
+TAL_RB_SLASH_ARRAY_DESC,銘文裂空斬基礎道數 +2（不佔升級卡上限）
+TAL_RB_QUAKE_STUDY_NAME,裂震鑽研
+TAL_RB_QUAKE_STUDY_DESC,地脈裂震傷害 +12% / 級
+TAL_RB_ELEM_PIERCE_NAME,元素穿透
+TAL_RB_ELEM_PIERCE_DESC,所有元素傷害 +4% / 級、持續傷害 +8% / 級
+TAL_RB_QUAKE_VUL_NAME,地脈破碎
+TAL_RB_QUAKE_VUL_DESC,地脈裂震易傷 +8% / 級、暈眩 +0.2s / 級
+TAL_RB_WYRM_BREATH_NAME,焚世龍息斬
+TAL_RB_WYRM_BREATH_DESC,學會焚世龍息斬（進入本局升級卡池）
+TAL_RB_WIDE_RUNE_NAME,廣域銘文
+TAL_RB_WIDE_RUNE_DESC,技能範圍 +5% / 級
+TAL_RB_WYRM_STUDY_NAME,龍炎鑽研
+TAL_RB_WYRM_STUDY_DESC,焚世龍息斬傷害 +12% / 級、MaxHP 轉傷係數 +3% / 級
+TAL_RB_BLAZE_BURST_NAME,爆燃擴張
+TAL_RB_BLAZE_BURST_DESC,燃燒爆燃半徑 +0.5m / 級、燃燒跳傷 +10% / 級
+TAL_RB_DOUBLE_RUNE_NAME,雙重刻紋
+TAL_RB_DOUBLE_RUNE_DESC,二重詠唱率 +3% / 級
+TAL_RB_WYRM_CD_NAME,龍息再燃
+TAL_RB_WYRM_CD_DESC,焚世龍息斬冷卻點數 +8 / 級、熔岩餘燼持續 +1s / 級
+TAL_RB_SPELLBLADE_NAME,魔武極致
+TAL_RB_SPELLBLADE_DESC,ATK% +3% / 級、MATK% +3% / 級
+TAL_RB_RUNE_OVERLOAD_NAME,盧恩過載
+TAL_RB_RUNE_OVERLOAD_DESC,普攻與主動技累積盧恩印記，每滿 5 層自動向四周迸發 3 發追蹤符文彈（hybrid）
+TAL_RB_KEEN_EDGE_NAME,劍意淬鋒
+TAL_RB_KEEN_EDGE_DESC,物理傷害 +4% / 級
+TAL_RB_DANCE_STUDY_NAME,千影鑽研
+TAL_RB_DANCE_STUDY_DESC,劍舞千影傷害 +10% / 級
+TAL_RB_SWIFT_WIND_NAME,疾步劍風
+TAL_RB_SWIFT_WIND_DESC,急速 +5 / 級、移動速度 +2% / 級
+TAL_RB_CRIT_EDGE_NAME,必殺劍心
+TAL_RB_CRIT_EDGE_DESC,爆擊率 +3% / 級、爆擊傷害 +8% / 級
+TAL_RB_PHANTOM_BLITZ_NAME,瞬影背刺斬
+TAL_RB_PHANTOM_BLITZ_DESC,學會瞬影背刺斬（進入本局升級卡池）
+TAL_RB_BLEED_MASTER_NAME,深淵割裂
+TAL_RB_BLEED_MASTER_DESC,流血跳傷 +12% / 級
+TAL_RB_BLITZ_STUDY_NAME,背刺鑽研
+TAL_RB_BLITZ_STUDY_DESC,瞬影背刺斬傷害 +12% / 級
+TAL_RB_DANCE_PULSE_NAME,無盡劍環
+TAL_RB_DANCE_PULSE_DESC,劍舞千影脈衝段數 +1 / 級（不佔升級卡上限）
+TAL_RB_BASIC_FLURRY_NAME,連擊直覺
+TAL_RB_BASIC_FLURRY_DESC,揮砍傷害 +8% / 級、揮砍冷卻點數 +5 / 級
+TAL_RB_BLOOD_THIRST_NAME,飲刃狂舞
+TAL_RB_BLOOD_THIRST_DESC,吸血 +0.4% / 級、對流血敵人傷害 +5% / 級
+TAL_RB_BLITZ_CHAIN_NAME,影襲連切
+TAL_RB_BLITZ_CHAIN_DESC,瞬影背刺斬連斬段數 +1 / 級、收尾影爆半徑 +0.6m / 級
+TAL_RB_EINHERJAR_HASTE_NAME,英靈疾刃
+TAL_RB_EINHERJAR_HASTE_DESC,學會英靈疾刃（進入本局升級卡池）
+TAL_RB_DANCE_CRIT_NAME,終章必爆
+TAL_RB_DANCE_CRIT_DESC,劍舞千影最後一段爆擊率 +35% / 級（Lv.3 必爆）
+TAL_RB_HASTE_EXT_NAME,英靈延續
+TAL_RB_HASTE_EXT_DESC,英靈疾刃持續 +15% / 級、期間爆傷再 +10% / 級
+TAL_RB_EVADE_CUT_NAME,影步閃切
+TAL_RB_EVADE_CUT_DESC,迴避率 +2% / 級、衝刺冷卻 -0.3s / 級
+TAL_RB_PHANTOM_CD_NAME,虛影步法
+TAL_RB_PHANTOM_CD_DESC,瞬影背刺斬冷卻點數 +8 / 級、無敵時間 +0.08s / 級
+TAL_RB_WING_ECHO_NAME,劍影共鳴
+TAL_RB_WING_ECHO_DESC,英靈疾刃期間揮砍必觸發劍影追擊（傷害 25% / 50%）
+TAL_RB_MIRROR_EDGE_NAME,殘影追擊
+TAL_RB_MIRROR_EDGE_DESC,普攻或物理技能爆擊時，延遲 0.2s 召喚劍影重演一次 30% 傷害的斬擊（不二次觸發）
+TAL_RB_HOLY_VOW_NAME,聖誓體魄
+TAL_RB_HOLY_VOW_DESC,最大 HP +5% / 級、固定護甲 +1 / 級
+TAL_RB_SHIELD_STUDY_NAME,聖盾鑽研
+TAL_RB_SHIELD_STUDY_DESC,迴旋聖盾傷害 +10% / 級
+TAL_RB_DIVINE_MIGHT_NAME,聖光賜福
+TAL_RB_DIVINE_MIGHT_DESC,聖屬性傷害 +6% / 級
+TAL_RB_DEF_TO_ATK_NAME,重盾轉攻
+TAL_RB_DEF_TO_ATK_DESC,迴旋聖盾之盾牌 DEF 轉傷係數 +0.4 / 級
+TAL_RB_SACRED_CROSS_NAME,聖裁十字陣
+TAL_RB_SACRED_CROSS_DESC,學會聖裁十字陣（進入本局升級卡池）
+TAL_RB_ALL_RESIST_NAME,神聖庇護
+TAL_RB_ALL_RESIST_DESC,全屬性抗性 +3% / 級、百分比減傷 +2% / 級
+TAL_RB_SHIELD_BOUNCE_NAME,聖盾連彈
+TAL_RB_SHIELD_BOUNCE_DESC,迴旋聖盾彈跳次數 +2 / 級、漣漪半徑 +0.4m / 級
+TAL_RB_CROSS_STUDY_NAME,聖裁鑽研
+TAL_RB_CROSS_STUDY_DESC,聖裁十字陣傷害 +12% / 級
+TAL_RB_HEAL_GRACE_NAME,聖癒恩典
+TAL_RB_HEAL_GRACE_DESC,治療量倍率 +10% / 級、自然回復 +1.5 HP/s / 級
+TAL_RB_SACRED_SACRIFICE_NAME,神聖獻祭
+TAL_RB_SACRED_SACRIFICE_DESC,聖裁十字陣耗 5% 現有 HP（優先扣聖光護盾），傷害 +35% / +70%，且每命中 1 敵回復 1% MaxHP（單次上限 10%）
+TAL_RB_VALKYRIE_BULWARK_NAME,女武神壁壘
+TAL_RB_VALKYRIE_BULWARK_DESC,學會女武神壁壘（進入本局升級卡池）
+TAL_RB_ANTI_DARK_NAME,淨化暗影
+TAL_RB_ANTI_DARK_DESC,對惡魔與暗屬性傷害 +7% / 級
+TAL_RB_CROSS_BURN_NAME,淨世聖炎
+TAL_RB_CROSS_BURN_DESC,聖裁十字陣每段額外附加 1 / 2 層燃燒（0.18×）
+TAL_RB_BULWARK_STUDY_NAME,壁壘反震
+TAL_RB_BULWARK_STUDY_DESC,女武神壁壘反傷波傷害 +15% / 級、半徑 +0.6m / 級
+TAL_RB_ARMOR_SCALE_NAME,聖鎧威壓
+TAL_RB_ARMOR_SCALE_DESC,固定護甲 +2 / 級、護盾上限 +5% MaxHP / 級
+TAL_RB_BULWARK_EXT_NAME,不滅光翼
+TAL_RB_BULWARK_EXT_DESC,女武神壁壘持續 +15% / 級、反傷波附緩速 ×0.7
+TAL_RB_SHIELD_REFLECT_NAME,反擊聖印
+TAL_RB_SHIELD_REFLECT_DESC,受擊時回復 0.6% / 1.2% / 1.8% MaxHP（內置冷卻 1.0s）
+TAL_RB_IMMORTAL_AEGIS_NAME,不朽聖軀
+TAL_RB_IMMORTAL_AEGIS_DESC,每 2.0s（或放聖技時）自動生 固定護甲×8 聖光護盾（上限 35% MaxHP）；持盾聖傷 +40% 免擊退、每 1 護甲額外給聖技傷 +1.2%；破盾爆 5.0m 聖波（1.5×ATK + 護甲×35）並回 8% MaxHP

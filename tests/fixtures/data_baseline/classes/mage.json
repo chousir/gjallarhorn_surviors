@@ -4,6 +4,8 @@
 		"id": "mage",
 		"name": "魔法師",
 		"desc": "讀得懂盧恩殘頁的少數人，借殘存的星火在灰燼裡點起火牆與霜雪。遠程魔法職業，主素質 INT；血量低、沒有基礎護甲，靠走位、火牆阻擋與冰系控場生存。",
+		"job_tier": 1,
+		"active_slots": 4,
 		"attack_type": "ranged",
 		"default_weapon": "staff",
 		"base_hp": 80.0,
@@ -23,6 +25,11 @@
 			"mg_blizzard",
 			"mg_thunderstorm",
 			"mg_chain_lightning"
+		],
+		"innate_skills": [
+			{"branch": "mg_fire", "id": "mg_fire_bolt"},
+			{"branch": "mg_frost", "id": "mg_frost_bolt"},
+			{"branch": "mg_arcane", "id": "mg_einherjar_bolts"}
 		],
 		"greybox_body_color": "8a4fc4",
 		"greybox_weapon_color": "7a5230",

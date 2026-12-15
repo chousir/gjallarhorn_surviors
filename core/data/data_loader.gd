@@ -42,6 +42,8 @@ var monsters: Array[Dictionary] = []
 ## abilities.json 的技能庫清單。
 var monster_abilities: Array[Dictionary] = []
 var classes: Array[Dictionary] = []
+## 2 轉職業（job_tier 2）：不放進 classes，選角與遠征才看不到。
+var promotions: Array[Dictionary] = []
 var passives: Dictionary[String, Dictionary] = {}
 var skills: Dictionary[String, Dictionary] = {}
 var skill_tags: Dictionary = {}
@@ -173,7 +175,7 @@ func _load_monsters() -> void:
 
 
 ## 職業檔：order（選角的順序）、class（職業資料）、passives（普攻的被動）。
-## 沒有 class 的檔只放 balance（例如 player.json）。
+## 沒有 class 的檔只放 balance（例如 player.json）。job_tier 2 的職業放進 promotions。
 func _load_classes() -> void:
 	var entries: Array[Dictionary] = []
 	for path: String in _files_in(CLASSES_DIR):
@@ -184,13 +186,15 @@ func _load_classes() -> void:
 	entries.sort_custom(_by_order)
 	for data: Dictionary in entries:
 		if data["class"] is Dictionary:
-			classes.append(data["class"])
+			var entry: Dictionary = data["class"]
+			var list: Array[Dictionary] = promotions if JobTier.of(entry) > 1 else classes
+			list.append(entry)
 		for passive: Dictionary in _list_of(data, "passives", CLASSES_DIR, false):
 			var passive_id: String = str(passive.get("id", ""))
 			if passives.has(passive_id):
 				push_error("[DataLoader] 被動 ID 重複：%s" % passive_id)
 			passives[passive_id] = passive
-	_check_unique_ids(classes, CLASSES_DIR)
+	_check_unique_ids(classes + promotions, CLASSES_DIR)
 
 
 static func _by_order(a: Dictionary, b: Dictionary) -> bool:

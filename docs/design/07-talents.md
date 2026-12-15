@@ -483,6 +483,13 @@ WP5.8 的對照：
 | K8 秘法洪流 | 已刪（WP6L.4，M-06；`pierce_ramp` 管線一併拿掉） | — |
 | 第 9 節起手技能 | `core/talents/start_skill.gd`（`StartSkill`：`options`、`options_for_character`、`resolve`、`castable`，卡池的 `DraftPool._castable` 也用它）；角色檔 `start_skill`；`data/classes/` 的 `default_start_skill`；`ExpeditionPanel.set_start_skills`／`choose_start_skill`；`Session.start_expedition` 的第 3 個參數；`Arena.resolve_start_skill`、`Arena.default_start_skill`（情境基底設 false）、命令列 `--start-skill=`；`BotRun.create` 的 `start_skill` | `test_start_skill`、情境 `talent_mage` |
 
+## 8A. 2 轉天賦樹（M-21、M-44；WP6P.1）
+
+- 12 條分支（1 轉 6、2 轉 6）各 50 點、各 1 個金框；2 轉的節點在 `data/talents/rune_blade.json`、`archmage.json`，ID、位置、上限、框、前置、名稱、說明都照 `talent_tree_preview.html` 的 `DATA.t2`（`test_talent_data.test_matches_preview` 逐節點比對）。前置可以跨欄。
+- 里程碑 A 只供預覽：節點的 `effects` 是空的、`desc` 直接寫每級的數值。職業檔的 `available` 改成 true 時，閘門 `test_gate_promotions` 要求每個節點有效果、綠框與 `innate_skills` 的技能都有資料。
+- 規則和 1 轉相同（`TalentTree`）；差別在 `TalentTiers`：配點存在角色檔的 `talents_t2`；點數池是 Job 等級（上限 50），但要角色是 2 轉（`job_tier` 2）而且 1 轉投滿 50 點，否則 0。1 轉重置或配置版本改變時，2 轉一起清空【提案】。
+- 2 轉的 Job 經驗曲線、轉職後 Job 等級怎麼算，等里程碑 B 做轉職時定。
+
 ## 9. 出發前選起手技能（2026-11-22 定案，WP5.8 實作）
 
 6.1 第 3 項定案為 B 案，下面是我補的細節（使用者回覆照稿；校正超出範圍時先回報再改數值）。

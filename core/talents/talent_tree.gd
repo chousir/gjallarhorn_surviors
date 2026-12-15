@@ -10,6 +10,8 @@ extends RefCounted
 ## - 節點等級 ≤ 上限；只能點自己職業的節點。
 ## 加點與拿回都先做在暫存的配點上（UI 持有 saved 與 pending 兩份），確定後寫回角色檔（commit）；
 ## 確定後不能單點退回，只能全部重置（R3，一次收 reset_silver 碎銀，不論投入幾點）。
+##
+## 2 轉的樹（M-44）規則相同，配點的欄位與點數池不同，見 TalentTiers。1 轉重置時 2 轉一起清空（2 轉的前提沒了）。
 
 const OK: String = ""
 const DENY_UNKNOWN: String = "UI_TALENT_DENY_UNKNOWN"
@@ -29,10 +31,13 @@ const FRAME_NORMAL: String = "normal"
 const FRAME_SKILL: String = "skill"
 const FRAME_CORE: String = "core"
 const KEY_TALENTS: String = "talents"
+const KEY_TALENTS_T2: String = "talents_t2"
 const KEY_JOB_LEVEL: String = "job_level"
 const KEY_SILVER: String = "silver"
 
 var class_id: String = ""
+## 2 轉的樹才有：前一階段的樹（判斷 1 轉投滿沒有）。
+var base_tree: TalentTree = null
 ## 這個職業的節點：ID → 節點資料（data/talents/ 的 nodes 一筆）。順序同檔案。
 var nodes: Dictionary[String, Dictionary] = {}
 ## 這個職業的分支 ID（順序 = 介面由左到右）。
@@ -90,9 +95,14 @@ static func from_game_data(for_class: String) -> TalentTree:
 	return from_data(GameData.talents, for_class)
 
 
-## 角色檔的配點（節點 ID → 等級；去掉 0 級與不是數字的）。
+## 角色檔的 1 轉配點（節點 ID → 等級；去掉 0 級與不是數字的）。
 static func talents_of(character: Dictionary) -> Dictionary:
-	var saved: Variant = character.get(KEY_TALENTS, {})
+	return read_allocation(character, KEY_TALENTS)
+
+
+## 角色檔 key_name 欄位的配點（1 轉 talents、2 轉 talents_t2）。
+static func read_allocation(character: Dictionary, key_name: String) -> Dictionary:
+	var saved: Variant = character.get(key_name, {})
 	var result: Dictionary = {}
 	if saved is Dictionary:
 		for key: Variant in saved:
@@ -214,21 +224,21 @@ func validate(allocation: Dictionary, job_level: int) -> String:
 ## 讀檔時的整理（07-talents.md 第 1 節）：角色檔的配點不合法（存檔被改過、Job 等級變少、資料改了）時
 ## 整個天賦重置、點數全部退回（不扣碎銀），回傳是否有重置。
 func sanitize(character: Dictionary) -> bool:
-	var allocation: Dictionary = talents_of(character)
-	var reason: String = validate(allocation, int(character.get(KEY_JOB_LEVEL, 0)))
+	var allocation: Dictionary = TalentTiers.stored(self, character)
+	var reason: String = validate(allocation, TalentTiers.points(self, character))
 	if reason == OK:
-		character[KEY_TALENTS] = allocation
+		character[TalentTiers.storage_key(self)] = allocation
 		return false
 	push_warning("[TalentTree] 角色 %s 的天賦不合法（%s），全部重置" % [character.get("id", ""), reason])
-	character[KEY_TALENTS] = {}
+	_clear(character)
 	return true
 
 
 ## 確定：把暫存的配點寫回角色檔（直接改 character；存檔由呼叫端負責）。不合法時不改、回傳原因。
 func commit(character: Dictionary, allocation: Dictionary) -> String:
-	var reason: String = validate(allocation, int(character.get(KEY_JOB_LEVEL, 0)))
+	var reason: String = validate(allocation, TalentTiers.points(self, character))
 	if reason == OK:
-		character[KEY_TALENTS] = _cleaned(allocation)
+		character[TalentTiers.storage_key(self)] = _cleaned(allocation)
 	return reason
 
 
@@ -239,7 +249,7 @@ func reset_cost(_allocation: Dictionary) -> int:
 
 
 func can_reset(character: Dictionary, account: Dictionary) -> String:
-	var allocation: Dictionary = talents_of(character)
+	var allocation: Dictionary = TalentTiers.stored(self, character)
 	if total(allocation) <= 0:
 		return DENY_EMPTY
 	if int(account.get(KEY_SILVER, 0)) < reset_cost(allocation):
@@ -251,9 +261,18 @@ func can_reset(character: Dictionary, account: Dictionary) -> String:
 func reset(character: Dictionary, account: Dictionary) -> String:
 	var reason: String = can_reset(character, account)
 	if reason == OK:
-		account[KEY_SILVER] = (int(account.get(KEY_SILVER, 0)) - reset_cost(talents_of(character)))
-		character[KEY_TALENTS] = {}
+		account[KEY_SILVER] = (
+			int(account.get(KEY_SILVER, 0)) - reset_cost(TalentTiers.stored(self, character))
+		)
+		_clear(character)
 	return reason
+
+
+## 清空這棵樹的配點；1 轉清空時 2 轉一起清空。
+func _clear(character: Dictionary) -> void:
+	character[TalentTiers.storage_key(self)] = {}
+	if base_tree == null and character.has(KEY_TALENTS_T2):
+		character[KEY_TALENTS_T2] = {}
 
 
 ## 某一列、某一欄的節點 ID（沒有時空字串；介面排版用）。

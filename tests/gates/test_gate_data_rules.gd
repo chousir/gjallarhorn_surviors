@@ -5,6 +5,7 @@ extends GutTest
 ## - 寵物效果（09-pets.md 第 3 節）：只有輔助類（stat、sweep），stat 是數值 ID 而且不是傷害類。
 ## - 怪物招式：扇形（cone）不追蹤，每隻怪物的招式表、各階段與技能庫的預設值，track 都是 0 或不寫。
 ## - 職業的閃避（SX-37）：距離與冷卻 > 0；衝刺的時間 > 0、瞬移的時間 = 0。
+## - 2 轉職業（M-21、M-44）：parent_class、innate_skills；available 改成 true 就要求天賦效果與技能資料。
 ## - ID 前綴（02-naming.md）：神祇 god_、寵物 pet_、主城 NPC npc_、寶箱道具 elx_／bls_／dish_。
 ##   技能、怪物、地圖、被動、卡片的前綴在 test_data_schema 與 test_data_schema_gear。
 ## - 屬性與種族（SX-38）：怪物有合法的 race 與 element、沒有 family；招式與技能的 element、status 合法。
@@ -19,7 +20,19 @@ const NAMING_PATH: String = "res://docs/design/02-naming.md"
 const DATA_ROOT: String = "res://data"
 ## 命名表要列出的資料 ID 前綴（CLAUDE.md 的程式慣例）；卡片 card_ 由怪物 ID 組成，不另列。
 const NAMED_PREFIXES: PackedStringArray = [
-	"sw_", "mg_", "mob_", "mini_", "boss_", "evt_", "god_", "pet_", "npc_", "map_", "hub_"
+	"sw_",
+	"mg_",
+	"rb_",
+	"am_",
+	"mob_",
+	"mini_",
+	"boss_",
+	"evt_",
+	"god_",
+	"pet_",
+	"npc_",
+	"map_",
+	"hub_",
 ]
 const TEST_ID_MARK: String = "_test_"
 const SAMPLE_MAPS: Dictionary = {

@@ -336,14 +336,7 @@ func _build_bottom() -> void:
 	skill_bar.setup(_battle, self)
 	dodge_slot = DodgeSlotHud.new()
 	dodge_slot.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	var bar_half: float = (
-		(
-			SkillBarHud.SLOT_COUNT * SkillBarHud.SLOT_SIZE.x
-			+ (SkillBarHud.SLOT_COUNT - 1) * SkillBarHud.SEPARATION
-		)
-		* 0.5
-	)
-	dodge_slot.offset_left = bar_half + DODGE_SLOT_GAP
+	dodge_slot.offset_left = skill_bar.bar_width() * 0.5 + DODGE_SLOT_GAP
 	dodge_slot.offset_right = dodge_slot.offset_left + DodgeSlotHud.SLOT_SIZE.x
 	dodge_slot.offset_top = -10.0
 	dodge_slot.offset_bottom = -10.0

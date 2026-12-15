@@ -137,12 +137,13 @@ func _cast_card() -> void:
 func _full_slots() -> void:
 	var panel: LevelUpPanel = _arena.hud.level_up
 	for skill_id: String in FILL_SKILLS:
-		if _battle.skills.skills.size() < SkillCaster.MAX_SLOTS:
+		if _battle.skills.skills.size() < _battle.skills.max_slots:
 			_arena.debug_panel.learn(skill_id)
-	check_equal(_battle.skills.skills.size(), 4, "技能欄裝滿 4 格")
+	check_equal(_battle.skills.max_slots, 4, "1 轉 4 格")
+	check_equal(_battle.skills.skills.size(), _battle.skills.max_slots, "技能欄裝滿")
 	await _give_levels(1)
 	check(panel.visible, "再升一級出現選卡介面")
-	_check_icon_bar(panel, 4)
+	_check_icon_bar(panel, _battle.skills.max_slots)
 	for card: DraftCard in _battle.draft_cards:
 		check(card.kind == DraftCard.Kind.AFFIX, "滿欄只出強化卡（%s %s）" % [card.skill_id, card.affix_id])
 	for texts: Dictionary in panel.card_texts:
@@ -277,12 +278,12 @@ func _resumes() -> void:
 ## 技能欄圖示列：普攻 + 4 格，前 skills 格有技能名稱與等級，其餘是空格。
 func _check_icon_bar(panel: LevelUpPanel, skills: int) -> void:
 	var bar: SkillBarHud = panel.skill_bar
-	check_equal(bar.slots.size(), 5, "圖示列：普攻 + 4 格")
+	check_equal(bar.slots.size(), 1 + _battle.skills.max_slots, "圖示列：普攻 + 主動技能欄")
 	check(
 		bar.slot_text(0).contains(tr("SKILL_SW_BASIC_NAME")) and bar.slot_text(0).contains("Lv"),
 		"第一格是普攻並顯示等級（%s）" % bar.slot_text(0)
 	)
-	for k: int in SkillCaster.MAX_SLOTS:
+	for k: int in _battle.skills.max_slots:
 		var text: String = bar.slot_text(k + 1)
 		if k < skills:
 			check(text.contains("Lv"), "第 %d 格有技能與等級（%s）" % [k + 1, text])

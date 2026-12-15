@@ -272,7 +272,7 @@ data/engine/camera.json：戰鬥與主城的環繞鏡頭（主城可用 world/hu
 
 ### 職業
 
-data/classes/ 的職業檔（劍士、魔法師）：職業本身的基礎數值、初始配置、灰盒外觀、閃避（衝刺／瞬移），以及普攻的被動。同資料夾的 player.json 是玩家共用的平衡區段，不歸這個 schema。閃避的跨欄位規則（距離、冷卻 > 0；衝刺的時間 > 0、瞬移的時間 = 0）在 tests/gates/data_rules.gd。
+data/classes/ 的 1 轉職業檔（劍士、魔法師；2 轉職業見 promotions.schema.json）：職業本身的基礎數值、初始配置、灰盒外觀、閃避（衝刺／瞬移），以及普攻的被動。同資料夾的 player.json 是玩家共用的平衡區段，不歸這個 schema。閃避的跨欄位規則（距離、冷卻 > 0；衝刺的時間 > 0、瞬移的時間 = 0）在 tests/gates/data_rules.gd。
 
 - 資料檔：`data/classes/swordsman.json`、`data/classes/mage.json`；schema：`docs/schema/classes.schema.json`
 
@@ -283,6 +283,11 @@ data/classes/ 的職業檔（劍士、魔法師）：職業本身的基礎數值
 | `class.id` | 字串 | 職業 ID。 |  |  |  |  |
 | `class.name` | 字串 | 顯示名稱（同步到翻譯表）。 |  |  |  |  |
 | `class.desc` | 字串 | 選角畫面的說明（同步到翻譯表）。 |  |  |  |  |
+| `class.job_tier` | 選項 | 職業階段：1 轉職業固定是 1。 |  | `1` |  |  |
+| `class.active_slots` | 整數 | 主動技能欄的格數（普攻另計；S1.5-03）。 | 格 | ≥ 1 | 調大 → 一局能帶更多技能，強化卡會分散到更多技能。 |  |
+| `class.innate_skills` | 陣列 | 初始已習得的基礎技能（不耗天賦點），一條天賦分支一個；天賦頁頂端顯示用。 |  | 3 筆 |  |  |
+| `class.innate_skills[].branch` | 字串 | 天賦分支 ID。 |  |  |  |  |
+| `class.innate_skills[].id` | 字串 | 技能 ID（is_basic_skill）。 |  |  |  |  |
 | `class.attack_type` | 選項 | 沒有武器時的近戰／遠程（有武器時依武器類別，weapons.json 的 weapon_classes）。 |  | `melee`、`ranged` |  |  |
 | `class.default_weapon` | 字串 | 沒有裝備武器時的武器類別（weapons.json 的 weapon_classes 的鍵）。 |  |  |  |  |
 | `class.base_hp` | 數字 | 最大 HP 算式（attributes.json 的 max_hp）的職業基礎值。 | HP | ≥ 1 | 調高 → 前期更耐打；後期 VIT 與等級的比重較大，影響漸小。 | 03-formulas.md 第 8 節 |
@@ -1090,6 +1095,39 @@ data/draft/privileges.json：重抽、放逐、專注、變換神祇的上限（
 | `balance.privileges.swap_god.cost_base` | 整數 | 第一次升級的點數。 |  | ≥ 0 |  |  |
 | `balance.privileges.swap_god.cost_step` | 數字 | 每多升一級多花的點數（取 floor）。 |  | ≥ 0 | 調高 → 後面幾級更貴。 |  |
 
+### 2 轉職業
+
+data/classes/ 的 2 轉職業檔（盧恩劍士、世界樹大賢者；M-21、M-22）。武器、閃避、每級 HP 沿用 1 轉職業，這裡只放轉職後不同的部分。available 是 false 時不能選也不能轉職，天賦樹只供預覽；改成 true 時，閘門 tests/gates/data_rules.gd 的 promotion_problems 要求每個天賦節點有效果、每個技能有資料。
+
+- 資料檔：`data/classes/rune_blade.json`、`data/classes/archmage.json`；schema：`docs/schema/promotions.schema.json`
+
+| 欄位 | 型別 | 說明 | 單位 | 範圍 | 調整的影響 | 規格／公式 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `order` | 整數 | 職業的順序（小的在前）。 |  | ≥ 0 |  |  |
+| `class` | 物件 | 職業資料。 |  |  |  |  |
+| `class.id` | 字串 | 職業 ID。 |  |  |  |  |
+| `class.name` | 字串 | 顯示名稱（同步到翻譯表）。 |  |  |  |  |
+| `class.desc` | 字串 | 說明（同步到翻譯表）。 |  |  |  |  |
+| `class.job_tier` | 選項 | 職業階段：2 轉職業固定是 2。 |  | `2` |  |  |
+| `class.parent_class` | 字串 | 哪個 1 轉職業轉職而來（職業 ID）。 |  |  |  |  |
+| `class.available` | 布林 | 能不能轉職。 |  |  |  |  |
+| `class.active_slots` | 整數 | 主動技能欄的格數（普攻另計；S1.5-03）。 | 格 | ≥ 1 | 調大 → 一局能帶更多技能，強化卡會分散到更多技能。 |  |
+| `class.promotion_bonuses` | 物件 | 轉職的面板與永久素質加成（classes.md 第 2.2 節）。 |  |  |  |  |
+| `class.promotion_bonuses.base_hp` | 數字 | 轉職後的職業基礎 HP（取代 1 轉的 base_hp）。 | HP | ≥ 1 | 調高 → 轉職後更耐打。 |  |
+| `class.promotion_bonuses.base_armor` | 數字 | 轉職後的職業基礎 DEF（取代 1 轉的 base_armor）。 | DEF | ≥ 0 | 調高 → 轉職後承受的傷害變少。 |  |
+| `class.promotion_bonuses.attributes` | 物件 | 永久加上的六項素質（加在角色的配點上）。 | 點 |  |  |  |
+| `class.promotion_bonuses.attributes.str` | 整數 | 力量。 |  | ≥ 0 |  |  |
+| `class.promotion_bonuses.attributes.agi` | 整數 | 敏捷。 |  | ≥ 0 |  |  |
+| `class.promotion_bonuses.attributes.vit` | 整數 | 體力。 |  | ≥ 0 |  |  |
+| `class.promotion_bonuses.attributes.int` | 整數 | 智力。 |  | ≥ 0 |  |  |
+| `class.promotion_bonuses.attributes.dex` | 整數 | 靈巧。 |  | ≥ 0 |  |  |
+| `class.promotion_bonuses.attributes.luk` | 整數 | 幸運。 |  | ≥ 0 |  |  |
+| `class.innate_skills` | 陣列 | 轉職就學會的 2 轉基礎技能（不耗天賦點），一條天賦分支一個；天賦頁頂端顯示用。 |  | 3 筆 |  |  |
+| `class.innate_skills[].branch` | 字串 | 天賦分支 ID。 |  |  |  |  |
+| `class.innate_skills[].id` | 字串 | 技能 ID。 |  |  |  |  |
+| `class.innate_skills[].name` | 字串 | 技能名稱（技能資料檔做出來之前，同步到翻譯表用這裡的）。 |  |  |  |  |
+| `class.innate_skills[].desc` | 字串 | 技能說明（同上）。 |  |  |  |  |
+
 ### 品質
 
 data/stats/quality.json：五種品質（普通、優良、稀有、史詩、傳說）的機率與發現率的影響。升級卡、寶箱卡、裝備共用。
@@ -1501,8 +1539,10 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/cards/ashen_marches.json` | `cards` | — | — |
 | `data/cards/nidavellir_deeps.json` | `cards` | — | — |
 | `data/cards/rules.json` | `rank_targets` | — | — |
+| `data/classes/archmage.json` | `order`、`class` | — | promotions.schema.json |
 | `data/classes/mage.json` | `order`、`class`、`passives` | — | classes.schema.json |
 | `data/classes/player.json` | — | `player` | — |
+| `data/classes/rune_blade.json` | `order`、`class` | — | promotions.schema.json |
 | `data/classes/swordsman.json` | `order`、`class`、`passives` | — | classes.schema.json |
 | `data/combat/elements.json` | — | `elements`、`element_chart`、`races` | elements.schema.json |
 | `data/draft/gods.json` | `gods` | `gods` | gods.schema.json |
@@ -1556,8 +1596,10 @@ data/equipment/weapons.json：武器基底與武器類別（普攻間隔、近�
 | `data/stats/combat.json` | — | `combat`、`statuses` | combat.schema.json |
 | `data/stats/curves.json` | `_doc` | `curves`、`caps` | curves.schema.json |
 | `data/stats/quality.json` | — | `quality` | quality.schema.json |
+| `data/talents/archmage.json` | `branches`、`nodes` | — | — |
 | `data/talents/mage.json` | `branches`、`nodes` | — | — |
 | `data/talents/rules.json` | `rules` | — | — |
+| `data/talents/rune_blade.json` | `branches`、`nodes` | — | — |
 | `data/talents/swordsman.json` | `branches`、`nodes` | — | — |
 | `data/world/director.json` | — | `spawner`、`director`、`events`、`elites`、`difficulty` | director.schema.json |
 | `data/world/expeditions.json` | `maps`、`proving_grounds` | `expedition` | — |

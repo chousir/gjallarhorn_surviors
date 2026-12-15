@@ -24,6 +24,14 @@ static func entries(data: Object) -> Array[Dictionary]:
 	for entry: Dictionary in data.get("classes"):
 		var class_key: String = CharacterSelect.class_name_key(str(entry["id"]))
 		_add(result, entry, class_key, class_key.trim_suffix("_NAME") + "_DESC", "classes")
+	for entry: Dictionary in data.get("promotions"):
+		var class_key: String = CharacterSelect.class_name_key(str(entry["id"]))
+		_add(result, entry, class_key, class_key.trim_suffix("_NAME") + "_DESC", "classes")
+		for skill: Dictionary in entry.get("innate_skills", []):
+			if skills.has(str(skill["id"])):
+				continue
+			var innate: String = "SKILL_%s" % str(skill["id"]).to_upper()
+			_add(result, skill, innate + "_NAME", innate + "_DESC", "classes")
 	for skill_id: String in skills:
 		var prefix: String = "SKILL_%s" % skill_id.to_upper()
 		_add(result, skills[skill_id], prefix + "_NAME", prefix + "_DESC", "skills")

@@ -1,0 +1,84 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "2 轉職業",
+	"description": "data/classes/ 的 2 轉職業檔（盧恩劍士、世界樹大賢者；M-21、M-22）。武器、閃避、每級 HP 沿用 1 轉職業，這裡只放轉職後不同的部分。available 是 false 時不能選也不能轉職，天賦樹只供預覽；改成 true 時，閘門 tests/gates/data_rules.gd 的 promotion_problems 要求每個天賦節點有效果、每個技能有資料。",
+	"x-data": ["data/classes/rune_blade.json", "data/classes/archmage.json"],
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["order", "class"],
+	"properties": {
+		"order": {"description": "職業的順序（小的在前）。", "type": "integer", "minimum": 0},
+		"class": {
+			"description": "職業資料。",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["id", "name", "desc", "job_tier", "parent_class", "available", "active_slots", "promotion_bonuses", "innate_skills"],
+			"properties": {
+				"id": {"description": "職業 ID。", "type": "string"},
+				"name": {"description": "顯示名稱（同步到翻譯表）。", "type": "string"},
+				"desc": {"description": "說明（同步到翻譯表）。", "type": "string"},
+				"job_tier": {"description": "職業階段：2 轉職業固定是 2。", "type": "integer", "enum": [2]},
+				"parent_class": {"description": "哪個 1 轉職業轉職而來（職業 ID）。", "type": "string"},
+				"available": {"description": "能不能轉職。", "type": "boolean"},
+				"active_slots": {
+					"description": "主動技能欄的格數（普攻另計；S1.5-03）。",
+					"x-unit": "格",
+					"x-impact": "調大 → 一局能帶更多技能，強化卡會分散到更多技能。",
+					"type": "integer", "minimum": 1
+				},
+				"promotion_bonuses": {
+					"description": "轉職的面板與永久素質加成（classes.md 第 2.2 節）。",
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["base_hp", "base_armor", "attributes"],
+					"properties": {
+						"base_hp": {
+							"description": "轉職後的職業基礎 HP（取代 1 轉的 base_hp）。",
+							"x-unit": "HP",
+							"x-impact": "調高 → 轉職後更耐打。",
+							"type": "number", "minimum": 1
+						},
+						"base_armor": {
+							"description": "轉職後的職業基礎 DEF（取代 1 轉的 base_armor）。",
+							"x-unit": "DEF",
+							"x-impact": "調高 → 轉職後承受的傷害變少。",
+							"type": "number", "minimum": 0
+						},
+						"attributes": {
+							"description": "永久加上的六項素質（加在角色的配點上）。",
+							"x-unit": "點",
+							"type": "object",
+							"additionalProperties": false,
+							"required": ["str", "agi", "vit", "int", "dex", "luk"],
+							"properties": {
+								"str": {"description": "力量。", "type": "integer", "minimum": 0},
+								"agi": {"description": "敏捷。", "type": "integer", "minimum": 0},
+								"vit": {"description": "體力。", "type": "integer", "minimum": 0},
+								"int": {"description": "智力。", "type": "integer", "minimum": 0},
+								"dex": {"description": "靈巧。", "type": "integer", "minimum": 0},
+								"luk": {"description": "幸運。", "type": "integer", "minimum": 0}
+							}
+						}
+					}
+				},
+				"innate_skills": {
+					"description": "轉職就學會的 2 轉基礎技能（不耗天賦點），一條天賦分支一個；天賦頁頂端顯示用。",
+					"type": "array",
+					"minItems": 3,
+					"maxItems": 3,
+					"items": {
+						"type": "object",
+						"additionalProperties": false,
+						"required": ["branch", "id", "name", "desc"],
+						"properties": {
+							"branch": {"description": "天賦分支 ID。", "type": "string"},
+							"id": {"description": "技能 ID。", "type": "string"},
+							"name": {"description": "技能名稱（技能資料檔做出來之前，同步到翻譯表用這裡的）。", "type": "string"},
+							"desc": {"description": "技能說明（同上）。", "type": "string"}
+						}
+					}
+				}
+			}
+		}
+	}
+}

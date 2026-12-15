@@ -18,6 +18,8 @@ var monsters: Array[Dictionary] = []
 var monster_abilities: Array[Dictionary] = []
 ## data/classes/ 的職業清單（依各檔的 order）。
 var classes: Array[Dictionary] = []
+## data/classes/ 的 2 轉職業（job_tier 2；用 get_promotion 依 1 轉職業查詢）。
+var promotions: Array[Dictionary] = []
 ## 技能 ID → data/skills/<職業>/<ID>.json 的內容。
 var skills: Dictionary[String, Dictionary] = {}
 ## data/draft/level_up.json 的 tags（標籤 → 可抽的詞條，S1.5-04）與 behaviors（行為基底清單）。
@@ -73,6 +75,7 @@ func load_from(root: String) -> void:
 	monsters = loader.monsters
 	monster_abilities = loader.monster_abilities
 	classes = loader.classes
+	promotions = loader.promotions
 	skills = loader.skills
 	skill_tags = loader.skill_tags
 	affixes = loader.affixes
@@ -138,6 +141,14 @@ func get_class_data(class_id: String) -> Dictionary:
 		if str(entry.get("id", "")) == class_id:
 			return entry
 	push_error("[GameData] 找不到職業：%s" % class_id)
+	return {}
+
+
+## 1 轉職業 class_id 的 2 轉職業；沒有時回傳空字典（快照與測試資料可以沒有）。
+func get_promotion(class_id: String) -> Dictionary:
+	for entry: Dictionary in promotions:
+		if str(entry.get("parent_class", "")) == class_id:
+			return entry
 	return {}
 
 

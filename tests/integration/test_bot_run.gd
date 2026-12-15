@@ -54,7 +54,7 @@ func _check(class_id: String) -> void:
 		run.calamity_level, CALAMITY_LEVEL_RANGE.x, CALAMITY_LEVEL_RANGE.y, "%s：災主登場時的等級" % class_id
 	)
 	assert_gt(run.chests_opened, 0, "%s：開過寶箱" % class_id)
-	assert_eq(battle.skills.skills.size(), SkillCaster.MAX_SLOTS, "%s：技能欄滿" % class_id)
+	assert_eq(battle.skills.skills.size(), battle.skills.max_slots, "%s：技能欄滿" % class_id)
 	assert_gt(battle.meat.total_eaten, 0, "%s：吃過烤肉" % class_id)
 
 

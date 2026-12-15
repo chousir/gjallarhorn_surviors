@@ -154,6 +154,7 @@ func _update_talent_layout(data: Dictionary) -> bool:
 	var talents: Variant = data.get(TalentTree.KEY_TALENTS)
 	if talents is Dictionary and not (talents as Dictionary).is_empty():
 		data[TalentTree.KEY_TALENTS] = {}
+		data[TalentTree.KEY_TALENTS_T2] = {}
 		(
 			notices
 			. append(

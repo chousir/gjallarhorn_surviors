@@ -458,6 +458,9 @@ static func apply_character(target: Battle, character: Dictionary, account: Dict
 	GearLoadout.prepare(account, character, class_data, GearGenerator.new(catalog))
 	GearLoadout.apply(target.stats, GearLoadout.worn_items(account, character), catalog, class_data)
 	target.base_level = maxi(1, int(character.get(CharacterSheet.KEY_BASE_LEVEL, 1)))
+	target.skills.max_slots = JobTier.active_slots(
+		class_data, GameData.get_promotion(target.class_id), JobTier.of(character)
+	)
 	# 天賦：武器限制看剛套用的裝備；不合法的配點整個重置（07-talents.md 第 1 節）。
 	# 還沒有天賦資料的職業照舊用職業資料的暫用解鎖與被動（兩個職業都有資料後只是保險）。
 	var tree: TalentTree = TalentTree.from_game_data(target.class_id)
