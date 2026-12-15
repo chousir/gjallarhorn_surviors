@@ -38,7 +38,9 @@
 						"cluster_spread",
 						"cluster_gap",
 						"cluster_attempts",
-						"melee_half_arc_deg"
+						"melee_half_arc_deg",
+						"chain_delay",
+						"zone_tick"
 					],
 					"properties": {
 						"min_spacing": {
@@ -120,6 +122,22 @@
 							"type": "number",
 							"minimum": 0,
 							"maximum": 180
+						},
+						"chain_delay": {
+							"description": "會連鎖的物件引爆時，效果半徑內同一種的物件隔幾秒引爆（M-46：0.25）。",
+							"x-unit": "秒",
+							"x-impact": "調高 → 連鎖看得出一個接一個；調低 → 幾乎同時炸。",
+							"type": "number",
+							"minimum": 0.05,
+							"maximum": 2
+						},
+						"zone_tick": {
+							"description": "有持續時間的機關（岩漿噴發口）引爆後，持續區每幾秒對區內的怪與玩家跳一次。",
+							"x-unit": "秒",
+							"x-impact": "調低 → 跳得更頻繁（每跳的量照資料，總傷害變高）。",
+							"type": "number",
+							"minimum": 0.1,
+							"maximum": 2
 						}
 					}
 				}

@@ -101,7 +101,7 @@ var quality_damage: float = 0.0
 ## 第 3.2 節，吃爆擊與傷害加成）。橫掃的波及不加。TalentRuntime.step 每一步設定；沒有堅城時 0。
 var armor_power: float = 0.0
 ## 場地互動物件（MapInteractables.attach 接上；沒有時 null）：揮砍的扇形打得到物件；射程內沒有怪時
-## 改打射程內最近的物件（自動索敵不選物件，這只在沒有怪可打時才發生）。
+## 改打射程內最近的資源物（自動索敵不選物件；機關不會被自己找去打，只會被順帶打到）。
 var interactables: MapInteractables = null
 
 
@@ -388,7 +388,7 @@ func _attack(
 				)
 
 
-## 射程內沒有怪：打射程內最近的物件（近戰揮一刀，投射物朝它射一輪，不追蹤）。回傳是否出手。
+## 射程內沒有怪：打射程內最近的資源物（近戰揮一刀，投射物朝它射一輪，不追蹤）。回傳是否出手。
 func _attack_object(
 	player_position: Vector2,
 	player_radius: float,
@@ -397,7 +397,7 @@ func _attack_object(
 ) -> bool:
 	if interactables == null:
 		return false
-	var prop: int = interactables.nearest(player_position, reach)
+	var prop: int = interactables.nearest(player_position, reach, MapInteractables.KIND_LOOT)
 	if prop < 0:
 		return false
 	var offset: Vector2 = interactables.positions[prop] - player_position

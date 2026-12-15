@@ -8,8 +8,33 @@ extends GutTest
 const SEEDS: PackedInt32Array = [1, 2, 3, 4, 5, 6]
 const PREFIX: String = "ia_"
 const RESPAWN_RANGE: Vector2 = Vector2(35.0, 45.0)
+## 效果可以寫的欄位（InteractableEffects）；比例類要在 0～1。
+const ENEMY_EFFECT_KEYS: PackedStringArray = [
+	"max_hp_ratio",
+	"boss_max_hp_ratio",
+	"element",
+	"ignore_armor",
+	"burn_stacks",
+	"knockback",
+	"burn_max_hp_ratio",
+	"boss_burn_max_hp_ratio",
+	"vulnerable",
+]
+const PLAYER_EFFECT_KEYS: PackedStringArray = [
+	"max_hp_ratio", "status", "status_time", "tick_max_hp_ratio", "slow"
+]
+const RATIO_KEYS: PackedStringArray = [
+	"max_hp_ratio",
+	"boss_max_hp_ratio",
+	"burn_max_hp_ratio",
+	"boss_burn_max_hp_ratio",
+	"vulnerable",
+	"tick_max_hp_ratio",
+	"slow",
+]
 const KEYS: PackedStringArray = [
 	"id",
+	"name",
 	"kind",
 	"lifecycle",
 	"respawn_sec",
@@ -33,6 +58,8 @@ static func entry_problems(entry: Dictionary) -> PackedStringArray:
 	var id: String = str(entry.get("id", ""))
 	if not id.begins_with(PREFIX):
 		problems.append("%s 不是 ia_ 開頭" % id)
+	if str(entry.get("name", "")).is_empty():
+		problems.append("%s 沒有 name" % id)
 	var kind: String = str(entry.get("kind", ""))
 	if not MapInteractables.KINDS.has(kind):
 		problems.append("%s 的 kind %s 不認得" % [id, kind])
@@ -78,8 +105,21 @@ static func _shape_problems(id: String, entry: Dictionary) -> PackedStringArray:
 	if not entry.get("chain_trigger") is bool:
 		problems.append("%s 的 chain_trigger 要是布林" % id)
 	for key: String in ["enemy_effect", "player_effect"]:
-		if not entry.get(key, {}) is Dictionary:
+		var effect: Variant = entry.get(key, {})
+		if not effect is Dictionary:
 			problems.append("%s 的 %s 要是物件" % [id, key])
+			continue
+		var allowed: PackedStringArray = (
+			ENEMY_EFFECT_KEYS if key == "enemy_effect" else PLAYER_EFFECT_KEYS
+		)
+		for field: String in effect:
+			if not allowed.has(field):
+				problems.append("%s 的 %s.%s 不認得" % [id, key, field])
+			elif (
+				RATIO_KEYS.has(field)
+				and not (float(effect[field]) >= 0.0 and float(effect[field]) <= 1.0)
+			):
+				problems.append("%s 的 %s.%s 要在 0～1" % [id, key, field])
 	if not str(entry.get("greybox_color", "")).is_valid_html_color():
 		problems.append("%s 的灰盒顏色不合法" % id)
 	return problems

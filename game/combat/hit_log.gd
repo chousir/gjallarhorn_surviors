@@ -170,10 +170,25 @@ func strike(
 	return true
 
 
-## 地圖危險打中怪物 index：固定 amount 點（不乘易傷、卡片與異常狀態加成）。怪物已經死了就不算。
-func strike_flat(enemies: EnemyManager, index: int, amount: float, source_id: String) -> bool:
+## 地圖危險、場地機關打中怪物 index：固定 amount 點（不乘易傷、卡片與異常狀態加成；不是直擊）。
+## element ≥ 0 時乘上屬性相剋，armor 時乘上怪物的堅甲（場地機關用）。怪物已經死了就不算。
+func strike_flat(
+	enemies: EnemyManager,
+	index: int,
+	amount: float,
+	source_id: String,
+	element: int = -1,
+	armor: bool = false
+) -> bool:
 	if not enemies.is_alive(index) or amount <= 0.0:
 		return false
+	var affinity: int = AFFINITY_NORMAL
+	var slot: int = element * type_count + enemies.types[index]
+	if element >= 0 and slot < type_multipliers.size():
+		amount *= type_multipliers[slot]
+		affinity = type_affinities[slot]
+	if armor:
+		amount *= enemies.type_damage_taken[enemies.types[index]]
 	base_amounts.append(amount)
 	plain_amounts.append(amount)
 	positions.append(enemies.positions[index])
@@ -184,7 +199,7 @@ func strike_flat(enemies: EnemyManager, index: int, amount: float, source_id: St
 	crits.append(0)
 	damage_types.append(TYPE_HAZARD)
 	splash.append(0)
-	affinities.append(AFFINITY_NORMAL)
+	affinities.append(affinity)
 	_apply(enemies, index, amount, false)
 	return true
 
@@ -213,6 +228,11 @@ func landed(hit: int) -> float:
 ## 傷害數字顯示的數值：打進去的；整下被擋掉時是原本的數值。
 func shown_value(hit: int) -> float:
 	return amounts[hit] if fully_voided(hit) else landed(hit)
+
+
+## 這一下算不算進傷害統計（RunState.record_damage）：地圖危險不算，玩家引爆的場地機關算。
+func counted(hit: int) -> bool:
+	return damage_types[hit] != TYPE_HAZARD or MapInteractables.is_prop_id(sources[hit])
 
 
 ## 傷害數字的種類（DamageNumberManager.KIND_*）：整下被擋掉優先（灰色），再來爆擊、持續傷害、

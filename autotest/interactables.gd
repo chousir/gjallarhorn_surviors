@@ -2,9 +2,10 @@ extends AutoTestScenario
 ## interactables：場地互動物件的管理器與命中路徑（SX-46、M-46）。圍攻潮、菁英小隊、號角、火盆、金袋侏儒、
 ## 時間表上的頭目、一般生成都關掉；玩家無敵。開局放好的物件（數量在地圖檔 spawn_count 內）→ 玩家走到最近的
 ## 可重生機關旁：灰盒柱子 → 打一下進入預備（閃紅、脹大、地上的警示圈）→ 倒數到了觸發、進入充能（半透明底座
-## 與充能環）→ 單次型的旁邊站著、射程內沒有怪：普攻改打它，兩下觸發後消失 → 暫停（頭目對戰）時物件藏起來。
+## 與充能環；礦坑的噴發口留下持續區、玩家緩速）→ 單次型旁邊圍一群怪：對怪的普攻順路打到它，引爆、連鎖，
+## 怪與玩家都被炸 → 暫停（頭目對戰）時物件藏起來。
 ## --map=deeps：尼達維勒深淵。
-## 截圖：物件、預備、充能、普攻打物件、暫停。
+## 截圖：物件、預備、充能、普攻打到、爆炸、暫停。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const MAPS: Dictionary[String, String] = {
@@ -30,7 +31,8 @@ func run() -> void:
 	if not check(_arena != null, "已載入地圖"):
 		return
 	_battle = _arena.battle
-	_arena.debug_panel.set_invincible(true)
+	# 照樣判定受傷（機關也炸玩家），但每一下之後補滿。
+	_battle.test_invincible = true
 	var director: SpawnDirector = _battle.director
 	var events: EventDirector = director.events
 	director._boss_spawned.fill(true)
@@ -67,19 +69,34 @@ func run() -> void:
 	check_equal(_props.total_triggered, 1, "觸發一次")
 	await wait_seconds(1.0)
 	await screenshot("03_charging")
-	# 普攻：射程內沒有怪時改打物件（兩下觸發，單次型消失）。
+	if not _props.effects.zone_centers.is_empty():
+		check(_battle.player_statuses.active.has(PlayerStatuses.SLOW), "持續區裡玩家緩速")
+	# 引怪去炸：單次型旁邊圍一圈怪，玩家隔著它對怪揮砍，順路打到；同一群的連鎖引爆。
+	for index: int in _battle.enemies.count:
+		_battle.enemies.despawn(index)
 	_stand_near(keg)
+	await wait_frames(3)
+	_surround(keg)
+	var kills: int = _battle.run.kills
+	var blasts: int = _props.total_triggered
+	var mob_hits: int = _props.effects.total_mob_hits
 	_battle.combat_enabled = true
 	if not await _wait_until(
-		func() -> bool: return _props.states[keg] == MapInteractables.STATE_ARMED, "普攻打到單次型"
+		func() -> bool: return _props.states[keg] != MapInteractables.STATE_IDLE, "普攻順路打到單次型"
 	):
 		return
 	await screenshot("04_basic_hits")
 	if not await _wait_until(
-		func() -> bool: return _props.states[keg] == MapInteractables.STATE_GONE, "第二下觸發、消失"
+		func() -> bool: return _props.states[keg] == MapInteractables.STATE_GONE, "引爆、消失"
 	):
 		return
-	check(_battle.attack.attack_count >= 1, "普攻出手（%d 次）" % _battle.attack.attack_count)
+	await wait_seconds(0.08)
+	await screenshot("05_blast")
+	await wait_seconds(1.0)
+	check(_props.total_triggered - blasts >= 2, "連鎖（引爆 %d 個）" % (_props.total_triggered - blasts))
+	check(_props.effects.total_mob_hits > mob_hits, "炸到怪（%d 下）" % _props.effects.total_mob_hits)
+	check(_props.effects.total_player_hits > 0, "站在半徑內的玩家也被炸（測試無敵不扣血）")
+	print("[interactables] 擊殺 %d、引爆 %d" % [_battle.run.kills - kills, _props.total_triggered])
 	_battle.combat_enabled = false
 	_props.set_paused(true)
 	await wait_seconds(0.3)
@@ -88,7 +105,7 @@ func run() -> void:
 		if child is MeshInstance3D and (child as MeshInstance3D).visible:
 			shown += 1
 	check_equal(shown, 0, "暫停時物件藏起來")
-	await screenshot("05_paused")
+	await screenshot("06_paused")
 	_props.set_paused(false)
 
 
@@ -127,6 +144,22 @@ func _stand_near(k: int) -> void:
 		away = Vector2.RIGHT
 	_battle.motor.position = point + away * (_props.body_radius(k) + STAND_OFF)
 	_arena.camera.snap_to(_battle.motor.position)
+
+
+## 在物件 k 背對玩家的一側放一群一般怪（離玩家遠一點，先走過來才進普攻射程）。
+func _surround(k: int) -> void:
+	var point: Vector2 = _props.positions[k]
+	var away: Vector2 = (point - _battle.motor.position).normalized()
+	var type_index: int = _battle.enemies.type_ids.find(
+		str(GameData.get_map(_battle_map_id())["monsters"][0])
+	)
+	for n: int in 10:
+		var side: Vector2 = away.orthogonal() * (float(n % 5) - 2.0) * 0.8
+		_battle.enemies.spawn(type_index, point + away * (1.2 + 0.9 * float(n / 5)) + side)
+
+
+func _battle_map_id() -> String:
+	return Arena.map_override
 
 
 func _wait_until(condition: Callable, label: String) -> bool:

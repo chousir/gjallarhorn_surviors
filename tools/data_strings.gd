@@ -47,6 +47,8 @@ static func entries(data: Object) -> Array[Dictionary]:
 		)
 	for map_id: String in maps:
 		_add(result, maps[map_id], ExpeditionPanel.map_name_key(map_id), "", "world/maps")
+		for prop: Dictionary in (maps[map_id] as Dictionary).get("interactables", []):
+			_add(result, prop, MapInteractables.name_key(str(prop["id"])), "", "world/maps")
 	for item_id: String in run_items:
 		_add(result, run_items[item_id], ItemText.name_key(item_id), "", "draft/run_items")
 	for pet: Dictionary in (data.get("pets") as Dictionary).get("pets", []):

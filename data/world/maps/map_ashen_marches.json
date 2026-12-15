@@ -12,6 +12,7 @@
 	"interactables": [
 		{
 			"id": "ia_sulfur_vent",
+			"name": "硫磺燃氣裂口",
 			"kind": "hazard_prop",
 			"lifecycle": "respawn",
 			"respawn_sec": 40.0,
@@ -37,6 +38,7 @@
 		},
 		{
 			"id": "ia_powder_keg",
+			"name": "廢棄火藥桶",
 			"kind": "hazard_prop",
 			"lifecycle": "one_shot",
 			"spawn_count": [10, 14],

@@ -5,6 +5,7 @@
 	"interactables": [
 		{
 			"id": "ia_blast_kegs",
+			"name": "爆破火藥桶",
 			"kind": "hazard_prop",
 			"lifecycle": "one_shot",
 			"spawn_count": [10, 14],
@@ -27,6 +28,7 @@
 		},
 		{
 			"id": "ia_magma_vent",
+			"name": "高壓岩漿噴發口",
 			"kind": "hazard_prop",
 			"lifecycle": "respawn",
 			"respawn_sec": 35.0,
@@ -41,11 +43,13 @@
 			"enemy_effect": {
 				"element": "fire",
 				"burn_stacks": 1,
+				"burn_max_hp_ratio": 0.01,
+				"boss_burn_max_hp_ratio": 0.002,
 				"vulnerable": 0.3
 			},
 			"player_effect": {
-				"status": "burn",
-				"slow": 0.8
+				"tick_max_hp_ratio": 0.01,
+				"slow": 0.2
 			}
 		}
 	],

@@ -804,6 +804,8 @@ data/world/interactables.json：場地互動物件（M-46、SX-46；MapInteracta
 | `balance.interactables.cluster_gap` | 數字 | 同一群裡兩個物件至少隔多遠（也是離中心最近的距離）。 | 公尺 | 0～10 | 調高 → 群內更分散。 |  |
 | `balance.interactables.cluster_attempts` | 數字 | 每個群內成員最多試幾次落點（試不到就少放一個）。 | 次 | 1～100 | 調高 → 一群比較容易放滿。 |  |
 | `balance.interactables.melee_half_arc_deg` | 數字 | 近戰普攻的揮砍打物件時的扇形半角（有橫掃被動時取較大的）。 | 度 | 0～180 | 調高 → 揮刀時旁邊的物件也打得到。 |  |
+| `balance.interactables.chain_delay` | 數字 | 會連鎖的物件引爆時，效果半徑內同一種的物件隔幾秒引爆（M-46：0.25）。 | 秒 | 0.05～2 | 調高 → 連鎖看得出一個接一個；調低 → 幾乎同時炸。 |  |
+| `balance.interactables.zone_tick` | 數字 | 有持續時間的機關（岩漿噴發口）引爆後，持續區每幾秒對區內的怪與玩家跳一次。 | 秒 | 0.1～2 | 調低 → 跳得更頻繁（每跳的量照資料，總傷害變高）。 |  |
 
 ### 升級卡
 

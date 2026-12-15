@@ -80,6 +80,7 @@ func _make(class_id: String = "swordsman") -> Battle:
 	_props = MapInteractables.new(
 		[VENT, KEG, CRATE], GameData.get_balance_section(MapInteractables.KEY_SECTION)
 	)
+	_props.hazards = battle.hazards
 	battle.interactables = _props
 	battle.attack.interactables = _props
 	battle.projectiles.interactables = _props
@@ -164,9 +165,10 @@ func test_two_hits_trigger() -> void:
 	var vent: int = _put(VENT_TYPE, Vector2(30.0, 0.0))
 	_props.strike(vent, "a")
 	assert_eq(_props.states[vent], MapInteractables.STATE_ARMED, "第一下進入預備")
-	assert_true(_props.step_triggered.is_empty(), "第一下還沒觸發")
+	assert_eq(_battle.hazards.hazards.size(), 1, "預備時有預告圈")
 	_props.strike(vent, "b")
-	assert_eq(_props.step_triggered, PackedInt32Array([vent]), "第二下觸發")
+	_step(DELTA)
+	assert_eq(_props.step_triggered, PackedInt32Array([vent]), "第二下觸發，下一步引爆")
 	assert_eq(_props.states[vent], MapInteractables.STATE_CHARGING, "可重生的進入充能")
 	assert_eq(_props.total_triggered, 1)
 
@@ -245,7 +247,9 @@ func test_basic_falls_back_to_prop() -> void:
 		_battle.attack.cooldown = 0.0
 		var crate: int = _put(CRATE_TYPE, Vector2(0.0, minf(_battle.attack.reach, 3.0)))
 		var far: int = _put(CRATE_TYPE, Vector2(_battle.attack.reach + 5.0, 0.0))
+		var keg: int = _put(KEG_TYPE, Vector2(0.0, -minf(_battle.attack.reach, 3.0)))
 		_step(0.6)
+		assert_eq(_props.hits[keg], 0, "%s：機關不會被自己找去打" % class_id)
 		assert_eq(_props.states[crate], MapInteractables.STATE_GONE, "%s：沒有怪時改打物件" % class_id)
 		assert_eq(_props.states[far], MapInteractables.STATE_IDLE, "%s：射程外的不打" % class_id)
 

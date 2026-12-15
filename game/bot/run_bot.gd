@@ -93,6 +93,8 @@ const ITEM_SCORES: Dictionary[String, float] = {
 }
 ## HP 比例低於這個值時不去撿魂晶與碎銀（只吃烤肉、躲怪）。
 const LOOT_HP_RATIO: float = 0.5
+## HP 比例不低於這個值才引怪去炸場地機關（BotProps）。
+const LURE_HP_RATIO: float = 0.6
 ## 有偏好技能時（平衡矩陣的流派）：偏好的新技能加分、其他新技能的分數，偏好技能的強化卡倍數。
 const SCORE_PREFERRED_BONUS: float = 20.0
 const SCORE_OTHER_SKILL: float = 45.0
@@ -236,6 +238,8 @@ func _pick_goal(battle: Battle, position: Vector2, hp_ratio: float) -> Vector2:
 	if hp_ratio < LOOT_HP_RATIO:
 		return Vector2.INF
 	var chase: Vector2 = _gnome(battle, position)
+	if chase == Vector2.INF and hp_ratio >= LURE_HP_RATIO:
+		chase = BotProps.lure_point(battle, position)
 	if chase == Vector2.INF:
 		chase = _brazier(battle, position)
 	if chase != Vector2.INF:
@@ -465,8 +469,11 @@ func hazard_at(battle: Battle, point: Vector2, pad: float) -> bool:
 	return false
 
 
-## 還沒結算、會扣血的預警範圍：固定傷害，或落石這類扣最大 HP 比例的（percent）。
+## 還沒結算、會扣血的預警範圍：固定傷害，或落石、場地機關這類扣最大 HP 比例的（percent；
+## 機關的持續區結算後也算）。
 static func harmful(hazard: HazardField.Hazard) -> bool:
+	if hazard.percent > 0.0 and hazard.persisting():
+		return true
 	return not hazard.resolved and (hazard.damage > 0.0 or hazard.percent > 0.0)
 
 

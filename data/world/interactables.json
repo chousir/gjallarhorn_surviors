@@ -11,7 +11,9 @@
 			"cluster_spread": 2.2,
 			"cluster_gap": 1.3,
 			"cluster_attempts": 12,
-			"melee_half_arc_deg": 60.0
+			"melee_half_arc_deg": 60.0,
+			"chain_delay": 0.25,
+			"zone_tick": 0.5
 		}
 	}
 }

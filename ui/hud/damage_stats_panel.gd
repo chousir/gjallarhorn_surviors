@@ -91,7 +91,7 @@ func dealt_lines() -> PackedStringArray:
 	var rows: Array[Dictionary] = DamageReport.rows(run.damage_by_source, run.elapsed)
 	var lines: PackedStringArray = []
 	for row: Dictionary in rows:
-		var name_key: String = "SKILL_%s_NAME" % str(row[DamageReport.KEY_ID]).to_upper()
+		var name_key: String = DamageReport.name_key(str(row[DamageReport.KEY_ID]))
 		lines.append(
 			(
 				tr("UI_STATS_ROW")
@@ -152,8 +152,10 @@ static func source_label(monster_id: String, ability_id: String) -> String:
 	)
 
 
-## 怪物技能的名稱鍵（data/monsters/abilities.json 的 name）。
+## 怪物技能的名稱鍵（data/monsters/abilities.json 的 name）；場地互動物件用自己的。
 static func ability_name_key(ability_id: String) -> String:
+	if MapInteractables.is_prop_id(ability_id):
+		return MapInteractables.name_key(ability_id)
 	return "MOB_ABILITY_%s_NAME" % ability_id.to_upper()
 
 

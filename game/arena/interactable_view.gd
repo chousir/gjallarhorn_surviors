@@ -1,13 +1,12 @@
 class_name InteractableView
 extends Node3D
 ## 場地互動物件的灰盒（M-46）：每個物件一根柱子（顏色 greybox_color、粗細 body_radius；資源物是箱子）。
-## 預備中（ARMED）柱子閃紅、脹大，地上畫半徑 radius 的紅黃警示圈；充能中（respawn）只剩半透明的底座，
+## 預備中（ARMED）柱子閃紅、脹大（地上的預告圈由 ThreatView 畫）；充能中（respawn）只剩半透明的底座，
 ## 地上一圈隨充能進度長大的環；消失、暫停時藏起來。小地圖不畫。只有顯示。
 
 const PILLAR_HEIGHT: float = 1.1
 const CRATE_SIZE: float = 0.9
 const ARMED_COLOR: Color = Color(1.0, 0.2, 0.1)
-const WARNING_COLOR: Color = Color(1.0, 0.75, 0.15, 0.35)
 const CHARGE_COLOR: Color = Color(0.6, 0.6, 0.6, 0.35)
 const ARMED_SWELL: float = 0.25
 const FLASH_RATE: float = 12.0
@@ -107,9 +106,5 @@ func _sync_one(k: int) -> void:
 		var flash: float = 0.5 + 0.5 * sin(_clock * FLASH_RATE)
 		material.albedo_color = _colors[k].lerp(ARMED_COLOR, flash)
 		swell += ARMED_SWELL * flash
-		warning.visible = true
-		warning.scale = Vector3.ONE
-		warning.position = ground + Vector3(0.0, GROUND_HEIGHT, 0.0)
-		(warning.material_override as StandardMaterial3D).albedo_color = WARNING_COLOR
 	body.scale = Vector3.ONE * swell
 	body.position = ground + Vector3(0.0, height * 0.5 * swell, 0.0)

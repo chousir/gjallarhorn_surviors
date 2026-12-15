@@ -452,6 +452,8 @@ func step(delta: float, view: ViewFrame) -> void:
 		)
 		if map_hazards != null:
 			map_hazards.apply_player_hits(self)
+		if interactables != null:
+			interactables.apply_player_hits(self)
 	_take_status_ticks(delta)
 	if player_damage_enabled and is_over():
 		return
@@ -642,8 +644,8 @@ func _resolve_hits() -> void:
 		# 數字與技能累計傷害只算打進去的（頭目的 HP 下限擋掉的不算；整下擋掉時數字照原數值、灰色）。
 		var amount: float = hits.landed(k)
 		damage_numbers.spawn(position, hits.shown_value(k), hits.number_kind(k))
-		# 地圖危險打的不算技能傷害、不吸血（持續傷害也不吸血）。
-		if hits.damage_types[k] != HitLog.TYPE_HAZARD and amount > 0.0:
+		# 地圖危險打的不算技能傷害；地圖危險、場地機關與持續傷害不吸血。
+		if hits.counted(k) and amount > 0.0:
 			run.record_damage(hits.sources[k], amount)
 		if hits.damage_types[k] != HitLog.TYPE_DOT and hits.damage_types[k] != HitLog.TYPE_HAZARD:
 			direct_damage += hits.dealt[k]

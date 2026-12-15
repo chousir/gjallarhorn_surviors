@@ -335,7 +335,7 @@ func _fill_ranking(run: RunState) -> void:
 			tr("UI_RESULT_RANK_ROW")
 			% [
 				k + 1,
-				tr("SKILL_%s_NAME" % str(row[DamageReport.KEY_ID]).to_upper()),
+				tr(DamageReport.name_key(str(row[DamageReport.KEY_ID]))),
 				float(row[DamageReport.KEY_TOTAL]),
 				share * 100.0,
 			]

@@ -2,18 +2,22 @@ class_name MapInteractables
 extends RefCounted
 ## 場地互動物件（M-46、SX-46；03-formulas.md 第 31 節）：地圖檔 interactables 的戰術機關（hazard_prop）與
 ## 可破壞資源物（breakable_loot）。自己管物件（陣列），不進 EnemyManager，自動索敵選不到（普攻只有射程內
-## 沒有怪時才會打物件，見 BasicAttack）。不擋路、不依賴場景樹。共用規則在平衡區段 interactables。
+## 沒有怪時才會打資源物，見 BasicAttack；機關只會被順帶打到）。不擋路、不依賴場景樹。共用規則在平衡區段
+## interactables。
 ## - 開局放好（place，用自己的亂數）：每種物件擲 spawn_count 個，有 cluster 的一群一群放（群中心照間距、
 ##   群內在 cluster_spread 內）；界內、不壓障礙物、從出生點走得到、不在礦車軌道上（BrazierLayout.spot_ok），
 ##   離出生點至少 spawn_distance、和其他群至少 min_spacing（放不下逐步放寬到 spacing_floor）。
 ## - 受擊：玩家的攻擊在算怪物的同一個地方另外呼叫 hit_circle／hit_line／hit_arc／hit_entering；怪物的攻擊在 step
 ##   裡查（結算的預警範圍、衝刺中的怪）。同一個來源在同一步對同一個物件最多算一下。
-## - 打滿 hit_count 下就觸發；打了一下而且有 telegraph_sec 時進入預備，倒數完也觸發。觸發的放在
-##   step_triggered（從這一次 step 開頭到下一次 step 開頭：含 step 之後玩家這一步的攻擊）；one_shot 消失，
-##   respawn 進入充能，respawn_sec 秒後重新出現。
+## - 打滿 hit_count 下就觸發；打了一下而且有 telegraph_sec 時進入預備（HazardField 加一個紅色的預告圈：
+##   ThreatView 畫、bot 會躲；傷害由這裡結算），倒數完也觸發。觸發的先排隊，下一次 step 開頭一起引爆
+##   （效果在 InteractableEffects；玩家的攻擊在 step 之後，統一晚一步），那一步的清單在 step_triggered；
+##   one_shot 消失，respawn 進入充能，respawn_sec 秒後重新出現。
+## - 連鎖（chain_trigger）：引爆時效果半徑內同一種、完好或預備中的物件在 chain_delay 秒後引爆。
 ## - 暫停（set_paused；頭目對戰用）：物件全部藏起來、打不到、計時停住，恢復後照原本的狀態繼續。
 
 const KEY_SECTION: String = "interactables"
+const ID_PREFIX: String = "ia_"
 const KIND_HAZARD: String = "hazard_prop"
 const KIND_LOOT: String = "breakable_loot"
 const KINDS: PackedStringArray = ["hazard_prop", "breakable_loot"]
@@ -43,8 +47,12 @@ var types: PackedInt32Array = []
 var states: PackedInt32Array = []
 var hits: PackedInt32Array = []
 var timers: PackedFloat32Array = []
-## 觸發的物件（每次 step 開頭清空，見檔頭）。
+## 這一步引爆的物件（見檔頭）。
 var step_triggered: PackedInt32Array = []
+## 引爆效果與持續區。
+var effects: InteractableEffects
+## 預告圈畫在這裡（attach 給 battle.hazards；null 時不畫）。
+var hazards: HazardField = null
 ## 累計：挨打、觸發的次數（測試與報告用）。
 var total_hits: int = 0
 var total_triggered: int = 0
@@ -54,11 +62,16 @@ var _config: Dictionary = {}
 ## 這一步已經算過的（物件, 來源）。
 var _struck: Dictionary[String, bool] = {}
 var _max_body: float = 0.0
+## 觸發、等下一次 step 引爆的物件。
+var _pending: PackedInt32Array = []
+## 物件 → 它的預告圈。
+var _previews: Dictionary[int, HazardField.Hazard] = {}
 
 
 ## entries：地圖檔的 interactables；config：平衡區段 interactables。
 func _init(entries: Array, config: Dictionary) -> void:
 	_config = config
+	effects = InteractableEffects.new(config)
 	for value: Variant in entries:
 		if not value is Dictionary:
 			continue
@@ -84,6 +97,7 @@ static func attach(battle: Battle, map_data: Dictionary) -> void:
 		entries, GameData.get_balance_section(KEY_SECTION)
 	)
 	manager.place(battle.map, battle.map.spawn, Rng.new(battle.rng.seed + SEED_OFFSET))
+	manager.hazards = battle.hazards
 	battle.interactables = manager
 	battle.attack.interactables = manager
 	battle.projectiles.interactables = manager
@@ -176,22 +190,29 @@ func spec(k: int) -> Dictionary:
 	return type_specs[types[k]]
 
 
+## 暫停時預告圈、排隊中的引爆與持續區一起拿掉（預備中的恢復後照倒數，不再畫圈）。
 func set_paused(on: bool) -> void:
 	paused = on
+	if on:
+		for k: int in _previews.keys():
+			_drop_preview(k)
+		_pending.clear()
+		effects.clear()
 
 
 ## 全部拿掉（測試與情境用）。
 func clear() -> void:
 	for k: int in count():
 		states[k] = STATE_GONE
+	set_paused(paused)
 
 
-## 離 point 最近、身體在 reach 內的活物件（普攻沒有怪可打時用）；沒有時 -1。
-func nearest(point: Vector2, reach: float) -> int:
+## 離 point 最近、身體在 reach 內、種類是 kind 的活物件（普攻沒有怪可打時找資源物）；沒有時 -1。
+func nearest(point: Vector2, reach: float, kind: String) -> int:
 	var best: int = -1
 	var best_gap: float = INF
 	for k: int in count():
-		if not is_live(k):
+		if not is_live(k) or str(type_specs[types[k]].get("kind", "")) != kind:
 			continue
 		var gap: float = positions[k].distance_to(point) - type_body[types[k]]
 		if gap <= reach and gap < best_gap:
@@ -278,16 +299,60 @@ func strike(k: int, source: String) -> void:
 	if hits[k] >= type_hit_count[type]:
 		_trigger(k)
 	elif states[k] == STATE_IDLE and type_telegraph[type] > 0.0:
-		states[k] = STATE_ARMED
-		timers[k] = type_telegraph[type]
+		_arm(k, type_telegraph[type])
 
 
-## 前進一步：清掉這一步的紀錄、怪物的攻擊打物件、預備倒數到了觸發、充能完的重新出現。
+## 進入預備：timer 秒後引爆，畫預告圈。
+func _arm(k: int, timer: float) -> void:
+	states[k] = STATE_ARMED
+	timers[k] = timer
+	_drop_preview(k)
+	if hazards == null:
+		return
+	var spec: Dictionary = type_specs[types[k]]
+	var preview: HazardField.Hazard = hazards.add_circle(
+		positions[k], float(spec.get("radius", 0.0)), timer, 0.0
+	)
+	# 傷害 0、比例 > 0：畫成紅色、bot 會躲，HazardField 不結算（同落石）。
+	var player: Dictionary = spec.get(InteractableEffects.KEY_PLAYER, {})
+	preview.percent = maxf(float(player.get("max_hp_ratio", 0.0)), 0.001)
+	_previews[k] = preview
+
+
+## 拿掉物件 k 的預告圈（已結算的照 HazardField 自己移除）。
+func _drop_preview(k: int) -> void:
+	if not _previews.has(k):
+		return
+	var preview: HazardField.Hazard = _previews[k]
+	_previews.erase(k)
+	if not preview.resolved:
+		preview.resolved = true
+		preview.elapsed = preview.windup + HazardField.LINGER
+
+
+## ID 是不是場地互動物件的（傷害統計的來源、名稱用）。
+static func is_prop_id(id: String) -> bool:
+	return id.begins_with(ID_PREFIX)
+
+
+## 物件名稱的翻譯鍵（地圖檔的 name）。
+static func name_key(id: String) -> String:
+	return "INTERACTABLE_%s_NAME" % id.to_upper()
+
+
+## 前進一步：引爆排隊的、清掉這一步的紀錄、持續區、怪物的攻擊打物件、預備倒數到了觸發、充能完的重新出現。
 func step(battle: Battle, delta: float) -> void:
-	step_triggered.clear()
+	step_triggered = _pending.duplicate()
+	_pending.clear()
 	_struck.clear()
+	effects.begin_step()
 	if paused:
 		return
+	for k: int in step_triggered:
+		effects.detonate(battle, self, k)
+		if bool(type_specs[types[k]].get("chain_trigger", false)):
+			_chain(k)
+	effects.step(battle, self, delta)
 	_monster_hits(battle)
 	for k: int in count():
 		match states[k]:
@@ -325,8 +390,27 @@ func _monster_hits(battle: Battle) -> void:
 				strike(k, SOURCE_DASH)
 
 
+## 物件 k 引爆了：效果半徑內同一種、完好或預備中的在 chain_delay 秒後引爆（已經更快的不變）。
+func _chain(k: int) -> void:
+	var delay: float = float(_config.get("chain_delay", 0.25))
+	var radius: float = float(type_specs[types[k]].get("radius", 0.0))
+	for other: int in count():
+		if other == k or types[other] != types[k] or not is_live(other):
+			continue
+		if positions[other].distance_to(positions[k]) > radius:
+			continue
+		if states[other] == STATE_IDLE or timers[other] > delay:
+			_arm(other, delay)
+
+
+## 扣玩家這一步的引爆與持續區（Battle 在承傷階段呼叫）。
+func apply_player_hits(battle: Battle) -> void:
+	effects.apply_player_hits(battle, self)
+
+
 func _trigger(k: int) -> void:
-	step_triggered.append(k)
+	_pending.append(k)
+	_drop_preview(k)
 	total_triggered += 1
 	hits[k] = 0
 	var type: int = types[k]

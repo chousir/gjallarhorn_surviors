@@ -45,3 +45,10 @@ static func _by_total_desc(a: Dictionary, b: Dictionary) -> bool:
 	if float(a[KEY_TOTAL]) == float(b[KEY_TOTAL]):
 		return str(a[KEY_ID]) < str(b[KEY_ID])
 	return float(a[KEY_TOTAL]) > float(b[KEY_TOTAL])
+
+
+## 傷害來源的名稱鍵：場地互動物件，或技能。
+static func name_key(source_id: String) -> String:
+	if MapInteractables.is_prop_id(source_id):
+		return MapInteractables.name_key(source_id)
+	return "SKILL_%s_NAME" % source_id.to_upper()
