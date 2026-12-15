@@ -3,9 +3,9 @@ extends AutoTestScenario
 ## 時間表上的頭目、一般生成都關掉；玩家無敵。開局放好的物件（數量在地圖檔 spawn_count 內）→ 玩家走到最近的
 ## 可重生機關旁：灰盒柱子 → 打一下進入預備（閃紅、脹大、地上的警示圈）→ 倒數到了觸發、進入充能（半透明底座
 ## 與充能環；礦坑的噴發口留下持續區、玩家緩速）→ 單次型旁邊圍一群怪：對怪的普攻順路打到它，引爆、連鎖，
-## 怪與玩家都被炸 → 暫停（頭目對戰）時物件藏起來。
+## 怪與玩家都被炸 → 資源物：普攻一下打碎、掉碎銀，撿局外碎銀袋 → 暫停（頭目對戰）時物件藏起來。
 ## --map=deeps：尼達維勒深淵。
-## 截圖：物件、預備、充能、普攻打到、爆炸、暫停。
+## 截圖：物件、預備、充能、普攻打到、爆炸、資源物、打碎、暫停。
 
 const ARENA_SCENE: String = "res://game/arena/arena.tscn"
 const MAPS: Dictionary[String, String] = {
@@ -86,10 +86,9 @@ func run() -> void:
 	):
 		return
 	await screenshot("04_basic_hits")
-	if not await _wait_until(
+	await _wait_until(
 		func() -> bool: return _props.states[keg] == MapInteractables.STATE_GONE, "引爆、消失"
-	):
-		return
+	)
 	await wait_seconds(0.08)
 	await screenshot("05_blast")
 	await wait_seconds(1.0)
@@ -97,6 +96,8 @@ func run() -> void:
 	check(_props.effects.total_mob_hits > mob_hits, "炸到怪（%d 下）" % _props.effects.total_mob_hits)
 	check(_props.effects.total_player_hits > 0, "站在半徑內的玩家也被炸（測試無敵不扣血）")
 	print("[interactables] 擊殺 %d、引爆 %d" % [_battle.run.kills - kills, _props.total_triggered])
+	if not await _check_crate():
+		return
 	_battle.combat_enabled = false
 	_props.set_paused(true)
 	await wait_seconds(0.3)
@@ -105,8 +106,35 @@ func run() -> void:
 		if child is MeshInstance3D and (child as MeshInstance3D).visible:
 			shown += 1
 	check_equal(shown, 0, "暫停時物件藏起來")
-	await screenshot("06_paused")
+	await screenshot("08_paused")
 	_props.set_paused(false)
+
+
+func _check_crate() -> bool:
+	# 資源物：射程內沒有怪時普攻自己打，1 下就碎，碎銀噴出來；另外放一袋局外碎銀看樣子。
+	for index: int in _battle.enemies.count:
+		_battle.enemies.despawn(index)
+	_battle.combat_enabled = false
+	var crate: int = _nearest_loot()
+	if not check(crate >= 0, "有資源物"):
+		return false
+	_stand_near(crate)
+	_props.loot.bags.drop(_battle.motor.position + Vector2(0.0, 4.5), 30.0)
+	await wait_seconds(0.3)
+	await screenshot("06_crate")
+	var silver: float = _props.loot.silver_dropped
+	_battle.combat_enabled = true
+	if not await _wait_until(
+		func() -> bool: return _props.states[crate] == MapInteractables.STATE_GONE, "普攻一下打碎"
+	):
+		return false
+	await wait_seconds(0.1)
+	await screenshot("07_smashed")
+	check(_props.loot.silver_dropped > silver, "掉局內碎銀 %.0f" % (_props.loot.silver_dropped - silver))
+	_battle.motor.position += Vector2(0.0, 3.0)
+	await wait_seconds(0.8)
+	check(_battle.run.home_silver >= 30, "撿到局外碎銀袋（%d）" % _battle.run.home_silver)
+	return true
 
 
 func _check_counts(map_id: String) -> void:
@@ -127,13 +155,29 @@ func _nearest(lifecycle: String) -> int:
 	var best: int = -1
 	var best_distance: float = INF
 	for k: int in _props.count():
-		if str(_props.spec(k).get("lifecycle", "")) != lifecycle or not _props.is_live(k):
+		if _props.type_loot[_props.types[k]] != 0 or not _props.is_live(k):
+			continue
+		if str(_props.spec(k).get("lifecycle", "")) != lifecycle:
+			continue
+		if lifecycle == MapInteractables.LIFE_ONE_SHOT and not _has_neighbour(k):
 			continue
 		var distance: float = _props.positions[k].distance_to(_battle.motor.position)
 		if distance < best_distance:
 			best = k
 			best_distance = distance
 	return best
+
+
+## 效果半徑內有沒有同一種的（看得到連鎖）。
+func _has_neighbour(k: int) -> bool:
+	for other: int in _props.count():
+		if (
+			other != k
+			and _props.types[other] == _props.types[k]
+			and _props.positions[other].distance_to(_props.positions[k]) <= _props.effect_radius(k)
+		):
+			return true
+	return false
 
 
 ## 站到物件旁 STAND_OFF 公尺（從物件往出生點的方向），鏡頭跟過去。
@@ -160,6 +204,19 @@ func _surround(k: int) -> void:
 
 func _battle_map_id() -> String:
 	return Arena.map_override
+
+
+func _nearest_loot() -> int:
+	var best: int = -1
+	var best_distance: float = INF
+	for k: int in _props.count():
+		if _props.type_loot[_props.types[k]] == 0 or not _props.is_live(k):
+			continue
+		var distance: float = _props.positions[k].distance_to(_battle.motor.position)
+		if distance < best_distance:
+			best = k
+			best_distance = distance
+	return best
 
 
 func _wait_until(condition: Callable, label: String) -> bool:

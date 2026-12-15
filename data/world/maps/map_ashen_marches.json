@@ -61,6 +61,32 @@
 				"status": "burn",
 				"status_time": 2.0
 			}
+		},
+		{
+			"id": "ia_scorched_crate",
+			"name": "焦黑補給木箱",
+			"kind": "breakable_loot",
+			"lifecycle": "one_shot",
+			"spawn_count": [8, 10],
+			"hit_count": 1,
+			"telegraph_sec": 0.0,
+			"radius": 0.9,
+			"body_radius": 0.45,
+			"chain_trigger": false,
+			"greybox_color": "4a3526"
+		},
+		{
+			"id": "ia_ration_barrel",
+			"name": "裂開的軍糧桶",
+			"kind": "breakable_loot",
+			"lifecycle": "one_shot",
+			"spawn_count": [8, 10],
+			"hit_count": 1,
+			"telegraph_sec": 0.0,
+			"radius": 0.9,
+			"body_radius": 0.45,
+			"chain_trigger": false,
+			"greybox_color": "8b6a3c"
 		}
 	],
 	"hazards": {

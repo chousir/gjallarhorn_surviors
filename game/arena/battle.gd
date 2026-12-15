@@ -424,7 +424,7 @@ func step(delta: float, view: ViewFrame) -> void:
 	clock = _lap(TIMING_SPAWN, clock)
 	enemies.step(delta, motor.position, motor.radius)
 	hazards.cancel_owners(enemies.step_removed_uids)
-	_step_hostile(delta)
+	_step_hostile(delta, view)
 	# 災主在這一步死亡：清場（或直接通關），這一步的接觸、投射物、範圍、持續傷害都不結算（SX-53）。
 	if victory.requested:
 		victory.begin(self)
@@ -531,7 +531,7 @@ func _lap(stage: int, since: int) -> int:
 
 ## 遠程怪射出的箭、頭目與一般怪的預警招式、敵方投射物與預警範圍。打中玩家的傷害在 step_hits，
 ## 和接觸傷害一起由 _take_hits 套用承傷。頭目、災主死亡由導演處理（災主 = 通關）。
-func _step_hostile(delta: float) -> void:
+func _step_hostile(delta: float, view: ViewFrame) -> void:
 	hostile.fire_shots(enemies, motor.position, motor.radius, damage_taken)
 	if director != null:
 		director.step_bosses(self, delta)
@@ -542,7 +542,7 @@ func _step_hostile(delta: float) -> void:
 	if map_hazards != null:
 		map_hazards.step(self, delta)
 	if interactables != null:
-		interactables.step(self, delta)
+		interactables.step(self, delta, view)
 
 
 ## 玩家承受這一步的傷害（接觸、敵方投射物、頭目範圍；03-formulas.md 第 9 節，S1.7-09～10）：

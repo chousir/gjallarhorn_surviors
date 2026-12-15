@@ -255,6 +255,15 @@ func _pick_goal(battle: Battle, position: Vector2, hp_ratio: float) -> Vector2:
 			)
 		):
 			shard = coin
+		var crate: Vector2 = BotProps.crate_point(battle, position)
+		if (
+			crate != Vector2.INF
+			and (
+				shard == Vector2.INF
+				or crate.distance_squared_to(position) < shard.distance_squared_to(position)
+			)
+		):
+			shard = crate
 	return shard
 
 

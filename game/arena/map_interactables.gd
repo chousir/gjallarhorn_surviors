@@ -18,6 +18,11 @@ extends RefCounted
 
 const KEY_SECTION: String = "interactables"
 const ID_PREFIX: String = "ia_"
+## 離玩家這麼遠以內的物件才檢查命中（公尺；比所有攻擊的射程與鏡頭範圍都大）。
+const ACTIVE_RANGE: float = 40.0
+## 投射物查物件的格子大小與邊距（公尺）：一步的位移加投射物半徑不超過邊距時只查起點那一格。
+const CELL: float = 4.0
+const CELL_MARGIN: float = 2.0
 const KIND_HAZARD: String = "hazard_prop"
 const KIND_LOOT: String = "breakable_loot"
 const KINDS: PackedStringArray = ["hazard_prop", "breakable_loot"]
@@ -36,6 +41,8 @@ const SOURCE_DASH: String = "monster_dash"
 ## 種類（地圖檔的一項一種）。
 var type_ids: PackedStringArray = []
 var type_specs: Array[Dictionary] = []
+## 是不是可破壞資源物。
+var type_loot: PackedByteArray = []
 var type_hit_count: PackedInt32Array = []
 var type_telegraph: PackedFloat32Array = []
 var type_respawn: PackedFloat32Array = []
@@ -53,6 +60,10 @@ var step_triggered: PackedInt32Array = []
 var effects: InteractableEffects
 ## 預告圈畫在這裡（attach 給 battle.hazards；null 時不畫）。
 var hazards: HazardField = null
+## 資源物的掉落與補充。
+var loot: InteractableLoot
+## 擺放、掉落、補充用的亂數（attach 給）。
+var rng: Rng = Rng.new(0)
 ## 累計：挨打、觸發的次數（測試與報告用）。
 var total_hits: int = 0
 var total_triggered: int = 0
@@ -62,6 +73,14 @@ var _config: Dictionary = {}
 ## 這一步已經算過的（物件, 來源）。
 var _struck: Dictionary[String, bool] = {}
 var _max_body: float = 0.0
+## 玩家 ACTIVE_RANGE 公尺內的物件（每次 step 重算，新放的直接加入）：命中檢查只看這些。
+var _near: PackedInt32Array = []
+## 投射物查物件用的格子（CELL 公尺）：格 → 身體外 CELL_MARGIN 內碰得到這一格的物件（不拿掉消失的）。
+var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
+## 地圖與可達格、軌道（place 記下來，補充時用）。
+var _map: ArenaMap = null
+var _reached: PackedByteArray = []
+var _rails: RailNetwork = null
 ## 觸發、等下一次 step 引爆的物件。
 var _pending: PackedInt32Array = []
 ## 物件 → 它的預告圈。
@@ -72,6 +91,8 @@ var _previews: Dictionary[int, HazardField.Hazard] = {}
 func _init(entries: Array, config: Dictionary) -> void:
 	_config = config
 	effects = InteractableEffects.new(config)
+	var loot_config: Variant = config.get(InteractableLoot.KEY_SECTION, {})
+	loot = InteractableLoot.new(loot_config if loot_config is Dictionary else {})
 	for value: Variant in entries:
 		if not value is Dictionary:
 			continue
@@ -84,6 +105,7 @@ func _init(entries: Array, config: Dictionary) -> void:
 		var body: float = maxf(0.0, float(spec.get("body_radius", 0.0)))
 		type_body.append(body)
 		_max_body = maxf(_max_body, body)
+		type_loot.append(1 if str(spec.get("kind", "")) == KIND_LOOT else 0)
 		type_one_shot.append(1 if str(spec.get("lifecycle", "")) != LIFE_RESPAWN else 0)
 
 
@@ -96,7 +118,8 @@ static func attach(battle: Battle, map_data: Dictionary) -> void:
 	var manager: MapInteractables = MapInteractables.new(
 		entries, GameData.get_balance_section(KEY_SECTION)
 	)
-	manager.place(battle.map, battle.map.spawn, Rng.new(battle.rng.seed + SEED_OFFSET))
+	manager.rng = Rng.new(battle.rng.seed + SEED_OFFSET)
+	manager.place(battle.map, battle.map.spawn, manager.rng)
 	manager.hazards = battle.hazards
 	battle.interactables = manager
 	battle.attack.interactables = manager
@@ -104,44 +127,95 @@ static func attach(battle: Battle, map_data: Dictionary) -> void:
 
 
 ## 開局放物件（見檔頭）。
-func place(map: ArenaMap, spawn: Vector2, rng: Rng) -> void:
-	var reached: PackedByteArray = BrazierLayout.reachable_cells(map, _max_body, spawn)
-	var rails: RailNetwork = RailNetwork.from_tiles(map.tiles)
-	var clearance: float = float(_config.get("clearance", 1.0))
+func place(map: ArenaMap, spawn: Vector2, with_rng: Rng) -> void:
+	_map = map
+	_reached = BrazierLayout.reachable_cells(map, _max_body, spawn)
+	_rails = RailNetwork.from_tiles(map.tiles)
 	var centers: PackedVector2Array = []
 	for type: int in type_ids.size():
 		var spec: Dictionary = type_specs[type]
-		var amount: int = _roll_range(spec.get("spawn_count", [0, 0]), rng)
+		var amount: int = _roll_range(spec.get("spawn_count", [0, 0]), with_rng)
 		var placed: int = 0
 		while placed < amount:
 			var group: int = mini(
-				amount - placed, maxi(1, _roll_range(spec.get("cluster", [1, 1]), rng))
+				amount - placed, maxi(1, _roll_range(spec.get("cluster", [1, 1]), with_rng))
 			)
-			var taken: PackedVector2Array = centers.duplicate()
-			var center_ok: Callable = func(point: Vector2) -> bool:
-				return (
-					BrazierLayout.spot_ok(map, reached, rails, point, clearance)
-					and not _near_any(taken, point, float(_config.get("min_spacing", 0.0)))
-				)
-			var found: PackedVector2Array = BrazierLayout.place(
-				map.bounds, spawn, 1, _config, center_ok, rng
-			)
-			if found.is_empty():
+			var center: Vector2 = _find_spot(centers, with_rng)
+			if not center.is_finite():
 				break
-			centers.append(found[0])
-			placed += _place_group(map, reached, rails, found[0], type, group, rng)
+			centers.append(center)
+			placed += _place_group(center, type, group, with_rng)
+
+
+## 補 amount 個資源物（種類均勻）：離完好的物件照擺放的間距，落點還要通過 allowed。
+## 回傳補了幾個。
+func add_loot(amount: int, allowed: Callable) -> int:
+	var kinds: PackedInt32Array = []
+	for type: int in type_ids.size():
+		if type_loot[type] != 0:
+			kinds.append(type)
+	if kinds.is_empty() or _map == null:
+		return 0
+	var taken: PackedVector2Array = []
+	for k: int in count():
+		if states[k] != STATE_GONE:
+			taken.append(positions[k])
+	var added: int = 0
+	for n: int in amount:
+		var point: Vector2 = _find_spot(taken, rng, allowed)
+		if not point.is_finite():
+			break
+		taken.append(point)
+		_add(point, kinds[rng.randi_range(0, kinds.size() - 1)])
+		added += 1
+	return added
+
+
+## 完好的資源物有幾個。
+func live_loot() -> int:
+	var total: int = 0
+	for k: int in count():
+		if type_loot[types[k]] != 0 and states[k] != STATE_GONE:
+			total += 1
+	return total
+
+
+## 一個合法的落點（離 taken 至少 min_spacing，放不下逐步放寬；allowed 有給時也要通過）；沒有時 Vector2.INF。
+func _find_spot(
+	taken: PackedVector2Array, with_rng: Rng, allowed: Callable = Callable()
+) -> Vector2:
+	var clearance: float = float(_config.get("clearance", 1.0))
+	var spacing: float = float(_config.get("min_spacing", 0.0))
+	var lowest: float = minf(spacing, float(_config.get("spacing_floor", spacing)))
+	var step_size: float = maxf(0.1, float(_config.get("spacing_step", 1.0)))
+	while true:
+		var ok: Callable = func(point: Vector2) -> bool:
+			return (
+				(not allowed.is_valid() or bool(allowed.call(point)))
+				and not _near_any(taken, point, spacing)
+				and BrazierLayout.spot_ok(_map, _reached, _rails, point, clearance)
+			)
+		var found: PackedVector2Array = BrazierLayout.place(
+			_map.bounds, _map.spawn, 1, _place_config(), ok, with_rng
+		)
+		if not found.is_empty():
+			return found[0]
+		if spacing <= lowest:
+			break
+		spacing = maxf(lowest, spacing - step_size)
+	return Vector2.INF
+
+
+## 給 BrazierLayout.place 的設定：間距由 _find_spot 自己放寬，這裡只給離出生點與嘗試次數。
+func _place_config() -> Dictionary:
+	return {
+		"spawn_distance": _config.get("spawn_distance", 0.0),
+		"placement_attempts": _config.get("placement_attempts", 1),
+	}
 
 
 ## 在 center 周圍放一群（第一個在中心），回傳放了幾個。
-func _place_group(
-	map: ArenaMap,
-	reached: PackedByteArray,
-	rails: RailNetwork,
-	center: Vector2,
-	type: int,
-	group: int,
-	rng: Rng
-) -> int:
+func _place_group(center: Vector2, type: int, group: int, with_rng: Rng) -> int:
 	_add(center, type)
 	var members: PackedVector2Array = [center]
 	var spread: float = float(_config.get("cluster_spread", 0.0))
@@ -150,10 +224,11 @@ func _place_group(
 	for k: int in group - 1:
 		for attempt: int in maxi(1, int(_config.get("cluster_attempts", 1))):
 			var point: Vector2 = (
-				center + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(gap, spread)
+				center
+				+ Vector2.from_angle(with_rng.randf() * TAU) * with_rng.randf_range(gap, spread)
 			)
 			if (
-				BrazierLayout.spot_ok(map, reached, rails, point, clearance)
+				BrazierLayout.spot_ok(_map, _reached, _rails, point, clearance)
 				and not _near_any(members, point, gap)
 			):
 				_add(point, type)
@@ -168,6 +243,16 @@ func _add(point: Vector2, type: int) -> void:
 	states.append(STATE_IDLE)
 	hits.append(0)
 	timers.append(0.0)
+	_near.append(positions.size() - 1)
+	var reach: Vector2 = Vector2.ONE * (type_body[type] + CELL_MARGIN)
+	var low: Vector2i = Vector2i(((point - reach) / CELL).floor())
+	var high: Vector2i = Vector2i(((point + reach) / CELL).floor())
+	for x: int in range(low.x, high.x + 1):
+		for y: int in range(low.y, high.y + 1):
+			var cell: Vector2i = Vector2i(x, y)
+			var members: PackedInt32Array = _cells.get(cell, PackedInt32Array())
+			members.append(positions.size() - 1)
+			_cells[cell] = members
 
 
 ## 物件數（含消失的）。
@@ -178,6 +263,11 @@ func count() -> int:
 ## 看得到、打得到（沒消失、沒在充能、沒暫停）。
 func is_live(k: int) -> bool:
 	return not paused and (states[k] == STATE_IDLE or states[k] == STATE_ARMED)
+
+
+## 效果半徑。
+func effect_radius(k: int) -> float:
+	return float(type_specs[types[k]].get("radius", 0.0))
 
 
 ## 身體半徑。
@@ -211,7 +301,7 @@ func clear() -> void:
 func nearest(point: Vector2, reach: float, kind: String) -> int:
 	var best: int = -1
 	var best_gap: float = INF
-	for k: int in count():
+	for k: int in _near:
 		if not is_live(k) or str(type_specs[types[k]].get("kind", "")) != kind:
 			continue
 		var gap: float = positions[k].distance_to(point) - type_body[types[k]]
@@ -223,7 +313,7 @@ func nearest(point: Vector2, reach: float, kind: String) -> int:
 
 ## 圓形範圍（中心 center、半徑 radius）碰到身體的活物件各挨一下。
 func hit_circle(center: Vector2, radius: float, source: String) -> void:
-	for k: int in count():
+	for k: int in _near:
 		if is_live(k):
 			var reach: float = radius + type_body[types[k]]
 			if positions[k].distance_squared_to(center) <= reach * reach:
@@ -232,7 +322,7 @@ func hit_circle(center: Vector2, radius: float, source: String) -> void:
 
 ## 線段 from–to（加上半寬 half_width）碰到身體的活物件各挨一下。
 func hit_line(from: Vector2, to: Vector2, half_width: float, source: String) -> void:
-	for k: int in count():
+	for k: int in _near:
 		if is_live(k):
 			var closest: Vector2 = Geometry2D.get_closest_point_to_segment(positions[k], from, to)
 			var reach: float = half_width + type_body[types[k]]
@@ -245,7 +335,7 @@ func hit_line(from: Vector2, to: Vector2, half_width: float, source: String) -> 
 func hit_arc(
 	center: Vector2, radius: float, aim: Vector2, half_angle: float, pad: float, source: String
 ) -> void:
-	for k: int in count():
+	for k: int in _near:
 		if not is_live(k):
 			continue
 		var offset: Vector2 = positions[k] - center
@@ -271,14 +361,21 @@ func hit_swing(
 	hit_arc(center, reach, aim, half, pad, source)
 
 
-## 投射物：這一步從 from 飛到 to（半徑 radius），起點在身體外、線段碰到身體時才算（穿過去的那幾步不重複算）。
+## 投射物：這一步從 from 飛到 to（半徑 radius），起點在身體外、線段碰到身體時才算（穿過去的那幾步不重複算；
+## 資源物一下就碎，貼著它射出的也算）。
 ## 物件不會擋下或消耗投射物。
 func hit_entering(from: Vector2, to: Vector2, radius: float, source: String) -> void:
-	for k: int in count():
+	var candidates: PackedInt32Array = _near
+	if absf(to.x - from.x) + absf(to.y - from.y) + radius <= CELL_MARGIN:
+		var cell: Vector2i = Vector2i((from / CELL).floor())
+		if not _cells.has(cell):
+			return
+		candidates = _cells[cell]
+	for k: int in candidates:
 		if not is_live(k):
 			continue
 		var reach: float = radius + type_body[types[k]]
-		if positions[k].distance_squared_to(from) <= reach * reach:
+		if positions[k].distance_squared_to(from) <= reach * reach and type_loot[types[k]] == 0:
 			continue
 		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(positions[k], from, to)
 		if closest.distance_squared_to(positions[k]) <= reach * reach:
@@ -340,19 +437,24 @@ static func name_key(id: String) -> String:
 	return "INTERACTABLE_%s_NAME" % id.to_upper()
 
 
-## 前進一步：引爆排隊的、清掉這一步的紀錄、持續區、怪物的攻擊打物件、預備倒數到了觸發、充能完的重新出現。
-func step(battle: Battle, delta: float) -> void:
+## 前進一步（view：玩家這一步的邏輯視野，補充資源物用）：引爆排隊的、打碎資源物、清掉這一步的紀錄、持續區、怪物的攻擊打物件、預備倒數到了觸發、充能完的重新出現。
+func step(battle: Battle, delta: float, view: ViewFrame) -> void:
 	step_triggered = _pending.duplicate()
 	_pending.clear()
 	_struck.clear()
 	effects.begin_step()
+	_refresh_near(battle.motor.position)
 	if paused:
 		return
 	for k: int in step_triggered:
+		if type_loot[types[k]] != 0:
+			loot.smash(battle, self, k)
+			continue
 		effects.detonate(battle, self, k)
 		if bool(type_specs[types[k]].get("chain_trigger", false)):
 			_chain(k)
 	effects.step(battle, self, delta)
+	loot.step(self, view, delta)
 	_monster_hits(battle)
 	for k: int in count():
 		match states[k]:
@@ -367,12 +469,22 @@ func step(battle: Battle, delta: float) -> void:
 					hits[k] = 0
 
 
+func _refresh_near(center: Vector2) -> void:
+	_near.clear()
+	for k: int in count():
+		if (
+			states[k] != STATE_GONE
+			and positions[k].distance_squared_to(center) <= ACTIVE_RANGE * ACTIVE_RANGE
+		):
+			_near.append(k)
+
+
 ## 怪物的攻擊：這一步結算、有傷害的預警範圍（頭目與一般怪的招式、陣亡爆燃）與衝刺中的怪。
 func _monster_hits(battle: Battle) -> void:
 	var resolved: Array[HazardField.Hazard] = battle.hazards.step_resolved
 	for h: int in resolved.size():
 		var hazard: HazardField.Hazard = resolved[h]
-		for k: int in count():
+		for k: int in _near:
 			if is_live(k) and hazard.touches(positions[k], type_body[types[k]]):
 				strike(k, "%s#%d" % [SOURCE_MONSTER, h])
 	# 衝刺中的怪很少：先挑出來再對物件查距離。
@@ -381,7 +493,7 @@ func _monster_hits(battle: Battle) -> void:
 	for index: int in enemies.count:
 		if phases[index] != EnemyAbilities.PHASE_DASH:
 			continue
-		for k: int in count():
+		for k: int in _near:
 			var reach: float = type_body[types[k]] + enemies.radii[index]
 			if (
 				is_live(k)

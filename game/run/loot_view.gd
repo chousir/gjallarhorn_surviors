@@ -23,6 +23,10 @@ const POTION_SIZE: float = 0.85
 const POTION_HOVER: float = 0.7
 const MEAT_HOVER: float = 0.6
 const SILVER_SIZE: float = 0.55
+## 局外碎銀袋（場地資源物掉的）：比碎銀大很多的銀白色。
+const HOME_BAG_COLOR: Color = Color(0.85, 0.95, 1.0)
+const HOME_BAG_SIZE: float = 1.2
+const HOME_BAG_HOVER: float = 0.7
 const MAGNET_SIZE: float = 1.1
 const SILVER_HOVER: float = 0.45
 const MAGNET_HOVER: float = 0.8
@@ -51,6 +55,8 @@ const META_MATERIAL: StringName = &"loot_material"
 var silver_view: PickupView
 var magnet_view: PickupView
 var meat_view: PickupView
+## 局外碎銀袋（地圖沒有場地互動物件時 null）。
+var home_bag_view: PickupView = null
 ## 每種藥水一個（索引 = RunPotions.table 的索引）。
 var potion_views: Array[PickupView] = []
 ## 寶箱的節點（索引 = ChestField.positions 的索引；多出來的是藏起來的）。
@@ -78,6 +84,13 @@ func setup(battle: Battle, bounds: Rect2) -> void:
 	meat_view.name = "Meat"
 	add_child(meat_view)
 	meat_view.setup(battle.meat.pickups, bounds, [MEAT_COLOR], MEAT_SIZE, MEAT_HOVER)
+	if battle.interactables != null:
+		home_bag_view = PickupView.new()
+		home_bag_view.name = "HomeBags"
+		add_child(home_bag_view)
+		home_bag_view.setup(
+			battle.interactables.loot.bags, bounds, [HOME_BAG_COLOR], HOME_BAG_SIZE, HOME_BAG_HOVER
+		)
 	for k: int in battle.potions.pickups.size():
 		var view: PickupView = PickupView.new()
 		view.name = "Potion%d" % k
@@ -93,6 +106,8 @@ func sync(delta: float) -> void:
 	silver_view.sync()
 	magnet_view.sync()
 	meat_view.sync()
+	if home_bag_view != null:
+		home_bag_view.sync()
 	for view: PickupView in potion_views:
 		view.sync()
 	var positions: PackedVector2Array = _battle.chests.positions

@@ -13,7 +13,26 @@
 			"cluster_attempts": 12,
 			"melee_half_arc_deg": 60.0,
 			"chain_delay": 0.25,
-			"zone_tick": 0.5
+			"zone_tick": 0.5,
+			"loot": {
+				"silver_elites": [2.0, 4.0],
+				"silver_pieces": 5,
+				"burst_radius": 1.2,
+				"bag_chance": 0.15,
+				"bag_silver_per_tier": [20.0, 40.0],
+				"supply_chance": 0.03,
+				"supply_meat_share": 0.5,
+				"refill_interval": 240.0,
+				"refill_count": 12,
+				"view_margin": 2.0,
+				"bag": {
+					"capacity": 32,
+					"magnet_radius": 4.0,
+					"collect_radius": 0.8,
+					"attract_speed": 6.0,
+					"attract_acceleration": 30.0
+				}
+			}
 		}
 	}
 }

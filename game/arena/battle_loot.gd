@@ -58,9 +58,13 @@ static func step(battle: Battle, delta: float, allow_chests: bool = true) -> voi
 		battle.silver_pickups.attract_all()
 		battle.drop_field.attract_all()
 		battle.potions.attract_all()
+		if battle.interactables != null:
+			battle.interactables.loot.bags.attract_all()
 	if battle.potions.step(delta, player, battle.stats.block, battle.stats.scales):
 		battle.refresh_stats()
 	battle.drop_field.step(delta, player)
+	if battle.interactables != null:
+		battle.interactables.loot.collect(battle, delta)
 	if not allow_chests:
 		return
 	var entered: bool = battle.chests.step(player)

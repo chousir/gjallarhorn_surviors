@@ -18,18 +18,24 @@ var _bodies: Array[MeshInstance3D] = []
 var _materials: Array[StandardMaterial3D] = []
 var _colors: Array[Color] = []
 var _warnings: Array[MeshInstance3D] = []
+## 上一次畫的狀態（−1 = 還沒畫、藏起來）：完好的物件不會動，畫過就跳過。
+var _drawn: PackedInt32Array = []
 var _clock: float = 0.0
 
 
 func setup(props: MapInteractables) -> void:
 	_props = props
-	for k: int in props.count():
-		var spec: Dictionary = props.spec(k)
-		var body: float = props.body_radius(k)
+	_grow()
+
+
+## 補上新放的物件（資源物會補充）的節點。
+func _grow() -> void:
+	for k: int in range(_bodies.size(), _props.count()):
+		var spec: Dictionary = _props.spec(k)
+		var body: float = _props.body_radius(k)
 		var color: Color = Color.from_string(str(spec.get("greybox_color", "888888")), Color.GRAY)
 		var material: StandardMaterial3D = StandardMaterial3D.new()
 		material.albedo_color = color
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		var mesh: Mesh = null
 		if str(spec.get("kind", "")) == MapInteractables.KIND_LOOT:
 			var box: BoxMesh = BoxMesh.new()
@@ -49,6 +55,7 @@ func setup(props: MapInteractables) -> void:
 		_bodies.append(instance)
 		_materials.append(material)
 		_colors.append(color)
+		_drawn.append(-1)
 		_warnings.append(_disc(float(spec.get("radius", 0.0))))
 
 
@@ -71,6 +78,8 @@ func _disc(radius: float) -> MeshInstance3D:
 
 func sync(delta: float) -> void:
 	_clock += delta
+	if _bodies.size() < _props.count():
+		_grow()
 	for k: int in _bodies.size():
 		_sync_one(k)
 
@@ -81,6 +90,11 @@ func _sync_one(k: int) -> void:
 	var state: int = _props.states[k]
 	var point: Vector2 = _props.positions[k]
 	var hidden: bool = _props.paused or state == MapInteractables.STATE_GONE
+	var shown: int = -1 if hidden else state
+	if shown == _drawn[k] and state != MapInteractables.STATE_ARMED and _clock > 0.0:
+		if hidden or state == MapInteractables.STATE_IDLE:
+			return
+	_drawn[k] = shown
 	body.visible = not hidden
 	warning.visible = false
 	if hidden:
@@ -94,6 +108,7 @@ func _sync_one(k: int) -> void:
 		var progress: float = clampf(1.0 - _props.timers[k] / total, 0.0, 1.0)
 		body.scale = Vector3(1.0, BASE_HEIGHT / height, 1.0)
 		body.position = ground + Vector3(0.0, BASE_HEIGHT * 0.5, 0.0)
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.albedo_color = CHARGE_COLOR
 		warning.visible = true
 		warning.scale = Vector3(progress, 1.0, progress)
@@ -101,6 +116,7 @@ func _sync_one(k: int) -> void:
 		(warning.material_override as StandardMaterial3D).albedo_color = CHARGE_COLOR
 		return
 	var swell: float = 1.0
+	material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 	material.albedo_color = _colors[k]
 	if state == MapInteractables.STATE_ARMED:
 		var flash: float = 0.5 + 0.5 * sin(_clock * FLASH_RATE)

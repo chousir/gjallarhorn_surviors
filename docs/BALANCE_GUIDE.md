@@ -806,6 +806,23 @@ data/world/interactables.json：場地互動物件（M-46、SX-46；MapInteracta
 | `balance.interactables.melee_half_arc_deg` | 數字 | 近戰普攻的揮砍打物件時的扇形半角（有橫掃被動時取較大的）。 | 度 | 0～180 | 調高 → 揮刀時旁邊的物件也打得到。 |  |
 | `balance.interactables.chain_delay` | 數字 | 會連鎖的物件引爆時，效果半徑內同一種的物件隔幾秒引爆（M-46：0.25）。 | 秒 | 0.05～2 | 調高 → 連鎖看得出一個接一個；調低 → 幾乎同時炸。 |  |
 | `balance.interactables.zone_tick` | 數字 | 有持續時間的機關（岩漿噴發口）引爆後，持續區每幾秒對區內的怪與玩家跳一次。 | 秒 | 0.1～2 | 調低 → 跳得更頻繁（每跳的量照資料，總傷害變高）。 |  |
+| `balance.interactables.loot` | 物件 | 可破壞資源物（M-46）打碎時的掉落與補充（InteractableLoot）。 |  |  |  |  |
+| `balance.interactables.loot.silver_elites` | 陣列 | 打碎必掉的局內碎銀是菁英一份（chests.overflow_silver）的幾倍 [最少, 最多]。 | 倍 | 2 筆 | 調高 → 打箱子更快湊到寶箱。 |  |
+| `balance.interactables.loot.silver_pieces` | 數字 | 那份局內碎銀分成幾份噴出來。 | 份 | 1～20 | 只影響看起來多不多，總量不變。 |  |
+| `balance.interactables.loot.burst_radius` | 數字 | 掉落物噴開的半徑。 | 公尺 | 0～5 | 調高 → 散得更開、比較難一次撿完。 |  |
+| `balance.interactables.loot.bag_chance` | 數字 | 另掉一袋局外碎銀的機率。 | 機率 | 0～1 | 調高 → 每局帶回主城的碎銀變多。 |  |
+| `balance.interactables.loot.bag_silver_per_tier` | 陣列 | 一袋的局外碎銀 = 這個範圍內的隨機值 × 地圖最高裝備階級。 | 碎銀 | 2 筆 | 調高 → 一袋更多。 |  |
+| `balance.interactables.loot.supply_chance` | 數字 | 另掉一塊烤肉或一個磁鐵的機率。 | 機率 | 0～1 | 調高 → 補給變多。 |  |
+| `balance.interactables.loot.supply_meat_share` | 數字 | 掉補給時是烤肉（不是磁鐵）的比例。 | 機率 | 0～1 | 調高 → 烤肉多、磁鐵少。 |  |
+| `balance.interactables.loot.refill_interval` | 數字 | 每隔多久檢查並補充一次資源物（0 = 不補）。 | 秒 | 0～3600 | 調低 → 補得更勤。 |  |
+| `balance.interactables.loot.refill_count` | 數字 | 補充時把完好的資源物補到幾個。 | 個 | 0～100 | 調高 → 中後期箱子更多。 |  |
+| `balance.interactables.loot.view_margin` | 數字 | 補的落點要在玩家的邏輯視野外幾公尺。 | 公尺 | 0～30 | 調高 → 補在更遠的地方。 |  |
+| `balance.interactables.loot.bag` | 物件 | 地上的局外碎銀袋怎麼被吸起來（同 loot.json 的碎銀）。 |  |  |  |  |
+| `balance.interactables.loot.bag.capacity` | 數字 | 場上同時最多幾袋（滿了併進既有的）。 | 袋 | 1～200 | 一般不會滿。 |  |
+| `balance.interactables.loot.bag.magnet_radius` | 數字 | 離玩家多近開始飛過來。 | 公尺 | 0～30 | 調高 → 不用繞路撿。 |  |
+| `balance.interactables.loot.bag.collect_radius` | 數字 | 離玩家多近算撿到。 | 公尺 | 0.1～5 | 調高 → 比較早撿到。 |  |
+| `balance.interactables.loot.bag.attract_speed` | 數字 | 開始飛的速度。 | 公尺/秒 | 0～50 | 調高 → 一開始就飛得快。 |  |
+| `balance.interactables.loot.bag.attract_acceleration` | 數字 | 飛過來的加速度。 | 公尺/秒² | 0～200 | 調高 → 越飛越快。 |  |
 
 ### 升級卡
 

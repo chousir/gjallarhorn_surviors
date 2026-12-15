@@ -40,7 +40,8 @@
 						"cluster_attempts",
 						"melee_half_arc_deg",
 						"chain_delay",
-						"zone_tick"
+						"zone_tick",
+						"loot"
 					],
 					"properties": {
 						"min_spacing": {
@@ -138,6 +139,170 @@
 							"type": "number",
 							"minimum": 0.1,
 							"maximum": 2
+						},
+						"loot": {
+							"type": "object",
+							"description": "可破壞資源物（M-46）打碎時的掉落與補充（InteractableLoot）。",
+							"additionalProperties": false,
+							"required": [
+								"silver_elites",
+								"silver_pieces",
+								"burst_radius",
+								"bag_chance",
+								"bag_silver_per_tier",
+								"supply_chance",
+								"supply_meat_share",
+								"refill_interval",
+								"refill_count",
+								"view_margin",
+								"bag"
+							],
+							"properties": {
+								"silver_elites": {
+									"description": "打碎必掉的局內碎銀是菁英一份（chests.overflow_silver）的幾倍 [最少, 最多]。",
+									"x-unit": "倍",
+									"x-impact": "調高 → 打箱子更快湊到寶箱。",
+									"type": "array",
+									"minItems": 2,
+									"maxItems": 2,
+									"items": {
+										"type": "number",
+										"minimum": 0,
+										"maximum": 20
+									}
+								},
+								"silver_pieces": {
+									"description": "那份局內碎銀分成幾份噴出來。",
+									"x-unit": "份",
+									"x-impact": "只影響看起來多不多，總量不變。",
+									"type": "number",
+									"minimum": 1,
+									"maximum": 20
+								},
+								"burst_radius": {
+									"description": "掉落物噴開的半徑。",
+									"x-unit": "公尺",
+									"x-impact": "調高 → 散得更開、比較難一次撿完。",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 5
+								},
+								"bag_chance": {
+									"description": "另掉一袋局外碎銀的機率。",
+									"x-unit": "機率",
+									"x-impact": "調高 → 每局帶回主城的碎銀變多。",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								},
+								"bag_silver_per_tier": {
+									"description": "一袋的局外碎銀 = 這個範圍內的隨機值 × 地圖最高裝備階級。",
+									"x-unit": "碎銀",
+									"x-impact": "調高 → 一袋更多。",
+									"type": "array",
+									"minItems": 2,
+									"maxItems": 2,
+									"items": {
+										"type": "number",
+										"minimum": 0,
+										"maximum": 1000
+									}
+								},
+								"supply_chance": {
+									"description": "另掉一塊烤肉或一個磁鐵的機率。",
+									"x-unit": "機率",
+									"x-impact": "調高 → 補給變多。",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								},
+								"supply_meat_share": {
+									"description": "掉補給時是烤肉（不是磁鐵）的比例。",
+									"x-unit": "機率",
+									"x-impact": "調高 → 烤肉多、磁鐵少。",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								},
+								"refill_interval": {
+									"description": "每隔多久檢查並補充一次資源物（0 = 不補）。",
+									"x-unit": "秒",
+									"x-impact": "調低 → 補得更勤。",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 3600
+								},
+								"refill_count": {
+									"description": "補充時把完好的資源物補到幾個。",
+									"x-unit": "個",
+									"x-impact": "調高 → 中後期箱子更多。",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 100
+								},
+								"view_margin": {
+									"description": "補的落點要在玩家的邏輯視野外幾公尺。",
+									"x-unit": "公尺",
+									"x-impact": "調高 → 補在更遠的地方。",
+									"type": "number",
+									"minimum": 0,
+									"maximum": 30
+								},
+								"bag": {
+									"type": "object",
+									"description": "地上的局外碎銀袋怎麼被吸起來（同 loot.json 的碎銀）。",
+									"additionalProperties": false,
+									"required": [
+										"capacity",
+										"magnet_radius",
+										"collect_radius",
+										"attract_speed",
+										"attract_acceleration"
+									],
+									"properties": {
+										"capacity": {
+											"description": "場上同時最多幾袋（滿了併進既有的）。",
+											"x-unit": "袋",
+											"x-impact": "一般不會滿。",
+											"type": "number",
+											"minimum": 1,
+											"maximum": 200
+										},
+										"magnet_radius": {
+											"description": "離玩家多近開始飛過來。",
+											"x-unit": "公尺",
+											"x-impact": "調高 → 不用繞路撿。",
+											"type": "number",
+											"minimum": 0,
+											"maximum": 30
+										},
+										"collect_radius": {
+											"description": "離玩家多近算撿到。",
+											"x-unit": "公尺",
+											"x-impact": "調高 → 比較早撿到。",
+											"type": "number",
+											"minimum": 0.1,
+											"maximum": 5
+										},
+										"attract_speed": {
+											"description": "開始飛的速度。",
+											"x-unit": "公尺/秒",
+											"x-impact": "調高 → 一開始就飛得快。",
+											"type": "number",
+											"minimum": 0,
+											"maximum": 50
+										},
+										"attract_acceleration": {
+											"description": "飛過來的加速度。",
+											"x-unit": "公尺/秒²",
+											"x-impact": "調高 → 越飛越快。",
+											"type": "number",
+											"minimum": 0,
+											"maximum": 200
+										}
+									}
+								}
+							}
 						}
 					}
 				}

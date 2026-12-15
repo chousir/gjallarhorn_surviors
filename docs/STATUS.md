@@ -6,16 +6,16 @@
 
 ## 目前位置
 
-- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J、6L（M-xx 對照表與閘門；轉化神祇 12 位）、6M（報告 `phase-06m-combat.md`）、6N（帳號存檔 v8；報告 `phase-06n-economy.md`）；WP6O.0～6O.4（`VictoryLap`、`MudPools`、號角 `EventSchedule`、火盆 `BrazierLayout`、金袋侏儒 `GreedGnomes` 與局外碎銀 `RunState.home_silver`）；WP6O.5～6O.6（場地互動物件 `MapInteractables`、戰術機關 `InteractableEffects`）。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
-- **下一個工作包**：**WP6O.7**（`phase-06o-events-interactables.md`）。使用者 12-15：做到 6P 結束不停。
-  - 順序：6O（8，含 6O.0）→ 6P（3）→ 6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）；里程碑 A 結束時玩法凍結。
+- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J、6L（M-xx 對照表與閘門；轉化神祇 12 位）、6M（報告 `phase-06m-combat.md`）、6N（帳號存檔 v8；報告 `phase-06n-economy.md`）；6O（報告 `phase-06o.md`）。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
+- **下一個工作包**：**WP6P.1**（`phase-06p-job2-ui-baseline.md`）。使用者 12-15：做到 6P 結束不停。
+  - 順序：6P（3）→ 6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）；里程碑 A 結束時玩法凍結。
 - **規格優先序**（D-27）：根目錄企劃（`MODIFY.md` 等 6 份）＞ `docs/design` ＞ `docs/plans` ＞ backlog。
   - `docs/design` 的「2026-12-08 取代／修訂」框寫新規則與負責的 WP，框下的舊公式留到那個 WP 改寫。03 第 31 節列里程碑 A 的新系統。
   - M-xx 的進度在 `06-acceptance.md` 第 6 節；負責的 WP 完成時改狀態。
   - 施工鐵則與 M-xx 對照：`phase-06l` 第 1～3 節。
 - **範圍**（12-08）：2 轉只做介面、不能轉職；地圖只到第 2 章；其餘照企劃。
 - **12-08 已決定**：頭目時間不動；礦坑 GS 260 只當建議值；6K 核准。
-- **動態事件**（M-47）：測試用 `clear_braziers()`、`clear_gnomes()` 關掉；侏儒看 `EnemyManager.hit_count_kills`；事件怪前綴 `evt_`。6O.7 的碎銀袋加到 `RunState.home_silver`。
+- **動態事件**（M-47）：測試用 `clear_braziers()`、`clear_gnomes()` 關掉；侏儒看 `EnemyManager.hit_count_kills`；事件怪前綴 `evt_`。局外碎銀 `RunState.home_silver`。
 - **輕量怪物機制**（SX-41）：頭目對戰用 `MapHazards.set_paused`（新的地圖危險要接上）。
 - **場地互動物件**（SX-46）：`battle.interactables`（`MapInteractables.attach`）；新的玩家範圍攻擊用 `MapInteractables.circle`／`line` 接上；引爆的在 `step_triggered`（觸發後的下一步）；傷害來源的名稱用 `DamageReport.name_key`。
 - **存檔**：帳號 v8（`phase-06l` 第 6 節）、角色 v2（`talents/rules.json` 的 `layouts`：改了哪個職業的天賦節點就把它加 1，讀檔不符就清空天賦並通知）。
@@ -49,6 +49,7 @@
 - WP6O.0 的【提案】：拾取時間中升級不排三選一、不開寶箱、計時停住；放棄照通關算；怪被回收也取消預警。
 - WP6O.2 的【提案】：號角開始後進度退回 0 就沉寂（算失敗）；震波擊退 4 公尺；被擋住時每秒再試、離下一支不到 35 秒就放棄；保底只升一張到稀有；事件滑桿不影響號角；快照只手改號角段。
 - WP6O.5 的【提案】：普攻射程內沒有怪時改打資源物（不找機關）；揮砍打物件的半角 60°；火藥桶 2～3 個一群；身體半徑機關 0.8、火藥桶 0.5；持續傷害、天賦爆發、海姆達爾反傷、礦車與落石不打物件；擺放間距 7（最低 4）、離出生點 10。
+- WP6O.7 的【提案】：各種箱子的個數；局內碎銀分 5 份；3% 補給烤肉、磁鐵各半；碎銀袋用地圖最高階級；補在視野外 2 公尺；bot 8 公尺內順路打。快照在 6P.3 一起重凍。
 - WP6O.6 的【提案】：燃燒單層照這一下的 18%（5 層跳完約再 29% 最大 HP，頭目 5.8%）；岩漿區每 0.5 秒玩家 1%、怪 1%／層（頭目 0.2%）；機關傷害吃火相剋與堅甲、不吃易傷與爆擊，算進傷害統計；bot 在 10 公尺內、半徑裡有 6 隻怪時引怪去炸。
 - WP6O.4 的【提案】：持續傷害與地圖危險不算一下；侏儒階級 elite；局內碎銀 120（15 × 8）；沿路 3、每下 5；逃竄 7 方向、密度權重 0.15；bot 25 公尺內追；接觸傷害 0 的怪不出手；打倒算菁英擊殺。
 - WP6O.3 的【提案】：火盆菁英 HP ×2.2 用當時的菁英 HP；獎勵裝備／T2 礦各半（地圖 1 也掉 T2 礦）；間距每次放寬 2；邊緣箭頭每座都畫；快照沒有火盆段。

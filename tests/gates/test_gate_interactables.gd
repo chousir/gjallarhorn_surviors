@@ -3,6 +3,7 @@ extends GutTest
 ## - 資料規則：只寫認得的欄位、ID 前綴 ia_ 而且不重複、kind 與 lifecycle 認得、機關打 2 下／資源物打 1 下、
 ##   可重生的 respawn_sec 35～45、spawn_count 與 cluster 是 [下限, 上限]、預警 0～1 秒、效果半徑與身體半徑
 ##   大於 0、chain_trigger 是布林、效果是物件、灰盒顏色合法。
+## - 資源物各種合計 15～20 個。
 ## - 擺放：用現行資料與遊戲同一個 MapInteractables.place，幾個種子每一種都放得到 spawn_count 的下限。
 
 const SEEDS: PackedInt32Array = [1, 2, 3, 4, 5, 6]
@@ -32,6 +33,8 @@ const RATIO_KEYS: PackedStringArray = [
 	"tick_max_hp_ratio",
 	"slow",
 ]
+## 資源物合計幾個 [最少, 最多]（M-46）。
+const LOOT_TOTAL: Vector2i = Vector2i(15, 20)
 const KEYS: PackedStringArray = [
 	"id",
 	"name",
@@ -50,6 +53,17 @@ const KEYS: PackedStringArray = [
 	"player_effect",
 	"greybox_color",
 ]
+
+
+## 資源物各種 spawn_count 的合計（最少、最多）。
+static func loot_total(entries: Array) -> Vector2i:
+	var total: Vector2i = Vector2i.ZERO
+	for value: Variant in entries:
+		var entry: Dictionary = value
+		if str(entry.get("kind", "")) == MapInteractables.KIND_LOOT:
+			var bounds: Array = entry.get("spawn_count", [0, 0])
+			total += Vector2i(int(bounds[0]), int(bounds[1]))
+	return total
 
 
 ## 一項的資料問題（空的 = 通過）。
@@ -162,6 +176,9 @@ func test_map_interactables() -> void:
 			seen[id] = true
 			var problems: PackedStringArray = entry_problems(entry)
 			assert_true(problems.is_empty(), "%s：%s" % [map_id, "；".join(problems)])
+		var total: Vector2i = loot_total(entries)
+		assert_between(total.x, LOOT_TOTAL.x, LOOT_TOTAL.y, "%s 資源物最少 %d 個" % [map_id, total.x])
+		assert_between(total.y, LOOT_TOTAL.x, LOOT_TOTAL.y, "%s 資源物最多 %d 個" % [map_id, total.y])
 		var map: ArenaMap = ArenaMap.from_layout(map_data.get("layout", {}))
 		for seed_value: int in SEEDS:
 			var problems: PackedStringArray = placement_problems(map, entries, config, seed_value)

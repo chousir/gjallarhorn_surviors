@@ -51,6 +51,45 @@
 				"tick_max_hp_ratio": 0.01,
 				"slow": 0.2
 			}
+		},
+		{
+			"id": "ia_ore_box",
+			"name": "廢棄小礦石箱",
+			"kind": "breakable_loot",
+			"lifecycle": "one_shot",
+			"spawn_count": [5, 7],
+			"hit_count": 1,
+			"telegraph_sec": 0.0,
+			"radius": 0.9,
+			"body_radius": 0.45,
+			"chain_trigger": false,
+			"greybox_color": "5f6f7d"
+		},
+		{
+			"id": "ia_tool_crate",
+			"name": "侏儒工具木箱",
+			"kind": "breakable_loot",
+			"lifecycle": "one_shot",
+			"spawn_count": [5, 7],
+			"hit_count": 1,
+			"telegraph_sec": 0.0,
+			"radius": 0.9,
+			"body_radius": 0.45,
+			"chain_trigger": false,
+			"greybox_color": "8a6b45"
+		},
+		{
+			"id": "ia_gravel_sack",
+			"name": "碎礦袋",
+			"kind": "breakable_loot",
+			"lifecycle": "one_shot",
+			"spawn_count": [5, 6],
+			"hit_count": 1,
+			"telegraph_sec": 0.0,
+			"radius": 0.9,
+			"body_radius": 0.45,
+			"chain_trigger": false,
+			"greybox_color": "9a8f7c"
 		}
 	],
 	"hazards": {
