@@ -284,7 +284,7 @@ Flat and straight-on: no perspective, no 3D lighting, no cast shadows, no ground
 Realistic natural detail (like real ice, fire, smoke, stone and blood), not cartoon, not cel-shaded, not vector clip-art, not a logo.
 Edges fade softly into black, and nothing touches the image border: keep a clear black margin all around.
 Original design, not based on any existing game, film or artwork.
-Subject: 16 variations of blood droplets and spray seen straight on: single round drops, stretched teardrop drops in motion, small sprays of fine droplets, and short curved streaks of flying drops.
+Subject: 16 variations of blood droplets and spray seen straight on: single round droplets, stretched teardrop droplets in motion, small sprays of fine droplets, and short curved streaks of flying droplets.
 Clean liquid shapes only: no gore, no wounds, no body parts.
 Layout: a 4 by 4 grid of 16 separate variations. Each one is centered in its own equal square cell with generous black space around it. No grid lines; nothing crosses from one cell into another; all 16 are about the same size within their cells.
 Square 1:1 image, highest resolution available.
@@ -302,7 +302,7 @@ Realistic natural detail (like real ice, fire, smoke, stone and blood), not cart
 Edges fade softly into black, and nothing touches the image border: keep a clear black margin all around.
 Original design, not based on any existing game, film or artwork.
 Subject: a splash of blood spattered on the ground, seen exactly from above.
-One central splat with droplet trails radiating out from it and small scattered drops around it; an irregular, natural outline.
+One central splat with droplet trails radiating out from it and small scattered droplets around it; an irregular, natural outline.
 No gore, no wounds, no body parts.
 Centered, filling about 70% of the square.
 Square 1:1 image, highest resolution available.

@@ -142,13 +142,13 @@ Use the attached icon sheet ONLY as the style reference: match its painting styl
 4. three pale silver crescent blades of force flying forward in a fan, each leaving a thin streak; steel white with a faint warm edge.
 5. a ring of spinning sword blades seen from above, blurred into a whirlwind of steel with gold motion streaks.
 6. the head of a bearded Norse warrior roaring with his mouth wide open, a fierce red-orange aura of rage flaring behind him.
-7. three fast crossing slash marks in deep red, with drops of blood being drawn back along the slashes toward the viewer.
+7. three fast crossing slash marks in deep red, with droplets of blood being drawn back along the slashes toward the viewer.
 8. a steel gauntlet beckoning with two fingers, surrounded by a golden shockwave ring contracting inward.
 9. a braced armored warrior in a low stance, wrapped in a dome of golden, stone-like aura; small dark shards bounce off it.
 10. a round wooden shield with an iron boss slamming forward, a jagged golden shock ring bursting from its face.
 11. a single wide, flat half-circle arc of a sword sweep, bright silver with a gold edge, cutting across the whole tile.
 12. a dark warrior silhouette dashing forward low to the ground, long motion streaks behind and a burst of kicked-up dust.
-13. one simple symbol: a deep cut with three dark red blood drops falling from it.
+13. one simple symbol: a deep cut with three dark red blood droplets falling from it.
 14. one simple symbol: a dented, cracked iron helmet with a small ring of golden sparks circling above it.
 15. one simple symbol: a steel breastplate split by a jagged crack, red light glowing through the crack.
 16. one simple symbol: a heavy iron ball and chain shackle, cold grey-blue, dragging on the ground.
@@ -322,7 +322,7 @@ Elixir icons (cells 1-10): each is a tall narrow corked glass vial with a leathe
 3. deep crimson liquid with a small heart shape tied from a knot of light.
 4. a heavy faceted bottle (not a thin vial) of white-gold liquid with a star bursting into sharp shards inside.
 5. turquoise liquid with a small glowing old key inside.
-6. sickly green liquid with three glowing drops dripping down inside.
+6. sickly green liquid with three glowing droplets dripping down inside.
 7. pale wind-green swirling liquid with a drifting feather inside.
 8. deep blue liquid with a small spinning ring of runes inside.
 9. cyan liquid with concentric rings spreading outward inside.
@@ -457,7 +457,7 @@ God icons: each is a round carved medallion (the medallion is the motif inside t
 3. the silent avenger god, his mouth covered by a wrapped cloth, a heavy shield on his arm; steel and gold accent.
 4. the hunter god in a fur hood holding a longbow; silver-white accent.
 5. the watchman god with gleaming gold teeth, raising a great curved horn; bright gold accent.
-6. SYMBOL, no portrait: the open jaws of a giant wolf with a broken chain and drops of blood; dark red accent.
+6. SYMBOL, no portrait: the open jaws of a giant wolf with a broken chain and droplets of blood; dark red accent.
 7. the sly trickster god with a crooked grin and hair like flickering flames; fire-orange accent.
 8. the radiant young god of light with a soft halo, holding a fireball in one hand; pale gold and fire-orange accent.
 9. the winter goddess in white furs with a hunting bow, snow swirling around her; ice-blue accent.
@@ -779,7 +779,7 @@ Talent icons for one talent branch. Each icon is one bold symbol with a faint st
 10. a ring of fire widening outward, embers scattering; orange.
 11. a sword crossed with an hourglass whose sand pours fast.
 12. two blades touching edge to edge, golden resonance waves pulsing out.
-13. a broken jagged blade with drops of dark red blood.
+13. a broken jagged blade with droplets of dark red blood.
 14. a heavy blade striking down on a glowing red blood-drop mark.
 15. a sword blade glowing red-hot, flames running along its edge; orange.
 16. CORE: a sword smashing through a wall of shields with a radiant gold critical star burst.
@@ -1095,7 +1095,7 @@ Talent icons for one talent branch. Each icon is one bold symbol with a faint co
 6. MASTERY: five silver slash lines crossing behind a dark target silhouette, inside the rune ring.
 7. several concentric rings of small spinning blades, one extra outer ring just forming.
 8. three quick silver sword arcs in a row, sharp motion blur.
-9. drops of dark red blood being drawn into a sword blade, the blade glowing faintly red.
+9. droplets of dark red blood being drawn into a sword blade, the blade glowing faintly red.
 10. a chain of silver slash marks jumping between three dark silhouettes, a burst of dark silver shadow at the last one.
 11. the final outer ring of a blade storm exploding into a large bright gold critical star.
 12. a pair of golden spirit wings wrapped around an hourglass whose sand is still full.
@@ -1273,7 +1273,7 @@ Talent icons for one talent branch. Each icon is one bold symbol with a faint ni
 12. a long row of nine floating golden starlight swords.
 13. a hand with fingertips flicking out small glowing star runes.
 14. a single star exploding into a sharp burst of light.
-15. a golden starlight sword with drops of dark red blood running off its edge.
+15. a golden starlight sword with droplets of dark red blood running off its edge.
 16. CORE: an endless orbit of small stars circling a bright core in several rings, radiant gold.
 ```
 

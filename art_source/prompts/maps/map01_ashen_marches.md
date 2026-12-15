@@ -795,7 +795,7 @@ Design details:
 - A swollen, heavy, pale grey-brown belly bulging out at the sides, tight and stretched as if full of thick mud slurry, with a few cracks in the skin.
 - Eight short, strong, paddle-like legs with wide webbed feet for paddling through puddles; a short thick tail.
 - Glossy wet look on the mud and skin, pale dry ash crust on the edges of the back plates.
-- No floating drops, no splashes, no smoke.
+- No floating droplets, no splashes, no smoke.
 ```
 
 ---
