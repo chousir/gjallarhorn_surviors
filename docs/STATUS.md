@@ -2,7 +2,10 @@
 
 > 唯一的交接檔，每個工作包結束時更新。只寫還沒解決的事；已回覆、已修正的刪掉（完成紀錄看 git log）。
 > 大小上限 12 KB，由閘門 `test_gate_status` 檢查。
-> worktree branch phase07-pilot 在階段 7試作 3D 模型(由agy執行)，所以有些東西 main 不用管，後續該 worktree 會合併回去 main，main 做到階段 6 結束就停。
+>
+> **進行中（2026-12-16 暫停）：把 `phase07-tripo` 合併回 main**，在分支 `cc/merge-phase07` 上做，還沒合進 main、還沒推。照使用者的 02 號 prompt。
+> - 已提交：合併 `4f538df`、第一章怪物改成 6J 的 ID（repo 與 `D:\game_assets`）`06be514`、正式模型接進戰鬥畫面（預設關閉）`3d8643d`、原始檔只認 `EG_ART_SOURCE` 與新閘門 `211f1dc`、6I 對齊定稿地圖（13 條對不上的規則在 `phase-06i` 第 10 節，待使用者決定）。
+> - 還沒做：原始檔路徑與階段 7 文件改成現況、`CLAUDE.md` 文件地圖、整理本檔；`stress_600` 對照與情境截圖；報告 `docs/reports/phase07-merge.md`；合進 main、push、打 archive tag；刪除專案內與 `D:\game_assets` 重複的檔（**一個都還沒刪**）。
 
 ## 目前位置
 
