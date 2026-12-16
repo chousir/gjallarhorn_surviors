@@ -810,22 +810,26 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--only", default=None, help="只執行逗號分隔的指定步驟")
     parser.add_argument("--from", dest="start_from", default=None, help="從指定步驟開始往下執行")
     parser.add_argument("--force", action="store_true", help="忽略快取強制重跑")
-    parser.add_argument("--art-source", default=None, help="覆寫共用 art_source 目錄")
+    parser.add_argument("--art-source", default=None, help="原始檔目錄（預設用環境變數 EG_ART_SOURCE）")
     parser.add_argument("--blender", default=None, help="覆寫 Blender 執行檔路徑")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    return run_pipeline(
-        recipe_path=pathlib.Path(args.recipe),
-        dry_run=args.dry_run,
-        only=args.only,
-        start_from=args.start_from,
-        force=args.force,
-        art_source_override=args.art_source,
-        blender_override=args.blender,
-    )
+    try:
+        return run_pipeline(
+            recipe_path=pathlib.Path(args.recipe),
+            dry_run=args.dry_run,
+            only=args.only,
+            start_from=args.start_from,
+            force=args.force,
+            art_source_override=args.art_source,
+            blender_override=args.blender,
+        )
+    except pr.ArtSourceError as error:
+        log(str(error))
+        return 2
 
 
 if __name__ == "__main__":

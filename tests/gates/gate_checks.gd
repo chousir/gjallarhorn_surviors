@@ -25,11 +25,13 @@ const SNAKE_SEGMENT_PATTERN: String = "^[a-z0-9_]+(\\.[a-z0-9_]+)*$"
 const WORD_BEFORE: String = "(?<![A-Za-z0-9_])"
 const WORD_AFTER: String = "(?![A-Za-z0-9_])"
 const REGEX_SPECIAL: String = "\\^$.|?*+()[]{}"
+## 列檔案時略過的目錄名稱：執行工具腳本產生的快取（不進版控）。
+const CACHE_DIR_NAMES: PackedStringArray = ["__pycache__"]
 
 # --- 共用 ---
 
 
-## 遞迴列出 root 底下的檔案（exts 空 = 不限副檔名）。點開頭的檔案與目錄、skip 裡的目錄都略過。
+## 遞迴列出 root 底下的檔案（exts 空 = 不限副檔名）。點開頭的檔案與目錄、快取、skip 裡的目錄都略過。
 static func list_files(
 	root: String, exts: PackedStringArray = [], skip: PackedStringArray = []
 ) -> PackedStringArray:
@@ -44,7 +46,7 @@ static func list_files(
 			result.append(root.path_join(file_name))
 	for sub: String in dir.get_directories():
 		var path: String = root.path_join(sub)
-		if sub.begins_with(".") or skip.has(path):
+		if sub.begins_with(".") or CACHE_DIR_NAMES.has(sub) or skip.has(path):
 			continue
 		result.append_array(list_files(path, exts, skip))
 	return result

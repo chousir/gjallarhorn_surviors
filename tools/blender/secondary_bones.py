@@ -170,7 +170,7 @@ def weight_long_hair(
         if head_top_bone is not None
         else float((mw_rig @ rig.data.bones[rigid_bone].tail_local).z)
     )
-    # 以頭頂至頸根的實際解剖高度（基準約 0.277 m）計算比例尺，避免任何固定身高常數
+    # 比例尺 = 頭頂到頸根的高度 ÷ 基準 0.277 m，不依賴固定的身高
     s_head = max(0.45, (head_top_z - float(neck_w.z)) / 0.277)
 
     me = hair_obj.data
@@ -1011,7 +1011,7 @@ def measure_hair_poke(
             hat_vs = [hmw @ v.co for v in ev_hat.data.vertices]
             hat_ps = [p.vertices[:] for p in ev_hat.data.polygons]
             hat_tree = BVHTree.FromPolygons(hat_vs, hat_ps)
-            # 由當格 Head 骨推算顱骨中心與上軸，用射線判定髮點是否穿出帽冠或後帽簷外殼
+            # 由當格的 Head 骨算出顱骨中心與上軸，用射線判定髮點是否穿出帽冠或後帽簷外殼
             pb_head = rig.pose.bones[P + "Head"]
             head_base = mw_rig @ pb_head.head
             head_up = ((mw_rig @ pb_head.tail) - head_base).normalized()

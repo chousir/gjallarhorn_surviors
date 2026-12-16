@@ -678,7 +678,7 @@ def _blend_loop_seam(rig: bpy.types.Object, act: bpy.types.Action, slot: Any, bl
         rig.pose.bones[HIPS_BONE].location = cur_h.lerp(h0, w)
         rig.pose.bones[HIPS_BONE].keyframe_insert("location", frame=f, group=HIPS_BONE)
 
-    # 實測最終首尾誤差
+    # 量最終的首尾誤差
     bpy.context.scene.frame_set(f0)
     qa = {b: rig.pose.bones[b].rotation_quaternion.copy().normalized() for b in bones}
     bpy.context.scene.frame_set(f1)

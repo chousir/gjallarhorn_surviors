@@ -1,6 +1,7 @@
 """tools/pipeline 單元自測（不依賴 Blender、不觸發外部網路）。"""
 
 import json
+import os
 import pathlib
 import sys
 import tempfile
@@ -40,6 +41,13 @@ def _make_sample_part(tmp: pathlib.Path, raw_exists: bool = True) -> pathlib.Pat
     p = tmp / "hair_f_long_black.json"
     p.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
     return p
+
+
+def _make_art(tmp: pathlib.Path) -> str:
+    """空的原始檔目錄（指定的目錄要存在，detect_art_source 才接受）。"""
+    art = tmp / "art"
+    art.mkdir(exist_ok=True)
+    return str(art)
 
 
 def test_recipe_validation() -> None:
@@ -94,7 +102,7 @@ def test_worktree_isolation_and_vars() -> None:
     with tempfile.TemporaryDirectory() as td:
         tmp = pathlib.Path(td)
         p = _make_sample_part(tmp)
-        loaded = pr.load_recipe(p, project_root=proj, art_source_override=str(tmp / "art"))
+        loaded = pr.load_recipe(p, project_root=proj, art_source_override=_make_art(tmp))
         work_dir = loaded["meta"]["work_dir"]
         wt = pr.detect_worktree_name(proj)
         assert f"/_pipeline_work/{wt}/part/hair_f_long_black" in work_dir, work_dir
@@ -129,39 +137,68 @@ def test_dry_run_and_manual_acquire_guard() -> None:
     with tempfile.TemporaryDirectory() as td:
         tmp = pathlib.Path(td)
         p_ok = _make_sample_part(tmp, raw_exists=True)
-        code = prun.run_pipeline(p_ok, dry_run=True, art_source_override=str(tmp / "art"))
+        code = prun.run_pipeline(p_ok, dry_run=True, art_source_override=_make_art(tmp))
         assert code == 0
 
         # 缺原始檔時，acquire 必須回傳 3（禁止自動扣點）
         (tmp / "sub").mkdir(exist_ok=True)
         p_missing = _make_sample_part(tmp / "sub", raw_exists=False)
         code_miss = prun.run_pipeline(
-            p_missing, dry_run=False, only="acquire", art_source_override=str(tmp / "art")
+            p_missing, dry_run=False, only="acquire", art_source_override=_make_art(tmp)
         )
         assert code_miss == 3, f"預期離開碼 3，實際 {code_miss}"
         assert prun._estimate_tripo_credits(
-            pr.load_recipe(p_missing, project_root=proj, art_source_override=str(tmp / "art"))["recipe"]
+            pr.load_recipe(p_missing, project_root=proj, art_source_override=_make_art(tmp))["recipe"]
         ) == 40
 
 
-def test_worktree_detects_main_art_source() -> None:
-    """驗證 linked git worktree 內即便存在本地 art_source/.gdignore，仍優先回溯主倉庫 art_source/。"""
-    with tempfile.TemporaryDirectory() as td:
-        root = pathlib.Path(td)
-        main_repo = root / "main_repo"
-        (main_repo / "art_source").mkdir(parents=True)
-        wt_gitdir = main_repo / ".git" / "worktrees" / "phase07-pilot"
-        wt_gitdir.mkdir(parents=True)
-        (wt_gitdir / "commondir").write_text("../..\n", encoding="utf-8")
+def _art_source_error(override: str | None = None) -> str:
+    """detect_art_source 的錯誤訊息；沒有報錯時是空字串。"""
+    try:
+        pr.detect_art_source(override)
+    except pr.ArtSourceError as error:
+        return str(error)
+    return ""
 
-        wt_root = main_repo / ".claude" / "worktrees" / "phase07-pilot"
-        (wt_root / "art_source").mkdir(parents=True)
-        (wt_root / "art_source" / ".gdignore").write_text("", encoding="utf-8")
-        (wt_root / "project.godot").write_text("", encoding="utf-8")
-        (wt_root / ".git").write_text(f"gitdir: {wt_gitdir.as_posix()}\n", encoding="utf-8")
 
-        detected = pr.detect_art_source(wt_root)
-        assert detected == (main_repo / "art_source").resolve(), detected
+def test_art_source_only_from_argument_or_env() -> None:
+    """原始檔目錄只認參數與環境變數：都沒有或目錄不存在時報錯並說明要設什麼，不退回專案裡的 art_source/。"""
+    saved = os.environ.pop(pr.ART_SOURCE_ENV, None)
+    saved_dir = os.getcwd()
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            # 專案與 worktree 裡都有 art_source/ 也不能用。
+            worktree = root / "repo" / ".claude" / "worktrees" / "wt"
+            for folder in (root / "repo", worktree):
+                (folder / "art_source").mkdir(parents=True)
+                (folder / "project.godot").write_text("", encoding="utf-8")
+            os.chdir(worktree)
+            unset = _art_source_error()
+            assert pr.ART_SOURCE_ENV in unset and "--art-source" in unset, unset
+            os.environ[pr.ART_SOURCE_ENV] = "  "
+            assert _art_source_error(), "空白等於沒設"
+            os.environ[pr.ART_SOURCE_ENV] = str(root / "missing")
+            assert "不存在" in _art_source_error(), "環境變數指到不存在的目錄"
+
+            env_dir = root / "env"
+            arg_dir = root / "arg"
+            env_dir.mkdir()
+            arg_dir.mkdir()
+            os.environ[pr.ART_SOURCE_ENV] = str(env_dir)
+            assert pr.detect_art_source() == env_dir.resolve()
+            assert pr.detect_art_source(str(arg_dir)) == arg_dir.resolve(), "參數優先"
+            assert "不存在" in _art_source_error(str(root / "missing")), "參數錯了不能退回環境變數"
+
+            # 總控的進入點：印出說明、離開碼 2，不是丟一長串堆疊。
+            del os.environ[pr.ART_SOURCE_ENV]
+            assert prun.main([str(_make_sample_part(root)), "--dry-run"]) == 2
+            os.chdir(saved_dir)
+    finally:
+        os.chdir(saved_dir)
+        os.environ.pop(pr.ART_SOURCE_ENV, None)
+        if saved is not None:
+            os.environ[pr.ART_SOURCE_ENV] = saved
 
 
 def test_character_recipe_dry_run_and_step_selection() -> None:
@@ -242,11 +279,11 @@ def test_a3_review_sheet_and_extra_bones_cache() -> None:
         }
         p = tmp / "hair_f_long_black.json"
         p.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
-        loaded = pr.load_recipe(p, project_root=proj, art_source_override=str(tmp / "art"))
+        loaded = pr.load_recipe(p, project_root=proj, art_source_override=_make_art(tmp))
 
         plan_a, _ = prun.build_plan(
             loaded,
-            art_source_override=str(tmp / "art"),
+            art_source_override=_make_art(tmp),
             extra_bones_override={"hair_long": {"enabled": True}},
         )
         rev = next(s for s in plan_a if s["step"] == "review_raw")
@@ -257,7 +294,7 @@ def test_a3_review_sheet_and_extra_bones_cache() -> None:
 
         plan_b, _ = prun.build_plan(
             loaded,
-            art_source_override=str(tmp / "art"),
+            art_source_override=_make_art(tmp),
             extra_bones_override={"hair_long": {"enabled": False}},
         )
         skin_b = next(s for s in plan_b if s["step"] == "skin")
@@ -268,7 +305,7 @@ def main() -> int:
     tests = [
         test_recipe_validation,
         test_worktree_isolation_and_vars,
-        test_worktree_detects_main_art_source,
+        test_art_source_only_from_argument_or_env,
         test_recursive_import_hash_invalidation,
         test_dry_run_and_manual_acquire_guard,
         test_character_recipe_dry_run_and_step_selection,

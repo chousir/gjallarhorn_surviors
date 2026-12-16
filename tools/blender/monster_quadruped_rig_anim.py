@@ -262,7 +262,7 @@ def _extract_quadruped_landmarks(obj: bpy.types.Object, height_m: float) -> dict
     lm["Head"] = np.array([0.0, y_skull, min(max(z_skull, z_chest + 0.04 * H), 0.92 * H)])
     lm["Nose"] = np.array([0.0, min(y_nose, y_skull - 0.08 * H), min(max(z_nose, z_belly + 0.05 * H), 0.90 * H)])
 
-    # 5. 尾巴 3 段（自臀後實測實際尾椎曲線；短尾生物自動退化為短段）
+    # 5. 尾巴 3 段（沿臀後頂點的曲線放；短尾生物自動退化為短段）
     y_rump = y_pelvis + 0.12 * spine_span
     tail_pts = v[(v[:, 1] > y_rump) & (v[:, 2] > 0.18 * H) & (np.abs(v[:, 0]) < 0.22 * H)]
     if len(tail_pts) >= 12 and (float(tail_pts[:, 1].max()) - y_rump) > 0.14 * H:

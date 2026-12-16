@@ -246,7 +246,7 @@ def _align_greatsword_to_hands(
     cx = float(0.5 * (slo[0] + shi[0]))
     cy = float(0.5 * (slo[1] + shi[1]))
     grip_z = float(slo[2] + cur_len * grip_ratio)
-    # 判斷寬刃軸是 X 還是 Y（取劍身上段 z_frac 0.55..0.85 實測，避免任何軸向猜測）
+    # 量劍身上段（z_frac 0.55..0.85）的寬度，判斷寬刃軸是 X 還是 Y
     blade_sl = sv[(sv[:, 2] >= slo[2] + cur_len * 0.55) & (sv[:, 2] <= slo[2] + cur_len * 0.85)]
     bw_x = float(blade_sl[:, 0].max() - blade_sl[:, 0].min())
     bw_y = float(blade_sl[:, 1].max() - blade_sl[:, 1].min())
@@ -257,7 +257,7 @@ def _align_greatsword_to_hands(
     part_obj.data.transform(edge_rot @ Matrix.Scale(scale, 4) @ Matrix.Translation((-cx, -cy, -grip_z)))
     part_obj.matrix_world = Matrix.Identity(4)
 
-    # 2. 在 align_clip 的 align_frame 實測雙手掌心世界位置
+    # 2. 在 align_clip 的 align_frame 讀雙手掌心的世界位置
     act, slot = _find_nla_action(rig, align_clip)
     old_act = rig.animation_data.action
     old_slot = getattr(rig.animation_data, "action_slot", None)

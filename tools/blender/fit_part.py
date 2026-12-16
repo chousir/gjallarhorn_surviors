@@ -584,7 +584,7 @@ def drape_long_hair_over_body(
         if len(tb) > 20:
             torso_cy = float((tb[:, 1].min() + tb[:, 1].max()) * 0.5)
 
-    # 將低於後頸的長髮頂點以 1.2 cm 體素聚類（約 1,500～3,000 個代表點，快速且與拓樸一致）
+    # 將低於後頸的長髮頂點以 1.2 cm 體素聚類：代表點少很多，分布仍和拓樸一致
     active_mask = vh[:, 2] < neck_z + 0.03
     act_idx = np.flatnonzero(active_mask)
     act_pts = vh[act_idx]

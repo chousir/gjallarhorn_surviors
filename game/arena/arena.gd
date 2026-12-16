@@ -89,7 +89,7 @@ static var default_start_skill: bool = true
 ## 預設職業（沒有其他指定時）。
 @export var class_id: String = "swordsman"
 
-## 正式 3D 模型的接點（階段 7；預設全關，畫面是灰盒）。
+## 正式 3D 模型的接點（預設全關，畫面是灰盒）。
 var models: ArenaModels
 ## 碎銀、磁鐵、寶箱的顯示。
 var loot_view: LootView

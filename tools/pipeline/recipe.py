@@ -15,6 +15,13 @@ ALLOWED_MONSTER_ARCHETYPES = ("humanoid", "floating_slime", "quadruped_arachnid"
 ALLOWED_MONSTER_RENDER_MODES = ("multimesh_vat", "skeleton_node")
 FORBIDDEN_MOB_CLIPS = ("hit", "hit_react", "hurt")
 ID_PATTERN = re.compile(r"^[a-z][a-z0-9_]+$")
+ART_SOURCE_ENV = "EG_ART_SOURCE"
+ART_SOURCE_HELP = (
+    f"原始檔（參考圖、Tripo 與 Mixamo 的下載、管線中繼檔）只放在一個地方，由環境變數 {ART_SOURCE_ENV} 指定。\n"
+    "在 PowerShell 設定（設完要開新的視窗）：\n"
+    f"  [Environment]::SetEnvironmentVariable('{ART_SOURCE_ENV}', 'D:\\game_assets', 'User')\n"
+    "或只在這一次指定：--art-source <目錄>"
+)
 
 PART_REQUIRED = ("schema_version", "kind", "id", "slot", "gender", "source")
 MONSTER_REQUIRED = ("schema_version", "kind", "id", "profile", "source", "animations", "export")
@@ -31,6 +38,10 @@ CHARACTER_REQUIRED = (
     "export",
     "qa",
 )
+
+
+class ArtSourceError(RuntimeError):
+    """沒有指定原始檔目錄，或指定的目錄不存在。"""
 
 
 def detect_project_root(start: pathlib.Path | None = None) -> pathlib.Path:
@@ -50,60 +61,22 @@ def detect_project_root(start: pathlib.Path | None = None) -> pathlib.Path:
 
 
 def detect_worktree_name(project_root: pathlib.Path) -> str:
-    """取得目前 worktree 名稱，用於隔離共用 art_source 下的中繼快取。"""
+    """取得目前 worktree 名稱，用於隔離原始檔目錄下的中繼快取。"""
     raw = project_root.name.lower()
     cleaned = re.sub(r"[^a-z0-9_]+", "_", raw).strip("_")
     return cleaned or "main"
 
 
-def _detect_main_repo_root(project_root: pathlib.Path) -> pathlib.Path | None:
-    """若 project_root 為 git linked worktree，回傳主倉庫根目錄；否則回傳 None。"""
-    git_marker = project_root / ".git"
-    if git_marker.is_file():
-        try:
-            text = git_marker.read_text(encoding="utf-8", errors="ignore").strip()
-        except OSError:
-            text = ""
-        if text.startswith("gitdir:"):
-            raw_dir = text.split(":", 1)[1].strip()
-            gd = pathlib.Path(raw_dir)
-            if not gd.is_absolute():
-                gd = (project_root / gd).resolve()
-            else:
-                gd = gd.resolve()
-            commondir_file = gd / "commondir"
-            if commondir_file.is_file():
-                try:
-                    rel = commondir_file.read_text(encoding="utf-8", errors="ignore").strip()
-                    common_git = (gd / rel).resolve()
-                    if common_git.name == ".git":
-                        return common_git.parent
-                except OSError:
-                    pass
-            if gd.parent.name == "worktrees" and gd.parents[1].name == ".git":
-                return gd.parents[2]
-    # 備援：無 .git 檔的測試目錄若符合 <main>/.claude/worktrees/<name> 結構
-    parts = project_root.parts
-    if len(parts) >= 4 and parts[-3] == ".claude" and parts[-2] == "worktrees":
-        return project_root.parents[2]
-    return None
-
-
-def detect_art_source(project_root: pathlib.Path, override: str | None = None) -> pathlib.Path:
-    """決定共用 art_source 目錄：參數覆寫 > EG_ART_SOURCE > 主倉庫（worktree 時）> 本地目錄。"""
-    if override:
-        return pathlib.Path(override).resolve()
-    env = os.environ.get("EG_ART_SOURCE")
-    if env:
-        return pathlib.Path(env).resolve()
-    # worktree 內因追蹤 .gdignore／tripo_ledger.csv 必然存在本地 art_source/，
-    # 但重型原始資產（ref3d、mixamo、downloads、tripo_raw/*.glb）共用主倉庫目錄。
-    main_repo = _detect_main_repo_root(project_root)
-    if main_repo is not None:
-        main_art = main_repo / "art_source"
-        if main_art.exists():
-            return main_art.resolve()
-    return (project_root / "art_source").resolve()
+def detect_art_source(override: str | None = None) -> pathlib.Path:
+    """原始檔的根目錄：參數 --art-source > 環境變數 EG_ART_SOURCE。都沒有或目錄不存在時報錯，不猜專案裡的目錄。"""
+    raw = override or os.environ.get(ART_SOURCE_ENV, "").strip()
+    if not raw:
+        raise ArtSourceError(f"沒有設定原始檔目錄。\n{ART_SOURCE_HELP}")
+    path = pathlib.Path(raw).resolve()
+    if not path.is_dir():
+        origin = "參數 --art-source" if override else f"環境變數 {ART_SOURCE_ENV}"
+        raise ArtSourceError(f"{origin} 指定的目錄不存在：{path}\n{ART_SOURCE_HELP}")
+    return path
 
 
 def _expand_str(value: str, variables: dict[str, str]) -> str:
@@ -218,7 +191,7 @@ def load_recipe(
 ) -> dict[str, Any]:
     """載入配方 JSON、展開變數、合併管線預設並驗證。"""
     proj = detect_project_root(project_root or recipe_path)
-    art_src = detect_art_source(proj, art_source_override)
+    art_src = detect_art_source(art_source_override)
     wt_name = detect_worktree_name(proj)
 
     raw = json.loads(recipe_path.resolve().read_text(encoding="utf-8"))

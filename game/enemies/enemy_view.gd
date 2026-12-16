@@ -14,7 +14,7 @@ extends Node3D
 ## （1 ～ windup_scale，週期 windup_pulse_period 秒，從 1 開始）。頭目換階段站定演出時旗標多一個
 ## FLAG_TRANSITION，外框往 transition_color 強烈閃爍、更粗。
 ##
-## 正式模型（階段 7，預設關閉）：一般怪與菁英由 vat 把同一個緩衝區補上朝向與動畫、網格換成模型；
+## 正式模型（預設關閉）：一般怪與菁英由 vat 把同一個緩衝區補上朝向與動畫、網格換成模型；
 ## 頭目與災主由 BossView 用骨架模型畫，這裡照算、只是不顯示。
 
 const SHADER: Shader = preload("res://game/enemies/enemy_greybox.gdshader")
