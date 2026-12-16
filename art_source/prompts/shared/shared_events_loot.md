@@ -18,19 +18,19 @@
 
 | 段 | 名稱 | ID【提案】 | 做法 | 預算（面／貼圖） | 參考圖放置路徑 |
 | --- | --- | --- | --- | --- | --- |
-| EV-1 | 古代石火盆（熄滅／點燃） | `prop_ancient_brazier` | Blender＋參考圖；點燃版改樣本 | 3k～6k／1K | `art_source/ref3d/prop/prop_ancient_brazier_sheet_v1.png` |
-| EV-2 | 火冠（火盆強化菁英頭上） | `prop_fire_crown` | Blender＋參考圖 | 0.5k～1.5k／512 | `art_source/ref3d/prop/prop_fire_crown_sheet_v1.png` |
-| EV-3 | 插地號角（號角低鳴） | `prop_horn_beacon` | 改樣本：下載庫 11（備案圖） | 3k～6k／1K | `art_source/ref3d/prop/prop_horn_beacon_sheet_v1.png`（備案才生） |
-| EV-4 | 智慧泉碑（獻眼賭約，延後） | `prop_mimir_stele` | Blender＋參考圖 | 3k～6k／1K | `art_source/ref3d/prop/prop_mimir_stele_sheet_v1.png` |
-| EV-5 | 金袋侏儒傳送門 | `prop_gnome_portal` | Blender＋參考圖 | 3k～6k／1K | `art_source/ref3d/prop/prop_gnome_portal_sheet_v1.png` |
-| EV-6 | 逃竄金袋侏儒 | `evt_greed_gnome` | Tripo | 2.5k～3.5k／1K（VAT） | `art_source/ref3d/mob/evt_greed_gnome_sheet_v1.png` |
+| EV-1 | 古代石火盆（熄滅／點燃） | `prop_ancient_brazier` | Blender＋參考圖；點燃版改樣本 | 3k～6k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_ancient_brazier_sheet_v1.png` |
+| EV-2 | 火冠（火盆強化菁英頭上） | `prop_fire_crown` | Blender＋參考圖 | 0.5k～1.5k／512 | `%EG_ART_SOURCE%/ref3d/prop/prop_fire_crown_sheet_v1.png` |
+| EV-3 | 插地號角（號角低鳴） | `prop_horn_beacon` | 改樣本：下載庫 11（備案圖） | 3k～6k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_horn_beacon_sheet_v1.png`（備案才生） |
+| EV-4 | 智慧泉碑（獻眼賭約，延後） | `prop_mimir_stele` | Blender＋參考圖 | 3k～6k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_mimir_stele_sheet_v1.png` |
+| EV-5 | 金袋侏儒傳送門 | `prop_gnome_portal` | Blender＋參考圖 | 3k～6k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_gnome_portal_sheet_v1.png` |
+| EV-6 | 逃竄金袋侏儒 | `evt_greed_gnome` | Tripo | 2.5k～3.5k／1K（VAT） | `%EG_ART_SOURCE%/ref3d/mob/evt_greed_gnome_sheet_v1.png` |
 | EV-7 | 前世殘影（第 3 圖起） | `evt_past_echo` | 不生圖：玩家模型＋猩紅 Shader | — | — |
-| EV-8 | 神罰代行者（第 4 圖起） | `evt_divine_enforcer` | Tripo；元素配色改樣本 | 25k～40k／2K | `art_source/ref3d/boss/evt_divine_enforcer_sheet_v1.png` |
+| EV-8 | 神罰代行者（第 4 圖起） | `evt_divine_enforcer` | Tripo；元素配色改樣本 | 25k～40k／2K | `%EG_ART_SOURCE%/ref3d/boss/evt_divine_enforcer_sheet_v1.png` |
 | L-0 | 寶箱、魂晶、碎銀 | `soul_shard`、`silver` | 素材庫：下載庫 02、40、26 | — | 不用生圖 |
 | D-1 | 掉落模型：單手劍、雙手劍、法杖、頭飾、盾、飾品 | `drop_gear_*` | 改樣本 | 0.8k～1.5k／512 | 不用生圖 |
-| D-2 | 掉落模型：上衣、下衣、鞋子 | `drop_gear_armor`、`_bottom`、`_boots` | Blender＋參考圖 | 0.8k～1.5k／512 | `art_source/ref3d/prop/drop_gear_armor_sheet_v1.png` |
+| D-2 | 掉落模型：上衣、下衣、鞋子 | `drop_gear_armor`、`_bottom`、`_boots` | Blender＋參考圖 | 0.8k～1.5k／512 | `%EG_ART_SOURCE%/ref3d/prop/drop_gear_armor_sheet_v1.png` |
 | D-3 | 掉落模型：魔物卡片（卡面刻盧恩符號） | `drop_card` | Blender | 0.8k～1.5k／512 | 不用生圖 |
-| P-1 | 烤肉、局外碎銀袋 | `pickup_meat`、`pickup_silver_bag` | Blender＋參考圖 | 0.5k～1.2k／512 | `art_source/ref3d/prop/pickup_sheet_v1.png` |
+| P-1 | 烤肉、局外碎銀袋 | `pickup_meat`、`pickup_silver_bag` | Blender＋參考圖 | 0.5k～1.2k／512 | `%EG_ART_SOURCE%/ref3d/prop/pickup_sheet_v1.png` |
 | P-2 | 磁鐵 | `pickup_magnet` | Blender | 0.5k～1.2k／512 | 不用生圖 |
 | P-3 | 限時藥水（3 種共用） | `pickup_potion` | 素材庫：下載庫 06 | 0.5k～1.2k／512 | 不用生圖 |
 | R-1 | 精煉礦石（4 階共用一個模型） | `drop_ore` | Blender；4 階配色改樣本 | 0.5k～1.2k／512 | 不用生圖 |

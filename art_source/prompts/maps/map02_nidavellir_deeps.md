@@ -25,10 +25,10 @@
 
 | 圖 | 用途 | 視角 | 存放路徑 |
 | --- | --- | --- | --- |
-| **1-1. 手繪地圖（已完成）** | 搭場景的版面依據；生場景和物件時上傳 | 正上方俯視 | `art_source/concept/maps/map_nidavellir_deeps_map_v1.png`（您生成的定稿在專案資料夾 `gjallarhorn/map_refs/map_nidavellir_deeps_map_v1.jpeg`） |
-| **場景 01～08** | 擺放參考 | 遊戲鏡頭 55° 斜俯視 | `art_source/concept/maps/deeps_scene_<編號>_<區域>_v1.png` |
+| **1-1. 手繪地圖（已完成）** | 搭場景的版面依據；生場景和物件時上傳 | 正上方俯視 | `%EG_ART_SOURCE%/concept/maps/map_nidavellir_deeps_map_v1.png`（您生成的定稿在專案資料夾 `gjallarhorn/map_refs/map_nidavellir_deeps_map_v1.jpeg`） |
+| **場景 01～08** | 擺放參考 | 遊戲鏡頭 55° 斜俯視 | `%EG_ART_SOURCE%/concept/maps/deeps_scene_<編號>_<區域>_v1.png` |
 
-> `art_source/concept/` 是新資料夾（和主城的 `art_source/concept/hub/` 同一層），請一併補進 `08-asset-pipeline.md` 第 7 節的目錄表。
+> `%EG_ART_SOURCE%/concept/maps/` 和主城的 `%EG_ART_SOURCE%/concept/hub/` 同一層；目錄表在 `08-asset-pipeline.md` 第 7 節。
 > 舊的版面示意圖 `map_nidavellir_deeps_layout.png` 是照舊格子版面畫的，已不再使用。
 
 ### 方位與座標
@@ -299,32 +299,32 @@ Mood: wide, silent and abandoned; worn road and grey stone in the cold dark, the
 
 | 段 | 名稱 | ID【提案】 | `category` | 預算（面／貼圖） | 參考圖放置路徑 |
 | --- | --- | --- | --- | --- | --- |
-| A-1 | 熔角銘文殘碑（發光／已拾取） | `prop_horn_inscription_stele` | `interactable` | 3k～6k／1K | `art_source/ref3d/prop/prop_horn_inscription_stele_sheet_v1.png`、`_states_v1.png` |
-| A-2 | 發光深淵礦脈・水晶叢（三態） | `prop_abyss_ore_vein` | `breakable` | 2k～4k／1K | `art_source/ref3d/prop/prop_abyss_ore_vein_sheet_v1.png`、`_states_v1.png` |
-| B-1 | 爆破火藥桶群（三態） | `prop_blast_keg_cluster` | `interactable` | 3k～6k／1K | `art_source/ref3d/prop/prop_blast_keg_cluster_sheet_v1.png`、`_states_v1.png` |
-| B-2 | 高壓岩漿噴發口（三態） | `prop_magma_vent` | `interactable` | 3k～6k／1K | `art_source/ref3d/prop/prop_magma_vent_sheet_v1.png`、`_states_v1.png` |
-| C-1 | 小礦石箱、侏儒工具木箱、碎礦袋 | `prop_ore_crate`、`prop_tool_crate`、`prop_ore_sack` | `breakable` | 各 1k～2k／512 | `art_source/ref3d/prop/prop_deeps_breakables_sheet_v1.png` |
-| D-1 | 外圍岩壁模組（直段、外角、內角、高崖段） | `kit_mine_cliff_*` | `support` | 每件 2k～4k／1K 或 Tile | `art_source/ref3d/prop/kit_mine_cliff_sheet_v1.png` |
-| D-2 | 高台斷崖模組（直段、外角、熔岩裂縫段） | `kit_plateau_cliff_*` | `support` | 每件 3k～6k／1K 或 Tile | `art_source/ref3d/prop/kit_plateau_cliff_sheet_v1.png` |
-| D-3 | 高台石階 | `prop_plateau_stairs` | `support`（可走坡道） | 4k～8k／2K | `art_source/ref3d/prop/prop_plateau_stairs_sheet_v1.png` |
+| A-1 | 熔角銘文殘碑（發光／已拾取） | `prop_horn_inscription_stele` | `interactable` | 3k～6k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_horn_inscription_stele_sheet_v1.png`、`_states_v1.png` |
+| A-2 | 發光深淵礦脈・水晶叢（三態） | `prop_abyss_ore_vein` | `breakable` | 2k～4k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_abyss_ore_vein_sheet_v1.png`、`_states_v1.png` |
+| B-1 | 爆破火藥桶群（三態） | `prop_blast_keg_cluster` | `interactable` | 3k～6k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_blast_keg_cluster_sheet_v1.png`、`_states_v1.png` |
+| B-2 | 高壓岩漿噴發口（三態） | `prop_magma_vent` | `interactable` | 3k～6k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_magma_vent_sheet_v1.png`、`_states_v1.png` |
+| C-1 | 小礦石箱、侏儒工具木箱、碎礦袋 | `prop_ore_crate`、`prop_tool_crate`、`prop_ore_sack` | `breakable` | 各 1k～2k／512 | `%EG_ART_SOURCE%/ref3d/prop/prop_deeps_breakables_sheet_v1.png` |
+| D-1 | 外圍岩壁模組（直段、外角、內角、高崖段） | `kit_mine_cliff_*` | `support` | 每件 2k～4k／1K 或 Tile | `%EG_ART_SOURCE%/ref3d/prop/kit_mine_cliff_sheet_v1.png` |
+| D-2 | 高台斷崖模組（直段、外角、熔岩裂縫段） | `kit_plateau_cliff_*` | `support` | 每件 3k～6k／1K 或 Tile | `%EG_ART_SOURCE%/ref3d/prop/kit_plateau_cliff_sheet_v1.png` |
+| D-3 | 高台石階 | `prop_plateau_stairs` | `support`（可走坡道） | 4k～8k／2K | `%EG_ART_SOURCE%/ref3d/prop/prop_plateau_stairs_sheet_v1.png` |
 | D-4 | 大岩塊、小岩塊 | `env_mine_rock_large`、`env_mine_rock_small` | 沿用第一章 F-0e、F-0f | 各 1k～3k／1K | 不生圖（可參考第一章 F-0e、F-0f） |
-| D-5 | 坑道木框 | `prop_timber_shoring_frame` | `support` | 0.5k～1.5k／512 | `art_source/ref3d/prop/prop_timber_shoring_frame_sheet_v1.png` |
-| D-6 | 坑道口 | `prop_tunnel_mouth` | `support` | 3k～6k／1K | `art_source/ref3d/prop/prop_tunnel_mouth_sheet_v1.png` |
-| E-1 | 廢棄鍛爐 | `bld_giant_forge` | `support` | 8k～15k／2K | `art_source/ref3d/prop/bld_giant_forge_sheet_v1.png` |
-| E-2 | 侏儒符文砧台 | `prop_rune_anvil` | `support` | 2k～4k／1K | `art_source/ref3d/prop/prop_rune_anvil_sheet_v1.png` |
-| E-3 | 鑲金殘片爐渣堆（大、小） | `prop_slag_heap_a`、`_b` | `support` | 各 1k～2k／1K | `art_source/ref3d/prop/prop_slag_heap_sheet_v1.png` |
-| E-4 | 熔岩瀑與崖腳熔岩池 | `kit_lavafall_*` | 裝飾＋熔岩池區域 | 每件 1k～3k／1K | `art_source/ref3d/prop/kit_lavafall_sheet_v1.png` |
-| E-5 | 老侏儒工匠殘影（NPC） | `npc_old_smith_shade` | `humanoid`（一體成形） | 10k～20k／2K | `art_source/ref3d/npc/npc_old_smith_shade_sheet_v1.png` |
-| F-1 | 鐵軌模組（直段、彎道、轉轍器、交叉、車擋） | `kit_rail_*` | 裝飾 | 每件 0.5k～1.5k／512 | `art_source/ref3d/prop/kit_rail_sheet_v1.png` |
-| F-2 | 礦車（停放／幽靈版） | `prop_ore_cart`、`prop_ghost_cart` | `support`、危害 | 各 1.5k～3k／1K | `art_source/ref3d/prop/prop_ore_cart_sheet_v1.png`、`prop_ghost_cart_v1.png` |
-| F-3 | 鐵軌轉車台 | `prop_rail_turntable` | 裝飾 | 1.5k～3k／1K | `art_source/ref3d/prop/prop_rail_turntable_sheet_v1.png` |
-| F-4 | 裝卸吊車 | `prop_loading_crane` | `support` | 3k～6k／1K | `art_source/ref3d/prop/prop_loading_crane_sheet_v1.png` |
-| G-1 | 侏儒石屋殘牆模組（直牆、轉角、門口段） | `kit_dwarf_ruin_*` | `support` | 每件 1k～3k／1K | `art_source/ref3d/prop/kit_dwarf_ruin_sheet_v1.png` |
-| G-2 | 倒塌木棚 | `prop_collapsed_shed` | `support` | 2k～4k／1K | `art_source/ref3d/prop/prop_collapsed_shed_sheet_v1.png` |
-| G-3 | 礦燈 | `prop_mine_lamp` | 裝飾（光源） | 0.5k～1.5k／512 | `art_source/ref3d/prop/prop_mine_lamp_sheet_v1.png` |
-| H-2 | 熔渣發光裂紋貼花 | `decal_slag_glow` | 貼圖 | 2K | `art_source/ref3d/env/decal_slag_glow_v1.png` |
-| H-3 | 熔岩池俯視貼圖 | `tex_lava_pool` | 貼圖（熔岩池 Shader 用） | 2K | `art_source/ref3d/env/tex_lava_pool_v1.png` |
-| H-4 | 車轍土石路貼花 | `decal_rutted_road` | 貼圖 | 2K | `art_source/ref3d/env/decal_rutted_road_v1.png` |
+| D-5 | 坑道木框 | `prop_timber_shoring_frame` | `support` | 0.5k～1.5k／512 | `%EG_ART_SOURCE%/ref3d/prop/prop_timber_shoring_frame_sheet_v1.png` |
+| D-6 | 坑道口 | `prop_tunnel_mouth` | `support` | 3k～6k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_tunnel_mouth_sheet_v1.png` |
+| E-1 | 廢棄鍛爐 | `bld_giant_forge` | `support` | 8k～15k／2K | `%EG_ART_SOURCE%/ref3d/prop/bld_giant_forge_sheet_v1.png` |
+| E-2 | 侏儒符文砧台 | `prop_rune_anvil` | `support` | 2k～4k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_rune_anvil_sheet_v1.png` |
+| E-3 | 鑲金殘片爐渣堆（大、小） | `prop_slag_heap_a`、`_b` | `support` | 各 1k～2k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_slag_heap_sheet_v1.png` |
+| E-4 | 熔岩瀑與崖腳熔岩池 | `kit_lavafall_*` | 裝飾＋熔岩池區域 | 每件 1k～3k／1K | `%EG_ART_SOURCE%/ref3d/prop/kit_lavafall_sheet_v1.png` |
+| E-5 | 老侏儒工匠殘影（NPC） | `npc_old_smith_shade` | `humanoid`（一體成形） | 10k～20k／2K | `%EG_ART_SOURCE%/ref3d/npc/npc_old_smith_shade_sheet_v1.png` |
+| F-1 | 鐵軌模組（直段、彎道、轉轍器、交叉、車擋） | `kit_rail_*` | 裝飾 | 每件 0.5k～1.5k／512 | `%EG_ART_SOURCE%/ref3d/prop/kit_rail_sheet_v1.png` |
+| F-2 | 礦車（停放／幽靈版） | `prop_ore_cart`、`prop_ghost_cart` | `support`、危害 | 各 1.5k～3k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_ore_cart_sheet_v1.png`、`prop_ghost_cart_v1.png` |
+| F-3 | 鐵軌轉車台 | `prop_rail_turntable` | 裝飾 | 1.5k～3k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_rail_turntable_sheet_v1.png` |
+| F-4 | 裝卸吊車 | `prop_loading_crane` | `support` | 3k～6k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_loading_crane_sheet_v1.png` |
+| G-1 | 侏儒石屋殘牆模組（直牆、轉角、門口段） | `kit_dwarf_ruin_*` | `support` | 每件 1k～3k／1K | `%EG_ART_SOURCE%/ref3d/prop/kit_dwarf_ruin_sheet_v1.png` |
+| G-2 | 倒塌木棚 | `prop_collapsed_shed` | `support` | 2k～4k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_collapsed_shed_sheet_v1.png` |
+| G-3 | 礦燈 | `prop_mine_lamp` | 裝飾（光源） | 0.5k～1.5k／512 | `%EG_ART_SOURCE%/ref3d/prop/prop_mine_lamp_sheet_v1.png` |
+| H-2 | 熔渣發光裂紋貼花 | `decal_slag_glow` | 貼圖 | 2K | `%EG_ART_SOURCE%/ref3d/env/decal_slag_glow_v1.png` |
+| H-3 | 熔岩池俯視貼圖 | `tex_lava_pool` | 貼圖（熔岩池 Shader 用） | 2K | `%EG_ART_SOURCE%/ref3d/env/tex_lava_pool_v1.png` |
+| H-4 | 車轍土石路貼花 | `decal_rutted_road` | 貼圖 | 2K | `%EG_ART_SOURCE%/ref3d/env/decal_rutted_road_v1.png` |
 
 > 新增物件（高台斷崖、石階、坑道木框、熔岩瀑、轉車台、吊車、石屋殘牆、倒塌木棚、熔岩池、道路貼花）的預算是我照同類物件估的，有規範時以 `10-agy-props-addendum.md` 為準。
 
@@ -840,7 +840,7 @@ Design details:
 
 #### H-2. 熔渣發光裂紋貼花（`decal_slag_glow`） 【2D 貼圖】
 
-> 存至：`art_source/ref3d/env/decal_slag_glow_v1.png`。正方形俯視貼圖，鋪在鍛爐爐口前、崖腳熔岩池和噴發口周圍；發光部分另存一張遮罩給 Shader。
+> 存至：`%EG_ART_SOURCE%/ref3d/env/decal_slag_glow_v1.png`。正方形俯視貼圖，鋪在鍛爐爐口前、崖腳熔岩池和噴發口周圍；發光部分另存一張遮罩給 Shader。
 
 ```text
 Top-down texture for a game ground decal. Square 1:1 image, highest resolution available. Orthographic 90-degree view from directly above, no perspective, flat even lighting, no shadows, no text, no watermark.
@@ -856,7 +856,7 @@ Design details:
 
 #### H-3. 熔岩池俯視貼圖（`tex_lava_pool`） 【2D 貼圖】
 
-> 存至：`art_source/ref3d/env/tex_lava_pool_v1.png`。東南熔岩窪地約 8 處、高台崖腳 2 處，形狀都像灰燼邊疆的水坑一樣不規則；池面用這張貼圖加 Shader 流動，發光部分另存一張遮罩。玩家踩上去緩速並受傷。
+> 存至：`%EG_ART_SOURCE%/ref3d/env/tex_lava_pool_v1.png`。東南熔岩窪地約 8 處、高台崖腳 2 處，形狀都像灰燼邊疆的水坑一樣不規則；池面用這張貼圖加 Shader 流動，發光部分另存一張遮罩。玩家踩上去緩速並受傷。
 
 ```text
 Top-down texture for a game ground surface. Square 1:1 image, highest resolution available. Orthographic 90-degree view from directly above, no perspective, flat even lighting, no shadows, no text, no watermark.
@@ -872,7 +872,7 @@ Design details:
 
 #### H-4. 車轍土石路貼花（`decal_rutted_road`） 【2D 貼圖】
 
-> 存至：`art_source/ref3d/env/decal_rutted_road_v1.png`。四條主幹道（寬約 12 m）和環狀道路用；直向可平鋪，左右兩側淡出到礦坑地面。
+> 存至：`%EG_ART_SOURCE%/ref3d/env/decal_rutted_road_v1.png`。四條主幹道（寬約 12 m）和環狀道路用；直向可平鋪，左右兩側淡出到礦坑地面。
 
 ```text
 Top-down texture for a game ground decal. Square 1:1 image, highest resolution available. Orthographic 90-degree view from directly above, no perspective, flat even lighting, no shadows, no text, no watermark.
@@ -903,19 +903,19 @@ Design details:
 
 | 類別 | 怪物名稱（`monster.md`） | ID | 體型分流 (`archetype`) | 預算（面／貼圖） | 參考圖放置路徑 |
 | --- | --- | --- | --- | --- | --- |
-| 小怪 1 | **狂化侏儒礦工** | `mob_dvergr_miner` | `humanoid`（VAT） | 2.5k～3.5k／1K（含鶴嘴鋤） | `art_source/ref3d/mob/mob_dvergr_miner_sheet_v1.png` |
-| 小怪 1 配件 | 礦工的重鶴嘴鋤 | `mob_dvergr_miner_pick` | 併進礦工網格後再烘 VAT | 約 400 面（算在上一列） | `art_source/ref3d/mob/mob_dvergr_miner_pick_sheet_v1.png` |
-| 小怪 2 | **熔渣甲蟲** | `mob_slag_beetle` | `quadruped_arachnid`（VAT，六足） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_slag_beetle_sheet_v1.png` |
-| 小怪 3 | **火藥桶傀儡** | `mob_keg_puppet` | `humanoid`（VAT） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_keg_puppet_sheet_v1.png` |
-| 小怪 4 | **鐵鏈抓捕手** | `mob_chain_catcher` | `humanoid`（VAT，不對稱，兩張） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_chain_catcher_sheet_a_v1.png`、`_sheet_b_v1.png` |
-| 小怪 5 | **熔岩噴吐蟲** | `mob_magma_spitter` | `quadruped_arachnid`（VAT） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_magma_spitter_sheet_v1.png` |
-| 小怪 6 | **廢鐵盾衛** | `mob_scrap_guard` | `humanoid`（VAT，不對稱，兩張） | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_scrap_guard_sheet_a_v1.png`、`_sheet_b_v1.png` |
-| 頭目 1 | **熔爐監工** | `mini_forge_warden` | `boss`（`humanoid` 骨架） | 25k～40k／2K | `art_source/ref3d/boss/mini_forge_warden_sheet_v1.png` |
-| 頭目 1 武器 | 燒紅鍛造巨錘、巨鍊鉤爪 | `mini_forge_warden_hammer`、`_hook` | 手持（右／左） | 各 3.5k～6k／1～2K | `art_source/ref3d/boss/mini_forge_warden_hammer_sheet_v1.png`、`_hook_sheet_v1.png` |
-| 頭目 2 | **瘋狂爆破師** | `mini_mad_sapper` | `boss`（`humanoid` 骨架，不對稱，兩張） | 25k～40k／2K | `art_source/ref3d/boss/mini_mad_sapper_sheet_a_v1.png`、`_sheet_b_v1.png` |
-| 頭目 3 | **熔岩鑽探機甲** | `mini_magma_drill` | `boss`（機械剛體骨架，**分兩件**） | 25k～40k／2K | `art_source/ref3d/boss/mini_magma_drill_chassis_sheet_v1.png`、`_drill_sheet_v1.png` |
-| 頭目 4 | **失控礦車長** | `mini_cartmaster` | `boss`（`humanoid` 骨架＋礦車剛體，**分件**） | 25k～40k／2K（合計） | `art_source/ref3d/boss/mini_cartmaster_<part>_sheet_v1.png` |
-| 災主 | **赤鐵鍛造主・德瓦林執念** | `boss_dvalinn_shade` | `boss` + `is_multipart_boss`（**分件組裝**） | 30k～45k／2K | `art_source/ref3d/boss/boss_dvalinn_shade_<part>_sheet_v1.png` |
+| 小怪 1 | **狂化侏儒礦工** | `mob_dvergr_miner` | `humanoid`（VAT） | 2.5k～3.5k／1K（含鶴嘴鋤） | `%EG_ART_SOURCE%/ref3d/mob/mob_dvergr_miner_sheet_v1.png` |
+| 小怪 1 配件 | 礦工的重鶴嘴鋤 | `mob_dvergr_miner_pick` | 併進礦工網格後再烘 VAT | 約 400 面（算在上一列） | `%EG_ART_SOURCE%/ref3d/mob/mob_dvergr_miner_pick_sheet_v1.png` |
+| 小怪 2 | **熔渣甲蟲** | `mob_slag_beetle` | `quadruped_arachnid`（VAT，六足） | 2.5k～3.5k／1K | `%EG_ART_SOURCE%/ref3d/mob/mob_slag_beetle_sheet_v1.png` |
+| 小怪 3 | **火藥桶傀儡** | `mob_keg_puppet` | `humanoid`（VAT） | 2.5k～3.5k／1K | `%EG_ART_SOURCE%/ref3d/mob/mob_keg_puppet_sheet_v1.png` |
+| 小怪 4 | **鐵鏈抓捕手** | `mob_chain_catcher` | `humanoid`（VAT，不對稱，兩張） | 2.5k～3.5k／1K | `%EG_ART_SOURCE%/ref3d/mob/mob_chain_catcher_sheet_a_v1.png`、`_sheet_b_v1.png` |
+| 小怪 5 | **熔岩噴吐蟲** | `mob_magma_spitter` | `quadruped_arachnid`（VAT） | 2.5k～3.5k／1K | `%EG_ART_SOURCE%/ref3d/mob/mob_magma_spitter_sheet_v1.png` |
+| 小怪 6 | **廢鐵盾衛** | `mob_scrap_guard` | `humanoid`（VAT，不對稱，兩張） | 2.5k～3.5k／1K | `%EG_ART_SOURCE%/ref3d/mob/mob_scrap_guard_sheet_a_v1.png`、`_sheet_b_v1.png` |
+| 頭目 1 | **熔爐監工** | `mini_forge_warden` | `boss`（`humanoid` 骨架） | 25k～40k／2K | `%EG_ART_SOURCE%/ref3d/boss/mini_forge_warden_sheet_v1.png` |
+| 頭目 1 武器 | 燒紅鍛造巨錘、巨鍊鉤爪 | `mini_forge_warden_hammer`、`_hook` | 手持（右／左） | 各 3.5k～6k／1～2K | `%EG_ART_SOURCE%/ref3d/boss/mini_forge_warden_hammer_sheet_v1.png`、`_hook_sheet_v1.png` |
+| 頭目 2 | **瘋狂爆破師** | `mini_mad_sapper` | `boss`（`humanoid` 骨架，不對稱，兩張） | 25k～40k／2K | `%EG_ART_SOURCE%/ref3d/boss/mini_mad_sapper_sheet_a_v1.png`、`_sheet_b_v1.png` |
+| 頭目 3 | **熔岩鑽探機甲** | `mini_magma_drill` | `boss`（機械剛體骨架，**分兩件**） | 25k～40k／2K | `%EG_ART_SOURCE%/ref3d/boss/mini_magma_drill_chassis_sheet_v1.png`、`_drill_sheet_v1.png` |
+| 頭目 4 | **失控礦車長** | `mini_cartmaster` | `boss`（`humanoid` 骨架＋礦車剛體，**分件**） | 25k～40k／2K（合計） | `%EG_ART_SOURCE%/ref3d/boss/mini_cartmaster_<part>_sheet_v1.png` |
+| 災主 | **赤鐵鍛造主・德瓦林執念** | `boss_dvalinn_shade` | `boss` + `is_multipart_boss`（**分件組裝**） | 30k～45k／2K | `%EG_ART_SOURCE%/ref3d/boss/boss_dvalinn_shade_<part>_sheet_v1.png` |
 
 ---
 
@@ -934,7 +934,7 @@ Design details:
 
 #### 1. 狂化侏儒礦工（`mob_dvergr_miner`）— 人形 `humanoid` 【Tripo】
 
-> 存至：`art_source/ref3d/mob/mob_dvergr_miner_sheet_v1.png`（A-Pose 空手；這章數量最多的怪，紅色頭燈是最遠就能認出的記號）。頭盔「歪掉」留給動畫去做，參考圖保持置中對稱。
+> 存至：`%EG_ART_SOURCE%/ref3d/mob/mob_dvergr_miner_sheet_v1.png`（A-Pose 空手；這章數量最多的怪，紅色頭燈是最遠就能認出的記號）。頭盔「歪掉」留給動畫去做，參考圖保持置中對稱。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -976,7 +976,7 @@ Design details:
 
 #### 2. 熔渣甲蟲（`mob_slag_beetle`）— 六足 `quadruped_arachnid` 【Tripo】
 
-> 存至：`art_source/ref3d/mob/mob_slag_beetle_sheet_v1.png`（六腳分開站穩，方便綁骨；「縮成鐵球翻滾」靠 VAT 收腳動作，滾動段若效果不好可另做一顆實心球換模）。
+> 存至：`%EG_ART_SOURCE%/ref3d/mob/mob_slag_beetle_sheet_v1.png`（六腳分開站穩，方便綁骨；「縮成鐵球翻滾」靠 VAT 收腳動作，滾動段若效果不好可另做一顆實心球換模）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -998,7 +998,7 @@ Design details:
 
 #### 3. 火藥桶傀儡（`mob_keg_puppet`）— 人形 `humanoid` 【Tripo】
 
-> 存至：`art_source/ref3d/mob/mob_keg_puppet_sheet_v1.png`。設定是「雙手抱著火藥桶」，但參考圖要 A-Pose，所以把桶用鐵箍**固定在胸腹前**、雙手張開；抱桶的樣子交給動畫。引信做成短而粗的實心繩頭。
+> 存至：`%EG_ART_SOURCE%/ref3d/mob/mob_keg_puppet_sheet_v1.png`。設定是「雙手抱著火藥桶」，但參考圖要 A-Pose，所以把桶用鐵箍**固定在胸腹前**、雙手張開；抱桶的樣子交給動畫。引信做成短而粗的實心繩頭。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -1020,7 +1020,7 @@ Design details:
 
 #### 4. 鐵鏈抓捕手（`mob_chain_catcher`）— 人形 `humanoid`，不對稱兩張 【Tripo】
 
-> 存至：`art_source/ref3d/mob/mob_chain_catcher_sheet_a_v1.png`（正面＋左側面）與 `_sheet_b_v1.png`（背面＋右側面）；生 B 時上傳 A。甩出的鐵鍊由投射物系統畫，模型上只有收好的鍊輪。
+> 存至：`%EG_ART_SOURCE%/ref3d/mob/mob_chain_catcher_sheet_a_v1.png`（正面＋左側面）與 `_sheet_b_v1.png`（背面＋右側面）；生 B 時上傳 A。甩出的鐵鍊由投射物系統畫，模型上只有收好的鍊輪。
 
 **A 張（正面＋左側面）**
 
@@ -1063,7 +1063,7 @@ Design details:
 
 #### 5. 熔岩噴吐蟲（`mob_magma_spitter`）— 四足 `quadruped_arachnid` 【Tripo】
 
-> 存至：`art_source/ref3d/mob/mob_magma_spitter_sheet_v1.png`（無翼地底幼火蜥；鑽地的碎石隆起與熔岩池都是特效，不畫在模型上）。
+> 存至：`%EG_ART_SOURCE%/ref3d/mob/mob_magma_spitter_sheet_v1.png`（無翼地底幼火蜥；鑽地的碎石隆起與熔岩池都是特效，不畫在模型上）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -1085,7 +1085,7 @@ Design details:
 
 #### 6. 廢鐵盾衛（`mob_scrap_guard`）— 大型機偶 `humanoid`，不對稱兩張 【Tripo】
 
-> 存至：`art_source/ref3d/mob/mob_scrap_guard_sheet_a_v1.png`（正面＋左側面）與 `_sheet_b_v1.png`（背面＋右側面）；生 B 時上傳 A。盾焊死在左臂上，跟身體一起生成。
+> 存至：`%EG_ART_SOURCE%/ref3d/mob/mob_scrap_guard_sheet_a_v1.png`（正面＋左側面）與 `_sheet_b_v1.png`（背面＋右側面）；生 B 時上傳 A。盾焊死在左臂上，跟身體一起生成。
 
 **A 張（正面＋左側面）**
 
@@ -1131,7 +1131,7 @@ Design details:
 
 #### 7. 熔爐監工（`mini_forge_warden`）— 重裝人形頭目 【Tripo】
 
-> 存至：`art_source/ref3d/boss/mini_forge_warden_sheet_v1.png`（A-Pose 空手；巨錘掛 `socket_hand_r`、鉤爪掛 `socket_hand_l`，兩件另生）。面罩「噴火」用特效，模型只做發光的噴口。
+> 存至：`%EG_ART_SOURCE%/ref3d/boss/mini_forge_warden_sheet_v1.png`（A-Pose 空手；巨錘掛 `socket_hand_r`、鉤爪掛 `socket_hand_l`，兩件另生）。面罩「噴火」用特效，模型只做發光的噴口。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -1153,7 +1153,7 @@ Design details:
 
 ##### 7-1. 燒紅鍛造巨錘（`mini_forge_warden_hammer`） 【Blender＋參考圖】
 
-> 存至：`art_source/ref3d/boss/mini_forge_warden_hammer_sheet_v1.png`（原點 `grip_center`，掛 `socket_hand_r`）。上傳監工定稿圖當比例參考。
+> 存至：`%EG_ART_SOURCE%/ref3d/boss/mini_forge_warden_hammer_sheet_v1.png`（原點 `grip_center`，掛 `socket_hand_r`）。上傳監工定稿圖當比例參考。
 
 ```text
 Reference sheet for 3D modeling. One single weapon shown three times in a row, from left to right:
@@ -1173,7 +1173,7 @@ Design details:
 
 ##### 7-2. 巨鍊鉤爪（`mini_forge_warden_hook`） 【Blender＋參考圖】
 
-> 存至：`art_source/ref3d/boss/mini_forge_warden_hook_sheet_v1.png`（原點 `grip_center`，掛 `socket_hand_l`）。甩出去的十公尺鐵鏈由特效畫，模型只有收在把手上的一捆鍊。
+> 存至：`%EG_ART_SOURCE%/ref3d/boss/mini_forge_warden_hook_sheet_v1.png`（原點 `grip_center`，掛 `socket_hand_l`）。甩出去的十公尺鐵鏈由特效畫，模型只有收在把手上的一捆鍊。
 
 ```text
 Reference sheet for 3D modeling. One single weapon shown three times in a row, from left to right:
@@ -1195,7 +1195,7 @@ Design details:
 
 #### 8. 瘋狂爆破師（`mini_mad_sapper`）— 駝背人形頭目，不對稱兩張 【Tripo】
 
-> 存至：`art_source/ref3d/boss/mini_mad_sapper_sheet_a_v1.png`（正面＋左側面）與 `_sheet_b_v1.png`（背面＋右側面）；生 B 時上傳 A。護目鏡一大一小是招牌，所以用兩張。拋出去的小火藥桶是投射物，可在 Blender 用圓柱做，不另生參考圖。
+> 存至：`%EG_ART_SOURCE%/ref3d/boss/mini_mad_sapper_sheet_a_v1.png`（正面＋左側面）與 `_sheet_b_v1.png`（背面＋右側面）；生 B 時上傳 A。護目鏡一大一小是招牌，所以用兩張。拋出去的小火藥桶是投射物，可在 Blender 用圓柱做，不另生參考圖。
 
 **A 張（正面＋左側面）**
 
@@ -1242,8 +1242,8 @@ Design details:
 > 履帶、鑽頭都是硬邊機械，Tripo 做不準；兩張圖交 AGY 在 Blender 建，骨架照 `BossView` 規格綁。
 
 > 機身與鑽頭分開生，鑽頭在遊戲裡要自轉（剛體骨架上一根旋轉骨），履帶用貼圖捲動。生鑽頭時上傳機身定稿圖。
-> 1. 機身：`art_source/ref3d/boss/mini_magma_drill_chassis_sheet_v1.png`
-> 2. 螺旋鑽頭：`art_source/ref3d/boss/mini_magma_drill_drill_sheet_v1.png`
+> 1. 機身：`%EG_ART_SOURCE%/ref3d/boss/mini_magma_drill_chassis_sheet_v1.png`
+> 2. 螺旋鑽頭：`%EG_ART_SOURCE%/ref3d/boss/mini_magma_drill_drill_sheet_v1.png`
 
 ##### 9-A. 機身（`mini_magma_drill_chassis_sheet_v1.png`） 【Blender＋參考圖】
 
@@ -1288,9 +1288,9 @@ Design details:
 #### 10. 失控礦車長（`mini_cartmaster`）— 侏儒＋巨型礦車，分件 【分件：車走 Blender＋參考圖、人走 Tripo】
 
 > 侏儒（人形骨架）站在礦車車頭，礦車是剛體部件；全高 3.8 m、長 4.5 m。先生礦車，再生侏儒（上傳礦車圖當比例參考），最後生手持物。技能「幽靈礦車」可直接沿用這台礦車加幽靈 Shader。
-> 1. 礦車：`art_source/ref3d/boss/mini_cartmaster_cart_sheet_v1.png`
-> 2. 侏儒車長：`art_source/ref3d/boss/mini_cartmaster_body_sheet_v1.png`
-> 3. 黃銅警鈴（`socket_hand_l`）＋巨鐵鍬（`socket_hand_r`）：`art_source/ref3d/boss/mini_cartmaster_props_sheet_v1.png`
+> 1. 礦車：`%EG_ART_SOURCE%/ref3d/boss/mini_cartmaster_cart_sheet_v1.png`
+> 2. 侏儒車長：`%EG_ART_SOURCE%/ref3d/boss/mini_cartmaster_body_sheet_v1.png`
+> 3. 黃銅警鈴（`socket_hand_l`）＋巨鐵鍬（`socket_hand_r`）：`%EG_ART_SOURCE%/ref3d/boss/mini_cartmaster_props_sheet_v1.png`
 
 ##### 10-A. 改裝重裝鐵礦車（`mini_cartmaster_cart_sheet_v1.png`） 【Blender＋參考圖】
 
@@ -1352,9 +1352,9 @@ Objects:
 
 > **災主背景（對齊 `story.md`）**：坐鎮深淵高台鍛爐、守著熔角秘密的侏儒鍛造宗師殘念，由流動黃金盧恩與赤鐵重鎧構成的熔金巨像（身高約 `5.5 m`），雙手各握一柄比人還高的鍛造戰錘。打倒後首通給第 2 頁【盧恩殘頁】。
 > **分部件組裝策略（同第一章厄斯克）**：拆 3 件各自生成 → Blender 對齊 → 綁到同一骨架：
-> 1. **主軀體與赤鐵重鎧**（`art_source/ref3d/boss/boss_dvalinn_shade_body_sheet_v1.png`）
-> 2. **熔金宗師冠盔＋巨型肩甲**（`art_source/ref3d/boss/boss_dvalinn_shade_crown_pauldrons_sheet_v1.png` — 上傳主軀體圖作為比例參考）
-> 3. **鍛造戰錘**（`art_source/ref3d/boss/boss_dvalinn_shade_hammer_sheet_v1.png` — 同一把錘子用兩次，分別掛 `socket_hand_r` 與 `socket_hand_l`，省一張圖與一份面數）
+> 1. **主軀體與赤鐵重鎧**（`%EG_ART_SOURCE%/ref3d/boss/boss_dvalinn_shade_body_sheet_v1.png`）
+> 2. **熔金宗師冠盔＋巨型肩甲**（`%EG_ART_SOURCE%/ref3d/boss/boss_dvalinn_shade_crown_pauldrons_sheet_v1.png` — 上傳主軀體圖作為比例參考）
+> 3. **鍛造戰錘**（`%EG_ART_SOURCE%/ref3d/boss/boss_dvalinn_shade_hammer_sheet_v1.png` — 同一把錘子用兩次，分別掛 `socket_hand_r` 與 `socket_hand_l`，省一張圖與一份面數）
 
 ##### 部件 11-A：主軀體與赤鐵重鎧（`boss_dvalinn_shade_body_sheet_v1.png`） 【Tripo】
 

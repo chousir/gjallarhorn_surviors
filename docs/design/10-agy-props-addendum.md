@@ -35,11 +35,11 @@
 | `emissive` | 發光的顏色與強度（有發光才寫） | `{"color": "#7fd4ff", "strength": 4}` |
 | `readability` | 55° 俯視的要求：剪影、發光、顏色對比 | `"blade silhouette reads at 50 px/m"` |
 | `variants` | 要做的變體（換色、階級、狀態）；可以交給專案做 | `["tier_rare", "tier_epic"]`、`["intact", "spent"]` |
-| `deliver_to` | 交件資料夾 | `art_source/downloads/gemini_build_assets/<序號>_<asset_id>/` |
+| `deliver_to` | 交件資料夾 | `%EG_ART_SOURCE%/downloads/gemini_build_assets/<序號>_<asset_id>/` |
 
 ## 3. 交件內容
 
-每件一個資料夾：`art_source/downloads/gemini_build_assets/<序號>_<asset_id>/`，和既有的 70 件同一處。
+每件一個資料夾：`%EG_ART_SOURCE%/downloads/gemini_build_assets/<序號>_<asset_id>/`，和既有的 70 件同一處（`EG_ART_SOURCE` 是使用者電腦的環境變數，現在指 `D:\game_assets`；不要把交件放進專案資料夾）。
 
 | 檔案 | 必要 | 說明 |
 | --- | --- | --- |

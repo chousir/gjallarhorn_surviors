@@ -12,7 +12,7 @@
 - **第一章**：11 隻都已經有模型，**卡圖要跟遊戲裡的模型長一樣**，所以每張都附那隻怪已做好的三視圖。其中 7 隻是照舊稿做的（焦木行者、灰泥爬行者、焚村戰鬼、灰霧獵殺者、火山灰巨像、餘燼縱火祭司、厄斯克），prompt 寫的是**舊稿造型**，不是 `map01_ashen_marches.md` 的新版。
 - **第二章**：還沒有模型，prompt 照 `map02_nidavellir_deeps.md` 的設計寫。建議**等該隻三視圖生好再生卡圖**並一起附上，卡圖才會和模型一致。
 - **屬性色**：每張的背景帶一點該屬性的顏色（火 `ff7a2a`、地 `c8a050`、風 `b8f0d8`、無 `d8d8d0`），和卡面寶石呼應。
-- **存放（建議）**：原圖 `art_source/cards_raw/card_<怪物遊戲 ID>_v1.png` → 縮圖後 `assets/cards/card_<怪物遊戲 ID>.png`（768×1024）。正式路徑請一併登記到 `02-naming.md`。
+- **存放（建議）**：原圖 `%EG_ART_SOURCE%/cards_raw/card_<怪物遊戲 ID>_v1.png` → 縮圖後 `assets/cards/card_<怪物遊戲 ID>.png`（768×1024）。正式路徑請一併登記到 `02-naming.md`。
 
 ## 二、四種風格
 
@@ -58,8 +58,8 @@
 
 ### 1. 灰燼屍鬼（`card_mob_draugr`）｜一般｜驚悚 【2D】
 
-> 存檔：`art_source/cards_raw/card_mob_draugr_v1.png`
-> 附圖：`art_source/ref3d/mob/mob_draugr_sheet_v1.jpg`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mob_draugr_v1.png`
+> 附圖：`%EG_ART_SOURCE%/ref3d/mob/mob_draugr_sheet_v1.jpg`
 
 ```text
 Vertical portrait 3:4 image, highest resolution available (will be downscaled to 768x1024).
@@ -76,8 +76,8 @@ Scene: Rising slowly out of grey ash and burnt grave mounds at night, one hand r
 
 ### 2. 焦骨獵犬（`card_mob_cinder_hound`）｜一般｜寫實 【2D】
 
-> 存檔：`art_source/cards_raw/card_mob_cinder_hound_v1.png`
-> 附圖：`art_source/ref3d/mob/mob_cinder_hound_sheet_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mob_cinder_hound_v1.png`
+> 附圖：`%EG_ART_SOURCE%/ref3d/mob/mob_cinder_hound_sheet_v1.png`
 
 ```text
 Vertical portrait 3:4 image, highest resolution available (will be downscaled to 768x1024).
@@ -94,8 +94,8 @@ Scene: Lunging forward mid-snarl across scorched ground, ember sparks trailing f
 
 ### 3. 餘燼投擲者（`card_mob_ember_thrower`）｜一般｜Q 版搞笑 【2D】
 
-> 存檔：`art_source/cards_raw/card_mob_ember_thrower_v1.png`
-> 附圖：`art_source/ref3d/mob/mob_ember_thrower_sheet_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mob_ember_thrower_v1.png`
+> 附圖：`%EG_ART_SOURCE%/ref3d/mob/mob_ember_thrower_sheet_v1.png`
 
 ```text
 Vertical portrait 3:4 image, highest resolution available (will be downscaled to 768x1024).
@@ -112,8 +112,8 @@ Scene: Winding up to throw a glowing cinder but juggling it clumsily, cheeks puf
 
 ### 4. 焦木行者（`card_mob_charwood_walker`）｜一般｜北歐木刻版畫 【2D】
 
-> 存檔：`art_source/cards_raw/card_mob_charwood_walker_v1.png`
-> 附圖：`art_source/ref3d/mob/mob_charwood_walker_sheet_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mob_charwood_walker_v1.png`
+> 附圖：`%EG_ART_SOURCE%/ref3d/mob/mob_charwood_walker_sheet_v1.png`
 
 ```text
 Vertical portrait 3:4 image, highest resolution available (will be downscaled to 768x1024).
@@ -130,8 +130,8 @@ Scene: Striding through a burnt forest of bare black trunks, carved in heavy woo
 
 ### 5. 灰泥爬行者（`card_mob_mud_crawler`）｜一般｜Q 版搞笑 【2D】
 
-> 存檔：`art_source/cards_raw/card_mob_mud_crawler_v1.png`
-> 附圖：`art_source/ref3d/mob/mob_mud_crawler_sheet_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mob_mud_crawler_v1.png`
+> 附圖：`%EG_ART_SOURCE%/ref3d/mob/mob_mud_crawler_sheet_v1.png`
 
 ```text
 Vertical portrait 3:4 image, highest resolution available (will be downscaled to 768x1024).
@@ -148,8 +148,8 @@ Scene: A grumpy little mud blob sliding along, pouting, leaving a long slimy tra
 
 ### 6. 焦翅渡鴉（`card_mob_raven`）｜一般｜Q 版搞笑 【2D】
 
-> 存檔：`art_source/cards_raw/card_mob_raven_v1.png`
-> 附圖：`art_source/ref3d/mob/mob_raven_sheet_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mob_raven_v1.png`
+> 附圖：`%EG_ART_SOURCE%/ref3d/mob/mob_raven_sheet_v1.png`
 
 ```text
 Vertical portrait 3:4 image, highest resolution available (will be downscaled to 768x1024).
@@ -166,8 +166,8 @@ Scene: Flapping away with a shiny silver coin in its beak, smug squinting eyes, 
 
 ### 7. 焚村戰鬼（`card_mini_pyre_ravager`）｜頭目｜寫實 【2D】
 
-> 存檔：`art_source/cards_raw/card_mini_pyre_ravager_v1.png`
-> 附圖：`art_source/ref3d/boss/mini_pyre_ravager_sheet_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mini_pyre_ravager_v1.png`
+> 附圖：`%EG_ART_SOURCE%/ref3d/boss/mini_pyre_ravager_sheet_v1.png`
 
 ```text
 Vertical portrait 3:4 image, highest resolution available (will be downscaled to 768x1024).
@@ -184,8 +184,8 @@ Scene: Roaring in front of a burning Norse village, fists raised, embers swirlin
 
 ### 8. 灰霧獵殺者（`card_mini_fog_stalker`）｜頭目｜驚悚 【2D】
 
-> 存檔：`art_source/cards_raw/card_mini_fog_stalker_v1.png`
-> 附圖：`art_source/ref3d/boss/mini_fog_stalker_sheet_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mini_fog_stalker_v1.png`
+> 附圖：`%EG_ART_SOURCE%/ref3d/boss/mini_fog_stalker_sheet_v1.png`
 
 ```text
 Vertical portrait 3:4 image, highest resolution available (will be downscaled to 768x1024).
@@ -202,8 +202,8 @@ Scene: Half emerging from thick grey fog between dead trees, only the elk skull,
 
 ### 9. 火山灰巨像（`card_mini_ash_colossus`）｜頭目｜北歐木刻版畫 【2D】
 
-> 存檔：`art_source/cards_raw/card_mini_ash_colossus_v1.png`
-> 附圖：`art_source/ref3d/boss/mini_ash_colossus_sheet_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mini_ash_colossus_v1.png`
+> 附圖：`%EG_ART_SOURCE%/ref3d/boss/mini_ash_colossus_sheet_v1.png`
 
 ```text
 Vertical portrait 3:4 image, highest resolution available (will be downscaled to 768x1024).
@@ -220,8 +220,8 @@ Scene: Standing like a monument against a volcanic sky, ash falling, carved in h
 
 ### 10. 餘燼縱火祭司（`card_mini_ember_priest`）｜頭目｜寫實 【2D】
 
-> 存檔：`art_source/cards_raw/card_mini_ember_priest_v1.png`
-> 附圖：`art_source/ref3d/boss/mini_ember_priest_sheet_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mini_ember_priest_v1.png`
+> 附圖：`%EG_ART_SOURCE%/ref3d/boss/mini_ember_priest_sheet_v1.png`
 
 ```text
 Vertical portrait 3:4 image, highest resolution available (will be downscaled to 768x1024).
@@ -238,8 +238,8 @@ Scene: Raising both hands over a ritual fire circle, firelight reflecting on the
 
 ### 11. 焦土領主・厄斯克（`card_boss_esk`）｜災主｜寫實 【2D】
 
-> 存檔：`art_source/cards_raw/card_boss_esk_v1.png`
-> 附圖：`art_source/ref3d/boss/boss_esk_<part>_sheet_v1.png（三張都附）`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_boss_esk_v1.png`
+> 附圖：`%EG_ART_SOURCE%/ref3d/boss/boss_esk_<part>_sheet_v1.png（三張都附）`
 
 ```text
 Vertical portrait 3:4 image, highest resolution available (will be downscaled to 768x1024).
@@ -258,7 +258,7 @@ Scene: Holding the greatsword planted in burning ground, a field of fire and rui
 
 ### 12. 狂化侏儒礦工（`card_mob_dvergr_miner`）｜一般｜寫實 【2D】
 
-> 存檔：`art_source/cards_raw/card_mob_dvergr_miner_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mob_dvergr_miner_v1.png`
 > 附圖：該隻三視圖生好後附上（路徑見 `map02_nidavellir_deeps.md` 怪物表）。
 
 ```text
@@ -276,7 +276,7 @@ Scene: Charging out of a dark mine tunnel, the helmet lamp beam cutting through 
 
 ### 13. 熔渣甲蟲（`card_mob_slag_beetle`）｜一般｜北歐木刻版畫 【2D】
 
-> 存檔：`art_source/cards_raw/card_mob_slag_beetle_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mob_slag_beetle_v1.png`
 > 附圖：該隻三視圖生好後附上（路徑見 `map02_nidavellir_deeps.md` 怪物表）。
 
 ```text
@@ -294,7 +294,7 @@ Scene: Crawling over a pile of slag in a forge cave, carved in heavy woodcut lin
 
 ### 14. 火藥桶傀儡（`card_mob_keg_puppet`）｜一般｜Q 版搞笑 【2D】
 
-> 存檔：`art_source/cards_raw/card_mob_keg_puppet_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mob_keg_puppet_v1.png`
 > 附圖：該隻三視圖生好後附上（路徑見 `map02_nidavellir_deeps.md` 怪物表）。
 
 ```text
@@ -312,7 +312,7 @@ Scene: Waddling forward in panic while its own fuse sparks on its head, eyes spi
 
 ### 15. 鐵鏈抓捕手（`card_mob_chain_catcher`）｜一般｜驚悚 【2D】
 
-> 存檔：`art_source/cards_raw/card_mob_chain_catcher_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mob_chain_catcher_v1.png`
 > 附圖：該隻三視圖生好後附上（路徑見 `map02_nidavellir_deeps.md` 怪物表）。
 
 ```text
@@ -330,7 +330,7 @@ Scene: Standing at the end of a dark mine corridor, chains stretching toward the
 
 ### 16. 熔岩噴吐蟲（`card_mob_magma_spitter`）｜一般｜寫實 【2D】
 
-> 存檔：`art_source/cards_raw/card_mob_magma_spitter_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mob_magma_spitter_v1.png`
 > 附圖：該隻三視圖生好後附上（路徑見 `map02_nidavellir_deeps.md` 怪物表）。
 
 ```text
@@ -348,7 +348,7 @@ Scene: Rearing up with its throat sac glowing bright, about to spit a ball of ma
 
 ### 17. 廢鐵盾衛（`card_mob_scrap_guard`）｜一般｜北歐木刻版畫 【2D】
 
-> 存檔：`art_source/cards_raw/card_mob_scrap_guard_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mob_scrap_guard_v1.png`
 > 附圖：該隻三視圖生好後附上（路徑見 `map02_nidavellir_deeps.md` 怪物表）。
 
 ```text
@@ -366,7 +366,7 @@ Scene: Standing guard behind its tower shield in a forge hall, carved in heavy w
 
 ### 18. 熔爐監工（`card_mini_forge_warden`）｜頭目｜驚悚 【2D】
 
-> 存檔：`art_source/cards_raw/card_mini_forge_warden_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mini_forge_warden_v1.png`
 > 附圖：該隻三視圖生好後附上（路徑見 `map02_nidavellir_deeps.md` 怪物表）。
 
 ```text
@@ -384,7 +384,7 @@ Scene: Looming out of the forge smoke, the welding slit and the red-hot hammer t
 
 ### 19. 瘋狂爆破師（`card_mini_mad_sapper`）｜頭目｜Q 版搞笑 【2D】
 
-> 存檔：`art_source/cards_raw/card_mini_mad_sapper_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mini_mad_sapper_v1.png`
 > 附圖：該隻三視圖生好後附上（路徑見 `map02_nidavellir_deeps.md` 怪物表）。
 
 ```text
@@ -402,7 +402,7 @@ Scene: Cackling with a lit keg in each hand, hair singed into a frizzy afro, one
 
 ### 20. 熔岩鑽探機甲（`card_mini_magma_drill`）｜頭目｜寫實 【2D】
 
-> 存檔：`art_source/cards_raw/card_mini_magma_drill_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mini_magma_drill_v1.png`
 > 附圖：該隻三視圖生好後附上（路徑見 `map02_nidavellir_deeps.md` 怪物表）。
 
 ```text
@@ -420,7 +420,7 @@ Scene: Bursting through a cave wall, rock fragments flying, the drill bit white-
 
 ### 21. 失控礦車長（`card_mini_cartmaster`）｜頭目｜Q 版搞笑 【2D】
 
-> 存檔：`art_source/cards_raw/card_mini_cartmaster_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_mini_cartmaster_v1.png`
 > 附圖：該隻三視圖生好後附上（路徑見 `map02_nidavellir_deeps.md` 怪物表）。
 
 ```text
@@ -438,7 +438,7 @@ Scene: Speeding toward the viewer down the rails, beard flying, laughing wildly,
 
 ### 22. 赤鐵鍛造主・德瓦林執念（`card_boss_dvalinn_shade`）｜災主｜寫實 【2D】
 
-> 存檔：`art_source/cards_raw/card_boss_dvalinn_shade_v1.png`
+> 存檔：`%EG_ART_SOURCE%/cards_raw/card_boss_dvalinn_shade_v1.png`
 > 附圖：該隻三視圖生好後附上（路徑見 `map02_nidavellir_deeps.md` 怪物表）。
 
 ```text

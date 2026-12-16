@@ -54,7 +54,7 @@ flowchart TD
 | **S0 素材摘要** | AI | `story.md`（main 只讀）、`phase-06i-terrain-maps.md`、現有怪物與事件清單 | 盤點本圖地貌、危害、障礙物、探索機制與限制 | 寫入該圖 `.notes.md` 摘要章節 | 企劃更新時重跑 | — |
 | **S1 地圖設計** | AI | S0 摘要、`scene_design.schema.json` | 編輯 `recipes/scenes/<map_id>.json` → `tools/scene/expand_scatter.py` → `tools/scene/validate_design.py` → `tools/scene/render_topdown.py` | 設計 JSON、`.notes.md`、`.artifacts/scene/<map_id>/validation.{json,md}`、`topdown.png` | 改任何規則、分區、種子或手擺點即可重跑；固定種子可逐位元重現 | **G1** |
 | **S2 灰盒 3D** | AI | 通過 G1 的設計 JSON | `tools/blender/scene_greybox.py`（無頭 Eevee，SC-2 建立） | 地形灰盒 `.glb`、固定機位灰盒圖（俯視 1＋55° 各區×2 yaw＋低角度 2～3） | 調整機位或微調設計後可重跑 | 隨 S3 併審 |
-| **S3 參考圖** | AI 生成／使用者審 | 灰盒圖、風格提示詞 | 內建生圖代理：先出 2 張風格定調（選 1 作錨點），再帶「錨點＋灰盒底圖」生成各區疊畫 | `art_source/prompts/scenes/<map_id>.md`（進版控）、`art_source/ref3d/scenes/<map_id>/`（不進版控） | 單區退回時只重跑該區（帶同一張錨點圖） | **G2** |
+| **S3 參考圖** | AI 生成／使用者審 | 灰盒圖、風格提示詞 | 內建生圖代理：先出 2 張風格定調（選 1 作錨點），再帶「錨點＋灰盒底圖」生成各區疊畫 | `art_source/prompts/maps/`（進版控）、`%EG_ART_SOURCE%/concept/maps/`（不進版控） | 單區退回時只重跑該區（帶同一張錨點圖） | **G2** |
 | **S4 物件設定圖** | AI 生成／使用者審 | 通過 G2 的區域參考圖、設計 JSON `obstacle_kinds` | 帶對應區域參考圖生「單類多變體並排」設定圖＋地表材質樣本；編寫 `scene_bible.md` | 物件設定圖 6～8 張、地表材質樣本、`scene_bible.md` | 單類物件設定不符時只重出該類 | **G3** |
 | **S5a 來源分流** | AI／使用者核准 | 設定圖、`scene_bible.md`、既有 72 件庫 | 盤點既有庫、分流至 `existing_library`／`blender_procedural`／`tripo_multiview`／`cc0`，估算 Tripo 積分與下載大小 | `recipes/props/*.json` 草稿、來源與預算總表 | 更改單件來源路線即可更新 | **G4** |
 | **S5b 物件生產** | AI | 通過 G4 的物件配方與設定圖 | 逐類走 [Core_Prop_Pipeline.md](../prop/Core_Prop_Pipeline.md) 8 站（`normalize`→`conform_bake`→`export`→`qa_static`→`qa_godot`） | `assets/` GLB、每類 55°＋近拍＋邏輯外框驗收圖、`assets/LICENSES.csv` 登記 | 單件或單類物件失敗只重跑該物件 | **G5**（每批） |
@@ -81,7 +81,7 @@ flowchart TD
 
 1. **禁止指名任何現有遊戲、影視作品、IP 或畫家**（對齊 `CLAUDE.md`／`AGENTS.md` 原創性界線與 `tools/gates/forbidden_names.txt`）。
 2. 所有寫實北歐風格參考圖須標示「55° 俯視可讀性（可走地表與障礙物高對比）」、「無文字、無 UI、無浮水印」。
-3. 提示詞檔存於 `art_source/prompts/scenes/<map_id>.md`（進版控）；生成的參考圖與設定圖存於 `art_source/ref3d/scenes/<map_id>/`（由 `.gitignore` 排除，不進版控）。
+3. 提示詞檔存於 `art_source/prompts/maps/map<章>_<名稱>.md`（進版控）；生成的場景參考圖存於 `%EG_ART_SOURCE%/concept/maps/`，物件設定圖存於 `%EG_ART_SOURCE%/ref3d/prop/`、`env/`（不進版控）。
 4. **先審再下一步**：G1～G6 任一閘門未獲使用者明確同意前，不得自動進入下一站；任何 Tripo 扣點與外部 CC0 下載須先在 G4 列出明細與檔案大小供確認。
 
 ---

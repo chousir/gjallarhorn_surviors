@@ -8,7 +8,7 @@
 
 ## 風格定稿（2026-12-13）
 
-定稿展示圖：`ui_refs/ui_mockup_levelup_v3.jpg`（升級三選一，第 3 版）。建議也放一份到專案的 `art_source/mockups/levelup_v3.jpg`，和之前的展示圖放一起。這張只當版面與材質的參考，不進遊戲。
+定稿展示圖：`ui_refs/ui_mockup_levelup_v3.jpg`（升級三選一，第 3 版）。建議也放一份到專案的 `%EG_ART_SOURCE%/mockups/levelup_v3.jpg`，和之前的展示圖放一起。這張只當版面與材質的參考，不進遊戲。
 
 | 元件 | 定稿樣式 |
 | --- | --- |
@@ -61,7 +61,7 @@ Light from the top left, tactile realistic materials. Clear hierarchy: the dark 
 
 ## 檔案存放位置
 
-原始圖放 `art_source/ui_raw/<ID>_v1.png`；切好的零件放 `assets/ui/<ID>*.png`（一張圖切出多個零件的，名稱在各段寫）。下面的 ID 是【提案】，你同意後在 `02-naming.md` 登記。
+原始圖放 `%EG_ART_SOURCE%/ui_raw/<ID>_v1.png`；切好的零件放 `assets/ui/<ID>*.png`（一張圖切出多個零件的，名稱在各段寫）。下面的 ID 是【提案】，你同意後在 `02-naming.md` 登記。
 
 | # | 類別 | 內容 | ID | 比例 | 背景 |
 | --- | --- | --- | --- | --- | --- |

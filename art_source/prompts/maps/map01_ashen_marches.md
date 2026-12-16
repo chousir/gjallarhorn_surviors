@@ -24,10 +24,10 @@
 
 | 圖 | 用途 | 視角 | 存放路徑 |
 | --- | --- | --- | --- |
-| **1-1. 手繪地圖（已完成）** | 搭場景的版面依據 | 正上方 90° 俯視 | `art_source/concept/maps/map_ashen_marches_map_v1.png`（現有的 `map_ashen_marches.jpeg` 就是 v1，重生才存 v2） |
-| **場景 01～08** | 擺放參考 | 遊戲鏡頭 55° 斜俯視 | `art_source/concept/maps/ashen_scene_<編號>_<區域>_v1.png` |
+| **1-1. 手繪地圖（已完成）** | 搭場景的版面依據 | 正上方 90° 俯視 | `%EG_ART_SOURCE%/concept/maps/map_ashen_marches_map_v1.png`（現有的 `map_ashen_marches.jpeg` 就是 v1，重生才存 v2） |
+| **場景 01～08** | 擺放參考 | 遊戲鏡頭 55° 斜俯視 | `%EG_ART_SOURCE%/concept/maps/ashen_scene_<編號>_<區域>_v1.png` |
 
-> `art_source/concept/` 是新資料夾（和主城的 `art_source/concept/hub/` 同一層），請一併補進 `08-asset-pipeline.md` 第 7 節的目錄表。
+> `%EG_ART_SOURCE%/concept/maps/` 和主城的 `%EG_ART_SOURCE%/concept/hub/` 同一層；目錄表在 `08-asset-pipeline.md` 第 7 節。
 
 ### 方位與座標
 
@@ -275,19 +275,19 @@ Mood: cold, quiet and gloomy; pale straw and ash grey against dark trunks.
 
 | 段 | 名稱 | ID【提案】 | `category` | 預算（面／貼圖） | 參考圖放置路徑 |
 | --- | --- | --- | --- | --- | --- |
-| B-1 | 硫磺燃氣裂口（三態） | `prop_sulfur_vent` | `interactable` | 3k～6k／1K | `art_source/ref3d/prop/prop_sulfur_vent_sheet_v1.png`、`_states_v1.png` |
-| B-2 | 廢棄火藥桶（三態） | `prop_powder_keg` | `interactable` | 3k～6k／1K | `art_source/ref3d/prop/prop_powder_keg_sheet_v1.png`、`_states_v1.png` |
-| C-1 | 焦黑補給木箱、裂開的軍糧桶 | `prop_charred_crate`、`prop_ration_barrel` | `breakable` | 各 1k～2k／512 | `art_source/ref3d/prop/prop_ashen_breakables_sheet_v1.png` |
-| D-1 | 農舍殘牆模組（直段、轉角、斷口、碎石堆） | `kit_farm_ruin_*` | `support` | 每件 1k～3k／1K 或 Tile | `art_source/ref3d/prop/kit_farm_ruin_sheet_v1.png` |
-| D-2 | 燒焦尖木樁柵、焦木樑堆 | `prop_burnt_palisade`、`prop_charred_beams` | `support` | 每件 1k～3k／1K | `art_source/ref3d/prop/prop_burnt_palisade_sheet_v1.png` |
-| E-1 | 石井 | `prop_stone_well` | `support` | 3k～6k／1K | `art_source/ref3d/prop/prop_stone_well_sheet_v1.png` |
-| E-2 | 殘破路標、田邊木柵欄、枯麥叢 | `prop_broken_signpost`、`prop_field_fence`、`prop_dead_wheat` | `support` | 每件 0.5k～2k／512 | `art_source/ref3d/prop/prop_ashen_village_sheet_v1.png` |
-| E-3 | 小墓碑 ×3 款 | `prop_gravestone_a～c` | `support` | 每款 0.5k～1.5k／512 | `art_source/ref3d/prop/prop_gravestone_sheet_v1.png` |
-| E-4 | 大墓碑、符文立石 | `prop_grave_monument`、`prop_rune_stone` | `support` | 各 2k～4k／1K | `art_source/ref3d/prop/prop_grave_monument_sheet_v1.png` |
-| F-0 | 枯木（針葉、闊葉、白樺） | `env_dead_pine`、`env_dead_oak`、`env_dead_birch` | CC0 優先 | 各 3k～6k／1K | `art_source/ref3d/env/env_dead_<種類>_sheet_v1.png` |
-| F-0 | 倒木、樹樁 | `env_fallen_log`、`env_tree_stump` | CC0 優先 | 各 1k～2k／512 | `art_source/ref3d/env/env_log_stump_sheet_v1.png` |
-| F-0 | 巨石 ×3 款、邊緣岩塊 | `env_boulder_a～c`、`env_edge_rock` | CC0 優先 | 各 1k～3k／1K | `art_source/ref3d/env/env_boulder_sheet_v1.png`、`env_edge_rock_sheet_v1.png` |
-| F-1 | 火山灰泥窪貼花 | `decal_ash_puddle` | 貼圖 | 2K | `art_source/ref3d/env/decal_ash_puddle_v1.png` |
+| B-1 | 硫磺燃氣裂口（三態） | `prop_sulfur_vent` | `interactable` | 3k～6k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_sulfur_vent_sheet_v1.png`、`_states_v1.png` |
+| B-2 | 廢棄火藥桶（三態） | `prop_powder_keg` | `interactable` | 3k～6k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_powder_keg_sheet_v1.png`、`_states_v1.png` |
+| C-1 | 焦黑補給木箱、裂開的軍糧桶 | `prop_charred_crate`、`prop_ration_barrel` | `breakable` | 各 1k～2k／512 | `%EG_ART_SOURCE%/ref3d/prop/prop_ashen_breakables_sheet_v1.png` |
+| D-1 | 農舍殘牆模組（直段、轉角、斷口、碎石堆） | `kit_farm_ruin_*` | `support` | 每件 1k～3k／1K 或 Tile | `%EG_ART_SOURCE%/ref3d/prop/kit_farm_ruin_sheet_v1.png` |
+| D-2 | 燒焦尖木樁柵、焦木樑堆 | `prop_burnt_palisade`、`prop_charred_beams` | `support` | 每件 1k～3k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_burnt_palisade_sheet_v1.png` |
+| E-1 | 石井 | `prop_stone_well` | `support` | 3k～6k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_stone_well_sheet_v1.png` |
+| E-2 | 殘破路標、田邊木柵欄、枯麥叢 | `prop_broken_signpost`、`prop_field_fence`、`prop_dead_wheat` | `support` | 每件 0.5k～2k／512 | `%EG_ART_SOURCE%/ref3d/prop/prop_ashen_village_sheet_v1.png` |
+| E-3 | 小墓碑 ×3 款 | `prop_gravestone_a～c` | `support` | 每款 0.5k～1.5k／512 | `%EG_ART_SOURCE%/ref3d/prop/prop_gravestone_sheet_v1.png` |
+| E-4 | 大墓碑、符文立石 | `prop_grave_monument`、`prop_rune_stone` | `support` | 各 2k～4k／1K | `%EG_ART_SOURCE%/ref3d/prop/prop_grave_monument_sheet_v1.png` |
+| F-0 | 枯木（針葉、闊葉、白樺） | `env_dead_pine`、`env_dead_oak`、`env_dead_birch` | CC0 優先 | 各 3k～6k／1K | `%EG_ART_SOURCE%/ref3d/env/env_dead_<種類>_sheet_v1.png` |
+| F-0 | 倒木、樹樁 | `env_fallen_log`、`env_tree_stump` | CC0 優先 | 各 1k～2k／512 | `%EG_ART_SOURCE%/ref3d/env/env_log_stump_sheet_v1.png` |
+| F-0 | 巨石 ×3 款、邊緣岩塊 | `env_boulder_a～c`、`env_edge_rock` | CC0 優先 | 各 1k～3k／1K | `%EG_ART_SOURCE%/ref3d/env/env_boulder_sheet_v1.png`、`env_edge_rock_sheet_v1.png` |
+| F-1 | 火山灰泥窪貼花 | `decal_ash_puddle` | 貼圖 | 2K | `%EG_ART_SOURCE%/ref3d/env/decal_ash_puddle_v1.png` |
 | 下載庫 | 火藥桶、木箱可先拿木桶 20、木箱 10 改焦黑貼圖 | — | — | — | — |
 
 > ID 都是【提案】，定案後請登記到 `02-naming.md`。`env_` 是新前綴（場景環境物），和 `prop_` 分開方便換 CC0 來源。
@@ -477,7 +477,7 @@ Subject:
 
 #### F-0a. 針葉枯樹（`env_dead_pine`） 【CC0，找不到才用備案圖】
 
-> 存至：`art_source/ref3d/env/env_dead_pine_sheet_v1.png`。
+> 存至：`%EG_ART_SOURCE%/ref3d/env/env_dead_pine_sheet_v1.png`。
 
 ```text
 Reference sheet for 3D modeling. One single tree shown exactly three times in a row, from left to right:
@@ -498,7 +498,7 @@ Design details:
 
 #### F-0b. 闊葉枯樹（`env_dead_oak`） 【CC0，找不到才用備案圖】
 
-> 存至：`art_source/ref3d/env/env_dead_oak_sheet_v1.png`。
+> 存至：`%EG_ART_SOURCE%/ref3d/env/env_dead_oak_sheet_v1.png`。
 
 ```text
 Reference sheet for 3D modeling. One single tree shown exactly three times in a row, from left to right:
@@ -519,7 +519,7 @@ Design details:
 
 #### F-0c. 枯白樺（`env_dead_birch`） 【CC0，找不到才用備案圖】
 
-> 存至：`art_source/ref3d/env/env_dead_birch_sheet_v1.png`。
+> 存至：`%EG_ART_SOURCE%/ref3d/env/env_dead_birch_sheet_v1.png`。
 
 ```text
 Reference sheet for 3D modeling. One single tree shown exactly three times in a row, from left to right:
@@ -542,7 +542,7 @@ Design details:
 
 > **樹樁**先用下載庫 27 焦黑樹樁；**倒木**找 CC0。都不合用才生下面這張。
 
-> 存至：`art_source/ref3d/env/env_log_stump_sheet_v1.png`。
+> 存至：`%EG_ART_SOURCE%/ref3d/env/env_log_stump_sheet_v1.png`。
 
 ```text
 Reference sheet for 3D modeling. Two separate objects side by side on the same sheet: on the left a fallen log, on the right a tree stump. Each object shown three times (FRONT, SIDE, BACK), upright, same scale for all views, same ground line, orthographic look.
@@ -560,7 +560,7 @@ Objects:
 
 #### F-0e. 巨石 ×3 款 【CC0，找不到才用備案圖】
 
-> 存至：`art_source/ref3d/env/env_boulder_sheet_v1.png`。
+> 存至：`%EG_ART_SOURCE%/ref3d/env/env_boulder_sheet_v1.png`。
 
 ```text
 Reference sheet for 3D modeling. Three separate boulders side by side on the same sheet. Each object shown three times (FRONT, SIDE, BACK), upright, same scale for all views, same ground line, orthographic look.
@@ -579,7 +579,7 @@ Objects:
 
 #### F-0f. 邊緣岩塊 【CC0，找不到才用備案圖】
 
-> 存至：`art_source/ref3d/env/env_edge_rock_sheet_v1.png`。沿地圖邊界排成圖上的岩脊，可重複接續。
+> 存至：`%EG_ART_SOURCE%/ref3d/env/env_edge_rock_sheet_v1.png`。沿地圖邊界排成圖上的岩脊，可重複接續。
 
 ```text
 Reference sheet for 3D modeling. One single object shown exactly three times in a row, from left to right:
@@ -599,7 +599,7 @@ Design details:
 
 #### F-1. 火山灰泥窪貼花（`decal_ash_puddle`） 【2D 貼圖】
 
-> 存至：`art_source/ref3d/env/decal_ash_puddle_v1.png`。正方形俯視貼圖，做成地面 Decal；水面反光與霧由 Shader 做。顏色接近資料裡的 `2b3540`。
+> 存至：`%EG_ART_SOURCE%/ref3d/env/decal_ash_puddle_v1.png`。正方形俯視貼圖，做成地面 Decal；水面反光與霧由 Shader 做。顏色接近資料裡的 `2b3540`。
 
 ```text
 Top-down texture for a game ground decal. Square 1:1 image, highest resolution available. Orthographic 90-degree view from directly above, no perspective, flat even lighting, no shadows, no text, no watermark.
@@ -616,7 +616,7 @@ Design details:
 
 ## 第三部　怪物 【Tripo（武器件走 Blender＋參考圖）】
 
-> **來源**：專案的 `art_source/prompts/monsters/map01_ashen_marches.md`（`phase07-scene` 分支，2026-12-06），提示詞原文照搬，另外改了兩處：ID 與檔名換成 main 的 `data/world/maps/map_ashen_marches.json`、`monster.md` 用的 ID（原檔還是 12-05 換名單前的 ID），對照表加上 `monster.md` 的骨架欄。
+> **來源**：專案的 `art_source/prompts/monsters/map01_ashen_marches.md`（2026-12-06 的舊版），提示詞原文照搬，另外改了兩處：ID 與檔名換成 main 的 `data/world/maps/map_ashen_marches.json`、`monster.md` 用的 ID（原檔還是 12-05 換名單前的 ID），對照表加上 `monster.md` 的骨架欄。
 
 > **2026-12-11 照 main 的 `monster.md` 改過的（標題有註明）**：
 >
@@ -662,17 +662,17 @@ Design details:
 
 | 類別 | 怪物名稱（`story.md`） | ID（main） | 體型分流 | 骨架（`monster.md`） | 預算（面／貼圖） | 參考圖放置路徑 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 小怪 1（已完成） | **灰燼屍鬼** | `mob_draugr` | `humanoid`（VAT） | `SK_HUM_L` | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_draugr_sheet_v1.jpg` *(已有現成圖)* |
-| 小怪 2（已完成） | **焦骨獵犬** | `mob_cinder_hound` | `quadruped_arachnid`（VAT） | `SK_QUAD` | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_cinder_hound_sheet_v1.png` |
-| 小怪 3（已完成） | **餘燼投擲者** | `mob_ember_thrower` | `humanoid`（VAT） | `SK_HUM_C` | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_ember_thrower_sheet_v1.png` |
-| 小怪 4（已完成） | **焦木行者** | `mob_charwood_walker` | `humanoid`（VAT，巨型） | `SK_GIANT` | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_charwood_walker_sheet_v1.png` |
-| 小怪 5（已完成） | **灰泥爬行者** | `mob_mud_crawler` | `quadruped_arachnid`（VAT，八足） | `SK_CRAWL` | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_mud_crawler_sheet_v1.png` |
-| 小怪 6（已完成） | **焦翅渡鴉** | `mob_raven` | `winged`（VAT） | `SK_FLY` | 2.5k～3.5k／1K | `art_source/ref3d/mob/mob_raven_sheet_v1.png` |
-| 頭目 1（已完成） | **焚村戰鬼** | `mini_pyre_ravager` | `boss`（`humanoid` 骨架） | `SK_HUM_H` | 25k～40k／2K | `art_source/ref3d/boss/mini_pyre_ravager_sheet_v1.png`、`_axe_sheet_v1.png` |
-| 頭目 2（已完成） | **灰霧獵殺者** | `mini_fog_stalker` | `boss`（迅捷掠食者骨架） | `SK_HUM_L` | 25k～40k／2K | `art_source/ref3d/boss/mini_fog_stalker_sheet_v1.png`、`_blade_sheet_v1.png` |
-| 頭目 3（已完成） | **火山灰巨像** | `mini_ash_colossus` | `boss`（巨像剛體骨架） | `SK_GIANT` | 25k～40k／2K | `art_source/ref3d/boss/mini_ash_colossus_sheet_v1.png` |
-| 頭目 4（已完成） | **餘燼縱火祭司** | `mini_ember_priest` | `boss`（`humanoid` 骨架） | `SK_HUM_C` | 25k～40k／2K | `art_source/ref3d/boss/mini_ember_priest_sheet_v1.png`、`_staff_sheet_v1.png` |
-| 災主 1（已完成） | **焦土領主・厄斯克** | `boss_esk` | `boss` + `is_multipart_boss`（**分件組裝**） | `SK_GIANT` | 30k～45k／2K | `art_source/ref3d/boss/boss_esk_<part>_sheet_v1.png` |
+| 小怪 1（已完成） | **灰燼屍鬼** | `mob_draugr` | `humanoid`（VAT） | `SK_HUM_L` | 2.5k～3.5k／1K | `%EG_ART_SOURCE%/ref3d/mob/mob_draugr_sheet_v1.jpg` *(已有現成圖)* |
+| 小怪 2（已完成） | **焦骨獵犬** | `mob_cinder_hound` | `quadruped_arachnid`（VAT） | `SK_QUAD` | 2.5k～3.5k／1K | `%EG_ART_SOURCE%/ref3d/mob/mob_cinder_hound_sheet_v1.png` |
+| 小怪 3（已完成） | **餘燼投擲者** | `mob_ember_thrower` | `humanoid`（VAT） | `SK_HUM_C` | 2.5k～3.5k／1K | `%EG_ART_SOURCE%/ref3d/mob/mob_ember_thrower_sheet_v1.png` |
+| 小怪 4（已完成） | **焦木行者** | `mob_charwood_walker` | `humanoid`（VAT，巨型） | `SK_GIANT` | 2.5k～3.5k／1K | `%EG_ART_SOURCE%/ref3d/mob/mob_charwood_walker_sheet_v1.png` |
+| 小怪 5（已完成） | **灰泥爬行者** | `mob_mud_crawler` | `quadruped_arachnid`（VAT，八足） | `SK_CRAWL` | 2.5k～3.5k／1K | `%EG_ART_SOURCE%/ref3d/mob/mob_mud_crawler_sheet_v1.png` |
+| 小怪 6（已完成） | **焦翅渡鴉** | `mob_raven` | `winged`（VAT） | `SK_FLY` | 2.5k～3.5k／1K | `%EG_ART_SOURCE%/ref3d/mob/mob_raven_sheet_v1.png` |
+| 頭目 1（已完成） | **焚村戰鬼** | `mini_pyre_ravager` | `boss`（`humanoid` 骨架） | `SK_HUM_H` | 25k～40k／2K | `%EG_ART_SOURCE%/ref3d/boss/mini_pyre_ravager_sheet_v1.png`、`_axe_sheet_v1.png` |
+| 頭目 2（已完成） | **灰霧獵殺者** | `mini_fog_stalker` | `boss`（迅捷掠食者骨架） | `SK_HUM_L` | 25k～40k／2K | `%EG_ART_SOURCE%/ref3d/boss/mini_fog_stalker_sheet_v1.png`、`_blade_sheet_v1.png` |
+| 頭目 3（已完成） | **火山灰巨像** | `mini_ash_colossus` | `boss`（巨像剛體骨架） | `SK_GIANT` | 25k～40k／2K | `%EG_ART_SOURCE%/ref3d/boss/mini_ash_colossus_sheet_v1.png` |
+| 頭目 4（已完成） | **餘燼縱火祭司** | `mini_ember_priest` | `boss`（`humanoid` 骨架） | `SK_HUM_C` | 25k～40k／2K | `%EG_ART_SOURCE%/ref3d/boss/mini_ember_priest_sheet_v1.png`、`_staff_sheet_v1.png` |
+| 災主 1（已完成） | **焦土領主・厄斯克** | `boss_esk` | `boss` + `is_multipart_boss`（**分件組裝**） | `SK_GIANT` | 30k～45k／2K | `%EG_ART_SOURCE%/ref3d/boss/boss_esk_<part>_sheet_v1.png` |
 
 ---
 
@@ -682,7 +682,7 @@ Design details:
 
 > **（已完成）** 模型 `mob_draugr`（試作怪，2026-12-06 完成，VAT 管線 v2.1）。參考圖 `mob_draugr_sheet_v1.jpg`。下面的 prompt 只在要重畫時用。
 
-> 已有合格三視圖 `art_source/ref3d/mob/mob_draugr_sheet_v1.jpg`；僅在需要重新繪製更強火山灰燼燒灼感時才使用以下升級版 Prompt。
+> 已有合格三視圖 `%EG_ART_SOURCE%/ref3d/mob/mob_draugr_sheet_v1.jpg`；僅在需要重新繪製更強火山灰燼燒灼感時才使用以下升級版 Prompt。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -706,7 +706,7 @@ Design details:
 
 > **（已完成）** 模型 `mob_cinder_hound`（2026-12-07 完成，四足自動綁骨）。
 
-> 存至：`art_source/ref3d/mob/mob_cinder_hound_sheet_v1.png`（四足清楚分開立姿，方便 Tripo `quadruped` 綁骨與 `video2rig` 首幀）。
+> 存至：`%EG_ART_SOURCE%/ref3d/mob/mob_cinder_hound_sheet_v1.png`（四足清楚分開立姿，方便 Tripo `quadruped` 綁骨與 `video2rig` 首幀）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -730,7 +730,7 @@ Design details:
 
 > **（已完成）** 模型 `mob_ember_thrower`（2026-12-07 完成）。
 
-> 存至：`art_source/ref3d/mob/mob_ember_thrower_sheet_v1.png`（A-Pose 空手，投擲火石由投射物系統產生）。
+> 存至：`%EG_ART_SOURCE%/ref3d/mob/mob_ember_thrower_sheet_v1.png`（A-Pose 空手，投擲火石由投射物系統產生）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -754,7 +754,7 @@ Design details:
 
 > **（已完成）** 模型 `mob_charwood_walker`（2026-12-07 完成，人形 VAT；體型照 `data/monsters` 的高度 3.0 m 縮放）。這隻是照專案 12-06 的舊提示詞做的；這段是 12-11 照 `monster.md` 改的新版，要照新版重做才生。
 
-> 存至：`art_source/ref3d/mob/mob_charwood_walker_sheet_v1.png`。高 3.0 m、極寬壯；A-Pose 空手，拳頭要大（舉拳砸地的招式）。枝幹全部做粗，避免細枝。
+> 存至：`%EG_ART_SOURCE%/ref3d/mob/mob_charwood_walker_sheet_v1.png`。高 3.0 m、極寬壯；A-Pose 空手，拳頭要大（舉拳砸地的招式）。枝幹全部做粗，避免細枝。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -779,7 +779,7 @@ Design details:
 
 > **（已完成）** 模型 `mob_mud_crawler`（2026-12-07 完成）。這隻照舊提示詞做成無腳泥怪（`floating_slime`），和這段 12-11 的八足爬蟲新版不同；要照新版重做才生。
 
-> 存至：`art_source/ref3d/mob/mob_mud_crawler_sheet_v1.png`。高 0.7 m、長 1.5 m；八隻腳清楚分開、貼地站，方便綁骨。死亡時腹部炸開是特效，模型做鼓脹的腹部即可。
+> 存至：`%EG_ART_SOURCE%/ref3d/mob/mob_mud_crawler_sheet_v1.png`。高 0.7 m、長 1.5 m；八隻腳清楚分開、貼地站，方便綁骨。死亡時腹部炸開是特效，模型做鼓脹的腹部即可。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -804,7 +804,7 @@ Design details:
 
 > **（已完成）** 模型 `mob_raven`（2026-12-07 完成，飛禽 VAT）。
 
-> 存至：`art_source/ref3d/mob/mob_raven_sheet_v1.png`（雙翼平展與身體分離，方便 Tripo `bird` 綁骨與免費飛行動畫）。
+> 存至：`%EG_ART_SOURCE%/ref3d/mob/mob_raven_sheet_v1.png`（雙翼平展與身體分離，方便 Tripo `bird` 綁骨與免費飛行動畫）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -829,7 +829,7 @@ Design details:
 
 > **（已完成）** 模型 `mini_pyre_ravager`（2026-12-07 完成，頭目骨架管線）。照舊提示詞做、空手，沒有另做巨斧；這段是 12-11 新版，要照新版重做才生。7-1 巨斧還沒做。
 
-> 存至：`art_source/ref3d/boss/mini_pyre_ravager_sheet_v1.png`。高 3.8 m、魁梧重裝；A-Pose 空手，3.5 m 燃焰巨戰斧另做（7-1），掛 `socket_hand_r`。
+> 存至：`%EG_ART_SOURCE%/ref3d/boss/mini_pyre_ravager_sheet_v1.png`。高 3.8 m、魁梧重裝；A-Pose 空手，3.5 m 燃焰巨戰斧另做（7-1），掛 `socket_hand_r`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -852,7 +852,7 @@ Design details:
 
 > 武器是分開的硬物，交 AGY 在 Blender 建（Tripo 做不好直線刃口），再掛到頭目的手部插槽。
 
-> 存至：`art_source/ref3d/boss/mini_pyre_ravager_axe_sheet_v1.png`。全長 3.5 m，原點在握把中央，掛 `socket_hand_r`；火焰用粒子。
+> 存至：`%EG_ART_SOURCE%/ref3d/boss/mini_pyre_ravager_axe_sheet_v1.png`。全長 3.5 m，原點在握把中央，掛 `socket_hand_r`；火焰用粒子。
 
 ```text
 Reference sheet for 3D modeling. One single two-handed weapon shown three times in a row, from left to right:
@@ -876,7 +876,7 @@ Design details:
 
 > **（已完成）** 模型 `mini_fog_stalker`（2026-12-08 完成）。照舊提示詞做；這段是 12-11 新版，要照新版重做才生。8-1 彎刀還沒做。
 
-> 存至：`art_source/ref3d/boss/mini_fog_stalker_sheet_v1.png`。高 3.4 m、極度修長；A-Pose 空手，2 m 鋸齒彎刀另做一把（8-1），左右手共用、反握。斗篷做成實心分片，飄動用骨架。
+> 存至：`%EG_ART_SOURCE%/ref3d/boss/mini_fog_stalker_sheet_v1.png`。高 3.4 m、極度修長；A-Pose 空手，2 m 鋸齒彎刀另做一把（8-1），左右手共用、反握。斗篷做成實心分片，飄動用骨架。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -896,7 +896,7 @@ Design details:
 
 ##### 8-1. 鋸齒彎刀（`mini_fog_stalker_blade_sheet_v1.png`） 【Blender＋參考圖】
 
-> 存至：`art_source/ref3d/boss/mini_fog_stalker_blade_sheet_v1.png`。全長 2 m，只做一把，另一手鏡像；原點在握把中央，反握掛 `socket_hand_r`、`socket_hand_l`。
+> 存至：`%EG_ART_SOURCE%/ref3d/boss/mini_fog_stalker_blade_sheet_v1.png`。全長 2 m，只做一把，另一手鏡像；原點在握把中央，反握掛 `socket_hand_r`、`socket_hand_l`。
 
 ```text
 Reference sheet for 3D modeling. One single weapon shown three times in a row, from left to right:
@@ -920,7 +920,7 @@ Design details:
 
 > **（已完成）** 模型 `mini_ash_colossus`（2026-12-08 完成，5.2 m，直立長臂巨像綁骨）。高度已和這段新版一致，外觀是否要照新版重做由你決定。
 
-> 存至：`art_source/ref3d/boss/mini_ash_colossus_sheet_v1.png`。高 5.2 m、壓迫感巨岩體；胸口的熔爐核心要大，招式是從胸口掏熔渣。
+> 存至：`%EG_ART_SOURCE%/ref3d/boss/mini_ash_colossus_sheet_v1.png`。高 5.2 m、壓迫感巨岩體；胸口的熔爐核心要大，招式是從胸口掏熔渣。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -944,7 +944,7 @@ Design details:
 
 > **（已完成）** 模型 `mini_ember_priest`（2026-12-08 完成，長袍權重穩定；體型照 `data/monsters` 的高度 3.5 m 縮放）。照舊提示詞做；這段是 12-11 新版，要照新版重做才生。10-1 長杖還沒做。
 
-> 存至：`art_source/ref3d/boss/mini_ember_priest_sheet_v1.png`。高 3.5 m、懸浮高挑；鹿角骨冠的火焰用粒子，模型只做發光的冠緣。枯骨長杖另做（10-1），掛 `socket_hand_r`。
+> 存至：`%EG_ART_SOURCE%/ref3d/boss/mini_ember_priest_sheet_v1.png`。高 3.5 m、懸浮高挑；鹿角骨冠的火焰用粒子，模型只做發光的冠緣。枯骨長杖另做（10-1），掛 `socket_hand_r`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -964,7 +964,7 @@ Design details:
 
 ##### 10-1. 枯骨長杖（`mini_ember_priest_staff_sheet_v1.png`） 【Blender＋參考圖】
 
-> 存至：`art_source/ref3d/boss/mini_ember_priest_staff_sheet_v1.png`。約 3 m；頂端的旋繞火球是特效，模型只做托住火球的骨籠。
+> 存至：`%EG_ART_SOURCE%/ref3d/boss/mini_ember_priest_staff_sheet_v1.png`。約 3 m；頂端的旋繞火球是特效，模型只做托住火球的骨籠。
 
 ```text
 Reference sheet for 3D modeling. One single staff shown three times in a row, from left to right:
@@ -992,9 +992,9 @@ Design details:
 
 > **災主背景**：盤踞於灰燼邊疆盡頭、守護第 1 頁【盧恩殘頁】與【裂紋號角拓片】的焦土惡魔領主。`monster.md`：高 5.2 m（近玩家 3 倍高），頭戴熔鐵王冠、披裂焰黑甲，拖持 6.0 m 焦黑熔岩大劍，劍尖拖地刮出火花。
 > **分部件組裝**：3 個部件各自生成三視圖 → Blender 對齊 → 綁到同一骨架：
-> 1. **主軀體與裂焰黑甲**（`art_source/ref3d/boss/boss_esk_body_sheet_v1.png`）
-> 2. **熔鐵王冠與巨型肩甲**（`art_source/ref3d/boss/boss_esk_crown_pauldrons_sheet_v1.png`，上傳主軀體圖當比例參考）
-> 3. **焦黑熔岩大劍**（`art_source/ref3d/boss/boss_esk_weapon_sheet_v1.png`，掛 `socket_hand_r`）
+> 1. **主軀體與裂焰黑甲**（`%EG_ART_SOURCE%/ref3d/boss/boss_esk_body_sheet_v1.png`）
+> 2. **熔鐵王冠與巨型肩甲**（`%EG_ART_SOURCE%/ref3d/boss/boss_esk_crown_pauldrons_sheet_v1.png`，上傳主軀體圖當比例參考）
+> 3. **焦黑熔岩大劍**（`%EG_ART_SOURCE%/ref3d/boss/boss_esk_weapon_sheet_v1.png`，掛 `socket_hand_r`）
 
 ##### 部件 11-A：主軀體與裂焰黑甲（`boss_esk_body_sheet_v1.png`） 【Tripo】（已完成）
 
@@ -1041,7 +1041,7 @@ Design details:
 
 > **（已完成）** 已做成災主的巨劍件（`weapon` greatsword，掛右手；舊稿「焦土裂界巨劍」，Tripo 做）。新版 6.0 m 熔岩大劍要另做時，照這段走 Blender＋參考圖。
 
-> 存至：`art_source/ref3d/boss/boss_esk_weapon_sheet_v1.png`。全長 6.0 m（比持有者還高），原點在握把中央，掛 `socket_hand_r`；劍尖拖地的火花用粒子。
+> 存至：`%EG_ART_SOURCE%/ref3d/boss/boss_esk_weapon_sheet_v1.png`。全長 6.0 m（比持有者還高），原點在握把中央，掛 `socket_hand_r`；劍尖拖地的火花用粒子。
 
 ```text
 Reference sheet for 3D modeling. One single weapon shown three times in a row, from left to right:

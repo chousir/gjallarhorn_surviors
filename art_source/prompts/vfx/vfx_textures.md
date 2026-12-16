@@ -10,8 +10,8 @@
 
 | 類型 | 工具 | 規格 | 存放 |
 | --- | --- | --- | --- |
-| 貼圖（17 張） | Gemini（Nano Banana 3） | 純黑底白色灰階，1:1 或 21:9，最高解析度 | `art_source/vfx/inbox/<id>.png` |
-| 序列幀影片（9 段） | Gemini（Veo） | 黑底、黑白畫面、固定鏡頭 | `art_source/vfx/video/<id>.mp4` |
+| 貼圖（17 張） | Gemini（Nano Banana 3） | 純黑底白色灰階，1:1 或 21:9，最高解析度 | `%EG_ART_SOURCE%/vfx/inbox/<id>.png` |
+| 序列幀影片（9 段） | Gemini（Veo） | 黑底、黑白畫面、固定鏡頭 | `%EG_ART_SOURCE%/vfx/video/<id>.mp4` |
 
 - **全部灰階**：顏色由遊戲的 shader 上，所以同一張霜痕可以給玩家用冰青、給怪物用灰紫；同一段火焰可以給玩家用金橙、給怪物用暗紅。
 - **不用透明背景**：黑色就是透明，Claude Code 會把亮度轉成透明度，所以一般 Gemini 就能生，不用去 Flow。

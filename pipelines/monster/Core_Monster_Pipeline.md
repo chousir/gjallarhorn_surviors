@@ -43,10 +43,10 @@
 | --- | --- | --- |
 | 怪物配方檔 | `recipes/monsters/<monster_id>.json` | 含 `profile`、`source`、`conform`、`skeleton`、`animations`、`vat`、`export`（由 `tools/pipeline/recipe.py` 驗證） |
 | 怪物參考圖 Prompt | `art_source/prompts/monsters/<map_id>.md` | 依地圖分檔（如 `map01_ashen_marches.md`），對應 `LICENSES.csv` `prompt_file` |
-| 一般小怪參考圖 | `art_source/ref3d/mob/<monster_id>_sheet_v<N>.png`（或 `.jpg`） | 對稱 1 張 16:9 三視圖（前／左／背） |
-| 頭目／災主參考圖 | `art_source/ref3d/boss/<boss_id>_sheet_v<N>.png` | 不對稱四視角拆兩張：`*_sheet_fb_v<N>`、`*_sheet_lr_v<N>`；分件災主加部件後綴（如 `_body`、`_armor`、`_weapon`） |
-| Tripo 原始高模 | `art_source/tripo_raw/<monster_id>/v<N>/model.glb` | 附 `request.json` 進版控；高模 `.glb` 不進版控 |
-| `video2rig` 首幀與影片 | `art_source/monster_videos/<monster_id>/first_frames/<action>.png`<br>`art_source/monster_videos/<monster_id>/<action>.mp4` | 放在受 `.gdignore` 保護的 `art_source/`，**禁止放進 `assets/`** |
+| 一般小怪參考圖 | `%EG_ART_SOURCE%/ref3d/mob/<monster_id>_sheet_v<N>.png`（或 `.jpg`） | 對稱 1 張 16:9 三視圖（前／左／背） |
+| 頭目／災主參考圖 | `%EG_ART_SOURCE%/ref3d/boss/<boss_id>_sheet_v<N>.png` | 不對稱四視角拆兩張：`*_sheet_fb_v<N>`、`*_sheet_lr_v<N>`；分件災主加部件後綴（如 `_body`、`_armor`、`_weapon`） |
+| Tripo 原始高模 | `%EG_ART_SOURCE%/tripo_raw/<monster_id>/v<N>/model.glb` | 高模不進版控；同一份 `request.json` 另放 `art_source/tripo_raw/<monster_id>/v<N>/` 進版控 |
+| `video2rig` 首幀與影片 | `%EG_ART_SOURCE%/monster_videos/<monster_id>/first_frames/<action>.png`<br>`%EG_ART_SOURCE%/monster_videos/<monster_id>/<action>.mp4` | 不進版控，**禁止放進專案的 `assets/`** |
 | Godot 成品輸出 | `assets/models/monsters/<monster_id>/`（首筆驗收期放 `assets/models/review/monsters/<monster_id>/`） | 匯出 `lod0/horde .glb`、無損 Half-Float VAT `.exr` 與 `*_vat.meta.json`，並登記 `assets/LICENSES.csv` |
 
 ### 1.2 已驗證標準執行鏈（一般類人形小怪 4 指令閉環）
@@ -115,8 +115,8 @@ flowchart TD
 - **`quadruped_arachnid`（四足／多足異形：焦骨獵犬等）與 `boss` 困難動作**：
   - **預設主路線（免裝大型本機模型）**：使用共用骨架 `shared_rig_id` 或 Tripo `tripo_rig_model`（20 積分）＋免費預設移動動作＋關鍵影格 JSON／Tripo 文字生成動作（20 積分）；多足蜘蛛／蟲類另保留 Godot 程序化 IK 步態分支。
   - **進階選項：`video2rig` 三階段人機協作交接（`motion_source: "video2rig"`）**：
-    - **【交接階段 A｜代理準備與暫停】**：載入原型骨架並生成 `creature.json` → 渲染首幀圖至 `art_source/monster_videos/<monster_id>/first_frames/<action>.png`（預設 `single_480p`）→ 產出含 `static locked tripod camera, no camera movement, solid neutral background, maintain exact character anatomy and textures` 的英文 I2V Prompt → 回報路徑與 Prompt 後立即暫停等待。
-    - **【交接階段 B｜人工生片】**：使用者生成影片存入 `art_source/monster_videos/<monster_id>/<action>.mp4` 後通知繼續。
+    - **【交接階段 A｜代理準備與暫停】**：載入原型骨架並生成 `creature.json` → 渲染首幀圖至 `%EG_ART_SOURCE%/monster_videos/<monster_id>/first_frames/<action>.png`（預設 `single_480p`）→ 產出含 `static locked tripod camera, no camera movement, solid neutral background, maintain exact character anatomy and textures` 的英文 I2V Prompt → 回報路徑與 Prompt 後立即暫停等待。
+    - **【交接階段 B｜人工生片】**：使用者生成影片存入 `%EG_ART_SOURCE%/monster_videos/<monster_id>/<action>.mp4` 後通知繼續。
     - **【交接階段 C｜代理自動接手完成】**：檢核影片穩定度 → 本機執行 `video2rig`（首次須先經使用者同意安裝）→ 去頭尾僵直幀、F-Curve 降噪、循環接縫平滑、權重清理並烘焙 VAT 或匯出 `AnimationLibrary`。
 - **`winged`（飛禽／空中怪：焦翅渡鴉等）**：
   - 採 Tripo `bird` 拓撲（20 積分）＋免費飛行動作，豁免地面貼地鎖定（Ground Snap），僅對 `Death` 墜地末幀檢查貼地。

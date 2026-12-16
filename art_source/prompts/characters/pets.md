@@ -23,12 +23,12 @@
 
 | 寵物 | ID | 體型分流 | 預算（面／貼圖） | 本體參考圖 | 進化配色參考圖 |
 | --- | --- | --- | --- | --- | --- |
-| **幼渡鴉** → 風暴渡鴉 | `pet_raven` | `winged` | 3k～6k／1K（暫定） | `art_source/ref3d/pet/pet_raven_sheet_v1.png` | `pet_storm_raven_color_v1.png` |
-| **幼狼** → 霜牙狼 | `pet_wolf` | 四足 | 3k～6k／1K（暫定） | `art_source/ref3d/pet/pet_wolf_sheet_v1.png` | `pet_frost_fang_color_v1.png` |
-| **小山羊** → 雷蹄山羊 | `pet_goat` | 四足 | 3k～6k／1K（暫定） | `art_source/ref3d/pet/pet_goat_sheet_v1.png` | `pet_thunder_hoof_color_v1.png` |
-| **松鼠信使** → 世界樹信使 | `pet_squirrel` | 四足（小型） | 3k～6k／1K（暫定） | `art_source/ref3d/pet/pet_squirrel_sheet_v1.png` | `pet_world_tree_courier_color_v1.png` |
+| **幼渡鴉** → 風暴渡鴉 | `pet_raven` | `winged` | 3k～6k／1K（暫定） | `%EG_ART_SOURCE%/ref3d/pet/pet_raven_sheet_v1.png` | `pet_storm_raven_color_v1.png` |
+| **幼狼** → 霜牙狼 | `pet_wolf` | 四足 | 3k～6k／1K（暫定） | `%EG_ART_SOURCE%/ref3d/pet/pet_wolf_sheet_v1.png` | `pet_frost_fang_color_v1.png` |
+| **小山羊** → 雷蹄山羊 | `pet_goat` | 四足 | 3k～6k／1K（暫定） | `%EG_ART_SOURCE%/ref3d/pet/pet_goat_sheet_v1.png` | `pet_thunder_hoof_color_v1.png` |
+| **松鼠信使** → 世界樹信使 | `pet_squirrel` | 四足（小型） | 3k～6k／1K（暫定） | `%EG_ART_SOURCE%/ref3d/pet/pet_squirrel_sheet_v1.png` | `pet_world_tree_courier_color_v1.png` |
 
-> 進化配色圖放在 `art_source/ref3d/pet/`。面數表（`05-art-direction.md`）目前沒有寵物這一列，`3k～6k／1K` 是比照戰場道具的暫定值，請確認後補進表裡。
+> 進化配色圖放在 `%EG_ART_SOURCE%/ref3d/pet/`。面數表（`05-art-direction.md`）目前沒有寵物這一列，`3k～6k／1K` 是比照戰場道具的暫定值，請確認後補進表裡。
 > 顏色取自 `data/pets.json` 的灰盒色（`color`／`evolved_color`）。
 
 ## 生成與使用方式
@@ -41,7 +41,7 @@
 
 ### 本體（`pet_raven`） 【Tripo】
 
-> 存至：`art_source/ref3d/pet/pet_raven_sheet_v1.png`（雙翼平展與身體分開，方便鳥類綁骨；體長約 0.45 m、翼展約 0.9 m。）
+> 存至：`%EG_ART_SOURCE%/ref3d/pet/pet_raven_sheet_v1.png`（雙翼平展與身體分開，方便鳥類綁骨；體長約 0.45 m、翼展約 0.9 m。）
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -85,7 +85,7 @@ Design details:
 
 ### 本體（`pet_wolf`） 【Tripo】
 
-> 存至：`art_source/ref3d/pet/pet_wolf_sheet_v1.png`（四腳分開站好，方便四足綁骨；肩高約 0.45 m。）
+> 存至：`%EG_ART_SOURCE%/ref3d/pet/pet_wolf_sheet_v1.png`（四腳分開站好，方便四足綁骨；肩高約 0.45 m。）
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -129,7 +129,7 @@ Design details:
 
 ### 本體（`pet_goat`） 【Tripo】
 
-> 存至：`art_source/ref3d/pet/pet_goat_sheet_v1.png`（四腳分開站好；肩高約 0.5 m。礦坑頭目「失控礦車長」掉蛋。）
+> 存至：`%EG_ART_SOURCE%/ref3d/pet/pet_goat_sheet_v1.png`（四腳分開站好；肩高約 0.5 m。礦坑頭目「失控礦車長」掉蛋。）
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -173,7 +173,7 @@ Design details:
 
 ### 本體（`pet_squirrel`） 【Tripo】
 
-> 存至：`art_source/ref3d/pet/pet_squirrel_sheet_v1.png`（四腳著地站好；身長約 0.4 m（不含尾巴），比真松鼠大，俯視才看得見。尾巴要整塊實心。德瓦林執念掉蛋。）
+> 存至：`%EG_ART_SOURCE%/ref3d/pet/pet_squirrel_sheet_v1.png`（四腳著地站好；身長約 0.4 m（不含尾巴），比真松鼠大，俯視才看得見。尾巴要整塊實心。德瓦林執念掉蛋。）
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:

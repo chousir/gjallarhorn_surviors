@@ -57,8 +57,8 @@
 - 查到的：Antigravity 內建生圖，代理自己決定何時生圖（官方部落格寫的是 Nano Banana Pro 逐步開放，Nano Banana 3 發表時也把 Antigravity 列為可用的開發介面）。
 - 查不到的：Antigravity 生圖能不能出透明背景、會不會直接存進專案資料夾、額度怎麼算。
 - 做法：預設走**人工回填**，Antigravity 能直接生就當加速。
-  - Claude Code 把要生的貼圖寫成一份清單和 prompt，放 `art_source/vfx/inbox/<id>.prompt.md`。
-  - 你在 Gemini 或 Flow 生好，存成 `art_source/vfx/inbox/<id>.png`。
+  - Claude Code 把要生的貼圖寫成一份清單和 prompt，放 `%EG_ART_SOURCE%/vfx/inbox/<id>.prompt.md`。
+  - 你在 Gemini 或 Flow 生好，存成 `%EG_ART_SOURCE%/vfx/inbox/<id>.png`。
   - Claude Code 檢查尺寸、透明度、灰階後，轉成正式貼圖放進 `assets/vfx/textures/`。
   - 第一件樣品時，請你在 Antigravity 試生一張遮罩，確認能不能省掉回填。
 
@@ -264,8 +264,8 @@ VfxDirector（新 helper，battle.gd 只加一行）
 | --- | --- | --- |
 | `tools/vfx/bake_noise.gd` | Godot 無頭執行，把 `NoiseTexture2D` 存成 PNG | `pipelines/vfx/noise_presets.json` → `noise/*.png` |
 | `tools/vfx/pack_channels.py` | Pillow＋NumPy 把 4 張灰階打包成 1 張 RGBA | 打包表 → `packed/*.png` |
-| `tools/vfx/video_to_flipbook.py` | OpenCV：黑底影片 → 亮度轉透明、預乘、裁切、取 64 格、檢查首尾接得上 | `art_source/vfx/video/*.mp4` → `flipbooks/*.png` |
-| `tools/vfx/import_inbox.py` | 檢查回填的貼圖（尺寸、灰階、透明、檔名） | `art_source/vfx/inbox/` → `shapes/` |
+| `tools/vfx/video_to_flipbook.py` | OpenCV：黑底影片 → 亮度轉透明、預乘、裁切、取 64 格、檢查首尾接得上 | `%EG_ART_SOURCE%/vfx/video/*.mp4` → `flipbooks/*.png` |
+| `tools/vfx/import_inbox.py` | 檢查回填的貼圖（尺寸、灰階、透明、檔名） | `%EG_ART_SOURCE%/vfx/inbox/` → `shapes/` |
 | `tools/blender/vfx_meshes.py` | bpy 無頭產生 8 個基礎網格：劍氣弧、衝擊環、冰刺、柱、錐、半球殼、拖尾帶、閃避殘影用的外殼 | `pipelines/vfx/meshes.json` → `assets/vfx/meshes/*.glb` |
 | `tools/blender/vfx_debris.py` | 切出 3～4 組通用碎塊，清掉 N 邊形轉三角形 | → `assets/vfx/meshes/debris_*.glb` |
 
@@ -287,7 +287,7 @@ data/vfx/<id>.json            每個技能或怪物招式一份
 game/vfx/                     vfx_events.gd  vfx_director.gd  vfx_pools.gd  vfx_lod.gd  vfx_preset.gd
 game/vfx/shaders/             erosion  flipbook  projected_decal  soft_particle
 assets/vfx/                   textures/  meshes/  presets/  LICENSES.md
-art_source/vfx/               inbox/  video/  （原始檔，不進遊戲）
+%EG_ART_SOURCE%/vfx/               inbox/  video/  （原始檔，不進遊戲）
 tools/vfx/  tools/blender/    第 5.3 節的腳本
 autotest/vfx_lab.gd           特效截圖與斷言情境
 ```
@@ -321,7 +321,7 @@ Claude Code 照這個流程做每一件特效：
 
 1. 讀 `data/vfx/<id>.json`，沒有就照技能資料或怪物招式資料起草，過 Schema。
 2. 先查共用庫（網格、貼圖、preset），能重用就不做新的。
-3. 缺貼圖：先試 `NoiseTexture2D` 烘焙或遮罩腳本；還不夠才寫進 `art_source/vfx/inbox/`，交給你生。
+3. 缺貼圖：先試 `NoiseTexture2D` 烘焙或遮罩腳本；還不夠才寫進 `%EG_ART_SOURCE%/vfx/inbox/`，交給你生。
 4. 組 `VfxPreset`（`.tres`），只用池，不生成場景，不加 Area3D。
 5. 跑 `autotest/vfx_lab`：三個時間點截圖＋斷言。
 6. 失敗就照 `VFX_Fix_Rules.json` 修，最多 3 次。
@@ -433,8 +433,8 @@ Claude Code 照這個流程做每一件特效：
 | --- | --- |
 | 建置開始前 | 審這份規劃書 |
 | 建置開始前 | 在自己電腦裝 GodotPrompter 兩個技能 |
-| 案例 A | 在 Antigravity 試生一張遮罩；不行就照清單在 Gemini 或 Flow 生，存進 `art_source/vfx/inbox/` |
-| 需要流體時 | 用 Veo 生黑底短片（3～5 組），存進 `art_source/vfx/video/` |
+| 案例 A | 在 Antigravity 試生一張遮罩；不行就照清單在 Gemini 或 Flow 生，存進 `%EG_ART_SOURCE%/vfx/inbox/` |
+| 需要流體時 | 用 Veo 生黑底短片（3～5 組），存進 `%EG_ART_SOURCE%/vfx/video/` |
 | 每件 G4 | 看審查包（配色、質感、看不看得清楚） |
 | 首件 G6 | 標 `LOCKED` |
 | 每批完成 | 決定要不要合併回 main |

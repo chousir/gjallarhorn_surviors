@@ -59,10 +59,10 @@
         "QA_SCENE_ORIGINALITY_NO_NAMED_IP"
       ],
       "deliverables": [
-        "art_source/prompts/scenes/<map_id>.md",
-        "art_source/ref3d/scenes/<map_id>/style_anchor_*.png",
-        "art_source/ref3d/scenes/<map_id>/zone_*.png",
-        "art_source/ref3d/scenes/<map_id>/prop_sheet_*.png"
+        "art_source/prompts/maps/map<章>_<名稱>.md",
+        "%EG_ART_SOURCE%/concept/maps/<地圖>_style_anchor_*",
+        "%EG_ART_SOURCE%/concept/maps/<地圖>_scene_*",
+        "%EG_ART_SOURCE%/ref3d/{prop,env}/*_sheet_v*"
       ]
     },
     {

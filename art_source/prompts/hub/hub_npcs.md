@@ -24,23 +24,23 @@
 
 | 類別 | 名稱 | 建議英文 ID | 分流 | 預算（面／貼圖） | 下載庫候選 | 參考圖放置路徑 |
 | --- | --- | --- | --- | --- | --- | --- |
-| NPC 1 | **女武神統領・希格倫** | `npc_marshal` | `humanoid`（一體成形） | 20k～30k／2K | — | `art_source/ref3d/npc/npc_marshal_sheet_v1.png` |
-| 物件 1-1 | 統領的盔翼 | `prop_marshal_helm_wings` | 掛頭部骨骼 | 3k～6k／1K | — | `art_source/ref3d/prop/prop_marshal_helm_wings_sheet_v1.png` |
-| 物件 1-2 | 統領的長矛 | `prop_marshal_spear` | `is_held_weapon`（右手） | 3k～6k／1K | `33_norse_war_spear` | `art_source/ref3d/prop/prop_marshal_spear_sheet_v1.png` |
-| 物件 1-3 | 統領的戰情桌 | `prop_marshal_war_table` | 場景擺設 | 3k～6k／1K | `43_camp_round_table`（圓桌） | `art_source/ref3d/prop/prop_marshal_war_table_sheet_v1.png` |
-| NPC 2 | **侏儒行商・布洛克** | `npc_trader` | `humanoid`（一體成形） | 20k～30k／2K | — | `art_source/ref3d/npc/npc_trader_sheet_v1.png` |
-| 物件 2-1 | 行商的貨車 | `prop_trader_cart` | 場景擺設（不對稱，兩張） | 3k～6k／1K | `55_merchant_market_stall`（攤位） | `art_source/ref3d/prop/prop_trader_cart_sheet_a_v1.png`、`_sheet_b_v1.png` |
-| 物件 2-2 | 行商的秤（可選） | `prop_trader_scale` | 場景擺設 | 3k～6k／1K | `35_merchant_balance_scale` | `art_source/ref3d/prop/prop_trader_scale_sheet_v1.png` |
-| NPC 3 | **符文鐵匠・辛德里** | `npc_smith` | `humanoid`（一體成形） | 20k～30k／2K | — | `art_source/ref3d/npc/npc_smith_sheet_v1.png` |
-| 物件 3-1 | 鐵匠的鐵砧 | `prop_smith_anvil` | 場景擺設 | 3k～6k／1K | `03_blacksmith_anvil` | `art_source/ref3d/prop/prop_smith_anvil_sheet_v1.png` |
-| 物件 3-2 | 鐵匠的鐵槌 | `prop_smith_hammer` | `is_held_weapon`（右手） | 3k～6k／1K | `22_blacksmith_hammer` | `art_source/ref3d/prop/prop_smith_hammer_sheet_v1.png` |
-| 物件 3-3 | 火鉗與燒紅的劍胚 | `prop_smith_tongs` | 左手；簡單硬物，可改走 Blender | 3k～6k／1K | — | `art_source/ref3d/prop/prop_smith_tongs_sheet_v1.png` |
-| NPC 4 | **吟遊史官・布拉吉** | `npc_skald` | `humanoid`（一體成形） | 20k～30k／2K | — | `art_source/ref3d/npc/npc_skald_sheet_v1.png` |
-| 物件 4-1 | 史官的里拉琴 | `prop_skald_lyre` | 背在背上或手持 | 3k～6k／1K | `18_skald_lyre_harp` | `art_source/ref3d/prop/prop_skald_lyre_sheet_v1.png` |
-| 物件 4-2 | 史官的書台與史冊 | `prop_skald_lectern` | 場景擺設 | 3k～6k／1K | — | `art_source/ref3d/prop/prop_skald_lectern_sheet_v1.png` |
-| 物件 4-3 | 斷弦的里拉琴（可選，不在 v1.0） | `prop_skald_lyre_broken` | 場景擺設（`story.md`【斷弦豎琴】） | 3k～6k／1K | — | `art_source/ref3d/prop/prop_skald_lyre_broken_sheet_v1.png` |
-| NPC 5 | **馴獸師・艾拉** | `npc_beastmaster` | `humanoid`（一體成形，不對稱，兩張） | 20k～30k／2K | — | `art_source/ref3d/npc/npc_beastmaster_sheet_a_v1.png`、`_sheet_b_v1.png` |
-| 夥伴 5-1 | 馴獸師的狼 | `npc_beastmaster_wolf` | 四足；先找免費模型（`08-asset-pipeline.md` 5.2） | 2.5k～3.5k／1K | — | `art_source/ref3d/npc/npc_beastmaster_wolf_sheet_v1.png` |
+| NPC 1 | **女武神統領・希格倫** | `npc_marshal` | `humanoid`（一體成形） | 20k～30k／2K | — | `%EG_ART_SOURCE%/ref3d/npc/npc_marshal_sheet_v1.png` |
+| 物件 1-1 | 統領的盔翼 | `prop_marshal_helm_wings` | 掛頭部骨骼 | 3k～6k／1K | — | `%EG_ART_SOURCE%/ref3d/prop/prop_marshal_helm_wings_sheet_v1.png` |
+| 物件 1-2 | 統領的長矛 | `prop_marshal_spear` | `is_held_weapon`（右手） | 3k～6k／1K | `33_norse_war_spear` | `%EG_ART_SOURCE%/ref3d/prop/prop_marshal_spear_sheet_v1.png` |
+| 物件 1-3 | 統領的戰情桌 | `prop_marshal_war_table` | 場景擺設 | 3k～6k／1K | `43_camp_round_table`（圓桌） | `%EG_ART_SOURCE%/ref3d/prop/prop_marshal_war_table_sheet_v1.png` |
+| NPC 2 | **侏儒行商・布洛克** | `npc_trader` | `humanoid`（一體成形） | 20k～30k／2K | — | `%EG_ART_SOURCE%/ref3d/npc/npc_trader_sheet_v1.png` |
+| 物件 2-1 | 行商的貨車 | `prop_trader_cart` | 場景擺設（不對稱，兩張） | 3k～6k／1K | `55_merchant_market_stall`（攤位） | `%EG_ART_SOURCE%/ref3d/prop/prop_trader_cart_sheet_a_v1.png`、`_sheet_b_v1.png` |
+| 物件 2-2 | 行商的秤（可選） | `prop_trader_scale` | 場景擺設 | 3k～6k／1K | `35_merchant_balance_scale` | `%EG_ART_SOURCE%/ref3d/prop/prop_trader_scale_sheet_v1.png` |
+| NPC 3 | **符文鐵匠・辛德里** | `npc_smith` | `humanoid`（一體成形） | 20k～30k／2K | — | `%EG_ART_SOURCE%/ref3d/npc/npc_smith_sheet_v1.png` |
+| 物件 3-1 | 鐵匠的鐵砧 | `prop_smith_anvil` | 場景擺設 | 3k～6k／1K | `03_blacksmith_anvil` | `%EG_ART_SOURCE%/ref3d/prop/prop_smith_anvil_sheet_v1.png` |
+| 物件 3-2 | 鐵匠的鐵槌 | `prop_smith_hammer` | `is_held_weapon`（右手） | 3k～6k／1K | `22_blacksmith_hammer` | `%EG_ART_SOURCE%/ref3d/prop/prop_smith_hammer_sheet_v1.png` |
+| 物件 3-3 | 火鉗與燒紅的劍胚 | `prop_smith_tongs` | 左手；簡單硬物，可改走 Blender | 3k～6k／1K | — | `%EG_ART_SOURCE%/ref3d/prop/prop_smith_tongs_sheet_v1.png` |
+| NPC 4 | **吟遊史官・布拉吉** | `npc_skald` | `humanoid`（一體成形） | 20k～30k／2K | — | `%EG_ART_SOURCE%/ref3d/npc/npc_skald_sheet_v1.png` |
+| 物件 4-1 | 史官的里拉琴 | `prop_skald_lyre` | 背在背上或手持 | 3k～6k／1K | `18_skald_lyre_harp` | `%EG_ART_SOURCE%/ref3d/prop/prop_skald_lyre_sheet_v1.png` |
+| 物件 4-2 | 史官的書台與史冊 | `prop_skald_lectern` | 場景擺設 | 3k～6k／1K | — | `%EG_ART_SOURCE%/ref3d/prop/prop_skald_lectern_sheet_v1.png` |
+| 物件 4-3 | 斷弦的里拉琴（可選，不在 v1.0） | `prop_skald_lyre_broken` | 場景擺設（`story.md`【斷弦豎琴】） | 3k～6k／1K | — | `%EG_ART_SOURCE%/ref3d/prop/prop_skald_lyre_broken_sheet_v1.png` |
+| NPC 5 | **馴獸師・艾拉** | `npc_beastmaster` | `humanoid`（一體成形，不對稱，兩張） | 20k～30k／2K | — | `%EG_ART_SOURCE%/ref3d/npc/npc_beastmaster_sheet_a_v1.png`、`_sheet_b_v1.png` |
+| 夥伴 5-1 | 馴獸師的狼 | `npc_beastmaster_wolf` | 四足；先找免費模型（`08-asset-pipeline.md` 5.2） | 2.5k～3.5k／1K | — | `%EG_ART_SOURCE%/ref3d/npc/npc_beastmaster_wolf_sheet_v1.png` |
 
 ---
 
@@ -61,7 +61,7 @@
 
 ### 1. 統領本人（`npc_marshal`） 【Tripo】
 
-> 存至：`art_source/ref3d/npc/npc_marshal_sheet_v1.png`（盔翼是薄片，一起生容易糊或斷，拆成 1-1；人物圖的頭盔不畫翅膀）。
+> 存至：`%EG_ART_SOURCE%/ref3d/npc/npc_marshal_sheet_v1.png`（盔翼是薄片，一起生容易糊或斷，拆成 1-1；人物圖的頭盔不畫翅膀）。
 > 單側辮子讓設計不完全對稱，但只差辮子，仍用三視圖，右側面我鏡射後修回辮子。辮子生不好就改成雙辮或盤在後腦，告訴我一聲。
 
 ```text
@@ -85,7 +85,7 @@ Design details:
 
 ### 1-1. 統領的盔翼（`prop_marshal_helm_wings`） 【Blender＋參考圖】
 
-> 存至：`art_source/ref3d/prop/prop_marshal_helm_wings_sheet_v1.png`；生成時上傳 `npc_marshal_sheet_v1.png` 當比例參考。只畫左翼，右翼在 Blender 鏡射。
+> 存至：`%EG_ART_SOURCE%/ref3d/prop/prop_marshal_helm_wings_sheet_v1.png`；生成時上傳 `npc_marshal_sheet_v1.png` 當比例參考。只畫左翼，右翼在 Blender 鏡射。
 
 ```text
 Reference sheet for 3D modeling. One single object shown exactly three times in a row, from left to right:
@@ -134,7 +134,7 @@ Design details:
 
 ### 2. 行商本人（`npc_trader`） 【Tripo】
 
-> 存至：`art_source/ref3d/npc/npc_trader_sheet_v1.png`。
+> 存至：`%EG_ART_SOURCE%/ref3d/npc/npc_trader_sheet_v1.png`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -156,7 +156,7 @@ Design details:
 
 ### 2-1. 行商的貨車（`prop_trader_cart`）— 不對稱，兩張 2 視角圖 【Blender＋參考圖】
 
-> 存至：`art_source/ref3d/prop/prop_trader_cart_sheet_a_v1.png`（正面＋左側面）與 `_sheet_b_v1.png`（背面＋右側面）。生 A 時上傳行商人物圖當比例參考；生 B 時再加上傳 A。下載庫的 `55_merchant_market_stall` 是攤位，可當替代方案。
+> 存至：`%EG_ART_SOURCE%/ref3d/prop/prop_trader_cart_sheet_a_v1.png`（正面＋左側面）與 `_sheet_b_v1.png`（背面＋右側面）。生 A 時上傳行商人物圖當比例參考；生 B 時再加上傳 A。下載庫的 `55_merchant_market_stall` 是攤位，可當替代方案。
 
 **A 張（正面＋左側面）**
 
@@ -210,7 +210,7 @@ Design details:
 
 ### 3. 鐵匠本人（`npc_smith`） 【Tripo】
 
-> 存至：`art_source/ref3d/npc/npc_smith_sheet_v1.png`。
+> 存至：`%EG_ART_SOURCE%/ref3d/npc/npc_smith_sheet_v1.png`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -276,7 +276,7 @@ Design details:
 
 ### 4. 史官本人（`npc_skald`） 【Tripo】
 
-> 存至：`art_source/ref3d/npc/npc_skald_sheet_v1.png`（胸前有琴的背帶，琴本身另外生成）。
+> 存至：`%EG_ART_SOURCE%/ref3d/npc/npc_skald_sheet_v1.png`（胸前有琴的背帶，琴本身另外生成）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -346,7 +346,7 @@ Design details:
 
 ### 5. 馴獸師本人（`npc_beastmaster`）— 不對稱，兩張 2 視角圖 【Tripo】
 
-> 存至：`art_source/ref3d/npc/npc_beastmaster_sheet_a_v1.png`（正面＋左側面）與 `_sheet_b_v1.png`（背面＋右側面）；生 B 時上傳 A。
+> 存至：`%EG_ART_SOURCE%/ref3d/npc/npc_beastmaster_sheet_a_v1.png`（正面＋左側面）與 `_sheet_b_v1.png`（背面＋右側面）；生 B 時上傳 A。
 
 **A 張（正面＋左側面）**
 
@@ -391,7 +391,7 @@ Design details:
 
 ### 5-1. 馴獸師的狼（`npc_beastmaster_wolf`）— 四足 【免費模型優先，Tripo 備案】
 
-> 先照 `08-asset-pipeline.md` 5.2 找免費現成模型，找不到才用這張。存至：`art_source/ref3d/npc/npc_beastmaster_wolf_sheet_v1.png`；上傳馴獸師 A 張當比例參考。
+> 先照 `08-asset-pipeline.md` 5.2 找免費現成模型，找不到才用這張。存至：`%EG_ART_SOURCE%/ref3d/npc/npc_beastmaster_wolf_sheet_v1.png`；上傳馴獸師 A 張當比例參考。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:

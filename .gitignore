@@ -17,6 +17,9 @@ art_source/**
 !art_source/**/
 !art_source/.gdignore
 !art_source/tripo_ledger.csv
+!art_source/assets.csv
+!art_source/spec_packets/*.json
+!art_source/anim_keys/*.json
 !art_source/prompts/**/*.md
 !art_source/tripo_raw/**/request.json
 

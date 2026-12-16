@@ -54,6 +54,11 @@
 | `docs/design/07-talents.md` | 天賦樹：規則、各分支節點表、要新寫的機制 |
 | `docs/design/08-asset-pipeline.md` | 3D 資產管線：六條分類管線（P1～P6）、首筆閘門與 `LOCKED`、參考圖規格、玩家模組化部件、AGY 協作與收件體檢、免費模型的採用條件 |
 | `docs/design/09-pets.md` | 寵物：規則、親密度與花費、四隻的效果、介面（WP6.2） |
+| `docs/plans/phase-07-art-3d.md` | 階段 7 的工作包；第 1a 節是美術試作的現況（2026-12-16 併回 main） |
+| `docs/plans/phase-07-pipeline-replan.md`、`phase-07-scene-pipeline.md` | 美術管線的執行書（分支時期，格式與設計理由）；場景管線 SC-0～SC-8（SC-1 起等 6I 地形定案） |
+| `pipelines/`、`recipes/` | 各類資產的管線規範與 QA 檔；每個資產的配方（`tools/pipeline/`、`tools/blender/`、`tools/scene/` 讀） |
+| `art_source/prompts/` | 給使用者生成參考圖的提示詞；`00_資產製作分類總表.md` 是全案的做法總表。`art_source/` 只放文字紀錄（另有 `tripo_ledger.csv` 積分帳、`request.json`），原始檔在 `EG_ART_SOURCE` |
+| `docs/reports/phase07-merge.md`、`pilot-character-f.md`、`art-ref-inventory.md` | 合併 `phase07-tripo` 的報告（衝突解法、怪物 ID 對照）；女法師試作紀錄；參考圖的歸檔清單 |
 | `docs/design/10-agy-props-addendum.md` | AGY 物件管線的遊戲版增補（v3.1 = 外部 v2.1 + 本檔；2026-12-08 由 v3.0 升版）：spec_packet、交件規範；由使用者複製到 AGY 工作區 |
 | `docs/dev-notes.md` | 開發筆記：踩過的坑、子系統的接點（需要時查） |
 | `README.md`、`data/README.md` | 給使用者的總覽；每個資料檔管什麼、合併規則、怎麼新增怪物／卡片／裝備／技能 |
@@ -65,7 +70,7 @@
 ## 原創性界線（不可違反）
 
 - 本作參考同類型遊戲的玩法架構，但是原創作品：**不得使用** Ragnarok Online／RO Survivors 的專有名稱、角色、怪物、地圖、圖像、音樂、UI 外觀。禁用名稱清單在 `tools/gates/forbidden_names.txt`，由 `tests/gates` 檢查。
-- `_reference/` 只用來理解玩法與版面結構，內容不得複製進遊戲。
+- 參考作品的截圖與影片（`%EG_ART_SOURCE%\_reference`）只用來理解玩法與版面結構，內容不得複製進遊戲。
 - 外部資產只用可用於自己作品、免版稅的授權（CC0、Mixamo、Sonniss 這類）與使用者帳號生成的 AI 資產（Gemini、Tripo），登記在 `assets/LICENSES.csv`；原始素材不公開散布。若日後公開發布，AI 生成內容的權利要先另外確認。
 - AI 生成影像的提示詞不得指名任何現有遊戲、作品或畫家。
 - 機器檢查得了的規範（禁用名稱、翻譯鍵與寫死的中文、BOM、`.gdignore`、授權登記、檔名）都是 `tests/gates` 的閘門，`check.ps1` 會跑。
@@ -78,6 +83,7 @@
 | Blender 5.2.2 LTS | `D:\blender\blender.exe` |
 | Python 3.12、pip、uv／uvx | 已在 PATH |
 | Node、.NET、ffmpeg、git | 已在 PATH |
+| 原始檔目錄 | 環境變數 `EG_ART_SOURCE` = `D:\game_assets`（圖、模型、影音的原始檔只放這裡，不進專案；目錄見 `08-asset-pipeline.md` 第 7 節） |
 
 硬體：RTX 4060 Laptop、Ryzen 5 7535HS、31GB RAM。作業系統 Windows 11，主要 shell 為 PowerShell。
 
@@ -112,6 +118,12 @@ gdformat <檔案或目錄>                        # 自動排版（check.ps1 只
 .\tools\run_scenario.ps1 interactables                                  # 場地互動物件：開局擺放、打一下預備（警示圈）、觸發與充能、沒有怪時普攻改打物件、頭目對戰暫停；--map=deeps 用礦坑
 .\tools\run_scenario.ps1 deeps_inscription                             # 熔角銘文殘碑：出現、解讀、讀完當下存檔、陣亡後仍在；主城鐵匠與史官的台詞；讀滿 3 塊不再出現
 
+# 正式模型的檢視（階段 7 的試作）。模型不進版控，第一次先複製進專案：Copy-Item "$env:EG_ART_SOURCE\review\*" assets\models\review -Recurse -Force
+.\tools\run_scenario.ps1 monster_review --monster=mob_cinder_hound     # 一般怪：動作、死亡貼地、異常狀態顏色、200 隻怪群
+.\tools\run_scenario.ps1 boss_review --boss=boss_esk                   # 頭目與災主：每一招的預備動作和地面預警同步、倒下
+.\tools\run_scenario.ps1 pilot_character                              # 女法師試作：動作、持物、部件組合
+.\tools\run_scenario.ps1 stress_600 --map=ashen --mob-vat=all          # 怪群改用正式模型的效能（沒有模型的種類照灰盒）
+
 .\tools\run_scenario.ps1 talent_tiers                                  # 天賦頁的 1 轉／2 轉分頁、初始已習得技能、2 轉鎖住的樣子；加 --scale=canvas_items 看 1600×900
 .\tools\run_scenario.ps1 job2_ui_preview                               # 把測試存檔強制成 2 轉：2 轉分頁可以加點、5 格技能欄（遊戲裡不能轉職）
 
@@ -123,6 +135,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn -- --class=mage
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn -- --map=map_nidavellir_deeps   # 尼達維勒深淵
+D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.tscn -- --class=mage --mob_vat --boss_model --pilot_model   # 用正式模型玩（同樣要先複製檢視模型）
 
 # 直接開啟灰盒主城（號角堡・盟誓廣場；跳過標題與選角，沒有登入角色時用預設劍士外觀）
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/hub/hub.tscn
@@ -151,18 +164,26 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res:
 # 改了 CLAUDE.md 就重產 AGENTS.md（給 AGY 讀；-- --check=1 只檢查，check.ps1 的閘門也會擋）
 D:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/sync_agents_md.gd
 
+# 資產管線的自我測試（不需要 Godot／Blender）；單一資產照配方重跑（會開 Blender；怪物配方還不能走 run.py）
+python -B tools\pipeline\test_pipeline.py
+python -B tools\asset_check\test_asset_check.py
+python -B tools\scene\test_scene_tools.py
+python -B tools\pipeline\run.py recipes\characters\player_f_mage.json --dry-run
+
 # Blender 背景批次（-- 之後的參數由腳本以 sys.argv 讀取）
 D:\blender\blender.exe --background --factory-startup --python tools\blender\<腳本>.py -- <參數>
 ```
 
 - 環境變數 `GODOT_BIN` 可覆寫 Godot 執行檔位置；gdtoolkit 4.5.0 裝在全域 Python。
 - MCP：godot-mcp 與 blender-mcp 目前**未啟用**（原因見 `docs/STATUS.md`）；Godot 與 Blender 一律透過上列指令操作。
+- Tripo Studio MCP（`tripo`）裝在使用者層級、已登入（2026-11-28，D-29），階段 7 生成 3D 用；用法看 `08-asset-pipeline.md` 8.2 與 skill `tripo-studio-mcp`。會花積分的呼叫一律先列呼叫清單與參考積分給使用者確認，這些工具不加進允許清單。
 
 ## 專案 Skill
 
 - `run-game`：啟動遊戲、跑情境、取回截圖與 log。
 - `add-skill`：新增主動技能的檢查表。
 - `phase-handoff`：工作包收尾流程。
+- `scene-pipeline`：3D 場景管線的操作手冊（SC-1 起等 6I 地形定案）。
 
 ## 架構規則
 

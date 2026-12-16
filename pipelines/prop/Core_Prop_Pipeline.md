@@ -32,7 +32,7 @@
 
 | 優先序 | `source_mode` | 適用物件類型 | 積分花費 | 判定準則 |
 | --- | --- | --- | --- | --- |
-| **1** | `existing_library` | `art_source/downloads/gemini_build_assets/` 既有 **72 件**交件中評為「用／調整／擴充」者（如 `05_mage_crystal_staff`、`12_viking_round_shield`、`16_camp_fire_brazier`） | **0** | 直接量測 `.glb` 本身（不信舊 manifest），合格免重做 |
+| **1** | `existing_library` | `%EG_ART_SOURCE%/downloads/gemini_build_assets/` 既有 **72 件**交件中評為「用／調整／擴充」者（如 `05_mage_crystal_staff`、`12_viking_round_shield`、`16_camp_fire_brazier`） | **0** | 直接量測 `.glb` 本身（不信舊 manifest），合格免重做 |
 | **2** | `blender_procedural` | **簡單／硬表面／規則幾何物件**：魂晶、碎銀、木箱、支架、礦車軌道、立柱、火把、簡單劍盾與木桿武器、基礎木石圍欄、礦石變體換色 | **0** | 可用確定性 `bpy`／Geometry Nodes 腳本與 CC0 PBR 材質（Poly Haven / ambientCG）穩定建構並一鍵出變體 |
 | **3** | `tripo_multiview` | **複雜有機／繁複雕花造型**：號角紀念碑、北歐石雕像、華麗頭目寶箱、精雕符文聖物、扭曲枯樹殘垣、具複雜曲面裝飾的傳奇武器 | **Tripo 積分（送前必確認）** | 具精細有機曲面或繁複浮雕，純 `bpy` 撰寫成本高於生成成本 |
 

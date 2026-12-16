@@ -51,7 +51,7 @@ D:\godot\Godot_v4.7.2-stable_win64_console.exe --path . res://game/arena/arena.t
 
 ## 3D 模型與其他素材
 
-- 下載或生成的 3D 模型放 `art_source/downloads/`，處理流程見 `docs/design/08-asset-pipeline.md`。
+- 下載或生成的圖、模型、影音原始檔一律放環境變數 `EG_ART_SOURCE` 指的目錄（現在是 `D:\game_assets`），不放進專案；專案的 `art_source/` 只留提示詞與積分帳。目錄與流程見 `docs/design/08-asset-pipeline.md` 第 7 節。
 - 外部素材都要登記在 `assets/LICENSES.csv`。
 
 ## 目錄

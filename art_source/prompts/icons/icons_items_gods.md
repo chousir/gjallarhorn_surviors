@@ -10,7 +10,7 @@
 
 ## 檔案存放位置
 
-| 表 | 內容 | 原始圖（`art_source/icons_raw/`） | 切好後 |
+| 表 | 內容 | 原始圖（`%EG_ART_SOURCE%/icons_raw/`） | 切好後 |
 | --- | --- | --- | --- |
 | S-1 | 劍士 10 技能＋被動橫掃＋衝刺＋4 異常（定風格） | `skill_sw_sheet_01_v1.png` | `assets/icons/skills/<ID>.png`（異常 assets/icons/status/） |
 | S-2 | 法師 11 技能＋瞬移＋4 異常 | `skill_mg_sheet_01_v1.png` | `assets/icons/skills/<ID>.png`（異常 assets/icons/status/） |

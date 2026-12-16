@@ -3,6 +3,12 @@
 > 歸檔日期：2026-12-14｜工作分支：`phase07-scene`（方案 A：圖片與影片皆複製至 `phase07-scene/art_source/`，不動 `main`、不刪來源資料夾與既有檔）。
 > 來源資料夾：`phase7-needed-prompt-and-ref/`（15 份 md＋161 個媒體檔），外加特例 `art_source/ref3d/scenes/map_ashen_marches/map_ashen_marches.jpeg`。
 
+> **2026-12-16 現況**：本檔是歸檔當時的清點紀錄，檔名與 ID 保留原樣。
+> - 清單裡寫 `art_source/<子資料夾>/…` 的圖、影片、音檔，都在 `%EG_ART_SOURCE%\<子資料夾>\…`（`D:\game_assets`）；專案的 `art_source/` 只留文字紀錄。
+> - 第 3 節待確認的 5 張已照建議目的地放進 `%EG_ART_SOURCE%\ref3d\prop\`。
+> - 第 6 節第一章 9 隻怪的舊美術 ID 已全部改成遊戲 ID（`docs/reports/phase07-merge.md`）。
+> - 第 9 節的搬移指令作廢：兩條分支已併回 `main`，路徑也已對齊。
+
 ## 總覽摘要
 
 - **已歸檔提示詞規劃書**：**15 份**（均為原字複製；舊 `art_source/prompts/monsters/map01_ashen_marches.md` 僅於第 1 行新增引用）。

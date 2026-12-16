@@ -36,7 +36,7 @@
 
 > **2026-11-15**：玩家改為模組化部件（D-17：男、女兩個基底，上衣、下衣可混搭，沒有職業裝；**2026-12-08 由 D-28 取代**）；怪物一體成形，動物類先找免費的現成模型；NPC 用玩家部件組裝。
 
-> **2026-11-24**（使用者，`phase-06a-playtest-fixes.md` 第 9 節）：鞋子是獨立部件，下衣只到腳踝；兜帽、短披肩、高跟由使用者從參考圖拿掉。使用者下載的模型放在 `art_source/downloads/`，WP7.0 開頭先檢視。
+> **2026-11-24**（使用者，`phase-06a-playtest-fixes.md` 第 9 節）：鞋子是獨立部件，下衣只到腳踝；兜帽、短披肩、高跟由使用者從參考圖拿掉。使用者下載的模型放在 `%EG_ART_SOURCE%/downloads/`，WP7.0 開頭先檢視。
 
 > **2026-11-28**（D-19；依據是使用者 2026-11-27 的「階段 7 規劃書完善」要求，以及當天拍板的四件事）：
 > - 重寫工作包：WP7.0～7.7 合稱「六軌首筆驗收閘門」，取代原本只做一組樣品的 WP7.0；WP7.8～7.13 是量產與回歸。
@@ -89,7 +89,7 @@ S1.2-01（髮型與染色的實際外觀）、S1.2-04～06、D-06、D-19、D-28�
 | 9 | 使用者說的 `PIPELINE_PROPS_ARCH.md` v3.0 不存在（外部是 v2.1），v2.1 的面數、多材質、分開的貼圖和遊戲預算衝突 | v3.0 = v2.1 + `10-agy-props-addendum.md`；`__SKIP_BAKE__` 改成固定的材質名稱 |
 | 10 | 外部的 `PIPELINE_CHARACTER.md`（MPFB2 + Rigify、高跟、披風骨架）和 08 4.4、Mixamo 骨架衝突 | P1 不採用（08 4.5） |
 | 11 | 「菁英 4,000～6,000 面、同屏個位數」和現況衝突：菁英是一般怪的 `_elite` 種類，災主戰一次 30 隻（SX-19） | 共用一般怪模型（D-19） |
-| 12 | STATUS 第 47 項、A0 表的檔名已過時；`68` 的 manifest（11,174 面）和報告（7,114）不一致 | ref3d 的現況寫在 08 第 7 節；收件一律量 `.glb` |
+| 12 | STATUS 第 47 項、A0 表的檔名已過時；`68` 的 manifest（11,174 面）和報告（7,114）不一致 | ref3d 的現況在 `docs/reports/art-ref-inventory.md`；收件一律量 `.glb` |
 | 13 | `assets/LICENSES.csv` 實際 7 欄，05 寫 9 欄 | 登記第一件 AI 資產時補欄（閘門只讀第 1 欄） |
 | 14 | 06 第 3 節沒有 GPU、VRAM、Draw Call 指標 | 加監看指標【提案】 |
 
@@ -109,6 +109,12 @@ S1.2-01（髮型與染色的實際外觀）、S1.2-04～06、D-06、D-19、D-28�
 
 - **規範**：`pipelines/character/`、`pipelines/monster/`、`pipelines/prop/`、`pipelines/scene/`；配方在 `recipes/`；提示詞與做法總表在 `art_source/prompts/`。
 - **已知的工具問題**：11 份 `recipes/monsters/*.json` 走 `tools/pipeline/run.py` 會在讀 `skeleton.rig_id` 時報 `KeyError`。怪物目前直接呼叫 `tools/blender/` 的 `monster_*.py`、`bake_vat.py`、`export_boss_glb.py`、`boss_attach_parts.py`，再用 `tools/asset_check/check_monster.py` 檢查；WP7.0 補上怪物的總控。
+- **已知的呈現缺口**（正式模型打開時才有，工作包做到時補）：
+  - 一般怪的攻擊動作只在近戰打到玩家的那一下播；遠程射擊與技能的預備都不播。
+  - 玩家受擊閃紅、無敵泛光、閃避殘影只畫在灰盒膠囊上，角色模型沒有。
+  - 角色模型的動作在選卡、暫停時照樣播放。
+  - 會隱形的怪（霧中半透明、靠近才現身）一般怪版本沒有模型，照灰盒畫。
+  - `player_f_mage` 的攻擊動作來源（`tripo_raw/anim_mage_attack_r/`）還沒有生成，重建步驟 `retarget_tripo.py` 也還沒寫；現在的模型用的是試作修正過的 Mixamo 動作。
 - **檔案**：遊戲內檢視要 `assets/models/review/`（不進版控），從 `%EG_ART_SOURCE%\review` 複製，指令在 `08-asset-pipeline.md` 第 7 節。
 
 ## 2. 六條管線與首筆閘門
@@ -138,8 +144,8 @@ S1.2-01（髮型與染色的實際外觀）、S1.2-04～06、D-06、D-19、D-28�
   - ~~買 Tripo 積分~~：2026-11-28 已訂閱 Studio 專業版（D-29）；當月沒用完的積分不能留到下個月。
   - ~~STATUS 第 47 項的參考圖~~：使用者回覆已處理（2026-11-28）；板甲與舊法袍移到 `ref3d/_rejected/`，法袍拆成上衣／下衣／鞋子三張。
   - 把 `10-agy-props-addendum.md` 複製到 AGY 的工作區。
-- **閘門**（WP6D.8 指派，`docs/reports/gate-inventory.md` 第 3 節）：`art_source/prompts/` 第一份提示詞進版控時，加進 `test_gate_names` 的 `CONTENT_DIRS`；玩家部件的檔名前綴與 `_m`／`_f` 結尾在 WP7.6、AGY 特殊材質名稱在 WP7.3 的收件體檢補閘門。
-- **重新檢視**：`art_source/ref3d/` 的現況（`08-asset-pipeline.md` 第 7 節）與 `art_source/downloads/`（授權、面數、骨架、動作）；`art_source/icons_raw/` 的圖示表與 `art_source/audio/` 的配樂試作（原第 47 項第 5 點，由我檢視）。
+- **閘門**（WP6D.8 指派，`docs/reports/gate-inventory.md` 第 3 節）：`art_source/prompts/` 已加進 `test_gate_names`（2026-12-16，連同 `recipes/`、`pipelines/`）；玩家部件的檔名前綴與 `_m`／`_f` 結尾在 WP7.6、AGY 特殊材質名稱在 WP7.3 的收件體檢補閘門。
+- **重新檢視**：`%EG_ART_SOURCE%/ref3d/` 的現況（清單 `docs/reports/art-ref-inventory.md`）與 `%EG_ART_SOURCE%/downloads/`（授權、面數、骨架、動作）；`%EG_ART_SOURCE%/icons_raw/` 的圖示表與 `%EG_ART_SOURCE%/audio/` 的配樂試作（原第 47 項第 5 點，由我檢視）。
 - **盤點分支做好的東西**（第 1a 節）：工具、配方、原始模型哪些直接用、哪些重做；`tools/pipeline/run.py` 補上怪物配方。
 - **`pipelines/`**：六個 JSON（狀態 `draft`，欄位見 08 2.1）與格式驗證。
 - **`tools/pipeline/run.py`**：
@@ -149,9 +155,9 @@ S1.2-01（髮型與染色的實際外觀）、S1.2-04～06、D-06、D-19、D-28�
   - 用全域 Python 3.12，只用標準函式庫。
 - **`tools/asset_check/`**：收件體檢（08 2.2 的表），量 `.glb` 本身。
 - **`tools/tripo/`**（MCP 由我在對話中呼叫，腳本不連 Tripo）：
-  - 流程：讀清單 → 三視圖裁切、補白邊 → 列呼叫清單與參考積分（不連網的估價，單價放 `tools/tripo/prices.json`）→ 使用者確認 → 我呼叫 MCP（上傳授權 + curl PUT、生成、等到完成）→ curl 下載 `model_url` 到 `art_source/tripo_raw/<ID>/`、寫 `request.json` → 記積分帳。
+  - 流程：讀清單 → 三視圖裁切、補白邊 → 列呼叫清單與參考積分（不連網的估價，單價放 `tools/tripo/prices.json`）→ 使用者確認 → 我呼叫 MCP（上傳授權 + curl PUT、生成、等到完成）→ curl 下載 `model_url` 到 `%EG_ART_SOURCE%/tripo_raw/<ID>/`、寫 `request.json` → 記積分帳。
   - 腳本只做裁切、上傳、下載、記帳與估價；簽名網址與上傳授權不寫進 log 或檔案。參數名稱已對 MCP 的 schema 確認（`08-asset-pipeline.md` 8.2）。
-  - `art_source/tripo_raw/` 只有 `request.json` 進版控（`.gitignore` 用白名單，2026-12-16）。
+  - 每次生成的 `request.json` 也放一份到專案的 `art_source/tripo_raw/` 進版控（`.gitignore` 用白名單，2026-12-16）。
 - **`tools/blender/`**：
   - `normalize.py`。
   - `conform.py`：QuadriFlow／Decimate、展 UV、Cycles 烘焙、ORM 打包。

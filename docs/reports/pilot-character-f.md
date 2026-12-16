@@ -3,6 +3,8 @@
 > 2026-11-28 開始。使用者訂閱 Tripo Studio 專業版一個月後決定：先照流程做出一個完整的女性角色，把做法定下來，再寫回階段 7 的規劃書。分支 `phase07-pilot`（從 `docs/phase07-plan` 分出），階段 6B 由另一個 session 在 main 繼續。
 >
 > 試作的紀錄只寫在本檔，`docs/STATUS.md` 與 `06-acceptance.md` 的追溯表等合併時再一起改，避免和 6B 的 session 衝突。
+>
+> **2026-12-16**：已併回 main（`phase07-merge.md`）。文中的 `art_source/…` 是當時的位置，圖、模型、動作現在都在 `%EG_ART_SOURCE%`；法袍的提示詞收在 `art_source/prompts/characters/robe_f_prompts.md`。
 
 ## 使用者的決定（2026-11-28）
 

@@ -16,7 +16,7 @@
 2. **AI 生成的模型是原料**：一律經過 Blender 腳本（正規化、重拓撲、烘焙、切件、權重、匯出）才進遊戲。收件體檢量的是實際的 `.glb`，不信附帶的 manifest。
 3. **一次只花小錢驗證**：參考圖你確認過才送 Tripo；每一批送出前我先列呼叫清單與參考積分（第 8.2 節）。
 4. **以遊戲內截圖為準**：匯出成功不算完成，要放進 Godot、用 55° 戰鬥鏡頭與近拍鏡頭截圖看過。
-5. **留得下來、重做得出來**：參考圖、提示詞、原始模型、腳本、授權逐筆留存；每一筆都能用一個指令從來源重做。Tripo 生成這一步例外：它由我在對話中呼叫 MCP，原始模型與請求紀錄留在 `art_source/tripo_raw/<ID>/`，指令從原始模型開始重做（第 8.2 節）。
+5. **留得下來、重做得出來**：參考圖、提示詞、原始模型、腳本、授權逐筆留存；每一筆都能用一個指令從來源重做。Tripo 生成這一步例外：它由我在對話中呼叫 MCP，原始模型與請求紀錄留在 `%EG_ART_SOURCE%/tripo_raw/<ID>/`（第 7 節），指令從原始模型開始重做（第 8.2 節）。
 6. **每一類的第一筆先過閘門**：使用者看過五合一驗收包、標記 `LOCKED` 才量產（第 6 節）。
 7. **寫實靠高模烘焙，不靠堆面數**：細節烘進法線與 ORM；面數、陰影、動態光源照 `05-art-direction.md` 第 5 節控管。
 
@@ -51,7 +51,7 @@
 | `import_preset` | Godot 匯入選項（`meshes/generate_lods`、`meshes/create_shadow_meshes`、貼圖壓縮） |
 
 - **單筆**：`tools/pipeline/run.py <管線> <資產 ID>` 依設定跑完全部步驟（含 Godot 匯入與 `asset_review` 情境），輸出五合一驗收包。同一個指令可以重跑同一筆。
-  - Tripo 生成不在 `run.py` 裡：MCP 只能由我在對話中呼叫。走 Tripo 的資產，`run.py` 從 `art_source/tripo_raw/<ID>/` 的原始模型開始，重跑的是生成之後的步驟。
+  - Tripo 生成不在 `run.py` 裡：MCP 只能由我在對話中呼叫。走 Tripo 的資產，`run.py` 從 `%EG_ART_SOURCE%/tripo_raw/<ID>/` 的原始模型開始，重跑的是生成之後的步驟。
 - **量產**：`--batch` 只在 `status` 是 `locked` 時允許。啟動時比對 `script_hashes`，腳本或預設改過就退回 `gate_review`。
   - Tripo 的生成也照同一條規則：管線不是 `locked` 時，我不送該類首筆以外的生成。
 - **獨立子目錄規範**：角色、怪物、物件、場景四條實作管線各自維護規範與 QA 檔於 `pipelines/character/`、`pipelines/monster/`、`pipelines/prop/`、`pipelines/scene/`（其中場景管線為 `Core_Scene_Pipeline.md`、`scene_design.schema.json`、`Scene_QA.json`，詳見 `docs/plans/phase-07-scene-pipeline.md`）。
@@ -65,7 +65,7 @@
 | --- | --- |
 | AGY（使用者的 Antigravity + Gemini 建模代理，專案外） | 照它自己的 `PIPELINE_PROPS_ARCH.md`（現在是 v2.1）加上本專案的增補 `10-agy-props-addendum.md`（兩者合稱「遊戲版 v3.1」，2026-12-08 由 v3.0 升版）交**高細節源檔**，不必自己降面 |
 | 我（Claude Code） | 寫每件的 `spec_packet.json`（`art_source/spec_packets/<資產 ID>.json`：參考圖提示詞、公制包圍盒、原點、面數與貼圖上限、材質標記、55° 可讀性要求）；收件體檢；降面與單材質 ORM 烘焙；Godot 匯入與實機驗收 |
-| 使用者 | 把增補複製到 AGY 的工作區；把 spec_packet 交給 AGY；交件放 `art_source/downloads/gemini_build_assets/<序號>_<名稱>/`（和既有的 70 件同一處） |
+| 使用者 | 把增補複製到 AGY 的工作區；把 spec_packet 交給 AGY；交件放 `%EG_ART_SOURCE%/downloads/gemini_build_assets/<序號>_<名稱>/`（和既有的 70 件同一處） |
 
 **分級**：
 
@@ -95,7 +95,7 @@
 | 調整 | 用得到但不夠寫實或不夠精細（例如 `40_xp_rune_gem` 只有 188 面、沒有貼圖） | 我在 Blender 修；修不好就寫 spec_packet 請 AGY 重做 |
 | 擴充 | 可以做變體（例如礦石換色、寶箱分階級） | 我做變體，在清單上各佔一列 |
 | 重新發包 | 遊戲需要、但 70 件裡沒有 | 寫 spec_packet 給 AGY |
-| 不用 | 遊戲用不到 | 只留在 `art_source/` |
+| 不用 | 遊戲用不到 | 只留在 `%EG_ART_SOURCE%` |
 
 `docs/reports/downloads-inspection.md` 的面數與預算建議已過時，以本節與 `05-art-direction.md` 第 5 節為準。
 
@@ -105,7 +105,7 @@
 
 1. **清單**（我）：`art_source/assets.csv` 一列一個資產：ID、管線（P1～P6）、類別、路徑（下載／生成／AGY）、參考圖檔名、面數上限、需要的動作、狀態、花費。P2 另有發給 AGY 的 `spec_packet.json`（第 2.2 節），其餘不另外寫每個資產的規格書。
 2. **參考圖**（你生成、我給提示詞）：規格見第 4.1 節。只有走 Tripo 的資產需要；P2 的提示詞寫在 spec_packet 裡，由 AGY 處理；下載的不用。**你確認外觀之後才往下走。**
-3. **取得模型**（我；Mixamo、需要登入的下載、交件給 AGY 由你操作）：Tripo Studio MCP（先列呼叫清單與參考積分、你確認才送；第 8.2 節）、AGY 交件、下載，或 Blender 腳本自建。原始檔放 `art_source/`，不改動。
+3. **取得模型**（我；Mixamo、需要登入的下載、交件給 AGY 由你操作）：Tripo Studio MCP（先列呼叫清單與參考積分、你確認才送；第 8.2 節）、AGY 交件、下載，或 Blender 腳本自建。原始檔放 `%EG_ART_SOURCE%`（第 7 節），不改動。
 4. **Blender 加工**（我，背景模式跑腳本）：
    1. 統一單位與朝向
    2. 清理網格
@@ -381,59 +381,69 @@
 
 ## 7. 目錄與命名
 
-```text
-pipelines/<類別>.json            管線設定（第 2.1 節）
-art_source/                      不進遊戲、Godot 不匯入
-├─ assets.csv                    資產清單（第 3 節第 1 站）
-├─ ref3d/<類別>/<ID>_sheet_v<版次>.<副檔名>   3D 三視圖參考圖（不進版控）；類別：player、mob、boss、pet、npc、prop、env、weapon
-├─ concept/                      2D 概念與場景參考圖（不進版控）
-│  ├─ hub/                       主城鳥瞰、廣場俯視與手繪配置圖（不進版控）
-│  ├─ maps/                      各章手繪地圖與 55° 場景參考圖（不進版控）
-│  └─ screens/                   標題主視覺、選角背景、各章載入圖與遊戲圖示原圖（不進版控）
-├─ cards_raw/                    怪物卡片直式 3:4 插畫原圖（不進版控）
-├─ ui_raw/                       UI 底紋與九宮格零件原圖（不進版控）
-├─ icons_raw/                    4×4 圖示表原圖（不進版控）
-├─ mockups/                      介面定稿與畫面展示圖（不進版控）
-├─ audio/
-│  └─ bgm_raw/                   配樂試作與原始 MP3（不進版控）
-├─ vfx/
-│  ├─ inbox/                     特效貼圖原圖與單件提示詞（不進版控）
-│  └─ video/                     Veo 序列幀原始黑底影片（不進版控）
-├─ prompts/                      每批資產的提示詞規劃書與總表（進版控）
-│  ├─ 00_資產製作分類總表.md      全案資產做法分類總表（進版控）
-│  ├─ maps/                      各章地圖、場景、物件與怪物提示詞（進版控）
-│  ├─ hub/                       主城場景、建築與 NPC 提示詞（進版控）
-│  ├─ characters/                玩家樣品部件與寵物提示詞（進版控）
-│  ├─ shared/                    全地圖共用事件、事件怪與掉落物提示詞（進版控）
-│  ├─ cards/                     怪物卡片插畫提示詞（進版控）
-│  ├─ icons/                     全部 4×4 圖示表提示詞（進版控）
-│  ├─ ui/                        UI 主題零件與標題／載入畫面提示詞（進版控）
-│  ├─ audio/                     配樂生成提示詞（進版控）
-│  ├─ vfx/                       特效管線規劃與貼圖／影片提示詞（進版控）
-│  └─ monsters/                  舊版第一章怪物提示詞（保留備查，進版控）
-├─ spec_packets/<ID>.json        發給 AGY 的規格（第 2.2 節）
-├─ tripo_raw/<ID>/               Tripo 下載的原始模型與輸入圖（不進版控）；`request.json` 記工具、參數、idempotency_key、task／model ID（進版控）
-├─ tripo_ledger.csv              Tripo 積分帳（每筆的工具、參數、參考積分；每批前後的 Studio 餘額）
-├─ anim_keys/<ID>.json           動作關鍵影格（取代互動式的 blender-mcp）
-├─ downloads/<模型或包名>/       下載的免費模型與 AGY 交件（`gemini_build_assets/`）；原始檔，不進版控；每個資料夾放 `來源.txt`，寫下載網址與授權
-└─ mixamo/<角色>/<動作>.fbx      Mixamo 下載的動作
-tools/pipeline/                  總控（第 2.1 節）
-tools/asset_check/               收件體檢（第 2.2 節）
-tools/tripo/、tools/blender/     腳本（`tools/tripo/` 只做裁切、上傳、下載、記帳與不連網的估價，沒有 API 用戶端）
-assets/models/<類別>/<ID>.glb    進遊戲的成品
-assets/models/review/            首筆閘門的驗收品（閘門不准程式引用 `art_source/`，所以要複製進來，也要登記授權）
+**原始檔只放一個地方**：參考圖、下載、錄音、影片、Tripo 與 Mixamo 的檔、管線中繼檔，都放在環境變數 `EG_ART_SOURCE` 指的目錄（現在是 `D:\game_assets`），不進版控、不進遊戲（使用者 2026-12-16）。專案裡的 `art_source/` 只留文字紀錄，`.gitignore` 用白名單擋其他檔。工具只認 `--art-source <目錄>` 與這個環境變數，沒設就報錯：
+
+```powershell
+[Environment]::SetEnvironmentVariable('EG_ART_SOURCE', 'D:\game_assets', 'User')   # 設完開新的視窗
 ```
 
-ID 一律用 `02-naming.md` 的英文 ID；玩家部件的前綴是 `body_`、`head_`、`hair_`、`top_`、`bottom_`、`shoes_`，性別以 `_m`、`_f` 結尾。
+```text
+%EG_ART_SOURCE%\                 原始檔（只有這一份，要自己備份）
+├─ ref3d\<類別>\<ID>_sheet_v<版次>.<副檔名>   3D 三視圖參考圖；類別：player、mob、boss、pet、npc、prop、env、weapon、scenes
+│  └─ _rejected\                 不合格的舊圖，不使用
+├─ concept\                      2D 概念與場景參考圖：hub（主城）、maps（各章定稿地圖與 55° 場景圖）、screens（標題、選角、載入圖、遊戲圖示）
+├─ cards_raw\、ui_raw\、icons_raw\   怪物卡片插畫、UI 零件、4×4 圖示表的原圖
+├─ mockups\                      介面定稿與畫面展示圖
+├─ audio\bgm_raw\、sonniss\      配樂原始檔、音效素材包
+├─ vfx\inbox\、vfx\video\        特效貼圖原圖、Veo 序列幀的黑底影片
+├─ tripo_raw\<ID>\<版次>\        Tripo 下載的原始模型與輸入圖
+├─ downloads\<模型或包名>\       下載的免費模型與 AGY 交件（`gemini_build_assets`）；每個資料夾放 `來源.txt`，寫下載網址與授權
+├─ mixamo\                       Mixamo 下載的動作：`packs`（原始包）、`rigged`（綁好我們角色的）
+├─ monster_videos\<ID>\          `video2rig` 的首幀與影片
+├─ review\                       管線做完、可以放進遊戲看的模型（複製指令在下面）
+├─ _pipeline_work\<工作目錄名>\  管線的中繼檔與快取；刪掉可以重做
+├─ _reference\                   參考作品的截圖與影片：只用來理解玩法，不得複製進遊戲
+└─ _manifests\<日期>_<事由>\      改名、搬移、刪除時的雜湊清單與對照表
 
-**`art_source/ref3d/` 目前的 10 張**（2026-11-28 使用者處理完第 47 項後；WP7.0 開頭重新檢視）：
+專案
+├─ art_source/                   只有文字紀錄（進版控）；Godot 不匯入
+│  ├─ prompts/                   每批資產的提示詞規劃書；`00_資產製作分類總表.md` 是全案的做法總表
+│  │                             maps、hub、characters、shared、cards、icons、ui、audio、vfx；monsters 是舊版第一章，保留備查
+│  ├─ tripo_ledger.csv           Tripo 積分帳（每筆的工具、參數、參考積分；每批前後的 Studio 餘額）
+│  ├─ tripo_raw/<ID>/<版次>/request.json   每次生成的工具、參數、idempotency_key、task／model ID（%EG_ART_SOURCE% 那邊也有一份）
+│  ├─ assets.csv                 資產清單（第 3 節第 1 站；WP7.0 建立）
+│  ├─ spec_packets/<ID>.json     發給 AGY 的規格（第 2.2 節；WP7.3 起）
+│  └─ anim_keys/<ID>.json        動作關鍵影格（取代互動式的 blender-mcp；WP7.4 起）
+├─ pipelines/                    管線設定（第 2.1 節）與各類的規範、QA 檔
+├─ recipes/                      每個資產的配方；路徑用 `${ART_SOURCE}`、`${PROJECT}`、`${WORK}`
+├─ tools/pipeline/               總控（第 2.1 節）
+├─ tools/asset_check/            收件體檢（第 2.2 節）
+├─ tools/tripo/、tools/blender/、tools/scene/   腳本（`tools/tripo/` 只做裁切、上傳、下載、記帳與不連網的估價，沒有 API 用戶端）
+├─ assets/models/<類別>/<ID>.glb 進遊戲的成品
+└─ assets/models/review/         檢視用的模型（不進版控；授權照樣登記在 `assets/LICENSES.csv`）
+```
 
-- `player/`：`body_f_sheet_v2.jpg`、`head_f_sheet_v1.jpg`、`hair_f_01_sheet_v2.jpg`、`hair_f_03_sheet_v1.jpg`、`top_robe_f_sheet_v1.jpg`、`bottom_robe_f_sheet_v1.jpg`、`shoes_robe_f_sheet_v1.jpg`（法袍的提示詞在同目錄 `prompts_robe_f.md`）
-- `mob/mob_draugr_sheet_v1.jpg`
-- `prop/prop_horn_monument_sheet_v1.jpg`
-- `_rejected/`：舊的 `body_f` v1、板甲（內容不是板甲）、紅藍兩套整件法袍；不使用。
+- **檢視模型**：Godot 只能讀專案裡的檔，所以要在遊戲裡看試作（情境 `monster_review`、`boss_review`、`pilot_character`，或戰鬥場景的 `--mob_vat`、`--boss_model`、`--pilot_model`）之前，先複製一份進專案。管線的輸出也寫在這裡，確認要留的再複製回 `%EG_ART_SOURCE%\review`。這是刻意保留的重複，大約 100 MB：
 
-法袍已拆成上衣、下衣、鞋子三張，只有一套（紅藍之分不再成立）；板甲要重畫。
+  ```powershell
+  New-Item -ItemType Directory -Force assets\models\review | Out-Null
+  Copy-Item "$env:EG_ART_SOURCE\review\*" assets\models\review -Recurse -Force
+  ```
+
+- **ID** 一律用 `02-naming.md` 的英文 ID；玩家部件的前綴是 `body_`、`head_`、`hair_`、`top_`、`bottom_`、`shoes_`，性別以 `_m`、`_f` 結尾。
+- **已有哪些參考圖**：2026-12-14 的歸檔清單在 `docs/reports/art-ref-inventory.md`。法袍拆成上衣、下衣、鞋子三張（提示詞 `art_source/prompts/characters/robe_f_prompts.md`）。
+- **舊文件的路徑**：報告與討論稿（`docs/reports/`、`docs/proposals/`、`docs/archive/`）寫的 `art_source/<子資料夾>/…`，圖、模型、影音一律到 `%EG_ART_SOURCE%\<子資料夾>\…` 找。
+
+### 7.1 怪物的顯示高度
+
+進遊戲後的大小只由 `data/monsters` 的 `height` 決定，模型本身的公尺數不影響：
+
+縮放 = `height` ÷ `scale_ref_height_m`（沒寫用 `height_m`）× `visual_scale`（沒寫是 1）。
+
+- `height_m`、`scale_ref_height_m`、`visual_scale`、`hover_z_m` 寫在配方的 `profile`，管線會帶進模型的說明檔；算式在 `MonsterModels.scale_for`。
+- `visual_scale` 一般不用寫：體型要改就改資料的 `height`（M-45）。
+- **飛行的怪**（有 `hover_z_m`）：資料的 `height` 是身體在空中的高度，不是身高。例如焦翅渡鴉身高 0.85 公尺、離地 0.85 公尺，`scale_ref_height_m` 1.2、資料 1.3，縮放 1.08。
+- 閘門 `test_gate_monster_recipes` 檢查每一份配方：ID 對得上遊戲資料、顯示高度與碰撞半徑相同、頭目每一招都有對應的動作片段。
 
 ## 8. 尚未驗證的假設與退路
 
@@ -522,7 +532,7 @@ ID 一律用 `02-naming.md` 的英文 ID；玩家部件的前綴是 `body_`、`h
 
 **工具與參數**（2026-11-28 讀過工具的 schema）：
 
-- 版本只有 HD `v2.5-20250123`、`v3.0-20250812`、`v3.1-20260211` 與 Smart Mesh P1、P2。**H3.5 不能用**：工具的說明寫明「v3.5 這類沒列出的版本在這個端點不能用」（2026-11-28 查）。要用 H3.5 只能由使用者在網頁手動生成、下載後放進 `art_source/tripo_raw/<ID>/`；網頁上的積分以網頁顯示為準。MCP 之後開放 H3.5 時再改用。`delight`、`pbr`、`texture_quality`、`geometry_quality`、`face_limit`（HD 三角面最多 100 萬，v3.1 細緻幾何 200 萬）都有。
+- 版本只有 HD `v2.5-20250123`、`v3.0-20250812`、`v3.1-20260211` 與 Smart Mesh P1、P2。**H3.5 不能用**：工具的說明寫明「v3.5 這類沒列出的版本在這個端點不能用」（2026-11-28 查）。要用 H3.5 只能由使用者在網頁手動生成、下載後放進 `%EG_ART_SOURCE%/tripo_raw/<ID>/`；網頁上的積分以網頁顯示為準。MCP 之後開放 H3.5 時再改用。`delight`、`pbr`、`texture_quality`、`geometry_quality`、`face_limit`（HD 三角面最多 100 萬，v3.1 細緻幾何 200 萬）都有。
 - 上傳：`tripo_create_image_upload_grant` → 用 curl PUT 到授權網址 → 把 `object_key` 交給生成工具。
 - 等待：`tripo_get_model_task` 到 `success`，再用 `tripo_get_model_asset` 取 `model_url`（GLB，不扣匯出額度）。要 FBX 才用 `tripo_export_model`（`fbx_preset: blender`）。
 - 綁骨：`tripo_rig_model`，`topology` 有人形、四足、六足、八足、鳥、蛇形、水生；`spec` 可選 `mixamo`。
@@ -550,7 +560,7 @@ ID 一律用 `02-naming.md` 的英文 ID；玩家部件的前綴是 `body_`、`h
 
 - 內容：屍鬼參考圖的正面（單圖），HD v3.1、2K 貼圖、PBR、`delight`；參考積分 30，實際扣 30（餘額 200 → 170）。
 - 結果：約 85 秒完成；三角面 968,146、頂點 509,780；BaseColor、ORM、法線（OpenGL）三張貼圖；預覽圖和參考圖吻合。
-- 檔案在 `art_source/tripo_raw/_test_draugr_free_20261128/`。使用者覺得效果不錯，當 WP7.5 屍鬼的候選原始模型；它是單圖生成、背面是推測的，WP7.5 看過背面再決定直接用或改用多視角重生。
+- 檔案在 `%EG_ART_SOURCE%/tripo_raw/_test_draugr_free_20261128/`。使用者覺得效果不錯，當 WP7.5 屍鬼的候選原始模型；它是單圖生成、背面是推測的，WP7.5 看過背面再決定直接用或改用多視角重生。
 - MCP 生成的模型在帳戶裡（`tripo_list_model_assets` 列得到），但使用者在網頁的資產頁看不到（原因未查明，不影響流程：檔案都下載到本機）。
 - 同日用免費積分生成 `body_f`（正面單圖，30）：926,240 三角面，形體和參考圖一致，臉的細節粗（之後由 `head_f` 取代）。同時送出的 `head_f` 被拒（`entitlement_rejected`，推測免費版一次只能跑一個任務），沒有扣積分；使用者確認餘額後用新的 key 重送，969,624 三角面，臉和參考圖一致，脖子底下多一塊白色底座（從脖子切開時去掉）。免費版剩 110 積分。
 

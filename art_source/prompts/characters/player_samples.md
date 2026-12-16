@@ -22,7 +22,7 @@
 
 ## 檔案存放位置對照表（您生成完參考圖請放對應路徑）
 
-所有參考圖都放 `art_source/ref3d/player/<ID>_sheet_v1.png`。
+所有參考圖都放 `%EG_ART_SOURCE%/ref3d/player/<ID>_sheet_v1.png`。
 
 | 類別 | 名稱 | ID | 上傳的合身依據 | 預算（面／貼圖） |
 | --- | --- | --- | --- | --- |
@@ -60,11 +60,11 @@
 
 ## 〇、已完成：女性基底與女法師全套（8 件＋持物 2 件）（已完成）
 
-> **（已完成）** 這一章的東西都已經在專案做好（`phase07-scene` 分支，2026-11-28～12-06），列出來讓規劃書完整，**不用再生**。模型與組裝配方：`recipes/parts/`、`recipes/characters/player_f_mage.json`（女法師全套：長髮＋法師帽＋法杖＋圓盾，已試作通過）。
+> **（已完成）** 這一章的東西都已經在專案做好（2026-11-28～12-06），列出來讓規劃書完整，**不用再生**。模型與組裝配方：`recipes/parts/`、`recipes/characters/player_f_mage.json`（女法師全套：長髮＋法師帽＋法杖＋圓盾，已試作通過）。
 > 提示詞取自專案 `docs/proposals/asset-prompts-pilot.md`（2026-11-15、11-28 版）。黑長髮與法師帽的提示詞專案裡沒有記錄，只有參考圖。
 > 男性與劍士部件照同一套規則；本檔後面各段的 prompt 已經把共用段併進去。
 
-| 編號 | 名稱 | ID | 參考圖（`art_source/ref3d/player/`） | 模型 | 預算 |
+| 編號 | 名稱 | ID | 參考圖（`%EG_ART_SOURCE%/ref3d/player/`） | 模型 | 預算 |
 | --- | --- | --- | --- | --- | --- |
 | 〇-1 | 女性基底身體 | `body_f` | `body_f_sheet_v2.jpg` | Tripo 多視圖 v2，Mixamo 綁骨 | 8k 面 |
 | 〇-2 | 女性頭部特寫 | `head_f` | `head_f_sheet_v1.jpg` | Tripo 多視圖 v2 | 5k 面 |
@@ -261,7 +261,7 @@ fine gold filigree trim on the toe.
 
 ### 1. 男性基底身體（`body_m`） 【Tripo】
 
-> 存至：`art_source/ref3d/player/body_m_sheet_v1.png`（沿用 `asset-prompts-pilot.md` A1，只穿深灰內褲；不用上傳參考圖）。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/body_m_sheet_v1.png`（沿用 `asset-prompts-pilot.md` A1，只穿深灰內褲；不用上傳參考圖）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -281,7 +281,7 @@ Design details:
 
 ### 2. 男性頭部特寫（`head_m`） 【Tripo】
 
-> 存至：`art_source/ref3d/player/head_m_sheet_v1.png`；上傳 `body_m` 定稿圖。之後的髮型、鋼盔、法師帽都以這張為合身依據。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/head_m_sheet_v1.png`；上傳 `body_m` 定稿圖。之後的髮型、鋼盔、法師帽都以這張為合身依據。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -309,7 +309,7 @@ Design details:
 
 ### 3. 劍士上衣（男）（`top_plate_m`） 【Tripo】
 
-> 存至：`art_source/ref3d/player/top_plate_m_sheet_v1.png`；上傳 `body_m` 定稿圖。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/top_plate_m_sheet_v1.png`；上傳 `body_m` 定稿圖。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -335,7 +335,7 @@ Piece: a heroic Norse warrior's upper armor. A fitted forged-steel cuirass shape
 
 ### 4. 劍士下衣（男）（`bottom_plate_m`） 【Tripo】
 
-> 存至：`art_source/ref3d/player/bottom_plate_m_sheet_v1.png`；上傳 `body_m` 定稿圖。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/bottom_plate_m_sheet_v1.png`；上傳 `body_m` 定稿圖。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -361,7 +361,7 @@ Piece: fitted dark-grey wool trousers. From the waistband hang four separate ove
 
 ### 5. 劍士鞋子（男女共用）（`shoes_plate`） 【Tripo】
 
-> 存至：`art_source/ref3d/player/shoes_plate_sheet_v1.png`；上傳 `body_m` 定稿圖。女角穿同一雙，綁到 `body_f` 時在 Blender 縮放合腳即可。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/shoes_plate_sheet_v1.png`；上傳 `body_m` 定稿圖。女角穿同一雙，綁到 `body_f` 時在 Blender 縮放合腳即可。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -387,7 +387,7 @@ Piece: one unisex design worn by both men and women: flat-soled dark leather ank
 
 ### 6. 劍士鋼盔（男女共用）（`headgear_plate_helm`） 【Tripo】
 
-> 存至：`art_source/ref3d/player/headgear_plate_helm_sheet_v1.png`；上傳 `head_m`。女角戴同一頂（頭盔照男性頭圍生，女頭戴得下）。頭飾規則：帽線與耳朵以上、不做護頸；戴上時頭髮走 `hat_shrink`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/headgear_plate_helm_sheet_v1.png`；上傳 `head_m`。女角戴同一頂（頭盔照男性頭圍生，女頭戴得下）。頭飾規則：帽線與耳朵以上、不做護頸；戴上時頭髮走 `hat_shrink`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -408,7 +408,7 @@ Design details:
 
 ### 7. 劍士上衣（女）（`top_plate_f`） 【Tripo】
 
-> 存至：`art_source/ref3d/player/top_plate_f_sheet_v1.png`；上傳 `body_f_sheet_v2`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/top_plate_f_sheet_v1.png`；上傳 `body_f_sheet_v2`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -436,7 +436,7 @@ Piece: a heroic Norse warrior's upper armor. A fitted forged-steel cuirass shape
 
 > **做法**：先在 Blender 把男版 `bottom_plate_m` 的模型套到 `body_f` 上改合身（腰臀、腿長、膝甲位置），同一套設計本來就男女一樣。改出來穿幫或變形太大，才生下面這張送 Tripo（備案）。
 
-> 存至：`art_source/ref3d/player/bottom_plate_f_sheet_v1.png`；上傳 `body_f_sheet_v2`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/bottom_plate_f_sheet_v1.png`；上傳 `body_f_sheet_v2`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -471,7 +471,7 @@ Piece: fitted dark-grey wool trousers cut for a woman's legs. From the waistband
 
 ### 9. 法袍上衣（男）（`top_robe_m`） 【Tripo】
 
-> 存至：`art_source/ref3d/player/top_robe_m_sheet_v1.png`；上傳 `body_m`（第一張），可選 `top_robe_f` 定稿圖（第二張）。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/top_robe_m_sheet_v1.png`；上傳 `body_m`（第一張），可選 `top_robe_f` 定稿圖（第二張）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -498,7 +498,7 @@ Piece: the upper part of a men's long mage robe, in the same design language as 
 
 ### 10. 法袍下衣（男）（`bottom_robe_m`） 【Tripo】
 
-> 存至：`art_source/ref3d/player/bottom_robe_m_sheet_v1.png`；上傳 `body_m`（第一張），可選 `bottom_robe_f` 定稿圖（第二張）。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/bottom_robe_m_sheet_v1.png`；上傳 `body_m`（第一張），可選 `bottom_robe_f` 定稿圖（第二張）。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -551,7 +551,7 @@ Piece: the lower part of a men's long mage robe worn over trousers, in the same 
 
 ### 11. `hair_m_01`（短） 【Tripo】
 
-> 存至：`art_source/ref3d/player/hair_m_01_sheet_v1.png`；上傳 `head_m`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_m_01_sheet_v1.png`；上傳 `head_m`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -577,7 +577,7 @@ Hairstyle: short cropped hair, slightly longer and tousled on top in a few thick
 
 ### 12. `hair_m_02`（短） 【Tripo】
 
-> 存至：`art_source/ref3d/player/hair_m_02_sheet_v1.png`；上傳 `head_m`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_m_02_sheet_v1.png`；上傳 `head_m`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -603,7 +603,7 @@ Hairstyle: very short close-cropped sides and back with a thick strip of longer 
 
 ### 13. `hair_m_03`（短） 【Tripo】
 
-> 存至：`art_source/ref3d/player/hair_m_03_sheet_v1.png`；上傳 `head_m`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_m_03_sheet_v1.png`；上傳 `head_m`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -629,7 +629,7 @@ Hairstyle: jaw-length hair swept back from the forehead, tucked behind the ears,
 
 ### 14. `hair_m_04`（短） 【Tripo】
 
-> 存至：`art_source/ref3d/player/hair_m_04_sheet_v1.png`；上傳 `head_m`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_m_04_sheet_v1.png`；上傳 `head_m`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -655,7 +655,7 @@ Hairstyle: hair pulled back tightly into a short top-knot at the crown, tied wit
 
 ### 15. `hair_m_05`（短） 【Tripo】
 
-> 存至：`art_source/ref3d/player/hair_m_05_sheet_v1.png`；上傳 `head_m`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_m_05_sheet_v1.png`；上傳 `head_m`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -681,7 +681,7 @@ Hairstyle: very short close-cropped sides with one thick tight braid running alo
 
 ### 16. `hair_m_06`（長） 【Tripo】
 
-> 存至：`art_source/ref3d/player/hair_m_06_sheet_v1.png`；上傳 `head_m`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_m_06_sheet_v1.png`；上傳 `head_m`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -709,7 +709,7 @@ Hairstyle: shoulder-length loose hair with a centre parting, falling in a few th
 
 ### 17. `hair_m_07`（長） 【Tripo】
 
-> 存至：`art_source/ref3d/player/hair_m_07_sheet_v1.png`；上傳 `head_m`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_m_07_sheet_v1.png`；上傳 `head_m`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -737,7 +737,7 @@ Hairstyle: a warrior's half-up style: the top and front of the hair pulled back 
 
 ### 18. `hair_m_08`（長） 【Tripo】
 
-> 存至：`art_source/ref3d/player/hair_m_08_sheet_v1.png`；上傳 `head_m`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_m_08_sheet_v1.png`；上傳 `head_m`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -765,7 +765,7 @@ Hairstyle: hair swept back and tied at the nape into one low thick ponytail with
 
 ### 19. `hair_f_02`（短） 【Tripo】
 
-> 存至：`art_source/ref3d/player/hair_f_02_sheet_v1.png`；上傳 `head_f`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_f_02_sheet_v1.png`；上傳 `head_f`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -791,7 +791,7 @@ Hairstyle: a chin-length bob with a centre parting, tucked behind the ears.
 
 ### 20. `hair_f_03`（短） 【Tripo】
 
-> 存至：`art_source/ref3d/player/hair_f_03_sheet_v1.png`；上傳 `head_f`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_f_03_sheet_v1.png`；上傳 `head_f`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -817,7 +817,7 @@ Hairstyle: hair pulled back into a short, thick high ponytail tied with a leathe
 
 ### 21. `hair_f_04`（短） 【Tripo】
 
-> 存至：`art_source/ref3d/player/hair_f_04_sheet_v1.png`；上傳 `head_f`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_f_04_sheet_v1.png`；上傳 `head_f`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -845,7 +845,7 @@ Hairstyle: two short thick braids starting at the temples and joined at the back
 
 > **做法**：和 `hair_m_01`（短碎髮、頂部略亂）是同一款，先把男版模型套到 `head_f` 改合（縮小、髮際線往前、後頸收短）。不像精靈短髮才生下面這張（備案）。
 
-> 存至：`art_source/ref3d/player/hair_f_05_sheet_v1.png`；上傳 `head_f`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_f_05_sheet_v1.png`；上傳 `head_f`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -873,7 +873,7 @@ Hairstyle: a short pixie cut, slightly longer and softly tousled on top with a s
 
 > **做法**：和 `hair_m_06`（及肩散髮、太陽穴小辮）是同一款，先把男版模型套到 `head_f` 改合，髮絲加一點捲。不像才生下面這張（備案）。
 
-> 存至：`art_source/ref3d/player/hair_f_06_sheet_v1.png`；上傳 `head_f`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_f_06_sheet_v1.png`；上傳 `head_f`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -901,7 +901,7 @@ Hairstyle: shoulder-length softly wavy hair with a centre parting, falling in a 
 
 ### 24. `hair_f_07`（長） 【Tripo】
 
-> 存至：`art_source/ref3d/player/hair_f_07_sheet_v1.png`；上傳 `head_f`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_f_07_sheet_v1.png`；上傳 `head_f`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -929,7 +929,7 @@ Hairstyle: hair drawn smoothly back from the face into one single thick braid st
 
 ### 25. `hair_f_08`（長） 【Tripo】
 
-> 存至：`art_source/ref3d/player/hair_f_08_sheet_v1.png`；上傳 `head_f`。
+> 存至：`%EG_ART_SOURCE%/ref3d/player/hair_f_08_sheet_v1.png`；上傳 `head_f`。
 
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
@@ -960,7 +960,7 @@ Hairstyle: a centre parting with two thick low braids starting behind the ears a
 ## 五、全身組裝參考（含武器，共 4 張） 【2D：只生圖，給 AGY 組裝對照】
 
 > **用途**：給 AGY 組裝完成後對照「穿起來應該長這樣」，不拿去建模。部件、髮型、武器各自照前面的段落和下載庫做；這 4 張只看整體比例、配色、層次和武器拿法。
-> **存放**：`art_source/ref3d/player/full_<職業>_<性別>_sheet_v1.png`。
+> **存放**：`%EG_ART_SOURCE%/ref3d/player/full_<職業>_<性別>_sheet_v1.png`。
 > **上傳**（有就附，順序照寫的放）：該性別的身體與頭（`body_m`＋`head_m`，或 `body_f_sheet_v2`＋`head_f`），再附該職業已定稿的部件圖（上衣、下衣、鞋子、頭飾）。附了部件圖，生出來會最接近實際組裝的樣子。
 > **武器**：照第 1 套描述：單手劍（下載庫 `04` 闊劍的樣子）、鳶盾與古木法杖（本檔第六章 W-3、W-4）；換了模型就改這裡的武器那句。
 
@@ -1061,15 +1061,15 @@ No cloak, no cape, no hood, no bags or pouches.
 
 ## 六、第 1 套武器（灰燼遠征套組：單手劍、雙手劍、法杖、盾）
 
-> 2026-12-13 從原本的掉落物檔搬過來。單手劍、雙手劍沿用下載庫；古木法杖、鳶盾各生 1 張。參考圖放 `art_source/ref3d/weapon/<ID>_sheet_v1.png`（不放 player 資料夾）。
+> 2026-12-13 從原本的掉落物檔搬過來。單手劍、雙手劍沿用下載庫；古木法杖、鳶盾各生 1 張。參考圖放 `%EG_ART_SOURCE%/ref3d/weapon/<ID>_sheet_v1.png`（不放 player 資料夾）。
 > 規則：原點 `grip_center`（握把中心）；刀刃或杖頭朝 +Z；盾面朝 −Y。長度以 1.75 m 的角色為準。預算 3,500～6,000 面、1～2K ORM。
 
 | 段 | 名稱 | 裝備 ID【提案】 | 模型 ID | 做法 | 參考圖放置路徑 |
 | --- | --- | --- | --- | --- | --- |
 | W-1 | 鍛鋼闊劍（單手） | `eq_broadsword` | `weapon_broadsword_01` | 素材庫：下載庫 04 | 不用生圖 |
 | W-2 | 雙手巨劍 | `eq_greatsword` | `weapon_greatsword_01` | 素材庫：下載庫 66 | 不用生圖 |
-| W-3 | 古木法杖 | `eq_oak_staff` | `weapon_oak_staff_01` | Blender＋參考圖 | `art_source/ref3d/weapon/weapon_oak_staff_sheet_v1.png` |
-| W-4 | 鳶盾 | `eq_kite_shield` | `shield_kite_01` | Blender＋參考圖 | `art_source/ref3d/weapon/shield_kite_sheet_v1.png` |
+| W-3 | 古木法杖 | `eq_oak_staff` | `weapon_oak_staff_01` | Blender＋參考圖 | `%EG_ART_SOURCE%/ref3d/weapon/weapon_oak_staff_sheet_v1.png` |
+| W-4 | 鳶盾 | `eq_kite_shield` | `shield_kite_01` | Blender＋參考圖 | `%EG_ART_SOURCE%/ref3d/weapon/shield_kite_sheet_v1.png` |
 
 ### W-1、W-2. 沿用下載庫 【素材庫】
 

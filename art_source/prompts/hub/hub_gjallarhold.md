@@ -22,10 +22,10 @@
 
 | 圖 | 用途 | 視角 | 存放路徑 |
 | --- | --- | --- | --- |
-| **A. 廣場俯視** | 搭場景的版面依據（WP7.12） | 遊戲鏡頭 55° 斜俯視，正對山壁 | `art_source/concept/hub/hub_gjallarhold_plaza_v1.png` |
-| **B. 全城鳥瞰** | 過場背景、遠景 | 高空遠處的電影鏡頭 | `art_source/concept/hub/hub_gjallarhold_aerial_v1.png` |
+| **A. 廣場俯視** | 搭場景的版面依據（WP7.12） | 遊戲鏡頭 55° 斜俯視，正對山壁 | `%EG_ART_SOURCE%/concept/hub/hub_gjallarhold_plaza_v1.png` |
+| **B. 全城鳥瞰** | 過場背景、遠景 | 高空遠處的電影鏡頭 | `%EG_ART_SOURCE%/concept/hub/hub_gjallarhold_aerial_v1.png` |
 
-> `art_source/concept/` 是新資料夾（`08-asset-pipeline.md` 第 7 節目前只有 `ref3d/`，那是給 3D 三視圖用的），請一併補進目錄表。
+> `%EG_ART_SOURCE%/concept/` 放 2D 概念圖，和給 3D 三視圖用的 `ref3d/` 分開；目錄表在 `08-asset-pipeline.md` 第 7 節。
 
 ## 兩張怎麼對上
 
@@ -111,7 +111,7 @@ Mood and light: dread and overwhelming scale, cold and gloomy. Ash haze thickeni
 
 > 把 A 圖（55° 廣場）轉成手繪桌遊地圖風格（參考 `map_ashen_marches` 的地圖圖）。生成時**同時上傳兩張**：第 1 張是 A 圖（內容與擺位），第 2 張是灰燼地圖（只取畫風）。
 > 正方形 1:1：廣場 44 × 30 m 放中間，上方多出的一條畫山壁腳與大殿屋頂，下方畫女兒牆與大階梯。正上方往下看，所以大殿只看得到屋頂、看不到立面。
-> 存至：`art_source/concept/hub/hub_gjallarhold_map_v1.png`
+> 存至：`%EG_ART_SOURCE%/concept/hub/hub_gjallarhold_map_v1.png`
 
 ```text
 Top-down game map illustration in a hand-painted fantasy battle-map style.
@@ -165,24 +165,24 @@ Mood: cold and gloomy, muted blue-grey and stone-grey tones. The only warm color
 
 | 類別 | 名稱 | ID | 預算（面／貼圖） | 來源 | 參考圖放置路徑 |
 | --- | --- | --- | --- | --- | --- |
-| 建築 | 盟誓大殿 | `bld_oath_hall` | 15k～30k／2K | 新圖 D-1 | `art_source/ref3d/prop/bld_oath_hall_sheet_v1.png`、`_top_v1.png` |
-| 建築 | 側殿（左右共用） | `bld_flank_hall` | 15k～30k／2K | 新圖 D-2 | `art_source/ref3d/prop/bld_flank_hall_sheet_v1.png`、`_top_v1.png` |
-| 建築 | 連廊（可重複的段） | `bld_colonnade` | 3k～6k／1K | Blender（D-3 文字） | `art_source/ref3d/prop/bld_colonnade_sheet_v1.png` |
-| 建築 | 長屋（左右共用） | `bld_longhouse` | 15k～30k／2K | 新圖 D-4 | `art_source/ref3d/prop/bld_longhouse_sheet_v1.png`、`_top_v1.png` |
-| 建築 | 牆角小屋（左右共用） | `bld_wall_hut` | 3k～6k／1K | 新圖 D-5 | `art_source/ref3d/prop/bld_wall_hut_sheet_v1.png` |
-| 模組 | 城牆、垛口、轉角塔、大階梯 | `kit_hub_wall_*` | 每件 0.5k～3k／Tile | 程序化，參考 D-6 | `art_source/ref3d/prop/kit_hub_wall_sheet_v1.png` |
-| 背景 | 下層城區小屋 ×3 款 | `bld_lower_house_a～c` | 每款 1k～2k／1K | Blender（D-6 文字） | `art_source/ref3d/prop/bld_lower_house_sheet_v1.png` |
-| 地標 | 號角紀念碑（含階梯底座） | `prop_horn_monument` | 15k～30k／2K | 新圖 D-7（下載庫 11 號角太小，只當造型參考） | `art_source/ref3d/prop/prop_horn_monument_sheet_v1.png` |
-| 地標 | 戰士雕像（左右共用） | `prop_hub_statue` | 3k～6k／1K | 新圖 D-8 | `art_source/ref3d/prop/prop_hub_statue_sheet_v1.png` |
-| 火源 | 石座火盆（紀念碑四角） | `prop_hub_brazier_pedestal` | 3k～6k／1K | Blender（D-9 文字） | `art_source/ref3d/prop/prop_hub_fire_sheet_v1.png` |
+| 建築 | 盟誓大殿 | `bld_oath_hall` | 15k～30k／2K | 新圖 D-1 | `%EG_ART_SOURCE%/ref3d/prop/bld_oath_hall_sheet_v1.png`、`_top_v1.png` |
+| 建築 | 側殿（左右共用） | `bld_flank_hall` | 15k～30k／2K | 新圖 D-2 | `%EG_ART_SOURCE%/ref3d/prop/bld_flank_hall_sheet_v1.png`、`_top_v1.png` |
+| 建築 | 連廊（可重複的段） | `bld_colonnade` | 3k～6k／1K | Blender（D-3 文字） | `%EG_ART_SOURCE%/ref3d/prop/bld_colonnade_sheet_v1.png` |
+| 建築 | 長屋（左右共用） | `bld_longhouse` | 15k～30k／2K | 新圖 D-4 | `%EG_ART_SOURCE%/ref3d/prop/bld_longhouse_sheet_v1.png`、`_top_v1.png` |
+| 建築 | 牆角小屋（左右共用） | `bld_wall_hut` | 3k～6k／1K | 新圖 D-5 | `%EG_ART_SOURCE%/ref3d/prop/bld_wall_hut_sheet_v1.png` |
+| 模組 | 城牆、垛口、轉角塔、大階梯 | `kit_hub_wall_*` | 每件 0.5k～3k／Tile | 程序化，參考 D-6 | `%EG_ART_SOURCE%/ref3d/prop/kit_hub_wall_sheet_v1.png` |
+| 背景 | 下層城區小屋 ×3 款 | `bld_lower_house_a～c` | 每款 1k～2k／1K | Blender（D-6 文字） | `%EG_ART_SOURCE%/ref3d/prop/bld_lower_house_sheet_v1.png` |
+| 地標 | 號角紀念碑（含階梯底座） | `prop_horn_monument` | 15k～30k／2K | 新圖 D-7（下載庫 11 號角太小，只當造型參考） | `%EG_ART_SOURCE%/ref3d/prop/prop_horn_monument_sheet_v1.png` |
+| 地標 | 戰士雕像（左右共用） | `prop_hub_statue` | 3k～6k／1K | 新圖 D-8 | `%EG_ART_SOURCE%/ref3d/prop/prop_hub_statue_sheet_v1.png` |
+| 火源 | 石座火盆（紀念碑四角） | `prop_hub_brazier_pedestal` | 3k～6k／1K | Blender（D-9 文字） | `%EG_ART_SOURCE%/ref3d/prop/prop_hub_fire_sheet_v1.png` |
 | 火源 | 三腳火盆（女兒牆） | `prop_hub_brazier_tripod` | 3k～6k／1K | 下載庫 16 | 同上一張 |
 | 火源 | 壁掛火把（大殿門口） | `prop_hub_wall_torch` | 3k～6k／1K | 下載庫 28 | 同上一張 |
-| 馴獸師 | 圍欄段與轉角柱 | `prop_fence_segment` | 3k～6k／1K | Blender（D-10 文字） | `art_source/ref3d/prop/prop_beast_corner_sheet_v1.png` |
+| 馴獸師 | 圍欄段與轉角柱 | `prop_fence_segment` | 3k～6k／1K | Blender（D-10 文字） | `%EG_ART_SOURCE%/ref3d/prop/prop_beast_corner_sheet_v1.png` |
 | 馴獸師 | 獸皮棚 | `prop_hide_leanto` | 3k～6k／1K | Blender（或下載庫 51 改） | 同上一張 |
 | 馴獸師 | 飼料槽、乾草堆 | `prop_feed_trough`、`prop_hay_pile` | 3k～6k／1K | Blender（D-10 文字） | 同上一張 |
-| 鐵匠 | 工具架、淬火桶、鐵砧樹樁 | `prop_smith_tool_rack`、`prop_quench_tub`、`prop_anvil_stump` | 3k～6k／1K | 下載庫 41、20 改＋Blender | `art_source/ref3d/prop/prop_smith_corner_sheet_v1.png` |
-| 雜物 | 柴堆、繩圈、麻袋 | `prop_firewood_pile`、`prop_rope_coil`、`prop_sack` | 每件 0.5k～1.5k／512 | Blender（D-12 文字） | `art_source/ref3d/prop/prop_hub_clutter_sheet_v1.png` |
-| 地面 | 符文圓環貼花 | `decal_rune_ring` | 2K 貼圖 | 新圖 D-13 | `art_source/ref3d/prop/decal_rune_ring_v1.png` |
+| 鐵匠 | 工具架、淬火桶、鐵砧樹樁 | `prop_smith_tool_rack`、`prop_quench_tub`、`prop_anvil_stump` | 3k～6k／1K | 下載庫 41、20 改＋Blender | `%EG_ART_SOURCE%/ref3d/prop/prop_smith_corner_sheet_v1.png` |
+| 雜物 | 柴堆、繩圈、麻袋 | `prop_firewood_pile`、`prop_rope_coil`、`prop_sack` | 每件 0.5k～1.5k／512 | Blender（D-12 文字） | `%EG_ART_SOURCE%/ref3d/prop/prop_hub_clutter_sheet_v1.png` |
+| 地面 | 符文圓環貼花 | `decal_rune_ring` | 2K 貼圖 | 新圖 D-13 | `%EG_ART_SOURCE%/ref3d/prop/decal_rune_ring_v1.png` |
 | 已有 | 戰情桌、行商貨車、秤、鐵砧、鐵槌、火鉗、里拉琴、書台、狼 | 見 `hub_npcs.md` | — | `hub_npcs.md` | — |
 | 下載庫 | 木箱 10、木桶 20、武器架 41、圓盾 12、長矛 33、石造熔爐 52、金屬錠 21、板凳 36 | — | 降面後套用 | 直接用 | — |
 
@@ -204,7 +204,7 @@ Draw exactly the same building with the same roof shapes, ridge beams, gable end
 
 ### D-1. 盟誓大殿（`bld_oath_hall`） 【Blender＋參考圖】
 
-> 存至：`art_source/ref3d/prop/bld_oath_hall_sheet_v1.png`。正面是廣場上看到的那面；背面是貼著山壁的平整岩面（模型背後埋進山壁，不用細做）。碰撞框只有門廊前緣 12 × 3 m，外觀可以大很多。
+> 存至：`%EG_ART_SOURCE%/ref3d/prop/bld_oath_hall_sheet_v1.png`。正面是廣場上看到的那面；背面是貼著山壁的平整岩面（模型背後埋進山壁，不用細做）。碰撞框只有門廊前緣 12 × 3 m，外觀可以大很多。
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
 FRONT view, SIDE view (facing left edge), BACK view. Same scale, same ground line, evenly spaced, orthographic look.
@@ -227,7 +227,7 @@ Design details:
 
 ### D-2. 側殿（`bld_flank_hall`）— 左右共用 【Blender＋參考圖】
 
-> 存至：`art_source/ref3d/prop/bld_flank_hall_sheet_v1.png`。碰撞框 9 × 5 m；畫右邊那棟，左邊鏡像。
+> 存至：`%EG_ART_SOURCE%/ref3d/prop/bld_flank_hall_sheet_v1.png`。碰撞框 9 × 5 m；畫右邊那棟，左邊鏡像。
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
 FRONT view, SIDE view (facing left edge), BACK view. Same scale, same ground line, evenly spaced, orthographic look.
@@ -266,7 +266,7 @@ Design details:
 
 ### D-4. 長屋（`bld_longhouse`）— 左右共用 【Blender＋參考圖】
 
-> 存至：`art_source/ref3d/prop/bld_longhouse_sheet_v1.png`。碰撞框 5 × 8 m（長邊沿廣場側邊）；**要矮壯**，免得擋住前面的鐵匠與馴獸師。鐵匠那棟在旁邊放下載庫的石造熔爐 52，不另做。
+> 存至：`%EG_ART_SOURCE%/ref3d/prop/bld_longhouse_sheet_v1.png`。碰撞框 5 × 8 m（長邊沿廣場側邊）；**要矮壯**，免得擋住前面的鐵匠與馴獸師。鐵匠那棟在旁邊放下載庫的石造熔爐 52，不另做。
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
 FRONT view, SIDE view (facing left edge), BACK view. Same scale, same ground line, evenly spaced, orthographic look.
@@ -286,7 +286,7 @@ Design details:
 
 ### D-5. 牆角小屋（`bld_wall_hut`）— 左右共用 【Blender＋參考圖】
 
-> 存至：`art_source/ref3d/prop/bld_wall_hut_sheet_v1.png`。蓋在廣場前方女兒牆的兩個角上，一半懸出牆外。
+> 存至：`%EG_ART_SOURCE%/ref3d/prop/bld_wall_hut_sheet_v1.png`。蓋在廣場前方女兒牆的兩個角上，一半懸出牆外。
 ```text
 Reference sheet for 3D modeling. One single subject shown exactly three times in a row, from left to right:
 FRONT view, SIDE view (facing left edge), BACK view. Same scale, same ground line, evenly spaced, orthographic look.
@@ -332,7 +332,7 @@ Objects:
 
 ### D-7. 號角紀念碑（`prop_horn_monument`） 【Blender＋參考圖】
 
-> 存至：`art_source/ref3d/prop/prop_horn_monument_sheet_v1.png`。碰撞是半徑 2.4 m 的圓；底座做成三層圓階梯，號角架在兩個石托上，號口朝上偏右（照 A 圖）。
+> 存至：`%EG_ART_SOURCE%/ref3d/prop/prop_horn_monument_sheet_v1.png`。碰撞是半徑 2.4 m 的圓；底座做成三層圓階梯，號角架在兩個石托上，號口朝上偏右（照 A 圖）。
 ```text
 Reference sheet for 3D modeling. One single object shown exactly three times in a row, from left to right:
 FRONT view, SIDE view (facing left edge), BACK view. Same scale, same ground line, evenly spaced, orthographic look.
@@ -353,7 +353,7 @@ Design details:
 
 ### D-8. 戰士雕像（`prop_hub_statue`）— 左右共用 【Blender＋參考圖】
 
-> 存至：`art_source/ref3d/prop/prop_hub_statue_sheet_v1.png`。碰撞半徑 0.8 m、高 3.6 m（含底座）。
+> 存至：`%EG_ART_SOURCE%/ref3d/prop/prop_hub_statue_sheet_v1.png`。碰撞半徑 0.8 m、高 3.6 m（含底座）。
 ```text
 Reference sheet for 3D modeling. One single object shown exactly three times in a row, from left to right:
 FRONT view, SIDE view (facing left edge), BACK view. Same scale, same ground line, evenly spaced, orthographic look.
@@ -436,7 +436,7 @@ Objects:
 
 ### D-13. 符文圓環貼花（`decal_rune_ring`） 【2D 貼圖】
 
-> 存至：`art_source/ref3d/prop/decal_rune_ring_v1.png`。正方形俯視貼圖，之後在 Blender 或 Godot 做成地面貼花（Decal），中間挖空放紀念碑底座。
+> 存至：`%EG_ART_SOURCE%/ref3d/prop/decal_rune_ring_v1.png`。正方形俯視貼圖，之後在 Blender 或 Godot 做成地面貼花（Decal），中間挖空放紀念碑底座。
 ```text
 Top-down texture for a game ground decal. Square 1:1 image, highest resolution available. Orthographic 90-degree view from directly above, no perspective, flat even lighting, no shadows, no text other than the carved runes, no watermark.
 

@@ -30,9 +30,12 @@ data/            JSON 資料表
 assets/          模型、貼圖、音效、字型、圖示（含 LICENSES.csv）
 tests/           GUT 測試（unit/ 與 integration/）
 autotest/        腳本化情境（截圖、壓力測試、bot）
-tools/           PowerShell 與 Blender Python 腳本
+tools/           PowerShell、Python 與 Blender 腳本；資產管線在 pipeline/、asset_check/、tripo/、blender/、scene/
+pipelines/       各類資產的管線規範與 QA 檔（`08-asset-pipeline.md`）
+recipes/         每個資產的配方（管線讀）
+art_source/      美術的文字紀錄：提示詞、積分帳、生成請求（含 .gdignore）；原始檔在 %EG_ART_SOURCE%
 docs/            規劃書與設計文件
-_reference/      參考資料（含 .gdignore，Godot 不匯入）
+_reference/      只留 .gdignore；參考作品的截圖與影片在 %EG_ART_SOURCE%/_reference
 .artifacts/      截圖與報告輸出（不進版控，含 .gdignore）
 ```
 

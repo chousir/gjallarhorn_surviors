@@ -1,6 +1,7 @@
 # Echo of Gjallarhorn — 3D 資產管線重規劃與融合優化執行書（v2.2 定案）
 
 > **狀態**：**已核准定案（2026-12-02）**，落盤至 `phase07-pilot` 分支 `docs/plans/phase-07-pipeline-replan.md` 並開始執行工作包 **A-0**（不動 `main`、不改 `docs/STATUS.md` 與 `docs/design/06-acceptance.md`）。  
+> **現況**（2026-12-16，已併回 `main`）：這是分支時期的執行書。管線骨架、女法師試作與第一章怪物的試作已照它做完，結果在 [phase-07-art-3d.md](phase-07-art-3d.md) 第 1a 節；**之後的工作包、順序與閘門以 `phase-07-art-3d.md` 為準**。文中的「本分支」「`phase07-pilot`」「待合併」是當時的說法；寫成 `art_source/…` 的圖與模型都在 `%EG_ART_SOURCE%` 底下。  
 > **依據文件**：[08-asset-pipeline.md](../design/08-asset-pipeline.md)、[05-art-direction.md](../design/05-art-direction.md)、[phase-07-art-3d.md](../plans/phase-07-art-3d.md)、[pilot-character-f.md](../reports/pilot-character-f.md)、[10-agy-props-addendum.md](../design/10-agy-props-addendum.md)、[04-architecture.md](../design/04-architecture.md) 第 5.5 節、[06-acceptance.md](../design/06-acceptance.md) 第 3 節。
 
 ---
@@ -54,8 +55,8 @@
 
 1. **零寫死絕對路徑**：所有路徑使用三個佔位變數，由總控 `tools/pipeline/run.py` 依執行環境自動展開為正規化 Windows 絕對路徑（避開 Git Bash `/c/...` 陷阱）：
    - `${PROJECT}`：當前工作樹根目錄（如 worktree `phase07-pilot`）。
-   - `${ART_SOURCE}`：共用素材根目錄（預設偵測主倉庫 `art_source/`，亦可由環境變數 `EG_ART_SOURCE` 覆寫）。
-   - `${WORK}`：本配方的中繼與快取輸出目錄，**加一層 worktree 名稱隔離**（預設 `${ART_SOURCE}/_pipeline_work/<worktree_name>/<kind>/<id>/`），避免多 worktree 共用 `art_source/` 時互相覆蓋快取。
+   - `${ART_SOURCE}`：原始檔根目錄，只認 `--art-source` 參數與環境變數 `EG_ART_SOURCE`，沒設就報錯並說明怎麼設（2026-12-16 起；不再偵測主倉庫的 `art_source/`）。
+   - `${WORK}`：本配方的中繼與快取輸出目錄，**加一層 worktree 名稱隔離**（預設 `${ART_SOURCE}/_pipeline_work/<worktree_name>/<kind>/<id>/`），避免多 worktree 共用同一個原始檔目錄時互相覆蓋快取。
 2. **本輪（A-0）只實作兩種 `kind`**（`prop`、`scene_chunk` 等到第二個同類資產要跑時再加入，不提前過度設計）：
    - `part`：單一模組化角色部件（身體、頭、髮型、上衣、下衣、鞋子、頭飾）——可獨立編譯成獨立 `.glb` 與遮罩。
    - `character`：完整角色組裝定義（引用基底骨架、多組部件配方、動作來源、修正層、離線逐格單臂手持軌道、組合矩陣與 Godot 驗收情境）。

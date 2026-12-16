@@ -8,7 +8,7 @@
 
 ## 檔案存放位置
 
-原始圖放 `art_source/concept/screens/<ID>_v1.png`；遊戲用的放 `assets/ui/screens/`（圖示放 `assets/branding/`）。下面的 ID 是【提案】，你同意後在 `02-naming.md` 登記。
+原始圖放 `%EG_ART_SOURCE%/concept/screens/<ID>_v1.png`；遊戲用的放 `assets/ui/screens/`（圖示放 `assets/branding/`）。下面的 ID 是【提案】，你同意後在 `02-naming.md` 登記。
 
 | # | 內容 | ID | 比例 | 用在 | 可附圖 |
 | --- | --- | --- | --- | --- | --- |

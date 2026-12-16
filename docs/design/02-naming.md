@@ -12,7 +12,7 @@
 
 ## 禁用名稱
 
-清單在 `tools/gates/forbidden_names.txt`（一行一個，由 `tests/gates/test_gate_names.gd` 檢查）。`_reference/` 內的參考資料不受此限，但永不進入遊戲。
+清單在 `tools/gates/forbidden_names.txt`（一行一個，由 `tests/gates/test_gate_names.gd` 檢查）。`%EG_ART_SOURCE%/_reference/` 的參考資料不受此限，但永不進入遊戲。
 
 ## 系統用語
 
@@ -270,7 +270,9 @@ WP6.2 補的 ID（`data/pets.json`）：進化形態 `pet_storm_raven`、`pet_fr
 | 上衣（裝備的護甲欄） | `top_plate_m／_f`、`top_robe_m／_f` | 板甲（劍士）、符文法袍（魔法師）；到腰帶 |
 | 下衣（裝備的下衣欄） | `bottom_plate_m／_f`、`bottom_robe_m／_f` | 同上；腰帶以下到腳踝（2026-11-24 起不含鞋） |
 | 鞋子（裝備的鞋子欄） | `shoes_plate_m／_f`、`shoes_robe_m／_f` | 腳踝以下；沒穿時是基底身體的赤腳（2026-11-24） |
-| 整套服裝的參考圖 | `set_plate`、`set_robe` | 一張圖切成上衣、下衣、鞋子三件；`art_source/ref3d/` 目前的實際檔名見 `08-asset-pipeline.md` 第 7 節 |
+| 整套服裝的參考圖 | `set_plate`、`set_robe` | 一張圖切成上衣、下衣、鞋子三件（2026-11-28 起改成每個部件一張圖，這個名稱只用在舊圖）；參考圖的實際檔名見 `docs/reports/art-ref-inventory.md` |
+
+**已生成的部件**（2026-12-14，原始模型在 `%EG_ART_SOURCE%/tripo_raw/`）：上表全部，另外有髮型 `hair_m_05`～`08`、`hair_f_05`～`08`，女法師試作用的長髮 `hair_f_long_black`，板甲頭盔 `headgear_plate_helm` 與法師帽 `headgear_mage_hat_f`。鞋子和頭飾男女共用、不另做男版：板甲用 `shoes_plate`、`headgear_plate_helm`，法袍用現有的 `shoes_robe_f`、`headgear_mage_hat_f`（`art_source/prompts/characters/player_samples.md`）。髮型規格是男女各 4 種（D-06），8 種裡用哪幾種待使用者決定。
 
 ID 的格式照 `08-asset-pipeline.md` 4.2（`top_<名稱>_m／_f`、`bottom_<名稱>_m／_f`、`shoes_<名稱>_m／_f`；2026-11-28 對齊，原本這裡沒有性別結尾、也沒有鞋子）。
 
@@ -309,6 +311,7 @@ WP5.1 的實作【名稱為提案】（`data/equipment/ 的 bases`，顯示文�
 | `burning_ground`、`nth_hit_shock`（神祇效果）、`GodBurningGround`、`GodNthHitShock`、`GodShatter`、`GodChain` | 蘇爾特的燃燒地面、維達的第 4 下震擊、絲卡蒂的碎裂、索爾的連鎖 | M-11、M-12、M-19、M-20 | 6M.6 |
 | `ore_rune_steel` | 符文鋼錠 | M-25 | 6N.1 |
 | `unlock_gs`（地圖欄位） | 地圖的 GS 硬門檻 | M-34，使用者 12-08 | 6N.2 |
+| `mob_charred_walker`、`mob_charred_hound`、`mob_ember_hurler`、`mob_scorched_raven`、`mob_ash_crawler`、`mini_pyre_raider`、`mini_ashmist_stalker`、`mini_cinder_priest`、`boss_scorch_lord_askr`（含 `_crown`、`_weapon`） | 階段 7 試作時的第一章美術 ID；改成 `data/monsters` 的 ID，對照表在 `docs/reports/phase07-merge.md` | 使用者 2026-12-16 | 合併 `phase07-tripo` |
 
 ## 2026-12-08 新增的 ID（D-27）
 

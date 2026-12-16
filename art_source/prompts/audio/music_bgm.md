@@ -1,6 +1,6 @@
 # 配樂 Prompt 規劃書（WP8.5，DEMO 9 首）
 
-> 階段 8 WP8.5 用。依據：`docs/plans/phase-08-art-2d-audio.md` WP8.5（Gemini 生成；Claude 給提示詞）、`docs/design/05-art-direction.md` 第 8 節（原始檔 `art_source/audio/bgm_raw/`；Claude 用 ffmpeg 轉 OGG、統一響度、做循環接點，接點由使用者聽）與第 9 節（先做樣品）、`docs/design/03-formulas.md`（頭目 2:30／5:00／7:30／10:00 登場，災主在地圖指定時間登場）、`story.md`（永恆黃昏、加拉爾號角）、`map01_ashen_marches.md`（536 無夏之年、太陽熄滅、焦土領主厄斯克）。
+> 階段 8 WP8.5 用。依據：`docs/plans/phase-08-art-2d-audio.md` WP8.5（Gemini 生成；Claude 給提示詞）、`docs/design/05-art-direction.md` 第 8 節（原始檔 `%EG_ART_SOURCE%/audio/bgm_raw/`；Claude 用 ffmpeg 轉 OGG、統一響度、做循環接點，接點由使用者聽）與第 9 節（先做樣品）、`docs/design/03-formulas.md`（頭目 2:30／5:00／7:30／10:00 登場，災主在地圖指定時間登場）、`story.md`（永恆黃昏、加拉爾號角）、`map01_ashen_marches.md`（536 無夏之年、太陽熄滅、焦土領主厄斯克）。
 > 2026-12-13：第一版 8 首，全部純演奏；灰燼邊疆先生 A（純民謠）、B（惆悵加人聲）兩版樣品比較。
 > **2026-12-14 重新設計**（Steven 同意 4 點）：
 > 1. 地圖曲分三段（殘燼、行軍、決死），越打越強，**用頭目戰當換段點**，不照固定時間換。
@@ -14,7 +14,7 @@
 
 ## 檔案存放位置
 
-原始檔放 `art_source/audio/bgm_raw/<ID>_v1.mp3`；遊戲用的放 `assets/audio/bgm/<ID>.ogg`（Claude Code 轉）。下面的 ID 是【提案】，你同意後在 `02-naming.md` 登記。
+原始檔放 `%EG_ART_SOURCE%/audio/bgm_raw/<ID>_v1.mp3`；遊戲用的放 `assets/audio/bgm/<ID>.ogg`（Claude Code 轉）。下面的 ID 是【提案】，你同意後在 `02-naming.md` 登記。
 
 | # | 曲目 | ID | 長度 | 循環 | 什麼時候播 | 狀態 |
 | --- | --- | --- | --- | --- | --- | --- |
