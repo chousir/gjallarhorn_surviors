@@ -1,0 +1,28 @@
+{
+  "id": "headgear_plate_helm",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T14:08:54Z",
+  "idempotency_key": "headgear_plate_helm-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/headgear_plate_helm_sheet_v1.jpeg",
+  "task_id": "01a274e2-8d15-706f-9d90-52d5012fac0d",
+  "model_id": "01a274e4-fced-711c-aae3-b5c577004642",
+  "export_task_id": "01a274e8-c949-73fd-b4bb-384055ddd612",
+  "export_id": "01a274e9-39f4-731e-a140-5311dda7a86a",
+  "reference_credits": 40,
+  "note": "第 4 批玩家核心部件：板甲頭盔（hd v3.1-20260211 tex=det geo=std pbr delight；中空內腔乾淨）"
+}

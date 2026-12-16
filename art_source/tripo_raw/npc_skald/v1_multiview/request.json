@@ -1,0 +1,28 @@
+{
+  "id": "npc_skald",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T06:51:49Z",
+  "idempotency_key": "npc_skald-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/npc/npc_skald_sheet_v1.jpeg",
+  "task_id": "01a27352-60ce-7e7e-a271-728e95a3fd80",
+  "model_id": "01a27353-f14d-746e-8c74-032abf0c2fdb",
+  "export_task_id": "01a2735b-a004-73c1-91ba-72dbd18ad651",
+  "export_id": "01a2735c-2c0b-7d52-bf7a-639b277c5454",
+  "reference_credits": 55,
+  "note": "第 1 批主城 NPC：吟遊史官・布拉吉"
+}

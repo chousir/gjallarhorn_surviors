@@ -1,0 +1,90 @@
+{
+  "schema_version": "2.0",
+  "kind": "monster",
+  "id": "mob_mud_crawler",
+  "profile": {
+    "schema_version": "2.0",
+    "monster_id": "mob_mud_crawler",
+    "map_id": "map_ashen_marches",
+    "archetype": "floating_slime",
+    "poly_budget": {
+      "lod0_max": 3500,
+      "horde_lod": 1200
+    },
+    "is_boss": false,
+    "is_multipart_boss": false,
+    "shared_rig_id": "rig_mob_slime_3core",
+    "expected_rig_scale": 1.0,
+    "render_mode": "multimesh_vat",
+    "motion_source": "procedural_slime_peristaltic",
+    "video_mode": "none",
+    "height_m": 0.9,
+    "logic_radius_m": 0.45,
+    "move_speed_m_s": 2.4,
+    "attack_interval_s": 1.5,
+    "emissive_mode": "ember_orange",
+    "tags": [
+      "use_vat",
+      "uses_corpse_pool",
+      "has_emissive_embers"
+    ]
+  },
+  "source": {
+    "glb": "${ART_SOURCE}/tripo_raw/mob_mud_crawler/v1_multiview/model.glb",
+    "ref_sheet": "${ART_SOURCE}/ref3d/mob/mob_mud_crawler.jpg",
+    "front": "+x"
+  },
+  "conform": {
+    "lod0_tris_target": 3000,
+    "horde_tris_target": 1200,
+    "tex_px": 1024,
+    "bake_margin_px": 16,
+    "ao_floor": 0.4,
+    "extrusion": 0.018,
+    "weld_dist": 1e-5,
+    "inpaint_holes": true
+  },
+  "skeleton": {
+    "type": "auto_slime_3core",
+    "keep_scale": 1.0,
+    "max_influences": 3,
+    "clean_min_weight": 0.01
+  },
+  "animations": {
+    "fps": 24,
+    "clips": {
+      "idle": {
+        "frames": 36,
+        "loop": true
+      },
+      "move": {
+        "frames": 24,
+        "loop": true,
+        "stride_m": 1.35
+      },
+      "attack": {
+        "frames": 28,
+        "loop": false,
+        "peak_ratio": 0.46
+      },
+      "death": {
+        "frames": 38,
+        "loop": false,
+        "ground_snap": true
+      }
+    }
+  },
+  "vat": {
+    "fps": 24,
+    "format": "EXR",
+    "horde_switch_threshold": 120,
+    "corpse_pool_capacity": 96,
+    "corpse_fade_delay_s": 1.2,
+    "corpse_fade_duration_s": 0.8
+  },
+  "export": {
+    "out_dir": "${PROJECT}/assets/models/review/monsters/mob_mud_crawler",
+    "image_format": "WEBP",
+    "image_quality": 90
+  }
+}

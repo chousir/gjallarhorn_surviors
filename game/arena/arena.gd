@@ -89,6 +89,8 @@ static var default_start_skill: bool = true
 ## 預設職業（沒有其他指定時）。
 @export var class_id: String = "swordsman"
 
+## 正式 3D 模型的接點（預設全關，畫面是灰盒）。
+var models: ArenaModels
 ## 碎銀、磁鐵、寶箱的顯示。
 var loot_view: LootView
 ## 出戰寵物的灰盒（沒帶寵物時 null）。
@@ -268,8 +270,13 @@ func _ready() -> void:
 	camera.configure(GameData.get_balance_section("camera"), map.bounds, _view_margin)
 	camera.apply_settings(SaveManager.account().get("settings", {}))
 	camera.snap_to(motor.position)
+	ArenaModels.apply_args()
 	_enemy_view.setup(enemies, battle.roster, map.bounds)
 	_enemy_view.director = battle.director
+	models = ArenaModels.new()
+	models.name = "Models"
+	add_child(models)
+	models.setup(battle, _enemy_view, _player_view, [_player_body, _weapon])
 	_projectile_view.setup(battle.projectiles, map.bounds)
 	_pickup_view.setup(battle.pickups, map.bounds)
 	loot_view = LootView.new()
@@ -585,7 +592,10 @@ func _process(frame_delta: float) -> void:
 		_update_darkness(delta)
 	_dodge_requested = false
 	var clock: int = Time.get_ticks_usec()
-	_enemy_view.sync()
+	# 選卡與結算時戰鬥停住，模型的動作也跟著停。
+	var model_delta: float = 0.0 if battle.is_over() or battle.awaiting_draft() else delta
+	_enemy_view.sync(model_delta, motor.position)
+	models.sync(model_delta)
 	clock = _view_lap(VIEW_TIMING_ENEMIES, clock)
 	_projectile_view.sync()
 	clock = _view_lap(VIEW_TIMING_PROJECTILES, clock)

@@ -1,0 +1,360 @@
+{
+  "schema_version": "1.0",
+  "domain": "character",
+  "description": "角色管線自動化驗收、固定攝影機截圖清單與強制回歸／回滾規範",
+  "regression_and_rollback_policy": {
+    "snapshot_before_any_rule": true,
+    "snapshot_targets": [
+      "${WORK}/fit/",
+      "${WORK}/lod/",
+      "${WORK}/masks/",
+      "${WORK}/skin/",
+      "${WORK}/anim/",
+      "${EXPORT_OUT_DIR}/"
+    ],
+    "rerun_scope_after_rule": "current_stage_and_all_upstream_passed_assertions",
+    "rollback_on_regression": true,
+    "max_retries_per_rule": 3,
+    "on_regression_action": "立即還原至修改前快照、將失敗規則與退步指標寫入 qa_regression_error.json，並暫停管線回報開發者；嚴禁覆蓋已通過基準或跳過驗證。",
+    "on_retries_exhausted_action": "停止自動重試，保留最後一次診斷報告與截圖供人工審查。"
+  },
+  "checkpoints": [
+    {
+      "checkpoint_id": "CP1_RAW_AND_POSE",
+      "stage": "review_raw",
+      "required": true,
+      "checks": ["pose_angle_diff_check", "ref_sheet_overlay_similarity"]
+    },
+    {
+      "checkpoint_id": "CP2_STATIC_GLB_AND_PBR",
+      "stage": "qa_static_matrix",
+      "required": true,
+      "checks": [
+        "QA_METRIC_HEIGHT_AND_ORIGIN",
+        "QA_CLEAN_NAMING_AND_NO_COLLIDERS",
+        "QA_POLY_AND_MATERIAL_BUDGET",
+        "QA_MESH_TRUE_NONMANIFOLD_ZERO",
+        "QA_WEIGHT_HYGIENE_STANDARD",
+        "QA_PBR_AND_MASK_IMPORT_PRESET",
+        "QA_ORIGINALITY_AND_LICENSE"
+      ]
+    },
+    {
+      "checkpoint_id": "CP3_PROFILE_GEOMETRY_AND_ANIM",
+      "stage": "qa_static_matrix",
+      "required": true,
+      "checks": [
+        "QA_HAIR_HAT_TOPOLOGY_AND_CLEARANCE",
+        "QA_SCALP_PENETRATION_AND_MASK_INSET",
+        "QA_HAIR_FORBIDDEN_ARM_WEIGHTS_AND_CROWN_LOCK",
+        "QA_FRONT_BRAID_ANGLE_AND_NO_NEGATIVE_PITCH",
+        "QA_ANIM_LOOP_SEAM_AND_BASELINE_8ACBA42"
+      ]
+    },
+    {
+      "checkpoint_id": "CP4_GODOT_VISUAL_AND_PERF",
+      "stage": "qa_godot",
+      "required": true,
+      "checks": [
+        "QA_GODOT_ZERO_ENGINE_ERRORS",
+        "QA_FOREHEAD_RGB_CONSISTENCY",
+        "QA_DARK_HAIR_DYNAMIC_RANGE",
+        "QA_PERF_STRESS_600_MEDIAN"
+      ]
+    }
+  ],
+  "deterministic_assertions": [
+    {
+      "id": "QA_METRIC_HEIGHT_AND_ORIGIN",
+      "stage": "qa_static_matrix",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "evaluator": "tools/asset_check/check_glb.py",
+      "criteria": {
+        "head_top_height_tol_m": 0.05,
+        "origin_foot_z_tol_m": 0.005,
+        "skeleton_keep_scale_match_recipe": true,
+        "mesh_scale_unit": [1.0, 1.0, 1.0],
+        "note": "Mixamo 共用骨架保留 keep_scale=0.01（不可強改為 1.0），驗證實際世界空間 HeadTop_End 高度等於配方 height_m ± 0.05 m"
+      }
+    },
+    {
+      "id": "QA_CLEAN_NAMING_AND_NO_COLLIDERS",
+      "stage": "qa_static_matrix",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "evaluator": "tools/asset_check/check_glb.py",
+      "criteria": {
+        "forbidden_node_regex": ["(?i)(-col(?:only)?$|_col$|^ucx_)", "\\.\\d{3}$", "(?i)^icosphere$"],
+        "cameras_allowed": 0,
+        "lights_allowed": 0
+      }
+    },
+    {
+      "id": "QA_POLY_AND_MATERIAL_BUDGET",
+      "stage": "qa_static_matrix",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "evaluator": "tools/asset_check/check_glb.py",
+      "criteria": {
+        "character_lod0_tris_range": [25000, 42000],
+        "max_materials_per_part": 1,
+        "max_materials_prop": 2,
+        "budget_ref": "${PROJECT}/pipelines/p1_player.json#budget"
+      }
+    },
+    {
+      "id": "QA_MESH_TRUE_NONMANIFOLD_ZERO",
+      "stage": "qa_static_matrix",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "evaluator": "tools/asset_check/check_glb.py",
+      "criteria": {
+        "true_non_manifold_edges_gt2_faces": 0,
+        "allow_open_shell_boundary_edges": true,
+        "isolated_verts": 0,
+        "nan_coords": 0,
+        "flipped_face_max_pct": 0.5,
+        "note": "空心薄殼服裝與髮型之領口／袖口／下襬／髮緣為合法開放邊界（1 面邊），不計入真非流形；大於 2 面共邊之真非流形邊必為 0"
+      }
+    },
+    {
+      "id": "QA_WEIGHT_HYGIENE_STANDARD",
+      "stage": "skin",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "evaluator": "tools/asset_check/check_glb.py",
+      "criteria": {
+        "unweighted_verts": 0,
+        "max_influences_per_vertex": 4,
+        "min_nonzero_weight": 0.01,
+        "weight_sum_target": 1.0,
+        "weight_sum_tol": 0.005
+      }
+    },
+    {
+      "id": "QA_PBR_AND_MASK_IMPORT_PRESET",
+      "stage": "qa_static_matrix",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "evaluator": "tools/asset_check/check_glb.py",
+      "criteria": {
+        "normal_space": "opengl_y_plus",
+        "normal_blue_mean_min": 0.70,
+        "skin_roughness_min": 0.55,
+        "ao_floor": 0.40,
+        "mask_import_required": {
+          "compress/mode": 0,
+          "mipmaps/generate": false,
+          "detect_3d/compress_to": 0
+        }
+      }
+    },
+    {
+      "id": "QA_ORIGINALITY_AND_LICENSE",
+      "stage": "qa_static_matrix",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "evaluator": "tools/asset_check/check_glb.py",
+      "criteria": {
+        "forbidden_names_hits": 0,
+        "license_csv_registered": true
+      }
+    },
+    {
+      "id": "QA_HAIR_HAT_TOPOLOGY_AND_CLEARANCE",
+      "stage": "qa_static_matrix",
+      "severity": "FAIL",
+      "required_profile_tags": ["has_hair", "has_headgear"],
+      "fail_code_links": ["RULE_HAIR_HAT_SHRINK_BLENDSHAPE"],
+      "criteria": {
+        "shape_key_present": "hat_shrink",
+        "welded_connected_components": 1,
+        "isolated_floating_hair_chunks": 0,
+        "hat_cavity_poke_verts": 0,
+        "hat_cavity_min_clearance_mm": 3.0,
+        "cheek_strand_below_guard_max_disp_mm": 0.2,
+        "anim_hair_cap_poke_pct": 0.0
+      }
+    },
+    {
+      "id": "QA_SCALP_PENETRATION_AND_MASK_INSET",
+      "stage": "qa_static_matrix",
+      "severity": "FAIL",
+      "required_profile_tags": ["has_hair"],
+      "fail_code_links": ["RULE_SCALP_RECESS_AND_SAFE_MASK"],
+      "criteria": {
+        "nohat_exposed_scalp_penetration_verts": 0,
+        "scalp_recess_depth_range_mm": [2.0, 4.5],
+        "exposed_skin_miscolored_texels": 0,
+        "bilinear_3x3_spill_texels": 0,
+        "hairline_3d_min_inset_mm": 10.0,
+        "deep_crown_coverage_pct": 100.0
+      }
+    },
+    {
+      "id": "QA_HAIR_FORBIDDEN_ARM_WEIGHTS_AND_CROWN_LOCK",
+      "stage": "skin",
+      "severity": "FAIL",
+      "required_profile_tags": ["has_long_hair"],
+      "fail_code_links": ["RULE_CHEST_STRANDS_WEIGHT_AND_TRAIL", "RULE_LONG_HAIR_DAMPED_BACK_BAKE"],
+      "criteria": {
+        "forbidden_bone_substrings_on_hair": ["Shoulder", "Clavicle", "Arm", "ForeArm", "Hand"],
+        "forbidden_bone_group_count": 0,
+        "above_ear_crown_head_weight_min": 0.999,
+        "left_right_front_strand_cross_bleed_verts": 0
+      }
+    },
+    {
+      "id": "QA_FRONT_BRAID_ANGLE_AND_NO_NEGATIVE_PITCH",
+      "stage": "anim_build",
+      "severity": "FAIL",
+      "required_profile_tags": ["has_long_hair", "has_chest_strands"],
+      "fail_code_links": ["RULE_CHEST_STRANDS_WEIGHT_AND_TRAIL"],
+      "criteria": {
+        "front_bone_min_pitch_rx_deg": -0.2,
+        "run_all_frames_max_upper_fwd_deg": 50.0,
+        "run_all_frames_max_lower_fwd_deg": 15.0,
+        "run_hand_peak_frame_lower_fwd_max_deg": 5.0,
+        "note": "於跑步全週期（特別是手臂前擺最高點）禁止負 X 前抬與水平前伸"
+      }
+    },
+    {
+      "id": "QA_ANIM_LOOP_SEAM_AND_BASELINE_8ACBA42",
+      "stage": "anim_build",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "evaluator": "tools/asset_check/check_glb.py",
+      "criteria": {
+        "loop_seam_max_deg": 0.1,
+        "run_hair_back_upper_max_swing_deg": 12.0,
+        "run_hair_back_upper_max_step_deg_per_frame": 2.5,
+        "travel_yaw_deg_fail": 30.0,
+        "staff_hits_fail": 3,
+        "shield_hits_fail": 3,
+        "hair_in_body_natural_contact_warn_pct": 2.5,
+        "hair_in_body_fail_pct": 4.0,
+        "no_regression_vs_baseline_ref": "${PROJECT}/pipelines/p1_player.json#qa_baseline"
+      }
+    },
+    {
+      "id": "QA_GODOT_ZERO_ENGINE_ERRORS",
+      "stage": "qa_godot",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "criteria": {
+        "godot_script_errors": 0,
+        "godot_warnings": 0,
+        "autotest_failures": 0
+      }
+    },
+    {
+      "id": "QA_FOREHEAD_RGB_CONSISTENCY",
+      "stage": "qa_godot",
+      "severity": "FAIL",
+      "required_profile_tags": ["has_hair", "has_realistic_face"],
+      "fail_code_links": ["RULE_SCALP_RECESS_AND_SAFE_MASK"],
+      "criteria": {
+        "forehead_abnormal_dark_pixels": 0,
+        "hairline_jagged_black_pixels": 0,
+        "hairline_downward_spike_max_px": 2.5,
+        "hat_closeup_eyebrow_dark_stain_pixels": 0
+      }
+    },
+    {
+      "id": "QA_DARK_HAIR_DYNAMIC_RANGE",
+      "stage": "qa_godot",
+      "severity": "FAIL",
+      "required_profile_tags": ["has_hair", "has_dark_hair"],
+      "fail_code_links": ["RULE_DARK_HAIR_SATIN_SHADING"],
+      "criteria": {
+        "back_view_luma_span_p95_minus_p10_min": 0.12,
+        "back_view_crushed_black_lt003_max_pct": 12.0,
+        "front_view_crushed_black_lt003_max_pct": 3.0
+      }
+    },
+    {
+      "id": "QA_PERF_STRESS_600_MEDIAN",
+      "stage": "qa_godot",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "criteria": {
+        "scenario": "stress_600",
+        "map": "deeps",
+        "runs": 3,
+        "min_avg_fps": 60.0,
+        "max_avg_fps_drop_pct_vs_same_machine_baseline": 6.0,
+        "max_gpu_avg_ms": 8.0,
+        "max_gpu_max_ms": 14.0,
+        "warn_min_fps": 45.0
+      }
+    }
+  ],
+  "camera_shot_manifest": {
+    "fixed_lighting": { "time": "noon", "weather": "clear" },
+    "fov_deg": 30.0,
+    "shots": [
+      {
+        "shot_id": "nohat_front_head_closeup",
+        "scenario_file": "combo_nohat_front.png",
+        "pose": { "clip": "idle", "ratio": 0.3 },
+        "equipment": { "headgear": false, "hair": "primary" },
+        "camera": { "yaw_deg": 0.0, "distance_m": 2.5, "height_ratio": 0.91, "target_height_ratio": 0.74 },
+        "vlm_inspect": ["無帽頭頂分線零露頭皮", "額頭眉上膚色均勻無鋸齒黑邊", "雙側前辮對稱服貼胸前"]
+      },
+      {
+        "shot_id": "face_eyes_closeup",
+        "scenario_file": "face_close.png",
+        "pose": { "clip": "idle", "ratio": 0.3 },
+        "equipment": { "headgear": false },
+        "camera": { "yaw_deg": 0.0, "distance_m": 0.9, "height_ratio": 0.93, "target_height_ratio": 0.93 },
+        "vlm_inspect": ["嘴唇與前頸無烘焙純黑洞", "眼睛具角膜高光與 Limbal Ring 無死魚眼感", "額頭與臉頰膚色一致"]
+      },
+      {
+        "shot_id": "hat_front_and_side_and_brim",
+        "scenario_files": ["combo_hat_front.png", "combo_hat_side.png", "combo_hat_head_close.png"],
+        "required_profile_tags": ["has_headgear"],
+        "pose": { "clip": "idle", "ratio": 0.3 },
+        "equipment": { "headgear": true, "hair": "primary" },
+        "camera": { "yaw_deg": [0.0, 90.0, 30.0], "distance_m": [2.8, 2.8, 1.45] },
+        "vlm_inspect": ["戴帽側鬢自帽簷內緣連續垂落、零懸空斷髮", "正面扣環下方與後帽簷零穿模"]
+      },
+      {
+        "shot_id": "run_arm_forward_peak_side",
+        "scenario_files": ["combo_nohat_run_side.png", "at_side.png", "at_front_l.png", "at_front.png"],
+        "required_profile_tags": ["has_long_hair"],
+        "pose": {
+          "clip": "run",
+          "key_moments": [
+            "hand_max_forward_extension (ratio 0.5 / ~frame 11)",
+            "upper_arm_highest_forward_swing (--at=run:15 --hair=<long_hair> --hat=0)"
+          ]
+        },
+        "camera": { "yaw_deg": [90.0, 45.0, 0.0], "distance_m": 2.6 },
+        "vlm_inspect": ["前側雙辮線條順暢無鋸齒波浪", "前辮自然下垂或微向後收，嚴禁水平前伸", "後髮呈穩定風阻後掠無果凍甩動"]
+      },
+      {
+        "shot_id": "grip_and_fist_hand_closeup",
+        "scenario_files": ["grip_staff_r_close.png", "grip_staff_r_side.png", "grip_shield_l_front.png", "grip_shield_l_back.png"],
+        "required_profile_tags": ["has_held_props"],
+        "pose": { "clip": "idle", "ratio": 0.3 },
+        "camera": { "target": "socket_hand_r / socket_hand_l", "distance_m": [0.80, 0.78, 1.25, 0.95] },
+        "vlm_inspect": ["握拳手指自然閉合不穿道具握柄", "掛點無 0.01 縮放偏移或浮空"]
+      },
+      {
+        "shot_id": "dark_hair_back_and_hat_run_back",
+        "scenario_files": ["combo_nohat_back.png", "combo_hat_back.png", "combo_nohat_run_back.png", "combo_hat_run_back.png"],
+        "required_profile_tags": ["has_hair"],
+        "camera": { "yaw_deg": 180.0, "distance_m": 2.6 },
+        "vlm_inspect": ["暗部編髮與波浪立體清晰不死黑", "無濕亮塑膠反光", "跑步背面零穿衣背"]
+      },
+      {
+        "shot_id": "combat_55deg_and_outfit_matrix",
+        "scenario_files": ["idle_combat.png", "run_combat.png", "cast_combat.png", "matrix_h*_t*_b*_s*.png"],
+        "required_profile_tags": ["has_modular_garments"],
+        "camera": { "mode": "55deg_combat_and_16_combo_matrix" },
+        "vlm_inspect": ["55° 戰鬥鏡頭剪影清晰", "全部 16 種穿脫組合開口不破洞、衣服不穿皮"]
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": true,
+    "delight": true,
+    "geometry_quality": "detailed"
+  },
+  "views": {
+    "front": "input/front.png",
+    "left": "input/left.png（角色自己的左側）",
+    "back": "input/back.png"
+  },
+  "date": "2026-11-28",
+  "idempotency_key": "top_robe_f-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/top_robe_f_sheet_v1.jpg",
+  "split": "tools/tripo/split_sheet.py（input/split.json）",
+  "task_id": "01a22153-3506-78dd-88a9-a8a30727d80c",
+  "model_id": "01a22155-f824-7230-9d53-a6f85682493b",
+  "reference_credits": 55,
+  "duration_s": 181,
+  "output_orientation": "正面朝 +X",
+  "result": "1,954,280 三角面；中空；鈕扣、側面綁繩、皮帶扣、袖口刺繡、立領蕾絲都在幾何上；和參考圖一致",
+  "review": "review/（tools/blender/review_render.py --kind part）"
+}

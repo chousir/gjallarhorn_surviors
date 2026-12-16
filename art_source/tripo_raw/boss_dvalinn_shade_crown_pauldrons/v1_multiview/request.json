@@ -1,0 +1,28 @@
+{
+  "id": "boss_dvalinn_shade_crown_pauldrons",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T12:52:51Z",
+  "idempotency_key": "boss_dvalinn_shade_crown_pauldrons-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/boss/boss_dvalinn_shade_crown_pauldrons_sheet_v1.jpeg",
+  "task_id": "01a2749c-e769-7ce0-a414-0d1634d9560b",
+  "model_id": "01a2749f-df0f-7618-8772-c8eefa70ec2f",
+  "export_task_id": "01a274a1-8f3a-759c-9485-b0fb5544e2d0",
+  "export_id": "01a274a2-0ad9-7a17-99ba-321610069086",
+  "reference_credits": 55,
+  "note": "第 3 批第二章災主：德瓦林執念熔冠與雙肩甲（hd v3.1-20260211 det/det pbr delight；本批 11 件參考合計 455，待使用者回報實扣餘額）"
+}

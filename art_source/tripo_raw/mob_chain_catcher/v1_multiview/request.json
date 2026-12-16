@@ -1,0 +1,30 @@
+{
+  "id": "mob_chain_catcher",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back",
+    "right"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T12:39:03Z",
+  "idempotency_key": "mob_chain_catcher-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/mob/mob_chain_catcher_sheet_a_v1.jpeg",
+  "task_id": "01a27490-4401-7662-8d73-fb109a7ea158",
+  "model_id": "01a27492-2809-735e-9c12-b70aec107bbe",
+  "export_task_id": "01a27497-30ba-7020-99f8-6653f5a00ac1",
+  "export_id": "01a27497-83c8-76ad-9e07-3ba5c84c3edd",
+  "reference_credits": 30,
+  "note": "第 3 批第二章小怪：鐵鏈抓捕手（hd v3.1-20260211 std/std pbr delight；A+B 四視角）",
+  "source_sheet_b": "art_source/ref3d/mob/mob_chain_catcher_sheet_b_v1.jpeg"
+}

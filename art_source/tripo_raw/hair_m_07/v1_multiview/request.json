@@ -1,0 +1,28 @@
+{
+  "id": "hair_m_07",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T16:30:31Z",
+  "idempotency_key": "hair_m_07-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/hair_m_07_sheet_v1.jpeg",
+  "task_id": "01a27564-3414-708c-930e-7cacedb8c4a7",
+  "model_id": "01a27566-73ff-76f1-b2be-1abff7ba5e7e",
+  "export_task_id": "01a27569-efbf-70a8-b368-9d6cd0d4eba1",
+  "export_id": "01a2756a-b32a-7172-b9b1-6b7e80ccf400",
+  "reference_credits": 40,
+  "note": "第 5 批玩家髮型：男髮型 07 半紮髮髻披肩長髮（hd v3.1-20260211 tex=det geo=std pbr delight；中空內腔乾淨）"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "pet_squirrel",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T10:11:08Z",
+  "idempotency_key": "pet_squirrel-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/pet/pet_squirrel_sheet_v1.jpeg",
+  "task_id": "01a27408-dbfb-7857-9d1c-da9a0fb2e002",
+  "model_id": "01a2740a-dde2-772d-8558-a861248ce6cf",
+  "export_task_id": "01a27413-ddcf-74e7-8f04-d650025ff3a0",
+  "export_id": "01a27414-7a12-7ad7-bf0e-a811a7e7d1ac",
+  "reference_credits": 40,
+  "note": "第 2 批寵物本體：松鼠信使"
+}

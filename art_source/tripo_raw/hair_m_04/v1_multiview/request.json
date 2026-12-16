@@ -1,0 +1,28 @@
+{
+  "id": "hair_m_04",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T16:25:13Z",
+  "idempotency_key": "hair_m_04-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/hair_m_04_sheet_v1.jpeg",
+  "task_id": "01a2755f-5922-79f1-a427-4aca65d0fe39",
+  "model_id": "01a27562-b5bd-796a-b509-ea94be806aeb",
+  "export_task_id": "01a27564-3d3d-7deb-a7c9-fb3a93a19d02",
+  "export_id": "01a27564-f698-7def-8beb-a7b8abd1ba5a",
+  "reference_credits": 40,
+  "note": "第 5 批玩家髮型：男髮型 04 頭頂皮繩髮髻（hd v3.1-20260211 tex=det geo=std pbr delight；來源圖已由原誤植 hair_m_03 更正歸檔；中空內腔乾淨）"
+}

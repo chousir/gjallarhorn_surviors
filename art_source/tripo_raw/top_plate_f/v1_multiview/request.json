@@ -1,0 +1,28 @@
+{
+  "id": "top_plate_f",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T13:44:30Z",
+  "idempotency_key": "top_plate_f-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/top_plate_f_sheet_v1.jpeg",
+  "task_id": "01a274cc-32a6-795e-969f-0a29262a2ba3",
+  "model_id": "01a274ce-1b7b-7159-93ba-22d0c9b67cc9",
+  "export_task_id": "01a274d5-bc61-7c24-b510-32a714fa7387",
+  "export_id": "01a274d6-5c9b-73a3-892f-1d4f6d9041db",
+  "reference_credits": 55,
+  "note": "第 4 批玩家核心部件：女板甲上身（hd v3.1-20260211 det/det pbr delight；check_pose 通過）"
+}

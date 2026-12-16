@@ -15,6 +15,8 @@ const SCAN_DIRS: PackedStringArray = [
 	"res://autotest",
 	"res://tests",
 	"res://tools",
+	"res://recipes",
+	"res://pipelines",
 ]
 const TEXT_EXTS: PackedStringArray = [
 	"gd", "json", "csv", "md", "txt", "tscn", "tres", "cfg", "ps1", "py", "html", "js"

@@ -1,0 +1,28 @@
+{
+  "id": "top_plate_m",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T13:36:56Z",
+  "idempotency_key": "top_plate_m-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/top_plate_m_sheet_v1.jpeg",
+  "task_id": "01a274c5-4918-7d9f-9bdd-4508686340fc",
+  "model_id": "01a274c7-c80b-79b3-b14b-ac0bb1f5afcd",
+  "export_task_id": "01a274cc-4525-7b11-a001-f3fcc7628d4e",
+  "export_id": "01a274cc-ccac-7302-9e67-0848b47dfc67",
+  "reference_credits": 55,
+  "note": "第 4 批玩家核心部件：男板甲上身（hd v3.1-20260211 det/det pbr delight；check_pose 通過）"
+}

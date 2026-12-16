@@ -1,0 +1,28 @@
+{
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": true,
+    "delight": true,
+    "geometry_quality": "detailed"
+  },
+  "views": {
+    "front": "input/front.png",
+    "left": "input/left.png（角色自己的左側）",
+    "back": "input/back.png"
+  },
+  "date": "2026-11-28",
+  "idempotency_key": "bottom_robe_f-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/bottom_robe_f_sheet_v1.jpg",
+  "split": "tools/tripo/split_sheet.py（input/split.json）",
+  "task_id": "01a22153-3dd9-7563-b7be-37683934b6b5",
+  "model_id": "01a22156-0c5e-7bc7-adf9-3d03a48bcc37",
+  "reference_credits": 55,
+  "duration_s": 184,
+  "output_orientation": "正面朝 +X",
+  "result": "1,966,808 三角面；腰頭、圍裙片、前後與側片、長褲分得清楚；腰頭的開口被一片封住（在身體裡面，看不到）",
+  "review": "review/（tools/blender/review_render.py --kind part）"
+}

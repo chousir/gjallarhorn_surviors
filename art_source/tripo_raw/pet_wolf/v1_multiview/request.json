@@ -1,0 +1,28 @@
+{
+  "id": "pet_wolf",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T09:55:40Z",
+  "idempotency_key": "pet_wolf-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/pet/pet_wolf_sheet_v1.jpeg",
+  "task_id": "01a273fa-b1f8-752e-94ed-4db093f5a018",
+  "model_id": "01a273fd-71e6-7b31-880f-8f4843dda68f",
+  "export_task_id": "01a2740b-c7de-7516-afa3-ca000d34aa6f",
+  "export_id": "01a2740b-f910-7ce5-977d-c836aa4d9a44",
+  "reference_credits": 40,
+  "note": "第 2 批寵物本體：幼狼"
+}

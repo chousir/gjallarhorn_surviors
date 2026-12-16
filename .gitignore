@@ -6,19 +6,29 @@
 .artifacts/
 *.tmp
 
-# 參考資料：唯讀、含 211MB 影片，不進版控（見 CLAUDE.md 原創性界線）
-_reference/
+# 參考資料（見 CLAUDE.md 原創性界線）：原檔在 %EG_ART_SOURCE%，專案裡只留 .gdignore
+_reference/*
+!_reference/.gdignore
 
-# 使用者用 Gemini 做的展示圖：只供參考，不進版控（2026-11-14 決定）
-art_source/mockups/
+# 原始檔（參考圖、展示圖、圖示與卡面原圖、Tripo／Mixamo／免費模型的下載、音訊、影片、管線中繼檔）只放在
+# %EG_ART_SOURCE%（D:\game_assets），專案的 art_source/ 只留文字紀錄，白名單以外一律忽略（2026-12-16，D-29；
+# 閘門 test_gate_files）：提示詞、Tripo 的積分帳與每次生成的 request.json（工具、參數、任務編號）。
+art_source/**
+!art_source/**/
+!art_source/.gdignore
+!art_source/tripo_ledger.csv
+!art_source/assets.csv
+!art_source/spec_packets/*.json
+!art_source/anim_keys/*.json
+!art_source/prompts/**/*.md
+!art_source/tripo_raw/**/request.json
 
-# 使用者生成的 3D 參考圖、圖示原圖、配樂試作：只供參考，不進版控（2026-11-15 決定）
-art_source/ref3d/
-art_source/icons_raw/
-art_source/audio/
+# 使用者給代理的提示詞與參考圖暫存夾（用完就刪）
+/phase7-needed-prompt-and-ref*/
 
-# 使用者下載的免費 3D 模型（每個資料夾附來源.txt）：原始檔不進版控，WP7.0 檢視後再登記（2026-11-24 決定）
-art_source/downloads/
+# 檢視用的模型：遊戲只能讀專案裡的檔，所以從 %EG_ART_SOURCE%\review 複製一份進來（指令見
+# docs/design/08-asset-pipeline.md 第 7 節）；LOCKED 的資產怎麼進版控在 WP7.1 定案
+assets/models/review/
 
 # 匯出產物
 build/
@@ -30,3 +40,6 @@ export/
 # 個人化設定
 .claude/settings.local.json
 .vscode/
+
+# Python 位元碼
+__pycache__/

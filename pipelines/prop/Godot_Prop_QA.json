@@ -1,0 +1,192 @@
+{
+  "schema_version": "1.0",
+  "domain": "prop",
+  "description": "物件／武器／道具／建築自動化驗收、固定攝影機截圖清單與強制回歸／回滾規範（v1.0 初版）",
+  "regression_and_rollback_policy": {
+    "snapshot_before_any_rule": true,
+    "snapshot_targets": [
+      "${WORK}/normalize/",
+      "${WORK}/lod/",
+      "${EXPORT_OUT_DIR}/"
+    ],
+    "rerun_scope_after_rule": "current_stage_and_all_upstream_passed_assertions",
+    "rollback_on_regression": true,
+    "max_retries_per_rule": 3,
+    "on_regression_action": "立即還原至修改前快照、記錄退步指標至 qa_regression_error.json 並暫停管線回報開發者。"
+  },
+  "checkpoints": [
+    {
+      "checkpoint_id": "CP1_SOURCE_AUDIT",
+      "stage": "acquire",
+      "required": true,
+      "checks": ["direct_glb_inspect_ignore_manifest", "source_tris_lt_300k_warn"]
+    },
+    {
+      "checkpoint_id": "CP2_STATIC_GLB_AND_ORIGIN",
+      "stage": "qa_static",
+      "required": true,
+      "checks": [
+        "QA_PROP_DIMENSIONS_AND_ORIGIN",
+        "QA_PROP_POLY_AND_MATERIAL_BUDGET",
+        "QA_PROP_TRUE_NONMANIFOLD_ZERO",
+        "QA_PROP_CLEAN_NODES_AND_NO_COLLIDERS",
+        "QA_PROP_PBR_SPEC_AND_OPENGL_NORMAL",
+        "QA_PROP_ORIGINALITY_AND_LICENSE"
+      ]
+    },
+    {
+      "checkpoint_id": "CP3_GODOT_55DEG_AND_SOCKET",
+      "stage": "qa_godot",
+      "required": true,
+      "checks": [
+        "QA_PROP_GODOT_ZERO_ERRORS",
+        "QA_PROP_HAND_SOCKET_VERIFY",
+        "QA_PROP_LOGIC_FOOTPRINT_OVERLAY"
+      ]
+    }
+  ],
+  "deterministic_assertions": [
+    {
+      "id": "QA_PROP_DIMENSIONS_AND_ORIGIN",
+      "stage": "qa_static",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "evaluator": "tools/asset_check/check_glb.py",
+      "criteria": {
+        "bbox_error_max_pct": 2.0,
+        "origin_error_max_m": 0.005,
+        "mesh_scale_unit": [1.0, 1.0, 1.0]
+      }
+    },
+    {
+      "id": "QA_PROP_POLY_AND_MATERIAL_BUDGET",
+      "stage": "qa_static",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "evaluator": "tools/asset_check/check_glb.py",
+      "criteria": {
+        "tier_tris_ranges": {
+          "A_hero_closeup": [3500, 6000],
+          "B_battlefield_prop": [3000, 6000],
+          "C_drop_multimesh_lod0": [500, 1200],
+          "C_drop_multimesh_runtime": [180, 450],
+          "D_architecture": [15000, 30000]
+        },
+        "max_materials_default": 1,
+        "max_materials_with_special": 2,
+        "allowed_special_materials": ["mat_crystal_emissive", "mat_glass_liquid"],
+        "disallow_legacy_skip_bake_suffix": true
+      }
+    },
+    {
+      "id": "QA_PROP_TRUE_NONMANIFOLD_ZERO",
+      "stage": "qa_static",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "criteria": {
+        "true_non_manifold_edges_gt2_faces": 0,
+        "isolated_verts": 0,
+        "nan_coords": 0,
+        "flipped_face_max_pct": 0.5
+      }
+    },
+    {
+      "id": "QA_PROP_CLEAN_NODES_AND_NO_COLLIDERS",
+      "stage": "qa_static",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "evaluator": "tools/asset_check/check_glb.py",
+      "criteria": {
+        "forbidden_node_regex": ["(?i)(-col(?:only)?$|_col$|^ucx_)", "\\.\\d{3}$", "(?i)^icosphere$"],
+        "cameras_allowed": 0,
+        "lights_allowed": 0,
+        "empty_nodes_allowed": 0
+      }
+    },
+    {
+      "id": "QA_PROP_PBR_SPEC_AND_OPENGL_NORMAL",
+      "stage": "qa_static",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "evaluator": "tools/asset_check/check_glb.py",
+      "criteria": {
+        "normal_space": "opengl_y_plus",
+        "normal_blue_mean_min": 0.70,
+        "ao_floor": 0.40,
+        "delight_black_frac_warn": 0.03
+      }
+    },
+    {
+      "id": "QA_PROP_ORIGINALITY_AND_LICENSE",
+      "stage": "qa_static",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "evaluator": "tools/asset_check/check_glb.py",
+      "criteria": {
+        "forbidden_names_hits": 0,
+        "license_csv_registered": true
+      }
+    },
+    {
+      "id": "QA_PROP_GODOT_ZERO_ERRORS",
+      "stage": "qa_godot",
+      "severity": "FAIL",
+      "required_profile_tags": [],
+      "criteria": {
+        "godot_script_errors": 0,
+        "godot_warnings": 0,
+        "autotest_failures": 0
+      }
+    },
+    {
+      "id": "QA_PROP_HAND_SOCKET_VERIFY",
+      "stage": "qa_godot",
+      "severity": "FAIL",
+      "required_profile_tags": ["is_held_weapon"],
+      "fail_code_links": ["RULE_PROP_SOCKET_GRIP_OFFSET_CALIBRATE"],
+      "criteria": {
+        "grip_center_drift_max_m": 0.008,
+        "zero_parent_scale_collapse": true
+      }
+    },
+    {
+      "id": "QA_PROP_LOGIC_FOOTPRINT_OVERLAY",
+      "stage": "qa_godot",
+      "severity": "FAIL",
+      "required_profile_tags": ["aligns_logic_footprint"],
+      "fail_code_links": ["RULE_PROP_LOGIC_FOOTPRINT_FIT"],
+      "criteria": {
+        "footprint_error_max_pct": 5.0
+      }
+    }
+  ],
+  "camera_shot_manifest": {
+    "fixed_lighting": { "time": "noon", "weather": "clear" },
+    "shots": [
+      {
+        "shot_id": "prop_3q_front_closeup",
+        "camera": { "yaw_deg": 35.0, "pitch_deg": 20.0 },
+        "vlm_inspect": ["造型比例正確、材質質感寫實北歐風格", "無翻面、無純黑漏烤點、無浮水印"]
+      },
+      {
+        "shot_id": "prop_55deg_combat_readability",
+        "camera": { "pitch_deg": 55.0, "distance_m": 40.0, "fov_deg": 30.0 },
+        "vlm_inspect": ["50 px/m 下剪影與發光水晶／輪廓一眼可辨"]
+      },
+      {
+        "shot_id": "prop_hand_socket_grip",
+        "required_profile_tags": ["is_held_weapon"],
+        "vlm_inspect": ["握柄精準貼合掌心、手指包覆自然不穿模", "動作中武器朝向與長度比例正確"]
+      },
+      {
+        "shot_id": "prop_footprint_wireframe_overlay",
+        "required_profile_tags": ["aligns_logic_footprint"],
+        "vlm_inspect": ["底面貼合 Z=0 地面，外框吻合 ArenaMap 邏輯碰撞範圍"]
+      },
+      {
+        "shot_id": "prop_pbr_5channel_sheet",
+        "vlm_inspect": ["BaseColor 無烘死陰影、ORM R>=0.40、Normal 為正確 OpenGL 紫藍色"]
+      }
+    ]
+  }
+}

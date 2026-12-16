@@ -1,0 +1,17 @@
+{
+  "monster_id": "mini_ember_priest",
+  "idempotency_key": "mini_cinder_priest_v1_multiview_std_20261208",
+  "task_id": "01a253b0-d273-74b8-b156-9ae97f4c3c79",
+  "model_id": "01a253b2-70f2-7e43-baf8-354ae5836482",
+  "operation": "tripo_multiview_to_model",
+  "family": "hd",
+  "model_version": "v3.1-20260211",
+  "texture": true,
+  "texture_quality": "standard",
+  "geometry_quality": "standard",
+  "pbr": true,
+  "delight": true,
+  "views": ["front", "left", "back"],
+  "ref_sheet": "art_source/ref3d/boss/mini_ember_priest.jpg",
+  "created_utc": "2026-12-08T03:27:07Z"
+}

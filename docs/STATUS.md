@@ -2,43 +2,35 @@
 
 > 唯一的交接檔，每個工作包結束時更新。只寫還沒解決的事；已回覆、已修正的刪掉（完成紀錄看 git log）。
 > 大小上限 12 KB，由閘門 `test_gate_status` 檢查。
-> worktree branch phase07-pilot 在階段 7試作 3D 模型(由agy執行)，所以有些東西 main 不用管，後續該 worktree 會合併回去 main，main 做到階段 6 結束就停。
 
 ## 目前位置
 
-- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J、6L（M-xx 對照表與閘門；轉化神祇 12 位）、6M（報告 `phase-06m-combat.md`）、6N（帳號存檔 v8；報告 `phase-06n-economy.md`）；6O（報告 `phase-06o.md`）、6P（報告 `phase-06-rework.md`）。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
-- **下一個工作包**：**WP6K.1**（`phase-06k-adversarial-levels.md`）。**使用者 12-15：先停，等使用者 merge 階段 7 的分支、給指示後才開工。**
+- **完成**：階段 1～6、3A、3B、6A～6G、WP6H.1～6H.4、6J、6L（M-xx 對照表與閘門；轉化神祇 12 位）、6M（報告 `phase-06m-combat.md`）、6N（帳號存檔 v8；報告 `phase-06n-economy.md`）、6O（報告 `phase-06o.md`）、6P（報告 `phase-06-rework.md`）。細節看 git log。階段 6 的追溯表要試玩才能標已驗證（`phase-06-regression.md`）。
+- **階段 7 的分支 `phase07-tripo`（含 `phase07-scene`）已併回 main**（2026-12-16，報告 `phase07-merge.md`）：美術管線、第一章 11 隻怪與女法師的試作、全部提示詞都在 main。遊戲預設仍是灰盒，正式模型用參數或情境打開。階段 7 的工作包還沒開始，現況在 `phase-07-art-3d.md` 第 1a 節；場景 SC-1 起等 6I 地形定案。
+- **下一個工作包**：**04 號 prompt：兩個 agent 的規則與閘門**（使用者提供）。之後是 **WP6K.1**（`phase-06k-adversarial-levels.md`）。
   - 順序：6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）；里程碑 A 結束時玩法凍結。
+- **原始檔**（圖、模型、影音）只放 `EG_ART_SOURCE`（`D:\game_assets`），專案的 `art_source/` 只留文字紀錄；目錄、檢視模型的複製指令在 `08-asset-pipeline.md` 第 7 節。
 - **規格優先序**（D-27）：根目錄企劃（`MODIFY.md` 等 6 份）＞ `docs/design` ＞ `docs/plans` ＞ backlog。
   - `docs/design` 的「2026-12-08 取代／修訂」框寫新規則與負責的 WP，框下的舊公式留到那個 WP 改寫。03 第 31 節列里程碑 A 的新系統。
   - M-xx 的進度在 `06-acceptance.md` 第 6 節；負責的 WP 完成時改狀態。
   - 施工鐵則與 M-xx 對照：`phase-06l` 第 1～3 節。
 - **範圍**（12-08）：2 轉只做介面、不能轉職；地圖只到第 2 章；其餘照企劃。
 - **12-08 已決定**：頭目時間不動；礦坑 GS 260 只當建議值；6K 核准。
-- **動態事件**（M-47）：測試用 `clear_braziers()`、`clear_gnomes()` 關掉；侏儒看 `EnemyManager.hit_count_kills`；事件怪前綴 `evt_`。局外碎銀 `RunState.home_silver`。
-- **輕量怪物機制**（SX-41）：頭目對戰用 `MapHazards.set_paused`（新的地圖危險要接上）。
-- **場地互動物件**（SX-46）：`battle.interactables`（`MapInteractables.attach`）；新的玩家範圍攻擊用 `MapInteractables.circle`／`line` 接上；引爆的在 `step_triggered`（觸發後的下一步）；傷害來源的名稱用 `DamageReport.name_key`。
-- **職業階段**（M-21）：`JobTier`（`job_tier`、`active_slots`）、`TalentTiers`（2 轉樹的欄位與點數池）、`GameData.get_promotion`；2 轉職業的 `available` 是 false。
-- **存檔**：帳號 v8（`phase-06l` 第 6 節）、角色 v2（`talents/rules.json` 的 `layouts`：改了哪個職業的天賦節點就把它加 1，讀檔不符就清空天賦並通知）。
 - **頭目對戰**（`boss-duel.md`）：
   - **災主 HP 是暫定值**，由 6H.5、6H.6 依新基準重訂（8 隻頭目裡 7 隻殺得太快）。
   - **厄斯克：會閃的 bot 18 場陣亡 13**。`test_boss_duel` 的 `KNOWN_GAPS` 由 6H.5 處理（6O.0～6O.1 加的是閃避冷卻中被打中；6O.3 火盆直升後 4 隻擊殺時間過短）。
-- **階段門檻**：`EnemyManager.hp_floors`，只由 `BossController` 設定；扣怪物 HP 一律走 `EnemyManager.damage`，被擋下的量記在 `HitLog.voided`。
-- **屬性與種族**（SX-38）：
-  - 相剋用 `TypeMultipliers`；新的傷害路徑要給 `HitLog.strike` 屬性（M-26）。
-  - 抗性用 `PlayerResists`。
-- **閃避**（SX-37）：`DodgeRules`、`PlayerMotor.try_dodge`、`is_invulnerable()`；承傷只有 `Battle._take_hits`、`_take_status_ticks`、`MapHazards.apply_player_hits`（新的扣血路徑要接上）；bot 門檻 `bot_dodge`。
-- **鏡頭** `ViewFrame`。**曲線與上限**：`data/stats/curves.json`；新增資料欄位先補 `docs/schema/`（閘門 `test_gate_schema`）。
-- **階段 7**（`phase-07-art-3d.md`）：Tripo 積分 3,000；`10-agy-props-addendum.md` 已改成 v3.1（12-08）：**請再複製一次到 AGY 的工作區**。
-- **死亡效果**：`DeathFire`（餘燼的火、`mud` 泥坑）；清場要呼叫 `DeathFire.clear_ground`。
-- **地圖危險**：`MapHazards`（礦車、落石、軌道、濃霧、水坑）不傷怪；地圖檔的 `hazards`、`rules`。
-- **測試資料**：凍結快照 `tests/fixtures/data_baseline/`（`dev-notes.md` 第 2 節）。
-- **`battle.gd` 已 999／1000 行**：新系統一律做成 helper。
-- **持續傷害**：`combat.json` 的 `statuses`；滿層與陣亡效果在 `DotEffects`。
-- 一般怪的 `type_sleepy`、新技能種類、換算項、碎冰、爆擊的接點在 `dev-notes.md` 第 5 節。
+- **檔案行數**（上限 1000）：`battle.gd` 999、`arena.gd` 957。新系統一律做成 helper。
+- 各子系統的接點與測試用的開關在 `dev-notes.md` 第 5 節。
 
 ## 待使用者審稿
 
+- **合併階段 7 時要你決定的**（12-16）：
+  - **定稿地圖和 6I 的規則有 13 條對不上**，6I 開工前要定；選項與建議在 `phase-06i-terrain-maps.md` 第 10 節。灰燼邊疆：岩脊與可走範圍、霧的位置、麥田柵欄擋不擋路、火盆候選點（兩張圖）。礦坑：高台 8 公尺、斷崖 40 公尺、熔岩池會傷人、軌道只在東北、沒有礦柱、噴發口定點且不傷怪、火藥桶只在西南、水晶可打破、頭目登場點。
+  - 分支 `phase07-scene`、`phase07-tripo`（已打 `archive/` 標籤）與 `.claude/worktrees/` 的 4 個 worktree 要不要刪。
+  - 髮型已生成男女各 8 款，規格 D-06 是各 4 種：用哪幾款，或改規格。
+  - `mob_draugr` 的原始模型是 Tripo 免費積分生的單圖模型，免費版的授權條件沒查證：沿用，或用訂閱積分重抽（約 30）。
+  - Tripo 剩 920 積分，沒用完的不能留到下個月（依訂閱日推算 12-28 前後失效）。
+  - `10-agy-props-addendum.md` 的交件位置改成 `%EG_ART_SOURCE%`：**請再複製一次到 AGY 的工作區**。
 - **WP6M.7 要決定**：`stress_600 --statuses=on` 改成燃燒不疊滿後最低 FPS 仍是 41.4／35.1／42.2（門檻 45）：跳傷燒死太多、補怪跟著多。選項：(a) 情境只上 1 層燃燒；(b) 情境的燃燒傷害改成燒不死；(c) 接受這個模式的門檻不適用。預設負載的灰燼最低 FPS 6 次中 1 次 44.7，細節在報告第 3 節。
 - WP6N.1 的【提案】：上限放寬看通關 `map_gallehus_vault`（分支 A 的 ID）；礦石說明文字；限購照本機日期換日。
 - WP6N.5 的【提案】：成就 13 項 27 點（規劃寫 10 項，照細項做）、里程碑 A 升不滿階段一（27 < 29）；首殺成就拿掉（首殺紀錄照記）；階段二條件 `map_jotunheim_crags`；遷移時已領清單照新表重建、傳頌點數重算（不保留舊點數）。
@@ -80,10 +72,8 @@
 **效能**：灰燼的最低 FPS 餘裕很小（3 次 54.2／44.6／46.2）；神祇、菁英、戰利品開啟時的成本沒量；起霧在其他顯示卡的成本；深淵偶爾一次流場重建 19.6 ms（`phase-06l-cleanup.md`）。
 
 **環境**：
-- `_reference/` 不進 git（211MB）。
 - godot-mcp、blender-mcp 不啟用。
-- `check.ps1` 的 gdformat 也會掃 `.claude/worktrees/`。
-- main 領先 origin 130 個 commit 以上，都沒有 push。
+- 原始檔只有 `D:\game_assets` 一份，沒有備份。
 
 ## 已知問題
 

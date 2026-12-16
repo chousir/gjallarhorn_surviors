@@ -1,0 +1,17 @@
+{
+  "monster_id": "mini_pyre_ravager",
+  "idempotency_key": "mini_pyre_raider_v1_multiview_std_20261207",
+  "task_id": "01a24faa-f3ee-75f3-99de-5219353e2ef8",
+  "model_id": "01a24fac-13f7-7462-8f02-1340d14c9f2b",
+  "operation": "tripo_multiview_to_model",
+  "family": "hd",
+  "model_version": "v3.1-20260211",
+  "texture": true,
+  "texture_quality": "standard",
+  "geometry_quality": "standard",
+  "pbr": true,
+  "delight": true,
+  "views": ["front", "left", "back"],
+  "ref_sheet": "art_source/ref3d/boss/mini_pyre_ravager.jpg",
+  "created_utc": "2026-12-07T08:42:14Z"
+}

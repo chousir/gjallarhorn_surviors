@@ -1,0 +1,28 @@
+{
+  "id": "hair_m_01",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T14:08:55Z",
+  "idempotency_key": "hair_m_01-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/hair_m_01_sheet_v1.jpeg",
+  "task_id": "01a274e2-91e6-700a-b97f-e3f15b72272e",
+  "model_id": "01a274e5-4437-7b11-aa1d-240c50d6d6fd",
+  "export_task_id": "01a274e8-cbb2-7626-9167-f20f3aa5bfc0",
+  "export_id": "01a274e9-39a7-70cf-805a-bc6fbf4e2f49",
+  "reference_credits": 40,
+  "note": "第 4 批玩家核心部件：男髮型 01（hd v3.1-20260211 tex=det geo=std pbr delight；中空內腔乾淨）"
+}

@@ -1,0 +1,18 @@
+{
+  "monster_id": "boss_esk",
+  "part": "crown",
+  "idempotency_key": "boss_scorch_lord_askr_crown_v1_multiview_std_20261208",
+  "task_id": "01a25432-60b1-7462-8730-631e72b2b510",
+  "model_id": "01a25435-03ca-7b0a-9601-8c28f05ee9cc",
+  "operation": "tripo_multiview_to_model",
+  "family": "hd",
+  "model_version": "v3.1-20260211",
+  "texture": true,
+  "texture_quality": "standard",
+  "geometry_quality": "standard",
+  "pbr": true,
+  "delight": true,
+  "views": ["front", "left", "back"],
+  "ref_sheet": "art_source/ref3d/boss/boss_esk_crown_pauldrons_sheet_v1.jpg",
+  "created_utc": "2026-12-08T05:48:38Z"
+}

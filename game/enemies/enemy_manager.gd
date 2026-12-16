@@ -167,6 +167,12 @@ var flow: FlowField
 
 ## 這一步移除的怪（死亡或回收）的 uid；每次 step 開頭清空（Battle 用來取消它們的預警）。
 var step_removed_uids: PackedInt32Array = []
+## 推進過幾步（暫停、選卡時不變）：每幀重畫的一方用它判斷 step_* 是不是已經處理過。
+var steps: int = 0
+## 這一步移除的怪裡被擊殺的（回收、清場不算）：位置、種類、死前的速度；每次 step 開頭清空（EnemyVat 放屍體用）。
+var step_deaths: PackedVector2Array = []
+var step_death_types: PackedInt32Array = []
+var step_death_velocities: PackedVector2Array = []
 ## 下一步想用的速度（朝玩家或沿流場；會在處理成對怪物時被「讓路」修正）。
 var _desired: PackedVector2Array = []
 ## 這一步第一個擋住自己的怪的方向（單位向量；零向量 = 還沒被擋）。
@@ -190,6 +196,8 @@ var _sight_free_sq: float = 0.0
 ## 每格是否可能碰到障礙物或地圖邊界；格陣列與 FlowField 相同（外圍多一圈，一律為 1）。
 var _near_obstacle: PackedByteArray = []
 var _dead: PackedInt32Array = []
+## 每隻：是不是被打死的（_dead 裡回收的是 0）。
+var _killed: PackedByteArray = []
 var _next_uid: int = 0
 ## 場上可能有頭目或災主（生成時設定；推開小怪時掃一遍，找不到就清掉）。
 var _has_big: bool = false
@@ -270,6 +278,7 @@ func _init(
 	progress_at.resize(capacity)
 	uids.resize(capacity)
 	veiled.resize(capacity)
+	_killed.resize(capacity)
 	timings.resize(TIMING_COUNT)
 	statuses = EnemyStatuses.new(capacity, monsters, status_config, map.cell_size)
 	# 障礙物索引多留一格的餘裕：移動前所在的格子若不必檢查，移動後也一定碰不到障礙物。
@@ -375,6 +384,7 @@ func clear() -> void:
 	hit_count_kills.clear()
 	max_radius = _base_radius
 	_dead.clear()
+	_killed.fill(0)
 	hp_floors.clear()
 	grid.rebuild(positions, 0)
 
@@ -423,6 +433,7 @@ func damage(index: int, amount: float, direct: bool = true) -> bool:
 	if hp[index] > 0.0:
 		return false
 	_dead.append(index)
+	_killed[index] = 1
 	total_kills += 1
 	return true
 
@@ -444,6 +455,7 @@ func _count_hit(index: int, amount: float, direct: bool) -> bool:
 		return false
 	hp[index] = 0.0
 	_dead.append(index)
+	_killed[index] = 1
 	total_kills += 1
 	hit_count_kills.append(uid)
 	return true
@@ -515,8 +527,12 @@ func step(delta: float, player_position: Vector2, player_radius: float) -> void:
 	step_shot_types.clear()
 	step_shot_damage.clear()
 	step_removed_uids.clear()
+	step_deaths.clear()
+	step_death_types.clear()
+	step_death_velocities.clear()
 	if delta <= 0.0:
 		return
+	steps += 1
 	var started: int = Time.get_ticks_usec()
 	if mud_pools != null:
 		mud_pools.step(delta)
@@ -850,6 +866,11 @@ func _flush_removals() -> void:
 		var index: int = _dead[k]
 		var last: int = count - 1
 		step_removed_uids.append(uids[index])
+		if _killed[index] != 0:
+			_killed[index] = 0
+			step_deaths.append(positions[index])
+			step_death_types.append(types[index])
+			step_death_velocities.append(velocities[index])
 		if not hp_floors.is_empty():
 			hp_floors.erase(uids[index])
 		if not hits_left.is_empty():

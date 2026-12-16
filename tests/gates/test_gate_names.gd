@@ -3,7 +3,7 @@ extends GutTest
 ## 自我測試的壞樣本從清單檔取名稱，不寫死在這裡，否則閘門會抓到自己。
 
 const Checks = preload("res://tests/gates/gate_checks.gd")
-## 掃檔案內容的目錄（docs/proposals 是 AI 提示詞）。
+## 掃檔案內容的目錄（docs/proposals 與 art_source/prompts 是 AI 提示詞，recipes 與 pipelines 是 3D 管線的設定）。
 const CONTENT_DIRS: PackedStringArray = [
 	"res://data",
 	"res://core",
@@ -15,6 +15,9 @@ const CONTENT_DIRS: PackedStringArray = [
 	"res://tests",
 	"res://tools",
 	"res://docs/proposals",
+	"res://art_source/prompts",
+	"res://recipes",
+	"res://pipelines",
 ]
 ## 掃檔名時另外加上的目錄。
 const NAME_ONLY_DIRS: PackedStringArray = ["res://assets"]

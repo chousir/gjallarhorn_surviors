@@ -1,0 +1,28 @@
+{
+  "id": "mob_slag_beetle",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T12:32:50Z",
+  "idempotency_key": "mob_slag_beetle-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/mob/mob_slag_beetle_sheet_v1.jpeg",
+  "task_id": "01a2748a-9a6d-740f-874c-96f8e1a38cc9",
+  "model_id": "01a2748c-1e96-7d80-a8d8-06ba08f71a4e",
+  "export_task_id": "01a27490-5ab6-770e-a642-8a0cbe45e682",
+  "export_id": "01a27490-bf8c-7895-93c5-f1688f64fe57",
+  "reference_credits": 30,
+  "note": "第 3 批第二章小怪：熔渣甲蟲（hd v3.1-20260211 std/std pbr delight）"
+}

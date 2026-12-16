@@ -47,3 +47,15 @@ brazier_deadline
 braziers_out
 brazier_out
 UI_EVENT_BRAZIER_OUT
+# 2026-12-16 合併階段 7：第一章怪物的美術 ID 改成遊戲 ID（帳本與 request.json 的 idempotency_key 是生成當時的事實，不改也不掃）
+mob_charred_walker
+mob_charred_hound
+mob_ember_hurler
+mob_scorched_raven
+mob_ash_crawler
+mini_pyre_raider
+mini_ashmist_stalker
+mini_cinder_priest
+boss_scorch_lord_askr
+boss_scorch_lord_askr_crown
+boss_scorch_lord_askr_weapon

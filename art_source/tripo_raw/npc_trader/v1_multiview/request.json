@@ -1,0 +1,28 @@
+{
+  "id": "npc_trader",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T06:33:14Z",
+  "idempotency_key": "npc_trader-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/npc/npc_trader_sheet_v1.jpeg",
+  "task_id": "01a27341-5fc7-73c3-8fb8-0de627869ab5",
+  "model_id": "01a27343-8b8f-7356-aa27-ff27f86138e4",
+  "export_task_id": "01a27350-a503-701e-bff9-840bc79f7205",
+  "export_id": "01a27350-dd19-7555-ac43-b24a6927ea6c",
+  "reference_credits": 55,
+  "note": "第 1 批主城 NPC：侏儒行商・布洛克"
+}

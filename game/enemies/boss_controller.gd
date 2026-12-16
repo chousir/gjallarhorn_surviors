@@ -181,6 +181,16 @@ func windup_elapsed() -> float:
 	return _cast.elapsed() if state == STATE_WINDUP else 0.0
 
 
+## 正在預備的這一招總共要預備幾秒（STATE_WINDUP 以外 0）。
+func windup_duration() -> float:
+	return _cast.windup_duration() if state == STATE_WINDUP else 0.0
+
+
+## 目前（或上一個）招式瞄準的方向。
+func aim_direction() -> Vector2:
+	return _cast.aim_direction()
+
+
 ## 換階段的站定演出中。
 func is_transitioning() -> bool:
 	return state == STATE_TRANSITION

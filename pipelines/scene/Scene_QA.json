@@ -1,0 +1,178 @@
+{
+  "schema_version": "1.0",
+  "domain": "scene",
+  "description": "3D 場景建立管線自動化檢查點、人工審查閘門與物件管線串接驗收規範（v1.0 初版）",
+  "gate_policy": {
+    "stop_for_user_approval_at": ["G1_DESIGN", "G2_CONCEPT_REFS", "G3_PROP_SHEETS", "G4_ASSET_BUDGET", "G5_PROP_BATCH", "G6_ASSEMBLY_COMPARE"],
+    "disallow_auto_advance": true,
+    "require_visual_inspection_of_outputs": true
+  },
+  "checkpoints": [
+    {
+      "checkpoint_id": "CP1_DESIGN_RULES",
+      "stage": "S1_design",
+      "gate": "G1_DESIGN",
+      "mode": "automated_plus_review",
+      "evaluator": "tools/scene/validate_design.py",
+      "required": true,
+      "checks": [
+        "QA_SCENE_SCHEMA_AND_REFS",
+        "QA_SCENE_OPENNESS_AND_GAPS",
+        "QA_SCENE_CONNECTIVITY_AND_DETOUR",
+        "QA_SCENE_RELIEF_AND_SLOPE",
+        "QA_SCENE_SPAWN_AND_PUDDLES",
+        "QA_SCENE_EXPLORATION_AND_ANCHORS"
+      ],
+      "deliverables": [
+        "recipes/scenes/<map_id>.json",
+        "recipes/scenes/<map_id>.notes.md",
+        ".artifacts/scene/<map_id>/validation.md",
+        ".artifacts/scene/<map_id>/topdown.png"
+      ]
+    },
+    {
+      "checkpoint_id": "CP2_GREYBOX_CAMERAS",
+      "stage": "S2_greybox",
+      "gate": "G2_CONCEPT_REFS",
+      "mode": "automated_render",
+      "evaluator": "tools/blender/scene_greybox.py",
+      "required": true,
+      "checks": [
+        "QA_SCENE_GREYBOX_FROM_DESIGN_JSON",
+        "QA_SCENE_FIXED_CAMERA_COVERAGE"
+      ],
+      "deliverables": [
+        ".artifacts/scene/<map_id>/greybox/ortho_topdown.png",
+        ".artifacts/scene/<map_id>/greybox/cam_*.png"
+      ]
+    },
+    {
+      "checkpoint_id": "CP3_REF_CONSISTENCY",
+      "stage": "S3_S4_references",
+      "gate": "G2_CONCEPT_REFS",
+      "mode": "manual_review",
+      "required": true,
+      "checks": [
+        "QA_SCENE_STYLE_ANCHOR_LOCKED",
+        "QA_SCENE_PAINTOVER_MATCHES_GREYBOX",
+        "QA_SCENE_PROP_SHEET_CONSISTENCY",
+        "QA_SCENE_ORIGINALITY_NO_NAMED_IP"
+      ],
+      "deliverables": [
+        "art_source/prompts/maps/map<章>_<名稱>.md",
+        "%EG_ART_SOURCE%/concept/maps/<地圖>_style_anchor_*",
+        "%EG_ART_SOURCE%/concept/maps/<地圖>_scene_*",
+        "%EG_ART_SOURCE%/ref3d/{prop,env}/*_sheet_v*"
+      ]
+    },
+    {
+      "checkpoint_id": "CP4_FOOTPRINT_FIT",
+      "stage": "S5b_props",
+      "gate": "G5_PROP_BATCH",
+      "mode": "delegated_to_prop_pipeline",
+      "evaluator": "pipelines/prop/Godot_Prop_QA.json",
+      "required": true,
+      "checks": [
+        "QA_PROP_DIMENSIONS_AND_ORIGIN",
+        "QA_PROP_POLY_AND_MATERIAL_BUDGET",
+        "QA_PROP_CLEAN_NODES_AND_NO_COLLIDERS",
+        "QA_PROP_LOGIC_FOOTPRINT_OVERLAY"
+      ]
+    },
+    {
+      "checkpoint_id": "CP5_ASSEMBLY_COMPARE",
+      "stage": "S6_assembly",
+      "gate": "G6_ASSEMBLY_COMPARE",
+      "mode": "automated_plus_review",
+      "required": true,
+      "checks": [
+        "QA_SCENE_GODOT_HEADLESS_CHECK",
+        "QA_SCENE_TRIPTYCH_COMPARE",
+        "QA_SCENE_DECOR_MULTIMESH_NO_SHADOW",
+        "QA_SCENE_ROUGH_PERF_SNAPSHOT"
+      ],
+      "deferred_until_merge": [
+        "stress_600 正式地圖效能回歸（須待 main 6I 合併並轉入正式地圖後執行，預覽階段一律標註未驗證）"
+      ]
+    }
+  ],
+  "deterministic_assertions": [
+    {
+      "id": "QA_SCENE_SCHEMA_AND_REFS",
+      "stage": "S1_design",
+      "severity": "FAIL",
+      "evaluator": "tools/scene/validate_design.py",
+      "criteria": {
+        "schema_path": "pipelines/scene/scene_design.schema.json",
+        "all_obstacles_in_bounds": true,
+        "all_kinds_and_zones_defined": true,
+        "unique_obstacle_ids": true
+      }
+    },
+    {
+      "id": "QA_SCENE_OPENNESS_AND_GAPS",
+      "stage": "S1_design",
+      "severity": "FAIL",
+      "evaluator": "tools/scene/validate_design.py",
+      "criteria": {
+        "open_ratio_min": 0.6,
+        "open_distance_m": 4.0,
+        "min_gap_m": 3.0,
+        "touch_eps_m": 0.05
+      }
+    },
+    {
+      "id": "QA_SCENE_CONNECTIVITY_AND_DETOUR",
+      "stage": "S1_design",
+      "severity": "FAIL",
+      "evaluator": "tools/scene/validate_design.py",
+      "criteria": {
+        "player_radius_m": 0.5,
+        "main_components": 1,
+        "spawn_in_main_component": true,
+        "detour_ratio_max": 1.8
+      }
+    },
+    {
+      "id": "QA_SCENE_RELIEF_AND_SLOPE",
+      "stage": "S1_design",
+      "severity": "FAIL",
+      "evaluator": "tools/scene/validate_design.py",
+      "criteria": {
+        "relief_window_m": 68.0,
+        "relief_window_max_m": 3.0,
+        "relief_total_max_m": 4.0,
+        "walk_slope_max": 0.5
+      }
+    },
+    {
+      "id": "QA_SCENE_SPAWN_AND_PUDDLES",
+      "stage": "S1_design",
+      "severity": "FAIL",
+      "evaluator": "tools/scene/validate_design.py",
+      "criteria": {
+        "spawn_clearance_m": 20.0,
+        "spawn_slope_max": 0.2,
+        "puddle_count_range": [14, 20],
+        "large_puddle_count_range": [3, 5],
+        "large_puddle_area_m2": [60.0, 200.0]
+      }
+    },
+    {
+      "id": "QA_SCENE_EXPLORATION_AND_ANCHORS",
+      "stage": "S1_design",
+      "severity": "FAIL",
+      "evaluator": "tools/scene/validate_design.py",
+      "criteria": {
+        "brazier_candidate_range": [10, 12],
+        "brazier_per_eligible_zone_min": 1,
+        "brazier_min_spacing_m": 32.0,
+        "brazier_min_spawn_distance_m": 22.0,
+        "brazier_clearance_m": 10.0,
+        "poi_max_distance_warn_m": 45.0,
+        "event_space_radius_m": 7.5,
+        "event_space_ratio_warn": 0.3
+      }
+    }
+  ]
+}

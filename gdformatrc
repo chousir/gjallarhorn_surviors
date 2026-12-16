@@ -4,5 +4,7 @@ excluded_directories: !!set
   .godot: null
   .artifacts: null
   _reference: null
+  .claude: null
+  art_source: null
   addons: null
 line_length: 100

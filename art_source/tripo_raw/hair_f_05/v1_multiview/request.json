@@ -1,0 +1,28 @@
+{
+  "id": "hair_f_05",
+  "tool": "tripo_multiview_to_model",
+  "params": {
+    "family": "hd",
+    "model_version": "v3.1-20260211",
+    "texture": true,
+    "texture_quality": "detailed",
+    "geometry_quality": "standard",
+    "pbr": true,
+    "delight": true
+  },
+  "views": [
+    "front",
+    "left",
+    "back"
+  ],
+  "date": "2026-12-14",
+  "created_utc": "2026-12-14T16:36:44Z",
+  "idempotency_key": "hair_f_05-gen-mv-v1",
+  "source_sheet": "art_source/ref3d/player/hair_f_05_sheet_v1.jpeg",
+  "task_id": "01a27569-e473-7844-9fc2-c26bece08f64",
+  "model_id": "01a2756c-b9c0-7eec-8594-7690123b5a43",
+  "export_task_id": "01a27571-7a37-7906-926e-7d70ff1464d0",
+  "export_id": "01a27571-c994-775d-b027-d686f6bf514b",
+  "reference_credits": 40,
+  "note": "第 5 批玩家髮型：女髮型 05 精靈短髮（hd v3.1-20260211 tex=det geo=std pbr delight；中空內腔乾淨）"
+}
