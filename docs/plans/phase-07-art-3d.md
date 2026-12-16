@@ -104,7 +104,7 @@ S1.2-01（髮型與染色的實際外觀）、S1.2-04～06、D-06、D-19、D-28�
 | P1 玩家 | 女法師全套 `player_f_mage`（身體、頭、`hair_f_01`、`hair_f_long_black`、法袍三件、法師帽、手持法杖與圓盾）加工到遊戲內可以檢視：情境 `pilot_character`、戰鬥場景參數 `--pilot_model`。其餘身體、頭、板甲、男法袍、髮型只有原始模型 | 正式動作集、男性與劍士的加工 |
 | P3、P4 一般怪 | 第一章 6 隻：減面、綁骨、UV2 頂點動畫，情境 `monster_review`、`--mob_vat`。第二章 6 隻、金袋侏儒、寵物 4 隻、主城 NPC 5 位（加馴獸師的狼）只有原始模型 | 第二章以後的加工；怪群陰影 A/B/C |
 | P5 頭目與災主 | 第一章 4 隻頭目與厄斯克：骨架、招式動作對齊預備時間，情境 `boss_review`、`--boss_model`。第二章 3 隻頭目與德瓦林執念只有原始模型 | 另掛的武器、熔岩鑽探機甲、第二章的加工 |
-| P2 物件 | 規範與 QA 檔（`pipelines/prop/`）、下載庫 70 件、大部分的參考圖 | 第一件成品 |
+| P2 物件 | 規範與 QA 檔（`pipelines/prop/`）、下載庫 72 件（別處寫的 70 件是 2026-11-27 的數字）、大部分的參考圖 | 第一件成品 |
 | P6 場景 | SC-0 管線骨架（`phase-07-scene-pipeline.md`）、兩張地圖的定稿圖與場景參考圖 | SC-1 起，等 6I 地形定案 |
 
 - **規範**：`pipelines/character/`、`pipelines/monster/`、`pipelines/prop/`、`pipelines/scene/`；配方在 `recipes/`；提示詞與做法總表在 `art_source/prompts/`。

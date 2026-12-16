@@ -206,7 +206,7 @@
       },
       "execution_action": {
         "executor": "blender_python_and_godot",
-        "scripts": ["tools/blender/monster_rig_anim.py", "game/enemies/enemy_view.gd"],
+        "scripts": ["tools/blender/monster_rig_anim.py", "game/enemies/enemy_vat.gd"],
         "summary": "去水平根位移前量測 stride_m 寫入 vat.meta.json，執行第 10 百分位靴底貼地補償與 4 幀循環縫合（mob_draugr 實測 yaw=0.0°、seam=0.0°、stride=2.5078m）。"
       },
       "max_retries": 3,
@@ -271,8 +271,8 @@
       },
       "execution_action": {
         "executor": "blender_python_and_godot",
-        "scripts": ["tools/blender/bake_vat.py", "game/enemies/enemy_vat.gdshader", "game/enemies/enemy_view.gd"],
-        "summary": "以 Blender Raw 色彩管理輸出 16-bit Half-Float EXR（pos delta + nrm），UV2.x=(vi+0.5)/W、關閉 create_shadow_meshes 與 mipmap，Godot 以 texelFetch 雙幀插值並透過 EnemyManager._flush_removals 同步死亡屍體池。"
+        "scripts": ["tools/blender/bake_vat.py", "game/enemies/enemy_vat_core.gdshaderinc", "game/enemies/vat_asset.gd", "game/enemies/vat_corpses.gd"],
+        "summary": "以 Blender Raw 色彩管理輸出 16-bit Half-Float EXR（pos delta + nrm），UV2.x=(vi+0.5)/W、關閉 create_shadow_meshes 與 mipmap，Godot 以 texelFetch 雙幀插值並透過 EnemyManager.step_deaths 同步死亡屍體池（只算被打倒的）。"
       },
       "max_retries": 3,
       "rollback_on_regression": true
@@ -302,7 +302,7 @@
       },
       "execution_action": {
         "executor": "godot_scene_and_shader",
-        "scripts": ["game/enemies/enemy_view.gd", "game/enemies/enemy_blob_shadow.gdshader"],
+        "scripts": ["game/enemies/enemy_vat.gd", "game/enemies/blob_shadows.gd", "game/enemies/enemy_blob_shadow.gdshader"],
         "summary": "預設於 120 隻切換 1,200 面 Horde LOD 並保留實時 CSM 陰影，CPU 熱迴圈零三角函式；低階 GPU 可透過 --mob_shadow=blob 切換貼地圓影。"
       },
       "max_retries": 3,
@@ -319,20 +319,20 @@
         "assertion_fail_codes": ["QA_MOB_55DEG_LOW_CONTRAST", "QA_MOB_ELITE_OUTLINE_INTERIOR_STREAK"],
         "vlm_visual_symptoms": [
           "55° 戰鬥鏡頭（50 px/m）下灰黑怪物融入灰燼地表、難辨朝向與菁英個體",
-          "菁英怪 cull_front 外框厚度過寬（>0.03m）在薄布／胸甲摺痕處穿出鋸齒黃斑"
+          "菁英、頭目的外框在薄布、護甲摺痕處穿到身體前面，出現鋸齒碎片"
         ]
       },
       "original_vague_intent": "05-art-direction.md §1 實戰修正：以線性色相遮罩內建冰藍眼自發光（0 額外貼圖）、主材質微邊光 0.14；菁英外框改採薄外擴 width=0.018m 搭配金色菲涅爾邊光 0.58，消除薄衣層穿面黃裂紋。",
       "parameters": {
         "eye_glow_strength": { "default": 1.6, "min": 0.8, "max": 3.5 },
         "base_rim_strength": { "default": 0.14, "min": 0.0, "max": 0.30 },
-        "elite_outline_width_m": { "default": 0.018, "min": 0.012, "max": 0.028, "unit": "m" },
+        "outline_push_back_ratio": { "default": 1.5, "min": 1.0, "max": 3.0, "unit": "x_outline_width" },
         "elite_rim_strength": { "default": 0.58, "min": 0.35, "max": 0.85 }
       },
       "execution_action": {
         "executor": "godot_shader",
-        "scripts": ["game/enemies/enemy_vat.gdshader", "game/enemies/enemy_vat_elite_outline.gdshader"],
-        "summary": "主材質內建眼部發光與微邊光；菁英共用同模型但收薄 VAT 外框至 18 mm 並疊加金色菲涅爾邊光。"
+        "scripts": ["game/enemies/enemy_vat.gdshader", "game/enemies/enemy_vat_outline.gdshader", "game/enemies/model_outline.gdshaderinc", "game/enemies/boss_outline.gdshader"],
+        "summary": "主材質內建眼部發光與微邊光。外框的顏色與寬度和灰盒共用一份設定（data/engine/appearance.json 的 enemy_outline），不在模型這邊收薄；薄片穿出來的碎片靠沿視線後退（寬度的 1.5 倍）消除。菁英再疊加同色邊光。"
       },
       "max_retries": 3,
       "rollback_on_regression": true

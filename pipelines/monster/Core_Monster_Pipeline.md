@@ -9,7 +9,7 @@
 
 ## 1. 強制輸入規格：`monster_profile` 與資料目錄對應
 
-每隻怪物在進入管線前，必須宣告特徵檔（內嵌於 `recipes/monsters/<monster_id>.json` 頂層 `"profile"`，或獨立為 `monster_profile.json`），並與 `data/monsters/*.json` 之 `height`、`radius`、`skills[].windup` 同步：
+每隻怪物在進入管線前，必須宣告特徵檔（內嵌於 `recipes/monsters/<monster_id>.json` 頂層 `"profile"`，或獨立為 `monster_profile.json`），並與 `data/monsters/*.json` 之 `radius`、`skills[].windup` 同步。`height_m` 是模型本身的高度；進遊戲後的大小只由資料的 `height` 決定（`08-asset-pipeline.md` 第 7.1 節，閘門 `test_gate_monster_recipes`）：
 
 ```json
 {
@@ -42,7 +42,7 @@
 | 資產類型 | 存放路徑 | 備註 |
 | --- | --- | --- |
 | 怪物配方檔 | `recipes/monsters/<monster_id>.json` | 含 `profile`、`source`、`conform`、`skeleton`、`animations`、`vat`、`export`（由 `tools/pipeline/recipe.py` 驗證） |
-| 怪物參考圖 Prompt | `art_source/prompts/monsters/<map_id>.md` | 依地圖分檔（如 `map01_ashen_marches.md`），對應 `LICENSES.csv` `prompt_file` |
+| 怪物參考圖 Prompt | `art_source/prompts/maps/map<章>_<名稱>.md` 的「怪物」部 | 依地圖分檔（如 `map01_ashen_marches.md`）；`art_source/prompts/monsters/` 是舊版第一章，保留備查 |
 | 一般小怪參考圖 | `%EG_ART_SOURCE%/ref3d/mob/<monster_id>_sheet_v<N>.png`（或 `.jpg`） | 對稱 1 張 16:9 三視圖（前／左／背） |
 | 頭目／災主參考圖 | `%EG_ART_SOURCE%/ref3d/boss/<boss_id>_sheet_v<N>.png` | 不對稱四視角拆兩張：`*_sheet_fb_v<N>`、`*_sheet_lr_v<N>`；分件災主加部件後綴（如 `_body`、`_armor`、`_weapon`） |
 | Tripo 原始高模 | `%EG_ART_SOURCE%/tripo_raw/<monster_id>/v<N>/model.glb` | 高模不進版控；同一份 `request.json` 另放 `art_source/tripo_raw/<monster_id>/v<N>/` 進版控 |
@@ -102,7 +102,7 @@ flowchart TD
     R3 --> OUT
     R4 --> OUT
     R5 --> OUT
-    OUT -- "multimesh_vat (一般怪)" --> V1["bake_vat.py: UV2 Half-Float EXR VAT + 1,200面怪群層<br/>→ EnemyView MultiMesh (零三角函式/屍體池/零SpringBone)"]
+    OUT -- "multimesh_vat (一般怪)" --> V1["bake_vat.py: UV2 Half-Float EXR VAT + 1,200面怪群層<br/>→ EnemyVat MultiMesh (零三角函式/屍體池/零SpringBone)"]
     OUT -- "skeleton_node (頭目/災主)" --> V2["匯出 Skeleton3D + AnimationLibrary + Method Call 軌<br/>→ BossView (同步 BossController 紅圈預警)"]
 ```
 
@@ -135,7 +135,7 @@ flowchart TD
    - **頭目／災主（`skeleton_node`）**：於所有 `Attack` 動作軸建立統一 Godot **Method Call Track** 三事件：**`on_attack_windup`**、**`on_hitbox_enable`**、**`on_hitbox_disable`**，與 `data/monsters/*.json` 的 `windup` 秒數對齊（誤差 `<= 50 ms`；僅驅動視覺／音效，傷害判定維持於 `core/`）。
 3. **群聚效能鐵律（RTX 4060 實測最佳實踐）**：
    - 群聚小怪**全面禁用 `SpringBoneSimulator3D`**。
-   - **`EnemyView` 熱迴圈零三角函式**：以 2D 單位向量 `(dir_x, dir_z)` 與一階牛頓反平方根平滑轉向（每幀省下 2,400 次 `atan2/cos/sin`），攻擊動畫改由 `EnemyManager.step_hit_indices` `O(hits)` 觸發，死亡動畫透過 `EnemyManager._flush_removals()` 寫入 `step_deaths_*` 驅動無 `discard` 下沉屍體池（容量 96）。
+   - **`EnemyVat` 熱迴圈零三角函式**：以 2D 單位向量 `(dir_x, dir_z)` 與一階牛頓反平方根平滑轉向（每幀省下 2,400 次 `atan2/cos/sin`），攻擊動畫改由 `EnemyManager.step_hit_indices` `O(hits)` 觸發，死亡動畫由 `EnemyManager.step_deaths`（只記被打倒的，回收與清場不算）驅動無 `discard` 下沉屍體池（`VatCorpses`，容量 96）。
    - **陰影策略實測結論**：RTX 4060 Forward+ 上 **策略 A（`tuned_csm` ＋ `1,200` 面 Horde LOD，切換門檻 `120` 隻）** 以僅 **`1.83 ms` GPU** 達成 600 隻全動態陰影且 CPU 比 `blob` 更低（94.4 vs 86.4 FPS）；低階 GPU（`GPU > 6.5 ms`）則自動退回 **策略 B（`blob` 貼地圓影，GPU 僅 `1.35 ms`）**。
    - 任何一般怪正式進遊戲前，必須通過 **`stress_600 --map=deeps`** 與所屬地圖 3 次中位數效能基準（平均 FPS `>= 60`、GPU `<= 8 ms`）。
 

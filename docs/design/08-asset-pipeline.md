@@ -57,7 +57,7 @@
 - **獨立子目錄規範**：角色、怪物、物件、場景四條實作管線各自維護規範與 QA 檔於 `pipelines/character/`、`pipelines/monster/`、`pipelines/prop/`、`pipelines/scene/`（其中場景管線為 `Core_Scene_Pipeline.md`、`scene_design.schema.json`、`Scene_QA.json`，詳見 `docs/plans/phase-07-scene-pipeline.md`）。
 - **執行環境**：總控用全域的 Python 3.12，只用標準函式庫。Blender 的步驟以 `blender --background --factory-startup --python` 呼叫，參數用 JSON 傳。
 
-### 2.2 P2：AGY 協作與既有的 70 件（2026-11-27 使用者決定）
+### 2.2 P2：AGY 協作與既有的 70 件（2026-11-27 使用者決定；2026-12-16 實數是 72 件）
 
 **分工**：
 
@@ -399,7 +399,7 @@
 ├─ tripo_raw\<ID>\<版次>\        Tripo 下載的原始模型與輸入圖
 ├─ downloads\<模型或包名>\       下載的免費模型與 AGY 交件（`gemini_build_assets`）；每個資料夾放 `來源.txt`，寫下載網址與授權
 ├─ mixamo\                       Mixamo 下載的動作：`packs`（原始包）、`rigged`（綁好我們角色的）
-├─ monster_videos\<ID>\          `video2rig` 的首幀與影片
+├─ monster_videos\<ID>\          `video2rig` 的首幀與影片（焦骨獵犬的試作在舊名 `monsters\`）
 ├─ review\                       管線做完、可以放進遊戲看的模型（複製指令在下面）
 ├─ _pipeline_work\<工作目錄名>\  管線的中繼檔與快取；刪掉可以重做
 ├─ _reference\                   參考作品的截圖與影片：只用來理解玩法，不得複製進遊戲
