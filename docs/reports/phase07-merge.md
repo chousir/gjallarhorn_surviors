@@ -18,7 +18,9 @@
 | 4 | `3d8643d` | 正式模型的呈現接到 main 的戰鬥畫面 |
 | 5 | `211f1dc` | 原始檔位置、`.gitignore` 白名單、閘門 |
 | 6 | `aa020ea` | 6I 對齊定稿地圖、決策改號 |
-| 7 | `fce5a00`、`ebcffc1` 與其後 | 文件、STATUS、CLAUDE.md、本報告 |
+| 7 | `fce5a00`、`ebcffc1`、`63826ce` | 文件、STATUS、CLAUDE.md、本報告 |
+| 8 | `d60dea0` | 把上面這些合進 main（`--no-ff`） |
+| 9 | `d60dea0` 之後 | 刪重複檔的紀錄、原始檔不放專案的閘門 |
 
 ## 2. 任務書裡要先提出的問題
 
@@ -28,7 +30,7 @@
 | 2 | AGY 的 SC-1 半成品、`docs/handoff/agy/props.md` 都不存在 | 沒有東西要接；規劃書標「SC-1 起等 6I 地形定案」 |
 | 3 | 分支的 `visual_scale` 是補償舊資料的身高；main 在 WP6O.1 已改成實際高度，直接合併會重複放大（厄斯克 10.4 公尺、火山灰巨像 9.7 公尺） | 改成 1，大小只看資料的 `height`（第 5 節） |
 | 4 | 模型畫面缺 main 後來加的呈現：菁英、頭目、災主的外框，持續傷害的層數，凍傷，霧裡看不到 | 補上（第 6 節） |
-| 5 | 「原始檔統一放 D:」有一個例外：Godot 只能讀專案裡的檔 | 檢視用的模型要複製一份到 `assets/models/review/`（約 94 MB，不進版控），這份重複是刻意保留的 |
+| 5 | 「原始檔統一放 D:」有一個例外：Godot 只能讀專案裡的檔 | 檢視用的模型要複製一份到 `assets/models/review/`（約 98 MB，不進版控），這份重複是刻意保留的 |
 | 6 | 改 ID 會動到版控之外的 `D:\game_assets` | 先存雜湊清單與原檔快照再改，逐檔驗證（第 4 節） |
 | 7 | 舊 ID 沒有登記成廢止，改漏了不會被擋 | 加進 `retired_ids.txt`，掃描範圍加 `recipes/`、`pipelines/` |
 | 8 | 本機 `phase07-scene` 比 origin 多 1 個 commit | 標籤打在本機的 `a5325d7` |
@@ -187,18 +189,33 @@
 
 ## 10. 刪除專案裡重複的原始檔
 
-合併推上 main 之後執行，結果補在本節。規則：
+合併推上 main 之後執行。逐檔算 SHA-256，`D:\game_assets` 有相同內容才刪，刪之前再核對一次兩邊的雜湊。共刪 **4,124 個檔、16.19 GB**，沒有略過的。
 
-- 逐檔算 SHA-256，內容在 `D:\game_assets` 找得到才刪；找不到的先複製過去再刪。
-- 不動：版控裡的檔、`.gdignore`、`assets/models/review/`、`D:\game_assets` 的任何檔。
+| 位置 | 檔數 | 大小 |
+| --- | --- | --- |
+| 主倉庫 `art_source/` | 3,173 | 15.09 GB |
+| 三個 `phase7-needed-prompt-and-ref*` 資料夾（含 174 個 Godot 匯入設定） | 380 | 407 MB |
+| worktree `phase07-scene` 的 `art_source/` | 163 | 362 MB |
+| 主倉庫 `_reference/` | 41 | 232 MB |
+| worktree `phase07-pilot` 的 `assets/models/` | 307 | 98 MB |
+| 切分支前搬開的檔 | 59 | 0.1 MB |
+| `tripo.png.import`（來源圖早就不在） | 1 | 1 KB |
+
+- **D: 原本沒有的 25 個，先複製過去再刪**：一張灰色短高馬尾的三視圖（收成 `ref3d\player\hair_f_03_sheet_v2.jpeg`）、23 份舊版提示詞與任務書、一份舊積分帳（後兩類在下面那個資料夾的 `inbox\`）。
+- **核對**：改動前 D: 的 3,724 個檔，內容現在全部還在 D:。專案側改動前的檔，內容都在 D: 或版控裡，只有 Godot 的匯入設定沒留。
+- **清單**：`D:\game_assets\_manifests\2026-12-16_phase07_merge\deleted_from_project.tsv`，每個檔的雜湊、原位置、保留的那一份在哪。
+- **`_manifests` 不要刪**：改名過的檔裡有 115 個（28 MB）動過內容，改名前的原始位元組只剩那裡的 `pre_rename\`。
+- **刻意保留的重複**：`assets/models/review/`（307 檔、98 MB），遊戲要讀。
+- **沒有動**：各 worktree 的 `.godot/`、`.artifacts/`（合計約 470 MB），跟著 worktree 一起刪就好。`phase07-pilot` 的檢視模型刪掉後，那個 worktree 跑不了檢視情境，main 可以。
+- **新閘門**：`art_source/`、`_reference/` 出現 `.gitignore` 白名單以外的檔，`check.ps1` 就失敗。放假的模型和圖片試過，會擋。
 
 ## 11. 合併時動到、但不在版控裡的東西
 
 | 位置 | 做了什麼 |
 | --- | --- |
 | `D:\game_assets` | 改名 21 個資料夾、270 個檔（第 4 節） |
-| 主倉庫裡會擋住切分支的 59 個未追蹤檔 | 搬到暫存目錄，和重複檔一起處理（第 10 節） |
-| `assets/models/review/` | 從 `D:\game_assets\review` 複製一份，94 MB，不進版控 |
+| 主倉庫裡會擋住切分支的 59 個未追蹤檔 | 搬開後和重複檔一起核對、刪除（第 10 節） |
+| `assets/models/review/` | 從 `D:\game_assets\review` 複製一份，98 MB，不進版控 |
 | `.git/info/exclude` | 拿掉階段 7 試作的忽略規則，改由 `.gitignore` 管 |
 | `art_source/mockups/.gitkeep` | 不再進版控（目錄已經不用） |
 
@@ -209,4 +226,4 @@
 3. 髮型已生成男女各 8 款，規格 D-06 是各 4 種。
 4. `mob_draugr` 用的是 Tripo 免費積分生的單圖模型；免費版的授權條件沒有查證。要不要用訂閱的積分重抽（約 30）。
 5. Tripo 剩 920 積分，沒用完的不能留到下個月（依 2026-11-28 訂閱推算，12-28 前後失效）。
-6. `D:\game_assets` 現在是原始檔唯一的一份，要不要備份。
+6. `D:\game_assets`（22 GB）現在是原始檔唯一的一份，要不要備份。

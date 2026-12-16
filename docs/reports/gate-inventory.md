@@ -23,6 +23,7 @@
 | 禁用名稱（內容與檔名） | `CLAUDE.md` 原創性界線 | `test_gate_names` |
 | 顯示文字走翻譯表、翻譯鍵存在、沒有重複鍵、資料的 name／desc 與翻譯表一致 | `CLAUDE.md` 架構規則 | `test_gate_strings` |
 | BOM、參考目錄的 `.gdignore`、程式不引用參考與原稿目錄、`assets/` 登記授權、檔名 snake_case | `CLAUDE.md` 原創性界線、程式慣例 | `test_gate_files` |
+| `art_source/`、`_reference/` 只放 `.gitignore` 放行的文字紀錄（原始檔放 `EG_ART_SOURCE`，2026-12-16） | `CLAUDE.md` 本機環境、`08-asset-pipeline.md` 第 7 節 | `test_gate_files` |
 | 交接檔大小 | `STATUS.md` | `test_gate_status` |
 | 資料符合 schema、schema 欄位都有說明、數值核心的檔一定有 schema、技能的跨欄位規則 | `data/README.md` Schema | `test_gate_schema` |
 | 算式可解析、規格值鎖住、曲線與上限表合法 | `03-formulas.md`、`data/README.md` 算式 | `test_gate_formulas` |

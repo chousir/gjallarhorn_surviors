@@ -381,7 +381,7 @@
 
 ## 7. 目錄與命名
 
-**原始檔只放一個地方**：參考圖、下載、錄音、影片、Tripo 與 Mixamo 的檔、管線中繼檔，都放在環境變數 `EG_ART_SOURCE` 指的目錄（現在是 `D:\game_assets`），不進版控、不進遊戲（使用者 2026-12-16）。專案裡的 `art_source/` 只留文字紀錄，`.gitignore` 用白名單擋其他檔。工具只認 `--art-source <目錄>` 與這個環境變數，沒設就報錯：
+**原始檔只放一個地方**：參考圖、下載、錄音、影片、Tripo 與 Mixamo 的檔、管線中繼檔，都放在環境變數 `EG_ART_SOURCE` 指的目錄（現在是 `D:\game_assets`），不進版控、不進遊戲（使用者 2026-12-16）。專案裡的 `art_source/` 只留文字紀錄，可以放什麼由 `.gitignore` 的白名單決定；放了別的檔，閘門 `test_gate_files` 會失敗（`_reference/` 也一樣，只留 `.gdignore`）。工具只認 `--art-source <目錄>` 與這個環境變數，沒設就報錯：
 
 ```powershell
 [Environment]::SetEnvironmentVariable('EG_ART_SOURCE', 'D:\game_assets', 'User')   # 設完開新的視窗
@@ -403,7 +403,7 @@
 ├─ review\                       管線做完、可以放進遊戲看的模型（複製指令在下面）
 ├─ _pipeline_work\<工作目錄名>\  管線的中繼檔與快取；刪掉可以重做
 ├─ _reference\                   參考作品的截圖與影片：只用來理解玩法，不得複製進遊戲
-└─ _manifests\<日期>_<事由>\      改名、搬移、刪除時的雜湊清單與對照表
+└─ _manifests\<日期>_<事由>\      改名、搬移、刪除時的雜湊清單與對照表；改名前的原檔只剩這裡一份，不要當暫存刪掉
 
 專案
 ├─ art_source/                   只有文字紀錄（進版控）；Godot 不匯入

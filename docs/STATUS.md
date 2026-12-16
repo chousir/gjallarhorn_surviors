@@ -9,7 +9,7 @@
 - **階段 7 的分支 `phase07-tripo`（含 `phase07-scene`）已併回 main**（2026-12-16，報告 `phase07-merge.md`）：美術管線、第一章 11 隻怪與女法師的試作、全部提示詞都在 main。遊戲預設仍是灰盒，正式模型用參數或情境打開。階段 7 的工作包還沒開始，現況在 `phase-07-art-3d.md` 第 1a 節；場景 SC-1 起等 6I 地形定案。
 - **下一個工作包**：**04 號 prompt：兩個 agent 的規則與閘門**（使用者提供）。之後是 **WP6K.1**（`phase-06k-adversarial-levels.md`）。
   - 順序：6K.1～6K.3 → 6H.5 → 6K.4 → 6H.6 → 6K.5 → 6H.7 → 6I → 6K.6、6K.7（`00-master-plan.md` 第 5 節）；里程碑 A 結束時玩法凍結。
-- **原始檔**（圖、模型、影音）只放 `EG_ART_SOURCE`（`D:\game_assets`），專案的 `art_source/` 只留文字紀錄；目錄、檢視模型的複製指令在 `08-asset-pipeline.md` 第 7 節。
+- **原始檔**（圖、模型、影音）只放 `EG_ART_SOURCE`（`D:\game_assets`），專案的 `art_source/` 只留文字紀錄（閘門會擋）；目錄、檢視模型的複製指令在 `08-asset-pipeline.md` 第 7 節。專案裡重複的 16 GB 已刪，**D: 是唯一的一份**，裡面的 `_manifests` 也不要刪（有改名前的原檔）。
 - **規格優先序**（D-27）：根目錄企劃（`MODIFY.md` 等 6 份）＞ `docs/design` ＞ `docs/plans` ＞ backlog。
   - `docs/design` 的「2026-12-08 取代／修訂」框寫新規則與負責的 WP，框下的舊公式留到那個 WP 改寫。03 第 31 節列里程碑 A 的新系統。
   - M-xx 的進度在 `06-acceptance.md` 第 6 節；負責的 WP 完成時改狀態。

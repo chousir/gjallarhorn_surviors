@@ -1,6 +1,7 @@
 extends GutTest
 ## 閘門：檔案規範。(1) BOM：tools 的 .ps1 要有，其他文字檔不能有；(2) 參考與原稿目錄有 .gdignore；
-## (3) 程式、場景、資料不引用參考與原稿目錄；(4) assets/ 的檔案都登記在授權表；(5) 檔名是 snake_case。
+## (3) 程式、場景、資料不引用參考與原稿目錄；(4) assets/ 的檔案都登記在授權表；(5) 檔名是 snake_case；
+## (6) 參考與原稿目錄只放 .gitignore 放行的文字紀錄：圖、模型、影音的原始檔放 EG_ART_SOURCE。
 
 const Checks = preload("res://tests/gates/gate_checks.gd")
 const TEXT_EXTS: PackedStringArray = [
@@ -43,6 +44,10 @@ const ASSETS_DIR: String = "res://assets"
 const LICENSES_PATH: String = "res://assets/LICENSES.csv"
 ## assets/ 裡不必登記的：Godot 產生的匯入與 UID 檔。
 const ASSET_SKIP_EXTS: PackedStringArray = ["import", "uid"]
+const GITIGNORE_PATH: String = "res://.gitignore"
+## 不能放原始檔的目錄（相對於專案）。
+const RAW_DIRS: PackedStringArray = ["art_source/", "_reference/"]
+const MAX_LISTED: int = 20
 
 # --- 自我測試 ---
 
@@ -95,6 +100,28 @@ func test_self_check_snake_case() -> void:
 	)
 
 
+func test_self_check_raw_files() -> void:
+	var gitignore: String = (
+		"art_source/**\n!art_source/**/\n!art_source/ledger.csv\n"
+		+ "!art_source/prompts/**/*.md\n!art_source/raw/**/request.json\n!other/*.md\n"
+	)
+	var files: PackedStringArray = [
+		"art_source/ledger.csv",
+		"art_source/prompts/a.md",
+		"art_source/prompts/maps/b.md",
+		"art_source/raw/mob/v1/request.json",
+		"art_source/prompts/maps/b.png",
+		"art_source/raw/mob/v1/model.glb",
+		"art_source/raw/mob/v1/other_request.json",
+		"art_source/notes.md",
+	]
+	assert_eq(
+		Checks.not_matching(files, Checks.unignored_patterns(gitignore, "art_source/")),
+		files.slice(4)
+	)
+	assert_eq(Checks.not_matching(files, PackedStringArray()), files, "沒有放行規則時全部算違規")
+
+
 # --- 實際檢查 ---
 
 
@@ -144,3 +171,21 @@ func test_source_file_names_are_snake_case() -> void:
 				paths.append(Checks.relative(path))
 	var problems: PackedStringArray = Checks.non_snake_paths(paths)
 	assert_true(problems.is_empty(), "檔名不是 snake_case：\n" + "\n".join(problems))
+
+
+func test_raw_files_live_outside_the_project() -> void:
+	var gitignore: String = FileAccess.get_file_as_string(GITIGNORE_PATH)
+	for dir: String in RAW_DIRS:
+		var patterns: PackedStringArray = Checks.unignored_patterns(gitignore, dir)
+		assert_false(patterns.is_empty(), ".gitignore 沒有 %s 的放行規則" % dir)
+		var files: PackedStringArray = []
+		for path: String in Checks.list_files("res://" + dir.trim_suffix("/")):
+			files.append(Checks.relative(path))
+		var problems: PackedStringArray = Checks.not_matching(files, patterns)
+		assert_true(
+			problems.is_empty(),
+			(
+				"%s 有 %d 個原始檔，要移到環境變數 EG_ART_SOURCE 指的目錄：\n%s"
+				% [dir, problems.size(), "\n".join(problems.slice(0, MAX_LISTED))]
+			)
+		)

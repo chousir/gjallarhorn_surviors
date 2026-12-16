@@ -425,3 +425,30 @@ static func non_snake_paths(paths: PackedStringArray) -> PackedStringArray:
 				result.append(path)
 				break
 	return result
+
+
+## .gitignore 放行 dir（例如 "art_source/"）底下檔案的規則（! 開頭），轉成正規表示式。
+static func unignored_patterns(gitignore: String, dir: String) -> PackedStringArray:
+	var result: PackedStringArray = []
+	for raw: String in gitignore.split("\n"):
+		var line: String = raw.strip_edges()
+		if not line.begins_with("!" + dir) or line.ends_with("/"):
+			continue
+		var pattern: String = _escape(line.substr(1))
+		pattern = pattern.replace("\\*\\*/", "(?:.*/)?").replace("\\*", "[^/]*")
+		result.append("^%s$" % pattern)
+	return result
+
+
+## 不符合任何一條規則的路徑。
+static func not_matching(
+	paths: PackedStringArray, patterns: PackedStringArray
+) -> PackedStringArray:
+	var result: PackedStringArray = []
+	var allowed: RegEx = null
+	if not patterns.is_empty():
+		allowed = RegEx.create_from_string("|".join(patterns))
+	for path: String in paths:
+		if allowed == null or allowed.search(path) == null:
+			result.append(path)
+	return result

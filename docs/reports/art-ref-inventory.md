@@ -6,6 +6,7 @@
 > **2026-12-16 現況**：本檔是歸檔當時的清點紀錄，檔名與 ID 保留原樣。
 > - 清單裡寫 `art_source/<子資料夾>/…` 的圖、影片、音檔，都在 `%EG_ART_SOURCE%\<子資料夾>\…`（`D:\game_assets`）；專案的 `art_source/` 只留文字紀錄。
 > - 第 3 節待確認的 5 張已照建議目的地放進 `%EG_ART_SOURCE%\ref3d\prop\`。
+> - 來源資料夾 `phase7-needed-prompt-and-ref*/` 已刪：內容都在 `%EG_ART_SOURCE%`，每個檔保留在哪見 `%EG_ART_SOURCE%\_manifests\2026-12-16_phase07_merge\deleted_from_project.tsv`。
 > - 第 6 節第一章 9 隻怪的舊美術 ID 已全部改成遊戲 ID（`docs/reports/phase07-merge.md`）。
 > - 第 9 節的搬移指令作廢：兩條分支已併回 `main`，路徑也已對齊。
 
