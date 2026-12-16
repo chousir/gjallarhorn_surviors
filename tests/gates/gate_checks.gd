@@ -389,11 +389,12 @@ static func forbidden_res_refs(text: String) -> PackedStringArray:
 	return result
 
 
-## 少了 .gdignore 的目錄。
+## 少了 .gdignore 的目錄。不存在的目錄不算：.artifacts 要跑過情境才會有，全新的 checkout 沒有。
 static func missing_gdignore(dirs: PackedStringArray) -> PackedStringArray:
 	var result: PackedStringArray = []
 	for dir: String in dirs:
-		if not FileAccess.file_exists(dir.path_join(".gdignore")):
+		var ignored: bool = FileAccess.file_exists(dir.path_join(".gdignore"))
+		if DirAccess.dir_exists_absolute(dir) and not ignored:
 			result.append(dir)
 	return result
 

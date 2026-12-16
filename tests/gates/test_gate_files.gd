@@ -64,8 +64,9 @@ func test_self_check_bom() -> void:
 
 func test_self_check_gdignore() -> void:
 	assert_eq(
-		Checks.missing_gdignore(PackedStringArray(["res://core"])),
-		PackedStringArray(["res://core"])
+		Checks.missing_gdignore(PackedStringArray(["res://core", "res://no_such_dir"])),
+		PackedStringArray(["res://core"]),
+		"有目錄但沒有 .gdignore 才算，目錄不存在不算"
 	)
 
 
